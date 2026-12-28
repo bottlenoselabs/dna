@@ -1,0 +1,42 @@
+<!-- @dsCard group="Layout" height=232 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>EditorPanel</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/components.css">
+<script src="../shared/react.production.min.js"></script>
+<script src="../shared/react-dom.production.min.js"></script>
+<script src="../shared/components.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.sect { border-radius: 0; border-top: 1px solid var(--divider); }
+.copy { margin: 0; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', { style: { display: 'grid', gridTemplateColumns: '220px 340px', gap: 'var(--space-1)', height: 200 } },
+    h(E.EditorPanel, { title: 'Console', padded: true, actions: h(E.EditorButton, { variant: 'ghost' }, 'Clear') },
+      h('p', { className: 'copy' }, 'A docked panel with a header action. The body scrolls when its content is taller than the panel.')),
+    h(E.EditorPanel, { title: 'Inspector' },
+      h(E.EditorPanel, { className: 'sect', title: 'Transform', collapsible: true, padded: true },
+        h(E.EditorVectorField, { label: 'Position', defaultValue: [0, 1.5, -4] })),
+      h(E.EditorPanel, { className: 'sect', title: 'Mesh renderer', collapsible: true, defaultCollapsed: true, padded: true }, 'Crane_01.fbx'),
+      h(E.EditorPanel, { className: 'sect', title: 'Point light', collapsible: true, defaultCollapsed: true, padded: true }, '800 lm'))));
+
+})();
+</script>
+</body>
+</html>

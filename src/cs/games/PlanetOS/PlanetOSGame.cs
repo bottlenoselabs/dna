@@ -39,7 +39,8 @@ internal struct PlanetOSGame : IGame
         var clock = Time.CreateClock();
         var daylight = new Daylight();
         var cloudDrift = new CloudDrift();
-        var mainMenu = MainMenu.Create();
+        var menus = Menus.Create();
+        GameUi.ReadSettings();
         var numbers = Numbers.Create();
         var history = History.Create();
         history.Record(world);
@@ -51,19 +52,16 @@ internal struct PlanetOSGame : IGame
             while (Input.PollEvent(out var inputEvent))
             {
                 var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                if (isForUi || editor.HasInput)
+                if (isForUi || editor.HasInput || menus.IsShown)
                 {
                     continue;
                 }
 
                 if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
-                    Destroy(
-                        ref planet,
-                        ref numbers,
-                        ref history,
-                        ref editor);
-                    return 0;
+                    menus.Pause();
+                    camera.LetGo();
+                    continue;
                 }
 
                 view.Handle(inputEvent);
@@ -79,7 +77,7 @@ internal struct PlanetOSGame : IGame
                 camera.LetGo();
             }
 
-            if (!mainMenu.IsShown)
+            if (!menus.IsShown)
             {
                 clock.Advance(frame.ElapsedTime);
             }
@@ -139,8 +137,7 @@ internal struct PlanetOSGame : IGame
             {
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
-                Numbers.ShowVersion();
-                if (!mainMenu.IsShown)
+                if (!menus.IsShown)
                 {
                     numbers.Show(
                         history,
@@ -158,7 +155,12 @@ internal struct PlanetOSGame : IGame
                         clock.StepFraction);
                 }
 
-                mainMenu.Show();
+                if (!menus.IsShown && !editor.HasInput)
+                {
+                    Numbers.ShowPauseKey(gameArea, renderTarget.Width / screenWidth);
+                }
+
+                menus.Show(ref view, ref clock);
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(
@@ -175,7 +177,7 @@ internal struct PlanetOSGame : IGame
             }
 
             frame.End();
-            if (mainMenu.IsQuitChosen)
+            if (menus.IsQuitChosen)
             {
                 break;
             }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorConsole · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorConsole</h1><div class="group">Editor panels</div><div class="frame"><iframe src="preview/EditorConsole.html" title="EditorConsole preview" height="344"></iframe></div><a class="open" href="preview/EditorConsole.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorConsole is the editor's command line and chat: typed commands with their results, and messages between people in the same session. Engine errors, warnings and logs live in <code>EditorDiagnostics</code>, not here.</p>
+<p>You provide <code>entries</code>, handle <code>onSubmit(text, mode)</code>, and optionally pass <code>commands</code> for completion and <code>onClear</code>. Put it in a docked <code>EditorPanel</code> area or a <code>EditorWindow</code>; it fills its container.</p>
+<ul>
+<li>An entry is <code>{ id, time, level, text }</code>. <code>level</code> is <code>command</code> for what someone typed, <code>result</code> for its plain output, <code>error</code> when a command fails, <code>info</code> for session notices ("Mara joined the session."), and <code>chat</code> with an <code>author</code>.</li>
+<li>Two chips at the top show or hide commands and chat. The text filter narrows by content.</li>
+<li>The input sends as a command or as chat, chosen with the segmented control on its left. The mode is always visible, so a chat line is never run as a command by mistake. Pass <code>chat={false}</code> for a command-only console.</li>
+<li>In command mode, typing shows matching commands with their usage; Tab completes, Up and Down recall earlier input.</li>
+<li><strong>Channels.</strong> Pass <code>channels</code> (<code>id</code>, <code>label</code>) and chat gains a "send to" picker beside the input and a channel filter in the header. Each chat line shows its channel as a small tag. <code>onSubmit</code> receives the channel as its third argument.</li>
+<li><strong>Mentions.</strong> Pass <code>users</code> (<code>name</code>, optional <code>role</code>) and typing <code>@</code> in chat suggests people; Tab or Enter completes. Mentions are bold in the log. Pass <code>me</code> and lines that mention you get a raised background and a dot, so they stand out without a new colour.</li>
+<li>Unknown commands answer with an <code>error</code> line that says what to do next.</li>
+<li>The log follows new output while you are at the bottom, and stays put once you scroll up to read.</li>
+<li>Text is mono. Chat text is sans, so it reads as people, not engine.</li>
+</ul></div>
+</body>
+</html>

@@ -55,7 +55,7 @@ public static partial class Ui
 
     private static ref readonly UiSettings Sizes => ref State.FrameSettings;
 
-    private static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
+    internal static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
 
     public static Result Initialize(GpuFormat colorFormat)
     {
@@ -273,6 +273,21 @@ public static partial class Ui
         UiTextStyle style,
         Vector4 color)
     {
+        AddText(
+            position,
+            utf8,
+            style,
+            1,
+            color);
+    }
+
+    public static void AddText(
+        Vector2 position,
+        ReadOnlySpan<byte> utf8,
+        UiTextStyle style,
+        float scale,
+        Vector4 color)
+    {
         ref var state = ref State;
         ref var font = ref state.Font;
         if (!font.CodePoints.IsAlive)
@@ -282,6 +297,7 @@ public static partial class Ui
 
         ref readonly var textStyle = ref font.Styles[(int)style];
         ref readonly var face = ref font.Faces[textStyle.Face];
+        var pixelsPerUnit = scale * state.Scale;
         var lineStart = position * state.Scale;
         var pen = lineStart;
         var remaining = utf8;
@@ -290,20 +306,20 @@ public static partial class Ui
             remaining = remaining[length..];
             if (rune.Value == '\n')
             {
-                lineStart.Y += textStyle.LineHeight * state.Scale;
+                lineStart.Y += textStyle.LineHeight * pixelsPerUnit;
                 pen = lineStart;
                 continue;
             }
 
-            var index = UiFont.GetGlyph(ref font, face, rune);
+            var index = UiFont.GetGlyph(ref font, face, UiFont.GetShownRune(style, rune));
             ref readonly var glyph = ref font.Glyphs[textStyle.FirstGlyph + index];
             if (glyph.Size.X > 0)
             {
-                var topLeft = pen + (glyph.TopLeft * state.Scale);
+                var topLeft = pen + (glyph.TopLeft * pixelsPerUnit);
                 ref var quad = ref AddQuad(
                     ref state,
                     topLeft,
-                    topLeft + (glyph.Size * state.Scale),
+                    topLeft + (glyph.Size * pixelsPerUnit),
                     out var isAdded);
                 if (isAdded)
                 {
@@ -312,7 +328,7 @@ public static partial class Ui
                 }
             }
 
-            pen.X += glyph.Advance * state.Scale;
+            pen.X += glyph.Advance * pixelsPerUnit;
         }
     }
 
@@ -461,7 +477,7 @@ public static partial class Ui
         return ref quad;
     }
 
-    private static void AddClip(in UiRectangle clip)
+    internal static void AddClip(in UiRectangle clip)
     {
         if (!State.Clips.Add(clip))
         {
@@ -469,7 +485,7 @@ public static partial class Ui
         }
     }
 
-    private static void StartQuadRun(int windowIndex)
+    internal static void StartQuadRun(int windowIndex)
     {
         ref var state = ref State;
         var run = new UiQuadRun

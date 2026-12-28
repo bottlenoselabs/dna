@@ -7,10 +7,10 @@ internal readonly struct Numbers
 {
     private const int TextCapacity = 384;
     private const int FontPixelsPerScreen = 720;
+    private const float PauseKeyTop = 0.955f;
     private const float HistoryWindowWidth = 202;
     private const float HistoryWindowMargin = 16;
     private static readonly Vector2 PlotSize = new(178, 48);
-    private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
 
@@ -77,6 +77,13 @@ internal readonly struct Numbers
         return (float)renderTarget.Width / scale;
     }
 
+    public static void ShowPauseKey(in GpuViewport gameArea, float pixelsPerScreenPixel)
+    {
+        var safeArea = GameUi.GetSafeArea(gameArea);
+        var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
+        GameUi.KeyPrompt(center / pixelsPerScreenPixel, "Esc"u8, "Pause"u8);
+    }
+
     public void Show(
         in History history,
         float screenWidth,
@@ -117,16 +124,6 @@ internal readonly struct Numbers
             ShowHistory(history);
             Ui.EndWindow();
         }
-    }
-
-    public static void ShowVersion()
-    {
-        var name = "planetOS "u8;
-        var version = GameBuild.Version;
-        Span<byte> label = stackalloc byte[name.Length + version.Length];
-        name.CopyTo(label);
-        version.CopyTo(label[name.Length..]);
-        Ui.AddMenuBarText(label, VersionColor);
     }
 
     private static void ShowHistory(in History history)

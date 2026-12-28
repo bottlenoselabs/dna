@@ -28,7 +28,50 @@ internal static class Arena
             return false;
         }
 
-        world = World.Create("Arena"u8);
+        world = Create(
+            assets,
+            map,
+            images,
+            clips,
+            characterClips,
+            stepSeconds);
+        return true;
+    }
+
+    public static void Restart(
+        ref World world,
+        in Images images,
+        in CharacterClips characterClips,
+        float stepSeconds)
+    {
+        var assets = world.Get<ArenaAssets>();
+        if (HasUnsavedEdits(world) || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
+        {
+            return;
+        }
+
+        var restarted = Create(
+            assets,
+            map,
+            images,
+            world.Get<AnimationClips>(),
+            characterClips,
+            stepSeconds);
+        MakeReadyToDraw(restarted, world.Get<Camera>().Size);
+        GpuDevice.WaitIdle();
+        DestroyWorld(world);
+        world = restarted;
+    }
+
+    private static World Create(
+        in ArenaAssets assets,
+        in Map map,
+        in Images images,
+        in AnimationClips clips,
+        in CharacterClips characterClips,
+        float stepSeconds)
+    {
+        var world = World.Create("Arena"u8);
         world.Set(assets);
         var tileSet = assets.TileSet;
         var half = MapFunctions.GetSize(map) / 2;
@@ -96,7 +139,7 @@ internal static class Arena
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
         world.Get<CameraTarget>().Entity = CharacterFunctions.CreatePlayer(world, images.Player, MapFunctions.GetPlayerPosition(map));
-        return true;
+        return world;
     }
 
     public static void Change(
@@ -106,14 +149,8 @@ internal static class Arena
         in CharacterClips characterClips,
         float stepSeconds)
     {
-        if (world.Get<ArenaAssets>().Name == name)
+        if (HasUnsavedEdits(world))
         {
-            return;
-        }
-
-        if (Maps.HasUnsavedEdits(world))
-        {
-            Log.Warning("The arena didn't change, because its map has edits that aren't saved. Save or undo them first."u8);
             return;
         }
 
@@ -165,6 +202,24 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
+        var assets = world.Get<ArenaAssets>();
+        DestroyWorld(world);
+        ArenaAssetFunctions.Destroy(assets);
+    }
+
+    private static bool HasUnsavedEdits(World world)
+    {
+        var hasUnsavedEdits = Maps.HasUnsavedEdits(world);
+        if (hasUnsavedEdits)
+        {
+            Log.Warning("The arena didn't change, because its map has edits that aren't saved. Save or undo them first."u8);
+        }
+
+        return hasUnsavedEdits;
+    }
+
+    private static void DestroyWorld(World world)
+    {
         Maps.Destroy(world);
         world.Get<Routes>().Destroy();
         world.Get<CollisionLevel>().Destroy();
@@ -177,7 +232,6 @@ internal static class Arena
             }
         }
 
-        ArenaAssetFunctions.Destroy(world.Get<ArenaAssets>());
         world.Destroy();
     }
 

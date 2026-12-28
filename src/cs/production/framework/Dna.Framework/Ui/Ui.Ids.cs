@@ -34,7 +34,7 @@ public static partial class Ui
         state.Ids.RemoveAt(state.Ids.Count - 1);
     }
 
-    private static uint GetId(ReadOnlySpan<byte> utf8)
+    internal static uint GetId(ReadOnlySpan<byte> utf8)
     {
         ref var state = ref State;
         return Hash(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], utf8);
@@ -74,7 +74,7 @@ public static partial class Ui
         return hash == 0 ? 1 : hash;
     }
 
-    private static void PushHash(uint id)
+    internal static void PushHash(uint id)
     {
         if (!State.Ids.Add(id))
         {
@@ -82,7 +82,7 @@ public static partial class Ui
         }
     }
 
-    private static ReadOnlySpan<byte> GetLabel(ReadOnlySpan<byte> utf8)
+    internal static ReadOnlySpan<byte> GetLabel(ReadOnlySpan<byte> utf8)
     {
         var hidden = utf8.IndexOf("##"u8);
         return hidden < 0 ? utf8 : utf8[..hidden];

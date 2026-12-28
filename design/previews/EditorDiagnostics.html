@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorDiagnostics · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorDiagnostics</h1><div class="group">Editor panels</div><div class="frame"><iframe src="preview/EditorDiagnostics.html" title="EditorDiagnostics preview" height="320"></iframe></div><a class="open" href="preview/EditorDiagnostics.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorDiagnostics is the engine's report: errors, warnings and information from compiling, importing, cooking and running. It is separate from the <code>EditorConsole</code>, which is for typing commands and chat.</p>
+<p>You provide <code>entries</code> and optionally <code>onClear</code>, <code>onOpen(entry)</code> and <code>onAsk(entry)</code>. Put it in a docked <code>EditorPanel</code> area or a <code>EditorWindow</code>; it fills its container.</p>
+<ul>
+<li>An entry is <code>{ id, time, level, text, source, detail, count }</code>. <code>level</code> is <code>error</code>, <code>warn</code>, <code>info</code> or <code>ok</code>.</li>
+<li>Every line shows its level as an icon and a word, so colour is never the only signal. Repeats collapse into one line with a count.</li>
+<li><code>source</code> is where it came from, right-aligned in mono: a file and line ("Scripts/CraneController.cs:48") or a subsystem ("Lighting").</li>
+<li>A line opens to show <code>detail</code> (a stack trace or the full message) with its actions: Copy, "Open source" when you pass <code>onOpen</code>, and "Ask assistant" when you pass <code>onAsk</code>, which should open the <code>EditorAssistant</code> with this entry attached.</li>
+<li>Filter chips show or hide errors, warnings and info. Each carries its count in its own colour: <code>error</code>, <code>warning</code>, and neutral for info. "OK" lines count as info. The text filter matches the message and the source.</li>
+<li>Put a <code>EditorBadge</code> with the error count on the tab that holds it, so errors are visible when the panel is not.</li>
+<li>Messages say what is wrong and what to do: "Crane_01: material slot 2 is empty. Assign a material or remove the slot."</li>
+<li>It only reports. Nothing here is typed into; commands go in the <code>EditorConsole</code>.</li>
+</ul></div>
+</body>
+</html>

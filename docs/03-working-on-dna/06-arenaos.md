@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-A main menu, with Play and Quit. A recording, a replay and a run without a window start without it.
+A title screen, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the title screen, the arena. A recording, a replay and a run without a window start without the title screen.
 
 The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 
@@ -17,7 +17,7 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 | 1 and 2 | The arena changes, to Hills or Towers. The game starts in it next time |
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
-| Escape | The game ends, or goes back from editing to playing |
+| Escape | The game pauses, or goes back from editing to playing |
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
 - **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `Assets/Raw/Arenas`, with its map and its tiles' image. Only the one that's played is loaded.

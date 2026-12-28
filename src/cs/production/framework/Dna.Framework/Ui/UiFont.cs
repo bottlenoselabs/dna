@@ -82,6 +82,11 @@ internal static class UiFont
         return face.UnknownGlyph;
     }
 
+    public static Rune GetShownRune(UiTextStyle style, Rune rune)
+    {
+        return style == UiTextStyle.GameLabel ? Rune.ToUpperInvariant(rune) : rune;
+    }
+
     public static int GetCell(UiTextStyle style, Rune rune)
     {
         ref var font = ref Ui.State.Font;
@@ -115,7 +120,7 @@ internal static class UiFont
             }
             else
             {
-                width += font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, rune)].Advance;
+                width += font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, GetShownRune(style, rune))].Advance;
                 widest = Math.Max(widest, width);
             }
 

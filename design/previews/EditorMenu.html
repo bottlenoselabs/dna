@@ -1,0 +1,25 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorMenu · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorMenu</h1><div class="group">Menus</div><div class="frame"><iframe src="preview/EditorMenu.html" title="EditorMenu preview" height="312"></iframe></div><a class="open" href="preview/EditorMenu.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorMenu is a floating list of commands, toggles and submenus. <code>EditorMenuBar</code> and <code>EditorDropdown</code> open one for you; use it directly for context menus and "More" buttons.</p>
+<p>You provide <code>items</code>, handle <code>onSelect(id)</code>, and own where and when it appears: render it in a fixed-position layer at the pointer or under its button, pass <code>autoFocus</code>, and close it from <code>onClose</code>, on select, and on an outside click.</p>
+<ul>
+<li>Write command labels in title-style capitalization with a verb first and no articles: "Duplicate", "Save As…", "Add Component…". End with an ellipsis when the command needs more input before it runs.</li>
+<li>Put the most used commands first. Separate groups with <code>{ separator: true }</code>, and keep related commands in one group even when some are rare.</li>
+<li>Dim a command that cannot run now with <code>disabled</code>; do not remove it. A submenu stays openable even when everything in it is disabled.</li>
+<li>Show state with <code>checked</code> ("Grid", "Loop"), or with one label that changes ("Hide Sidebar" / "Show Sidebar"). Do not list both states.</li>
+<li>Icons are optional. Within one group give every item an icon or none; never invent an icon for an item that has no clear one.</li>
+<li>One level of submenu, about five items at most. When a word repeats across three items ("Add Mesh Cube", "Add Mesh Sphere"), make it the submenu's label.</li>
+<li>Show the keyboard shortcut for every command that has one.</li>
+<li>The item under the pointer or arrow keys is highlighted with <code>accent</code>: it is what will run next. A checkmark, not a fill, shows what is already on.</li>
+<li>Up and Down move, Right opens a submenu, Left closes it, Enter runs, Escape closes.</li>
+</ul></div>
+</body>
+</html>

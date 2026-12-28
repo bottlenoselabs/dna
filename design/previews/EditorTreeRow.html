@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorTreeRow · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorTreeRow</h1><div class="group">Data</div><div class="frame"><iframe src="preview/EditorTreeRow.html" title="EditorTreeRow preview" height="216"></iframe></div><a class="open" href="preview/EditorTreeRow.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorTreeRow is one 24px row of a tree: a scene object, an asset, a folder.</p>
+<p>You provide the <code>label</code> and <code>depth</code>, and you own the tree: which rows are visible, which is selected, which are expanded. Wrap the rows in an element with <code>role="tree"</code>.</p>
+<ul>
+<li>Pass <code>expanded</code> as <code>true</code> or <code>false</code> for a branch; leave it undefined for a leaf. Handle <code>onToggle</code> and <code>onSelect</code>.</li>
+<li>A selected row fills with <code>toggle-on</code> and its text becomes <code>on-toggle</code>, the same as every other selected thing.</li>
+<li><code>muted</code> dims inactive or hidden objects. Do not use it for disabled commands.</li>
+<li><code>icon</code> is an <code>EditorIcon</code> for the object or file type (<code>mesh</code>, <code>light</code>, <code>camera</code>, <code>folder</code>). <code>trailing</code> holds a count or a small toggle, set in mono.</li>
+<li><code>drag</code> (<code>type</code>, <code>data</code>, <code>label</code>) makes the row draggable. <code>accept</code> and <code>onDrop(data, where)</code> let things be dropped on it: <code>where</code> is <code>before</code>, <code>inside</code> or <code>after</code>, shown as a line above or below the row or an outline around it. Set <code>dropInside={false}</code> on leaves. Offer "Move To…" in the row's context menu as the keyboard path.</li>
+<li>Enter or Space selects. Right arrow expands, Left arrow collapses.</li>
+</ul></div>
+</body>
+</html>

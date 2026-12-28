@@ -294,6 +294,7 @@ jobs:
           dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
           dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal -p:GpuApi=None
           test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
+          test -s artifacts/zero-cs/publish/Games.PlanetOS/release/licenses/IBMPlex/LICENSE.txt
           recording=$(mktemp)
           dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-window --frame-count 600 --frame-time 0.0166667 --record-input "$recording"
           "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"
@@ -361,6 +362,7 @@ jobs:
         run: |
           dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:ZeroTarget=wasm
           dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:ZeroTarget=wasm
+          test -s artifacts/zero-cs/publish/Games.ArenaOS/release/licenses/IBMPlex/LICENSE.txt
 
       - name: "Play the Triangle and arenaOS in Chrome"
         timeout-minutes: 4

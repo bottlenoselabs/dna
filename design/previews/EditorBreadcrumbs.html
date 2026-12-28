@@ -1,0 +1,20 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorBreadcrumbs · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorBreadcrumbs</h1><div class="group">Layout</div><div class="frame"><iframe src="preview/EditorBreadcrumbs.html" title="EditorBreadcrumbs preview" height="112"></iframe></div><a class="open" href="preview/EditorBreadcrumbs.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorBreadcrumbs shows where you are in a hierarchy and lets you jump back up it: a folder path in the asset browser, a prefab nested inside prefabs.</p>
+<p>You provide <code>items</code> from the root to the current place (<code>id</code>, <code>label</code>, optional <code>icon</code>) and handle <code>onSelect(id)</code>.</p>
+<ul>
+<li>The last item is the current place. It is plain text, not a link.</li>
+<li>When there are more than <code>max</code> items (default 4), the middle ones fold into a "more" menu; the root and the last ones stay visible.</li>
+<li>Give an icon to the root and the current item at most.</li>
+<li>It shows location, not history. Do not use it as a back button.</li>
+</ul></div>
+</body>
+</html>

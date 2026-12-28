@@ -294,7 +294,7 @@ public static partial class Ui
 
         if (window.IsDialog)
         {
-            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog, and a game menu with Ui.EndGameMenu."u8);
+            Checks.Fail("Ui.EndWindow was called without a Ui.BeginWindow that returned true: a dialog ends with Ui.EndDialog, and a game screen with GameUi.EndScreen."u8);
             return;
         }
 
@@ -421,7 +421,6 @@ public static partial class Ui
     {
         ref var state = ref State;
         var previous = -1;
-        var isMenuBarTextCopied = false;
         while (true)
         {
             var next = -1;
@@ -434,16 +433,6 @@ public static partial class Ui
                 {
                     next = i;
                 }
-            }
-
-            var isOverMenuBarText = next < 0 || GetLayer(state.Windows[next]) >= DialogLayer;
-            if (!isMenuBarTextCopied && isOverMenuBarText)
-            {
-                count = CopyQuadRuns(
-                    destination,
-                    count,
-                    MenuBarTextLayer);
-                isMenuBarTextCopied = true;
             }
 
             if (next < 0)
@@ -733,7 +722,7 @@ public static partial class Ui
         };
     }
 
-    private static void EndWindowQuads()
+    internal static void EndWindowQuads()
     {
         State.WindowIndex = -1;
         StartQuadRun(-1);

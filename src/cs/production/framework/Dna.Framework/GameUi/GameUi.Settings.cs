@@ -1,0 +1,155 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public static partial class GameUi
+{
+    internal const float DefaultSafeAreaPercent = 90;
+    private const float SmallestSafeAreaPercent = 80;
+    private const float LargestSafeAreaPercent = 100;
+    private const float SafeAreaStep = 5;
+    private const int MaximumNumberLength = 3;
+
+    internal static float SafeAreaPercent
+    {
+        get => Ui.State.SafeAreaPercent;
+        set => Ui.State.SafeAreaPercent = Math.Clamp(value, SmallestSafeAreaPercent, LargestSafeAreaPercent);
+    }
+
+    internal static bool IsMotionReduced
+    {
+        get => Ui.State.IsMotionReduced;
+        set => Ui.State.IsMotionReduced = value;
+    }
+
+    private static ReadOnlySpan<byte> SafeAreaPath => "safe-area.txt"u8;
+
+    private static ReadOnlySpan<byte> ReduceMotionPath => "reduce-motion.txt"u8;
+
+    private static bool AreSettingsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
+
+    public static void ReadSettings()
+    {
+        if (!AreSettingsKept || Game.IsSafeMode)
+        {
+            return;
+        }
+
+        SafeAreaPercent = ReadNumber(SafeAreaPath, (int)DefaultSafeAreaPercent);
+        IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
+    }
+
+    public static GpuViewport GetSafeArea(in GpuViewport area)
+    {
+        var margin = GetMargin(ref Ui.State, area.Size);
+        return new GpuViewport
+        {
+            Position = area.Position + margin,
+            Size = area.Size - (margin * 2)
+        };
+    }
+
+    public static void MenuSafeArea()
+    {
+        var options = new GameUiMenuSliderOptions
+        {
+            Minimum = SmallestSafeAreaPercent,
+            Maximum = LargestSafeAreaPercent,
+            Step = SafeAreaStep,
+            Unit = "%"u8,
+            Hint = "How much of the screen menus and the HUD use. Lower it if an edge is cut off."u8,
+            ChangesPicture = true
+        };
+        var percent = SafeAreaPercent;
+        if (MenuSlider("Safe area"u8, ref percent, options))
+        {
+            SetSafeArea(percent);
+        }
+    }
+
+    public static void ResetSafeArea()
+    {
+        SetSafeArea(DefaultSafeAreaPercent);
+    }
+
+    public static void MenuReduceMotion()
+    {
+        var options = new GameUiMenuRowOptions { Hint = "Turns the menus' fades into cuts."u8 };
+        var isReduced = IsMotionReduced;
+        if (MenuToggle("Reduce motion"u8, ref isReduced, options))
+        {
+            SetReduceMotion(isReduced);
+        }
+    }
+
+    public static void ResetReduceMotion()
+    {
+        SetReduceMotion(false);
+    }
+
+    private static void SetSafeArea(float percent)
+    {
+        SafeAreaPercent = percent;
+        if (AreSettingsKept)
+        {
+            WriteNumber(SafeAreaPath, (int)percent);
+        }
+    }
+
+    private static void SetReduceMotion(bool isReduced)
+    {
+        IsMotionReduced = isReduced;
+        if (AreSettingsKept)
+        {
+            WriteNumber(ReduceMotionPath, isReduced ? 1 : 0);
+        }
+    }
+
+    private static Vector2 GetMargin(ref UiState state, Vector2 size)
+    {
+        return size * ((100 - state.SafeAreaPercent) / 200);
+    }
+
+    internal static int ReadNumber(ReadOnlySpan<byte> path, int numberIfNotKept)
+    {
+        if (!Files.Exists(FileFolder.PlayerData, path))
+        {
+            return numberIfNotKept;
+        }
+
+        Span<byte> text = stackalloc byte[MaximumNumberLength];
+        var file = Files.Open(FileFolder.PlayerData, path);
+        var read = file.Read(text, 0);
+        file.Close();
+        if (!read.TryGetValue(out var length) || length == 0)
+        {
+            return numberIfNotKept;
+        }
+
+        var number = 0;
+        foreach (var digit in text[..length])
+        {
+            if (!char.IsAsciiDigit((char)digit))
+            {
+                return numberIfNotKept;
+            }
+
+            number = (number * 10) + digit - '0';
+        }
+
+        return number;
+    }
+
+    internal static void WriteNumber(ReadOnlySpan<byte> path, int number)
+    {
+        var text = StringFixed.Create(Memory.Allocator, MaximumNumberLength);
+        _ = text.AppendFormat("{0}"u8, number);
+        var replaced = Files.Replace(FileFolder.PlayerData, path, text.AsUtf8());
+        text.Destroy();
+        if (replaced.IsError)
+        {
+            Log.Warning("The next game won't have this setting: {0}"u8, replaced.Error);
+        }
+    }
+}

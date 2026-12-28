@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorProgressBar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorProgressBar</h1><div class="group">Feedback</div><div class="frame"><iframe src="preview/EditorProgressBar.html" title="EditorProgressBar preview" height="136"></iframe></div><a class="open" href="preview/EditorProgressBar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorProgressBar shows how far a long task has got: baking, importing, building.</p>
+<p>You provide a <code>label</code> that says what is happening, and a <code>value</code> from 0 to 1 when you know it.</p>
+<ul>
+<li>Give a real <code>value</code> whenever the task can report one, and keep it honest: do not race to 90% and stall. Leave <code>value</code> out only when the length is unknown.</li>
+<li>Without a <code>value</code> the bar moves to show work is continuing. When the system asks for reduced motion it holds still instead, so the label must carry the meaning.</li>
+<li>Name the step, not the mechanism: "Baking lighting, scene 2 of 3", not "Processing".</li>
+<li><code>status="error"</code> or <code>"success"</code> recolours the fill when the task ends; change the label to say what happened and what to do next.</li>
+<li><code>inline</code> puts label, bar and percentage on one line for a status bar.</li>
+</ul></div>
+</body>
+</html>

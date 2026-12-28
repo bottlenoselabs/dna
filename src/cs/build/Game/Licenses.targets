@@ -1,14 +1,18 @@
 <Project>
 
   <ItemGroup>
-    <None Remove="Licenses/**/*" />
-    <None Include="Licenses/**/*" CopyToPublishDirectory="PreserveNewest" Condition=" '$(IsEnabledPublishLicenses)' == 'true' " />
+    <None Remove="licenses/**/*" />
+    <None Include="licenses/**/*" CopyToPublishDirectory="PreserveNewest" Condition=" '$(IsEnabledPublishLicenses)' == 'true' " />
   </ItemGroup>
 
   <Target Name="_AddGameLicenses"
           AfterTargets="ComputeResolvedFilesToPublishList"
           DependsOnTargets="ResolvePackageAssets;ResolveFrameworkReferences"
           Condition=" '$(IsEnabledPublishLicenses)' == 'true' ">
+
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Ui/IBMPlex-LICENSE.txt" RelativePath="licenses/IBMPlex/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
 
     <ItemGroup>
       <_GameLicensePackageFile Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" Condition=" '%(NuGetPackageId)' != '' AND '%(PathInPackage)' != '' " />
@@ -31,13 +35,13 @@
                         Exclude="%(_GameLicensePackage.PackageDirectory)*.nupkg*;%(_GameLicensePackage.PackageDirectory)*.nuspec"
                         Package="%(_GameLicensePackage.Identity)"
                         KeepDuplicates="false" />
-      <ResolvedFileToPublish Include="@(_GameLicenseFile)" RelativePath="Licenses/%(_GameLicenseFile.Package)/%(_GameLicenseFile.RecursiveDir)%(_GameLicenseFile.Filename)%(_GameLicenseFile.Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="@(_GameLicenseFile)" RelativePath="licenses/%(_GameLicenseFile.Package)/%(_GameLicenseFile.RecursiveDir)%(_GameLicenseFile.Filename)%(_GameLicenseFile.Extension)" CopyToPublishDirectory="PreserveNewest" />
 
       <_GameLicensePackageWithoutFile Include="@(_GameLicensePackage)" />
       <_GameLicensePackageWithoutFile Remove="@(_GameLicenseFile->'%(Package)')" />
     </ItemGroup>
 
-    <Message Condition=" '@(_GameLicensePackageWithoutFile)' != '' " Importance="high" Text="$(MSBuildProjectName): no license text in the packages @(_GameLicensePackageWithoutFile, ', '). Put what their licenses ask for in the project's Licenses folder" />
+    <Message Condition=" '@(_GameLicensePackageWithoutFile)' != '' " Importance="high" Text="$(MSBuildProjectName): no license text in the packages @(_GameLicensePackageWithoutFile, ', '). Put what their licenses ask for in the project's licenses folder" />
   </Target>
 
 </Project>

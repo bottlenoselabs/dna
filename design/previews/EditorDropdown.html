@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorDropdown · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorDropdown</h1><div class="group">Inputs</div><div class="frame"><iframe src="preview/EditorDropdown.html" title="EditorDropdown preview" height="184"></iframe></div><a class="open" href="preview/EditorDropdown.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorDropdown picks one value from a short list of mutually exclusive options: light type, shadow mode, quality level.</p>
+<p>You provide <code>options</code> (<code>value</code>, <code>label</code>), the <code>value</code> with <code>onChange</code> (or a <code>defaultValue</code>), and a <code>label</code> naming the property. Its width comes from its container or <code>style</code>.</p>
+<ul>
+<li>The button always shows the current value. Do not use a dropdown to run commands; put commands in a <code>EditorMenu</code>.</li>
+<li>Option labels are nouns or short phrases in sentence case: "Two sided", "Shadows only".</li>
+<li>Two options that are opposites ("On" / "Off") are a <code>EditorCheckbox</code>. More than about twelve options need a searchable list instead.</li>
+<li>The open list marks the current value with a checkmark and can extend outside its panel.</li>
+<li>Down arrow opens the list; Up and Down move; Enter chooses; Escape closes and keeps the old value.</li>
+</ul></div>
+</body>
+</html>

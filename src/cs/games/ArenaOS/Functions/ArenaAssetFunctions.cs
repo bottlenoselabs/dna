@@ -16,22 +16,26 @@ internal static class ArenaAssetFunctions
             ArenaName.Towers => TryLoad(
                 "Arenas/Towers.bundle"u8,
                 "Arenas/Towers.bundle/TileSet.texture"u8,
-                "Arenas/Towers.bundle/Arena.map2d"u8,
-                ref assets,
-                out map),
+                ref assets),
             _ => TryLoad(
                 "Arenas/Hills.bundle"u8,
                 "Arenas/Hills.bundle/TileSet.texture"u8,
-                "Arenas/Hills.bundle/Arena.map2d"u8,
-                ref assets,
-                out map)
+                ref assets)
         };
+        map = default;
+        isLoaded = isLoaded && TryReadMap(name, out map);
         if (!isLoaded)
         {
             Destroy(assets);
         }
 
         return isLoaded;
+    }
+
+    public static bool TryReadMap(ArenaName name, out Map map)
+    {
+        var path = name == ArenaName.Towers ? "Arenas/Towers.bundle/Arena.map2d"u8 : "Arenas/Hills.bundle/Arena.map2d"u8;
+        return MapFunctions.TryRead(path, out map);
     }
 
     public static void Destroy(in ArenaAssets assets)
@@ -43,11 +47,8 @@ internal static class ArenaAssetFunctions
     private static bool TryLoad(
         ReadOnlySpan<byte> bundlePath,
         ReadOnlySpan<byte> tileSetPath,
-        ReadOnlySpan<byte> mapPath,
-        ref ArenaAssets assets,
-        out Map map)
+        ref ArenaAssets assets)
     {
-        map = default;
         var bundle = Assets.LoadBundle(bundlePath);
         if (!bundle.TryGetValue(out assets.Bundle))
         {
@@ -55,6 +56,6 @@ internal static class ArenaAssetFunctions
             return false;
         }
 
-        return Images.TryRead(tileSetPath, out assets.TileSet) && MapFunctions.TryRead(mapPath, out map);
+        return Images.TryRead(tileSetPath, out assets.TileSet);
     }
 }

@@ -18,6 +18,7 @@
   <ItemGroup>
     <Using Include="bottlenoselabs.Dna.Runtime.Tests" />
     <Using Include="bottlenoselabs.Dna.Runtime.Thread" Alias="Thread" />
+    <Compile Include="../Dna.Runtime.Files.Tests/PlayerDataFolder.cs" Link="PlayerDataFolder.cs" />
     <Compile Include="../Dna.Runtime.Files.Tests/PngImage.cs" Link="PngImage.cs" />
     <Compile Include="../Dna.Runtime.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
     <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
@@ -29,6 +30,7 @@
     <None Include="../../build/Game/Browser/dna.js" Link="dna.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" Link="Dna.Framework.csproj" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../design/foundations/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../production/framework/Dna.Framework/Ui/Ui.icons/*.svg" Link="Ui.icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

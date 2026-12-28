@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorAutocomplete · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorAutocomplete</h1><div class="group">Inputs</div><div class="frame"><iframe src="preview/EditorAutocomplete.html" title="EditorAutocomplete preview" height="232"></iframe></div><a class="open" href="preview/EditorAutocomplete.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorAutocomplete is a text field that suggests matches as you type and commits to one of them: pick an asset, a component or a script by name.</p>
+<p>You provide <code>options</code> (<code>value</code>, <code>label</code>, and optionally <code>detail</code>, <code>icon</code>), the <code>value</code> with <code>onChange</code> (or a <code>defaultValue</code>), and a <code>label</code>.</p>
+<ul>
+<li>Use it when there are too many options to scan, and people know part of the name. For a dozen fixed options use <code>EditorDropdown</code>.</li>
+<li><code>multiple</code> holds several values: each shows as a removable <code>EditorChip</code> in the field, the list stays open with checkmarks, and Backspace in an empty field removes the last one. <code>value</code> is an array.</li>
+<li><code>dropType</code> lets a matching item be dragged onto the field instead of typed: an asset from the <code>EditorAssetBrowser</code> onto a Material field. The dropped item must be one of the options.</li>
+<li>The value is always one of the options. Text that matches nothing is discarded when the field loses focus.</li>
+<li><code>detail</code> shows on the right in mono: the folder, the type. Matching looks at the label and the detail.</li>
+<li>Up to eight suggestions show; type more to narrow. "No matches" shows when nothing fits; change it with <code>emptyText</code>.</li>
+<li>Down opens the list, Up and Down move, Enter chooses, Escape closes and keeps the old value.</li>
+</ul></div>
+</body>
+</html>

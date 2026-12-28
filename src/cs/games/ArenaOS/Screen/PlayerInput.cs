@@ -44,6 +44,12 @@ internal struct PlayerInput
         _leftMouse = default;
     }
 
+    public void ChooseArena(ArenaName arena)
+    {
+        _chosenArena = arena;
+        _isArenaChosen = true;
+    }
+
     public bool TryTakeArena(out ArenaName arena)
     {
         arena = _chosenArena;
@@ -94,11 +100,5 @@ internal struct PlayerInput
                 ChooseArena(ArenaName.Towers);
                 break;
         }
-    }
-
-    private void ChooseArena(ArenaName arena)
-    {
-        _chosenArena = arena;
-        _isArenaChosen = true;
     }
 }

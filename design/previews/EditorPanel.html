@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorPanel · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorPanel</h1><div class="group">Layout</div><div class="frame"><iframe src="preview/EditorPanel.html" title="EditorPanel preview" height="232"></iframe></div><a class="open" href="preview/EditorPanel.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorPanel is a docked surface with an optional 28px header: the hierarchy, the inspector, the console. With <code>collapsible</code> it is a section inside another panel.</p>
+<p>You provide a <code>title</code>, the content as children, and a container that sizes it (a grid or flex cell). The body scrolls when the content is taller than the panel.</p>
+<ul>
+<li>Sit panels <code>space-1</code> apart on a <code>bg-viewport</code> ground. They have no border and no shadow.</li>
+<li>Leave <code>padded</code> off for trees, lists and logs that run edge to edge; turn it on for forms and prose.</li>
+<li>Put header commands in <code>actions</code> as <code>ghost</code> Buttons, two or three at most.</li>
+<li>For inspector sections (Transform, Mesh renderer) nest <code>collapsible</code> Panels and remove their radius so they stack flush.</li>
+<li>Titles are one or two words. The component uppercases them; write them in sentence case.</li>
+</ul></div>
+</body>
+</html>

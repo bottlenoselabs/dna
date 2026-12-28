@@ -148,7 +148,7 @@ public static partial class Ui
         return state.Clips.IsEmpty || Contains(state.Clips[^1], state.MousePosition);
     }
 
-    private static bool Press(
+    internal static bool Press(
         uint id,
         in UiRectangle rectangle,
         out bool isHovered,
