@@ -135,6 +135,33 @@ public sealed class AssetBundleTests : IDisposable
     }
 
     [Fact]
+    public void GivenAsManyLoadedBundlesAsThereCanBe_WhenAnotherIsLoaded_ThenItIsOutOfRange()
+    {
+        WriteAssets(true, ("another.bundle/a.txt", "A"));
+        var bundles = LoadAsManyAsThereCanBe();
+
+        var refused = Assets.LoadBundle("another.bundle"u8);
+
+        DestroyAll(bundles);
+        Assert.Equal(ErrorCode.OutOfRange, refused.Error.Code);
+    }
+
+    [Fact]
+    public void GivenAsManyLoadedBundlesAsThereCanBe_WhenOneIsDestroyed_ThenAnotherLoads()
+    {
+        WriteAssets(true, ("another.bundle/a.txt", "A"));
+        var bundles = LoadAsManyAsThereCanBe();
+
+        bundles[0].Destroy();
+
+        var loaded = Assets.LoadBundle("another.bundle"u8);
+        DestroyAll(bundles);
+        Assert.False(loaded.IsError);
+        _bundle = loaded.Value;
+        Assert.Equal("A", TestBundle.ReadAsset("another.bundle/a.txt"u8));
+    }
+
+    [Fact]
     public void GivenAnAssetOfALoadedBundle_WhenItIsRead_ThenReadingStopsAtItsEnd()
     {
         WriteAssets(true, ("a.bundle/a.txt", "0123456789"), ("a.bundle/b.txt", "Next"));
@@ -195,6 +222,27 @@ public sealed class AssetBundleTests : IDisposable
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    private static void DestroyAll(ReadOnlySpan<AssetBundle> bundles)
+    {
+        foreach (var bundle in bundles)
+        {
+            bundle.Destroy();
+        }
+    }
+
+    private AssetBundle[] LoadAsManyAsThereCanBe()
+    {
+        var bundles = new AssetBundle[Assets.MaximumLoadedBundleCount];
+        for (var i = 0; i < bundles.Length; i++)
+        {
+            WriteAssets(true, ($"{i}.bundle/a.txt", "A"));
+            Load(Encoding.UTF8.GetBytes($"{i}.bundle"));
+            bundles[i] = _bundle;
+        }
+
+        return bundles;
     }
 
     private void Load(ReadOnlySpan<byte> path)

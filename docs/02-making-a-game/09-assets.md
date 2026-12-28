@@ -76,6 +76,7 @@ bundle.Destroy();
 
 - **An asset of a bundle opens only while its bundle is loaded,** in a game that's built too, so a missing `Load` shows before you publish.
 - **Loading reads the whole bundle into memory,** and `Destroy` frees it. What the game made from its assets, such as a texture or a map, stays until the game destroys that.
+- **At most `Assets.MaximumLoadedBundleCount`, 64,** are loaded at once. Loading another returns an error.
 
 ## Watching while a game runs
 

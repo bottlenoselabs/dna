@@ -34,6 +34,21 @@ public sealed class ArrayTests
     }
 
     [Fact]
+    public void WhenItemsAreInsertedInABoundedArray_ThenTheyAreInOrder()
+    {
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 5);
+
+        Assert.True(items.Insert(0, 2));
+        Assert.True(items.Insert(1, 4));
+        Assert.True(items.Insert(0, 1));
+        Assert.True(items.Insert(2, 3));
+        Assert.True(items.Insert(0, items[2]));
+
+        Assert.Equal([3, 1, 2, 3, 4], items.AsSpan().ToArray());
+        items.Destroy();
+    }
+
+    [Fact]
     public void WhenAnInlineArrayIsFilledChangedAndCleared_ThenItsItemsAreInItsOwner()
     {
         var owner = new NumbersOwner
