@@ -270,7 +270,7 @@ public static class Audio
         state.MixedVolume = end;
     }
 
-    private static void Play(Sound sound, float volume)
+    private static void Play(Sound sound, Vector2 volume)
     {
         if (!sound.IsAlive)
         {
@@ -286,7 +286,7 @@ public static class Audio
 
     private static void Send(
         SoundSamples* samples,
-        float volume,
+        Vector2 volume,
         bool isStop)
     {
         if (!IsPlaying)
@@ -353,7 +353,7 @@ public static class Audio
         {
             if (Volatile.Read(ref samples->UseCount) > 0)
             {
-                Send(samples, 0, true);
+                Send(samples, Vector2.Zero, true);
             }
 
             samples->NextRetired = state.FirstRetired;

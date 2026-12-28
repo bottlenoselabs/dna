@@ -23,7 +23,7 @@ public sealed class AudioCommandsTests
 
         Assert.False(TryAdd(-1));
         Assert.True(_commands.TryTake(out var first));
-        Assert.Equal(0, first.Volume);
+        Assert.Equal(0, first.Volume.X);
         Assert.True(TryAdd(AudioCommands.Capacity));
     }
 
@@ -39,7 +39,7 @@ public sealed class AudioCommandsTests
             {
                 if (_commands.TryTake(out var command))
                 {
-                    isInOrder &= command.Volume == next;
+                    isInOrder &= command.Volume.X == next;
                     next++;
                 }
             }
@@ -58,6 +58,6 @@ public sealed class AudioCommandsTests
 
     private bool TryAdd(int number)
     {
-        return _commands.TryAdd(new AudioCommand { Volume = number });
+        return _commands.TryAdd(new AudioCommand { Volume = new Vector2(number) });
     }
 }

@@ -7,5 +7,5 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct SoundPlay
 {
     public Sound Sound;
-    public float Volume;
+    public Vector2 Volume;
 }

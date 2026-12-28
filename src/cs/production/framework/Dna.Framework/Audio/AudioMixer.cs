@@ -26,7 +26,7 @@ internal struct AudioMixer
         }
     }
 
-    public void Play(SoundSamples* sound, float volume)
+    public void Play(SoundSamples* sound, Vector2 volume)
     {
         ref var voices = ref _voices;
         if (PlayingCount == MaximumPlayingCount)

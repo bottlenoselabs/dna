@@ -58,6 +58,31 @@ public sealed class AudioTests : IDisposable
     }
 
     [Fact]
+    public void WhenASoundIsPlayedOnTheLeftAndOnTheRight_ThenEachSideHasItsLouderOne()
+    {
+        var sound = Read(Cook(1, Quarter)).Value;
+        _world.Get<SoundQueue>().Play(sound, new Vector2(1, 0.25f));
+        _world.Get<SoundQueue>().Play(sound, new Vector2(0.5f, 0.5f));
+
+        Audio.Play(_world);
+
+        Assert.Equal([0.25f, 0.125f], Mix(1));
+    }
+
+    [Fact]
+    public void GivenAQueueFullOfSilentSounds_WhenOneThatIsHeardIsPlayed_ThenItIsHeard()
+    {
+        for (var i = 0; i < SoundQueue.Capacity; i++)
+        {
+            _world.Get<SoundQueue>().Play(Read(Cook(1, Quarter)).Value, 0);
+        }
+
+        Play(Read(Cook(1, Quarter)).Value, 1);
+
+        Assert.Equal([0.25f, 0.25f], Mix(1));
+    }
+
+    [Fact]
     public void WhenMoreSoundsArePlayedThanTheQueueHolds_ThenTheRestAreDropped()
     {
         for (var i = 0; i <= SoundQueue.Capacity; i++)

@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Engine2D;
 [NotState]
 public struct Camera
 {
+    private const float FarthestToASide = 0.75f;
+
     public Vector2 Position;
     public Vector2 Size;
 
@@ -51,5 +53,23 @@ public struct Camera
         var fractionFromTopLeft = positionInImage / imageSize;
         var fractionFromMiddle = new Vector2(fractionFromTopLeft.X - middle, middle - fractionFromTopLeft.Y);
         return Position + (fractionFromMiddle * Size);
+    }
+    public readonly Vector2 GetSoundVolume(Vector2 position)
+    {
+        if (Size.X <= 0 || Size.Y <= 0)
+        {
+            Checks.Fail("A Camera needs a Size above zero for a sound's volume: how much of the world it shows."u8);
+            return Vector2.One;
+        }
+
+        var cameraToSound = position - Position;
+        var halfSize = Size / 2;
+        var outside = Vector2.Max(Vector2.Abs(cameraToSound) - halfSize, Vector2.Zero);
+        var nearness = Math.Max(0, 1 - (outside.Length() / Size.X));
+        var loudness = nearness * nearness;
+        var toTheRight = Math.Clamp(cameraToSound.X / halfSize.X, -1, 1) * FarthestToASide;
+        var left = Math.Min(1, 1 - toTheRight);
+        var right = Math.Min(1, 1 + toTheRight);
+        return new Vector2(left, right) * loudness;
     }
 }

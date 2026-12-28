@@ -8,7 +8,7 @@ internal struct AudioVoice
     public const int FadeSampleCount = 240;
 
     public required SoundSamples* Sound;
-    public required float Volume;
+    public required Vector2 Volume;
     public int NextSample;
     public int FadedSampleCount;
     public bool IsFading;
@@ -39,11 +39,11 @@ internal struct AudioVoice
         for (var i = 0; i + 1 < mix.Length && !HasEnded; i += AudioMixer.ChannelCount)
         {
             var fade = 1 - ((float)FadedSampleCount / FadeSampleCount);
-            var scale = Volume * fade / LargestSample;
+            var scale = Volume * (fade / LargestSample);
             var left = NextSample * channelCount;
             var right = left + channelCount - 1;
-            mix[i] += samples[left] * scale;
-            mix[i + 1] += samples[right] * scale;
+            mix[i] += samples[left] * scale.X;
+            mix[i + 1] += samples[right] * scale.Y;
             NextSample++;
             FadedSampleCount += IsFading ? 1 : 0;
         }
