@@ -6,7 +6,9 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public struct Sprite
 {
+    [NotState]
     public ulong Image;
+
     public Vector2 Size;
     public Vector2 SourceMinimum;
     public Vector2 SourceMaximum;

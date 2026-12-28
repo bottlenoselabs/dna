@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public struct CollisionLevel
 {
     public const int LargestCellCount = 1_048_576;

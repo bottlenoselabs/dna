@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
+[NotState]
 internal readonly struct WindPlace
 {
     public Vector3 East { get; init; }

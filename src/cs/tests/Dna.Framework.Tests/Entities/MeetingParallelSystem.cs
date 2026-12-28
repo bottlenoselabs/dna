@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[NotState]
 internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
 {
     public const int BatchCount = 2;

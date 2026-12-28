@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public struct CollisionHits
 {
     private MemoryBlock _hits;

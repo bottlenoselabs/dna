@@ -15,6 +15,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
 {
     public const string TwoKindsId = "DnaEntities0001";
     public const string TagWithFieldsId = "DnaEntities0002";
+    public const string NotComparableId = "DnaEntities0003";
 
     private const string FrameworkNamespace = "bottlenoselabs.Dna.Framework";
     private const string RuntimeNamespace = "bottlenoselabs.Dna.Runtime";
@@ -39,6 +40,15 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         TagWithFieldsId,
         "A tag or relationship with fields",
         "'{0}' is used as a {1}, which has no value, but it has fields: set it as a component, or take its fields away",
+        Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLink);
+
+    private static readonly DiagnosticDescriptor NotComparable = new(
+        NotComparableId,
+        "State that can't be compared",
+        "'{0}' counts as the game's state, but its field '{1}' has a pointer or a layout that isn't known, which can't be compared with a recording's: mark '{0}' with [NotState], or only the field or its type if it's a pointer",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -150,6 +160,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 HasFields(type),
                 GetInspect(type, compilation),
                 TypeLayout.Write(type, compilation, hasConstants: false),
+                StateLayoutBuilder.Create(type),
                 SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly),
                 invocation.GetLocation()));
         }
@@ -473,6 +484,15 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 continue;
             }
 
+            if (first.State.Problem != null)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(
+                    NotComparable,
+                    first.Location,
+                    first.Name,
+                    first.State.Problem));
+            }
+
             var describer = "EntityTypeDescriber" + count.ToString(CultureInfo.InvariantCulture);
             count++;
             hasTypes = true;
@@ -486,6 +506,9 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("        public ulong NameHash => ").Append(nameHash).Append(";\n\n")
                 .Append("        public ulong LayoutKey => ").Append(GetHashLiteral((first.IsOwn ? "own;" : "referenced;") + first.Type)).Append(";\n\n")
                 .Append("        public ulong LayoutHash => ").Append(GetHashLiteral(kind + ";" + first.Layout)).Append(";\n\n")
+                .Append("        public bool IsState => ").Append(first.State.IsState ? "true" : "false").Append(";\n\n")
+                .Append("        public int StateSizeBytes => ").Append(first.State.SizeBytes).Append(";\n\n")
+                .Append("        public global::System.ReadOnlySpan<int> StateRanges => ").Append(first.State.Ranges).Append(";\n\n")
                 .Append("        public void Inspect(\n")
                 .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")

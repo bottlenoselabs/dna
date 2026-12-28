@@ -163,16 +163,17 @@ A replay plays the same as the recording only if the game does the same with the
 
 ### Checking that a replay plays the same
 
-A game can say what its state is, so that a replay checks it. In each frame, it adds the values that matter to the frame's state hash:
+A game adds its state to each frame's state hash, so that a replay checks it:
 
 ```csharp
 frame.AddToStateHash(clock.StepCount);
-frame.AddToStateHash(world.Get<Climate>().Ice);
-frame.AddToStateHash(camera.LookingAt);
+frame.AddToStateHash(world);
 frame.End();
 ```
 
-- `AddToStateHash` takes a value or a span of values of any unmanaged type. Add whole numbers, floats and vectors, not structs with gaps between their fields, whose bytes can differ when their values don't.
+- A [world](12-entities.md) adds all of its entities, components, tags, singletons and systems' fields, private ones too.
+- What isn't the game's state is marked with `[NotState]`, on a struct or a field: what's only drawn, what's read from a file or never changes, and what a system calculates again each time. A field with a pointer has to be marked ([`DnaEntities0003`](../03-working-on-dna/03-compiler-rules.md#entity-rules)).
+- What's outside of the world is added as a value, or a span of values, of any unmanaged type. Add whole numbers, floats and vectors, not structs with gaps between their fields, whose bytes can differ when their values don't.
 - While the game replays, its hash is compared with the recording's at the end of each frame. If they differ, or if the game added nothing, the [log](07-logging.md) says which frame, and `Game.Run` returns 1, so that a test or a CI job fails.
 - A recording without `State` lines, such as a written one, isn't checked.
 - When the game isn't recording or replaying, `AddToStateHash` does nothing, so it costs almost nothing to leave in.

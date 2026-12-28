@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public struct TileMap
 {
     public const int LargestColumnOrRowCount = 32_768;

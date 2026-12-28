@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public struct CollisionEntities
 {
     private CollisionBoxesBySize _boxesBySize;

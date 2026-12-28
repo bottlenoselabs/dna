@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public partial struct AnimationClips
 {
     public const int LargestTrackCount = 64;

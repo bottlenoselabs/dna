@@ -38,7 +38,9 @@ public sealed class EntityTypeGeneratorTests
             public Mood Mood;
             public Vector3 Direction;
             public Entity Herd;
+            [NotState]
             public ArrayBounded<float> Heights;
+
             public bool IsGrazing;
             public Vector2 Spot;
             public Vector4 Stripes;
@@ -408,6 +410,82 @@ public sealed class EntityTypeGeneratorTests
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal(EntityTypeGenerator.TwoKindsId, diagnostic.Id);
         Assert.Contains("a parallel system here, but as a system elsewhere", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenGapsAndMarkedFields_WhenTheCodeIsGenerated_ThenTheyAreNotInTheState()
+    {
+        const string state = """
+            using System.Runtime.CompilerServices;
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            [InlineArray(3)]
+            public struct Three
+            {
+                private short _first;
+            }
+
+            public struct Inside
+            {
+                public byte Small;
+                public long Large;
+            }
+
+            [NotState]
+            public struct Marked
+            {
+                public int Count;
+            }
+
+            public struct Gaps
+            {
+                public byte Kind;
+                public int Count;
+                [NotState]
+                public float Shown;
+                public Marked Marked;
+                private int Hidden { get; set; }
+                public Entity Target;
+                public Three Three;
+                public Inside Inside;
+                public bool IsLast;
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Gaps));
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(state);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("public int StateSizeBytes => nint.Size == 4 ? 64 : 72;", source, StringComparison.Ordinal);
+        Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 4, 24, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 32, 14, 48, 1, 56, 9];", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public nint Field;", "Field")]
+    [InlineData("public decimal Field;", "Field")]
+    [InlineData("public System.DateTime Field;", "Field")]
+    [InlineData("public int? Field;", "Field")]
+    [InlineData("public bottlenoselabs.Dna.Runtime.ArrayBounded<int> Field;", "Field._array")]
+    [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]
+    [InlineData("public Loose Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)] public struct Loose { public int Count; }", "Field")]
+    public void GivenAFieldThatCannotBeCompared_WhenTheCodeIsGenerated_ThenItIsAnErrorUnlessItIsMarked(string field, string path)
+    {
+        var state = "using bottlenoselabs.Dna.Framework; namespace Game; public struct One { " + field + " static void Add(World world) { world.Set(default(One)); } }";
+
+        var (diagnostics, _) = Generate(state);
+        var (diagnosticsWhenMarked, source) = Generate(state.Replace("public struct One", "[NotState] public struct One", StringComparison.Ordinal));
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(EntityTypeGenerator.NotComparableId, diagnostic.Id);
+        Assert.Contains("its field '" + path, diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Empty(diagnosticsWhenMarked);
+        Assert.Contains("public bool IsState => false;", source, StringComparison.Ordinal);
     }
 
     [Fact]

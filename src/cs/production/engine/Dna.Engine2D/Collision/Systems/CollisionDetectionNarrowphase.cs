@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
+[NotState]
 internal struct CollisionDetectionNarrowphase : ISystem
 {
     public static float BudgetShare => 0.03f;

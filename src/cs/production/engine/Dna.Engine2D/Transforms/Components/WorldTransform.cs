@@ -11,8 +11,13 @@ public struct WorldTransform
     public float CameraShare;
     public bool IsHidden;
 
+    [NotState]
     internal bool IsLastKept;
+
+    [NotState]
     internal uint RunNumber;
+
+    [NotState]
     internal Matrix3x2 LastMatrix;
 
     internal readonly bool IsPlacedByTheGame => RunNumber == 0;

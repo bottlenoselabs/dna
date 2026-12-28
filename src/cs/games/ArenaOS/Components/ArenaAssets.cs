@@ -6,6 +6,9 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct ArenaAssets
 {
     public ArenaName Name;
+
+    [NotState]
     public AssetBundle Bundle;
+
     public GpuTexture TileSet;
 }

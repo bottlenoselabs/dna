@@ -24,6 +24,15 @@ public readonly struct GameFrame
         return renderTarget.IsAlive;
     }
 
+    public void AddToStateHash(World world)
+    {
+        ref var state = ref Game.GetFrame(_number);
+        if (state.IsStateChecked)
+        {
+            AddToStateHash(world.GetStateHash());
+        }
+    }
+
     public void AddToStateHash<T>(in T value)
         where T : unmanaged
     {

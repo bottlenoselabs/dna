@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 {
+    [NotState]
     private readonly WorldState* _world;
 
     internal Entity(

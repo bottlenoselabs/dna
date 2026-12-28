@@ -9,12 +9,16 @@ internal struct HashedGame : IGame
 
     public static long DifferentFrame { get; set; }
 
+    public static long DifferentWorldFrame { get; set; }
+
     public static long FrameCount { get; private set; }
 
     public static int Run()
     {
         FrameCount = 0;
         Span<int> scores = [1, 2, 3];
+        var world = World.Create("Hashed"u8);
+        world.Set(default(TestState));
         while (Game.BeginFrame(out var frame))
         {
             FrameCount++;
@@ -24,15 +28,22 @@ internal struct HashedGame : IGame
                 scores[2]++;
             }
 
+            if (FrameCount == DifferentWorldFrame)
+            {
+                world.Get<TestState>().Count++;
+            }
+
             if (IsHashing)
             {
                 frame.AddToStateHash(FrameCount);
                 frame.AddToStateHash<int>(scores);
+                frame.AddToStateHash(world);
             }
 
             frame.End();
         }
 
+        world.Destroy();
         return 0;
     }
 }

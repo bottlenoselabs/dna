@@ -28,7 +28,7 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 | `Blowing` | 1% | The day's temperature of each latitude |
 | `WindStep` | 3% | The day's wind in each cell |
 | `AirFlowStep` | 1% | How much air the wind moves between the cells |
-| `State hash` | 6% | The cells are added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
+| `State hash` | 6% | The world is added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 6% | The windows |
 | `Image` | 6% | The planet and its solar system are drawn |
 

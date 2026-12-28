@@ -15,6 +15,12 @@ public interface IEntityTypeDescriber<T>
 
     ulong LayoutHash { get; }
 
+    bool IsState { get; }
+
+    int StateSizeBytes { get; }
+
+    ReadOnlySpan<int> StateRanges { get; }
+
     void Inspect(
         ref T value,
         EntityFields fields);

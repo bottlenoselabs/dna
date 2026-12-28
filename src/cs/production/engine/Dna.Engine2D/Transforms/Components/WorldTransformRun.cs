@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
+[NotState]
 internal struct WorldTransformRun
 {
     public uint Number;
