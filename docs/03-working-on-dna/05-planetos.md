@@ -2,7 +2,7 @@
 
 planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, and it's where DNA is measured in a game. Players get it from [itch.io](https://bottlenoselabs.itch.io/planetos).
 
-T shows the temperature, C hides the clouds, W shows the wind, and G hides the animals.
+It starts with a main menu, as [arenaOS](06-arenaos.md#what-it-has-today) does. After Play, T shows the temperature, C hides the clouds, W shows the wind, and G hides the animals.
 
 Zoom out to see the planet's solar system, whose sun, planets and moons are [entities](../02-making-a-game/12-entities.md) too. It's random, from a seed. The in-game editor's Solar system window makes another one around the same planet, whose climate stays as it is.
 
@@ -58,7 +58,7 @@ artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS
 
 Then:
 
-1. Open the editor with F1.
+1. Choose Play, and open the editor with F1.
 2. In the Playback menu, choose 256×.
 3. In the Window menu, open Performance, and press Record. Each block's share is beside its budget.
 
