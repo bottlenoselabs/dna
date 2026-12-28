@@ -18,8 +18,8 @@ public sealed class SortingTests
             foreach (var range in new[] { 3UL, 1_000_000UL, ulong.MaxValue })
             {
                 var keys = CreateKeys(count, range);
-                var expected = keys.ToArray();
-                Array.Sort(expected);
+                ulong[] expected = [.. keys];
+                expected.AsSpan().Sort(Comparer<ulong>.Default);
 
                 Sort(keys, CreateItems(keys), hasScratch);
 
@@ -52,8 +52,9 @@ public sealed class SortingTests
     [InlineData(true)]
     public void GivenReversedKeys_WhenTheyAreSorted_ThenTheyAreInOrder(bool hasScratch)
     {
-        var sorted = Enumerable.Range(0, 100).Select(i => (ulong)i).ToArray();
-        var reversed = sorted.Reverse().ToArray();
+        var sorted = CreateSortedKeys();
+        ulong[] reversed = [.. sorted];
+        reversed.AsSpan().Reverse();
 
         Sort(reversed, CreateItems(reversed), hasScratch);
 
@@ -65,8 +66,8 @@ public sealed class SortingTests
     [InlineData(true)]
     public void GivenSortedKeys_WhenTheyAreSorted_ThenTheyStayInOrder(bool hasScratch)
     {
-        var sorted = Enumerable.Range(0, 100).Select(i => (ulong)i).ToArray();
-        var stillSorted = sorted.ToArray();
+        var sorted = CreateSortedKeys();
+        ulong[] stillSorted = [.. sorted];
 
         Sort(stillSorted, CreateItems(stillSorted), hasScratch);
 
@@ -82,7 +83,7 @@ public sealed class SortingTests
 
         Sort(keys, CreateItems(keys), hasScratch);
 
-        Assert.Equal([0, 1, 1UL << 63, ulong.MaxValue], keys);
+        Assert.Equal([0UL, 1UL, 1UL << 63, ulong.MaxValue], keys);
     }
 
     [Fact]
@@ -110,7 +111,11 @@ public sealed class SortingTests
         foreach (var count in Counts)
         {
             var keys = CreateKeys(count, 5);
-            var places = Enumerable.Range(0, count).ToArray();
+            var places = new int[count];
+            for (var i = 0; i < count; i++)
+            {
+                places[i] = i;
+            }
 
             Sorting.SortByKey(keys.AsSpan(), places.AsSpan(), new ulong[count], new int[count]);
 
@@ -130,9 +135,14 @@ public sealed class SortingTests
     public void GivenScratchMemory_WhenKeysThatDifferInSomeBytesAreSorted_ThenTheyAreInOrder(ulong differing)
     {
         const ulong same = 0x1234_5678_9ABC_DEF0UL;
-        var keys = CreateKeys(1000, ulong.MaxValue).Select(key => (key & differing) | (same & ~differing)).ToArray();
-        var expected = keys.ToArray();
-        Array.Sort(expected);
+        var keys = CreateKeys(1000, ulong.MaxValue);
+        for (var i = 0; i < keys.Length; i++)
+        {
+            keys[i] = (keys[i] & differing) | (same & ~differing);
+        }
+
+        ulong[] expected = [.. keys];
+        expected.AsSpan().Sort(Comparer<ulong>.Default);
 
         Sort(keys, CreateItems(keys), hasScratch: true);
 
@@ -144,8 +154,8 @@ public sealed class SortingTests
     {
         var keys = CreateKeys(100, 1_000_000);
         var items = CreateItems(keys);
-        var expected = keys.ToArray();
-        Array.Sort(expected);
+        ulong[] expected = [.. keys];
+        expected.AsSpan().Sort(Comparer<ulong>.Default);
 
         Sorting.SortByKey(keys.AsSpan(), items.AsSpan(), new ulong[150], new ulong[120]);
 
@@ -166,7 +176,7 @@ public sealed class SortingTests
         var messageCount = FailedChecks.Messages.Count;
         FailedChecks.Release();
         Assert.Equal(2, messageCount);
-        Assert.Equal([3, 1, 2], keys);
+        Assert.Equal([3UL, 1UL, 2UL], keys);
     }
 
     private static void Sort(
@@ -195,9 +205,20 @@ public sealed class SortingTests
         return keys;
     }
 
+    private static ulong[] CreateSortedKeys()
+    {
+        var keys = new ulong[100];
+        for (var i = 0; i < keys.Length; i++)
+        {
+            keys[i] = (ulong)i;
+        }
+
+        return keys;
+    }
+
     private static ulong[] CreateItems(ulong[] keys)
     {
-        return keys.ToArray();
+        return [.. keys];
     }
 
     private static ulong GetSample(ulong index)

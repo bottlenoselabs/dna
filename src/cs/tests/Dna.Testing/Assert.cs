@@ -140,6 +140,14 @@ public static class Assert
         }
     }
 
+    public static void All<T>(IReadOnlyList<T> items, Action<T> check)
+    {
+        for (var i = 0; i < items.Count; i++)
+        {
+            check(items[i]);
+        }
+    }
+
     public static void Empty<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)
     {
         Equal(0, items.Count, line);

@@ -32,7 +32,7 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes, Memory.GivenBudgetBytes);
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Equal(32 * Megabyte, Memory.GpuBudget.Limit);
-        Assert.Equal(new StringInline("GPU"u8), Memory.GpuBudget.Name);
+        Assert.True(Memory.GpuBudget.Name == new StringInline("GPU"u8));
         Assert.Equal(32 * Megabyte, Memory.FindBudget("Level"u8).Limit);
         Assert.Equal(default, Memory.FindBudget("Nothing"u8));
         Assert.Equal(5, Memory.Budgets.Length);

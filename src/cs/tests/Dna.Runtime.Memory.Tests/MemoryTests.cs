@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Memory))]
 [CollectionDefinition(nameof(Memory), DisableParallelization = true)]
-public sealed unsafe class MemoryTests
+public sealed class MemoryTests
 {
     private const long Megabyte = MemoryOptions.Megabyte;
     private const int RepeatCount = 1000;
@@ -80,20 +80,26 @@ public sealed unsafe class MemoryTests
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
-        var blocks = Enumerable.Range(1, 8).Select(i => allocator.Allocate(i * 3, alignment)).ToArray();
-        Assert.All(blocks, block => Assert.Equal(0, (nint)block.Address % alignment));
-        foreach (var block in blocks)
+        var blocks = new MemoryBlock[8];
+        for (var i = 0; i < blocks.Length; i++)
         {
-            block.Bytes.Fill((byte)block.Length);
+            blocks[i] = allocator.Allocate((i + 1) * 3, alignment);
+            blocks[i].Bytes.Fill((byte)blocks[i].Length);
         }
 
-        var grown = blocks.Select(block => allocator.Reallocate(block, 100_000, alignment)).ToArray();
-
-        Assert.All(grown, block => Assert.Equal(0, (nint)block.Address % alignment));
-        Assert.All(Enumerable.Range(0, grown.Length), i => Assert.All(grown[i].Bytes[..blocks[i].Length].ToArray(), value => Assert.Equal(blocks[i].Length, value)));
-        foreach (var block in grown)
+        var grown = new MemoryBlock[blocks.Length];
+        for (var i = 0; i < grown.Length; i++)
         {
-            allocator.Free(block);
+            grown[i] = allocator.Reallocate(blocks[i], 100_000, alignment);
+        }
+
+        for (var i = 0; i < grown.Length; i++)
+        {
+            var length = blocks[i].Length;
+            Assert.Equal(0, (nint)blocks[i].Address % alignment);
+            Assert.Equal(0, (nint)grown[i].Address % alignment);
+            Assert.All(grown[i].Bytes[..length].ToArray(), value => Assert.Equal(length, value));
+            allocator.Free(grown[i]);
         }
 
         Assert.Equal(0, allocator.AllocatedBytes);
@@ -105,7 +111,7 @@ public sealed unsafe class MemoryTests
     {
         using var memory = CreateMemory();
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
-        var pageSize = Environment.SystemPageSize;
+        var pageSize = CpuMemoryInfo.Current.PageSize;
 
         var block = allocator.Allocate(100, pageSize);
         var grown = allocator.Reallocate(block, 3 * pageSize, pageSize);
@@ -224,13 +230,23 @@ public sealed unsafe class MemoryTests
         using var memory = CreateMemory();
         var pool = Memory.CreatePool(Memory.Allocator, "Matrices"u8, sizeof(Matrix4x4), 16);
 
-        var lent = Enumerable.Range(0, pool.BlockCount).Select(_ => pool.Allocate()).ToArray();
-        var blocks = lent.Select(static block => (nint)block.Address).Order().ToArray();
+        var lent = new MemoryBlock[pool.BlockCount];
+        var addresses = new long[lent.Length];
+        for (var i = 0; i < lent.Length; i++)
+        {
+            lent[i] = pool.Allocate();
+            addresses[i] = (nint)lent[i].Address;
+        }
 
+        addresses.AsSpan().Sort(Comparer<long>.Default);
         Assert.Equal(16, pool.BlockCount);
         Assert.True(pool.IsFull);
-        Assert.All(blocks, static address => Assert.Equal(0, address % Memory.Cpu.CacheLineSize));
-        Assert.All(blocks.Skip(1).Zip(blocks), pair => Assert.Equal(pool.BlockSize, pair.First - pair.Second));
+        Assert.All(addresses, static address => Assert.Equal(0, address % Memory.Cpu.CacheLineSize));
+        for (var i = 1; i < addresses.Length; i++)
+        {
+            Assert.Equal(pool.BlockSize, addresses[i] - addresses[i - 1]);
+        }
+
         foreach (var block in lent)
         {
             pool.Free(block);
@@ -309,17 +325,23 @@ public sealed unsafe class MemoryTests
         var kept = heap.Allocate(50);
         heap.Free(heap.Allocate(100));
 
-        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
-        var count = Memory.GetStatistics(statistics);
-        var game = statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Game"u8));
+        var game = GetStatistics("Game"u8);
         var events = new MemoryEvent[64];
         var eventCount = Memory.ReadEvents(events);
-        var allocated = events.Take(eventCount).Last(e => e.Kind == MemoryEventKind.Allocate && e.Size == 100);
+        var allocated = default(MemoryEvent);
+        for (var i = 0; i < eventCount; i++)
+        {
+            if (events[i].Kind == MemoryEventKind.Allocate && events[i].Size == 100)
+            {
+                allocated = events[i];
+            }
+        }
 
+        Assert.Equal(100, allocated.Size);
         Assert.Equal(2, game.AllocationCount);
         Assert.Equal(1, game.FreeCount);
         Assert.Equal(1, game.LiveCount);
-        Assert.Equal(new StringInline("General"u8), game.Budget);
+        Assert.True(game.Budget == new StringInline("General"u8));
         var callSite = Memory.FindCallSite(allocated.CallSite);
         Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File));
         Assert.True(callSite.Line > 0);
@@ -353,14 +375,14 @@ public sealed unsafe class MemoryTests
 
         using var json = JsonDocument.Parse(stream.ToArray());
         var root = json.RootElement;
-        var game = root.GetProperty("allocators").EnumerateArray().Single(static allocator => allocator.GetProperty("name").GetString() == "Game");
+        var game = Assert.Single(FindAll(root.GetProperty("allocators"), "name", "Game"));
 
         Assert.Equal(Memory.Size, root.GetProperty("size").GetInt64());
         Assert.Equal(Memory.GivenBudgetBytes, root.GetProperty("givenBudgetBytes").GetInt64());
         Assert.Equal(Memory.Cpu.CacheLineSize, root.GetProperty("cpu").GetProperty("cacheLineSize").GetInt32());
         Assert.Equal(Memory.Budgets.Length, root.GetProperty("budgets").GetArrayLength());
         Assert.Equal(1, game.GetProperty("live").GetInt64());
-        Assert.EndsWith(nameof(MemoryTests) + ".cs", game.GetProperty("liveBlocksFrom")[0].GetProperty("file").GetString(), StringComparison.Ordinal);
+        Assert.EndsWith(nameof(MemoryTests) + ".cs", game.GetProperty("liveBlocksFrom")[0].GetProperty("file").GetString()!, StringComparison.Ordinal);
         heap.Free(block);
         heap.Destroy();
     }
@@ -379,10 +401,12 @@ public sealed unsafe class MemoryTests
         }
 
         using var json = JsonDocument.Parse(stream.ToArray());
-        var bullets = json.RootElement.GetProperty("events").EnumerateArray().Where(static e => e.GetProperty("allocatorName").GetString() == "Bullets").ToArray();
+        var bullets = FindAll(json.RootElement.GetProperty("events"), "allocatorName", "Bullets");
 
-        Assert.Equal(["Allocate", "Free"], bullets.Select(static e => e.GetProperty("kind").GetString()));
-        Assert.All(bullets, static e => Assert.EndsWith(nameof(MemoryTests) + ".cs", e.GetProperty("file").GetString(), StringComparison.Ordinal));
+        Assert.Equal(2, bullets.Count);
+        Assert.Equal("Allocate", bullets[0].GetProperty("kind").GetString());
+        Assert.Equal("Free", bullets[1].GetProperty("kind").GetString());
+        Assert.All(bullets, static e => Assert.EndsWith(nameof(MemoryTests) + ".cs", e.GetProperty("file").GetString()!, StringComparison.Ordinal));
         pool.Destroy();
     }
 
@@ -432,6 +456,42 @@ public sealed unsafe class MemoryTests
             JobsBudget = 16 * Megabyte
         };
         return CreateFrom(options);
+    }
+
+    private static MemoryAllocatorStatistics GetStatistics(ReadOnlySpan<byte> name)
+    {
+        Span<MemoryAllocatorStatistics> statistics = stackalloc MemoryAllocatorStatistics[Memory.AllocatorCount];
+        var count = Memory.GetStatistics(statistics);
+        var found = default(MemoryAllocatorStatistics);
+        var foundCount = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (statistics[i].Name == new StringInline(name))
+            {
+                found = statistics[i];
+                foundCount++;
+            }
+        }
+
+        Assert.Equal(1, foundCount);
+        return found;
+    }
+
+    private static List<JsonElement> FindAll(
+        JsonElement items,
+        string property,
+        string value)
+    {
+        var found = new List<JsonElement>();
+        foreach (var item in items.EnumerateArray())
+        {
+            if (item.GetProperty(property).GetString() == value)
+            {
+                found.Add(item);
+            }
+        }
+
+        return found;
     }
 
     private static void AllocateAndFree(MemoryPool pool, MemoryHeap heap)

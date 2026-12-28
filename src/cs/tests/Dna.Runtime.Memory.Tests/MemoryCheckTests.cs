@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
-public sealed unsafe class MemoryCheckTests : IDisposable
+public sealed class MemoryCheckTests : IDisposable
 {
     private const long Megabyte = MemoryOptions.Megabyte;
 

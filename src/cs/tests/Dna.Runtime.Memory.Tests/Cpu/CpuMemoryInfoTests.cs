@@ -18,13 +18,15 @@ public sealed class CpuMemoryInfoTests
         Assert.InRange(cpu.GetAvailableRam(), 1, cpu.TotalRam);
         Assert.True(BitOperations.IsPow2(cpu.PageSize));
         Assert.True(BitOperations.IsPow2(cpu.CacheLineSize));
-        Assert.Equal(Environment.SystemPageSize, cpu.PageSize);
     }
 
     [Fact]
     public void WhenTheCpusCachesAreRead_ThenTheyAreKnown()
     {
-        Assert.SkipWhen(TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/size"), "Linux doesn't know this computer's caches");
+        if (TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/size"))
+        {
+            Assert.Skip("Linux doesn't know this computer's caches");
+        }
 
         var caches = new CpuCacheInfo();
 

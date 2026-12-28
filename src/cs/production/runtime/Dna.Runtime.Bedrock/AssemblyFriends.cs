@@ -17,5 +17,6 @@
 [assembly: InternalsVisibleTo("Dna.Runtime.Bedrock.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Files.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Logs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Memory.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Strings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Threads.Tests")]

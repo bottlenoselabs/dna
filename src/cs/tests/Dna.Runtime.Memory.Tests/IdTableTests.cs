@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-public sealed unsafe class IdTableTests
+public sealed class IdTableTests
 {
     private const uint Capacity = 3;
 
