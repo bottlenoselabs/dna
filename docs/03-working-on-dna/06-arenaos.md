@@ -4,7 +4,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-A title screen, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the title screen, the arena. A recording, a replay and a run without a window start without the title screen.
+[Rounds](#rounds), a title screen, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the title screen, the arena. A recording, a replay and a run without a window start without the title screen.
 
 The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 
@@ -27,8 +27,8 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 - **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
 - **Four of the enemies chase the player,** by running, jumping and dropping between platforms. One that loses sight of the player goes to where it last saw them, waits a moment, and goes back to where it started. The two highest enemies guard their platforms.
 - **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
-- **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone, and it's back where it started two seconds later.
-- **The player's health is a bar** at the bottom left.
+- **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone until the next round.
+- **The player's health is a bar** at the bottom left, and how many enemies are left is at the top left.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `Assets/Raw/Characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
@@ -39,7 +39,8 @@ The player's character and six enemies, in one of two arenas with walls, platfor
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
-  - `NpcSpawn` brings back the characters that are gone.
+  - `NpcSpawn` brings back the characters that are gone, while no round is counted.
+  - `Rounds` counts the enemies that are left, and ends the round. It runs after `BulletHits`.
   - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
@@ -47,6 +48,12 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are PNG files,** in `Assets/Raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
+
+## Rounds
+
+The player wins when every enemy is gone, and loses when their own health is. A second later, a screen shows who won, the round's time, and Play again and Quit to title.
+
+No round is counted while the player [edits](../02-making-a-game/13-in-game-editor.md#playing-and-editing) or Crowd is on. Characters then come back two seconds after they're gone, and a new round starts afterwards, with everyone at full health.
 
 ## Performance budgets
 
@@ -76,7 +83,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 - **The last ten are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 - **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Arena window has a cheat for each:
   - Bullet storm fills the arena with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
-  - Crowd fills the arena with 64 characters.
+  - Crowd fills the arena with 64 characters, and no [round](#rounds) is counted.
 
 Each budget is in the code, where its block or system is defined.
 

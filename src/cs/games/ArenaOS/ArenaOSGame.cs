@@ -110,7 +110,7 @@ internal struct ArenaOSGame : IGame
                 playerInput.Handle(inputEvent, isForUi);
             }
 
-            if (plugins.HasInput)
+            if (plugins.HasInput || menus.IsResultShown)
             {
                 playerInput.LetGo();
             }
@@ -144,18 +144,20 @@ internal struct ArenaOSGame : IGame
                 Arena.UpdateMap(world, images.Enemy);
             }
 
-            if (!menus.IsShown || clock.StepCount == 0)
+            if (!menus.IsPaused || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
             }
 
             world.Get<StepTime>().Seconds = clock.StepSeconds;
+            world.Get<Round>().IsEditing = plugins.HasInput;
             while (clock.TryStep())
             {
                 player.Get<Controls>() = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
                 world.Progress();
             }
 
+            menus.UpdateResult(world.Get<Round>());
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
             CameraView.Follow(world, stepFraction);
 
@@ -177,13 +179,18 @@ internal struct ArenaOSGame : IGame
                         menus.IsHudPreviewed);
                 }
 
+                if (!menus.IsShown)
+                {
+                    Hud.ShowEnemies(renderTarget, gameArea, world.Get<Round>().EnemyCount);
+                }
+
                 if (!menus.IsShown && !plugins.HasInput)
                 {
                     Hud.ShowPauseKey(renderTarget, gameArea);
                 }
 
                 menus.Show(
-                    world.Get<ArenaAssets>().Name,
+                    world,
                     ref playerInput,
                     ref hudScale);
 

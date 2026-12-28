@@ -167,8 +167,7 @@ public static partial class GameUi
         }
 
         menus.Choice = GameUiMenusChoice.QuitToTitle;
-        menus.Screen = GameUiMenusScreen.Title;
-        menus.IsGameStarted = false;
+        menus.QuitToTitle();
     }
 
     private static void ShowSettingsButton(ref GameUiMenus menus)

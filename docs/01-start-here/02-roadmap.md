@@ -15,7 +15,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 The games that use it:
 
-- **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for. Next it becomes a whole game, with rounds ([#407](https://github.com/bottlenoselabs/dna/issues/407)).
+- **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for.
 - **[planetOS](../03-working-on-dna/05-planetos.md).** A miniature planet: the game that shows what DNA Framework needs next, and that the 3D engine is for.
 
 ## Next

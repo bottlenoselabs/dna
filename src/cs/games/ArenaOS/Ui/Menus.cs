@@ -5,11 +5,18 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct Menus
 {
+    private const int TenthsPerSecond = 10;
+    private const int TenthsPerMinute = 60 * TenthsPerSecond;
+
     private GameUiMenus _menus;
     private SettingsTab _tab;
     private bool _isRestartWanted;
 
-    public readonly bool IsShown => _menus.IsShown;
+    public bool IsResultShown { readonly get; private set; }
+
+    public readonly bool IsPaused => _menus.IsShown;
+
+    public readonly bool IsShown => IsPaused || IsResultShown;
 
     public readonly bool IsHudShown => !IsShown || IsHudPreviewed;
 
@@ -27,6 +34,11 @@ internal struct Menus
         _menus.Pause();
     }
 
+    public void UpdateResult(in Round round)
+    {
+        IsResultShown = round.IsResultShown;
+    }
+
     public bool TryTakeRestart()
     {
         var isWanted = _isRestartWanted;
@@ -35,7 +47,7 @@ internal struct Menus
     }
 
     public void Show(
-        ArenaName arena,
+        World world,
         ref PlayerInput playerInput,
         ref float hudScale)
     {
@@ -48,7 +60,7 @@ internal struct Menus
         if (GameUi.BeginMenus(ref _menus, options))
         {
             ShowSettings(
-                arena,
+                world.Get<ArenaAssets>().Name,
                 ref playerInput,
                 ref hudScale);
             if (GameUi.EndMenus(ref _menus, GetResetLabel(_tab)))
@@ -58,6 +70,10 @@ internal struct Menus
         }
 
         _isRestartWanted |= _menus.Choice == GameUiMenusChoice.QuitToTitle;
+        if (IsResultShown && !IsPaused)
+        {
+            ShowResult(world.Get<Round>(), world.Get<StepTime>().Seconds);
+        }
     }
 
     private static ReadOnlySpan<byte> GetResetLabel(SettingsTab tab)
@@ -94,6 +110,34 @@ internal struct Menus
         {
             HudScale.Write(hudScale);
         }
+    }
+
+    private void ShowResult(in Round round, float stepSeconds)
+    {
+        var tenths = (int)(round.StepCount * stepSeconds * TenthsPerSecond);
+        var time = default(StringInline);
+        _ = time.AppendFormat(
+            "Time {0}:{1:00}.{2}"u8,
+            tenths / TenthsPerMinute,
+            tenths % TenthsPerMinute / TenthsPerSecond,
+            tenths % TenthsPerSecond);
+        var screenOptions = new GameUiScreenOptions
+        {
+            Kicker = time.AsUtf8(),
+            IsTitleLarge = true
+        };
+        var menuOptions = new GameUiMenuOptions { IsNarrow = true };
+        GameUi.BeginScreen(round.Result == RoundResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
+        GameUi.BeginMenu(menuOptions);
+        _isRestartWanted |= GameUi.MenuButton("Play again"u8) && round.CanPlayAgain;
+        if (GameUi.MenuButton("Quit to title"u8))
+        {
+            _menus.QuitToTitle();
+            _isRestartWanted = true;
+        }
+
+        GameUi.EndMenu();
+        GameUi.EndScreen();
     }
 
     private void ShowSettings(
