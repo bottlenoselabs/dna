@@ -9,7 +9,7 @@ public static class PlayerFunctions
 
     private const float UnitsBetweenStarts = 40;
 
-    internal static void MatchCount(World world, EntityQuery players)
+    internal static void MatchCount(World world)
     {
         ref readonly var wanted = ref world.Get<Players>();
         var count = Math.Clamp(wanted.Count, 1, MostPlayers);
@@ -25,17 +25,9 @@ public static class PlayerFunctions
             }
         }
 
-        foreach (var table in players)
+        for (var index = count; index < MostPlayers; index++)
         {
-            ReadOnlySpan<Player> rows = table.GetSpan<Player>();
-            var entities = table.GetEntities();
-            for (var row = 0; row < rows.Length; row++)
-            {
-                if (rows[row].Index >= count)
-                {
-                    entities[row].Destroy();
-                }
-            }
+            Find(world, index).Destroy();
         }
     }
 

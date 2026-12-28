@@ -97,7 +97,7 @@ internal static class Arena
         world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world), SystemPhase.OnUpdate);
-        world.AddSystem(new Joining(world), SystemPhase.OnUpdate);
+        world.AddSystem(default(Joining), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
@@ -147,7 +147,7 @@ internal static class Arena
             .Set(behindTheArena with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
-        PlayerFunctions.MatchCount(world, world.Query<Player>());
+        PlayerFunctions.MatchCount(world);
         world.Get<CameraTarget>().Entity = PlayerFunctions.Find(world, ArenaOSGame.LocalPlayer);
         return world;
     }
