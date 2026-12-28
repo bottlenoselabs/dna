@@ -7,10 +7,7 @@
   </ItemDefinitionGroup>
 
   <Target Name="_DnaRestorePlugins" BeforeTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
-    <ItemGroup>
-      <_DnaPluginToRestore Include="@(Plugin)" Condition=" !Exists('$(BaseIntermediateOutputPath)../%(Filename)/project.assets.json') " />
-    </ItemGroup>
-    <MSBuild Condition=" '@(_DnaPluginToRestore)' != '' " Projects="@(_DnaPluginToRestore)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="@(Plugin)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
   </Target>
 
   <Target Name="_DnaBuildDotNetPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsZeroCSharp)' != 'true' AND '@(Plugin)' != '' ">
