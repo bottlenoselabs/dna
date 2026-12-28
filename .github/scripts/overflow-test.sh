@@ -16,7 +16,7 @@ if ! grep -q "$test" <<< "$output"; then
   exit 1
 fi
 
-if ["$(uname)" = "Darwin" ] && ! grep -q "The game crashed" <<< "$output"; then
+if [ "$(uname)" = "Darwin" ] && ! grep -q "The game crashed" <<< "$output"; then
   echo "The program stopped, but didn't say that it crashed."
   exit 1
 fi
