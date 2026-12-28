@@ -47,6 +47,7 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
 - **`players 4` in the Console** makes it four players, who start side by side. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
+- **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the arena or its map changes.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are PNG files,** in `assets/raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).

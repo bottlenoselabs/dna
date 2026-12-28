@@ -5,7 +5,11 @@ namespace bottlenoselabs.Dna.Games.ArenaOS.Editor;
 
 internal static class ConsoleCommands
 {
-    public static void Run(Plugin editor, World world)
+    public static void Run(
+        Plugin editor,
+        World world,
+        ref SavedArena saved,
+        ref GameClock clock)
     {
         if (editor.Command("spawn"u8, "count"u8, out var arguments))
         {
@@ -22,6 +26,72 @@ internal static class ConsoleCommands
                 world,
                 arguments);
         }
+
+        if (editor.Command("save"u8, default, out _))
+        {
+            Save(
+                editor,
+                world,
+                ref saved,
+                clock);
+        }
+
+        if (editor.Command("restore"u8, default, out _))
+        {
+            Restore(
+                editor,
+                world,
+                saved,
+                ref clock);
+        }
+    }
+
+    private static void Save(
+        Plugin editor,
+        World world,
+        ref SavedArena saved,
+        in GameClock clock)
+    {
+        if (!saved.Copy.IsAlive)
+        {
+            saved.Copy = WorldCopy.Create(Memory.Allocator);
+        }
+
+        world.Save(saved.Copy);
+        ref readonly var map = ref world.Get<Map>();
+        saved.Clock = clock;
+        saved.MapEditCount = map.EditCount;
+        saved.MapReloadCount = map.ReloadCount;
+        editor.CommandReply("Saved step {0}"u8, clock.StepCount);
+    }
+
+    private static void Restore(
+        Plugin editor,
+        World world,
+        in SavedArena saved,
+        ref GameClock clock)
+    {
+        if (!saved.Copy.IsOf(world))
+        {
+            editor.CommandError("Nothing was saved in this arena: use save first"u8);
+            return;
+        }
+
+        ref readonly var map = ref world.Get<Map>();
+        if (map.EditCount != saved.MapEditCount || map.ReloadCount != saved.MapReloadCount)
+        {
+            editor.CommandError("The map changed after it was saved: use save again"u8);
+            return;
+        }
+
+        world.Restore(saved.Copy);
+        world.Set(default(CameraTarget));
+        var speed = clock.Speed;
+        var isPaused = clock.IsPaused;
+        clock = saved.Clock;
+        clock.Speed = speed;
+        clock.IsPaused = isPaused;
+        editor.CommandReply("Went back to step {0}"u8, clock.StepCount);
     }
 
     private static void SetPlayerCount(

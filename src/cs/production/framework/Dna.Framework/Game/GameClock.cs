@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[AllowCopy]
 public struct GameClock
 {
     private const int DefaultMaximumMilliseconds = 250;

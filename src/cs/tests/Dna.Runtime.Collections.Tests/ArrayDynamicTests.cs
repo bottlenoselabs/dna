@@ -46,6 +46,57 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
+    public void WhenRangesAreAdded_ThenTheyAreAfterTheItemsInOrder()
+    {
+        var items = ArrayDynamic.Create<int>(_allocator);
+        var many = new int[1_000_000];
+        for (var i = 0; i < many.Length; i++)
+        {
+            many[i] = i + 1;
+        }
+
+        Assert.True(items.Add(0));
+
+        Assert.True(items.AddRange(many));
+        Assert.True(items.AddRange(default));
+        Assert.True(items.AddRange([1_000_001, 1_000_002]));
+
+        Assert.Equal(1_000_003, items.Count);
+        var isInOrder = true;
+        for (var i = 0; i < items.Count; i++)
+        {
+            isInOrder &= items[i] == i;
+        }
+
+        Assert.True(isInOrder);
+        items.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAnArrayOfBytes_WhenRangesFillItsMemoryExactly_ThenItGrowsForTheNextOne()
+    {
+        const int count = 300_000;
+        var items = ArrayDynamic.Create<byte>(_allocator);
+
+        for (var i = 0; i < count; i++)
+        {
+            _ = items.AddRange([(byte)i]);
+        }
+
+        Assert.Equal(count, items.Count);
+        var isInOrder = true;
+        for (var i = 0; i < items.Count; i++)
+        {
+            isInOrder &= items[i] == (byte)i;
+        }
+
+        Assert.True(isInOrder);
+        items.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
     public void GivenTwoArrays_WhenBothGrowInTurns_ThenEachHasItsItems()
     {
         const int count = 100_000;

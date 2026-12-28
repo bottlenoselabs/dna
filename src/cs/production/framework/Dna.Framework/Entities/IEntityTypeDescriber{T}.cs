@@ -21,6 +21,8 @@ public interface IEntityTypeDescriber<T>
 
     ReadOnlySpan<int> StateRanges { get; }
 
+    ReadOnlySpan<int> SavedRanges { get; }
+
     void Inspect(
         ref T value,
         EntityFields fields);

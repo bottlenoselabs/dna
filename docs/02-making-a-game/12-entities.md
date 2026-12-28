@@ -271,6 +271,28 @@ A game whose project file has `<IsEnabledGameLibrary>true</IsEnabledGameLibrary>
 - **Build the whole game after any other change,** such as to a component's or a system's fields, or to code that the game calls itself. A game that's running refuses changed fields and says so in the log.
 - **A published game has no library,** and neither does one in a browser or with .NET.
 
+## Going back
+
+A `WorldCopy` keeps a world as it was, in memory, so that a game can go back to it, such as to look at a bug again:
+
+```csharp
+var copy = WorldCopy.Create(Memory.Allocator);
+world.Save(copy);
+var savedClock = clock;
+
+world.Restore(copy);
+clock = savedClock;
+
+copy.Destroy();
+```
+
+- **After `Restore`, the same input gives the same game.** An `Entity` from before the save is alive again, and one that was made after it isn't. Forget those that are kept outside of the world, because a new entity can get the same `Entity`.
+- **`Save` replaces what the copy had.** A copy is only for the world that was saved, in the same run of the game, and `copy.IsOf(world)` says whether it is. Restoring another world is a failed check.
+- **Save and restore between two progresses,** not in a system.
+- **A singleton or a system that's marked [`[NotState]`](02-input.md#checking-that-a-replay-plays-the-same) stays as it is,** and so do marked fields. A component is restored with its marked fields.
+- **What a component, a singleton or a system made isn't copied,** such as the items of an array. Don't destroy what a saved component made while the copy is used, and destroy what was made after the save before you restore.
+- **What's outside of the world is the game's to keep,** such as its [clock](03-time.md).
+
 ## Inspecting
 
 The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every world that's alive, with its systems, singletons, tables and entities.

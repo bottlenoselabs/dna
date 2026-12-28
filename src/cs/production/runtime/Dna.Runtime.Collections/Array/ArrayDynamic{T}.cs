@@ -100,6 +100,30 @@ public readonly struct ArrayDynamic<T>
         return true;
     }
 
+    public bool AddRange(ReadOnlySpan<T> items)
+    {
+        if (!CheckUsable())
+        {
+            return false;
+        }
+
+        unsafe
+        {
+            var array = _array;
+            var count = array->Count;
+            var next = (T*)(array + 1) + count;
+            if (next + items.Length > array->Limit && !ArrayFunctions.Grow(array, (long)count + items.Length))
+            {
+                return false;
+            }
+
+            array->Count = count + items.Length;
+            items.CopyTo(new Span<T>(next, items.Length));
+        }
+
+        return true;
+    }
+
     [EndsRef]
     public bool Insert(
         int index,

@@ -29,6 +29,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
     public static void Shutdown()
     {
         MapEditor.Destroy(ref State.Map);
+        State.Saved.Copy.Destroy();
     }
 
     public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
@@ -62,14 +63,18 @@ public partial struct ArenaOSEditorPlugin : IPlugin
             MapFunctions.GetArea(world.Get<Map>()),
             Ui.State.ElapsedTime);
         camera = State.Camera.GetCamera(camera);
+        ArenaWindow.Show(host, world);
+        ConsoleCommands.Run(
+            host,
+            world,
+            ref State.Saved,
+            ref clock);
         EditMap(world, camera, gameArea);
         AnimationEditor.ShowWindow(host, world, ref State.Animation);
-        ArenaWindow.Show(host, world);
         CollisionEditor.ShowWindow(host, world, ref State.Collision);
         MapEditor.ShowWindow(host, world, ref State.Map);
         CollisionEditor.AddOverlay(world, camera, State.Collision);
         MapEditor.AddOverlay(world, State.Map);
-        ConsoleCommands.Run(host, world);
         return gameArea;
     }
 

@@ -34,7 +34,7 @@ public partial struct Map
 
     public int ReloadCount { readonly get; internal set; }
 
-    internal int EditCount { readonly get; set; }
+    public int EditCount { readonly get; internal set; }
 
     public readonly bool IsAlive => !_cells.IsEmpty;
 
