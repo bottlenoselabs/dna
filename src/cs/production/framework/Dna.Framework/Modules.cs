@@ -39,6 +39,7 @@ public static class Modules
             return;
         }
 
+        Jobs.Shutdown();
         DebugDraw.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
@@ -46,7 +47,6 @@ public static class Modules
         Assets.CloseMainBundle();
         Display.Shutdown();
         Input.Shutdown();
-        Jobs.Shutdown();
         GameLibrary.Unload();
         MemoryWarnings.LogNewlyOverBudget();
         Memory.Shutdown();

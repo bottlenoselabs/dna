@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class JobFibersTests : IDisposable
 {
     private static Job _sharedJob;
+    private static JobSignal _sharedSignal;
 
     public JobFibersTests()
     {
@@ -258,6 +259,35 @@ public sealed class JobFibersTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void GivenAJobThatWaitsForASignal_WhenItIsSentWhileTheJobsShutDownWithoutWorkers_ThenTheJobIsFinished()
+    {
+        Assert.False(Jobs.Initialize(0).IsError);
+        var waitedFor = stackalloc Job[1];
+        var doneCount = stackalloc int[1];
+        var counts = stackalloc int[1];
+        unsafe
+        {
+            _sharedSignal = Jobs.CreateSignal();
+            *waitedFor = _sharedSignal.Job;
+            var waitingJob = new PointedWaitingJob
+            {
+                WaitsFor = waitedFor,
+                DoneCount = doneCount
+            };
+            _ = Jobs.Schedule(waitingJob);
+            Jobs.Schedule(new CountingJob { Counts = counts }).Wait();
+            var thread = Thread.Start(&SendWhenAThreadSleeps, ThreadWork.Frame).Value;
+
+            Jobs.Shutdown();
+
+            thread.Join();
+            Assert.Equal(1, *doneCount);
+        }
+
+        Assert.Contains("weren't sent", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(1, 2)]
@@ -273,7 +303,7 @@ public sealed class JobFibersTests : IDisposable
         var options = new JobsOptions
         {
             WorkerCount = workerCount,
-            FiberCount = 1024
+            MaximumFiberCount = 1024
         };
         Assert.False(Jobs.Initialize(options).IsError);
         var jobs = stackalloc Job[jobCount];
@@ -324,6 +354,17 @@ public sealed class JobFibersTests : IDisposable
     {
         random = (random * 1_664_525) + 1_013_904_223;
         return (int)((random >> 16) % (uint)limit);
+    }
+
+    private static void SendWhenAThreadSleeps()
+    {
+        for (var i = 0; i < 5_000 && Jobs.SleepingWorkerCount == 0; i++)
+        {
+            Thread.Sleep(1);
+        }
+
+        _sharedSignal.Send();
+        Memory.EndThread();
     }
 
     private static void WaitForSharedJob()

@@ -84,6 +84,20 @@ public sealed class JobsTests : IDisposable
     }
 
     [Fact]
+    public void WhenAsManyItemsAsFitAreScheduled_ThenEachIsInABatch()
+    {
+        const int count = int.MaxValue;
+        var sum = stackalloc long[1];
+
+        Jobs.ScheduleBatches(new SummingJob { Sum = sum }, count, 200_000_000).Wait();
+
+        unsafe
+        {
+            Assert.Equal(count, *sum);
+        }
+    }
+
+    [Fact]
     public void WhenBatchesWaitForEachOther_ThenTheyRunOnDifferentThreads()
     {
         var arrivedCount = stackalloc int[1];
@@ -494,7 +508,7 @@ public sealed class JobsTests : IDisposable
         var options = new JobsOptions
         {
             WorkerCount = WorkerCount,
-            FiberCount = fiberCount
+            MaximumFiberCount = fiberCount
         };
 
         var result = Jobs.Initialize(options);

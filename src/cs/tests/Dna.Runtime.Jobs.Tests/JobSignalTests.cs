@@ -101,6 +101,21 @@ public sealed class JobSignalTests : IDisposable
     }
 
     [Fact]
+    public void GivenAsManyUnsentSignalsAsThereCanBe_WhenAnotherIsCreated_ThenItIsAProblem()
+    {
+        Assert.False(Jobs.Initialize(0).IsError);
+        for (var i = 0; i < Jobs.MaximumUnsentSignalCount; i++)
+        {
+            Assert.False(Jobs.CreateSignal().IsSent);
+        }
+
+        var signal = Jobs.CreateSignal();
+
+        Assert.True(signal.IsSent);
+        Assert.Contains("256 signals", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void WhenADefaultSignalIsSent_ThenNothingHappens()
     {
         var signal = default(JobSignal);

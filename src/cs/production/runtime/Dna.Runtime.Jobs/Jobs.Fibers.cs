@@ -77,7 +77,7 @@ public static partial class Jobs
         state.Lock.Exit();
         if (number == 0)
         {
-            App.Crash("More fibers are needed than there are, because too many jobs wait at once: raise JobsOptions.FiberCount."u8);
+            App.Crash("More fibers are needed than there are, because too many jobs wait at once: raise JobsOptions.MaximumFiberCount."u8);
             return 0;
         }
 

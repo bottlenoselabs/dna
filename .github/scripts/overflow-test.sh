@@ -11,7 +11,12 @@ if output=$(DNA_TESTS_OVERFLOW=1 "$runner" "$test" 2>&1); then
 fi
 
 echo "$output"
-if [ "$(uname)" = "Darwin" ] && ! grep -q "The game crashed" <<< "$output"; then
+if ! grep -q "$test" <<< "$output"; then
+  echo "The test didn't start."
+  exit 1
+fi
+
+if ["$(uname)" = "Darwin" ] && ! grep -q "The game crashed" <<< "$output"; then
   echo "The program stopped, but didn't say that it crashed."
   exit 1
 fi

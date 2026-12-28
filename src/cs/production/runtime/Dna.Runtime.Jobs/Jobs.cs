@@ -11,6 +11,7 @@ public static partial class Jobs
     public const int MaximumJobCount = 1024;
     public const int MaximumJobSize = 256;
     public const int MaximumWorkerCount = 63;
+    public const int MaximumUnsentSignalCount = 256;
 
     private const int MaximumDependencyCount = 2;
     private const int MaximumWakesAfterFinishing = 8;
@@ -61,13 +62,13 @@ public static partial class Jobs
         }
 
         var smallestFiberCount = workerCount + FibersBesidesWorkers;
-        if (options.FiberCount < smallestFiberCount || options.FiberCount > MaximumFiberCount)
+        if (options.MaximumFiberCount < smallestFiberCount || options.MaximumFiberCount > MaximumFiberCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerCount, smallestFiberCount, MaximumFiberCount, options.FiberCount);
+            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerCount, smallestFiberCount, MaximumFiberCount, options.MaximumFiberCount);
         }
 
         ref var state = ref State;
-        state.MaximumFiberCount = options.FiberCount;
+        state.MaximumFiberCount = options.MaximumFiberCount;
         state.Allocator = Memory.CreateAllocator(Memory.JobsBudget, "Jobs"u8);
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
@@ -125,7 +126,13 @@ public static partial class Jobs
         {
             state.Lock.Enter();
             Volatile.Write(ref state.IsStopping, 1);
+            var unsentSignalCount = state.UnsentSignalCount;
             state.Lock.Exit();
+            if (unsentSignalCount > 0)
+            {
+                Log.Warning("The jobs shut down with {0} signals that weren't sent, and wait for each one that a job waits for."u8, unsentSignalCount);
+            }
+
             _ = Interlocked.Increment(ref state.Signal);
             unsafe
             {
@@ -144,13 +151,15 @@ public static partial class Jobs
         }
 
         Profiler.SetWorkerCount(0);
+        state.Lock.Enter();
         state.Workers.Destroy();
         DestroyFibers(ref state);
         state.Allocator.Free(state.LinksBlock);
         state.Allocator.Free(state.DataBlock);
         state.Allocator.Free(state.SlotsBlock);
         state.Allocator.Destroy();
-        state = default;
+        state = new JobsState { Lock = state.Lock };
+        state.Lock.Exit();
     }
 
     public static Job Schedule<TJob>(
@@ -225,36 +234,37 @@ public static partial class Jobs
             return default;
         }
 
+        ref var state = ref State;
         EnterWithFreeSlot();
+        if (state.UnsentSignalCount == MaximumUnsentSignalCount)
+        {
+            state.Lock.Exit();
+            Checks.Fail("At most {0} signals can wait to be sent, and one more was created."u8, MaximumUnsentSignalCount);
+            return default;
+        }
+
+        state.UnsentSignalCount++;
         var index = TakeEmptySlot();
         ref var slot = ref GetSlot(index);
         slot.UnfinishedDependencyCount = 1;
         var generation = slot.Generation;
-        State.Lock.Exit();
+        state.Lock.Exit();
         return new JobSignal(new Job(index + 1, generation));
     }
 
     internal static void Send(Job job)
     {
+        ref var state = ref State;
+        state.Lock.Enter();
         if (job.IsDone)
         {
+            state.Lock.Exit();
             return;
         }
 
-        ref var state = ref State;
-        ref var slot = ref GetSlot(job.Slot - 1);
-        state.Lock.Enter();
-        var isFirst = !job.IsDone && slot.UnfinishedDependencyCount > 0;
-        if (isFirst)
-        {
-            slot.UnfinishedDependencyCount = 0;
-        }
-
-        state.Lock.Exit();
-        if (isFirst)
-        {
-            Finish(job.Slot - 1);
-        }
+        state.UnsentSignalCount--;
+        GetSlot(job.Slot - 1).UnfinishedDependencyCount = 0;
+        FinishAndExit(job.Slot - 1);
     }
 
     internal static Result Initialize(int workerCount)
@@ -348,7 +358,7 @@ public static partial class Jobs
             return default;
         }
 
-        var batchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
+        var batchCount = (int)Math.Max(((long)itemCount + batchSize - 1) / batchSize, 1);
         ref var state = ref State;
         EnterWithFreeSlot();
         var index = TakeFreeSlot();
@@ -569,6 +579,11 @@ public static partial class Jobs
         }
 
         var waitsFor = GetThread().OwnStackWaitsFor;
+        if (priority > GetLeastUrgentWhileWaiting(waitsFor))
+        {
+            return false;
+        }
+
         return waitsFor.Slot == 0 ? Volatile.Read(ref state.IsStopping) == 0 : !waitsFor.IsDone;
     }
 
@@ -578,7 +593,7 @@ public static partial class Jobs
     {
         ref var slot = ref GetSlot(index);
         var start = batch * slot.BatchSize;
-        var end = Math.Min(start + slot.BatchSize, slot.ItemCount);
+        var end = start + Math.Min(slot.BatchSize, slot.ItemCount - start);
         var isTimed = Profiler.IsRecording;
         var timing = isTimed ? BeginTimingBatch() : default;
         var priorityBefore = GetCurrentFiber().Priority;
@@ -608,7 +623,8 @@ public static partial class Jobs
             Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
         }
 
-        Finish(index);
+        State.Lock.Enter();
+        FinishAndExit(index);
     }
 
     private static JobBatchTiming BeginTimingBatch()
@@ -631,14 +647,12 @@ public static partial class Jobs
         Profiler.AddBatch(GetThread().WorkerNumber, ownTicks);
     }
 
-    private static void Finish(int index)
+    private static void FinishAndExit(int index)
     {
         ref var state = ref State;
         Span<int> woken = stackalloc int[MaximumWakesAfterFinishing];
         var wokenCount = 0;
-        var batchCount = 0;
-        var fiberCount = 0;
-        state.Lock.Enter();
+        var readyCount = 0;
         GetSlot(index).NextFinished = -1;
         var finished = index;
         while (finished >= 0)
@@ -662,7 +676,7 @@ public static partial class Jobs
                     else
                     {
                         AddReadyJob(ref state, linked.Dependent);
-                        batchCount += dependent.BatchCount;
+                        readyCount += dependent.BatchCount;
                     }
                 }
 
@@ -677,7 +691,7 @@ public static partial class Jobs
             state.FirstFree = finished;
             _ = Interlocked.Increment(ref slot.Generation);
             _ = Interlocked.Increment(ref slot.Signal);
-            fiberCount += AddReadyFibers(ref state, ref slot);
+            readyCount += AddReadyFibers(ref state, ref slot);
             if (Volatile.Read(ref slot.WaiterCount) > 0)
             {
                 if (wokenCount < woken.Length)
@@ -699,14 +713,9 @@ public static partial class Jobs
             WakeWaiters(woken[i]);
         }
 
-        if (batchCount > 0)
+        if (readyCount > 0)
         {
-            WakeThreads(batchCount);
-        }
-
-        if (fiberCount > 0)
-        {
-            WakeThreads(fiberCount);
+            WakeThreads(readyCount);
         }
     }
 
@@ -790,7 +799,7 @@ public static partial class Jobs
         {
             unsafe
             {
-                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(count, state.Workers.Count));
+                ThreadSignal.Wake((int*)Unsafe.AsPointer(ref state.Signal), Math.Min(count, sleepingCount));
             }
         }
 

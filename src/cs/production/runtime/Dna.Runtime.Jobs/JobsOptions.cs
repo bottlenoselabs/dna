@@ -12,5 +12,5 @@ public struct JobsOptions
 
     public int? WorkerCount { get; set; }
 
-    public int FiberCount { get; set; } = Jobs.DefaultFiberCount;
+    public int MaximumFiberCount { get; set; } = Jobs.DefaultFiberCount;
 }
