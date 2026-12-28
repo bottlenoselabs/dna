@@ -122,7 +122,7 @@ public sealed class EditorAssetsTests : IDisposable
         File.WriteAllText(CookedAssetsPath, _folder.FullName + Path.DirectorySeparatorChar);
         if (list != null)
         {
-            File.WriteAllText(Path.Combine(_folder.FullName, ".assets"), list);
+            File.WriteAllText(Path.Combine(_folder.FullName, $".{string.Concat(GpuDevice.Api.ToString().Select(char.ToLowerInvariant))}.assets"), list);
         }
 
         Log.Clear();

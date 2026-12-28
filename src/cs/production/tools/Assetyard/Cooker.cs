@@ -108,8 +108,8 @@ internal static class Cooker
     private static bool CookFolder(string rawFolder, CookOptions options)
     {
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
-        var cookedFolder = Path.Combine(assetsFolder, "Cooked", options.GpuApi.ToString());
-        using var cookingLock = CookingLock.Take(Path.Combine(assetsFolder, "Cooked"));
+        var cookedFolder = Path.Combine(assetsFolder, "Cooked");
+        using var cookingLock = CookingLock.Take(cookedFolder);
         RemoveOldNames(cookedFolder);
         var cookedPaths = new Dictionary<string, string>(StringComparer.Ordinal);
         var assets = new List<CookedAsset>();
@@ -131,12 +131,20 @@ internal static class Cooker
                 cookedPaths,
                 dnaAssets,
                 out var dnaCookedCount);
-            CookedAssetList.Write(cookedDnaFolder, dnaAssets, dnaCookedCount > 0);
+            CookedAssetList.Write(
+                cookedDnaFolder,
+                options.GpuApi,
+                dnaAssets,
+                dnaCookedCount > 0);
             cookedCount += dnaCookedCount;
         }
 
-        RemoveStaleFiles(cookedFolder, cookedPaths);
-        CookedAssetList.Write(cookedFolder, assets, cookedCount > 0);
+        RemoveStaleFiles(cookedFolder, options.GpuApi, cookedPaths);
+        CookedAssetList.Write(
+            cookedFolder,
+            options.GpuApi,
+            assets,
+            cookedCount > 0);
         if (cookedCount > 0)
         {
             Console.WriteLine($"assetyard: Cooked {cookedCount} {(cookedCount == 1 ? "asset" : "assets")} in {rawFolder} for {options.GpuApi}.");
@@ -155,7 +163,7 @@ internal static class Cooker
     {
         var isCooked = true;
         _ = CookProblems.Take(rawFolder);
-        var hashes = CookedAssetList.ReadHashes(cookedFolder);
+        var hashes = CookedAssetList.ReadHashes(cookedFolder, options.GpuApi);
         var iconFolders = new SortedSet<string>(StringComparer.Ordinal);
         cookedCount = 0;
         var rawPaths = Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal);
@@ -196,7 +204,7 @@ internal static class Cooker
 
             var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var kind = GetKind(rawPath);
-            var cookedPath = Path.Combine(cookedFolder, ToLowerCase(GetCookedPath(relativePath, kind)));
+            var cookedPath = Path.Combine(cookedFolder, ToLowerCase(GetCookedPath(relativePath, kind, options.GpuApi)));
             if (!TakeCookedPath(cookedPaths, cookedPath, rawPath))
             {
                 isCooked = false;
@@ -279,7 +287,7 @@ internal static class Cooker
         return false;
     }
 
-    private static string ToLowerCase(string path)
+    internal static string ToLowerCase(string path)
     {
         return string.Concat(path.Select(character => char.IsAsciiLetterUpper(character) ? char.ToLowerInvariant(character) : character));
     }
@@ -373,11 +381,14 @@ internal static class Cooker
         return ImageCooker.IsImage(rawPath) ? RawAssetKind.Image : RawAssetKind.Other;
     }
 
-    private static string GetCookedPath(string relativePath, RawAssetKind kind)
+    private static string GetCookedPath(
+        string relativePath,
+        RawAssetKind kind,
+        GpuApi gpuApi)
     {
         return kind switch
         {
-            RawAssetKind.Shader => Path.ChangeExtension(relativePath, ShaderCooker.CookedExtension),
+            RawAssetKind.Shader => ShaderCooker.GetCookedPath(relativePath, gpuApi),
             RawAssetKind.Font => FontCooker.GetCookedPath(relativePath),
             RawAssetKind.AnimationClip2D => AnimationClip2DCooker.GetCookedPath(relativePath),
             RawAssetKind.Map2D => Map2DCooker.GetCookedPath(relativePath),
@@ -443,16 +454,21 @@ internal static class Cooker
         }
     }
 
-    private static void RemoveStaleFiles(string cookedFolder, Dictionary<string, string> cookedPaths)
+    private static void RemoveStaleFiles(
+        string cookedFolder,
+        GpuApi gpuApi,
+        Dictionary<string, string> cookedPaths)
     {
-        if (!Directory.Exists(cookedFolder))
-        {
-            return;
-        }
-
         foreach (var cookedPath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
-            if (!cookedPaths.ContainsKey(cookedPath) && Path.GetFileName(cookedPath) != CookedAssetList.FileName)
+            var name = Path.GetFileName(cookedPath);
+            if (name == CookingLock.FileName || CookedAssetList.IsList(name))
+            {
+                continue;
+            }
+
+            var pathForThisApi = ShaderCooker.IsCookedForAnotherApi(cookedPath, gpuApi) ? ShaderCooker.GetPathForApi(cookedPath, gpuApi) : cookedPath;
+            if (!cookedPaths.ContainsKey(pathForThisApi))
             {
                 File.Delete(cookedPath);
             }

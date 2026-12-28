@@ -19,7 +19,7 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void WhenAShaderIsRead_ThenItHasTheBytesOfItsCookedFile()
     {
-        var expected = System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "shaders", "triangle.shader"));
+        var expected = System.IO.File.ReadAllBytes(Shaders.GetCookedPath("triangle"));
 
         var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
         var bytes = shader.Bytes.ToArray();
@@ -56,5 +56,18 @@ public sealed class GpuShaderTests : IDisposable
         Assert.Contains("Shaders/Missing.shader", message, StringComparison.Ordinal);
         Assert.Contains("isn't cooked", message, StringComparison.Ordinal);
         Assert.Contains("Assetyard -- cook", message, StringComparison.Ordinal);
+    }
+    [Fact]
+    public void WhenAShaderWithATooLongPathIsRead_ThenItIsLoggedAndHasNoBytes()
+    {
+        var path = new byte[Files.MaximumPathLength];
+        path.AsSpan().Fill((byte)'a');
+
+        var shader = GpuShader.ReadFromFile(path);
+        var length = shader.Bytes.Length;
+        shader.Destroy();
+
+        Assert.Equal(0, length);
+        Assert.Contains("is longer than", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 }

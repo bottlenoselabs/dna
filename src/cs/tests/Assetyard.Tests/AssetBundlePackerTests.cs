@@ -10,7 +10,7 @@ public sealed class AssetBundlePackerTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
 
-    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked", "None");
+    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked");
 
     private string OutputFolder => Path.Combine(_folder.FullName, "Out");
 
@@ -28,16 +28,16 @@ public sealed class AssetBundlePackerTests : IDisposable
         WriteCooked("Text/Empty.txt", string.Empty);
         WriteCooked("Text/日本.txt", "Last of Text");
         WriteCooked("C.txt", "First");
-        WriteCooked(CookedAssetList.FileName, "The list of assets isn't one.");
-        WriteCooked("Text/" + CookedAssetList.FileName, "One of the game's own.");
-        WriteCooked("dna/" + CookedAssetList.FileName, "Nor is the list of DNA's own.");
+        WriteCooked(CookedAssetList.GetFileName(GpuApi.None), "The list of assets isn't one.");
+        WriteCooked("Text/" + CookedAssetList.GetFileName(GpuApi.None), "One of the game's own.");
+        WriteCooked("dna/" + CookedAssetList.GetFileName(GpuApi.None), "Nor is the list of DNA's own.");
 
         Assert.Equal(CommandLine.Success, Pack());
 
         (string Path, string Text)[] expected =
         [
             ("C.txt", "First"),
-            ("Text/.assets", "One of the game's own."),
+            ("Text/.none.assets", "One of the game's own."),
             ("Text/Empty.txt", string.Empty),
             ("Text/日本.txt", "Last of Text"),
             ("b.txt", "Second")
@@ -82,6 +82,29 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
+    public void GivenShadersCookedForTwoApis_WhenTheGameIsPacked_ThenItsBundleHasOnlyThoseOfItsOwn()
+    {
+        WriteCooked("shaders/none/cube.shader", "None");
+        WriteCooked("shaders/metal/cube.shader", "Metal");
+        WriteCooked("shaders/metal/notes.txt", "Not a shader");
+        WriteCooked(CookedAssetList.GetFileName(GpuApi.Metal), "Metal's list");
+
+        Assert.Equal(CommandLine.Success, Pack());
+
+        Assert.Equal([("shaders/metal/notes.txt", "Not a shader"), ("shaders/none/cube.shader", "None")], ReadBundle(BundlePath));
+    }
+
+    [Fact]
+    public void GivenAGameCookedForAnotherApi_WhenItIsPacked_ThenItFailsWithoutABundle()
+    {
+        WriteCooked("a.txt", "1");
+        File.Move(Path.Combine(CookedFolder, CookedAssetList.GetFileName(GpuApi.None)), Path.Combine(CookedFolder, CookedAssetList.GetFileName(GpuApi.Metal)));
+
+        Assert.Equal(CommandLine.Failure, Pack());
+        Assert.False(File.Exists(BundlePath));
+    }
+
+    [Fact]
     public void GivenAGameWithoutCookedAssets_WhenItIsPacked_ThenItFailsWithoutABundle()
     {
         Assert.Equal(CommandLine.Failure, Pack());
@@ -116,6 +139,7 @@ public sealed class AssetBundlePackerTests : IDisposable
         var cookedPath = Path.Combine(CookedFolder, path);
         _ = Directory.CreateDirectory(Path.GetDirectoryName(cookedPath)!);
         File.WriteAllText(cookedPath, text);
+        File.WriteAllText(Path.Combine(CookedFolder, CookedAssetList.GetFileName(GpuApi.None)), string.Empty);
     }
 
     private (string Path, string Text)[] ReadBundle(string bundlePath)

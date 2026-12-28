@@ -11,9 +11,9 @@ public sealed class CookedAssetListTests : IDisposable
 
     private string RawFolder => Path.Combine(_folder.FullName, "Assets", "Raw");
 
-    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked", "None");
+    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked");
 
-    private string ListPath => Path.Combine(CookedFolder, CookedAssetList.FileName);
+    private string ListPath => Path.Combine(CookedFolder, CookedAssetList.GetFileName(GpuApi.None));
 
     public void Dispose()
     {
@@ -28,10 +28,10 @@ public sealed class CookedAssetListTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cook());
 
-        var shaderTime = GetCookedTime("a.shader");
+        var shaderTime = GetCookedTime("none/a.shader");
         var textTime = GetCookedTime("text/b.txt");
         var lines = File.ReadAllLines(ListPath).Select(line => line.Split('\t')).ToArray();
-        Assert.Equal(["A.slang", "a.shader", "3", "0", shaderTime], lines[0][..5]);
+        Assert.Equal(["A.slang", "none/a.shader", "3", "0", shaderTime], lines[0][..5]);
         Assert.Equal(["Text/B.txt", "text/b.txt", "5", "5", textTime], lines[1][..5]);
         Assert.All(lines, fields => Assert.Equal(64, Assert.Single(fields[5..]).Length));
     }

@@ -26,6 +26,31 @@ internal static class ShaderCooker
         return Path.GetExtension(path).Equals(RawExtension, StringComparison.OrdinalIgnoreCase);
     }
 
+    public static string GetFolderName(GpuApi gpuApi)
+    {
+        return Cooker.ToLowerCase(gpuApi.ToString());
+    }
+
+    public static string GetCookedPath(string relativePath, GpuApi gpuApi)
+    {
+        var folder = Path.GetDirectoryName(relativePath)!;
+        var name = Path.ChangeExtension(Path.GetFileName(relativePath), CookedExtension);
+        return Path.Combine(folder, GetFolderName(gpuApi), name);
+    }
+
+    public static bool IsCookedForAnotherApi(string cookedPath, GpuApi gpuApi)
+    {
+        var folderName = Path.GetFileName(Path.GetDirectoryName(cookedPath));
+        return cookedPath.EndsWith(CookedExtension, StringComparison.Ordinal)
+            && Enum.GetValues<GpuApi>().Any(api => api != gpuApi && folderName == GetFolderName(api));
+    }
+
+    public static string GetPathForApi(string cookedPath, GpuApi gpuApi)
+    {
+        var folder = Path.GetDirectoryName(Path.GetDirectoryName(cookedPath))!;
+        return Path.Combine(folder, GetFolderName(gpuApi), Path.GetFileName(cookedPath));
+    }
+
     public static bool Cook(
         string rawPath,
         string cookedPath,

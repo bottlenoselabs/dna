@@ -23,7 +23,7 @@ public sealed class WatcherTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Watcher.Watch(options, Stream.Null));
 
-        Assert.Equal("1", File.ReadAllText(Path.Combine(_folder.FullName, "Assets", "Cooked", "None", "a.txt")));
+        Assert.Equal("1", File.ReadAllText(Path.Combine(_folder.FullName, "Assets", "Cooked", "a.txt")));
     }
 
     [Fact]

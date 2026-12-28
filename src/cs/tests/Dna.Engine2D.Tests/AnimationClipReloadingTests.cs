@@ -31,7 +31,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
         BinaryPrimitives.WriteUInt64LittleEndian(_wave.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(Raw)));
         File.WriteAllBytes(_cookedPath, _wave);
-        _rawPath = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw", "Animation", _name + ".json"));
+        _rawPath = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw", "Animation", _name + ".json"));
         File.WriteAllText(_rawPath, Raw);
     }
 

@@ -35,7 +35,7 @@ public sealed class AnimationClipSavingTests : IDisposable
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _clips = AnimationClips.Create(4);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw"));
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
         _rawPath = Path.Combine(rawFolder, "Animation", _name + ".json");
         File.Copy(Path.Combine(cookedFolder, "animation", "wave.clip2d"), _cookedPath, true);

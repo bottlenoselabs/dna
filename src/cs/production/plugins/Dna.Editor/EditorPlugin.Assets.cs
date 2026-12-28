@@ -10,7 +10,13 @@ public partial struct EditorPlugin
     private const float AssetStateColumnWidth = 96;
     private const float AssetTimeColumnWidth = 144;
 
-    private static ReadOnlySpan<byte> AssetListPath => ".assets"u8;
+    private static ReadOnlySpan<byte> AssetListPath => GpuDevice.Api switch
+    {
+        GpuApi.Metal => ".metal.assets"u8,
+        GpuApi.Vulkan => ".vulkan.assets"u8,
+        GpuApi.WebGpu => ".webgpu.assets"u8,
+        _ => ".none.assets"u8
+    };
 
     private static bool CreateAssets()
     {

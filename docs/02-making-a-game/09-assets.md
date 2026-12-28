@@ -8,16 +8,16 @@ A game's assets are the files it loads, such as its shaders. Assetyard, DNA's as
 Assets/
   Raw/                  What you edit, in the repository
     Shaders/Cube.slang
+    Sounds/Shot.wav
   Cooked/               What Assetyard makes, which git ignores
-    Metal/
-      shaders/cube.shader
-    Vulkan/
-      shaders/cube.shader
+    shaders/metal/cube.shader
+    shaders/vulkan/cube.shader
+    sounds/shot.sound
 ```
 
 - **`Assets/Raw`,** in the game's project folder, has the files you edit.
-- **`Assets/Cooked/<GPU API>`** has what Assetyard makes from them, a folder for each [graphics API](08-gpu.md#where-it-runs). Each file keeps its path, in lower case. Two files that cook into the same one, such as `Grass.png` and `grass.png`, are an error.
-- **Shaders** are `.slang` files, and cook into `.shader` files. See [Shaders](08-gpu.md#shaders).
+- **`Assets/Cooked`** has what Assetyard makes from them. Each file keeps its path, in lower case. Two files that cook into the same one, such as `Grass.png` and `grass.png`, are an error.
+- **Shaders** are `.slang` files, and cook into `.shader` files, in a folder for each [graphics API](08-gpu.md#where-it-runs). A game leaves that folder out of the path. See [Shaders](08-gpu.md#shaders).
 - **Images** are `.png` files, and cook into `.texture` files, which [`GpuTexture.ReadFromFile`](08-gpu.md#textures) reads. One that's interlaced, or has 16 bits for each part of a color, doesn't cook.
 - **Sounds** are `.wav` files, and cook into `.sound` files. One cooks only if it's mono or stereo, with 48,000 samples a second of 16 bits each.
 - **Fonts** are TrueType files, `.ttf`, each with a `.font.json` file of the same name beside it. It lists the characters to cook, such as `{"characters": "ABC abc 123"}`, and the font has every one of them. The two cook into one `.font` file.
@@ -61,7 +61,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/T
 
 The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `Shaders/Triangle.shader`:
 
-- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked/<GPU API>` folder. A shader that isn't cooked is an error that says how to cook it.
+- **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `Assets/Cooked` folder. A shader that isn't cooked is an error that says how to cook it.
 - **A published game,** from `dotnet publish`, cooks its assets first, and has them in [bundles](#bundles) next to its executable.
 
 ## Bundles
