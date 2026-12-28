@@ -25,7 +25,7 @@ public static partial class Ui
 
     private static UiState* _state;
 
-    public static bool IsInitialized => State.Heap.IsAlive;
+    public static bool IsInitialized => State.Quads.IsAlive;
 
     public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
 

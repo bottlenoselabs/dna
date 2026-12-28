@@ -9,6 +9,7 @@ const string SafariOption = "--safari";
 const string PublishedArenaOS = "artifacts/zero-cs/publish/Games.ArenaOS/release";
 const string PublishedTriangle = "artifacts/zero-cs/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
+const string EditorRecording = ".github/scripts/arenaos-editor-input.txt";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const string PlayTest = ".github/scripts/play-test.sh";
@@ -52,7 +53,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal() && UseEditor();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -143,6 +144,12 @@ bool BuildForMetal()
 {
     return RunInOrder(games.Select(game =>
         new Step($"Build {GetProjectName(game)} with Zero C# for Metal", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=Metal"])));
+}
+
+bool UseEditor()
+{
+    var name = GetProjectName(ArenaOS);
+    return Run(new Step($"use the editor of {name} with Zero C#", $"artifacts/zero-cs/bin/{name}/release/{name}", ["--no-window", "--frame-time", "0.0166667", "--replay-input", EditorRecording]));
 }
 
 bool PublishForBrowser()
