@@ -18,6 +18,8 @@ internal struct MapHistory
 
     public readonly bool IsChanged => _doneCount != _savedCount;
 
+    public readonly bool IsEmpty => !_changes.IsAlive && _savedCount == 0;
+
     public void EndStroke()
     {
         _isStrokeOpen = false;
@@ -104,6 +106,11 @@ internal struct MapHistory
     {
         EndStroke();
         _savedCount = _doneCount;
+    }
+
+    public void SetNeverSaved()
+    {
+        _savedCount = NeverSaved;
     }
 
     public void Destroy()

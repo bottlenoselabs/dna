@@ -34,6 +34,11 @@ public static partial class MapEditor
             editing.Stroke = MapStroke.None;
         }
 
+        if (map.HasUnsavedEdits && editing.History.IsEmpty)
+        {
+            editing.History.SetNeverSaved();
+        }
+
         if (editing.Tile == 0 || editing.Tile > map.TileCount || map.GetSymbol(editing.Tile) == 0)
         {
             editing.Tile = map.FindTile(TileShape.Solid);
