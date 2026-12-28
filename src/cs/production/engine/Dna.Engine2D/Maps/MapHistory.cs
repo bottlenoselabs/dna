@@ -8,25 +8,15 @@ internal struct MapHistory
     private const int NeverSaved = -1;
 
     private ArrayDynamic<MapChange> _changes;
-    private ArrayDynamic<int> _strokeStarts;
-    private int _strokeCount;
-    private int _savedStrokeCount;
+    private int _doneCount;
+    private int _savedCount;
     private bool _isStrokeOpen;
 
-    public readonly bool CanUndo => _strokeCount > 0;
+    public readonly bool CanUndo => _doneCount > 0;
 
-    public readonly bool CanRedo => _strokeCount < _strokeStarts.Count;
+    public readonly bool CanRedo => _changes.IsAlive && _doneCount < _changes.Count;
 
-    public readonly bool IsChanged => _strokeCount != _savedStrokeCount;
-
-    public static MapHistory Create()
-    {
-        return new MapHistory
-        {
-            _changes = ArrayDynamic.Create<MapChange>(Memory.Allocator),
-            _strokeStarts = ArrayDynamic.Create<int>(Memory.Allocator)
-        };
-    }
+    public readonly bool IsChanged => _doneCount != _savedCount;
 
     public void EndStroke()
     {
@@ -39,7 +29,6 @@ internal struct MapHistory
         int row,
         int tile)
     {
-        OpenStroke();
         var change = new MapChange
         {
             Column = column,
@@ -47,11 +36,11 @@ internal struct MapHistory
             TileBefore = map.GetTile(column, row),
             TileAfter = tile
         };
-        _ = _changes.Add(change);
+        Add(change);
         map.SetTile(column, row, tile);
     }
 
-    public void AddEntity(in Map map, in MapEntity entity)
+    public void AddEntity(ref Map map, in MapEntity entity)
     {
         var change = new MapChange
         {
@@ -59,11 +48,11 @@ internal struct MapHistory
             EntityIndex = map.Entities.Length,
             EntityAfter = entity
         };
-        AddEntityChange(map, change);
+        AddEntityChange(ref map, change);
     }
 
     public void MoveEntity(
-        in Map map,
+        ref Map map,
         int index,
         in MapEntity entity)
     {
@@ -74,10 +63,10 @@ internal struct MapHistory
             EntityBefore = map.Entities[index],
             EntityAfter = entity
         };
-        AddEntityChange(map, change);
+        AddEntityChange(ref map, change);
     }
 
-    public void RemoveEntity(in Map map, int index)
+    public void RemoveEntity(ref Map map, int index)
     {
         var change = new MapChange
         {
@@ -85,54 +74,45 @@ internal struct MapHistory
             EntityIndex = index,
             EntityBefore = map.Entities[index]
         };
-        AddEntityChange(map, change);
+        AddEntityChange(ref map, change);
     }
 
-    public void Undo(in Map map)
+    public void Undo(ref Map map)
     {
         EndStroke();
-        _strokeCount--;
-        var changes = GetChanges(_strokeCount);
-        for (var i = changes.Length - 1; i >= 0; i--)
+        var isStrokeStart = false;
+        while (!isStrokeStart)
         {
-            UndoChange(map, changes[i]);
+            _doneCount--;
+            ref readonly var change = ref _changes[_doneCount];
+            UndoChange(ref map, change);
+            isStrokeStart = change.IsStrokeStart;
         }
     }
 
-    public void Redo(in Map map)
+    public void Redo(ref Map map)
     {
-        EndStroke();
-        foreach (ref readonly var change in GetChanges(_strokeCount))
+        do
         {
-            RedoChange(map, change);
+            RedoChange(ref map, _changes[_doneCount]);
+            _doneCount++;
         }
-
-        _strokeCount++;
+        while (CanRedo && !_changes[_doneCount].IsStrokeStart);
     }
 
     public void SetSaved()
     {
         EndStroke();
-        _savedStrokeCount = _strokeCount;
-    }
-
-    public void Clear()
-    {
-        _changes.Clear();
-        _strokeStarts.Clear();
-        _strokeCount = 0;
-        _savedStrokeCount = 0;
-        _isStrokeOpen = false;
+        _savedCount = _doneCount;
     }
 
     public void Destroy()
     {
         _changes.Destroy();
-        _strokeStarts.Destroy();
         this = default;
     }
 
-    private static void UndoChange(in Map map, in MapChange change)
+    private static void UndoChange(ref Map map, in MapChange change)
     {
         switch (change.EntityChange)
         {
@@ -151,7 +131,7 @@ internal struct MapHistory
         }
     }
 
-    private static void RedoChange(in Map map, in MapChange change)
+    private static void RedoChange(ref Map map, in MapChange change)
     {
         switch (change.EntityChange)
         {
@@ -170,54 +150,39 @@ internal struct MapHistory
         }
     }
 
-    private void OpenStroke()
+    private void AddEntityChange(ref Map map, in MapChange change)
     {
-        if (_isStrokeOpen)
+        Add(change);
+        RedoChange(ref map, change);
+    }
+
+    private void Add(in MapChange change)
+    {
+        if (!_changes.IsAlive)
         {
-            return;
+            _changes = ArrayDynamic.Create<MapChange>(Memory.Allocator);
         }
 
-        RemoveUndone();
-        _ = _strokeStarts.Add(_changes.Count);
-        _strokeCount++;
+        if (!_isStrokeOpen)
+        {
+            RemoveUndone();
+        }
+
+        _ = _changes.Add(change with { IsStrokeStart = !_isStrokeOpen });
+        _doneCount++;
         _isStrokeOpen = true;
-    }
-
-    private void AddEntityChange(in Map map, in MapChange change)
-    {
-        OpenStroke();
-        _ = _changes.Add(change);
-        RedoChange(map, change);
-    }
-
-    private readonly ReadOnlySpan<MapChange> GetChanges(int stroke)
-    {
-        var start = _strokeStarts[stroke];
-        var end = stroke + 1 < _strokeStarts.Count ? _strokeStarts[stroke + 1] : _changes.Count;
-        return _changes.AsSpan()[start..end];
     }
 
     private void RemoveUndone()
     {
-        if (!CanRedo)
-        {
-            return;
-        }
-
-        var changeCount = _strokeStarts[_strokeCount];
-        while (_changes.Count > changeCount)
+        while (_changes.Count > _doneCount)
         {
             _changes.RemoveAt(_changes.Count - 1);
         }
 
-        while (_strokeStarts.Count > _strokeCount)
+        if (_savedCount > _doneCount)
         {
-            _strokeStarts.RemoveAt(_strokeStarts.Count - 1);
-        }
-
-        if (_savedStrokeCount > _strokeCount)
-        {
-            _savedStrokeCount = NeverSaved;
+            _savedCount = NeverSaved;
         }
     }
 }

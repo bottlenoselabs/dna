@@ -97,14 +97,14 @@ public partial struct Map
         _entities[index] = entity;
     }
 
-    internal readonly void InsertEntity(int index, in MapEntity entity)
+    internal void InsertEntity(int index, in MapEntity entity)
     {
-        _ = _entities.Insert(index, entity);
+        MapArrayFunctions.Insert(ref _entities, index, entity);
     }
 
-    internal readonly void RemoveEntity(int index)
+    internal void RemoveEntity(int index)
     {
-        _entities.RemoveAt(index);
+        MapArrayFunctions.RemoveAt(ref _entities, index);
     }
 
     internal int AddKind(ReadOnlySpan<byte> name)

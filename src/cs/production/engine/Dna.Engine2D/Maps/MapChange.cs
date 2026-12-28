@@ -13,4 +13,5 @@ internal struct MapChange
     public int EntityIndex;
     public MapEntity EntityBefore;
     public MapEntity EntityAfter;
+    public bool IsStrokeStart;
 }
