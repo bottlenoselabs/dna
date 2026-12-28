@@ -7,7 +7,7 @@ public static partial class EditorUi
 {
     public static EditorUiCommandKey CommandField(
         ReadOnlySpan<byte> label,
-        ref StringFixed text,
+        [EndsRef] ref StringFixed text,
         in EditorUiTextFieldOptions options)
     {
         ref var state = ref State;

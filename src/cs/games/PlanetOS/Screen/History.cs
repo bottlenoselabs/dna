@@ -24,7 +24,7 @@ public readonly struct History
 
     public DequeFixed<float> PercentsOfOxygen { get; private init; }
 
-    public static History Create()
+    internal static History Create()
     {
         return new History
         {
@@ -39,7 +39,7 @@ public readonly struct History
         };
     }
 
-    public void Record(World world)
+    internal void Record(World world)
     {
         if (world.Get<Climate>().StepCount % Climate.StepsPerDay == 0)
         {
@@ -56,7 +56,7 @@ public readonly struct History
         }
     }
 
-    public void Add(
+    internal void Add(
         float temperature,
         float percentOfIce,
         float percentOfClouds,
@@ -88,7 +88,7 @@ public readonly struct History
         _ = PercentsOfOxygen.PushBack(percentOfOxygen);
     }
 
-    public void Destroy()
+    internal void Destroy()
     {
         PercentsOfOxygen.Destroy();
         PercentsOfCarbonDioxide.Destroy();

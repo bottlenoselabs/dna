@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 public partial struct AnimationClips
 {
+    [EndsRef]
     public readonly Result<bool> Reload(AnimationClip clip)
     {
         if (!Has(clip) || GetPath(clip).IsEmpty)

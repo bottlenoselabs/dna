@@ -111,6 +111,7 @@ public readonly struct ArrayBounded<T>
         return true;
     }
 
+    [EndsRef]
     public bool Insert(
         int index,
         in T item)
@@ -128,6 +129,7 @@ public readonly struct ArrayBounded<T>
         return true;
     }
 
+    [EndsRef]
     public void RemoveAt(int index)
     {
         var items = AsSpan();
@@ -141,6 +143,7 @@ public readonly struct ArrayBounded<T>
         }
     }
 
+    [EndsRef]
     public void Clear()
     {
         if (CheckUsable())
@@ -158,6 +161,7 @@ public readonly struct ArrayBounded<T>
         return new ArrayIterator<T>(AsSpan());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (_array == null || (!Checks.IsEnabled && !IsAlive))

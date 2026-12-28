@@ -44,6 +44,7 @@ public readonly struct DequeDynamic<T>
 
     public ref T this[int index] => ref RingFunctions.GetItem<T>(ref State, index);
 
+    [EndsRef]
     public bool PushBack(in T item)
     {
         var pushed = item;
@@ -56,6 +57,7 @@ public readonly struct DequeDynamic<T>
         return true;
     }
 
+    [EndsRef]
     public bool PushFront(in T item)
     {
         var pushed = item;
@@ -68,6 +70,7 @@ public readonly struct DequeDynamic<T>
         return true;
     }
 
+    [EndsRef]
     public bool Reserve(int capacity)
     {
         ref var state = ref State;
@@ -90,6 +93,7 @@ public readonly struct DequeDynamic<T>
         return true;
     }
 
+    [EndsRef]
     public T PopFront()
     {
         if (IsEmpty)
@@ -101,6 +105,7 @@ public readonly struct DequeDynamic<T>
         return RingFunctions.PopFront<T>(ref State);
     }
 
+    [EndsRef]
     public T PopBack()
     {
         if (IsEmpty)
@@ -140,6 +145,7 @@ public readonly struct DequeDynamic<T>
             out second);
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Head = 0;
@@ -152,6 +158,7 @@ public readonly struct DequeDynamic<T>
         return new RingIterator<T>(first, second);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

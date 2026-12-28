@@ -12,7 +12,7 @@ public static partial class MapEditor
     public static void ShowWindow(
         Plugin editor,
         World world,
-        ref MapEditing editing)
+        [EndsRef] ref MapEditing editing)
     {
         editing.IsEditing = editor.HasInput;
         editing.IsShown = editor.BeginWindow("Map"u8);

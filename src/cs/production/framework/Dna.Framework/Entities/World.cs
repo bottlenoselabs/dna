@@ -71,6 +71,7 @@ public readonly struct World
         return new World(allocator, (WorldState*)header.Address);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (!IsAlive)
@@ -85,11 +86,13 @@ public readonly struct World
         _allocator.Destroy();
     }
 
+    [EndsRef]
     public Entity CreateEntity()
     {
         return State.CreateEntity();
     }
 
+    [EndsRef]
     public Entity CreateEntity(in EntityKind kind)
     {
         return State.CreateEntity(kind);
@@ -139,12 +142,14 @@ public readonly struct World
             phase);
     }
 
+    [EndsRef]
     public void Run<T>(T system)
         where T : unmanaged, ISystem
     {
         State.Run(this, system);
     }
 
+    [EndsRef]
     public void Progress()
     {
         State.Progress(this);

@@ -47,6 +47,7 @@ public struct MapShapes
         };
     }
 
+    [EndsRef]
     public void Destroy()
     {
         _boxes.Destroy();

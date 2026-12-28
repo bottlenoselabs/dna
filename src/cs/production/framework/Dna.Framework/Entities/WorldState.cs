@@ -183,8 +183,8 @@ internal struct WorldState
 
     public Entity CreateEntity(in EntityKind kind)
     {
-        var entity = CreateEntity();
         var mask = kind.Mask;
+        var entity = CreateEntity();
         if (entity.IsNone || mask.IsEmpty)
         {
             return entity;
@@ -1359,6 +1359,7 @@ internal struct WorldState
         return row;
     }
 
+    [EndsRef]
     private bool Grow(ref EntityTableState table)
     {
         var capacity = Math.Max(FirstRowCapacity, table.Capacity * 2);
@@ -1384,6 +1385,7 @@ internal struct WorldState
         return true;
     }
 
+    [EndsRef]
     private void RemoveRow(
         int table,
         int row)

@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[AllowCopy]
 public struct ParticleBurst
 {
     public Sprite Sprite;

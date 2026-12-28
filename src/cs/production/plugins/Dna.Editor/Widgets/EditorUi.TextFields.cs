@@ -14,7 +14,7 @@ public static partial class EditorUi
 
     private static float IconTop => (Sizes.RowHeight - Sizes.Icon) / 2;
 
-    public static bool TextField(ReadOnlySpan<byte> label, ref StringFixed text)
+    public static bool TextField(ReadOnlySpan<byte> label, [EndsRef] ref StringFixed text)
     {
         return TextField(
             label,
@@ -24,7 +24,7 @@ public static partial class EditorUi
 
     public static bool TextField(
         ReadOnlySpan<byte> label,
-        ref StringFixed text,
+        [EndsRef] ref StringFixed text,
         in EditorUiTextFieldOptions options)
     {
         ref var state = ref State;

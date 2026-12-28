@@ -22,7 +22,7 @@ public static class CharacterFunctions
         return world.Query<Character, Transform, Velocity>();
     }
 
-    public static Entity CreatePlayer(
+    internal static Entity CreatePlayer(
         World world,
         GpuTexture image,
         Vector2 position,
@@ -42,7 +42,7 @@ public static class CharacterFunctions
             GunFunctions.CreateRifle()).Set(new Player { Index = index });
     }
 
-    public static Entity Create(
+    internal static Entity Create(
         World world,
         GpuTexture image,
         Vector2 position,

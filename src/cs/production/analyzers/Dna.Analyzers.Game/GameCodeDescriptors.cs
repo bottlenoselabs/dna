@@ -13,8 +13,9 @@ internal static class GameCodeDescriptors
     public static DiagnosticDescriptor Create(
         string id,
         string title,
-        string message)
+        string message,
+        params string[] customTags)
     {
-        return new DiagnosticDescriptor(id, title, message, Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink);
+        return new DiagnosticDescriptor(id, title, message, Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink, customTags: customTags);
     }
 }

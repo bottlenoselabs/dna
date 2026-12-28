@@ -117,6 +117,7 @@ public partial struct AnimationClips
         return GetKeys(clipState, clipState.Tracks[track]);
     }
 
+    [EndsRef]
     public readonly Result<int> AddKey(AnimationClip clip, in AnimationKey key)
     {
         var check = CheckKey(clip, key);
@@ -177,6 +178,7 @@ public partial struct AnimationClips
         return Result.Success;
     }
 
+    [EndsRef]
     public readonly Result RemoveKey(
         AnimationClip clip,
         int track,
@@ -210,6 +212,7 @@ public partial struct AnimationClips
         SetSaved(clip);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

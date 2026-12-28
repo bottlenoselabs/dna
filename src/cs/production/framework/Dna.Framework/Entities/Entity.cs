@@ -68,6 +68,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return _world == other._world && Slot == other.Slot && Generation == other.Generation;
     }
 
+    [EndsRef]
     public Entity Set<T>(in T value)
         where T : unmanaged
     {
@@ -76,6 +77,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return entity;
     }
 
+    [EndsRef]
     public Entity Add<T>()
         where T : unmanaged
     {
@@ -84,6 +86,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return entity;
     }
 
+    [EndsRef]
     public Entity Add<T>(Entity target)
         where T : unmanaged
     {
@@ -98,6 +101,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return IsNone ? default : World.GetTarget<T>(this);
     }
 
+    [EndsRef]
     public Entity Remove<T>()
         where T : unmanaged
     {
@@ -118,6 +122,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
         return ref World.Get<T>(this);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (!IsNone)

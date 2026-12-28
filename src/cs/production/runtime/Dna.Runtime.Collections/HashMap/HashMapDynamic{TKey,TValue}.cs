@@ -23,6 +23,7 @@ public readonly struct HashMapDynamic<TKey, TValue>
 
     public bool IsAlive => _items.IsAlive;
 
+    [EndsRef]
     public bool Set(
         in TKey key,
         in TValue value)
@@ -30,6 +31,7 @@ public readonly struct HashMapDynamic<TKey, TValue>
         return _items.Set(key, value);
     }
 
+    [EndsRef]
     public bool Add(
         in TKey key,
         in TValue value)
@@ -54,16 +56,19 @@ public readonly struct HashMapDynamic<TKey, TValue>
         return _items.ContainsKey(key);
     }
 
+    [EndsRef]
     public bool Remove(in TKey key)
     {
         return _items.Remove(key);
     }
 
+    [EndsRef]
     public bool Reserve(int capacity)
     {
         return _items.Reserve(capacity);
     }
 
+    [EndsRef]
     public void Clear()
     {
         _items.Clear();
@@ -74,6 +79,7 @@ public readonly struct HashMapDynamic<TKey, TValue>
         return _items.GetEnumerator();
     }
 
+    [EndsRef]
     public void Destroy()
     {
         _items.Destroy();

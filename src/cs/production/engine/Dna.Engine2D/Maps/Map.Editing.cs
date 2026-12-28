@@ -109,18 +109,21 @@ public partial struct Map
         EditCount++;
     }
 
+    [EndsRef]
     public void InsertEntity(int index, in MapEntity entity)
     {
         ArrayFrozenFunctions.Insert(ref _entities, index, entity);
         EditCount++;
     }
 
+    [EndsRef]
     public void RemoveEntity(int index)
     {
         ArrayFrozenFunctions.RemoveAt(ref _entities, index);
         EditCount++;
     }
 
+    [EndsRef]
     public int AddKind(ReadOnlySpan<byte> name)
     {
         for (var kind = 0; kind < _kindCount; kind++)

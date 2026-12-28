@@ -81,6 +81,7 @@ public readonly struct GpuHeap
         return new GpuSpan<T>(state.GpuAddress + (ulong)offset, count);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (GpuDevice.Remove(GpuDevice.Heaps, _id, out var state))

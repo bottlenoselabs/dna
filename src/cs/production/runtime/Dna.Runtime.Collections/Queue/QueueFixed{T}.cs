@@ -57,6 +57,7 @@ public readonly struct QueueFixed<T>
         return true;
     }
 
+    [EndsRef]
     public T Dequeue()
     {
         if (IsEmpty)
@@ -88,6 +89,7 @@ public readonly struct QueueFixed<T>
         return ref RingFunctions.PeekBack<T>(ref State);
     }
 
+    [EndsRef]
     public void Clear()
     {
         State.Head = 0;
@@ -103,6 +105,7 @@ public readonly struct QueueFixed<T>
         return new RingIterator<T>(first, second);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

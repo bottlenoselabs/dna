@@ -89,6 +89,7 @@ public partial struct Map
         return GetName(kind);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         Memory.Allocator.Free(_path);

@@ -16,7 +16,7 @@ public static partial class Animation
         world.AddSystem(new SpriteAnimating(world, stepSeconds), SystemPhase.PostUpdate);
     }
 
-    public static void Pose(World world)
+    public static void Pose([EndsRef] World world)
     {
         ref readonly var clips = ref world.Get<AnimationClips>();
         AnimationPosing.PoseParts(
@@ -30,7 +30,7 @@ public static partial class Animation
     }
 
     public static void PoseAt(
-        World world,
+        [EndsRef] World world,
         AnimationClip clip,
         float seconds)
     {
@@ -57,7 +57,7 @@ public static partial class Animation
         Pose(world);
     }
 
-    public static void ReloadClips(World world)
+    public static void ReloadClips([EndsRef] World world)
     {
         ref var clips = ref world.Get<AnimationClips>();
         if (!clips.TakeIsCooked())

@@ -43,6 +43,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
     }
 
 
+    [EndsRef]
     public bool Set(
         in TKey key,
         in TValue value)
@@ -74,6 +75,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         return true;
     }
 
+    [EndsRef]
     public bool Add(
         in TKey key,
         in TValue value)
@@ -143,6 +145,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
             out _);
     }
 
+    [EndsRef]
     public bool Remove(in TKey key)
     {
         ref var state = ref State;
@@ -159,6 +162,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         return true;
     }
 
+    [EndsRef]
     public bool Reserve(int capacity)
     {
         ref var state = ref State;
@@ -199,6 +203,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         return true;
     }
 
+    [EndsRef]
     public void Clear()
     {
         HashMapFunctions.Clear(ref State);
@@ -209,6 +214,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         return new HashMapIterator<TKey, TValue>(HashMapFunctions.GetEntries<TKey, TValue>(ref State));
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (IsAlive)

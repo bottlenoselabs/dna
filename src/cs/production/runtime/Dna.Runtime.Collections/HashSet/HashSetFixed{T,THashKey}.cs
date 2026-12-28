@@ -35,11 +35,13 @@ public readonly struct HashSetFixed<T, THashKey>
         return _items.ContainsKey(item);
     }
 
+    [EndsRef]
     public bool Remove(in T item)
     {
         return _items.Remove(item);
     }
 
+    [EndsRef]
     public void Clear()
     {
         _items.Clear();
@@ -50,6 +52,7 @@ public readonly struct HashSetFixed<T, THashKey>
         return new HashSetIterator<T>(_items.GetEnumerator());
     }
 
+    [EndsRef]
     public void Destroy()
     {
         _items.Destroy();

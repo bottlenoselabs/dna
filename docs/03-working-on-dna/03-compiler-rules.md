@@ -31,6 +31,9 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0017` | A vector, quaternion, plane or matrix type from `System.Numerics` |
 | `DnaGame0018` | A static field larger than 64 bytes, also one that's `readonly` or behind a property |
 | `DnaGame0019` | A static field that can change, in a project with a [plugin](../02-making-a-game/14-plugins.md) or a [system](../02-making-a-game/12-entities.md#systems) |
+| `DnaGame0020` | A `ref` or a span that's used after its item was removed or moved, or, outside a system, after entities changed |
+| `DnaGame0021` | A public function that ends such a `ref`, and isn't marked `[EndsRef]` |
+| `DnaGame0022` | A public function that reads an `in` parameter or a `ReadOnlySpan<T>` after it changed entities |
 
 - **`DnaGame0012`.** A copy is a struct that's already somewhere, such as a local, a parameter or a field. It's copied when it's assigned, passed without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy.
 - **To allow copies of a struct,** mark it `[AllowCopy]`. For a struct from another assembly, add `[assembly: AllowCopy(typeof(TheStruct))]`.
@@ -40,6 +43,12 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 - **`DnaGame0017`.** Use DNA's types, which have the same names. See [Maths](../02-making-a-game/04-maths.md#vectors-quaternions-and-matrices).
 - **`DnaGame0018`.** Use DNA's [memory](../02-making-a-game/05-collections.md) instead.
 - **`DnaGame0019`.** Keep it in a component or a singleton, or for a plugin in the struct that its [`StateType`](../02-making-a-game/14-plugins.md#writing-one) gives.
+- **`DnaGame0020`.** Use the `ref` before the change, take it again after it, or copy its item first.
+  - To remove items in a loop, go through them by index, from the last.
+  - The arrays of two items, such as two armies' soldiers, count as one. A function that's given both arrays by value tells them apart.
+  - What an interface or a function pointer calls isn't checked.
+- **`DnaGame0021`.** Put `[EndsRef]` on the parameter whose items the function moves or removes, or on the function if they're its struct's own.
+- **`DnaGame0022`.** What's given can be part of an entity, which moves. Copy it first, or take it by value.
 
 Games can't use `unsafe` code: `src/cs/build/Game` turns it off.
 

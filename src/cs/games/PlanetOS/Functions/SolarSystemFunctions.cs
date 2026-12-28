@@ -16,7 +16,7 @@ public static class SolarSystemFunctions
     private const int MostDaysPerMoonTurn = 90;
     private const float MostPattern = 32;
 
-    public static void Create(World world, uint seed)
+    internal static void Create(World world, uint seed)
     {
         var solarSystem = new SolarSystem { Seed = seed };
         world.Set(solarSystem);
@@ -27,7 +27,7 @@ public static class SolarSystemFunctions
         orbiting.MoveTo(step + 1);
     }
 
-    public static void Replace(World world)
+    public static void Replace([EndsRef] World world)
     {
         var sunAndPlanets = world.Query<Body>().Without<ChildOf>();
         while (TryGetFirst(sunAndPlanets, out var body))

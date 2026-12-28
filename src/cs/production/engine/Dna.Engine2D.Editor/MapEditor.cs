@@ -18,7 +18,7 @@ public static partial class MapEditor
         };
     }
 
-    public static void Destroy(ref MapEditing editing)
+    public static void Destroy([EndsRef] ref MapEditing editing)
     {
         editing.Kinds.Destroy();
         editing.History.Destroy();
