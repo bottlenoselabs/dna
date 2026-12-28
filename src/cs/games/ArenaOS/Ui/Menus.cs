@@ -130,7 +130,7 @@ internal struct Menus
         GameUi.BeginScreen(round.Result == RoundResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
         _isRestartWanted |= GameUi.MenuButton("Play again"u8) && round.CanPlayAgain;
-        if (GameUi.MenuButton("Quit to title"u8))
+        if (GameUi.MenuButton("Quit to main menu"u8))
         {
             _menus.QuitToTitle();
             _isRestartWanted = true;
