@@ -746,6 +746,11 @@ internal struct WorldState
         return -1;
     }
 
+    public readonly uint GetChangeCountOfTable(int table)
+    {
+        return _tables[table].ChangeCount;
+    }
+
     public Job Schedule<TJob>(
         in TJob job,
         EntityQuery query,
@@ -1350,6 +1355,7 @@ internal struct WorldState
         var row = found.Count;
         found.EntityBlock.AsSpan<Entity>()[row] = entity;
         found.Count++;
+        found.ChangeCount++;
         return row;
     }
 
@@ -1397,6 +1403,7 @@ internal struct WorldState
         }
 
         found.Count = last;
+        found.ChangeCount++;
     }
 
     private bool MoveWith(

@@ -699,6 +699,85 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenALoopOverATable_WhenAnEntityIsMadeInIt_ThenItIsAProblem()
+    {
+        _ = _world.CreateEntity();
+
+        foreach (var table in _world.Query())
+        {
+            _ = _world.CreateEntity();
+        }
+
+        AssertLoopFailed();
+    }
+
+    [Fact]
+    public void GivenASystemThatLoopsOverEveryEntity_WhenItMakesOne_ThenItIsAProblem()
+    {
+        _ = _world.CreateEntity();
+
+        _world.Run(default(EntityMakingSystem));
+
+        AssertLoopFailed();
+    }
+
+    [Fact]
+    public void GivenALoopOverATable_WhenAnEntityOfItIsDestroyed_ThenItIsAProblem()
+    {
+        var entity = _world.CreateEntity().Set(default(TestSpeed));
+
+        foreach (var table in _world.Query<TestSpeed>())
+        {
+            entity.Destroy();
+        }
+
+        AssertLoopFailed();
+    }
+
+    [Fact]
+    public void GivenALoopOverATable_WhenAnEntityOfItIsGivenAComponent_ThenItIsAProblem()
+    {
+        var entity = _world.CreateEntity().Set(default(TestSpeed));
+        var speeds = _world.Query<TestSpeed>().Without<TestPosition>();
+
+        foreach (var table in speeds)
+        {
+            _ = entity.Set(default(TestPosition));
+        }
+
+        AssertLoopFailed();
+    }
+
+    [Fact]
+    public void GivenALoopOverATable_WhenOnlyAnotherTableChanges_ThenItIsNotAProblem()
+    {
+        var other = _world.CreateEntity().Set(default(TestPosition));
+        _ = _world.CreateEntity().Set(default(TestSpeed));
+
+        foreach (var table in _world.Query<TestSpeed>())
+        {
+            other.Destroy();
+            _ = _world.CreateEntity().Set(default(TestPosition));
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenALoopOverATable_WhenItEndsAtTheChange_ThenItIsNotAProblem()
+    {
+        _ = _world.CreateEntity().Set(default(TestSpeed));
+
+        foreach (var table in _world.Query<TestSpeed>())
+        {
+            table.GetEntities()[0].Destroy();
+            break;
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenSystemsInPhases_WhenTheWorldProgresses_ThenTheyRunInPhaseOrderThenAsTheyWereAdded()
     {
         _world.Set(default(TestRecord));
@@ -789,6 +868,7 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.Equal(3, moving.Get<TestPosition>().X);
         Assert.Equal([2, 9], GetSpeeds(_world.Query<TestSpeed>()).Order());
         Assert.Equal(3, _world.Count);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
@@ -995,6 +1075,11 @@ public sealed unsafe class WorldTests : IDisposable
 
         second.Destroy();
         Assert.DoesNotContain("Listed second", GetListedNames());
+    }
+
+    private static void AssertLoopFailed()
+    {
+        Assert.Contains("gained or lost entities while the loop went through it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     private static List<string> GetListedNames()
