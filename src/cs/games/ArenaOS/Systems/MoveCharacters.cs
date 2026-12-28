@@ -51,7 +51,8 @@ internal readonly struct MoveCharacters : ISystem
                 {
                     velocity.Y = character.JumpUnitsPerSecond;
                     character.GroundNormal = Vector2.Zero;
-                    world.Get<SoundQueue>().Play(_jumpSound);
+                    var volume = world.Get<Camera>().GetSoundVolume(transforms[row].Matrix.Translation);
+                    world.Get<SoundQueue>().Play(_jumpSound, volume);
                 }
 
                 var displacement = GetDisplacement(ref velocity, character.GroundNormal, stepSeconds);

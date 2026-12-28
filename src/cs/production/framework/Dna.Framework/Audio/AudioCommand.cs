@@ -3,10 +3,11 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 [StructLayout(LayoutKind.Auto)]
 internal struct AudioCommand
 {
     public SoundSamples* Samples;
-    public float Volume;
+    public Vector2 Volume;
     public bool IsStop;
 }

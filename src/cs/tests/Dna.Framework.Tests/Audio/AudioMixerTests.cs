@@ -36,7 +36,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void WhenAMonoSoundPlays_ThenItIsTheSameOnTheLeftAndTheRight()
     {
-        _mixer.Play(Create(Mono, Quarter, -Quarter), 1);
+        _mixer.Play(Create(Mono, Quarter, -Quarter), Vector2.One);
 
         Assert.Equal([0.25f, 0.25f, -0.25f, -0.25f], Mix(2));
     }
@@ -44,16 +44,24 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void WhenAStereoSoundPlays_ThenItsLeftAndItsRightStayApart()
     {
-        _mixer.Play(Create(Stereo, Quarter, 0, 0, -Quarter), 1);
+        _mixer.Play(Create(Stereo, Quarter, 0, 0, -Quarter), Vector2.One);
 
         Assert.Equal([0.25f, 0, 0, -0.25f], Mix(2));
     }
 
     [Fact]
+    public void WhenASoundIsLouderOnTheLeft_ThenEachSideHasItsVolume()
+    {
+        _mixer.Play(Create(Mono, Quarter), new Vector2(1, 0.5f));
+
+        Assert.Equal([0.25f, 0.125f], Mix(1));
+    }
+
+    [Fact]
     public void WhenSoundsPlayTogether_ThenTheyAreAddedAtTheirVolumes()
     {
-        _mixer.Play(Create(Mono, Quarter), 1);
-        _mixer.Play(Create(Mono, Quarter), 0.5f);
+        _mixer.Play(Create(Mono, Quarter), Vector2.One);
+        _mixer.Play(Create(Mono, Quarter), new Vector2(0.5f));
 
         Assert.Equal([0.375f, 0.375f], Mix(1));
     }
@@ -61,7 +69,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void WhenASoundIsMixedInParts_ThenItGoesOnWhereItWas()
     {
-        _mixer.Play(Create(Mono, Quarter, 0, -Quarter), 1);
+        _mixer.Play(Create(Mono, Quarter, 0, -Quarter), Vector2.One);
 
         Assert.Equal([0.25f, 0.25f], Mix(1));
         Assert.Equal([0, 0, -0.25f, -0.25f], Mix(2));
@@ -70,7 +78,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void WhenASoundEnds_ThenTheRestIsSilentAndItNoLongerPlays()
     {
-        _mixer.Play(Create(Mono, Quarter), 1);
+        _mixer.Play(Create(Mono, Quarter), Vector2.One);
         Assert.Equal(1, _mixer.PlayingCount);
 
         Assert.Equal([0.25f, 0.25f, 0, 0], Mix(2));
@@ -81,8 +89,8 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void GivenAShortSoundBeforeALongOne_WhenTheShortOneEnds_ThenTheLongOneGoesOn()
     {
-        _mixer.Play(Create(Mono, Quarter), 1);
-        _mixer.Play(Create(Mono, 0, Quarter, Quarter), 1);
+        _mixer.Play(Create(Mono, Quarter), Vector2.One);
+        _mixer.Play(Create(Mono, 0, Quarter, Quarter), Vector2.One);
 
         Assert.Equal([0.25f, 0.25f, 0.25f, 0.25f], Mix(2));
 
@@ -93,10 +101,10 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void GivenAsManySoundsAsCanPlay_WhenOneMorePlays_ThenTheOldestFadesOut()
     {
-        _mixer.Play(CreateLong(Quarter), 1);
+        _mixer.Play(CreateLong(Quarter), Vector2.One);
         PlaySilence(AudioMixer.MaximumPlayingCount - 1);
 
-        _mixer.Play(CreateLong(0), 1);
+        _mixer.Play(CreateLong(0), Vector2.One);
         var mix = Mix(FadeSampleCount + 1);
 
         Assert.Equal(AudioMixer.MaximumPlayingCount, _mixer.PlayingCount);
@@ -110,7 +118,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     public void GivenManyMoreSoundsThanCanPlay_WhenTheyAreMixed_ThenTheNewestPlay()
     {
         PlaySilence(3 * AudioMixer.MaximumPlayingCount);
-        _mixer.Play(CreateLong(Quarter), 1);
+        _mixer.Play(CreateLong(Quarter), Vector2.One);
 
         var mix = Mix(1);
 
@@ -123,7 +131,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     {
         for (var i = 0; i < AudioMixer.MaximumPlayingCount; i++)
         {
-            _mixer.Play(CreateLong(i % 2 == 0 ? Loudest : (short)(Loudest / 2)), 1);
+            _mixer.Play(CreateLong(i % 2 == 0 ? Loudest : (short)(Loudest / 2)), Vector2.One);
         }
 
         var mix = Mix(LongSampleCount);
@@ -135,9 +143,9 @@ public sealed unsafe class AudioMixerTests : IDisposable
     public void GivenTwoSounds_WhenOneIsStopped_ThenOnlyThatOneFadesOut()
     {
         var stopped = CreateLong(Quarter);
-        _mixer.Play(stopped, 1);
-        _mixer.Play(stopped, 1);
-        _mixer.Play(CreateLong(Quarter), 1);
+        _mixer.Play(stopped, Vector2.One);
+        _mixer.Play(stopped, Vector2.One);
+        _mixer.Play(CreateLong(Quarter), Vector2.One);
 
         _mixer.Stop(stopped);
         var mix = Mix(FadeSampleCount + 1);
@@ -157,7 +165,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
         float expectedLeft,
         float expectedRight)
     {
-        _mixer.Play(Create(Stereo, left, right), 4);
+        _mixer.Play(Create(Stereo, left, right), new Vector2(4));
 
         var mix = Mix(1);
 
@@ -170,8 +178,8 @@ public sealed unsafe class AudioMixerTests : IDisposable
     {
         var quiet = new short[AudioMixer.SamplesPerSecond];
         Array.Fill(quiet, Quarter);
-        _mixer.Play(Create(Mono, quiet), 1);
-        _mixer.Play(Create(Mono, Loudest), 4);
+        _mixer.Play(Create(Mono, quiet), Vector2.One);
+        _mixer.Play(Create(Mono, Loudest), new Vector2(4));
 
         var mix = Mix(AudioMixer.SamplesPerSecond);
 
@@ -199,7 +207,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     {
         for (var i = 0; i < count; i++)
         {
-            _mixer.Play(CreateLong(0), 1);
+            _mixer.Play(CreateLong(0), Vector2.One);
         }
     }
 

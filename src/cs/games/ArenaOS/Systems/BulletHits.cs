@@ -51,7 +51,8 @@ internal readonly struct BulletHits : ISystem
 
                 if (bulletEntity.Get<Bullet>().Damage > 0)
                 {
-                    world.Get<SoundQueue>().Play(isBlock ? _wallHitSound : _hitSound);
+                    var volume = world.Get<Camera>().GetSoundVolume(hit.Position);
+                    world.Get<SoundQueue>().Play(isBlock ? _wallHitSound : _hitSound, volume);
                     EffectFunctions.EmitChips(
                         world,
                         _chipImage,

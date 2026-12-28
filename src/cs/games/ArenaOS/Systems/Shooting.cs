@@ -71,7 +71,7 @@ internal readonly struct Shooting : ISystem
                     character.AimDirection,
                     gun.BulletUnitsPerSecond,
                     bullet);
-                world.Get<SoundQueue>().Play(_sound);
+                world.Get<SoundQueue>().Play(_sound, world.Get<Camera>().GetSoundVolume(muzzle));
                 EffectFunctions.CreateFlash(world, _flashImage, character.GunArm);
                 EffectFunctions.EmitSmoke(
                     world,

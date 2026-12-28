@@ -347,6 +347,16 @@ var aimAt = camera.GetWorldPosition(inputEvent.MousePosition, imageSize);
 
 It takes a position in pixels from the image's top left, as [`MousePosition`](02-input.md#mouse) is, and the image's size.
 
+### Sounds from a place
+
+`GetSoundVolume` gives the left and right volume of a [sound](17-sounds.md) somewhere in the world:
+
+```csharp
+world.Get<SoundQueue>().Play(shot, world.Get<Camera>().GetSoundVolume(muzzle));
+```
+
+A sound in view is at full volume, toward its side of the image. Outside, it's quieter the farther it is, and silent from one view's width away.
+
 ### Looking around while editing
 
 An `EditorCamera` looks around the world while the [in-game editor](13-in-game-editor.md#playing-and-editing) is editing, also while the game is paused. The game's plugin keeps one in its state, and changes the world's `Camera` with it:

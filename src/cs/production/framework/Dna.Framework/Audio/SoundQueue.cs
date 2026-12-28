@@ -13,12 +13,22 @@ public struct SoundQueue
 
     public void Play(Sound sound, float volume = 1)
     {
+        Play(sound, new Vector2(volume));
+    }
+
+    public void Play(Sound sound, Vector2 leftAndRightVolume)
+    {
+        if (leftAndRightVolume == Vector2.Zero)
+        {
+            return;
+        }
+
         ref var plays = ref _plays;
         foreach (ref var queued in plays)
         {
             if (queued.Sound.Id == sound.Id)
             {
-                queued.Volume = Math.Max(queued.Volume, volume);
+                queued.Volume = Vector2.Max(queued.Volume, leftAndRightVolume);
                 return;
             }
         }
@@ -28,7 +38,7 @@ public struct SoundQueue
             var play = new SoundPlay
             {
                 Sound = sound,
-                Volume = volume
+                Volume = leftAndRightVolume
             };
             _ = plays.Add(play);
         }

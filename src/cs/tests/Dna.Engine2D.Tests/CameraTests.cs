@@ -31,6 +31,25 @@ public sealed class CameraTests
         Assert.Equal(new Vector2(1320, 320), _camera.GetWorldPosition(ImageSize, ImageSize));
     }
 
+    [Theory]
+    [InlineData(1000, 500, 1, 1)]
+    [InlineData(1000, 680, 1, 1)]
+    [InlineData(1160, 500, 0.625f, 1)]
+    [InlineData(1320, 500, 0.25f, 1)]
+    [InlineData(680, 500, 1, 0.25f)]
+    [InlineData(1640, 500, 0.0625f, 0.25f)]
+    [InlineData(1000, 1000, 0.25f, 0.25f)]
+    [InlineData(1960, 500, 0, 0)]
+    [InlineData(5000, 500, 0, 0)]
+    public void WhenASoundIsSomewhere_ThenItIsOnItsSideAndFadesOutsideTheView(
+        float x,
+        float y,
+        float left,
+        float right)
+    {
+        Assert.Equal(new Vector2(left, right), _camera.GetSoundVolume(new Vector2(x, y)));
+    }
+
     [Fact]
     public void WhenTheWorldToClipMatrixIsUsed_ThenWhatTheCameraShowsIsFromMinusOneToOne()
     {
