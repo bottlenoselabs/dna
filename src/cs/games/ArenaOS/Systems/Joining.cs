@@ -5,16 +5,9 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct Joining : ISystem
 {
-    private readonly EntityQuery _players;
-
-    public Joining(World world)
-    {
-        _players = world.Query<Player>();
-    }
-
     public void Run(World world)
     {
-        PlayerFunctions.MatchCount(world, _players);
+        PlayerFunctions.MatchCount(world);
     }
 
     public void Destroy()
