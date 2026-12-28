@@ -281,6 +281,10 @@ internal static partial class Kernel32
     public static unsafe partial nint SetCrashHandler(delegate* unmanaged<ExceptionPointers*, int> handler);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "AddVectoredExceptionHandler")]
+    public static unsafe partial nint AddErrorHandler(uint isFirst, delegate* unmanaged<ExceptionPointers*, int> handler);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetThreadStackGuarantee")]
     public static unsafe partial int KeepStack(uint* bytes);
 

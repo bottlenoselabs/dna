@@ -8,8 +8,12 @@ internal static partial class App
     private const int SpareStackBytesOnMacOS = 64 * 1024;
 
     private static int _isCrashing;
+    private static nint _fiberStacks;
+    private static nuint _fiberStacksBytes;
 
     public static int SpareStackBytes => TargetPlatform.IsZeroCSharp && TargetPlatform.IsMacOS ? SpareStackBytesOnMacOS : 0;
+
+    public static int KeptStackBytes => TargetPlatform.IsZeroCSharp && TargetPlatform.IsWindows ? KeptStackBytesOnWindows : 0;
 
     private static ReadOnlySpan<byte> EndedItself => "The game crashed: it ended itself because of an error, such as an index that's out of range."u8;
 
@@ -46,6 +50,12 @@ internal static partial class App
         {
             KeepStackForACrashOnWindows();
         }
+    }
+
+    public static void SetFiberStacks(nint start, nuint sizeBytes)
+    {
+        _fiberStacks = start;
+        _fiberStacksBytes = sizeBytes;
     }
 
     private static bool IsFirstCrash()
