@@ -50,6 +50,28 @@ public sealed class LargeTableTests : IDisposable
     }
 
     [Fact]
+    public void GivenCopiesFromBeforeAndAfterALargeTable_WhenItsWorldGoesBackAndForward_ThenEachEntityHasItsComponents()
+    {
+        var before = Memory.EntitiesBudget.Allocated;
+        var world = World.Create("Large"u8);
+        var older = WorldCopy.Create(Memory.Allocator);
+        var newer = WorldCopy.Create(Memory.Allocator);
+        world.Save(older);
+        var entities = AddBodies(world, ManyCount);
+        world.Save(newer);
+
+        world.Restore(older);
+        world.Restore(newer);
+
+        AssertBodies(entities);
+        newer.Destroy();
+        older.Destroy();
+        world.Destroy();
+        Assert.Equal(before, Memory.EntitiesBudget.Allocated);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenALargeTable_WhenItsWorldIsDestroyed_ThenAllOfItsMemoryIsGivenBack()
     {
         var before = Memory.EntitiesBudget.Allocated;

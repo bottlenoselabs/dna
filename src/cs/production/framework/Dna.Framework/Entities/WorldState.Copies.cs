@@ -133,7 +133,7 @@ internal partial struct WorldState
         _ = copy.AddRange(GetSavedEntities(table));
         foreach (ref readonly var column in table.Columns.AsSpan<EntityTableColumn>())
         {
-            _ = copy.AddRange(column.Block.Bytes[..(table.Count * column.Size)]);
+            _ = copy.AddRange(column.Memory.Block.Bytes[..(table.Count * column.Size)]);
         }
     }
 
@@ -211,13 +211,13 @@ internal partial struct WorldState
         foreach (ref readonly var column in restored.Columns.AsSpan<EntityTableColumn>())
         {
             var length = rowCount * column.Size;
-            reader.Read(length).CopyTo(column.Block.Bytes);
+            reader.Read(length).CopyTo(column.Memory.Block.Bytes);
         }
     }
 
     private static Span<byte> GetSavedEntities(in EntityTableState table)
     {
-        return table.EntityBlock.Bytes[..(table.Count * sizeof(Entity))];
+        return table.Entities.Block.Bytes[..(table.Count * sizeof(Entity))];
     }
 
     [EndsRef]
@@ -231,7 +231,7 @@ internal partial struct WorldState
         while (_tables.Count > first)
         {
             var last = _tables.Count - 1;
-            FreeTable(_tables[last]);
+            FreeTable(ref _tables[last]);
             _tables.RemoveAt(last);
         }
 
