@@ -14,11 +14,9 @@ public sealed class MemoryLockTests
     public void WhenThreadsCountUnderALock_ThenNoCountIsLost()
     {
         _count = 0;
-        var first = new System.Threading.Thread(CountUnderLock);
-        var second = new System.Threading.Thread(CountUnderLock);
 
-        first.Start();
-        second.Start();
+        var first = Thread.Start(&CountUnderLock, ThreadWork.Frame).Value;
+        var second = Thread.Start(&CountUnderLock, ThreadWork.Frame).Value;
         CountUnderLock();
         first.Join();
         second.Join();
