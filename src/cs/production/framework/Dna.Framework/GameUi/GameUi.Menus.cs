@@ -134,7 +134,7 @@ public static partial class GameUi
         ShowSettingsButton(ref menus);
         var quitOptions = new GameUiMenuRowOptions { IsDanger = true };
         var isQuitShown = !options.QuitsToDesktop || Game.CanQuit;
-        var quitLabel = options.QuitsToDesktop ? "Quit to desktop"u8 : "Quit to title"u8;
+        var quitLabel = options.QuitsToDesktop ? "Quit to desktop"u8 : "Quit to main menu"u8;
         menus.IsAskingToQuit |= isQuitShown && MenuButton(quitLabel, quitOptions);
         isResumed |= EndMenu("Resume"u8);
         if (isResumed)
@@ -144,7 +144,7 @@ public static partial class GameUi
 
         var dialogOptions = new GameUiDialogOptions { IsDanger = true };
         var isQuitConfirmed = Dialog(
-            options.QuitsToDesktop ? "Quit to desktop?"u8 : "Quit to the title screen?"u8,
+            options.QuitsToDesktop ? "Quit to desktop?"u8 : "Quit to the main menu?"u8,
             options.QuitText,
             "Quit"u8,
             ref menus.IsAskingToQuit,

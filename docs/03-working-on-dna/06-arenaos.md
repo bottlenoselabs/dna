@@ -51,7 +51,7 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 
 ## Rounds
 
-The player wins when every enemy is gone, and loses when their own health is. A second later, a screen shows who won, the round's time, and Play again and Quit to title.
+The player wins when every enemy is gone, and loses when their own health is. A second later, a screen shows who won, the round's time, and Play again and Quit to main menu.
 
 No round is counted while the player [edits](../02-making-a-game/13-in-game-editor.md#playing-and-editing) or Crowd is on. Characters then come back two seconds after they're gone, and a new round starts afterwards, with everyone at full health.
 
