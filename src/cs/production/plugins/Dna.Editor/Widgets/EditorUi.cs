@@ -40,6 +40,7 @@ public static partial class EditorUi
         InitializeMenuBar();
         InitializeDialogs();
         InitializeToolbar();
+        InitializeStatusBar();
         return Result.Success;
     }
 

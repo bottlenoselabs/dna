@@ -133,6 +133,7 @@ internal static class GpuShaderReloads
 
         ReloadedCount++;
         Log.Info("The shader '{0}' was reloaded."u8, reload.Path);
+        Assets.NoteReload(reload.Path);
     }
 
     private static void Add(

@@ -91,6 +91,7 @@ public partial struct EditorPlugin : IPlugin
         State.Plugins = plugins.Value;
         LoadLayout();
         InitializeHotReload();
+        InitializeReloads();
         return Result.Success;
     }
 
@@ -163,6 +164,7 @@ public partial struct EditorPlugin : IPlugin
         }
 
         UpdateHotReload();
+        NoticeReloads();
         ListWindows();
         SaveLayoutNowAndThen();
         if (!State.IsShown || !State.Text.IsAlive)
@@ -178,10 +180,11 @@ public partial struct EditorPlugin : IPlugin
         }
 
         ReadCodeStateNowAndThen();
+        ReadAssetsNowAndThen();
         ShowToolbar(ref clock);
+        ShowStatusBar();
         RunCommands(ref clock);
         ShowDestroyDialog();
-        ReadAssetsNowAndThen();
         ShowDocks();
         ShowMode();
         ShowWindows();

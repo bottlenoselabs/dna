@@ -8,7 +8,7 @@ public sealed class EditorUiToolbarTests : IDisposable
 {
     private const int Size = 512;
     private const int ToolbarIndex = 3;
-    private const int FirstWindowIndex = 4;
+    private const int FirstWindowIndex = EditorUi.FixedWindowCount;
     private const float ScreenMargin = 16;
 
     private UiRectangle _first;
@@ -196,6 +196,23 @@ public sealed class EditorUiToolbarTests : IDisposable
 
         Assert.True(Window.IsScrolling);
         Assert.Equal(Size - ScreenMargin, Window.Position.Y + Window.Size.Y);
+    }
+
+    [Fact]
+    public void WhenAStatusBarIsShown_ThenADockAndTheFreeAreaEndAboveIt()
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        EditorUi.BeginStatusBar();
+        EditorUi.EndStatusBar();
+        var top = Size - EditorUi.StatusBarHeight;
+        Assert.Equal(top, Ui.FreeArea.Position.Y + Ui.FreeArea.Size.Y);
+        var height = 40f;
+
+        EditorUi.BeginDock(EditorUiDock.Bottom, ref height);
+        EditorUi.EndDock();
+
+        Assert.Equal(top - height, Ui.FreeArea.Position.Y + Ui.FreeArea.Size.Y);
     }
 
     [Fact]

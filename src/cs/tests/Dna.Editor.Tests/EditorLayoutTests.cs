@@ -141,7 +141,7 @@ public sealed class EditorLayoutTests : IDisposable
         StartOrSkip();
         Show(2);
 
-        Drag(new Vector2(20, 678), new Vector2(400, 200));
+        Drag(new Vector2(20, 653), new Vector2(400, 200));
 
         Assert.True(_isCheatsShown);
         _editor.Destroy();

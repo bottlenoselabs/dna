@@ -10,7 +10,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     private const int Height = 900;
 
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
-    private static readonly Vector2 ClearButton = new(120, 716);
+    private static readonly Vector2 ClearButton = new(120, 691);
 
     private GameClock _clock = new(60);
     private Plugin _editor;

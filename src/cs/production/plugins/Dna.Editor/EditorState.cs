@@ -28,6 +28,9 @@ internal partial struct EditorState : IPluginState
     public int FailedAssetCount;
     public bool IsOnlyFailedAssets;
     public bool HasRawAssets;
+    public long ReloadCount;
+    public long FirstNewReload;
+    public TimeSpan LastReloadTime;
     public ArrayBounded<ConsoleCommand> Commands;
     public ArrayBounded<ConsoleCommand> AskedCommands;
     public StringFixed EnteredCommand;

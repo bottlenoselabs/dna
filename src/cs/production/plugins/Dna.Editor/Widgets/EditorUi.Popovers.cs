@@ -10,28 +10,40 @@ public static partial class EditorUi
     public static bool BeginPopover(ReadOnlySpan<byte> name, UiIcon icon)
     {
         ref var state = ref State;
-        ref var ui = ref Ui.State;
-        if (state.WindowIndex < 0 || IsInPopup(ref state))
+        if (!CanBeginPopover(ref state))
         {
-            Checks.Fail("EditorUi.BeginPopover goes in a window, and not in a popover, a menu or a dropdown's list."u8);
             return false;
         }
 
         var id = Ui.GetId(name);
-        var isOpen = state.OpenPopupId == id;
         var isPressed = ShowButton(
             name,
             icon,
             default,
-            isOpen,
+            state.OpenPopupId == id,
             false);
-        var trigger = GetLayout(ref state).LastItem.Rectangle;
-        var isKeyPressed = ui.Keys.Id == id && ui.Keys.IsPressed;
-        return OpenPopover(
+        return OpenPopover(id, isPressed);
+    }
+
+    public static bool BeginPopover(
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> status,
+        UiIcon icon,
+        Vector4 iconColor)
+    {
+        ref var state = ref State;
+        if (!CanBeginPopover(ref state))
+        {
+            return false;
+        }
+
+        var id = Ui.GetId(name);
+        var isPressed = ShowStatusButton(
             id,
-            trigger,
-            isPressed,
-            isKeyPressed);
+            status,
+            icon,
+            iconColor);
+        return OpenPopover(id, isPressed);
     }
 
     public static void EndPopover()
@@ -44,6 +56,66 @@ public static partial class EditorUi
         }
 
         EndPopup();
+    }
+
+    private static bool CanBeginPopover(ref EditorUiState state)
+    {
+        if (state.WindowIndex >= 0 && !IsInPopup(ref state))
+        {
+            return true;
+        }
+
+        Checks.Fail("EditorUi.BeginPopover goes in a window, and not in a popover, a menu or a dropdown's list."u8);
+        return false;
+    }
+
+    private static bool ShowStatusButton(
+        uint id,
+        ReadOnlySpan<byte> status,
+        UiIcon icon,
+        Vector4 iconColor)
+    {
+        var textLeft = ButtonPaddingX + Sizes.Icon + Sizes.Space1;
+        var width = textLeft + MathF.Ceiling(Ui.MeasureText(status).X) + ButtonPaddingX;
+        if (!TryPlaceItem(new Vector2(width, Sizes.RowHeight), out var item))
+        {
+            return false;
+        }
+
+        var isClicked = Ui.Press(
+            id,
+            item,
+            out var isHovered,
+            out _);
+        var isKeyPressed = Focus(id, item, out var isFocused);
+        if (isHovered || State.OpenPopupId == id)
+        {
+            Ui.AddRectangle(item, Ui.Colors.BackgroundRaised);
+        }
+
+        var iconRectangle = new UiRectangle
+        {
+            Position = item.Position + new Vector2(ButtonPaddingX, MathF.Floor((item.Size.Y - Sizes.Icon) / 2)),
+            Size = new Vector2(Sizes.Icon)
+        };
+        Ui.AddIcon(iconRectangle, icon, iconColor);
+        Ui.AddText(item.Position + new Vector2(textLeft, RowTextTop), status, Ui.Colors.Text);
+        if (isFocused)
+        {
+            AddFocusOutline(item, Sizes.RadiusMedium, RowFocusOffset);
+        }
+
+        return isClicked || isKeyPressed;
+    }
+
+    private static bool OpenPopover(uint id, bool isPressed)
+    {
+        ref readonly var keys = ref Ui.State.Keys;
+        return OpenPopover(
+            id,
+            GetLayout(ref State).LastItem.Rectangle,
+            isPressed,
+            keys.Id == id && keys.IsPressed);
     }
 
     private static bool OpenPopover(

@@ -39,8 +39,6 @@ public partial struct EditorPlugin
             SetProfiling(isProfiling);
         }
 
-        ShowHotReload();
-        ShowCodeState();
         EditorUi.EndToolbar();
     }
 

@@ -59,6 +59,18 @@ public sealed class EditorAssetsTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnAssetInTheList_WhenItIsReloadedByAPathWithCapitals_ThenItsRawFileIsFound()
+    {
+        StartOrSkip("Images/Storm.png\timages/storm.texture\t1\t1\t2026-12-22 15:36\tA1\n");
+        Show(1);
+
+        Assets.NoteReload("Images/Storm.texture"u8);
+
+        Assert.True(Assets.TryGetReload(Assets.ReloadCount, out var reload));
+        Assert.Equal("Images/Storm.png"u8, EditorPlugin.FindReloadedPath(reload));
+    }
+
+    [Fact]
     public void GivenAGameWithoutAList_WhenTheAssetsAreShown_ThenThereIsNoError()
     {
         StartOrSkip(null);

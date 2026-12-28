@@ -66,6 +66,7 @@ public static class Maps
         if (isChanged)
         {
             Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
+            Assets.NoteReload(cooked.Path);
         }
 
         return isChanged;

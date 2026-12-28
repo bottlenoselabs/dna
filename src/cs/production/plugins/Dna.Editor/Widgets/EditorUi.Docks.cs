@@ -420,11 +420,12 @@ public static partial class EditorUi
         var lowestTop = Math.Max(screenSize.Y - 1, 0);
         var top = Math.Min((menuBarHeight + toolbarHeight) * Ui.Scale, lowestTop);
         var topLeft = new Vector2(state.DockSizes.Left * Ui.Scale, top);
-        var bottomRight = new Vector2(state.DockSizes.Right, state.DockSizes.Bottom) * Ui.Scale;
+        var statusBarHeight = IsBarInFrame(StatusBarIndex) ? StatusBarHeight : 0;
+        var bottomRight = new Vector2(state.DockSizes.Right, state.DockSizes.Bottom + statusBarHeight) * Ui.Scale;
         Ui.FreeArea = new GpuViewport
         {
             Position = topLeft,
-            Size = screenSize - topLeft - bottomRight
+            Size = Vector2.Max(screenSize - topLeft - bottomRight, Vector2.One)
         };
     }
 
@@ -485,9 +486,10 @@ public static partial class EditorUi
         ref var state = ref State;
         ref readonly var docks = ref state.LastDockSizes;
         window.Position = window.WantedPosition;
-        if (docks.Bottom > 0)
+        var bottom = docks.Bottom + (IsBarShown(StatusBarIndex) ? StatusBarHeight : 0);
+        if (bottom > 0)
         {
-            window.Position.Y = Math.Min(window.Position.Y, Ui.Size.Y - docks.Bottom - Sizes.HeaderHeight);
+            window.Position.Y = Math.Min(window.Position.Y, Ui.Size.Y - bottom - Sizes.HeaderHeight);
         }
 
         if (docks.Right > 0)

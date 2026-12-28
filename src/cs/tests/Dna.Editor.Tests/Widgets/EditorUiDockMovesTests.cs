@@ -8,7 +8,7 @@ public sealed class EditorUiDockMovesTests : IDisposable
 {
     private const int Width = 1200;
     private const int Height = 700;
-    private const int FirstWindowIndex = 4;
+    private const int FirstWindowIndex = EditorUi.FixedWindowCount;
     private const float DockSize = 200;
     private const float ButtonInset = 14;
     private const float TitleLeft = 28;

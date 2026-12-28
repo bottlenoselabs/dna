@@ -136,6 +136,17 @@ public static class Utf8
         return hash;
     }
 
+    public static ulong GetHashIgnoringCase(ReadOnlySpan<byte> utf8)
+    {
+        var hash = 0xCBF29CE484222325;
+        for (var i = 0; i < utf8.Length; i++)
+        {
+            hash = (hash ^ ToLowerAscii(utf8[i])) * 0x00000100000001B3;
+        }
+
+        return hash;
+    }
+
     public static bool ContainsIgnoringCase(ReadOnlySpan<byte> utf8, ReadOnlySpan<byte> part)
     {
         for (var start = 0; start + part.Length <= utf8.Length; start++)

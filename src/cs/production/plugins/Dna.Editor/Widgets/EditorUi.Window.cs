@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Editor.Widgets;
 public static partial class EditorUi
 {
     internal const int MaximumWindowCount = 32;
-    internal const int FixedWindowCount = 4;
+    internal const int FixedWindowCount = 5;
 
     private const float WindowButtonSize = 20;
     private const float MinimumWindowWidth = 32;

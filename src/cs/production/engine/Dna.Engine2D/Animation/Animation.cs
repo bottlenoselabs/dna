@@ -82,6 +82,7 @@ public static partial class Animation
             else if (reloaded.Value)
             {
                 Log.Info("The animation clip '{0}' was reloaded."u8, clips.GetPath(clip));
+                Assets.NoteReload(clips.GetPath(clip));
                 isAnyReloaded = true;
             }
         }

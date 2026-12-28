@@ -34,12 +34,6 @@ public partial struct EditorPlugin
 
     private static void ReadAssetsNowAndThen()
     {
-        if (!State.Windows[EditorState.AssetsWindow].IsOpen)
-        {
-            State.FramesUntilAssetRead = 0;
-            return;
-        }
-
         if (State.FramesUntilAssetRead > 0)
         {
             State.FramesUntilAssetRead--;
@@ -158,7 +152,15 @@ public partial struct EditorPlugin
         EditorUi.TableRow(asset.RawPath, ref isOpen);
         EditorUi.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
         var isFailed = !asset.Problems.IsEmpty;
-        EditorUi.TableCell(isFailed ? "Failed"u8 : "Cooked"u8, isFailed ? UiIcon.Error : UiIcon.Success);
+        if (isFailed)
+        {
+            EditorUi.TableCell("Failed"u8, UiIcon.Error);
+        }
+        else
+        {
+            EditorUi.TableCell(IsNewlyReloaded(asset.CookedPath) ? "Reloaded"u8 : "Cooked"u8, UiIcon.Success);
+        }
+
         ShowBytes(asset.RawBytes);
         ShowBytes(asset.CookedBytes);
         EditorUi.TableCell(asset.CookedTime);

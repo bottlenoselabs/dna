@@ -18,7 +18,7 @@ public sealed class EditorHotReloadTests : IDisposable
     private static readonly Vector2 HotReloadItem = new(237, 381);
     private const float CopyBelowRow = 48;
 
-    private static readonly Vector2 FilterField = new(300, 744);
+    private static readonly Vector2 FilterField = new(300, 719);
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
     private static readonly string BuildAssetyardPath = Path.Combine(AppContext.BaseDirectory, "BuildAssetyard.txt");
     private static readonly string WatchAssetsPath = Path.Combine(AppContext.BaseDirectory, "WatchAssets.txt");
@@ -354,25 +354,22 @@ public sealed class EditorHotReloadTests : IDisposable
     [InlineData("Building", UiIcon.Refresh)]
     [InlineData("Failed", UiIcon.Error)]
     [InlineData("Unchanged", UiIcon.Warning)]
-    public void GivenCodeThatIsReady_WhenItsStateChanges_ThenTheStateIsShownWithoutMovingTheButtons(string state, UiIcon icon)
+    public void GivenCodeThatIsReady_WhenItsStateChanges_ThenTheStateIsShownInTheStatusBar(string state, UiIcon icon)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         SetWatchCode("cat", "true");
         File.WriteAllText(CodeStatePath, "Ready");
         StartOrSkip(null, true, false);
         Show(3);
-        var button = FindInToolbar(UiIcon.Bolt);
-
-        Assert.Null(FindInToolbar(icon));
+        Assert.NotNull(FindInStatusBar(UiIcon.Bolt));
 
         File.WriteAllText(CodeStatePath, state);
-        ShowUntil(() => FindInToolbar(icon) != null);
+        ShowUntil(() => FindInStatusBar(icon) != null);
 
-        Assert.Equal(button, FindInToolbar(UiIcon.Bolt));
-        Assert.All(Ui.State.Quads.AsSpan().ToArray(), static x => Assert.True(x.ShapeBottomRight.X <= Width));
+        Assert.Null(FindInStatusBar(UiIcon.Bolt));
 
         File.WriteAllText(CodeStatePath, "Ready");
-        ShowUntil(() => FindInToolbar(icon) == null);
+        ShowUntil(() => FindInStatusBar(icon) == null);
     }
 
     [Fact]
@@ -382,12 +379,12 @@ public sealed class EditorHotReloadTests : IDisposable
         SetWatchCode("cat", "true");
         File.WriteAllText(CodeStatePath, "Failed");
         StartOrSkip(null, true, false);
-        ShowUntil(() => FindInToolbar(UiIcon.Error) != null);
+        ShowUntil(() => FindInStatusBar(UiIcon.Error) != null);
 
         ClickHotReload();
         Show(1);
 
-        Assert.Null(FindInToolbar(UiIcon.Error));
+        Assert.Null(FindInStatusBar(UiIcon.Error));
     }
 
     [Fact]
@@ -400,7 +397,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
         Show(FramesAfterTheBuild);
 
-        Assert.Null(FindInToolbar(UiIcon.Error));
+        Assert.Null(FindInStatusBar(UiIcon.Error));
     }
 
     [Fact]
@@ -420,6 +417,39 @@ public sealed class EditorHotReloadTests : IDisposable
     }
 
     [Fact]
+    public void GivenARunningTool_WhenHotReloadIsUncheckedInTheStatusBar_ThenTheToolStops()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode($"sh\n-c\necho code >> '{EventsPath}'; cat; echo end >> '{EventsPath}'", "true");
+        StartOrSkip(null, true, false);
+        ShowUntil(() => CountEvents() == 1);
+
+        Click(FindInStatusBar(UiIcon.Bolt)!.Value);
+        Show(3);
+        Click(FindIcons(UiIcon.Check)[^1]);
+
+        ShowUntil(() => CountEvents() == 2);
+    }
+
+    [Fact]
+    public void GivenHotReload_WhenAnAssetIsReloaded_ThenTheStatusBarSaysSoForFiveSeconds()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        SetWatchCode("cat", "true");
+        StartOrSkip(null, true, false);
+        Show(3);
+        Assert.Null(FindInStatusBar(UiIcon.Success));
+
+        Assets.NoteReload("Storm.texture"u8);
+        Show(300);
+        Assert.NotNull(FindInStatusBar(UiIcon.Success));
+
+        Show(20);
+        Assert.Null(FindInStatusBar(UiIcon.Success));
+        Assert.NotNull(FindInStatusBar(UiIcon.Bolt));
+    }
+
+    [Fact]
     public void GivenErrorsOfTheCode_WhenItIsBuiltAgain_ThenTheyAreInDiagnosticsUntilABuildWorks()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
@@ -427,7 +457,7 @@ public sealed class EditorHotReloadTests : IDisposable
         ShowUntil(() => FindErrorRows().Length == 2);
 
         File.WriteAllText(CodeStatePath, "Building");
-        ShowUntil(() => FindInToolbar(UiIcon.Refresh) != null);
+        ShowUntil(() => FindInStatusBar(UiIcon.Refresh) != null);
         Assert.Equal(2, FindErrorRows().Length);
 
         File.WriteAllText(CodeStatePath, "Failed\n09:08:07.000\tB.cs:2\tCS1002: ; expected");
@@ -617,19 +647,19 @@ public sealed class EditorHotReloadTests : IDisposable
     {
         var toolbarBottom = EditorUi.MenuBarHeight + EditorUi.ToolbarHeight;
         return Ui.State.Quads.AsSpan().ToArray()
-            .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom)
+            .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom && x.BottomRight.Y < Height - EditorUi.StatusBarHeight)
             .Select(static x => (x.TopLeft + x.BottomRight) / 2)
             .OrderBy(static x => x.Y)
             .ToArray();
     }
 
-    private static Vector2? FindInToolbar(UiIcon icon)
+    private static Vector2? FindInStatusBar(UiIcon icon)
     {
-        var bottom = EditorUi.MenuBarHeight + EditorUi.ToolbarHeight;
+        var top = Height - EditorUi.StatusBarHeight;
         for (var i = 0; i < Ui.State.Quads.Count; i++)
         {
             ref readonly var quad = ref Ui.State.Quads[i];
-            if (quad.Kind == UiQuadKind.Icon && quad.Index == (uint)icon && quad.BottomRight.Y <= bottom)
+            if (quad.Kind == UiQuadKind.Icon && quad.Index == (uint)icon && quad.TopLeft.Y >= top)
             {
                 return (quad.TopLeft + quad.BottomRight) / 2;
             }
@@ -691,7 +721,9 @@ public sealed class EditorHotReloadTests : IDisposable
     private void ClickHotReload()
     {
         Show(2);
-        Click(FindInToolbar(UiIcon.Bolt)!.Value);
+        Click(PlaybackMenu);
+        Show(3);
+        Click(HotReloadItem);
     }
 
     private void Click(Vector2 position)

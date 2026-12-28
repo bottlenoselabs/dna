@@ -8,7 +8,7 @@ public sealed class EditorUiDocksTests : IDisposable
 {
     private const int Width = 1200;
     private const int Height = 700;
-    private const int FirstWindowIndex = 4;
+    private const int FirstWindowIndex = EditorUi.FixedWindowCount;
     private const float Gap = 4;
     private const float LeftSize = 280;
     private const float RightSize = 320;

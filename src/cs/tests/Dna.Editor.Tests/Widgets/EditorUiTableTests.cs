@@ -8,7 +8,7 @@ public sealed class EditorUiTableTests : IDisposable
 {
     private const int Size = 256;
     private const int BytesPerPixel = 4;
-    private const int FirstWindowIndex = 4;
+    private const int FirstWindowIndex = EditorUi.FixedWindowCount;
     private const float WindowPadding = 12;
     private const float WindowHeaderHeight = 28;
     private const float ContentLeft = 22;

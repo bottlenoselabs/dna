@@ -131,14 +131,4 @@ public partial struct EditorPlugin
 
         tool.Program = started.Value;
     }
-
-    private static void ShowHotReload()
-    {
-        var options = new EditorUiButtonOptions { IsDisabled = !State.CanHotReload };
-        _ = EditorUi.ToggleButton(
-            "Hot Reload"u8,
-            ref State.IsHotReloading,
-            UiIcon.Bolt,
-            options);
-    }
 }

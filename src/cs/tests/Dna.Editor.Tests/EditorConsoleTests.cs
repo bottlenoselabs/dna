@@ -11,7 +11,7 @@ public sealed class EditorConsoleTests : IDisposable
     private const int MaximumConsoleLineCount = 256;
 
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
-    private static readonly Vector2 CommandField = new(400, 716);
+    private static readonly Vector2 CommandField = new(400, 691);
 
     private GameClock _clock = new(60);
     private Plugin _editor;
