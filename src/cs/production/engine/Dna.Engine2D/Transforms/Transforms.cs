@@ -14,8 +14,8 @@ public static class Transforms
     internal static void Update(World world)
     {
         ForgetLast(world);
-        new WorldTransformAdding(world).Run(world);
-        new WorldTransformUpdating(world).Run(world);
+        world.Run(new WorldTransformAdding(world));
+        world.Run(new WorldTransformUpdating(world));
     }
 
     internal static void AddSystems(World world, SystemPhase phase)

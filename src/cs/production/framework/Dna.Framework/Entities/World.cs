@@ -139,6 +139,12 @@ public readonly struct World
             phase);
     }
 
+    public void Run<T>(T system)
+        where T : unmanaged, ISystem
+    {
+        State.Run(this, system);
+    }
+
     public void Progress()
     {
         State.Progress(this);

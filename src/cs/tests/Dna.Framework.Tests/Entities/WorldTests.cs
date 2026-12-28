@@ -792,6 +792,63 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenASystemThatIsNotAdded_WhenTheWorldRunsIt_ThenItsChangesAreMadeAfterIt()
+    {
+        _world.Set(default(TestRecord));
+        var dying = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        var sleepy = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+        var moving = _world.CreateEntity().Set(new TestSpeed { Value = 3 });
+
+        _world.Run(default(ChangingSystem));
+
+        Assert.Equal(0, _world.SystemCount);
+        Assert.Equal(3, _world.Get<TestRecord>().CountDuringRun);
+        Assert.False(dying.IsAlive);
+        Assert.True(sleepy.Has<TestSleeping>());
+        Assert.False(moving.Has<TestSpeed>());
+        Assert.Equal(3, moving.Get<TestPosition>().X);
+    }
+
+    [Fact]
+    public void GivenASystemThatRanOnItsOwn_WhenAnEntityIsChanged_ThenItChangesAtOnce()
+    {
+        _world.Run(default(SpeedingSystem));
+
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+
+        Assert.True(entity.Has<TestSpeed>());
+    }
+
+    [Fact]
+    public void GivenASystemThatRunsAnother_WhenItRuns_ThenTheChangesOfBothAreMadeAfterIt()
+    {
+        _world.Set(default(TestRecord));
+        var sleepy = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+        _world.AddSystem(new RunningSystem { Entity = sleepy });
+
+        _world.Progress();
+
+        Assert.True(_world.Get<TestRecord>().IsChangedLater);
+        Assert.True(sleepy.Has<TestSleeping>());
+        Assert.True(sleepy.Has<TestPosition>());
+    }
+
+    [Fact]
+    public void GivenASystemThatProgressesItsWorld_WhenTheWorldRunsIt_ThenItIsAProblemAndItsChangesStillWait()
+    {
+        _world.Set(default(TestRecord));
+        _world.AddSystem(default(RecordingSystem));
+        var entity = _world.CreateEntity();
+
+        _world.Run(new ProgressingSystem { Entity = entity });
+
+        Assert.Contains("while they ran", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.True(_world.Get<TestRecord>().IsChangedLater);
+        Assert.Equal(0, _world.Get<TestRecord>().Runs);
+        Assert.True(entity.Has<TestPosition>());
+    }
+
+    [Fact]
     public void GivenSystemsThatRan_WhenTheyRunAgain_ThenNoGarbageIsMade()
     {
         _world.Set(default(TestRecord));

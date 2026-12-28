@@ -345,6 +345,18 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenManyPartsThatNoStepHasSeen_WhenTheWorldIsPosed_ThenEachIsWhereItsClipPutsIt()
+    {
+        const int partCount = 40;
+        var character = CreateCharacter(AddStillClip(0, new Vector2(8, 4)));
+        var parts = Enumerable.Range(0, partCount).Select(_ => CreatePart(character, default)).ToArray();
+
+        Animation.Pose(_world);
+
+        Assert.All(parts, static part => AssertNear(new Vector2(8, 4), part.Get<WorldTransform>().Matrix.Translation));
+    }
+
+    [Fact]
     public void GivenABlend_WhenItsClipIsPosedAtATime_ThenTheBlendEnds()
     {
         var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
