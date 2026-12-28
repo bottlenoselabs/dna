@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace bottlenoselabs.Assetyard;
 
 internal static class CookProblems
@@ -10,6 +12,7 @@ internal static class CookProblems
     [ThreadStatic]
     private static List<string>? _lines;
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Write(string text)
     {
         Console.Error.WriteLine(text);
@@ -17,6 +20,7 @@ internal static class CookProblems
         _lines.AddRange(text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static string[] Take(string rawFolder)
     {
         var folder = rawFolder + Path.DirectorySeparatorChar;

@@ -11,10 +11,19 @@ internal static class EntityJobCommands
     [ThreadStatic]
     private static nint _commands;
 
-    public static WorldState* World => (WorldState*)_world;
+    public static WorldState* World
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => (WorldState*)_world;
+    }
 
-    public static EntityCommandList* Commands => (EntityCommandList*)_commands;
+    public static EntityCommandList* Commands
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => (EntityCommandList*)_commands;
+    }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Set(
         WorldState* world,
         EntityCommandList* commands)

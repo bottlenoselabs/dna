@@ -29,6 +29,7 @@ public readonly partial struct Thread
 
     public static ulong CurrentId
     {
+        [MethodImpl(MethodImplOptions.NoInlining)]
         get
         {
             if (_currentId == 0)
