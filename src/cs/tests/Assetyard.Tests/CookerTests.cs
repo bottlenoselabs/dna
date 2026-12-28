@@ -343,6 +343,22 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void WhenASoundRecipeIsCooked_ThenItIsASound()
+    {
+        var soundFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "sounds")).FullName;
+        const string Recipe = "{ \"layers\": [{ \"wave\": \"sine\", \"startHertz\": 440, \"seconds\": 0.01, \"volume\": 0.5 }] }";
+        File.WriteAllText(Path.Combine(soundFolder, "shot.sound.json"), Recipe);
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "sounds");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["shot.sound"], Directory.EnumerateFiles(cookedFolder).Select(Path.GetFileName));
+        var cooked = File.ReadAllBytes(Path.Combine(cookedFolder, "shot.sound"));
+        Assert.Equal([1, 0, 0, 0, 224, 1, 0, 0], cooked[..SoundCooker.HeaderSize]);
+        Assert.Equal(SoundCooker.HeaderSize + (480 * sizeof(short)), cooked.Length);
+    }
+
+    [Fact]
     public void GivenASoundThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
