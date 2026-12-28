@@ -45,8 +45,8 @@ internal static partial class PluginLibrary
 
     public static Result LoadGame(
         in StringInline build,
-        ArrayDynamic<SystemState> systems,
-        ArrayDynamic<EntityTypeLayout> layouts)
+        ArrayBounded<SystemState> systems,
+        ArrayBounded<EntityTypeLayout> layouts)
     {
         var load = default(PluginLoadState);
         load.GameSystems = systems;

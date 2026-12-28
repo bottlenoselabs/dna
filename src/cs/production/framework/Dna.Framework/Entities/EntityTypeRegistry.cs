@@ -83,13 +83,12 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged, ISystem
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsListing)
         {
             GameLibrary.AddLayout<T, TDescriber>();
-            return;
         }
 
-        SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsRegistering)
         {
             SystemFunctions<T>.CreateState(out var system);
@@ -101,13 +100,12 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged, IParallelSystem
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
+        SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsListing)
         {
             GameLibrary.AddLayout<T, TDescriber>();
-            return;
         }
 
-        SetSystemDescriber<T, TDescriber>();
         if (GameLibrary.IsRegistering)
         {
             ParallelSystemFunctions<T>.CreateState(out var system);

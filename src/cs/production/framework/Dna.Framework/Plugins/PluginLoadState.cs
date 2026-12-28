@@ -10,6 +10,6 @@ internal struct PluginLoadState
     public nint SharedRegistry;
     public PluginState* Plugin;
     public Result Result;
-    public ArrayDynamic<SystemState> GameSystems;
-    public ArrayDynamic<EntityTypeLayout> GameLayouts;
+    public ArrayBounded<SystemState> GameSystems;
+    public ArrayBounded<EntityTypeLayout> GameLayouts;
 }
