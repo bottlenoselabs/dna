@@ -130,6 +130,31 @@ public sealed unsafe class JobsTests : IDisposable
     }
 
     [Fact]
+    public void WhenBatchesWaitForOtherBatches_ThenTheyRunAfterAllOfThem()
+    {
+        const int count = WorkerCount * 10_000;
+        var earlyCount = 0;
+        for (var round = 0; round < 50; round++)
+        {
+            var counts = new int[count];
+            fixed (int* pointer = counts)
+            {
+                var countingJob = new CountingJob { Counts = pointer };
+                var earlyCountingJob = new EarlyCountingJob
+                {
+                    Counts = pointer,
+                    CountCount = count,
+                    EarlyCount = &earlyCount
+                };
+                var counting = Jobs.ScheduleBatches(countingJob, count, count / WorkerCount);
+                Jobs.ScheduleBatches(earlyCountingJob, 16, 1, counting).Wait();
+            }
+        }
+
+        Assert.Equal(0, earlyCount);
+    }
+
+    [Fact]
     public void WhenTwoJobsAreCombined_ThenTheCombinedJobIsDoneWhenBothAre()
     {
         var isStarted = stackalloc int[2];

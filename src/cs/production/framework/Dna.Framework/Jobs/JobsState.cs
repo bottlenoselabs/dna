@@ -9,13 +9,11 @@ internal struct JobsState
     public MemoryBlock SlotsBlock;
     public MemoryBlock DataBlock;
     public MemoryBlock LinksBlock;
-    public MemoryBlock ResultsBlock;
     public ArrayBounded<Thread> Workers;
     public QueueFixed<int> Ready;
     public MemoryLock Lock;
     public int FirstFree;
     public int FirstFreeLink;
-    public int FirstFreeResult;
     public int Signal;
     public int SleepingCount;
     public int WaitingJobCount;
