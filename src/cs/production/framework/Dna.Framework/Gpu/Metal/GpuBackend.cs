@@ -40,6 +40,8 @@ internal static class GpuBackend
     private const nint IndexTypeUInt32 = 1;
     private const nint ArgumentsIndex = 0;
     private const nint VisibleToGpu = 1;
+    private const int DefaultDrawableCount = 3;
+    private const int PacedDrawableCount = 2;
     private const ulong WaitForeverMilliseconds = ulong.MaxValue;
 
     private static nint _device;
@@ -49,6 +51,7 @@ internal static class GpuBackend
     private static nint _idleEvent;
     private static ulong _idleValue;
     private static nint _layer;
+    private static int _drawableCount;
     private static Window _window;
     private static GpuFormat _swapchainFormat;
     private static MemoryLock _lock;
@@ -86,6 +89,7 @@ internal static class GpuBackend
         _queue = 0;
         _device = 0;
         _layer = 0;
+        _drawableCount = 0;
         _window = default;
         _swapchainFormat = default;
     }
@@ -558,14 +562,23 @@ internal static class GpuBackend
         in GpuCommandPoolState commands,
         in GpuTextureState frame,
         ref GpuTimelineState completion,
-        ulong completionValue)
+        ulong completionValue,
+        TimeSpan minimumFrameTime)
     {
         var drawable = frame.Drawable;
         ObjectiveC.SendVoid(_queue, MetalSelectors.WaitForDrawable, drawable);
         Commit(commands);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalDrawable, drawable);
-        ObjectiveC.SendVoid(drawable, MetalSelectors.Present);
+        SetDrawableCount(minimumFrameTime > TimeSpan.Zero ? PacedDrawableCount : DefaultDrawableCount);
+        if (minimumFrameTime > TimeSpan.Zero)
+        {
+            ObjectiveC.SendVoid(drawable, MetalSelectors.PresentAfterMinimumDuration, minimumFrameTime.TotalSeconds);
+        }
+        else
+        {
+            ObjectiveC.SendVoid(drawable, MetalSelectors.Present);
+        }
     }
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)
@@ -588,6 +601,17 @@ internal static class GpuBackend
     public static long GetUsedMemory(in GpuMemoryState state)
     {
         return state.Device == 0 ? 0 : ObjectiveC.Send(state.Device, MetalSelectors.CurrentAllocatedSize);
+    }
+
+    private static void SetDrawableCount(int count)
+    {
+        if (_drawableCount == count)
+        {
+            return;
+        }
+
+        _drawableCount = count;
+        ObjectiveC.SendVoid(_layer, MetalSelectors.SetMaximumDrawableCount, (nint)count);
     }
 
     private static bool CreateDevice(

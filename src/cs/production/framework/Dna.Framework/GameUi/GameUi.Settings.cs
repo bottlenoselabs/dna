@@ -28,6 +28,8 @@ public static partial class GameUi
 
     private static ReadOnlySpan<byte> ReduceMotionPath => "reduce-motion.txt"u8;
 
+    private static ReadOnlySpan<byte> FrameRatePath => "frame-rate.txt"u8;
+
     private static ReadOnlySpan<byte> VolumePath => "volume.txt"u8;
 
     private static bool AreSettingsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
@@ -41,6 +43,7 @@ public static partial class GameUi
 
         SafeAreaPercent = ReadNumber(SafeAreaPath, (int)DefaultSafeAreaPercent);
         IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
+        Game.FrameRateTarget = ReadNumber(FrameRatePath, FrameRates.BestPerformance);
         Audio.VolumePercent = ReadNumber(VolumePath, Audio.DefaultVolumePercent);
     }
 
@@ -91,6 +94,26 @@ public static partial class GameUi
         SetReduceMotion(false);
     }
 
+    public static void MenuFrameRate()
+    {
+        var displayFrameRate = Game.DisplayFrameRate;
+        var options = new GameUiMenuRowOptions
+        {
+            Hint = "Fewer frames a second use less power, but the game feels slower to respond."u8
+        };
+        var target = FrameRates.GetOffered(Game.FrameRateTarget, displayFrameRate);
+        var change = MenuChoice("Frame rate"u8, GetFrameRateName(target), options);
+        if (change != 0)
+        {
+            SetFrameRateTarget(FrameRates.Change(target, change, displayFrameRate));
+        }
+    }
+
+    public static void ResetFrameRate()
+    {
+        SetFrameRateTarget(FrameRates.BestPerformance);
+    }
+
     public static bool MenuVolume()
     {
         var options = new GameUiMenuSliderOptions
@@ -113,6 +136,25 @@ public static partial class GameUi
     public static void ResetVolume()
     {
         SetVolume(Audio.DefaultVolumePercent);
+    }
+
+    private static ReadOnlySpan<byte> GetFrameRateName(int target)
+    {
+        return target switch
+        {
+            FrameRates.Balanced => "60 frames a second"u8,
+            FrameRates.BestPowerEfficiency => "Best power efficiency (30)"u8,
+            _ => "Best performance"u8
+        };
+    }
+
+    private static void SetFrameRateTarget(int target)
+    {
+        Game.FrameRateTarget = target;
+        if (AreSettingsKept)
+        {
+            WriteNumber(FrameRatePath, target);
+        }
     }
 
     private static void SetVolume(int percent)

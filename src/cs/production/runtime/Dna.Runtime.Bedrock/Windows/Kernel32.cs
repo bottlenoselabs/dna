@@ -51,6 +51,12 @@ internal static partial class Kernel32
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryW")]
     public static unsafe partial nint OpenLibrary(char* path);
 
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "LoadLibraryExW")]
+    public static unsafe partial nint OpenLibrary(
+        char* path,
+        nint reserved,
+        uint options);
+
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetProcAddress")]
     public static unsafe partial nint FindFunction(nint library, byte* name);
 

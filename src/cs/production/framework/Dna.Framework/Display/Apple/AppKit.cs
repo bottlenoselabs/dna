@@ -240,6 +240,8 @@ internal static class AppKit
         var width = Math.Max((int)(frame.Width * scale), 1);
         var height = Math.Max((int)(frame.Height * scale), 1);
         Volatile.Write(ref state.ChangedDrawableSize, ((long)width << 32) | (uint)height);
+        var screen = ObjectiveC.Send(state.Window, Selectors.Screen);
+        Volatile.Write(ref state.DisplayFrameRate, (int)ObjectiveC.Send(screen, Selectors.MaximumFramesPerSecond));
     }
 
     private static void BeginActivity()
@@ -286,6 +288,7 @@ internal static class AppKit
         {
             applicationDelegateClass = ObjectiveC.DefineClass(baseClass, "DnaApplicationDelegate"u8);
             ObjectiveC.AddMethod(applicationDelegateClass, Selectors.ApplicationShouldTerminate, (delegate* unmanaged<nint, nint, nint, nint>)&ApplicationShouldTerminate, "Q@:@"u8);
+            ObjectiveC.AddMethod(applicationDelegateClass, Selectors.ApplicationDidChangeScreenParameters, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.RegisterClass(applicationDelegateClass);
         }
 
@@ -297,6 +300,7 @@ internal static class AppKit
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeOcclusionState, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeBackingProperties, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResignKey, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResignKey, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidEndLiveResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidEndLiveResize, "v@:@"u8);
             ObjectiveC.RegisterClass(windowDelegateClass);

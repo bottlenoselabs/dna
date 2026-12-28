@@ -22,6 +22,7 @@ public static class Game
     private static long _firstFrameTimestamp;
     private static TimeSpan _frameTime;
     private static TimeSpan _fixedFrameTime;
+    private static FramePacing _pacing;
     private static long _frameLimit;
     private static long _firstFrameNumber;
     private static int _exitCode;
@@ -57,6 +58,14 @@ public static class Game
                 Display.SetRunningWhileHidden(value);
             }
         }
+    }
+
+    internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
+
+    internal static int FrameRateTarget
+    {
+        get => SharedState.FrameRateTarget;
+        set => SharedState.FrameRateTarget = FrameRates.IsTarget(value) ? value : FrameRates.BestPerformance;
     }
 
     private static ref GameSharedState SharedState
@@ -218,7 +227,7 @@ public static class Game
         GpuTextureReloads.Poll();
         Audio.Poll();
         GameLibrary.SwapWhenBuilt();
-        var swapchainFrame = _hasWindow && Display.Window.IsVisible ? GpuDevice.Acquire() : default;
+        var swapchainFrame = _hasWindow && Display.Window.IsVisible ? AcquireSwapchainFrame() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
             WaitForHiddenFrame();
@@ -286,7 +295,12 @@ public static class Game
         _submittedCount++;
         if (_frame.SwapchainFrame.IsAcquired)
         {
-            GpuDevice.SubmitAndPresent(_frame.Commands, _frame.SwapchainFrame, _completion, _submittedCount);
+            GpuDevice.SubmitAndPresent(
+                _frame.Commands,
+                _frame.SwapchainFrame,
+                _completion,
+                _submittedCount,
+                _pacing.MinimumFrameTime);
         }
         else
         {
@@ -633,6 +647,15 @@ public static class Game
         }
 
         return Result.Success;
+    }
+
+    private static GpuSwapchainFrame AcquireSwapchainFrame()
+    {
+        ref var shared = ref SharedState;
+        shared.DisplayFrameRate = Display.ReadFrameRate();
+        _pacing = FramePacing.Create(shared.FrameRateTarget, shared.DisplayFrameRate);
+        Display.WaitForRefreshes(_pacing, _frameTimestamp);
+        return GpuDevice.Acquire();
     }
 
     private static TimeSpan MeasureElapsedTime()

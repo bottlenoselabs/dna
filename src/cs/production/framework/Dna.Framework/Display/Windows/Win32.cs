@@ -87,6 +87,7 @@ internal static class Win32
         }
 
         _threadId = Kernel32.GetCurrentThreadId();
+        WindowsRefreshes.Initialize();
         return Result.Success;
     }
 

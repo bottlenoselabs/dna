@@ -19,6 +19,8 @@ public readonly struct Window
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
+    internal int DisplayFrameRate => Volatile.Read(ref State.DisplayFrameRate);
+
     internal nint Handle => State.Window;
 
     internal nint Layer => State.Layer;

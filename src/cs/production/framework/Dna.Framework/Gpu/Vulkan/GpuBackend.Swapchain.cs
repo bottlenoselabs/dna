@@ -136,7 +136,8 @@ internal static partial class GpuBackend
         in GpuCommandPoolState commands,
         in GpuTextureState frame,
         ref GpuTimelineState completion,
-        ulong completionValue)
+        ulong completionValue,
+        TimeSpan minimumFrameTime)
     {
         ref var image = ref _swapchainImages[(int)frame.SwapchainImage];
         ref var acquire = ref _acquireSemaphores[_acquiredSemaphore];

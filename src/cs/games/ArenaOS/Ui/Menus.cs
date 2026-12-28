@@ -173,6 +173,7 @@ internal struct Menus
             case SettingsTab.Display:
                 ShowHudScale(ref hudScale);
                 GameUi.MenuSafeArea();
+                GameUi.MenuFrameRate();
                 break;
             case SettingsTab.Audio:
                 if (GameUi.MenuVolume())
@@ -198,6 +199,7 @@ internal struct Menus
                 hudScale = HudScale.Default;
                 HudScale.Write(hudScale);
                 GameUi.ResetSafeArea();
+                GameUi.ResetFrameRate();
                 break;
             case SettingsTab.Audio:
                 GameUi.ResetVolume();

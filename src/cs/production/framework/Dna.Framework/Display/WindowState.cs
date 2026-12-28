@@ -8,6 +8,7 @@ internal struct WindowState
     public nint Window;
     public nint Layer;
     public long ChangedDrawableSize;
+    public int DisplayFrameRate;
     public bool IsVisible;
     public bool IsCloseRequested;
 }

@@ -312,9 +312,15 @@ public static class GpuDevice
         in GpuCommands commands,
         in GpuSwapchainFrame frame,
         in GpuTimeline completion,
-        ulong completionValue)
+        ulong completionValue,
+        TimeSpan minimumFrameTime)
     {
-        GpuBackend.SubmitAndPresent(commands.State, frame.State, ref completion.State, completionValue);
+        GpuBackend.SubmitAndPresent(
+            commands.State,
+            frame.State,
+            ref completion.State,
+            completionValue,
+            minimumFrameTime);
         frame.Release();
     }
 

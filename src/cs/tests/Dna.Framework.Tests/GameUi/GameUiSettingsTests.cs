@@ -97,6 +97,69 @@ public sealed class GameUiSettingsTests : IDisposable
     }
 
     [Theory]
+    [InlineData(30, 30)]
+    [InlineData(60, 60)]
+    [InlineData(1, 0)]
+    [InlineData(999, 0)]
+    public void WhenAFrameRateIsKept_ThenOnlyOneThatThePlayerCanChooseIsUsed(int kept, int expected)
+    {
+        InitializeOrSkip();
+
+        Game.FrameRateTarget = kept;
+
+        var target = Game.FrameRateTarget;
+        GameUi.ResetFrameRate();
+        Assert.Equal(expected, target);
+        Assert.Equal(0, Game.FrameRateTarget);
+    }
+
+    [Fact]
+    public void GivenNoDisplay_WhenTheFrameRatesRowIsShown_ThenTheKeyboardStillReachesIt()
+    {
+        InitializeOrSkip();
+
+        ShowFrameRate();
+
+        Assert.Equal(0, Game.DisplayFrameRate);
+        Assert.Equal(Ui.State.GameScreen.FocusedRowId, Ui.State.FocusedId);
+        Assert.NotEqual(0u, Ui.State.FocusedId);
+    }
+
+    [Theory]
+    [InlineData(Key.RightArrow, 60)]
+    [InlineData(Key.LeftArrow, 30)]
+    public void WhenAnArrowChangesTheFrameRate_ThenTheNextGameHasItToo(Key key, int expected)
+    {
+        InitializeOrSkip();
+        SetTestGameId();
+        SetDisplay(true, 120);
+        ShowFrameRate();
+        ShowFrameRate();
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = key
+        };
+        _ = Ui.HandleEvent(inputEvent);
+
+        ShowFrameRate();
+
+        var chosen = Game.FrameRateTarget;
+        var volume = GameUi.ReadNumber("volume.txt"u8, 90);
+        Game.FrameRateTarget = 0;
+        GameUi.ReadSettings();
+        var read = Game.FrameRateTarget;
+        GameUi.ResetFrameRate();
+        var reset = GameUi.ReadNumber("frame-rate.txt"u8, 90);
+        SetDisplay(false, 0);
+        PlayerDataFolder.Delete();
+        Assert.Equal(expected, chosen);
+        Assert.Equal(expected, read);
+        Assert.Equal(90, volume);
+        Assert.Equal(0, reset);
+    }
+
+    [Theory]
     [InlineData("85", 85)]
     [InlineData("0", 0)]
     [InlineData("", 90)]
@@ -147,6 +210,24 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.BeginScreen("Settings"u8);
         GameUi.BeginMenu();
         GameUi.MenuSafeArea();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+    }
+
+    private static unsafe void SetDisplay(bool hasWindow, int frameRate)
+    {
+        _ = Game.HasWindow;
+        var game = Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        game->HasWindow = hasWindow;
+        game->DisplayFrameRate = frameRate;
+    }
+
+    private static void ShowFrameRate()
+    {
+        UiTestFrame.Begin(1920, 1080, 1);
+        GameUi.BeginScreen("Settings"u8);
+        GameUi.BeginMenu();
+        GameUi.MenuFrameRate();
         GameUi.EndMenu();
         GameUi.EndScreen();
     }
