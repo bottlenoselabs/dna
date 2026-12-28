@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(SoundQueue.Capacity)]
-internal struct SoundPlays
-{
-    private SoundPlay _first;
-}
+[ArrayFixed<SoundPlay>(SoundQueue.Capacity)]
+internal partial struct SoundPlays;
