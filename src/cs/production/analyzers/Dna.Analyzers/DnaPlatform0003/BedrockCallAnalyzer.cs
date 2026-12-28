@@ -34,6 +34,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
         "bottlenoselabs.Dna.Runtime.Errors",
         "bottlenoselabs.Dna.Runtime.Files",
+        "bottlenoselabs.Dna.Runtime.Network",
         "bottlenoselabs.Dna.Runtime.Threads",
         "bottlenoselabs.Dna.Tools");
 

@@ -45,6 +45,7 @@
     <Project Path="production/runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
+    <Project Path="production/runtime/Dna.Runtime.Network/Dna.Runtime.Network.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Profiler/Dna.Runtime.Profiler.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
@@ -69,6 +70,7 @@
     <Project Path="tests/Dna.Runtime.Logs.Tests/Dna.Runtime.Logs.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Memory.Tests/Dna.Runtime.Memory.Tests.csproj" />
+    <Project Path="tests/Dna.Runtime.Network.Tests/Dna.Runtime.Network.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Profiler.Tests/Dna.Runtime.Profiler.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />

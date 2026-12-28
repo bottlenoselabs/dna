@@ -15,6 +15,7 @@ internal static class NativeLibraries
     public const string Kernel32 = "kernel32.dll";
     public const string User32 = "user32.dll";
     public const string Ntdll = "ntdll.dll";
+    public const string Winsock = "ws2_32.dll";
     public const string VulkanOnWindows = "vulkan-1.dll";
     public const string VulkanOnLinux = "libvulkan.so.1";
     public const string VulkanOnMacOS = "/usr/local/lib/libvulkan.1.dylib";

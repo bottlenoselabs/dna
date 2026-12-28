@@ -7,4 +7,5 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Files")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Logs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Network")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Strings.Tests")]

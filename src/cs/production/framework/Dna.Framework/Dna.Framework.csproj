@@ -33,6 +33,7 @@
     <ProjectReference Include="../../runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Network/Dna.Runtime.Network.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Profiler/Dna.Runtime.Profiler.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
