@@ -58,11 +58,11 @@ scores.Destroy();
 
 ## Arrays on a stack
 
-An `ArrayBounded` or an `ArrayFrozen` that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
+An `ArrayBounded` or an `ArrayFrozen` that's only needed for a moment is made fastest on `Memory.LocalStack`, on top of the arrays that are there already:
 
 ```csharp
-var near = Memory.Stack.CreateArrayBounded<Enemy>(enemies.Count);
-var hit = Memory.Stack.CreateArrayBounded<Enemy>(enemies.Count);
+var near = Memory.LocalStack.CreateArrayBounded<Enemy>(enemies.Count);
+var hit = Memory.LocalStack.CreateArrayBounded<Enemy>(enemies.Count);
 _ = near.Add(enemy);
 _ = hit.Add(enemy);
 
@@ -72,8 +72,8 @@ near.Destroy();
 
 - The array on top is destroyed first. Destroying another one fails a check.
 - A system destroys its arrays there before its `Run` ends.
-- A stack is for one thread at a time. Each thread has its own `Memory.Stack`, so a [parallel system](12-entities.md#systems) can use that.
-- `Memory.Stack` keeps its memory until the game ends, so make a large array that's only needed once with an allocator.
+- A stack is for one thread at a time. Each thread has its own `Memory.LocalStack`, so a [parallel system](12-entities.md#systems) can use that.
+- `Memory.LocalStack` keeps its memory until the game ends, so make a large array that's only needed once with an allocator.
 - Arrays that live longer can share a stack of their own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys them too.
 
 ## Inline arrays

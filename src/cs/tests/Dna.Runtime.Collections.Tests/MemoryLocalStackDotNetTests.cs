@@ -7,13 +7,13 @@ using System.Runtime.Loader;
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class MemoryThreadStackDotNetTests : IDisposable
+public sealed class MemoryLocalStackDotNetTests : IDisposable
 {
     private readonly TestMemory _memory;
 
     private delegate void EndCheck(ReadOnlySpan<byte> system);
 
-    public MemoryThreadStackDotNetTests()
+    public MemoryLocalStackDotNetTests()
     {
         FailedChecks.Capture();
         var options = new MemoryOptions { Size = null };
@@ -29,7 +29,7 @@ public sealed class MemoryThreadStackDotNetTests : IDisposable
     [Fact]
     public void GivenAThreadsStack_WhenAnotherCopyOfTheLibraryAsksForIt_ThenItIsTheSameStack()
     {
-        var stack = Memory.Stack;
+        var stack = Memory.LocalStack;
 
         var others = GetStack(LoadAnotherCopy());
 
@@ -42,7 +42,7 @@ public sealed class MemoryThreadStackDotNetTests : IDisposable
     [Fact]
     public void GivenAnArrayOnAThreadsStack_WhenASystemInAnotherCopyOfTheLibraryUsesTheStack_ThenItIsNotAProblem()
     {
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
+        var items = Memory.LocalStack.CreateArrayBounded<int>(1);
         var copy = LoadAnotherCopy();
 
         var check = copy.GetType(typeof(MemoryStackCheck).FullName!)!.GetMethod(nameof(MemoryStackCheck.Begin))!.Invoke(null, null)!;
@@ -64,7 +64,7 @@ public sealed class MemoryThreadStackDotNetTests : IDisposable
 
     private static object GetStack(Assembly copy)
     {
-        return copy.GetType(typeof(Memory).FullName!)!.GetProperty(nameof(Memory.Stack))!.GetValue(null)!;
+        return copy.GetType(typeof(Memory).FullName!)!.GetProperty(nameof(Memory.LocalStack))!.GetValue(null)!;
     }
 
     private static bool IsAlive(object stack)

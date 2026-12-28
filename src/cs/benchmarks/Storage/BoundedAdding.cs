@@ -14,7 +14,7 @@ internal readonly struct BoundedAdding(int arrayCount, int itemCount) : IBenchma
         var sum = 0UL;
         for (var array = 0; array < arrayCount; array++)
         {
-            var items = Memory.Stack.CreateArrayBounded<Item>(itemCount);
+            var items = Memory.LocalStack.CreateArrayBounded<Item>(itemCount);
             for (var i = 0; i < itemCount; i++)
             {
                 _ = items.Add(new Item((ulong)i, 1));

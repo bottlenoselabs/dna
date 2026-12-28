@@ -74,7 +74,7 @@ public static class CharacterFunctions
     public static ArrayBounded<Aabb> CreateKeptClear(World world)
     {
         var query = Query(world);
-        var keptClear = Memory.Stack.CreateArrayBounded<Aabb>(query.Count * 2);
+        var keptClear = Memory.LocalStack.CreateArrayBounded<Aabb>(query.Count * 2);
         foreach (var table in query)
         {
             ReadOnlySpan<Character> characters = table.GetSpan<Character>();

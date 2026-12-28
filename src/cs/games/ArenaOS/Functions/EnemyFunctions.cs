@@ -58,7 +58,7 @@ public static class EnemyFunctions
         ref readonly var map = ref world.Get<Map>();
         var characterTables = world.Query<Character>().With<InMap>();
         var characterCount = characterTables.Count;
-        var unmatched = Memory.Stack.CreateArrayBounded<Entity>(characterCount);
+        var unmatched = Memory.LocalStack.CreateArrayBounded<Entity>(characterCount);
         foreach (var table in characterTables)
         {
             foreach (var entity in table.GetEntities())
