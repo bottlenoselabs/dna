@@ -5,10 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct JobSlot
 {
-    public delegate*<nint, nint, int, int, int, void> Function;
-    public delegate*<nint, nint, int, void> Complete;
+    public delegate*<nint, int, int, void> Function;
     public nint Data;
-    public nint BatchResults;
     public long Ticks;
     public StringInline Name;
     public int ItemCount;

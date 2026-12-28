@@ -74,10 +74,9 @@ internal static class Jobs
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
         state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
-        state.ResultsBlock = state.Allocator.Allocate<JobResultRecord>(MaximumJobCount);
         state.Ready = QueueFixed.Create<int>(state.Allocator, MaximumJobCount);
         state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
-        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || state.ResultsBlock.IsEmpty || !state.Ready.IsAlive || !state.Workers.IsAlive)
+        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Ready.IsAlive || !state.Workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -97,16 +96,8 @@ internal static class Jobs
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
-        state.ResultsBlock.Bytes.Clear();
-        var results = state.ResultsBlock.AsSpan<JobResultRecord>();
-        for (var i = 0; i < results.Length; i++)
-        {
-            results[i].NextFree = i + 1 < results.Length ? i + 1 : -1;
-        }
-
         state.FirstFree = 0;
         state.FirstFreeLink = 0;
-        state.FirstFreeResult = 0;
         for (var i = 0; i < workerCount; i++)
         {
             Result<Thread> worker;
@@ -147,17 +138,8 @@ internal static class Jobs
         }
 
         Profiler.SetWorkerCount(0);
-        if (!state.ResultsBlock.IsEmpty)
-        {
-            foreach (ref readonly var result in state.ResultsBlock.AsSpan<JobResultRecord>())
-            {
-                state.Allocator.Free(result.BatchResults);
-            }
-        }
-
         state.Workers.Destroy();
         state.Ready.Destroy();
-        state.Allocator.Free(state.ResultsBlock);
         state.Allocator.Free(state.LinksBlock);
         state.Allocator.Free(state.DataBlock);
         state.Allocator.Free(state.SlotsBlock);
@@ -172,7 +154,7 @@ internal static class Jobs
     {
         unsafe
         {
-            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, null, 0, 1, 1, after, out _);
+            return Add(job, JobTypeName<TJob>.Value, &RunJob<TJob>, 1, 1, after);
         }
     }
 
@@ -184,32 +166,6 @@ internal static class Jobs
         where TJob : unmanaged, IJobBatch
     {
         return ScheduleBatches(job, JobTypeName<TJob>.Value, itemCount, batchSize, after);
-    }
-
-    public static JobResult<TResult> ScheduleBatches<TJob, TResult>(
-        in TJob job,
-        int itemCount,
-        int batchSize,
-        Job after = default)
-        where TJob : unmanaged, IJobResult<TResult>
-        where TResult : unmanaged
-    {
-        if (itemCount < 0 || batchSize <= 0)
-        {
-            Checks.Fail("A job with a result for {0} items was scheduled in batches of {1}: neither can be less than 0, and batches need at least 1 item."u8, itemCount, batchSize);
-            return default;
-        }
-
-        unsafe
-        {
-            var added = Add(job, JobTypeName<TJob>.Value, &RunBatchWithResult<TJob, TResult>, &MergeBatchResults<TJob, TResult>, sizeof(TResult), itemCount, batchSize, after, out var record);
-            if (record == 0)
-            {
-                return default;
-            }
-
-            return new JobResult<TResult>(added, record, GetResult(record - 1).Generation);
-        }
     }
 
     public static Job Combine(
@@ -235,9 +191,7 @@ internal static class Jobs
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         slot.Function = null;
-        slot.Complete = null;
         slot.Data = 0;
-        slot.BatchResults = 0;
         slot.ItemCount = 0;
         slot.BatchSize = 0;
         slot.BatchCount = 0;
@@ -276,7 +230,7 @@ internal static class Jobs
 
         unsafe
         {
-            return Add(job, name, &RunBatch<TJob>, null, 0, itemCount, batchSize, after, out _);
+            return Add(job, name, &RunBatch<TJob>, itemCount, batchSize, after);
         }
     }
 
@@ -321,55 +275,15 @@ internal static class Jobs
         }
     }
 
-    internal static TResult TakeResult<TResult>(
-        int record,
-        int generation)
-        where TResult : unmanaged
-    {
-        if (!IsInitialized || record == 0)
-        {
-            Checks.Fail("A result was taken from a job that wasn't scheduled with one, or after the jobs were shut down."u8);
-            return default;
-        }
-
-        ref var state = ref State;
-        state.Lock.Enter();
-        ref var resultRecord = ref GetResult(record - 1);
-        if (resultRecord.Generation != generation)
-        {
-            state.Lock.Exit();
-            Checks.Fail("A job's result was taken twice."u8);
-            return default;
-        }
-
-        TResult result;
-        unsafe
-        {
-            result = *(TResult*)resultRecord.BatchResults.Address;
-        }
-
-        state.Allocator.Free(resultRecord.BatchResults);
-        resultRecord.BatchResults = default;
-        resultRecord.Generation++;
-        resultRecord.NextFree = state.FirstFreeResult;
-        state.FirstFreeResult = record - 1;
-        state.Lock.Exit();
-        return result;
-    }
-
     private static Job Add<TJob>(
         in TJob job,
         in StringInline name,
-        delegate*<nint, nint, int, int, int, void> function,
-        delegate*<nint, nint, int, void> complete,
-        int resultSize,
+        delegate*<nint, int, int, void> function,
         int itemCount,
         int batchSize,
-        Job after,
-        out int record)
+        Job after)
         where TJob : unmanaged
     {
-        record = 0;
         if (!IsInitialized)
         {
             Checks.Fail("A job was scheduled before the jobs were initialized."u8);
@@ -385,29 +299,6 @@ internal static class Jobs
         var batchCount = Math.Max((itemCount + batchSize - 1) / batchSize, 1);
         ref var state = ref State;
         EnterWithFreeSlot();
-        var batchResults = default(MemoryBlock);
-        if (resultSize > 0)
-        {
-            if (state.FirstFreeResult < 0)
-            {
-                state.Lock.Exit();
-                Checks.Fail("A job with a result was scheduled while {0} jobs' results weren't taken yet: take each job's result."u8, MaximumJobCount);
-                return default;
-            }
-
-            batchResults = state.Allocator.Allocate(batchCount * resultSize);
-            if (batchResults.IsEmpty)
-            {
-                state.Lock.Exit();
-                return default;
-            }
-
-            record = state.FirstFreeResult + 1;
-            ref var resultRecord = ref GetResult(record - 1);
-            state.FirstFreeResult = resultRecord.NextFree;
-            resultRecord.BatchResults = batchResults;
-        }
-
         var index = TakeFreeSlot();
         ref var slot = ref GetSlot(index);
         unsafe
@@ -418,14 +309,8 @@ internal static class Jobs
         }
 
         slot.Function = function;
-        slot.Complete = complete;
         slot.Name = name;
         slot.Ticks = 0;
-        unsafe
-        {
-            slot.BatchResults = (nint)batchResults.Address;
-        }
-
         slot.ItemCount = itemCount;
         slot.BatchSize = batchSize;
         slot.BatchCount = batchCount;
@@ -485,7 +370,7 @@ internal static class Jobs
         var timing = isTimed ? BeginTimingBatch() : default;
         unsafe
         {
-            slot.Function(slot.Data, slot.BatchResults, batch, start, end);
+            slot.Function(slot.Data, start, end);
         }
 
         if (isTimed)
@@ -495,14 +380,6 @@ internal static class Jobs
 
         if (Interlocked.Decrement(ref slot.UnfinishedBatchCount) == 0)
         {
-            unsafe
-            {
-                if (slot.Complete != null)
-                {
-                    slot.Complete(slot.Data, slot.BatchResults, slot.BatchCount);
-                }
-            }
-
             if (isTimed)
             {
                 Profiler.AddJob(slot.Name, Volatile.Read(ref slot.Ticks), slot.BatchCount);
@@ -717,14 +594,6 @@ internal static class Jobs
         }
     }
 
-    private static ref JobResultRecord GetResult(int index)
-    {
-        unsafe
-        {
-            return ref ((JobResultRecord*)State.ResultsBlock.Address)[index];
-        }
-    }
-
     private static ref JobSlot GetSlot(int index)
     {
         unsafe
@@ -735,8 +604,6 @@ internal static class Jobs
 
     private static void RunJob<TJob>(
         nint data,
-        nint batchResults,
-        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJob
@@ -749,8 +616,6 @@ internal static class Jobs
 
     private static void RunBatch<TJob>(
         nint data,
-        nint batchResults,
-        int batch,
         int start,
         int end)
         where TJob : unmanaged, IJobBatch
@@ -758,38 +623,6 @@ internal static class Jobs
         unsafe
         {
             ((TJob*)data)->Execute(start, end);
-        }
-    }
-
-    private static void RunBatchWithResult<TJob, TResult>(
-        nint data,
-        nint batchResults,
-        int batch,
-        int start,
-        int end)
-        where TJob : unmanaged, IJobResult<TResult>
-        where TResult : unmanaged
-    {
-        unsafe
-        {
-            ((TJob*)data)->Execute(start, end, out ((TResult*)batchResults)[batch]);
-        }
-    }
-
-    private static void MergeBatchResults<TJob, TResult>(
-        nint data,
-        nint batchResults,
-        int batchCount)
-        where TJob : unmanaged, IJobResult<TResult>
-        where TResult : unmanaged
-    {
-        unsafe
-        {
-            var results = (TResult*)batchResults;
-            for (var batch = 1; batch < batchCount; batch++)
-            {
-                ((TJob*)data)->Merge(ref results[0], in results[batch]);
-            }
         }
     }
 }
