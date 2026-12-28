@@ -137,11 +137,83 @@ public sealed class EditorUiTextWrappedTests : IDisposable
         Assert.Equal(new Vector2(Ui.MeasureText(text).X, UiTextStyles.LabelLineHeight), size);
     }
 
+    [Fact]
+    public void GivenATextLongerThanItsWindow_WhenItIsShown_ThenOnlyTheLinesInSightAreDrawn()
+    {
+        InitializeOrSkip();
+        var word = "word "u8.ToArray();
+        var screenful = Enumerable.Repeat(word, 200).SelectMany(bytes => bytes).ToArray();
+        var longText = Enumerable.Repeat(word, 2000).SelectMany(bytes => bytes).ToArray();
+
+        _ = Show(screenful, WindowOptions);
+        var screenfulCount = Ui.State.Quads.Count;
+        var size = Show(longText, WindowOptions);
+
+        Assert.InRange(size.Y, WindowOptions.Size.Y * 10, float.MaxValue);
+        Assert.InRange(Ui.State.Quads.Count, 100, screenfulCount + 10);
+    }
+
+    [Fact]
+    public void GivenALongText_WhenItsWindowIsScrolled_ThenTheLinesInSightAreDrawn()
+    {
+        InitializeOrSkip();
+        var text = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("word ", 2000)));
+        _ = Show(text, WindowOptions);
+        var countAtTheTop = Ui.State.Quads.Count;
+        var mouse = new InputEvent
+        {
+            Type = InputEventType.MouseMove,
+            MousePosition = new Vector2(100, 100)
+        };
+        var wheel = new InputEvent
+        {
+            Type = InputEventType.MouseWheel,
+            MousePosition = new Vector2(100, 100),
+            MouseWheel = new Vector2(0, -20)
+        };
+
+        _ = Ui.HandleEvent(mouse);
+        _ = Show(text, WindowOptions);
+        _ = Ui.HandleEvent(wheel);
+        _ = Show(text, WindowOptions);
+        _ = Show(text, WindowOptions);
+
+        Assert.NotEqual(0, EditorUi.State.Windows[^1].Scroll);
+        Assert.InRange(Ui.State.Quads.Count, countAtTheTop - 40, countAtTheTop + 40);
+    }
+
+    [Fact]
+    public void GivenAMeasuredText_WhenItOrItsRoomChanges_ThenItIsMeasuredAgain()
+    {
+        InitializeOrSkip();
+        var narrow = WindowOptions with { Size = new Vector2(120, 200) };
+        var size = default(EditorUiWrappedSize);
+
+        var first = Show("A line that is a little longer than its window is wide"u8, WindowOptions, ref size);
+        size.Size += Vector2.One;
+        var kept = Show("A line that is a little longer than its window is wide"u8, WindowOptions, ref size);
+        var narrower = Show("A line that is a little longer than its window is wide"u8, narrow, ref size);
+        var shorter = Show("A line"u8, narrow, ref size);
+
+        Assert.Equal(first + Vector2.One, kept);
+        Assert.InRange(narrower.Y, first.Y + UiTextStyles.LabelLineHeight, float.MaxValue);
+        Assert.Equal(UiTextStyles.LabelLineHeight, shorter.Y);
+    }
+
     private static Vector2 Show(ReadOnlySpan<byte> text, in EditorUiWindowOptions options)
+    {
+        var size = default(EditorUiWrappedSize);
+        return Show(text, options, ref size);
+    }
+
+    private static Vector2 Show(
+        ReadOnlySpan<byte> text,
+        in EditorUiWindowOptions options,
+        ref EditorUiWrappedSize wrappedSize)
     {
         EditorUiTestFrame.Begin(Size, Size, 1);
         Assert.True(EditorUi.BeginWindow("Test"u8, options));
-        EditorUi.TextWrapped(text);
+        EditorUi.TextWrapped(text, ref wrappedSize);
         var size = EditorUi.State.WindowLayout.LastItem.Rectangle.Size;
         EditorUi.EndWindow();
         Assert.Empty(LogMessages.Messages);

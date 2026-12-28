@@ -90,30 +90,27 @@ public static partial class EditorUi
 
     public static void TextWrapped(ReadOnlySpan<byte> utf8)
     {
+        var size = default(EditorUiWrappedSize);
+        TextWrapped(utf8, ref size);
+    }
+
+    public static void TextWrapped(ReadOnlySpan<byte> utf8, ref EditorUiWrappedSize size)
+    {
         ref var state = ref State;
         ref var layout = ref GetLayout(ref state);
         var isFitted = state.WindowIndex >= 0 && state.Windows[state.WindowIndex].IsFitted;
         var left = layout.IsSameLine ? layout.PreviousItemRight + ItemSpacingX : layout.Cursor.X;
         var room = isFitted ? float.MaxValue : layout.ContentTopLeft.X + layout.ContentWidth - left;
-        var size = Vector2.Zero;
-        var remaining = utf8;
-        while (!remaining.IsEmpty)
+        if (size.Room != room || size.TextLength != utf8.Length)
         {
-            var line = TakeNextLine(ref remaining, room);
-            size = new Vector2(Math.Max(size.X, Ui.MeasureText(line).X), size.Y + UiTextStyles.LabelLineHeight);
+            size.Size = MeasureWrapped(utf8, room);
+            size.Room = room;
+            size.TextLength = utf8.Length;
         }
 
-        if (!TryPlaceItem(size, out var item))
+        if (TryPlaceItem(size.Size, out var item) && Ui.IsInClip(item))
         {
-            return;
-        }
-
-        var position = item.Position + new Vector2(0, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
-        remaining = utf8;
-        while (!remaining.IsEmpty)
-        {
-            Ui.AddText(position, TakeNextLine(ref remaining, room), Ui.Colors.Text);
-            position.Y += UiTextStyles.LabelLineHeight;
+            AddWrappedText(item, utf8, room);
         }
     }
 
@@ -257,6 +254,52 @@ public static partial class EditorUi
 
         layout.Indent -= IndentWidth;
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
+    }
+
+    private static Vector2 MeasureWrapped(ReadOnlySpan<byte> utf8, float room)
+    {
+        var size = Vector2.Zero;
+        var remaining = utf8;
+        while (!remaining.IsEmpty)
+        {
+            var line = TakeNextLine(ref remaining, room);
+            size = new Vector2(Math.Max(size.X, Ui.MeasureText(line).X), size.Y + UiTextStyles.LabelLineHeight);
+        }
+
+        return size;
+    }
+
+    private static void AddWrappedText(
+        in UiRectangle item,
+        ReadOnlySpan<byte> utf8,
+        float room)
+    {
+        var position = item.Position;
+        var lineSize = new Vector2(item.Size.X, UiTextStyles.LabelLineHeight);
+        var lineToText = new Vector2(0, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
+        var hasShown = false;
+        var remaining = utf8;
+        while (!remaining.IsEmpty)
+        {
+            var text = TakeNextLine(ref remaining, room);
+            var line = new UiRectangle
+            {
+                Position = position,
+                Size = lineSize
+            };
+            var isInSight = Ui.IsInClip(line);
+            if (isInSight)
+            {
+                Ui.AddText(position + lineToText, text, Ui.Colors.Text);
+            }
+            else if (hasShown)
+            {
+                return;
+            }
+
+            hasShown = isInSight;
+            position.Y += UiTextStyles.LabelLineHeight;
+        }
     }
 
     internal static ReadOnlySpan<byte> TakeNextLine(ref ReadOnlySpan<byte> remaining, float room)

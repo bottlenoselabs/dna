@@ -174,3 +174,17 @@ In Performance:
 - **Under Jobs,** each [parallel system](12-entities.md#systems) has the milliseconds its batches took in a frame, added up over the threads that ran them.
 - **Under Workers,** each thread has the milliseconds of the batches it ran.
 - **A game built [without the profiler](15-profiler.md#leaving-it-out)** has no Performance window, and its item is dimmed.
+
+## The Assistant
+
+The Assistant, in the Window menu, is a chat with Claude, Anthropic's AI model. It's a [plugin](14-plugins.md#loading-them), which a game adds:
+
+```xml
+<Plugin Include="../../production/plugins/Dna.Editor.Assistant/Dna.Editor.Assistant.csproj" Host="bottlenoselabs.Dna.Editor" />
+```
+
+It needs [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add, and an API key from the [Claude Console](https://platform.claude.com). Set the key in a terminal, as `ANTHROPIC_API_KEY`, and start the game from there. Each question is billed to the key.
+
+- **Claude knows only what you type.** It can't see the game, read files or run anything.
+- **What you type goes to Anthropic,** and each chat is kept in Claude Code's folder on your computer.
+- **A replay asks nothing,** so it isn't billed again.

@@ -355,4 +355,25 @@ internal static partial class Unix
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_addclose")]
     public static unsafe partial int AddCloseDescriptorAction(nint* actions, int descriptor);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "kill")]
+    public static safe partial int SendSignal(int process, int signal);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "read")]
+    public static unsafe partial nint ReadDescriptor(
+        int descriptor,
+        void* buffer,
+        nuint count);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
+    public static unsafe partial int WaitForDescriptors(
+        PollDescriptor* descriptors,
+        nuint count,
+        int timeout);
 }

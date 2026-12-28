@@ -88,6 +88,89 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
+    public void WhenAProgramIsCreatedWithAnInput_ThenItGetsItAndItsOutputIsRead()
+    {
+        var options = new ChildProgramOptions
+        {
+            Input = "second\nfirst\n"u8,
+            IsOutputRead = true
+        };
+        var program = ChildProgram.Create("sort"u8, options).Value;
+
+        var output = ReadWholeOutput(ref program);
+
+        Assert.Equal("first\nsecond\n", output.ReplaceLineEndings("\n"));
+        Assert.Equal(0, WaitForExitCode(ref program));
+        program.Destroy();
+    }
+
+    [Fact]
+    public void WhenAProgramIsCreatedWithTheLongestInput_ThenItGetsAllOfIt()
+    {
+        var input = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("abc\n", ChildProgram.MaximumInputBytes / 4)));
+        var options = new ChildProgramOptions
+        {
+            Input = input,
+            IsOutputRead = true
+        };
+        var program = ChildProgram.Create("sort"u8, options).Value;
+
+        var output = ReadWholeOutput(ref program);
+
+        Assert.Equal(Encoding.UTF8.GetString(input), output.ReplaceLineEndings("\n"));
+        program.Destroy();
+    }
+
+    [Fact]
+    public void WhenAProgramIsCreatedWithTooLongAnInput_ThenItIsOutOfRange()
+    {
+        var options = new ChildProgramOptions { Input = new byte[ChildProgram.MaximumInputBytes + 1] };
+
+        Assert.Equal(ErrorCode.OutOfRange, ChildProgram.Create("sort"u8, options).Error.Code);
+    }
+
+    [Fact]
+    public void GivenAProgramThatWaits_WhenItsOutputIsRead_ThenThereIsNoneAndItHasNotEnded()
+    {
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sort"u8, options).Value;
+
+        var length = program.ReadOutput(new byte[16], out var hasEnded);
+
+        Assert.Equal(0, length);
+        Assert.False(hasEnded);
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatWaits_WhenItIsStopped_ThenItEnds()
+    {
+        var program = ChildProgram.Create("sort"u8).Value;
+
+        program.Stop();
+
+        Assert.Equal(OperatingSystem.IsWindows() ? 1 : 128 + 2, WaitForExitCode(ref program));
+        program.Stop();
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnotherProgramWasStarted_WhenTheFirstEnds_ThenItsOutputEnds()
+    {
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var first = ChildProgram.Create("sort"u8, options).Value;
+        var second = ChildProgram.Create("sort"u8, options).Value;
+
+        first.CloseInput();
+        var output = ReadWholeOutput(ref first);
+
+        Assert.Equal(string.Empty, output);
+        Assert.False(second.HasEnded(out _));
+        first.Destroy();
+        second.Destroy();
+    }
+
+    [Fact]
     public void WhenAProgramThatIsNotThereIsCreated_ThenItIsAnError()
     {
         Assert.True(ChildProgram.Create("dna-no-such-program"u8).IsError);
@@ -139,8 +222,27 @@ public sealed class ChildProgramTests
 
         Assert.False(program.IsAlive);
         Assert.False(program.HasEnded(out _));
+        Assert.Equal(0, program.ReadOutput(new byte[16], out var hasOutputEnded));
+        Assert.True(hasOutputEnded);
+        program.Stop();
         program.CloseInput();
         program.Destroy();
+    }
+
+    private static string ReadWholeOutput(ref ChildProgram program)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var output = new MemoryStream();
+        var part = new byte[256];
+        bool hasEnded;
+        do
+        {
+            Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
+            output.Write(part, 0, program.ReadOutput(part, out hasEnded));
+        }
+        while (!hasEnded);
+
+        return Encoding.UTF8.GetString(output.ToArray());
     }
 
     private static int WaitForExitCode(ref ChildProgram program)
