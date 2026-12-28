@@ -171,7 +171,7 @@ internal struct ArenaOSGame : IGame
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
             CameraView.Follow(world, stepFraction);
 
-            AddToStateHash(
+            StateHashFunctions.Add(
                 frame,
                 clock,
                 world);
@@ -283,32 +283,6 @@ internal struct ArenaOSGame : IGame
 
         glowRenderer = glowResult.Value;
         return true;
-    }
-
-    private static void AddToStateHash(
-        GameFrame frame,
-        in GameClock clock,
-        World world)
-    {
-        frame.AddToStateHash(clock.StepCount);
-        foreach (var table in CharacterFunctions.Query(world))
-        {
-            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
-            ReadOnlySpan<Velocity> velocities = table.GetSpan<Velocity>();
-            ReadOnlySpan<Character> charactersOfTable = table.GetSpan<Character>();
-            frame.AddToStateHash(transforms);
-            frame.AddToStateHash(velocities);
-            for (var row = 0; row < charactersOfTable.Length; row++)
-            {
-                frame.AddToStateHash(charactersOfTable[row].Health);
-            }
-        }
-
-        foreach (var table in BulletFunctions.Query(world))
-        {
-            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
-            frame.AddToStateHash(transforms);
-        }
     }
 
     private static void Destroy(
