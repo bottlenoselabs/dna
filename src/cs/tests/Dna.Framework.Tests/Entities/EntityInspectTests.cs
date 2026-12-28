@@ -171,7 +171,7 @@ public sealed class EntityInspectTests : IDisposable
         UiTestFrame.Begin(Size, Size, 1);
         Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
         Ui.BeginForm();
-        var fields = new EntityFields(_text);
+        var fields = EntityFields.Create<EditorFields>(_text);
         if (_system != NoComponent)
         {
             _world.InspectSystem(_system, fields);

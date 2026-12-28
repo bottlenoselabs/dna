@@ -328,11 +328,11 @@ public partial struct EditorPlugin
         Ui.BeginForm();
         if (isSystem)
         {
-            world.InspectSystem(system, new EntityFields(State.Text));
+            world.InspectSystem(system, EntityFields.Create<EditorFields>(State.Text));
         }
         else
         {
-            world.InspectSingleton(component, new EntityFields(State.Text));
+            world.InspectSingleton(component, EntityFields.Create<EditorFields>(State.Text));
         }
 
         Ui.EndForm();
@@ -680,7 +680,7 @@ public partial struct EditorPlugin
             table.InspectComponent(
                 component,
                 row,
-                new EntityFields(State.Text));
+                EntityFields.Create<EditorFields>(State.Text));
             Ui.EndForm();
             Ui.PopId();
         }
