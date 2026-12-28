@@ -18,6 +18,7 @@ internal static class NativeLibraries
     public const string Kernel32 = "kernel32.dll";
     public const string User32 = "user32.dll";
     public const string Ntdll = "ntdll.dll";
+    public const string Ole32 = "ole32.dll";
     public const string Winsock = "ws2_32.dll";
     public const string Bcrypt = "bcrypt.dll";
 }

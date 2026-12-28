@@ -119,9 +119,15 @@ public static partial class Audio
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the sounds."u8);
         }
 
-        if (!hasOutput || !TargetPlatform.IsMacOS)
+        if (!hasOutput || !AudioOutput.IsSupported)
         {
             return Result.Success;
+        }
+
+        var created = state.Output.Create();
+        if (created.IsError)
+        {
+            return created.Error;
         }
 
         IsPlaying = true;
@@ -159,6 +165,7 @@ public static partial class Audio
         }
 
         ShutdownMusic();
+        state.Output.Destroy();
         if (state.Sounds.IsAlive)
         {
             foreach (var entry in state.Sounds)
@@ -322,11 +329,13 @@ public static partial class Audio
     {
         ref var state = ref State;
         ref var output = ref state.Output;
-        var result = output.Create();
+        var result = output.Open();
         while (!result.IsError && Volatile.Read(ref state.IsStopping) == 0)
         {
             var signal = output.GetSignal();
-            if (output.TryGetBuffer(out var buffer))
+            var hasBuffer = output.TryGetBuffer(out var buffer);
+            IsPlaying = output.HasDevice;
+            if (hasBuffer)
             {
                 MixNext(buffer);
                 result = output.Send();
@@ -337,7 +346,7 @@ public static partial class Audio
             }
         }
 
-        output.Destroy();
+        output.Close();
         if (result.IsError)
         {
             IsPlaying = false;

@@ -18,7 +18,7 @@ shot.Destroy();
 - **32 sounds** play at once. One more fades out the oldest.
 - **`Destroy`** fades the sound out if it's playing.
 - **The `SoundQueue` isn't part of the game's state,** so sounds don't change a [replay](02-input.md).
-- **Sounds are heard only on macOS** for now, and never without a window. Elsewhere, the same code is silent.
+- **Sounds are heard only on macOS and Windows** for now, and never without a window. Elsewhere, the same code is silent.
 
 ## Playing music
 

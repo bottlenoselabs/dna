@@ -27,6 +27,7 @@ public sealed class NativeLibraryTests
         NativeLibraries.Kernel32,
         NativeLibraries.User32,
         NativeLibraries.Ntdll,
+        NativeLibraries.Ole32,
         NativeLibraries.Winsock,
         NativeLibraries.Bcrypt,
     ];
