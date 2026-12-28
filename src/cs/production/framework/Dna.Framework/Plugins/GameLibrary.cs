@@ -5,18 +5,24 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GameLibrary
 {
-    private static ArrayDynamic<SystemState> _systems;
-    private static ArrayDynamic<EntityTypeLayout> _layouts;
+    public const int MaximumSystemKindCount = 256;
+    public const int MaximumLayoutCount = 2 * (World.MaximumComponentCount + MaximumSystemKindCount);
+
+    private static ArrayBounded<SystemState> _systems;
+    private static ArrayBounded<EntityTypeLayout> _layouts;
     private static StringInline _build;
     private static int _framesUntilBuildRead;
-    private static ArrayDynamic<SystemState> _registered;
-    private static ArrayDynamic<EntityTypeLayout> _listed;
+    private static ArrayBounded<SystemState> _registered;
+    private static ArrayBounded<EntityTypeLayout> _listed;
+    private static bool _isFull;
 
     public static bool IsRegistering => _registered.IsAlive;
 
     public static bool IsListing => _listed.IsAlive;
 
     private static Error OutOfMemory => new(ErrorCode.OutOfMemory, "There's no memory left for the systems of the game's library."u8);
+
+    private static Error TooManyKinds => Error.Create(ErrorCode.OutOfRange, "A game can have at most {0} kinds of components, tags and relationships, and {1} kinds of systems, and it has more."u8, World.MaximumComponentCount, MaximumSystemKindCount);
 
     public static void Load()
     {
@@ -59,7 +65,7 @@ internal static class GameLibrary
         Log.Info("The game runs {0} systems from its library's new build"u8, _systems.Count);
     }
 
-    public static void Use(ArrayDynamic<SystemState> systems)
+    public static void Use(ArrayBounded<SystemState> systems)
     {
         _systems.Destroy();
         _systems = systems;
@@ -76,35 +82,39 @@ internal static class GameLibrary
         _framesUntilBuildRead = 0;
     }
 
-    public static void ListGame(ArrayDynamic<EntityTypeLayout> layouts)
+    public static Result ListGame(ArrayBounded<EntityTypeLayout> layouts)
     {
+        _isFull = false;
         _listed = layouts;
         EntityTypes.RegisterAll(default);
         _listed = default;
+        return _isFull ? TooManyKinds : Result.Success;
     }
 
-    public static Result Register<TLibrary>(ArrayDynamic<SystemState> systems, ArrayDynamic<EntityTypeLayout> gameLayouts)
+    public static Result Register<TLibrary>(ArrayBounded<SystemState> systems, ArrayBounded<EntityTypeLayout> gameLayouts)
         where TLibrary : IGameLibrary
     {
-        var layouts = ArrayDynamic.Create<EntityTypeLayout>(Memory.Allocator);
+        var layouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, MaximumLayoutCount);
         if (!layouts.IsAlive)
         {
             return OutOfMemory;
         }
 
+        _isFull = false;
         _listed = layouts;
-        TLibrary.RegisterEntityTypes();
-        _listed = default;
-        var result = AddNewLayouts(layouts.AsSpan(), gameLayouts);
-        layouts.Destroy();
-        if (result.IsError)
-        {
-            return result.Error;
-        }
-
         _registered = systems;
         TLibrary.RegisterEntityTypes();
         _registered = default;
+        _listed = default;
+        var result = _isFull ? TooManyKinds : AddNewLayouts(layouts.AsSpan(), gameLayouts);
+        layouts.Destroy();
+        if (result.IsError)
+        {
+            systems.Clear();
+            return result.Error;
+        }
+
+        TLibrary.RegisterEntityTypes();
         return Result.Success;
     }
 
@@ -118,11 +128,37 @@ internal static class GameLibrary
             Hash = default(TDescriber).LayoutHash,
             Describer = EntityDescriberFunctions<T, TDescriber>.Create()
         };
+        var index = Find(_listed.AsSpan(), layout.Key);
+        if (index >= 0 && _listed[index].Hash == layout.Hash)
+        {
+            return;
+        }
+
+        if (_listed.Count == _listed.Capacity)
+        {
+            _isFull = true;
+            return;
+        }
+
         _ = _listed.Add(layout);
     }
 
     public static void Add(in SystemState system)
     {
+        foreach (ref readonly var registered in _registered.AsSpan())
+        {
+            if (registered.NameHash == system.NameHash)
+            {
+                return;
+            }
+        }
+
+        if (_registered.Count == _registered.Capacity)
+        {
+            _isFull = true;
+            return;
+        }
+
         _ = _registered.Add(system);
     }
 
@@ -159,16 +195,22 @@ internal static class GameLibrary
     {
         if (!_layouts.IsAlive)
         {
-            _layouts = ArrayDynamic.Create<EntityTypeLayout>(Memory.Allocator);
+            _layouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, MaximumLayoutCount);
             if (!_layouts.IsAlive)
             {
                 return OutOfMemory;
             }
 
-            ListGame(_layouts);
+            var listed = ListGame(_layouts);
+            if (listed.IsError)
+            {
+                _layouts.Destroy();
+                _layouts = default;
+                return listed.Error;
+            }
         }
 
-        var systems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
+        var systems = ArrayBounded.Create<SystemState>(Memory.Allocator, MaximumSystemKindCount);
         if (!systems.IsAlive)
         {
             return OutOfMemory;
@@ -188,15 +230,25 @@ internal static class GameLibrary
         return Result.Success;
     }
 
-    private static Result AddNewLayouts(ReadOnlySpan<EntityTypeLayout> layouts, ArrayDynamic<EntityTypeLayout> gameLayouts)
+    private static Result AddNewLayouts(ReadOnlySpan<EntityTypeLayout> layouts, ArrayBounded<EntityTypeLayout> gameLayouts)
     {
+        var newCount = 0;
         foreach (ref readonly var layout in layouts)
         {
             var index = Find(gameLayouts.AsSpan(), layout.Key);
-            if (index >= 0 && gameLayouts[index].Hash != layout.Hash)
+            if (index < 0)
+            {
+                newCount++;
+            }
+            else if (gameLayouts[index].Hash != layout.Hash)
             {
                 return Error.Create(ErrorCode.WrongVersion, "The fields of '{0}', or of something in it, changed: close the game and build all of it."u8, layout.Describer.GetName());
             }
+        }
+
+        if (newCount > gameLayouts.Capacity - gameLayouts.Count)
+        {
+            return new Error(ErrorCode.OutOfRange, "There's no room left for the components and systems that are new since the game started: close the game and build all of it."u8);
         }
 
         foreach (ref readonly var layout in layouts)

@@ -83,6 +83,150 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
+    public void GivenANewTypeBeforeAChangedOne_WhenALibraryIsAttached_ThenNeitherIsKept()
+    {
+        var load = CreateLoad();
+        load.GameLayouts.RemoveAt(0);
+        load.GameLayouts[load.GameLayouts.Count - 1].Hash++;
+
+        AssertIsRefused(ref load, "changed: close the game");
+    }
+
+    [Fact]
+    public void GivenNoRoomForANewComponent_WhenALibraryIsAttached_ThenItIsRefused()
+    {
+        var load = CreateLoad();
+        load.GameLayouts.RemoveAt(FindLayout(load.GameLayouts, "TestPosition"));
+        while (load.GameLayouts.Count < GameLibrary.MaximumLayoutCount)
+        {
+            Assert.True(load.GameLayouts.Add(default));
+        }
+
+        AssertIsRefused(ref load, "no room left");
+    }
+
+    [Fact]
+    public void GivenARepeatedNewComponent_WhenALibraryIsAttached_ThenItNeedsRoomForOne()
+    {
+        var load = CreateLoad();
+        load.GameLayouts.RemoveAt(FindLayout(load.GameLayouts, "TestPosition"));
+        while (load.GameLayouts.Count < GameLibrary.MaximumLayoutCount - 1)
+        {
+            Assert.True(load.GameLayouts.Add(default));
+        }
+
+        var result = Attach<RepeatingGameLibrary<TestGameLibrary>>(ref load);
+
+        Assert.False(result.IsError);
+        Assert.Equal(GameLibrary.MaximumLayoutCount, load.GameLayouts.Count);
+        DestroyLoad(load);
+    }
+
+    [Fact]
+    public void GivenALibraryThatRepeatsItsSystems_WhenItIsAttached_ThenEachIsRegisteredOnce()
+    {
+        var load = CreateLoad();
+        var repeatedLoad = CreateLoad();
+        Assert.False(Attach(ref load).IsError);
+
+        var result = Attach<RepeatingGameLibrary<TestGameLibrary>>(ref repeatedLoad);
+
+        Assert.False(result.IsError);
+        Assert.Equal(load.GameSystems.Count, repeatedLoad.GameSystems.Count);
+        DestroyLoad(load);
+        DestroyLoad(repeatedLoad);
+    }
+
+    [Fact]
+    public void GivenALibraryWithAsManySystemsAsFit_WhenItIsAttached_ThenAllAreRegistered()
+    {
+        var load = CreateLoad();
+        SetNumberedLibrary(GameLibrary.MaximumSystemKindCount, 1);
+
+        var result = Attach<NumberedGameLibrary<NumberedSystem>>(ref load);
+
+        Assert.False(result.IsError);
+        Assert.Equal(GameLibrary.MaximumSystemKindCount, load.GameSystems.Count);
+        DestroyLoad(load);
+    }
+
+    [Fact]
+    public void GivenALibraryThatListsAsManySystemsAsFitTwice_WhenItIsAttached_ThenAllAreRegistered()
+    {
+        var load = CreateLoad();
+        load.GameLayouts.Clear();
+        SetNumberedLibrary(GameLibrary.MaximumSystemKindCount, 2);
+
+        var result = Attach<NumberedGameLibrary<NumberedSystem>>(ref load);
+
+        Assert.False(result.IsError);
+        Assert.Equal(GameLibrary.MaximumSystemKindCount, load.GameSystems.Count);
+        DestroyLoad(load);
+    }
+
+    [Fact]
+    public void GivenALibraryWithOneSystemTooMany_WhenItIsAttached_ThenItIsRefused()
+    {
+        var load = CreateLoad();
+        SetNumberedLibrary(GameLibrary.MaximumSystemKindCount + 1, 1);
+
+        AssertIsRefused<NumberedGameLibrary<NumberedSystem>>(ref load, "256 kinds of systems, and it has more");
+    }
+
+    [Fact]
+    public void GivenALibraryWithMoreLayoutsThanFit_WhenItIsAttached_ThenItIsRefused()
+    {
+        var load = CreateLoad();
+        load.GameSystems.Destroy();
+        load.GameSystems = ArrayBounded.Create<SystemState>(Memory.Allocator, GameLibrary.MaximumLayoutCount + 1);
+        SetNumberedLibrary(GameLibrary.MaximumLayoutCount + 1, 1);
+
+        AssertIsRefused<NumberedGameLibrary<NumberedSystem>>(ref load, "256 kinds of systems, and it has more");
+    }
+
+    [Fact]
+    public void GivenARefusedLibrary_WhenTheNextBuildFits_ThenItRegistersItsSystems()
+    {
+        var load = CreateLoad();
+        SetNumberedLibrary(GameLibrary.MaximumSystemKindCount + 1, 1);
+        Assert.True(Attach<NumberedGameLibrary<NumberedSystem>>(ref load).IsError);
+        load.LibraryFrameworkHash = 0;
+
+        var result = Attach(ref load);
+
+        Assert.False(result.IsError);
+        Assert.True(Find<MovingSystem>(load.GameSystems) >= 0);
+        DestroyLoad(load);
+    }
+
+    [Fact]
+    public void GivenAGameWithMoreLayoutsThanFit_WhenItIsListed_ThenItIsAnError()
+    {
+        var layouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, 1);
+
+        var result = GameLibrary.ListGame(layouts);
+
+        AssertIsError(result, "and it has more");
+        Assert.False(GameLibrary.IsListing);
+        layouts.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatDidNotFit_WhenItIsListedWithRoom_ThenItIsNotAnError()
+    {
+        var small = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, 1);
+        var layouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, GameLibrary.MaximumLayoutCount);
+        Assert.True(GameLibrary.ListGame(small).IsError);
+
+        var result = GameLibrary.ListGame(layouts);
+
+        Assert.False(result.IsError);
+        Assert.True(layouts.Count > 1);
+        small.Destroy();
+        layouts.Destroy();
+    }
+
+    [Fact]
     public void WhenALibraryIsAttachedManyTimes_ThenItStillRegistersItsSystems()
     {
         var load = CreateLoad();
@@ -151,7 +295,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
         GameLibrary.Use(CreateReplacement<ThirdProgressSystem>());
         var world = CreateWorld();
 
-        GameLibrary.Use(ArrayDynamic.Create<SystemState>(Memory.Allocator));
+        GameLibrary.Use(ArrayBounded.Create<SystemState>(Memory.Allocator, GameLibrary.MaximumSystemKindCount));
 
         Assert.Equal(2, CountRuns(world, 6));
         world.Destroy();
@@ -179,25 +323,43 @@ public sealed unsafe class GameLibraryTests : IDisposable
 
     private static void AssertIsRefused(ref PluginLoadState load, string message)
     {
+        AssertIsRefused<TestGameLibrary>(ref load, message);
+    }
+
+    private static void AssertIsRefused<TLibrary>(ref PluginLoadState load, string message)
+        where TLibrary : IGameLibrary
+    {
         var layoutCount = load.GameLayouts.Count;
+        var componentCount = EntityComponents.Count;
 
-        var result = Attach(ref load);
+        var result = Attach<TLibrary>(ref load);
 
+        AssertIsError(result, message);
+        Assert.Equal(0, load.GameSystems.Count);
+        Assert.Equal(layoutCount, load.GameLayouts.Count);
+        Assert.Equal(componentCount, EntityComponents.Count);
+        DestroyLoad(load);
+    }
+
+    private static void AssertIsError(Result result, string message)
+    {
         Assert.True(result.IsError);
         Span<byte> text = stackalloc byte[256];
         var length = result.Error.Write(text, default, out _);
         Assert.Contains(message, Encoding.UTF8.GetString(text[..length]), StringComparison.Ordinal);
-        Assert.Equal(0, load.GameSystems.Count);
-        Assert.Equal(layoutCount, load.GameLayouts.Count);
-        load.GameSystems.Destroy();
-        load.GameLayouts.Destroy();
     }
 
     private static Result Attach(ref PluginLoadState load)
     {
+        return Attach<TestGameLibrary>(ref load);
+    }
+
+    private static Result Attach<TLibrary>(ref PluginLoadState load)
+        where TLibrary : IGameLibrary
+    {
         fixed (PluginLoadState* pointer = &load)
         {
-            new PluginLoad(pointer).AttachGame<TestGameLibrary>();
+            new PluginLoad(pointer).AttachGame<TLibrary>();
         }
 
         return PluginLibrary.GetResult("Game"u8, load);
@@ -221,17 +383,17 @@ public sealed unsafe class GameLibraryTests : IDisposable
         return world.Get<TestRecord>().Runs;
     }
 
-    private static ArrayDynamic<SystemState> CreateReplacement<T>()
+    private static ArrayBounded<SystemState> CreateReplacement<T>()
         where T : unmanaged, ISystem
     {
         SystemFunctions<T>.CreateState(out var system);
         system.NameHash = SystemDescriber<YearlySystem>.NameHash;
-        var systems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
+        var systems = ArrayBounded.Create<SystemState>(Memory.Allocator, GameLibrary.MaximumSystemKindCount);
         _ = systems.Add(system);
         return systems;
     }
 
-    private static int Find<T>(ArrayDynamic<SystemState> systems)
+    private static int Find<T>(ArrayBounded<SystemState> systems)
         where T : unmanaged
     {
         for (var i = 0; i < systems.Count; i++)
@@ -245,7 +407,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
         return -1;
     }
 
-    private static int FindLayout(ArrayDynamic<EntityTypeLayout> layouts, string name)
+    private static int FindLayout(ArrayBounded<EntityTypeLayout> layouts, string name)
     {
         for (var i = 0; i < layouts.Count; i++)
         {
@@ -263,9 +425,21 @@ public sealed unsafe class GameLibraryTests : IDisposable
         var load = default(PluginLoadState);
         load.GameFrameworkHash = FrameworkBuild.Hash;
         load.SharedRegistry = Memory.SharedRegistryAddress;
-        load.GameSystems = ArrayDynamic.Create<SystemState>(Memory.Allocator);
-        load.GameLayouts = ArrayDynamic.Create<EntityTypeLayout>(Memory.Allocator);
-        GameLibrary.ListGame(load.GameLayouts);
+        load.GameSystems = ArrayBounded.Create<SystemState>(Memory.Allocator, GameLibrary.MaximumSystemKindCount);
+        load.GameLayouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, GameLibrary.MaximumLayoutCount);
+        Assert.False(GameLibrary.ListGame(load.GameLayouts).IsError);
         return load;
+    }
+
+    private static void SetNumberedLibrary(int systemCount, int keysPerSystem)
+    {
+        NumberedGameLibrary<NumberedSystem>.SystemCount = systemCount;
+        NumberedGameLibrary<NumberedSystem>.KeysPerSystem = keysPerSystem;
+    }
+
+    private static void DestroyLoad(in PluginLoadState load)
+    {
+        load.GameSystems.Destroy();
+        load.GameLayouts.Destroy();
     }
 }
