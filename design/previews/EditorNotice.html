@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorNotice · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorNotice</h1><div class="group">Feedback</div><div class="frame"><iframe src="preview/EditorNotice.html" title="EditorNotice preview" height="216"></iframe></div><a class="open" href="preview/EditorNotice.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorNotice is a message shown in place, inside the panel it is about: a warning that something is stale, an error that needs fixing, a confirmation that something finished.</p>
+<p>You provide the message as children, a <code>status</code> (<code>info</code>, <code>success</code>, <code>warning</code>, <code>error</code>), and optionally a <code>title</code>, an <code>action</code> Button and <code>onDismiss</code>.</p>
+<ul>
+<li>Put it next to the thing it describes, and leave it there until the situation changes. It does not time out or float.</li>
+<li>It never blocks. If a decision is needed before anything else can happen, use a <code>EditorDialog</code>.</li>
+<li>Say what is wrong and what to do: "Lightmaps are out of date for 3 scenes." with a "Bake lighting" action.</li>
+<li>The icon carries the status colour; the text stays <code>text</code>. The surface is the same for every status.</li>
+<li>One action at most. <code>onDismiss</code> only for information that people may not care about.</li>
+<li>An <code>error</code> notice is announced at once by assistive tech; the others are announced politely.</li>
+</ul></div>
+</body>
+</html>

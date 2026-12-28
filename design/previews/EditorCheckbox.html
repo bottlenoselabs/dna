@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorCheckbox · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorCheckbox</h1><div class="group">Inputs</div><div class="frame"><iframe src="preview/EditorCheckbox.html" title="EditorCheckbox preview" height="112"></iframe></div><a class="open" href="preview/EditorCheckbox.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorCheckbox turns one independent option on or off: "Cast shadows", "Static", "Loop".</p>
+<p>You provide the label as children and <code>checked</code> with <code>onChange</code> (or <code>defaultChecked</code>).</p>
+<ul>
+<li>Label the option, not the action: "Receive shadows", not "Enable shadow receiving". Sentence case, no full stop.</li>
+<li>The change applies at once. Do not pair a checkbox with an Apply button inside a panel.</li>
+<li>Use <code>indeterminate</code> when several objects are selected and they disagree. Clicking it turns the option on for all.</li>
+<li>For a choice between more than two named values use <code>EditorDropdown</code>. For a tool or view mode in a toolbar use a <code>pressed</code> Button.</li>
+<li>A checkbox with no visible label needs an <code>aria-label</code>.</li>
+</ul></div>
+</body>
+</html>

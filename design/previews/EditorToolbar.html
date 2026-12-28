@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorToolbar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorToolbar</h1><div class="group">Layout</div><div class="frame"><iframe src="preview/EditorToolbar.html" title="EditorToolbar preview" height="64"></iframe></div><a class="open" href="preview/EditorToolbar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorToolbar is the 32px bar under the menu bar: the short list of commands people use constantly, in three zones.</p>
+<p>You provide <code>leading</code>, <code>center</code> and <code>trailing</code> content, using <code>EditorToolbar.Group</code> to cluster related Buttons and <code>EditorToolbar.Title</code> for the title.</p>
+<ul>
+<li>Leading: the sidebar toggle, then the title. The title names the open scene or document in under 15 characters ("Harbor"), never the editor itself.</li>
+<li>Centre: the controls used most, in at most three groups by function (tools, playback). Order groups by how often they are used.</li>
+<li>Trailing: search, then the one <code>primary</code> Button for the view (Build). Never two primary buttons.</li>
+<li>Prefer icon-only Buttons with a tooltip for familiar commands. Use a text label where no icon is clear, and keep a text-labelled button apart from icon buttons so the two do not read as one control.</li>
+<li>Do not crowd it. If something is used weekly rather than hourly, it lives in the menu bar only. Everything in the toolbar is also in the menu bar.</li>
+<li>The bar is neutral <code>bg-raised</code>. Only the primary action takes <code>accent</code>. A pressed tool takes <code>toggle-on</code>, so "this is on" and "press this next" never look alike.</li>
+</ul></div>
+</body>
+</html>

@@ -29,6 +29,7 @@
     <None Include="../../build/Game/Browser/dna.js" Link="dna.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" Link="Dna.Framework.csproj" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../../design/foundations/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../production/framework/Dna.Framework/Ui/Ui.icons/*.svg" Link="Ui.icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

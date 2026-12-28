@@ -1,0 +1,27 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorAssetBrowser · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorAssetBrowser</h1><div class="group">Editor panels</div><div class="frame"><iframe src="preview/EditorAssetBrowser.html" title="EditorAssetBrowser preview" height="440"></iframe></div><a class="open" href="preview/EditorAssetBrowser.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorAssetBrowser lists the project's assets with the raw file each one comes from, whether its cooked form is up to date, and when it was last swapped into the running game.</p>
+<p>You provide <code>assets</code>, handle <code>onCook(ids)</code>, and pass <code>hotReload</code> with <code>onHotReload</code>. Optional: <code>path</code> for the folder trail, <code>platforms</code> and <code>platform</code> for the cook target, <code>selected</code> and <code>onSelect</code>, and <code>onDrop(files)</code> for importing raw files.</p>
+<ul>
+<li>An asset is <code>{ id, name, icon, raw, rawSize, cookedSize, state, progress, cookedAt, reloadedAt, justReloaded, error }</code>.</li>
+<li><strong>State</strong> is always an icon and words: "Cooked", "Raw changed" (the raw file is newer than the cooked one), "Not cooked", "Cooking 42%", or the failure reason. Nothing is shown by colour alone.</li>
+<li><strong>Cook</strong> turns a raw file into the form the game loads. Each row that needs it has a cook button; "Cook 3" in the header cooks everything that is stale, uncooked or failed. The button is disabled when there is nothing to do.</li>
+<li><strong>Hot reload</strong> is a toggle. On: a changed raw file is cooked and swapped into the running game, the row reads "Reloaded just now" for 5 seconds, and its "Reloaded" time updates. Off: a changed asset is cooked when you ask and then reads "Waiting to reload" until you press "Reload N now", turn hot reload on, or run again. The footer always says which.</li>
+<li>Two more states exist for assets that cannot swap in right away: "Waiting to reload" and "Reloads on next run". Pass <code>onReload(ids)</code> to show the "Reload N now" button.</li>
+<li>A failed cook keeps the previous cooked asset in the game, shows the reason in the State column, and can be retried from the row. Saving a fixed raw file retries by itself.</li>
+<li>The header has two rows that wrap instead of squeezing: the folder trail with the cook controls, then the state filters with the text filter. Below about 800px the table scrolls sideways; columns never overlap.</li>
+<li>Filter chips appear only for states that exist right now. Each carries its count in its state's colour: <code>warning</code> for raw changed, <code>error</code> for failed, neutral for the rest.</li>
+<li>Rows can be dragged, as type <code>asset</code>, onto anything that accepts one: an <code>EditorAutocomplete</code> with <code>dropType="asset"</code>, a <code>EditorDropTarget</code>, the viewport. The text filter matches name, raw path and type.</li>
+<li>Dropping files on the list imports them as raw assets. Offer Import in the menu bar as well.</li>
+<li>Cooking never blocks the editor. The status bar's <code>EditorHotReload</code> control reports reloads as they happen; for a long batch, also show a <code>EditorProgressBar</code> there.</li>
+</ul></div>
+</body>
+</html>

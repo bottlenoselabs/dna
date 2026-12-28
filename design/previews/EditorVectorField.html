@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorVectorField · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorVectorField</h1><div class="group">Inputs</div><div class="frame"><iframe src="preview/EditorVectorField.html" title="EditorVectorField preview" height="128"></iframe></div><a class="open" href="preview/EditorVectorField.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorVectorField is a labelled row of NumberScrubbers, one per axis, for position, rotation, scale and any other vector property.</p>
+<p>You provide the <code>label</code>, a <code>value</code> array with one number per axis and <code>onChange</code> (or a <code>defaultValue</code>), and a container at least 240px wide.</p>
+<ul>
+<li>The label column is 72px in <code>text-muted</code>; the fields share the rest equally.</li>
+<li>Each field shows its axis letter in its axis colour, so the axis is readable without colour.</li>
+<li>Pass <code>axes={['x','y']}</code> for 2D vectors.</li>
+<li>Use <code>step</code> 0.1 for position and scale, 1 with <code>precision</code> 1 for rotation in degrees.</li>
+<li>Stack several VectorFields <code>space-1</code> apart so their columns line up.</li>
+</ul></div>
+</body>
+</html>

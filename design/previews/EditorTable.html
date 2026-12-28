@@ -1,0 +1,31 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorTable · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorTable</h1><div class="group">Data</div><div class="frame"><iframe src="preview/EditorTable.html" title="EditorTable preview" height="456"></iframe></div><a class="open" href="preview/EditorTable.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorTable shows rows of data in columns that can be sorted: profiler samples, asset lists, log entries.</p>
+<p>You provide <code>columns</code> (<code>id</code>, <code>label</code>, and optionally <code>width</code>, <code>align</code>, <code>mono</code>, <code>sortable</code>, <code>render</code>) and <code>rows</code> (objects with an <code>id</code> and a value per column).</p>
+<ul>
+<li>Rows alternate <code>bg-panel</code> and <code>bg-raised</code> so the eye can follow a row across a wide table. Turn it off with <code>striped={false}</code> for two-column tables.</li>
+<li>The selected row stays highlighted with <code>toggle-on</code>.</li>
+<li>Numbers are right-aligned and <code>mono</code>. Text is left-aligned.</li>
+<li>A sortable header shows a chevron for the current direction. The table sorts its own rows unless you pass <code>sort</code> and <code>onSort</code> and sort them yourself.</li>
+<li>Header labels are one or two words; put the unit in the header ("Time ms"), not in every cell.</li>
+<li><code>resizable</code> adds a drag handle on each column edge. With the handle focused, Left and Right resize.</li>
+<li><code>filterable</code> adds a row of filter fields under the header. A column opts out with <code>filterable: false</code>. "No rows match" shows when everything is filtered out.</li>
+<li>A column with <code>editable</code> can be changed in place: double-click the cell, or press F2 on the row. Enter or leaving the cell commits and calls <code>onEdit(rowId, columnId, value)</code>; Escape cancels.</li>
+<li><code>multiple</code> lets several rows be selected: click selects one, Ctrl-click (Command on a Mac) adds or removes one, Shift-click selects a run. <code>selected</code> is then an array.</li>
+<li><code>hideable</code> adds a column chooser at the right end of the header. At least one column always stays.</li>
+<li><code>rowDrag</code> (a function from row to <code>{ type, data, label }</code>) makes rows draggable onto a <code>EditorDropTarget</code>.</li>
+<li><code>groupBy</code> (a column id) gathers rows under collapsible group headers with a count.</li>
+<li><code>reorderable</code> lets people drag a header to move its column. With a header focused, Alt+Left and Alt+Right do the same.</li>
+<li><code>virtual</code> draws only the rows in view, for lists in the thousands. It needs <code>rowsVisible</code> or a fixed height on its container.</li>
+<li>Up and Down move between rows; Enter selects.</li>
+</ul></div>
+</body>
+</html>

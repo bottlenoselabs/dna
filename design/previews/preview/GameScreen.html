@@ -1,0 +1,43 @@
+<!-- @dsCard group="Player menus" height=340 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>GameScreen</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/components.css">
+<script src="../shared/react.production.min.js"></script>
+<script src="../shared/react-dom.production.min.js"></script>
+<script src="../shared/components.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+body { padding: var(--space-4); background: var(--bg-panel); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.cap { color: var(--text-muted); margin-top: var(--space-1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var WORLD = "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"1920\" height=\"1080\" fill=\"#2b3040\"/><rect y=\"0\" width=\"1920\" height=\"330\" fill=\"#3a3f52\"/><rect y=\"330\" width=\"1920\" height=\"170\" fill=\"#4b4a58\"/><path d=\"M0 520L260 470 520 505 760 440 1020 500 1300 470 1600 505 1920 480V600H0Z\" fill=\"#33384a\"/><rect y=\"560\" width=\"1920\" height=\"520\" fill=\"#1f2a3a\"/><g fill=\"none\" stroke=\"#2c3b50\" stroke-width=\"6\" stroke-linecap=\"round\"><path d=\"M700 640h220M1040 640h60M1300 700h300M820 760h120M1500 800h260M900 880h380\"/></g><path d=\"M1226 560L1238 330h36l12 230Z\" fill=\"#c9c4b8\"/><rect x=\"1232\" y=\"296\" width=\"48\" height=\"36\" fill=\"#22252c\"/><rect x=\"1240\" y=\"304\" width=\"32\" height=\"20\" fill=\"#f5c04a\"/><path d=\"M1228 296l28-26 28 26Z\" fill=\"#7b3f3f\"/><path d=\"M1160 580q96-40 190 0Z\" fill=\"#262b36\"/><path d=\"M560 1080L880 620h180L1360 1080Z\" fill=\"#4a4136\"/><g stroke=\"#3a332b\" stroke-width=\"4\"><path d=\"M840 680h260M780 770h380M700 880h540M620 1000h700\"/></g><path d=\"M0 250L600 380V900L0 1080Z\" fill=\"#30333b\"/><path d=\"M0 250L600 380\" stroke=\"#454954\" stroke-width=\"6\"/><rect x=\"910\" y=\"700\" width=\"120\" height=\"76\" rx=\"6\" fill=\"#2a2d33\" stroke=\"#6b7280\" stroke-width=\"4\"/><circle cx=\"970\" cy=\"738\" r=\"14\" fill=\"none\" stroke=\"#6b7280\" stroke-width=\"5\"/></svg>";
+function World() { return h('div', { dangerouslySetInnerHTML: { __html: WORLD } }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'pair' },
+  h('div', null,
+    h(E.GameScreen, { title: 'Load game', backdrop: h(World), dim: true },
+      h(E.GameMenu, { label: 'Load game', describe: false, onBack: function () {}, items: [{ id: 'a', label: 'Autosave', value: 'The pier \u00B7 3 h 12 min' }, { id: 'b', label: 'Slot 1', value: 'Lighthouse stairs \u00B7 2 h 40 min' }, { id: 'c', label: 'Slot 2', value: 'Empty', disabled: true }] })),
+    h('div', { className: 'cap' }, 'A plain screen: a title and one menu. For the title screen itself use GameMainMenu.')),
+  h('div', null,
+    h(E.GameScreen, { title: 'Paused', kicker: 'Harbor', backdrop: h(World), dim: true },
+      h(E.GameMenu, { label: 'Pause menu', narrow: true, describe: false, onBack: function () {}, backLabel: 'Resume', items: [{ id: 'r', label: 'Resume' }, { id: 's', label: 'Settings', kind: 'submenu' }, { id: 'q', label: 'Quit to title', danger: true }] })),
+    h('div', { className: 'cap' }, 'Pause: the game stays visible under the scrim.'))));
+
+})();
+</script>
+</body>
+</html>

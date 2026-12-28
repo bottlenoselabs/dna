@@ -1,0 +1,52 @@
+<!-- @dsCard group="Player menus" height=470 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>GameMenu</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="../shared/tokens.css">
+<link rel="stylesheet" href="../shared/components.css">
+<script src="../shared/react.production.min.js"></script>
+<script src="../shared/react-dom.production.min.js"></script>
+<script src="../shared/components.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+body { padding: var(--space-4); background: var(--bg-panel); }
+.one { max-width: 860px; }
+.cap { color: var(--text-muted); margin-top: var(--space-1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var WORLD = "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"1920\" height=\"1080\" fill=\"#2b3040\"/><rect y=\"0\" width=\"1920\" height=\"330\" fill=\"#3a3f52\"/><rect y=\"330\" width=\"1920\" height=\"170\" fill=\"#4b4a58\"/><path d=\"M0 520L260 470 520 505 760 440 1020 500 1300 470 1600 505 1920 480V600H0Z\" fill=\"#33384a\"/><rect y=\"560\" width=\"1920\" height=\"520\" fill=\"#1f2a3a\"/><g fill=\"none\" stroke=\"#2c3b50\" stroke-width=\"6\" stroke-linecap=\"round\"><path d=\"M700 640h220M1040 640h60M1300 700h300M820 760h120M1500 800h260M900 880h380\"/></g><path d=\"M1226 560L1238 330h36l12 230Z\" fill=\"#c9c4b8\"/><rect x=\"1232\" y=\"296\" width=\"48\" height=\"36\" fill=\"#22252c\"/><rect x=\"1240\" y=\"304\" width=\"32\" height=\"20\" fill=\"#f5c04a\"/><path d=\"M1228 296l28-26 28 26Z\" fill=\"#7b3f3f\"/><path d=\"M1160 580q96-40 190 0Z\" fill=\"#262b36\"/><path d=\"M560 1080L880 620h180L1360 1080Z\" fill=\"#4a4136\"/><g stroke=\"#3a332b\" stroke-width=\"4\"><path d=\"M840 680h260M780 770h380M700 880h540M620 1000h700\"/></g><path d=\"M0 250L600 380V900L0 1080Z\" fill=\"#30333b\"/><path d=\"M0 250L600 380\" stroke=\"#454954\" stroke-width=\"6\"/><rect x=\"910\" y=\"700\" width=\"120\" height=\"76\" rx=\"6\" fill=\"#2a2d33\" stroke=\"#6b7280\" stroke-width=\"4\"/><circle cx=\"970\" cy=\"738\" r=\"14\" fill=\"none\" stroke=\"#6b7280\" stroke-width=\"5\"/></svg>";
+function World() { return h('div', { dangerouslySetInnerHTML: { __html: WORLD } }); }
+
+
+function Demo() {
+  var v = useState({ photo: false, speed: 'Normal', zoom: 2 });
+  return h('div', { className: 'one' },
+    h(E.GameScreen, { title: 'Photo mode' },
+      h(E.GameMenu, { label: 'Photo mode', onBack: function () {}, onSelect: function () {},
+        onChange: function (id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); },
+        items: [
+          { id: 'take', label: 'Take photo', hint: 'An action: it runs when chosen.' },
+          { id: 'filters', label: 'Filters', kind: 'submenu', hint: 'A door to another screen.' },
+          { id: 'photo', label: 'Hide characters', kind: 'toggle', value: v[0].photo, hint: 'A toggle: on or off.' },
+          { id: 'speed', label: 'Time of day', kind: 'option', value: v[0].speed, options: ['Dawn', 'Normal', 'Dusk', 'Night'], hint: 'An option: one of a few named choices.' },
+          { id: 'zoom', label: 'Zoom', kind: 'slider', value: v[0].zoom, min: 1, max: 8, step: 1, unit: '\u00D7', hint: 'A slider: a number in a range.' },
+          { id: 'share', label: 'Share', disabled: true },
+          { id: 'del', label: 'Delete all photos', danger: true, hint: 'Destructive: last, in the error colour, and it asks first.' }] })),
+    h('div', { className: 'cap' }, 'Every kind of row. Click the menu, then use the arrow keys; left and right change a value.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

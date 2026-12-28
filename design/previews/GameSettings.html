@@ -1,0 +1,28 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameSettings · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>GameSettings</h1><div class="group">Player menus</div><div class="frame"><iframe src="preview/GameSettings.html" title="GameSettings preview" height="540"></iframe></div><a class="open" href="preview/GameSettings.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameSettings is the settings screen: categories across the top, and in each a list of settings the player changes in place.</p>
+<p>You provide <code>categories</code> (each with its <code>settings</code>), the current <code>values</code> by id, and handle <code>onChange</code> and <code>onBack</code>. Optional: <code>onReset</code>, a <code>backdrop</code> when opened over a paused game, and <code>device</code>.</p>
+<ul>
+<li>It is a <code>GameScreen</code> holding one <code>GameMenu</code> with tabs. Use it as is; do not rebuild a settings screen by hand.</li>
+<li><strong>Categories, in this order where they exist:</strong> Gameplay, Display, Audio, Controls, Accessibility. At most five. The shoulder buttons switch between them, and each opens on its first setting.</li>
+<li><strong>Every setting applies at once.</strong> There is no Apply or Save. The one exception is a change that can leave the player with no picture, such as resolution: apply it, then ask "Keep this resolution?" with a <code>GameDialog</code> that reverts by itself.</li>
+<li><strong>Kinds.</strong> <code>toggle</code> for on or off. <code>option</code> for one of a few named choices; it wraps around. <code>slider</code> for a number, with <code>min</code>, <code>max</code>, <code>step</code> and a <code>unit</code>.</li>
+<li><strong>Every setting has a <code>hint</code>:</strong> one sentence saying what it does, shown under the list while it has focus. Say the effect, not the mechanism: "Stops tearing. Can add a little input delay."</li>
+<li><strong>Mark settings that change the picture with <code>preview</code>.</strong> While one has focus, the dim over the game lightens so the player sees the result as they change it.</li>
+<li>The current value uses <code>toggle-on</code> or plain text. Blue is only ever the focus bar.</li>
+<li>Labels are nouns in sentence case: "Field of view", "Subtitle size". Do not phrase a setting as a question or start it with "Enable".</li>
+<li>Order settings in a category by how often players change them. At most 8 before the list scrolls.</li>
+<li><code>onReset</code> adds "Reset … to defaults" as the last row of each category. Confirm before resetting.</li>
+<li>Accessibility settings are also reachable before the game starts, from the title screen.</li>
+<li>Opened from the pause menu, pass the paused game as <code>backdrop</code>. Back returns to wherever the player came from, with focus on Settings.</li>
+</ul></div>
+</body>
+</html>

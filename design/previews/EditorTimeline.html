@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorTimeline · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorTimeline</h1><div class="group">Data</div><div class="frame"><iframe src="preview/EditorTimeline.html" title="EditorTimeline preview" height="184"></iframe></div><a class="open" href="preview/EditorTimeline.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorTimeline shows animation tracks against frames: a label column, a ruler, a lane of keyframes per track, and a playhead.</p>
+<p>You provide <code>tracks</code> (<code>id</code>, <code>label</code>, <code>keys</code> as frame numbers), the <code>length</code> in frames and <code>fps</code>, and the current frame with <code>onScrub</code> (or <code>defaultCurrent</code>). You own playback: transport buttons live in the dock's header or the <code>EditorToolbar</code> and move <code>current</code>.</p>
+<ul>
+<li>Drag anywhere on the ruler or lanes to scrub. With the ruler focused, Left and Right move one frame, Shift moves ten, Home and End jump to the ends.</li>
+<li>Give a track <code>axis</code> to colour its keys with the axis colour, and name the axis in its label ("Position X") so it reads without colour.</li>
+<li>A parent track sets <code>summary</code> so its keys, which only mirror its children, are drawn in <code>text-muted</code>. Use <code>depth</code> and <code>expanded</code> as in <code>EditorTreeRow</code>.</li>
+<li>Keys are selected with <code>selectedKey</code> and <code>onSelectKey</code>. A selected key is <code>accent</code> with a ring; the playhead is the only other <code>accent</code> mark.</li>
+<li>The frame readout at the top left is mono: current frame, length, and time in seconds.</li>
+<li>Ruler labels thin out as the timeline narrows, so they never collide. Below about 480px wide, shorten the label column with <code>labelWidth</code>.</li>
+<li>Rows are 24px. Let the dock scroll vertically when there are more tracks than fit; keep the ruler in view.</li>
+<li>The timeline itself never animates. If you move the playhead from a timer, stop when the system asks for reduced motion.</li>
+</ul></div>
+</body>
+</html>

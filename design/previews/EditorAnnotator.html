@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorAnnotator · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorAnnotator</h1><div class="group">Assistant</div><div class="frame"><iframe src="preview/EditorAnnotator.html" title="EditorAnnotator preview" height="248"></iframe></div><a class="open" href="preview/EditorAnnotator.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorAnnotator lets people mark up a captured frame before sending it to the assistant: drag a box around an area, or click to drop a numbered pin.</p>
+<p>You provide the frame as children (an image or any element), the <code>marks</code> array and <code>onChange</code>.</p>
+<ul>
+<li>Marks are numbered in the order they were made so a note can say "1 slides, 2 clips".</li>
+<li>Each number is a button that removes its mark. Offer "Clear marks" beside the frame.</li>
+<li>Marks are <code>accent</code> with a dark outline so they show on any frame.</li>
+<li>Positions are percentages of the frame, so marks survive resizing and can be sent with the screenshot as data.</li>
+<li>Drawing needs a pointer. The typed or spoken note is the equal alternative, so never require a mark.</li>
+<li><code>readOnly</code> shows marks on a sent screenshot.</li>
+</ul></div>
+</body>
+</html>

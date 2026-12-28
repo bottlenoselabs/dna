@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>EditorIcon · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>EditorIcon</h1><div class="group">Foundations</div><div class="frame"><iframe src="preview/EditorIcon.html" title="EditorIcon preview" height="336"></iframe></div><a class="open" href="preview/EditorIcon.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>EditorIcon draws one of the 63 interface icons in the current text colour.</p>
+<p>You provide a <code>name</code> (see <code>Icon.names</code>, or the Icons asset group) and, when the icon stands alone, a <code>label</code>.</p>
+<ul>
+<li>Icons are 16px, drawn on a 16px canvas with a 1.25px round stroke so their weight matches <code>label</code> text beside them. Do not scale them up or down to add emphasis; 12px is only for disclosure chevrons.</li>
+<li>The icon takes the colour of its parent: <code>text</code> or <code>text-muted</code> at rest, <code>on-accent</code> inside a primary button or highlighted menu item, <code>on-toggle</code> inside anything selected or pressed. Colour it <code>success</code>, <code>warning</code> or <code>error</code> only for the four status icons, and always with a word or count beside it.</li>
+<li>There are no selected or filled variants. Selection is shown by the control (an <code>accent</code> fill), never by swapping the icon.</li>
+<li>An icon that carries meaning without visible text needs a <code>label</code>, or an <code>aria-label</code> on the button that holds it. An icon beside its own text label stays unlabelled so it is not read twice.</li>
+<li>One meaning per icon across the whole editor: <code>refresh</code> is always reimport or reload, <code>check</code> is always done or saved. If no icon clearly fits a command, use a text label instead.</li>
+<li>Do not mirror icons for right-to-left layouts except <code>chevron-right</code>, <code>undo</code> and <code>redo</code>, which show direction.</li>
+</ul></div>
+</body>
+</html>

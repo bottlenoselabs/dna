@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameKey · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/tokens.css">
+<link rel="stylesheet" href="shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">All previews</a></div><h1>GameKey</h1><div class="group">Player menus</div><div class="frame"><iframe src="preview/GameKey.html" title="GameKey preview" height="150"></iframe></div><a class="open" href="preview/GameKey.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameKey shows the control a player presses: a key cap on keyboard, a button on a gamepad.</p>
+<p>You provide an <code>action</code> and the <code>device</code>, or the key's text as children.</p>
+<ul>
+<li>Actions are <code>move</code>, <code>change</code>, <code>confirm</code>, <code>back</code>, <code>prev</code> and <code>next</code>. The glyph for each comes from the device, so the same menu shows "Enter" on keyboard and "A" on a gamepad.</li>
+<li>Follow the device the player used last, and switch the moment they use the other one.</li>
+<li>Always pair it with one verb in <code>game-label</code>: "A Select". A glyph alone is not a prompt.</li>
+<li>Face buttons are round; keys, shoulder buttons and the D-pad are rounded squares.</li>
+<li>These are neutral glyphs. For a console release, swap in that platform's own button art; its holder's guidelines decide the shapes and colours.</li>
+<li>After remapping, show the player's own binding.</li>
+</ul></div>
+</body>
+</html>
