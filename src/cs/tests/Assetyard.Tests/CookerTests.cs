@@ -24,7 +24,7 @@ public sealed class CookerTests : IDisposable
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Ui", "Game.icons")).FullName;
         File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), Dot);
         File.WriteAllText(Path.Combine(iconFolder, "README.md"), "Not an icon.");
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "ui", "game.icons");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "ui", "game.icons");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -37,7 +37,7 @@ public sealed class CookerTests : IDisposable
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.icons");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.icons");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(cookedPath, longAgo);
@@ -53,7 +53,7 @@ public sealed class CookerTests : IDisposable
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.icons");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.icons");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(cookedPath, longAgo);
@@ -70,7 +70,7 @@ public sealed class CookerTests : IDisposable
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.icons");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.icons");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(cookedPath, longAgo);
@@ -119,7 +119,7 @@ public sealed class CookerTests : IDisposable
     public void GivenACookedFileThatIsNotTheOneInTheList_WhenTheGameIsCooked_ThenTheFileIsCookedAgain()
     {
         var rawPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt");
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked");
         File.WriteAllText(rawPath, "1");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         File.WriteAllText(Path.Combine(cookedFolder, "a.txt"), "2");
@@ -166,7 +166,7 @@ public sealed class CookerTests : IDisposable
         _ = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw"));
         var dnaFolder = _folder.CreateSubdirectory("Dna").FullName;
         File.WriteAllText(Path.Combine(dnaFolder, "own.txt"), "1");
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "dna", "own.txt");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "dna", "own.txt");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(dnaFolder)));
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(cookedPath, longAgo);
@@ -195,7 +195,7 @@ public sealed class CookerTests : IDisposable
     public void GivenAFileThatAStoppedCookLeft_WhenTheGameIsCooked_ThenItIsRemoved()
     {
         File.WriteAllText(Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt"), "1");
-        var leftPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked", "None")).FullName, "b.txt.writing");
+        var leftPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked")).FullName, "b.txt.writing");
         File.WriteAllText(leftPath, "Half of 2");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -207,7 +207,7 @@ public sealed class CookerTests : IDisposable
     public void GivenACookedFile_WhenAnOlderOneReplacesItsRawFile_ThenItIsCookedAgain()
     {
         var rawPath = Path.Combine(_folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName, "a.txt");
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "a.txt");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "a.txt");
         var now = DateTime.UtcNow;
         File.WriteAllText(rawPath, "1");
         File.SetLastWriteTimeUtc(rawPath, now.AddDays(-1));
@@ -235,12 +235,12 @@ public sealed class CookerTests : IDisposable
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Fonts")).FullName;
         File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
         File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(Cooker.DnaAssetsFolder)));
 
         Assert.Equal(["game.font"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "fonts")).Select(Path.GetFileName));
-        Assert.Equal(["ibmplexmono-regular.font", "ibmplexsans-regular.font", "ibmplexsans-semibold.font", "ui.icons", "ui.shader"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "dna", "ui")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["ibmplexmono-regular.font", "ibmplexsans-regular.font", "ibmplexsans-semibold.font", "ui.icons"], Directory.EnumerateFiles(Path.Combine(cookedFolder, "dna", "ui")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public sealed class CookerTests : IDisposable
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
         File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
         File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.font");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
@@ -265,7 +265,7 @@ public sealed class CookerTests : IDisposable
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
         File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
         File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.font");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
@@ -282,7 +282,7 @@ public sealed class CookerTests : IDisposable
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
         File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
         File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
-        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.font");
+        var cookedPath = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
@@ -301,7 +301,7 @@ public sealed class CookerTests : IDisposable
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
-        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "game.ttf")));
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "game.ttf")));
     }
 
     [Fact]
@@ -320,7 +320,7 @@ public sealed class CookerTests : IDisposable
         var imageFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Images")).FullName;
         var header = PngWriter.CreateHeader(1, 2, 8, 2);
         File.WriteAllBytes(Path.Combine(imageFolder, "Dot.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3, 0, 4, 5, 6))));
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "images");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "images");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -334,7 +334,7 @@ public sealed class CookerTests : IDisposable
         var soundFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Sounds")).FullName;
         var wav = WavWriter.Write(("fmt ", WavWriter.CreateFormat(2)), ("data", [1, 2, 3, 4, 5, 6, 7, 8]));
         File.WriteAllBytes(Path.Combine(soundFolder, "Shot.wav"), wav);
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "sounds");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "sounds");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -355,7 +355,7 @@ public sealed class CookerTests : IDisposable
     public void GivenAnImageThatCannotBeRead_WhenItIsCooked_ThenTheCookFailsAndItsCookedFileIsKept()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
-        var cookedFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked", "None")).FullName;
+        var cookedFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Cooked")).FullName;
         var cookedPath = Path.Combine(cookedFolder, "dot.texture");
         File.WriteAllText(cookedPath, "From before.");
         File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(-1));
@@ -373,11 +373,11 @@ public sealed class CookerTests : IDisposable
         var header = PngWriter.CreateHeader(1, 1, 8, 2);
         File.WriteAllBytes(Path.Combine(rawFolder, "GRASS.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3))));
         File.WriteAllText(Path.Combine(rawFolder, "grass.texture"), "Another.");
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
-        var problem = File.ReadAllLines(Path.Combine(cookedFolder, CookedAssetList.FileName)).Single(line => line.StartsWith("grass.texture\t", StringComparison.Ordinal));
+        var problem = File.ReadAllLines(Path.Combine(cookedFolder, CookedAssetList.GetFileName(GpuApi.None))).Single(line => line.StartsWith("grass.texture\t", StringComparison.Ordinal));
         Assert.Contains("'grass.texture' and 'GRASS.png' both cook into", problem, StringComparison.Ordinal);
         Assert.Equal([1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 255], File.ReadAllBytes(Path.Combine(cookedFolder, "grass.texture")));
     }
@@ -395,7 +395,7 @@ public sealed class CookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        Assert.Equal("Another.", File.ReadAllText(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "grass.texture")));
+        Assert.Equal("Another.", File.ReadAllText(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "grass.texture")));
     }
 
     [Fact]
@@ -417,7 +417,26 @@ public sealed class CookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "hills.map2d.json.writing")));
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "hills.map2d.json.writing")));
+    }
+
+    [Fact]
+    public void GivenShadersCookedForAnotherApi_WhenTheGameIsCooked_ThenOnlyThoseWithoutARawFileAreRemoved()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Shaders")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "Cube.slang"), "1");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked");
+        var metalFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "shaders", "metal")).FullName;
+        File.WriteAllText(Path.Combine(metalFolder, "cube.shader"), "Metal");
+        File.WriteAllText(Path.Combine(metalFolder, "gone.shader"), "Metal");
+        File.WriteAllText(Path.Combine(cookedFolder, CookedAssetList.GetFileName(GpuApi.Metal)), "Metal's list");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["cube.shader"], Directory.EnumerateFiles(metalFolder).Select(Path.GetFileName));
+        Assert.Equal("Metal", File.ReadAllText(Path.Combine(metalFolder, "cube.shader")));
+        Assert.True(File.Exists(Path.Combine(cookedFolder, "shaders", "none", "cube.shader")));
+        Assert.True(File.Exists(Path.Combine(cookedFolder, CookedAssetList.GetFileName(GpuApi.Metal))));
     }
 
     [Fact]
@@ -428,7 +447,7 @@ public sealed class CookerTests : IDisposable
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        var list = File.ReadAllText(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", CookedAssetList.FileName));
+        var list = File.ReadAllText(Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", CookedAssetList.GetFileName(GpuApi.None)));
         Assert.StartsWith("AZ_É.TXT\taz_É.txt\t", list, StringComparison.Ordinal);
     }
 
@@ -439,7 +458,7 @@ public sealed class CookerTests : IDisposable
         File.WriteAllText(Path.Combine(rawFolder, "Hello.txt"), "Hello");
         var lowerCaseRawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "words")).FullName;
         File.WriteAllText(Path.Combine(lowerCaseRawFolder, "World.txt"), "World");
-        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked");
         var oldFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "Texts")).FullName;
         File.WriteAllText(Path.Combine(oldFolder, "Hello.txt"), "Hello");
         var lowerCaseFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "words")).FullName;
@@ -449,7 +468,7 @@ public sealed class CookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         var names = Directory.EnumerateFileSystemEntries(cookedFolder, "*", SearchOption.AllDirectories).Select(Path.GetFileName);
-        Assert.Equal([CookedAssetList.FileName, "hello.txt", "texts", "words", "world.txt"], names.Order(StringComparer.Ordinal));
+        Assert.Equal([CookingLock.FileName, CookedAssetList.GetFileName(GpuApi.None), "hello.txt", "texts", "words", "world.txt"], names.Order(StringComparer.Ordinal));
     }
 
     private CookOptions CreateOptions(string? dnaAssetsFolder = null)

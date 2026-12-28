@@ -21,7 +21,7 @@ public sealed class SavingInAReplayTests : IDisposable
     public SavingInAReplayTests()
     {
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw"));
         _inputPath = Path.Combine(Path.GetTempPath(), _name + ".txt");
         _cookedMapPath = Path.Combine(cookedFolder, "maps", _name + ".map2d");
         _cookedClipPath = Path.Combine(cookedFolder, "animation", _name + ".clip2d");

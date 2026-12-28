@@ -8,14 +8,16 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(GpuDevice))]
 public sealed class GpuShaderReloadTests : IDisposable
 {
-    private readonly string _name = "shaders/reload-" + Guid.NewGuid().ToString("N") + ".shader";
+    private readonly string _name = "reload-" + Guid.NewGuid().ToString("N");
 
     public GpuShaderReloadTests()
     {
         LogMessages.Capture();
     }
 
-    private string CookedPath => Path.Combine(Shaders.CookedFolder, _name);
+    private string CookedPath => Shaders.GetCookedPath(_name);
+
+    private string ChangedListPath => Path.Combine(Shaders.CookedFolder, _name);
 
     public void Dispose()
     {
@@ -23,6 +25,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         Assets.StopWatching();
         LogMessages.Release();
         System.IO.File.Delete(CookedPath);
+        System.IO.File.Delete(ChangedListPath);
     }
 
     [Fact]
@@ -53,9 +56,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
         var image = Read("image");
         System.IO.File.WriteAllBytes(CookedPath, image.Length > 0 ? image : "changed"u8.ToArray());
-        var changesPath = Path.Combine(Shaders.CookedFolder, ".assets");
-        System.IO.File.WriteAllText(changesPath + ".writing", "test");
-        System.IO.File.Move(changesPath + ".writing", changesPath, true);
+        System.IO.File.WriteAllText(ChangedListPath, "test");
 
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         while (GpuShaderReloads.ReloadedCount == reloadedCount && System.Diagnostics.Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5))
@@ -139,7 +140,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     private static byte[] Read(string name)
     {
-        return System.IO.File.ReadAllBytes(Path.Combine(Shaders.CookedFolder, "shaders", name + ".shader"));
+        return System.IO.File.ReadAllBytes(Shaders.GetCookedPath(name));
     }
 
     private static void InitializeOrSkip()
@@ -152,7 +153,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     private GpuRenderPipeline CreatePipeline(byte[] bytes)
     {
         System.IO.File.WriteAllBytes(CookedPath, bytes);
-        var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes(_name));
+        var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{_name}.shader"));
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,

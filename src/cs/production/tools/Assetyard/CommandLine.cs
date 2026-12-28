@@ -10,7 +10,7 @@ internal static class CommandLine
     public const int Misused = 2;
 
     private const string Usage = """
-        Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked/<GPU API>.
+        Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked.
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
                assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>] [--until-input-ends]

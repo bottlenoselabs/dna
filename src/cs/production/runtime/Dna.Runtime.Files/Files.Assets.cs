@@ -72,8 +72,7 @@ public static partial class Files
             return -1;
         }
 
-        var cookedDirectory = GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
-        var assetsDirectory = GetDirectory(cookedDirectory.TrimEnd("/\\"u8));
+        var assetsDirectory = GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
         RawDirectoryName.CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
             directory[..(assetsDirectory.Length + RawDirectoryName.Length)],

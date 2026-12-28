@@ -20,16 +20,15 @@ internal static class AssetBundlePacker
         GpuApi gpuApi,
         string outputFolder)
     {
-        var allCookedFolder = Path.Combine(folder, "Assets", "Cooked");
-        var cookedFolder = Path.Combine(allCookedFolder, gpuApi.ToString());
-        if (!Directory.Exists(cookedFolder))
+        var cookedFolder = Path.Combine(folder, "Assets", "Cooked");
+        if (!File.Exists(Path.Combine(cookedFolder, CookedAssetList.GetFileName(gpuApi))))
         {
-            Console.Error.WriteLine($"assetyard: There's nothing to pack in '{cookedFolder}'. Cook the game's assets first.");
+            Console.Error.WriteLine($"assetyard: There's nothing to pack for {gpuApi} in '{cookedFolder}'. Cook the game's assets first.");
             return CommandLine.Failure;
         }
 
-        using var cookingLock = CookingLock.Take(allCookedFolder);
-        var assets = FindAssets(cookedFolder);
+        using var cookingLock = CookingLock.Take(cookedFolder);
+        var assets = FindAssets(cookedFolder, gpuApi);
         Write(Path.Combine(outputFolder, MainBundleName), assets.Where(asset => asset.Bundle.Length == 0));
         var bundles = assets.Where(asset => asset.Bundle.Length > 0).GroupBy(asset => asset.Bundle);
         foreach (var bundle in bundles)
@@ -40,13 +39,15 @@ internal static class AssetBundlePacker
         return CommandLine.Success;
     }
 
-    private static List<(string Bundle, byte[] Path, FileInfo File)> FindAssets(string cookedFolder)
+    private static List<(string Bundle, byte[] Path, FileInfo File)> FindAssets(string cookedFolder, GpuApi gpuApi)
     {
         var assets = new List<(string Bundle, byte[] Path, FileInfo File)>();
         foreach (var filePath in Directory.EnumerateFiles(cookedFolder, "*", SearchOption.AllDirectories))
         {
             var path = Path.GetRelativePath(cookedFolder, filePath).Replace(Path.DirectorySeparatorChar, '/');
-            if (path is not (CookedAssetList.FileName or Cooker.CookedDnaFolderName + "/" + CookedAssetList.FileName))
+            var isInListsFolder = Path.GetDirectoryName(path) is "" or Cooker.CookedDnaFolderName;
+            var isList = isInListsFolder && CookedAssetList.IsList(Path.GetFileName(path));
+            if (!isList && path != CookingLock.FileName && !ShaderCooker.IsCookedForAnotherApi(filePath, gpuApi))
             {
                 assets.Add((GetBundle(path), Encoding.UTF8.GetBytes(path), new FileInfo(filePath)));
             }

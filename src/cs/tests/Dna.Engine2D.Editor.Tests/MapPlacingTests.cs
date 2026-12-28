@@ -36,7 +36,7 @@ public sealed class MapPlacingTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "..", "Raw", "Maps"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw", "Maps"));
         _cookedPath = Path.Combine(cookedFolder, "maps", _name);
         _rawPath = Path.Combine(rawFolder, _name + ".json");
         _raw = File.ReadAllText(Path.Combine(rawFolder, "Hills.map2d.json"));

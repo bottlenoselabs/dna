@@ -9,15 +9,23 @@ namespace bottlenoselabs.Assetyard;
 
 internal static class CookedAssetList
 {
-    public const string FileName = ".assets";
-
     private const int CookedPathField = 1;
     private const int HashField = 5;
 
-    public static Dictionary<string, string> ReadHashes(string cookedFolder)
+    public static string GetFileName(GpuApi gpuApi)
+    {
+        return $".{ShaderCooker.GetFolderName(gpuApi)}.assets";
+    }
+
+    public static bool IsList(string fileName)
+    {
+        return Enum.GetValues<GpuApi>().Any(gpuApi => fileName == GetFileName(gpuApi));
+    }
+
+    public static Dictionary<string, string> ReadHashes(string cookedFolder, GpuApi gpuApi)
     {
         var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
-        var path = Path.Combine(cookedFolder, FileName);
+        var path = Path.Combine(cookedFolder, GetFileName(gpuApi));
         if (!File.Exists(path))
         {
             return hashes;
@@ -38,6 +46,7 @@ internal static class CookedAssetList
 
     public static void Write(
         string cookedFolder,
+        GpuApi gpuApi,
         IEnumerable<CookedAsset> assets,
         bool isAnyCooked)
     {
@@ -58,7 +67,7 @@ internal static class CookedAssetList
             _ = text.AppendJoin('\t', fields.Select(field => field.Replace('\t', ' '))).Append('\n');
         }
 
-        var path = Path.Combine(cookedFolder, FileName);
+        var path = Path.Combine(cookedFolder, GetFileName(gpuApi));
         var list = text.ToString();
         if (!isAnyCooked && File.Exists(path) && File.ReadAllText(path) == list)
         {

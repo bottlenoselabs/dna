@@ -22,7 +22,20 @@ public readonly struct GpuShader
 
     public static GpuShader ReadFromFile(ReadOnlySpan<byte> path)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        Span<byte> cookedPath = stackalloc byte[Files.MaximumPathLength];
+        var cookedPathLength = WriteCookedPath(path, cookedPath);
+        if (cookedPathLength < 0)
+        {
+            Log.Error("The path of the shader '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
+            return default;
+        }
+
+        return ReadFromFile(path, cookedPath[..cookedPathLength]);
+    }
+
+    private static GpuShader ReadFromFile(ReadOnlySpan<byte> path, ReadOnlySpan<byte> cookedPath)
+    {
+        var opened = Files.OpenWithoutLog(FileFolder.Assets, cookedPath);
         if (opened.IsError)
         {
             LogNotOpened(path, opened.Error);
@@ -38,14 +51,14 @@ public readonly struct GpuShader
             return default;
         }
 
-        if (size.Value > int.MaxValue - path.Length)
+        if (size.Value > int.MaxValue - cookedPath.Length)
         {
             file.Close();
             Log.Error("The shader '{0}' is {1} bytes, more than can be read."u8, path, size.Value);
             return default;
         }
 
-        var block = Memory.Allocator.Allocate(path.Length + (int)size.Value);
+        var block = Memory.Allocator.Allocate(cookedPath.Length + (int)size.Value);
         if (block.IsEmpty)
         {
             file.Close();
@@ -53,8 +66,8 @@ public readonly struct GpuShader
             return default;
         }
 
-        path.CopyTo(block.Bytes[^path.Length..]);
-        var read = file.Read(block.Bytes[..^path.Length], 0);
+        cookedPath.CopyTo(block.Bytes[^cookedPath.Length..]);
+        var read = file.Read(block.Bytes[..^cookedPath.Length], 0);
         file.Close();
         if (read.IsError || read.Value != size.Value)
         {
@@ -63,7 +76,7 @@ public readonly struct GpuShader
             return default;
         }
 
-        return new GpuShader(block, path.Length);
+        return new GpuShader(block, cookedPath.Length);
     }
 
     public static GpuShader FromBytes(ReadOnlySpan<byte> bytes)
@@ -98,6 +111,23 @@ public readonly struct GpuShader
         }
     }
 
+    private static int WriteCookedPath(ReadOnlySpan<byte> path, Span<byte> destination)
+    {
+        var apiName = GetApiName();
+        var length = path.Length + apiName.Length + 1;
+        if (length > destination.Length)
+        {
+            return -1;
+        }
+
+        var nameStart = path.LastIndexOf((byte)'/') + 1;
+        path[..nameStart].CopyTo(destination);
+        apiName.CopyTo(destination[nameStart..]);
+        destination[nameStart + apiName.Length] = (byte)'/';
+        path[nameStart..].CopyTo(destination[(nameStart + apiName.Length + 1)..]);
+        return length;
+    }
+
     private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
     {
         Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
@@ -105,7 +135,7 @@ public readonly struct GpuShader
         if (directoryLength > 0)
         {
             var cookedDirectory = directory[..directoryLength];
-            var projectDirectory = GetParent(GetParent(GetParent(cookedDirectory)));
+            var projectDirectory = GetParent(GetParent(cookedDirectory));
             Log.Error(
                 "The shader '{0}' isn't cooked in '{1}'. Cook the game's assets first, from the repository's folder: dotnet run --project src/cs/production/tools/Assetyard -- cook {2} --gpu-api {3}"u8,
                 path,
