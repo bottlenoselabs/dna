@@ -16,6 +16,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     public void Dispose()
     {
+        Audio.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
     }
@@ -76,6 +77,25 @@ public sealed class GameUiSettingsTests : IDisposable
         Assert.True(Ui.State.GameScreen.List.Position.X < row.Position.X);
     }
 
+    [Fact]
+    public void GivenTheVolumesSlider_WhenItsStartIsClicked_ThenTheGameIsSilentUntilItIsReset()
+    {
+        InitializeOrSkip();
+        Assert.False(Audio.Initialize(false).IsError);
+        Assert.False(ShowVolume());
+        var row = Ui.State.GameScreen.List;
+        var railStart = new Vector2(row.Position.X + row.Size.X - 398, row.Position.Y + 40);
+        Send(InputEventType.MouseMove, railStart);
+        Send(InputEventType.MouseButtonDown, railStart);
+
+        var isChanged = ShowVolume() | ShowVolume();
+
+        Assert.True(isChanged);
+        Assert.Equal(0, Audio.VolumePercent);
+        GameUi.ResetVolume();
+        Assert.Equal(100, Audio.VolumePercent);
+    }
+
     [Theory]
     [InlineData("85", 85)]
     [InlineData("0", 0)]
@@ -129,6 +149,17 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.MenuSafeArea();
         GameUi.EndMenu();
         GameUi.EndScreen();
+    }
+
+    private static bool ShowVolume()
+    {
+        UiTestFrame.Begin(1920, 1080, 1);
+        GameUi.BeginScreen("Settings"u8);
+        GameUi.BeginMenu();
+        var isChanged = GameUi.MenuVolume();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+        return isChanged;
     }
 
     private static void InitializeOrSkip()

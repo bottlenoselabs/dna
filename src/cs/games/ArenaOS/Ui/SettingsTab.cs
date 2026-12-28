@@ -7,5 +7,6 @@ internal enum SettingsTab
 {
     Gameplay,
     Display,
+    Audio,
     Accessibility
 }

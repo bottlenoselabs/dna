@@ -14,6 +14,8 @@ internal struct AudioState
     public AudioOutput Output;
     public Thread Thread;
     public ulong ReloadedCount;
+    public int VolumePercent;
+    public float MixedVolume;
     public int CookedCount;
     public int IsStopping;
     public int IsPlaying;

@@ -8,6 +8,8 @@ public static class Audio
 {
     public const int MaximumSoundCount = 256;
 
+    internal const int DefaultVolumePercent = 100;
+
     private static AudioState* _state;
 
     internal static bool IsInitialized
@@ -27,6 +29,18 @@ public static class Audio
     {
         get => IsInitialized && Volatile.Read(ref State.IsPlaying) != 0;
         set => Volatile.Write(ref State.IsPlaying, value ? 1 : 0);
+    }
+
+    internal static int VolumePercent
+    {
+        get => IsInitialized ? Volatile.Read(ref State.VolumePercent) : DefaultVolumePercent;
+        set
+        {
+            if (IsInitialized)
+            {
+                Volatile.Write(ref State.VolumePercent, Math.Clamp(value, 0, 100));
+            }
+        }
     }
 
     private static ref AudioState State
@@ -70,6 +84,8 @@ public static class Audio
 
         ref var state = ref State;
         state.Block = block;
+        VolumePercent = DefaultVolumePercent;
+        state.MixedVolume = GetVolume();
         state.IsReloading = Assets.HasRaw();
         state.CookedCount = Assets.CookedCount;
         state.Sounds = ObjectPool.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
@@ -229,6 +245,29 @@ public static class Audio
         }
 
         state.Mixer.Mix(mix);
+        ApplyVolume(mix);
+    }
+
+    private static float GetVolume()
+    {
+        var share = VolumePercent / 100f;
+        return share * share;
+    }
+
+    private static void ApplyVolume(Span<float> mix)
+    {
+        ref var state = ref State;
+        var start = state.MixedVolume;
+        var end = GetVolume();
+        for (var i = 0; i + 1 < mix.Length; i += AudioMixer.ChannelCount)
+        {
+            var share = (float)(i + AudioMixer.ChannelCount) / mix.Length;
+            var volume = start + ((end - start) * share);
+            mix[i] *= volume;
+            mix[i + 1] *= volume;
+        }
+
+        state.MixedVolume = end;
     }
 
     private static void Play(Sound sound, float volume)

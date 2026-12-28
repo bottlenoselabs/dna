@@ -48,6 +48,7 @@ internal struct Menus
 
     public void Show(
         World world,
+        Sound volumeSound,
         ref PlayerInput playerInput,
         ref float hudScale)
     {
@@ -60,7 +61,8 @@ internal struct Menus
         if (GameUi.BeginMenus(ref _menus, options))
         {
             ShowSettings(
-                world.Get<ArenaAssets>().Name,
+                world,
+                volumeSound,
                 ref playerInput,
                 ref hudScale);
             if (GameUi.EndMenus(ref _menus, GetResetLabel(_tab)))
@@ -81,6 +83,7 @@ internal struct Menus
         return tab switch
         {
             SettingsTab.Display => "Reset display to defaults"u8,
+            SettingsTab.Audio => "Reset audio to defaults"u8,
             SettingsTab.Accessibility => "Reset accessibility to defaults"u8,
             _ => "Reset gameplay to defaults"u8
         };
@@ -141,7 +144,8 @@ internal struct Menus
     }
 
     private void ShowSettings(
-        ArenaName arena,
+        World world,
+        Sound volumeSound,
         ref PlayerInput playerInput,
         ref float hudScale)
     {
@@ -157,17 +161,25 @@ internal struct Menus
         }
 
         ShowTab("Display"u8, SettingsTab.Display);
+        ShowTab("Audio"u8, SettingsTab.Audio);
         ShowTab("Accessibility"u8, SettingsTab.Accessibility);
         GameUi.EndTabs();
         GameUi.BeginMenu();
         switch (_tab)
         {
             case SettingsTab.Gameplay:
-                ShowArenaChoice(arena, ref playerInput);
+                ShowArenaChoice(world.Get<ArenaAssets>().Name, ref playerInput);
                 break;
             case SettingsTab.Display:
                 ShowHudScale(ref hudScale);
                 GameUi.MenuSafeArea();
+                break;
+            case SettingsTab.Audio:
+                if (GameUi.MenuVolume())
+                {
+                    world.Get<SoundQueue>().Play(volumeSound);
+                }
+
                 break;
             case SettingsTab.Accessibility:
                 GameUi.MenuReduceMotion();
@@ -186,6 +198,9 @@ internal struct Menus
                 hudScale = HudScale.Default;
                 HudScale.Write(hudScale);
                 GameUi.ResetSafeArea();
+                break;
+            case SettingsTab.Audio:
+                GameUi.ResetVolume();
                 break;
             case SettingsTab.Accessibility:
                 GameUi.ResetReduceMotion();
