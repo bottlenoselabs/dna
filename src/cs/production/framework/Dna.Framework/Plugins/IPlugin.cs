@@ -6,8 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IPlugin
 {
-    static abstract ReadOnlySpan<byte> LibraryName { get; }
-
     static abstract PluginStateType StateType { get; }
 
     static abstract bool HasInput { get; }

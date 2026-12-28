@@ -9,8 +9,6 @@ public partial struct ArenaOSEditorPlugin : IPlugin
 {
     private const int MaximumWorldCount = 16;
 
-    public static ReadOnlySpan<byte> LibraryName => "ArenaOS.Editor"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
 
     public static bool HasInput => false;

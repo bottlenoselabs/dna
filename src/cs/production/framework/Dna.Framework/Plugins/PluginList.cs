@@ -45,6 +45,11 @@ public struct PluginList
             return new Result<PluginList>(list);
         }
 
+        if (length == MaximumFileBytes)
+        {
+            return CreateTooManyError();
+        }
+
         list._plugins = ArrayBounded.Create<Plugin>(Memory.Allocator, MaximumCount);
         ReadOnlySpan<byte> names = text[..length];
         while (!names.IsEmpty)
@@ -53,6 +58,12 @@ public struct PluginList
             if (name.IsEmpty)
             {
                 continue;
+            }
+
+            if (list._plugins.Count == MaximumCount)
+            {
+                list.Destroy();
+                return CreateTooManyError();
             }
 
             var loaded = Plugin.Load(name);
@@ -102,6 +113,11 @@ public struct PluginList
 
         _plugins.Destroy();
         this = default;
+    }
+
+    private static Error CreateTooManyError()
+    {
+        return new Error(ErrorCode.OutOfRange, "A game or a plugin starts at most 16 plugins."u8);
     }
 
     private static ReadOnlySpan<byte> TakeLine(ref ReadOnlySpan<byte> text)

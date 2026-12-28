@@ -66,8 +66,6 @@ A plugin's project imports `src/cs/build/Plugin/Sdk.props` and `Sdk.targets`, as
 ```csharp
 public partial struct EditorPlugin : IPlugin
 {
-    public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
 
     private static ref EditorState State => ref Plugin.GetState<EditorState>();
@@ -98,7 +96,6 @@ public partial struct EditorPlugin : IPlugin
 }
 ```
 
-- `LibraryName` is the project's assembly name.
 - `StateType` is the struct with all of the plugin's state, which a new build [takes over](#changing-one-while-the-game-runs). `Plugin.GetState` gives it. Don't keep state in static fields: each build has its own. A plugin without state returns `default`.
 
   ```csharp
@@ -126,7 +123,7 @@ The plugin uses only the game's `public` types. It finds the game's world with `
 
 ## A plugin's own plugins
 
-A plugin starts plugins of its own with `PluginList.Load(LibraryName)`, which loads those that have its name as their `Host`. It passes on what it gets:
+A plugin starts plugins of its own with `PluginList.Load`, given its project's assembly name, which loads those that have that name as their `Host`. It passes on what it gets:
 
 ```csharp
 State.Plugins.HandleEvent(inputEvent, isUsed);

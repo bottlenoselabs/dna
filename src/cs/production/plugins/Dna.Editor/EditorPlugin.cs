@@ -27,9 +27,9 @@ public partial struct EditorPlugin : IPlugin
         IsPadded = true
     };
 
-    public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
+
+    private static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
 
     private static ref EditorState State => ref Plugin.GetState<EditorState>();
 

@@ -137,11 +137,11 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_DnaDeleteUnpublishedPlugins" BeforeTargets="CopyFilesToPublishDirectory" Condition=" '$(_DnaIsGame)' == 'true' ">
+  <Target Name="_DnaDeleteOldPublishedPlugins" BeforeTargets="CopyFilesToPublishDirectory" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
-      <_DnaUnpublishedPluginLibrary Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' != 'true' " />
+      <_DnaOldPublishedPlugin Include="$(PublishDir)Plugins/*" />
     </ItemGroup>
-    <Delete Files="@(_DnaUnpublishedPluginLibrary->'$(PublishDir)Plugins/%(Filename)%(Extension)')" />
+    <Delete Files="@(_DnaOldPublishedPlugin)" />
   </Target>
 
   <Target Name="_DnaKeepSymbols" AfterTargets="Publish" DependsOnTargets="GameVersion" Condition=" '$(_DnaIsGame)' == 'true' AND '$(ZeroTraceMap)' != '' ">

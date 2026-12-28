@@ -6,8 +6,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal struct KeepingPlugin<TState> : IPlugin
     where TState : unmanaged, IPluginState
 {
-    public static ReadOnlySpan<byte> LibraryName => "KeepingPlugin"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<TState>();
 
     public static bool HasInput => false;

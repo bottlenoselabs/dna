@@ -50,6 +50,18 @@ public sealed class PluginListTests : IDisposable
     }
 
     [Fact]
+    public void GivenAListThatIsTooLong_WhenItsPluginsAreLoaded_ThenItIsAnErrorAndNoMemoryIsKept()
+    {
+        System.IO.File.WriteAllText(_file, new string('\n', 4096) + "PluginListTests.Gone\n");
+        var allocatedBefore = Memory.Allocator.AllocatedBytes;
+
+        var loaded = PluginList.Load(Encoding.UTF8.GetBytes(_host));
+
+        Assert.Equal(ErrorCode.OutOfRange, loaded.Error.Code);
+        Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
+    }
+
+    [Fact]
     public void GivenAListWithAPluginThatIsGone_WhenItsPluginsAreLoaded_ThenItIsAnErrorAndNoMemoryIsKept()
     {
         System.IO.File.WriteAllText(_file, "PluginListTests.Gone\n");

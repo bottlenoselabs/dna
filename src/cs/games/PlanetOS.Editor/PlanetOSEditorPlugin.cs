@@ -9,8 +9,6 @@ public partial struct PlanetOSEditorPlugin : IPlugin
 {
     private const int MaximumWorldCount = 16;
 
-    public static ReadOnlySpan<byte> LibraryName => "PlanetOS.Editor"u8;
-
     public static PluginStateType StateType => default;
 
     public static bool HasInput => false;

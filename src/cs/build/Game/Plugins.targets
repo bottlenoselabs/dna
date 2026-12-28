@@ -34,4 +34,11 @@
     <WriteLinesToFile Condition=" '@(_DnaListedPlugin)' != '' " File="$(_DnaPluginsFolder)/%(_DnaListedPlugin.Host).plugins" Lines="@(_DnaListedPlugin->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
+  <Target Name="_DnaDeletePluginLists" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' == '' ">
+    <ItemGroup>
+      <_DnaOldPluginList Include="$(OutDir)$(ZeroTargetFolder)Plugins/*.plugins" />
+    </ItemGroup>
+    <Delete Files="@(_DnaOldPluginList)" />
+  </Target>
+
 </Project>
