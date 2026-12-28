@@ -21,9 +21,11 @@ internal readonly struct EntityJobBatch<TJob> : IJobBatch
         int end)
     {
         var commands = Commands == null ? null : Commands + (start / BatchSize);
-        EntityJobCommands.Begin(World, commands);
+        var worldBefore = EntityJobCommands.World;
+        var commandsBefore = EntityJobCommands.Commands;
+        EntityJobCommands.Set(World, commands);
         Job.Execute(new EntityTable(World, Table), start, end);
-        EntityJobCommands.End();
+        EntityJobCommands.Set(worldBefore, commandsBefore);
         unsafe
         {
             World->FinishBatch();

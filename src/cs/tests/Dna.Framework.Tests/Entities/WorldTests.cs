@@ -968,6 +968,33 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenABatchThatWaits_WhenAnotherBatchRunsMeanwhile_ThenTheirChangesAreMadeInTheOrderOfTheRows()
+    {
+        Jobs.Shutdown();
+        Assert.False(Jobs.Initialize(0).IsError);
+        for (var index = 0; index < 3; index++)
+        {
+            _ = _world.CreateEntity().Set(new TestSpeed { Value = index });
+        }
+
+        _world.AddSystem(new WaitingBatchSystem { WaitingRow = 1 });
+
+        _world.Progress();
+
+        var speeds = new List<float>();
+        var sleeping = _world.Query<TestSpeed>().With<TestSleeping>();
+        foreach (var table in sleeping)
+        {
+            foreach (ref readonly var speed in table.GetSpan<TestSpeed>())
+            {
+                speeds.Add(speed.Value);
+            }
+        }
+
+        Assert.Equal([0, 1, 2], speeds);
+    }
+
+    [Fact]
     public void GivenAJobThatNoSystemScheduled_WhenItChangesEntities_ThenItIsAProblem()
     {
         var target = _world.CreateEntity();

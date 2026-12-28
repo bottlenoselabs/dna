@@ -15,17 +15,11 @@ internal static class EntityJobCommands
 
     public static EntityCommandList* Commands => (EntityCommandList*)_commands;
 
-    public static void Begin(
+    public static void Set(
         WorldState* world,
         EntityCommandList* commands)
     {
         _world = (nint)world;
         _commands = (nint)commands;
-    }
-
-    public static void End()
-    {
-        _world = 0;
-        _commands = 0;
     }
 }
