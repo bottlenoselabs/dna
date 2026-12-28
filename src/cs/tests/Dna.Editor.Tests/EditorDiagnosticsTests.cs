@@ -22,6 +22,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.Delete(LayoutPath);
     }
 
@@ -87,6 +88,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     private void StartOrSkip()
     {
         File.WriteAllText(LayoutPath, "window bottom open 0 0 Diagnostics\n");
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

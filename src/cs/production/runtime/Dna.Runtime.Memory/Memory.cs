@@ -136,7 +136,23 @@ public static partial class Memory
     {
         unsafe
         {
-            return (T*)MemoryRegistryFunctions.GetSharedState(name, sizeof(T), out isNew);
+            return GetSharedState<T>(name, 0, out isNew);
+        }
+    }
+
+    internal static T* GetSharedState<T>(
+        StringInline name,
+        ulong layoutHash,
+        out bool isNew)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            return (T*)MemoryRegistryFunctions.GetSharedState(
+                name,
+                layoutHash,
+                sizeof(T),
+                out isNew);
         }
     }
 

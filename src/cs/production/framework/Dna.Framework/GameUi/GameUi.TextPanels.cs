@@ -10,7 +10,7 @@ public static partial class GameUi
     public static void TextPanel(Vector2 topLeft, ReadOnlySpan<byte> utf8)
     {
         ref var state = ref Ui.State;
-        if (state.WindowIndex >= 0 || !state.Clips.IsEmpty)
+        if (Ui.IsInLayer || !state.Clips.IsEmpty)
         {
             Checks.Fail("GameUi.TextPanel goes outside any window, menu, game screen or Ui.PushClip."u8);
             return;

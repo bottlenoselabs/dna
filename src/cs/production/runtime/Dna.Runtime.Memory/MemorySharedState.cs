@@ -7,5 +7,6 @@ internal struct MemorySharedState
 {
     public StringInline Name;
     public nint Address;
+    public ulong LayoutHash;
     public int SizeBytes;
 }

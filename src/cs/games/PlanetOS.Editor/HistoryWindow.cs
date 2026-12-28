@@ -14,36 +14,36 @@ internal static class HistoryWindow
             return;
         }
 
-        var options = new UiPlotOptions { Size = PlotSize };
-        Ui.Plot(
+        var options = new EditorUiPlotOptions { Size = PlotSize };
+        EditorUi.Plot(
             "Average °C"u8,
             history.Temperatures,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "Ice %"u8,
             history.PercentsOfIce,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "Clouds %"u8,
             history.PercentsOfClouds,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "Plants %"u8,
             history.PercentsOfLandWithPlants,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "Grazers"u8,
             history.Grazers,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "Hunters"u8,
             history.Hunters,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "CO₂ %"u8,
             history.PercentsOfCarbonDioxide,
             options);
-        Ui.Plot(
+        EditorUi.Plot(
             "O₂ %"u8,
             history.PercentsOfOxygen,
             options);

@@ -26,6 +26,7 @@ public sealed class EditorAssetsTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.WriteAllText(CookedAssetsPath, _cookedAssets);
         File.Delete(LayoutPath);
         _folder.Delete(true);
@@ -98,6 +99,7 @@ public sealed class EditorAssetsTests : IDisposable
     private void StartOrSkip(string? list)
     {
         File.WriteAllText(LayoutPath, "window bottom open 0 0 Assets\n");
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

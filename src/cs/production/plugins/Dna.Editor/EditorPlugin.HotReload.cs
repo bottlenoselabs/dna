@@ -134,8 +134,8 @@ public partial struct EditorPlugin
 
     private static void ShowHotReload()
     {
-        var options = new UiButtonOptions { IsDisabled = !State.CanHotReload };
-        _ = Ui.ToggleButton(
+        var options = new EditorUiButtonOptions { IsDisabled = !State.CanHotReload };
+        _ = EditorUi.ToggleButton(
             "Hot Reload"u8,
             ref State.IsHotReloading,
             UiIcon.Bolt,

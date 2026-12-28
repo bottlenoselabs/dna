@@ -48,6 +48,7 @@ public sealed class EditorHotReloadTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.WriteAllText(BuildAssetyardPath, _buildAssetyard);
         File.WriteAllText(CookedAssetsPath, _cookedAssets);
         File.WriteAllText(WatchAssetsPath, _watchAssets);
@@ -614,7 +615,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
     private static Vector2[] FindIcons(UiIcon icon)
     {
-        var toolbarBottom = Ui.MenuBarHeight + Ui.ToolbarHeight;
+        var toolbarBottom = EditorUi.MenuBarHeight + EditorUi.ToolbarHeight;
         return Ui.State.Quads.AsSpan().ToArray()
             .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom)
             .Select(static x => (x.TopLeft + x.BottomRight) / 2)
@@ -624,7 +625,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
     private static Vector2? FindInToolbar(UiIcon icon)
     {
-        var bottom = Ui.MenuBarHeight + Ui.ToolbarHeight;
+        var bottom = EditorUi.MenuBarHeight + EditorUi.ToolbarHeight;
         for (var i = 0; i < Ui.State.Quads.Count; i++)
         {
             ref readonly var quad = ref Ui.State.Quads[i];
@@ -731,6 +732,7 @@ public sealed class EditorHotReloadTests : IDisposable
             File.WriteAllText(WatchAssetsPath, arguments);
         }
 
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

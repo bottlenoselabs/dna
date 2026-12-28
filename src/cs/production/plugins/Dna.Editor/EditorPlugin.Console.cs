@@ -60,12 +60,12 @@ public partial struct EditorPlugin
 
     private static void ShowConsole()
     {
-        var options = new UiTextFieldOptions
+        var options = new EditorUiTextFieldOptions
         {
             Placeholder = "Type a command, such as help"u8,
             Icon = UiIcon.Terminal
         };
-        var key = Ui.CommandField(
+        var key = EditorUi.CommandField(
             "##Command"u8,
             ref State.Command,
             options);
@@ -73,16 +73,16 @@ public partial struct EditorPlugin
         ShowConsoleLines();
         switch (key)
         {
-            case UiCommandKey.Enter:
+            case EditorUiCommandKey.Enter:
                 EnterCommand();
                 break;
-            case UiCommandKey.Tab:
+            case EditorUiCommandKey.Tab:
                 CompleteCommand();
                 break;
-            case UiCommandKey.Up:
+            case EditorUiCommandKey.Up:
                 RecallCommand(State.RecalledCommand + 1);
                 break;
-            case UiCommandKey.Down:
+            case EditorUiCommandKey.Down:
                 RecallCommand(State.RecalledCommand - 1);
                 break;
         }
@@ -200,14 +200,14 @@ public partial struct EditorPlugin
             AppendUsage(command);
         }
 
-        Ui.Text(State.Label.AsUtf8());
+        EditorUi.Text(State.Label.AsUtf8());
     }
 
     private static void ShowConsoleLines()
     {
-        Ui.BeginTable();
-        Ui.TableColumn("COMMAND"u8, CommandColumnWidth);
-        Ui.TableColumn("RESULT"u8);
+        EditorUi.BeginTable();
+        EditorUi.TableColumn("COMMAND"u8, CommandColumnWidth);
+        EditorUi.TableColumn("RESULT"u8);
         var end = State.ConsoleLines.Count;
         for (var i = end - 1; i >= 0; i--)
         {
@@ -218,23 +218,23 @@ public partial struct EditorPlugin
             }
         }
 
-        Ui.EndTable();
+        EditorUi.EndTable();
     }
 
     private static void ShowCommandLines(int commandLine, int end)
     {
-        Ui.TableRow();
-        Ui.TableCell(State.ConsoleLines[commandLine].Text.AsUtf8());
+        EditorUi.TableRow();
+        EditorUi.TableCell(State.ConsoleLines[commandLine].Text.AsUtf8());
         for (var i = commandLine + 1; i < end; i++)
         {
             if (i > commandLine + 1)
             {
-                Ui.TableRow();
-                Ui.TableCell(default);
+                EditorUi.TableRow();
+                EditorUi.TableCell(default);
             }
 
             ref readonly var line = ref State.ConsoleLines[i];
-            Ui.TableCell(line.Text.AsUtf8(), line.Kind == ConsoleLineKind.Error ? UiIcon.Error : UiIcon.None);
+            EditorUi.TableCell(line.Text.AsUtf8(), line.Kind == ConsoleLineKind.Error ? UiIcon.Error : UiIcon.None);
         }
     }
 

@@ -50,11 +50,11 @@ public static class AnimationEditor
     {
         Span<byte> buffer = stackalloc byte[LargestNameBytes];
         var chosen = clips.Has(editing.Clip) ? GetClipName(clips, editing.Clip, buffer) : "None"u8;
-        var formOptions = new UiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X };
-        Ui.BeginForm(formOptions);
-        if (!Ui.BeginDropdown("Clip"u8, chosen))
+        var formOptions = new EditorUiFormOptions { LabelWidth = Ui.MeasureText("Clip"u8).X };
+        EditorUi.BeginForm(formOptions);
+        if (!EditorUi.BeginDropdown("Clip"u8, chosen))
         {
-            Ui.EndForm();
+            EditorUi.EndForm();
             return;
         }
 
@@ -62,7 +62,7 @@ public static class AnimationEditor
         {
             var clip = new AnimationClip(number);
             Ui.PushId(number);
-            if (Ui.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
+            if (EditorUi.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
             {
                 var canSave = !clips.GetPath(clip).IsEmpty && Assets.HasRaw();
                 editing = new AnimationEditing
@@ -75,8 +75,8 @@ public static class AnimationEditor
             Ui.PopId();
         }
 
-        Ui.EndDropdown();
-        Ui.EndForm();
+        EditorUi.EndDropdown();
+        EditorUi.EndForm();
     }
 
     private static void ShowTimeline(
@@ -84,13 +84,13 @@ public static class AnimationEditor
         in AnimationClips clips,
         ref AnimationEditing editing)
     {
-        var options = new UiTimelineOptions
+        var options = new EditorUiTimelineOptions
         {
             DurationSeconds = clips.GetDurationSeconds(editing.Clip),
             FramesPerSecond = EditorFramesPerSecond
         };
         var seconds = editing.Seconds;
-        if (!Ui.BeginTimeline("Timeline"u8, ref seconds, options))
+        if (!EditorUi.BeginTimeline("Timeline"u8, ref seconds, options))
         {
             return;
         }
@@ -100,7 +100,7 @@ public static class AnimationEditor
         for (var track = 0; track < trackCount; track++)
         {
             Ui.PushId(track);
-            Ui.TimelineTrack(GetTrackName(
+            EditorUi.TimelineTrack(GetTrackName(
                 clips,
                 editing.Clip,
                 track,
@@ -109,7 +109,7 @@ public static class AnimationEditor
             for (var key = 0; key < keys.Length; key++)
             {
                 var isSelected = editing.IsKeySelected && editing.Track == track && editing.Key == key;
-                if (Ui.TimelineKey(keys[key].Seconds, isSelected))
+                if (EditorUi.TimelineKey(keys[key].Seconds, isSelected))
                 {
                     editing.IsKeySelected = true;
                     editing.Track = track;
@@ -121,7 +121,7 @@ public static class AnimationEditor
             Ui.PopId();
         }
 
-        Ui.EndTimeline();
+        EditorUi.EndTimeline();
         if (seconds != editing.Seconds)
         {
             editing.Seconds = seconds;
@@ -134,8 +134,8 @@ public static class AnimationEditor
 
     private static void BeginKeyForm()
     {
-        var options = new UiFormOptions { LabelWidth = Ui.MeasureText("Offset"u8).X };
-        Ui.BeginForm(options);
+        var options = new EditorUiFormOptions { LabelWidth = Ui.MeasureText("Offset"u8).X };
+        EditorUi.BeginForm(options);
     }
 
     private static void ShowTracks(in AnimationClips clips, ref AnimationEditing editing)
@@ -153,9 +153,9 @@ public static class AnimationEditor
             editing.Track,
             buffer);
         BeginKeyForm();
-        if (!Ui.BeginDropdown("Track"u8, chosen))
+        if (!EditorUi.BeginDropdown("Track"u8, chosen))
         {
-            Ui.EndForm();
+            EditorUi.EndForm();
             return;
         }
 
@@ -167,7 +167,7 @@ public static class AnimationEditor
                 editing.Clip,
                 track,
                 buffer);
-            if (Ui.DropdownOption(name, track == editing.Track))
+            if (EditorUi.DropdownOption(name, track == editing.Track))
             {
                 editing.Track = track;
                 editing.IsKeySelected = false;
@@ -176,8 +176,8 @@ public static class AnimationEditor
             Ui.PopId();
         }
 
-        Ui.EndDropdown();
-        Ui.EndForm();
+        EditorUi.EndDropdown();
+        EditorUi.EndForm();
     }
 
     private static void ShowKeyButtons(
@@ -185,8 +185,8 @@ public static class AnimationEditor
         in AnimationClips clips,
         ref AnimationEditing editing)
     {
-        var addOptions = new UiButtonOptions { IsDisabled = !CanAddKey(clips, editing) };
-        if (Ui.Button("Add key"u8, addOptions))
+        var addOptions = new EditorUiButtonOptions { IsDisabled = !CanAddKey(clips, editing) };
+        if (EditorUi.Button("Add key"u8, addOptions))
         {
             clips.GetPose(
                 editing.Clip,
@@ -204,14 +204,14 @@ public static class AnimationEditor
             editing.Key = added.IsError ? 0 : added.Value;
         }
 
-        Ui.Tooltip("Adds a key to the track at the playhead"u8);
-        Ui.SameLine();
-        var removeOptions = new UiButtonOptions
+        EditorUi.Tooltip("Adds a key to the track at the playhead"u8);
+        EditorUi.SameLine();
+        var removeOptions = new EditorUiButtonOptions
         {
-            Kind = UiButtonKind.Danger,
+            Kind = EditorUiButtonKind.Danger,
             IsDisabled = !editing.IsKeySelected
         };
-        if (Ui.Button("Remove key"u8, removeOptions))
+        if (EditorUi.Button("Remove key"u8, removeOptions))
         {
             _ = clips.RemoveKey(editing.Clip, editing.Track, editing.Key);
             editing.IsKeySelected = false;
@@ -229,21 +229,21 @@ public static class AnimationEditor
             editing.SaveError = ErrorCode.None;
         }
 
-        Ui.SameLine();
-        var options = new UiButtonOptions
+        EditorUi.SameLine();
+        var options = new EditorUiButtonOptions
         {
-            Kind = UiButtonKind.Primary,
+            Kind = EditorUiButtonKind.Primary,
             IsDisabled = !editing.CanSave || !clips.IsChanged(editing.Clip)
         };
-        if (Ui.Button("Save clip"u8, options))
+        if (EditorUi.Button("Save clip"u8, options))
         {
             KeepSaveResult(AnimationClipRawFile.Save(clips, editing.Clip), ref editing);
         }
 
-        Ui.Tooltip("Writes the clip to its file in Assets/Raw"u8);
+        EditorUi.Tooltip("Writes the clip to its file in Assets/Raw"u8);
         if (!editing.CanSave)
         {
-            Ui.Text("This clip has no raw file to save to."u8);
+            EditorUi.Text("This clip has no raw file to save to."u8);
         }
         else if (editing.SaveError == ErrorCode.FileChanged)
         {
@@ -251,20 +251,20 @@ public static class AnimationEditor
         }
         else if (editing.SaveError != ErrorCode.None)
         {
-            Ui.Text("The clip wasn't saved: the log says why."u8);
+            EditorUi.Text("The clip wasn't saved: the log says why."u8);
         }
     }
 
     private static void ShowSaveOverButton(in AnimationClips clips, ref AnimationEditing editing)
     {
-        Ui.TextWrapped("The clip wasn't saved: its file changed since the game read it."u8);
-        var options = new UiButtonOptions { Kind = UiButtonKind.Danger };
-        if (Ui.Button("Save over it"u8, options))
+        EditorUi.TextWrapped("The clip wasn't saved: its file changed since the game read it."u8);
+        var options = new EditorUiButtonOptions { Kind = EditorUiButtonKind.Danger };
+        if (EditorUi.Button("Save over it"u8, options))
         {
             KeepSaveResult(AnimationClipRawFile.SaveOver(clips, editing.Clip), ref editing);
         }
 
-        Ui.Tooltip("Replaces the file's tracks with the clip's"u8);
+        EditorUi.Tooltip("Replaces the file's tracks with the clip's"u8);
     }
 
     private static void KeepSaveResult(in Result saved, ref AnimationEditing editing)
@@ -297,7 +297,7 @@ public static class AnimationEditor
         var duration = clips.GetDurationSeconds(editing.Clip);
         var earliest = editing.Key == 0 ? 0 : keys[editing.Key - 1].Seconds + SmallestSecondsBetweenKeys;
         var latest = editing.Key == keys.Length - 1 ? duration : keys[editing.Key + 1].Seconds - SmallestSecondsBetweenKeys;
-        var secondsOptions = new UiNumberScrubberOptions
+        var secondsOptions = new EditorUiNumberScrubberOptions
         {
             Step = SecondsStep,
             Precision = 3,
@@ -305,12 +305,12 @@ public static class AnimationEditor
             Maximum = Math.Max(latest, key.Seconds),
             Unit = "s"u8
         };
-        var angleOptions = new UiNumberScrubberOptions
+        var angleOptions = new EditorUiNumberScrubberOptions
         {
             Precision = 2,
             Unit = "°"u8
         };
-        var offsetOptions = new UiNumberScrubberOptions
+        var offsetOptions = new EditorUiNumberScrubberOptions
         {
             Step = 0.1f,
             Precision = 2
@@ -318,13 +318,13 @@ public static class AnimationEditor
         BeginKeyForm();
         Ui.PushId(editing.Track);
         Ui.PushId(editing.Key);
-        var isMoved = Ui.NumberScrubber("Time"u8, ref key.Seconds, secondsOptions);
+        var isMoved = EditorUi.NumberScrubber("Time"u8, ref key.Seconds, secondsOptions);
         var degrees = key.Angle * DegreesPerRadian;
-        var isTurned = Ui.NumberScrubber("Angle"u8, ref degrees, angleOptions);
-        var isOffset = Ui.VectorField("Offset"u8, ref key.Offset, offsetOptions);
+        var isTurned = EditorUi.NumberScrubber("Angle"u8, ref degrees, angleOptions);
+        var isOffset = EditorUi.VectorField("Offset"u8, ref key.Offset, offsetOptions);
         Ui.PopId();
         Ui.PopId();
-        Ui.EndForm();
+        EditorUi.EndForm();
         if (isTurned)
         {
             key.Angle = degrees / DegreesPerRadian;

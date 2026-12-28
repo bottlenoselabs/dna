@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `Ui.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
+- **CODE-1. One type per file.** A large static class is split by part, such as `EditorUi.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 

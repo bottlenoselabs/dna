@@ -23,7 +23,7 @@ public static partial class MapEditor
 
         ref var map = ref world.Get<Map>();
         MatchMap(ref map, ref editing);
-        Ui.TextWrapped(GetHelp(editing));
+        EditorUi.TextWrapped(GetHelp(editing));
         ShowTiles(map, ref editing);
         ShowKinds(map, ref editing);
         ShowUndoButtons(ref editing);
@@ -103,7 +103,7 @@ public static partial class MapEditor
 
     private static void ShowTiles(in Map map, ref MapEditing editing)
     {
-        if (!Ui.BeginListBox("Tiles"u8))
+        if (!EditorUi.BeginListBox("Tiles"u8))
         {
             return;
         }
@@ -117,7 +117,7 @@ public static partial class MapEditor
             }
 
             Ui.PushId(tile);
-            if (Ui.ListBoxRow(map.GetTileName(tile), editing.Tool == MapTool.Tile && editing.Tile == tile))
+            if (EditorUi.ListBoxRow(map.GetTileName(tile), editing.Tool == MapTool.Tile && editing.Tile == tile))
             {
                 editing.Tile = tile;
                 editing.Tool = MapTool.Tile;
@@ -136,7 +136,7 @@ public static partial class MapEditor
             map,
             ref editing,
             MapTool.GentleSlope);
-        Ui.EndListBox();
+        EditorUi.EndListBox();
     }
 
     private static void ShowSlope(
@@ -145,7 +145,7 @@ public static partial class MapEditor
         ref MapEditing editing,
         MapTool tool)
     {
-        if (MapPainting.HasSlopeTiles(map, tool == MapTool.SteepSlope) && Ui.ListBoxRow(label, editing.Tool == tool))
+        if (MapPainting.HasSlopeTiles(map, tool == MapTool.SteepSlope) && EditorUi.ListBoxRow(label, editing.Tool == tool))
         {
             editing.Tool = tool;
         }
@@ -153,12 +153,12 @@ public static partial class MapEditor
 
     private static void ShowUndoButtons(ref MapEditing editing)
     {
-        var undoOptions = new UiButtonOptions { IsDisabled = !editing.History.CanUndo };
-        editing.IsUndoAsked |= Ui.Button("Undo"u8, undoOptions);
-        Ui.SameLine();
-        var redoOptions = new UiButtonOptions { IsDisabled = !editing.History.CanRedo };
-        editing.IsRedoAsked |= Ui.Button("Redo"u8, redoOptions);
-        Ui.SameLine();
+        var undoOptions = new EditorUiButtonOptions { IsDisabled = !editing.History.CanUndo };
+        editing.IsUndoAsked |= EditorUi.Button("Undo"u8, undoOptions);
+        EditorUi.SameLine();
+        var redoOptions = new EditorUiButtonOptions { IsDisabled = !editing.History.CanRedo };
+        editing.IsRedoAsked |= EditorUi.Button("Redo"u8, redoOptions);
+        EditorUi.SameLine();
     }
 
     private static void ShowSaveButton(ref Map map, ref MapEditing editing)
@@ -168,20 +168,20 @@ public static partial class MapEditor
             editing.SaveError = ErrorCode.None;
         }
 
-        var options = new UiButtonOptions
+        var options = new EditorUiButtonOptions
         {
-            Kind = UiButtonKind.Primary,
+            Kind = EditorUiButtonKind.Primary,
             IsDisabled = !editing.CanSave || !editing.History.IsChanged
         };
-        if (Ui.Button("Save map"u8, options))
+        if (EditorUi.Button("Save map"u8, options))
         {
             KeepSaveResult(MapRawFile.Save(ref map), ref editing);
         }
 
-        Ui.Tooltip("Writes the map to its file in Assets/Raw"u8);
+        EditorUi.Tooltip("Writes the map to its file in Assets/Raw"u8);
         if (!editing.CanSave)
         {
-            Ui.Text("This map has no raw file to save to."u8);
+            EditorUi.Text("This map has no raw file to save to."u8);
         }
         else if (editing.SaveError == ErrorCode.FileChanged)
         {
@@ -189,20 +189,20 @@ public static partial class MapEditor
         }
         else if (editing.SaveError != ErrorCode.None)
         {
-            Ui.Text("The map wasn't saved: the log says why."u8);
+            EditorUi.Text("The map wasn't saved: the log says why."u8);
         }
     }
 
     private static void ShowSaveOverButton(ref Map map, ref MapEditing editing)
     {
-        Ui.TextWrapped("The map wasn't saved: its file changed since the game read it."u8);
-        var options = new UiButtonOptions { Kind = UiButtonKind.Danger };
-        if (Ui.Button("Save over it"u8, options))
+        EditorUi.TextWrapped("The map wasn't saved: its file changed since the game read it."u8);
+        var options = new EditorUiButtonOptions { Kind = EditorUiButtonKind.Danger };
+        if (EditorUi.Button("Save over it"u8, options))
         {
             KeepSaveResult(MapRawFile.SaveOver(ref map), ref editing);
         }
 
-        Ui.Tooltip("Replaces the file's rows and entities with the map's"u8);
+        EditorUi.Tooltip("Replaces the file's rows and entities with the map's"u8);
     }
 
     private static void KeepSaveResult(in Result saved, ref MapEditing editing)

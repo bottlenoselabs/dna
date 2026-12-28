@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal static class Utf8
+[PublicAPI]
+public static class Utf8
 {
     public const int ReplacementCodePoint = 0xFFFD;
     public const int FirstSupplementaryCodePoint = 0x10000;

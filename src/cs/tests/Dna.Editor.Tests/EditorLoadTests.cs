@@ -11,6 +11,7 @@ public sealed class EditorLoadTests : IDisposable
 
     public EditorLoadTests()
     {
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _ = System.IO.Directory.CreateDirectory(Path.GetDirectoryName(_pathFile)!);
         System.IO.File.WriteAllText(_pathFile, typeof(EditorPlugin).Assembly.Location + "\n");
@@ -22,6 +23,7 @@ public sealed class EditorLoadTests : IDisposable
         System.IO.File.Delete(_listFile);
         System.IO.File.Delete(_pathFile);
         Memory.Shutdown();
+        TestMemory.InitializeShared();
     }
 
     [Fact]

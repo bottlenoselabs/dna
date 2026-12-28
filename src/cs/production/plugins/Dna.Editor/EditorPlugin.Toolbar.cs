@@ -7,14 +7,14 @@ public partial struct EditorPlugin
 {
     private static void ShowToolbar(ref GameClock clock)
     {
-        Ui.BeginToolbar();
-        _ = Ui.ToggleButton(
+        EditorUi.BeginToolbar();
+        _ = EditorUi.ToggleButton(
             "Edit the Game"u8,
             ref State.IsEditing,
             UiIcon.Select);
-        Ui.Separator();
+        EditorUi.Separator();
         var isPaused = clock.IsPaused;
-        if (Ui.ToggleButton(
+        if (EditorUi.ToggleButton(
             "Pause"u8,
             ref isPaused,
             UiIcon.Pause))
@@ -22,15 +22,15 @@ public partial struct EditorPlugin
             clock.IsPaused = isPaused;
         }
 
-        if (Ui.Button("Step Forward"u8, UiIcon.Step))
+        if (EditorUi.Button("Step Forward"u8, UiIcon.Step))
         {
             StepForward(ref clock);
         }
 
-        Ui.Separator();
+        EditorUi.Separator();
         var isProfiling = Profiler.IsRecording;
-        var profilingOptions = new UiButtonOptions { IsDisabled = !Profiler.IsEnabled };
-        if (Ui.ToggleButton(
+        var profilingOptions = new EditorUiButtonOptions { IsDisabled = !Profiler.IsEnabled };
+        if (EditorUi.ToggleButton(
             "Profile"u8,
             ref isProfiling,
             UiIcon.Record,
@@ -41,7 +41,7 @@ public partial struct EditorPlugin
 
         ShowHotReload();
         ShowCodeState();
-        Ui.EndToolbar();
+        EditorUi.EndToolbar();
     }
 
     private static void StepForward(ref GameClock clock)

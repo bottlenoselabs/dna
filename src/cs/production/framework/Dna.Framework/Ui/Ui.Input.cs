@@ -17,8 +17,8 @@ public static partial class Ui
         }
 
         state.MousePixels = inputEvent.MousePosition;
-        var isOverWindow = IsOverWindow(state.MousePixels / state.Scale);
-        var isOverUi = isOverWindow || IsDialogShown(ref state);
+        var isOverLayer = IsOverLayer(state.MousePixels / state.Scale);
+        var isOverUi = isOverLayer || IsModalShown(ref state);
         switch (inputEvent.Type)
         {
             case InputEventType.MouseMove:
@@ -48,7 +48,7 @@ public static partial class Ui
                     state.IsReleasedSoon = true;
                 }
 
-                return isOverWindow || wasHeld;
+                return isOverLayer || wasHeld;
             case InputEventType.KeyDown:
                 return HandleKeyDown(
                     ref state,
@@ -93,10 +93,7 @@ public static partial class Ui
         state.IsDoublePressed = false;
         state.WheelSoon = 0;
         state.Wheel = 0;
-        state.WheelListBoxIdSoon = 0;
-        state.WheelListBoxId = 0;
         state.HeldId = 0;
-        state.Hover = default;
         InitializeFocus();
     }
 
@@ -116,8 +113,6 @@ public static partial class Ui
         state.IsDoublePressedSoon = false;
         state.Wheel = state.WheelSoon;
         state.WheelSoon = 0;
-        state.WheelListBoxId = state.WheelListBoxIdSoon;
-        state.WheelListBoxIdSoon = 0;
         if (state.HeldId != 0 && !state.IsMouseDown && !state.IsReleased)
         {
             state.HeldId = 0;
@@ -137,10 +132,11 @@ public static partial class Ui
         state.LastPressPixels = state.MousePixels;
     }
 
-    private static bool IsHovered(in UiRectangle rectangle)
+    public static bool IsHovered(in UiRectangle rectangle)
     {
         ref var state = ref State;
-        if (!IsInWindowUnderMouse() || !Contains(rectangle, state.MousePosition))
+        var isInLayerUnderMouse = state.LayerIndex >= 0 && state.Layers[state.LayerIndex].Id == state.LayerUnderMouseId;
+        if (!isInLayerUnderMouse || !Contains(rectangle, state.MousePosition))
         {
             return false;
         }
@@ -148,7 +144,7 @@ public static partial class Ui
         return state.Clips.IsEmpty || Contains(state.Clips[^1], state.MousePosition);
     }
 
-    internal static bool Press(
+    public static bool Press(
         uint id,
         in UiRectangle rectangle,
         out bool isHovered,

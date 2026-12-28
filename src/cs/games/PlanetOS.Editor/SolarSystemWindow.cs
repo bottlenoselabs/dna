@@ -13,14 +13,14 @@ internal static class SolarSystemWindow
         }
 
         var orbits = world.Query<Orbit>();
-        Ui.Text("{0} planets"u8, orbits.Without<ChildOf>().Count);
-        Ui.Text("{0} moons"u8, orbits.With<ChildOf>().Count);
-        if (Ui.Button("New solar system"u8))
+        EditorUi.Text("{0} planets"u8, orbits.Without<ChildOf>().Count);
+        EditorUi.Text("{0} moons"u8, orbits.With<ChildOf>().Count);
+        if (EditorUi.Button("New solar system"u8))
         {
             SolarSystemFunctions.Replace(world);
         }
 
-        Ui.Tooltip("Makes another sun, planets and moons around the same living planet"u8);
+        EditorUi.Tooltip("Makes another sun, planets and moons around the same living planet"u8);
         editor.EndWindow();
     }
 }

@@ -73,7 +73,7 @@ public static partial class Strings
         return Utf8.Write(text[..length], destination, out isWhole);
     }
 
-    internal static bool ReadFloat(
+    public static bool ReadFloat(
         ReadOnlySpan<byte> utf8,
         out float value)
     {

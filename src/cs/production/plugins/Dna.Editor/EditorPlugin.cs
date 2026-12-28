@@ -10,18 +10,18 @@ public partial struct EditorPlugin : IPlugin
     private const int TextCapacity = 2048;
     private const int LabelCapacity = 256;
 
-    private static readonly UiPanelOptions SubsectionOptions = new()
+    private static readonly EditorUiPanelOptions SubsectionOptions = new()
     {
         IsCollapsible = true,
         IsCollapsedAtFirst = true
     };
 
-    private static readonly UiPanelOptions SelectionOptions = new()
+    private static readonly EditorUiPanelOptions SelectionOptions = new()
     {
         IsPadded = true
     };
 
-    private static readonly UiPanelOptions ComponentOptions = new()
+    private static readonly EditorUiPanelOptions ComponentOptions = new()
     {
         IsCollapsible = true,
         IsPadded = true
@@ -124,6 +124,7 @@ public partial struct EditorPlugin : IPlugin
         DestroyConsole();
         DestroyAssets();
         ForgetCodeState();
+        EditorUi.Shutdown();
         Hide();
     }
 
@@ -150,13 +151,18 @@ public partial struct EditorPlugin : IPlugin
 
     private static void ShowEditor(ref GameClock clock)
     {
+        if (!EditorUi.IsInitialized && EditorUi.Initialize().IsError)
+        {
+            return;
+        }
+
+        EditorUi.BeginFrame();
         if (State.MemoryMegabytes.IsAlive)
         {
             AddMemoryUsed();
         }
 
         UpdateHotReload();
-
         ListWindows();
         SaveLayoutNowAndThen();
         if (!State.IsShown || !State.Text.IsAlive)

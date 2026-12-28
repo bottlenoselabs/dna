@@ -4,7 +4,8 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [AllowCopy]
-internal struct UiKeys
+[PublicAPI]
+public struct UiKeys
 {
     public uint Id;
     public Vector2 Arrows;

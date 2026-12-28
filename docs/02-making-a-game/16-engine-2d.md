@@ -353,7 +353,7 @@ An `EditorCamera` looks around the world while the [in-game editor](13-in-game-e
 isUsed |= State.Camera.HandleEvent(inputEvent, isUsed);
 
 ref var camera = ref world.Get<Camera>();
-State.Camera.Update(host.HasInput, camera, gameArea, area, Ui.ElapsedTime);
+State.Camera.Update(host.HasInput, camera, gameArea, area, Ui.State.ElapsedTime);
 camera = State.Camera.GetCamera(camera);
 ```
 

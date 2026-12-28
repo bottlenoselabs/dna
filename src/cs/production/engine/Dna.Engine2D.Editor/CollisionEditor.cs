@@ -26,18 +26,18 @@ public static class CollisionEditor
             return;
         }
 
-        _ = Ui.Checkbox("Level"u8, ref overlay.IsLevelShown);
-        Ui.Tooltip("Shows the level's boxes and slopes"u8);
-        _ = Ui.Checkbox("Boxes"u8, ref overlay.AreBoxesShown);
-        Ui.Tooltip("Shows each entity's collision box"u8);
-        _ = Ui.Checkbox("Paths"u8, ref overlay.ArePathsShown);
-        Ui.Tooltip("Shows how far each collision point moved in the last step"u8);
-        _ = Ui.Checkbox("Hits"u8, ref overlay.AreHitsShown);
-        Ui.Tooltip("Shows where the last step's hits are, and their normals"u8);
-        _ = Ui.Checkbox("Hide the game"u8, ref overlay.IsGameHidden);
-        Ui.Tooltip("Draws only what collision sees, for a game that checks it"u8);
-        Ui.Text("{0} boxes"u8, world.Get<CollisionEntities>().Count);
-        Ui.Text("{0} hits"u8, world.Get<CollisionHits>().Count);
+        _ = EditorUi.Checkbox("Level"u8, ref overlay.IsLevelShown);
+        EditorUi.Tooltip("Shows the level's boxes and slopes"u8);
+        _ = EditorUi.Checkbox("Boxes"u8, ref overlay.AreBoxesShown);
+        EditorUi.Tooltip("Shows each entity's collision box"u8);
+        _ = EditorUi.Checkbox("Paths"u8, ref overlay.ArePathsShown);
+        EditorUi.Tooltip("Shows how far each collision point moved in the last step"u8);
+        _ = EditorUi.Checkbox("Hits"u8, ref overlay.AreHitsShown);
+        EditorUi.Tooltip("Shows where the last step's hits are, and their normals"u8);
+        _ = EditorUi.Checkbox("Hide the game"u8, ref overlay.IsGameHidden);
+        EditorUi.Tooltip("Draws only what collision sees, for a game that checks it"u8);
+        EditorUi.Text("{0} boxes"u8, world.Get<CollisionEntities>().Count);
+        EditorUi.Text("{0} hits"u8, world.Get<CollisionHits>().Count);
         editor.EndWindow();
     }
 

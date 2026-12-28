@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
     <Game Include="../PlanetOS/Games.PlanetOS.csproj" />
   </ItemGroup>
 

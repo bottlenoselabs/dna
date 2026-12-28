@@ -45,7 +45,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
         Plugin host,
         ref GameClock clock)
     {
-        if (!TryFindWorld(out var world))
+        if (!EditorUi.IsReady || !TryFindWorld(out var world))
         {
             return Ui.FreeArea;
         }
@@ -62,7 +62,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
             camera,
             gameArea,
             MapFunctions.GetArea(world.Get<Map>()),
-            Ui.ElapsedTime);
+            Ui.State.ElapsedTime);
         camera = State.Camera.GetCamera(camera);
         EditMap(world, camera, gameArea);
         AnimationEditor.ShowWindow(host, world, ref State.Animation);

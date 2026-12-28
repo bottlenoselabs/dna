@@ -14,23 +14,23 @@ internal static class ArenaWindow
             return;
         }
 
-        Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
+        EditorUi.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
         ref var storm = ref world.Get<BulletStorm>();
-        _ = Ui.Checkbox("Bullet storm"u8, ref storm.IsOn);
-        Ui.Tooltip("Keeps the arena filled with bullets"u8);
-        var stormOptions = new UiNumberScrubberOptions
+        _ = EditorUi.Checkbox("Bullet storm"u8, ref storm.IsOn);
+        EditorUi.Tooltip("Keeps the arena filled with bullets"u8);
+        var stormOptions = new EditorUiNumberScrubberOptions
         {
             Step = StormStep,
             Maximum = BulletFunctions.MostInAStorm
         };
-        _ = Ui.NumberScrubber(
+        _ = EditorUi.NumberScrubber(
             "Storm size"u8,
             ref storm.Count,
             stormOptions);
         ShowPlayer(world.Get<CameraTarget>().Entity);
-        Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
-        _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
-        Ui.Tooltip("Fills the arena with 64 characters"u8);
+        EditorUi.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
+        _ = EditorUi.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
+        EditorUi.Tooltip("Fills the arena with 64 characters"u8);
         editor.EndWindow();
     }
 
@@ -38,11 +38,11 @@ internal static class ArenaWindow
     {
         ref var transform = ref player.Get<Transform>();
         var position = transform.Matrix.Translation;
-        if (Ui.VectorField("Player"u8, ref position))
+        if (EditorUi.VectorField("Player"u8, ref position))
         {
             transform.Matrix.Translation = position;
         }
 
-        Ui.Tooltip("Where the player is in the arena"u8);
+        EditorUi.Tooltip("Where the player is in the arena"u8);
     }
 }

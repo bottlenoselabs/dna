@@ -40,7 +40,7 @@ public partial struct PlanetOSEditorPlugin : IPlugin
         Plugin host,
         ref GameClock clock)
     {
-        if (TryFindWorld(out var world))
+        if (EditorUi.IsReady && TryFindWorld(out var world))
         {
             SolarSystemWindow.Show(host, world);
             ViewWindow.Show(host, ref world.Get<View>());

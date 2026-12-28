@@ -120,7 +120,7 @@ public partial struct EditorPlugin
     {
         ref readonly var settings = ref Ui.Settings;
         var textSize = Ui.MeasureText(text);
-        var middle = Ui.MenuBarHeight + (Ui.ToolbarHeight / 2);
+        var middle = EditorUi.MenuBarHeight + (EditorUi.ToolbarHeight / 2);
         var textLeft = Ui.Size.X - settings.Space3 - textSize.X;
         var textPosition = new Vector2(MathF.Floor(textLeft), MathF.Floor(middle - (textSize.Y / 2)));
         var iconRectangle = new UiRectangle

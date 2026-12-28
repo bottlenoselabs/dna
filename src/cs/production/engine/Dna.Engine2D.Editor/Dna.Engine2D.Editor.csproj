@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Using Include="JetBrains.Annotations" />
+    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +30,7 @@
   <ItemGroup>
     <ProjectReference Include="../Dna.Engine2D/Dna.Engine2D.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../plugins/Dna.Editor/Dna.Editor.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

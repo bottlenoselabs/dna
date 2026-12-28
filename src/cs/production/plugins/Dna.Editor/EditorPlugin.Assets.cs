@@ -101,27 +101,27 @@ public partial struct EditorPlugin
     {
         if (!State.HasRawAssets)
         {
-            Ui.Text("This game has no raw assets, or it's published without them"u8);
+            EditorUi.Text("This game has no raw assets, or it's published without them"u8);
             return;
         }
 
         if (State.AssetList.IsEmpty)
         {
-            Ui.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
+            EditorUi.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
             return;
         }
 
-        _ = Ui.ToggleButton(
+        _ = EditorUi.ToggleButton(
             "Failed"u8,
             ref State.IsOnlyFailedAssets,
             UiIcon.Error);
-        Ui.Badge(State.FailedAssetCount, UiBadgeStatus.Error);
-        var searchOptions = new UiTextFieldOptions
+        EditorUi.Badge(State.FailedAssetCount, EditorUiBadgeStatus.Error);
+        var searchOptions = new EditorUiTextFieldOptions
         {
             Placeholder = "Filter"u8,
             Icon = UiIcon.Filter
         };
-        _ = Ui.TextField(
+        _ = EditorUi.TextField(
             "##Filter"u8,
             ref State.AssetSearch,
             searchOptions);
@@ -130,12 +130,12 @@ public partial struct EditorPlugin
 
     private static void ShowAssetTable()
     {
-        Ui.BeginTable();
-        Ui.TableColumn("ASSET"u8);
-        Ui.TableColumn("STATE"u8, AssetStateColumnWidth);
-        Ui.TableColumnNumber("RAW"u8, BytesColumnWidth);
-        Ui.TableColumnNumber("COOKED"u8, BytesColumnWidth);
-        Ui.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
+        EditorUi.BeginTable();
+        EditorUi.TableColumn("ASSET"u8);
+        EditorUi.TableColumn("STATE"u8, AssetStateColumnWidth);
+        EditorUi.TableColumnNumber("RAW"u8, BytesColumnWidth);
+        EditorUi.TableColumnNumber("COOKED"u8, BytesColumnWidth);
+        EditorUi.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
         var search = State.AssetSearch.AsUtf8();
         ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
@@ -148,20 +148,20 @@ public partial struct EditorPlugin
             }
         }
 
-        Ui.EndTable();
+        EditorUi.EndTable();
     }
 
     private static void ShowAsset(in ListedAsset asset)
     {
         var wasOpen = State.OpenAsset.AsUtf8().SequenceEqual(asset.RawPath);
         var isOpen = wasOpen;
-        Ui.TableRow(asset.RawPath, ref isOpen);
-        Ui.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
+        EditorUi.TableRow(asset.RawPath, ref isOpen);
+        EditorUi.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
         var isFailed = !asset.Problems.IsEmpty;
-        Ui.TableCell(isFailed ? "Failed"u8 : "Cooked"u8, isFailed ? UiIcon.Error : UiIcon.Success);
+        EditorUi.TableCell(isFailed ? "Failed"u8 : "Cooked"u8, isFailed ? UiIcon.Error : UiIcon.Success);
         ShowBytes(asset.RawBytes);
         ShowBytes(asset.CookedBytes);
-        Ui.TableCell(asset.CookedTime);
+        EditorUi.TableCell(asset.CookedTime);
         if (isOpen)
         {
             ShowAssetDetail(asset);
@@ -176,19 +176,19 @@ public partial struct EditorPlugin
 
     private static void ShowAssetDetail(in ListedAsset asset)
     {
-        Ui.BeginTableDetail();
+        EditorUi.BeginTableDetail();
         var problems = asset.Problems;
         while (!problems.IsEmpty)
         {
-            Ui.TextWrapped(TakeUntil((byte)'\t', ref problems));
+            EditorUi.TextWrapped(TakeUntil((byte)'\t', ref problems));
         }
 
         if (!asset.CookedTime.IsEmpty)
         {
-            Ui.Text(asset.Problems.IsEmpty ? "The game loads {0}"u8 : "The game still loads {0} from before"u8, asset.CookedPath);
+            EditorUi.Text(asset.Problems.IsEmpty ? "The game loads {0}"u8 : "The game still loads {0} from before"u8, asset.CookedPath);
         }
 
-        Ui.EndTableDetail();
+        EditorUi.EndTableDetail();
     }
 
     private static UiIcon GetAssetIcon(ReadOnlySpan<byte> cookedPath)

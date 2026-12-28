@@ -10,52 +10,52 @@ internal readonly struct EditorFields : IEntityFieldEditor
 
     public static bool Edit(ReadOnlySpan<byte> name, ref float value)
     {
-        return Ui.NumberScrubber(name, ref value, CreateFractionOptions());
+        return EditorUi.NumberScrubber(name, ref value, CreateFractionOptions());
     }
 
     public static bool Edit(ReadOnlySpan<byte> name, ref int value)
     {
-        return Ui.NumberScrubber(name, ref value);
+        return EditorUi.NumberScrubber(name, ref value);
     }
 
     public static bool Edit(ReadOnlySpan<byte> name, ref bool value)
     {
-        return Ui.Checkbox(name, ref value);
+        return EditorUi.Checkbox(name, ref value);
     }
 
     public static bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
     {
-        return Ui.VectorField(name, ref value, CreateFractionOptions());
+        return EditorUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
     public static bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
     {
-        return Ui.VectorField(name, ref value, CreateFractionOptions());
+        return EditorUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
     public static bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
     {
-        return Ui.BeginDropdown(name, current);
+        return EditorUi.BeginDropdown(name, current);
     }
 
     public static bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
     {
-        return Ui.DropdownOption(name, isCurrent);
+        return EditorUi.DropdownOption(name, isCurrent);
     }
 
     public static void EndEnum()
     {
-        Ui.EndDropdown();
+        EditorUi.EndDropdown();
     }
 
     public static void Show(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value)
     {
-        Ui.Field(name, value);
+        EditorUi.Field(name, value);
     }
 
-    private static UiNumberScrubberOptions CreateFractionOptions()
+    private static EditorUiNumberScrubberOptions CreateFractionOptions()
     {
-        return new UiNumberScrubberOptions
+        return new EditorUiNumberScrubberOptions
         {
             Step = FractionStep,
             Precision = FractionPrecision

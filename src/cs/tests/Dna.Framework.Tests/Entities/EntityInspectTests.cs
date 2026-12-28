@@ -5,21 +5,11 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Checks))]
 public sealed class EntityInspectTests : IDisposable
 {
-    private const int Size = 512;
     private const int TextCapacity = 256;
     private const int NoComponent = -1;
-    private const float RowSpacing = UiSizes.Space1;
-
-    private static readonly UiWindowOptions WindowOptions = new()
-    {
-        Position = new Vector2(10, 10),
-        Size = new Vector2(400, 400)
-    };
-
-    private static readonly Vector2 Outside = new(500, 500);
 
     private readonly World _world;
     private readonly StringFixed _text;
@@ -31,14 +21,13 @@ public sealed class EntityInspectTests : IDisposable
     public EntityInspectTests()
     {
         LogMessages.Capture();
+        TestFieldEditor.Clear();
         _world = World.Create("Test"u8);
         _text = StringFixed.Create(Memory.Allocator, TextCapacity);
     }
 
     public void Dispose()
     {
-        Ui.Shutdown();
-        GpuDevice.Shutdown();
         _text.Destroy();
         _world.Destroy();
         LogMessages.Release();
@@ -47,7 +36,6 @@ public sealed class EntityInspectTests : IDisposable
     [Fact]
     public void GivenAComponentInATable_WhenItsFieldIsEdited_ThenOnlyThatFieldChanges()
     {
-        InitializeOrSkip();
         var position = new TestPosition
         {
             X = 1,
@@ -57,12 +45,9 @@ public sealed class EntityInspectTests : IDisposable
         _component = EntityComponentIndex<TestPosition>.Value;
         _table = FindTable(_component);
         _isTableInspected = true;
-        Show();
-        FocusWithTheKeys();
+        TestFieldEditor.FieldToChange = "X";
+        TestFieldEditor.Number = 5;
 
-        Assert.True(Type('5'));
-        Show();
-        Assert.True(Down(Key.Enter));
         Show();
 
         Assert.Equal(5, entity.Get<TestPosition>().X);
@@ -71,9 +56,8 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
-    public void GivenASingletonWithAFieldThatCannotChange_WhenTheKeysEditAField_ThenThatOneIsSkipped()
+    public void GivenASingletonWithAFieldThatCannotChange_WhenAnotherIsEdited_ThenThatOneIsOnlyShown()
     {
-        InitializeOrSkip();
         var record = new TestRecord
         {
             Order = 3,
@@ -82,13 +66,13 @@ public sealed class EntityInspectTests : IDisposable
         };
         _world.Set(record);
         _component = EntityComponentIndex<TestRecord>.Value;
-        Show();
-        FocusWithTheKeys();
+        TestFieldEditor.FieldToChange = "Runs";
+        TestFieldEditor.Number = 3;
 
-        Assert.True(Down(Key.UpArrow));
         Show();
 
         Assert.True(_world.HasSingleton(_component));
+        Assert.Equal(["Order: 3"], TestFieldEditor.ShownFields);
         Assert.Equal(3, _world.Get<TestRecord>().Order);
         Assert.Equal(3, _world.Get<TestRecord>().Runs);
         Assert.Equal(1, _world.Get<TestRecord>().CountDuringRun);
@@ -97,7 +81,6 @@ public sealed class EntityInspectTests : IDisposable
     [Fact]
     public void GivenASystem_WhenItIsInspected_ThenItHasItsNameAndPhaseAndShowsItsFields()
     {
-        InitializeOrSkip();
         var system = new RecordingSystem
         {
             Number = 7
@@ -110,15 +93,13 @@ public sealed class EntityInspectTests : IDisposable
         Assert.Equal(1, _world.SystemCount);
         Assert.Equal("RecordingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0)));
         Assert.Equal(SystemPhase.PostUpdate, _world.GetSystemPhase(0));
-        var destroyCount = Ui.State.WindowLayout.LastItem.Rectangle;
-        Assert.Equal(Ui.MeasureText("int*"u8, UiTextStyle.Value).X, destroyCount.Size.X);
-        Assert.Equal(Ui.State.WindowLayout.ContentTopLeft.Y + UiSizes.RowHeight + RowSpacing, destroyCount.Position.Y);
+        Assert.Empty(TestFieldEditor.EditedFields);
+        Assert.Contains("DestroyCount: int*", TestFieldEditor.ShownFields);
     }
 
     [Fact]
     public void GivenANumberThatIsNoComponents_WhenItIsInspected_ThenNothingIsShown()
     {
-        InitializeOrSkip();
         var target = _world.CreateEntity();
         _ = _world.CreateEntity().Add<TestFollows>(target);
         _table = FindTable(EntityComponentIndex<TestFollows>.Value);
@@ -133,45 +114,13 @@ public sealed class EntityInspectTests : IDisposable
         Assert.True(_table.GetTarget(World.MaximumComponentCount, 0).IsNone);
         Assert.False(EntityComponents.IsTag(World.MaximumComponentCount));
         Assert.False(EntityComponents.IsRelationship(World.MaximumComponentCount));
-        Assert.False(Ui.State.WindowLayout.LastItem.IsPlaced);
-    }
-
-    private void FocusWithTheKeys()
-    {
-        Assert.True(Down(Key.Tab));
-        Show();
-        Assert.True(Down(Key.Tab));
-        Show();
-    }
-
-    private static bool Down(Key key)
-    {
-        var inputEvent = new InputEvent
-        {
-            Type = InputEventType.KeyDown,
-            Key = key,
-            MousePosition = Outside
-        };
-        return Ui.HandleEvent(inputEvent);
-    }
-
-    private static bool Type(int character)
-    {
-        var inputEvent = new InputEvent
-        {
-            Type = InputEventType.Text,
-            Character = character,
-            MousePosition = Outside
-        };
-        return Ui.HandleEvent(inputEvent);
+        Assert.Empty(TestFieldEditor.EditedFields);
+        Assert.Empty(TestFieldEditor.ShownFields);
     }
 
     private void Show()
     {
-        UiTestFrame.Begin(Size, Size, 1);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        Ui.BeginForm();
-        var fields = EntityFields.Create<EditorFields>(_text);
+        var fields = EntityFields.Create<TestFieldEditor>(_text);
         if (_system != NoComponent)
         {
             _world.InspectSystem(_system, fields);
@@ -187,9 +136,6 @@ public sealed class EntityInspectTests : IDisposable
         {
             _world.InspectSingleton(_component, fields);
         }
-
-        Ui.EndForm();
-        Ui.EndWindow();
     }
 
     private EntityTable FindTable(int component)
@@ -205,13 +151,5 @@ public sealed class EntityInspectTests : IDisposable
 
         Assert.Fail("No table has the component.");
         return default;
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
     }
 }

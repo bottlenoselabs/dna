@@ -50,7 +50,7 @@ public static partial class GameUi
 
         var id = Ui.GetId(title);
         var isNew = !IsUnderDialog(ref state) || screen.DialogId != id;
-        if (!isNew && state.IsDialogCancelled)
+        if (!isNew && IsCancelled(ref state))
         {
             isOpen = false;
             CloseDialog(ref state);
@@ -112,7 +112,7 @@ public static partial class GameUi
             confirm,
             true,
             options.IsDanger ? Ui.Colors.Error : Ui.Colors.Text);
-        state.Ids.RemoveAt(state.Ids.Count - 1);
+        Ui.PopId();
         FocusHoveredItem(ref state);
 
         var keyPosition = new Vector2(topLeft.X, box.Position.Y + keysTop);

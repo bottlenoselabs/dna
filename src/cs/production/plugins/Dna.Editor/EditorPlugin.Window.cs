@@ -24,7 +24,7 @@ public partial struct EditorPlugin
 
     public static void EndWindow()
     {
-        Ui.EndWindow();
+        EditorUi.EndWindow();
     }
 
     private static void CreateWindows()
@@ -54,24 +54,24 @@ public partial struct EditorPlugin
     private static bool BeginWindow(int index)
     {
         ref var window = ref State.Windows[index];
-        if (window.Dock != UiDock.None && State.Docks[(int)window.Dock].ShownWindow != index)
+        if (window.Dock != EditorUiDock.None && State.Docks[(int)window.Dock].ShownWindow != index)
         {
             return false;
         }
 
-        var options = new UiWindowOptions
+        var options = new EditorUiWindowOptions
         {
             Position = Vector2.Min(window.Position, Ui.Size - new Vector2(SmallestVisibleSize))
         };
         var previousDock = window.Dock;
-        var isShown = Ui.BeginWindow(
+        var isShown = EditorUi.BeginWindow(
             GetWindowTitle(index),
             ref window.IsOpen,
             ref window.Dock,
             options);
-        if (window.Dock == UiDock.None)
+        if (window.Dock == EditorUiDock.None)
         {
-            window.Position = Ui.GetWindowPosition(GetWindowTitle(index));
+            window.Position = EditorUi.GetWindowPosition(GetWindowTitle(index));
         }
 
         ActivateMovedWindow(index, previousDock);
@@ -83,43 +83,43 @@ public partial struct EditorPlugin
         if (BeginWindow(EditorState.EntitiesWindow))
         {
             ShowEntities();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.MemoryWindow))
         {
             ShowMemory();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.PerformanceWindow))
         {
             ShowPerformance();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.DiagnosticsWindow))
         {
             ShowDiagnostics();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.ConsoleWindow))
         {
             ShowConsole();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.AssetsWindow))
         {
             ShowAssets();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
 
         if (BeginWindow(EditorState.UiSettingsWindow))
         {
             ShowUiSettings();
-            Ui.EndWindow();
+            EditorUi.EndWindow();
         }
     }
 
@@ -135,7 +135,7 @@ public partial struct EditorPlugin
 
     private static void ShowWindowMenu()
     {
-        if (!Ui.BeginMenu("Window"u8))
+        if (!EditorUi.BeginMenu("Window"u8))
         {
             return;
         }
@@ -148,13 +148,13 @@ public partial struct EditorPlugin
         ShowWindowItem(EditorState.AssetsWindow, false);
         ShowWindowItem(EditorState.UiSettingsWindow, false);
         ShowGameWindowItems();
-        Ui.Separator();
-        if (Ui.MenuItem("Reset Layout"u8))
+        EditorUi.Separator();
+        if (EditorUi.MenuItem("Reset Layout"u8))
         {
             ResetLayout();
         }
 
-        Ui.EndMenu();
+        EditorUi.EndMenu();
     }
 
     private static void ShowGameWindowItems()
@@ -169,7 +169,7 @@ public partial struct EditorPlugin
 
             if (isFirst)
             {
-                Ui.Separator();
+                EditorUi.Separator();
                 isFirst = false;
             }
 
@@ -180,13 +180,13 @@ public partial struct EditorPlugin
     private static void ShowWindowItem(int index, bool isDisabled)
     {
         ref var window = ref State.Windows[index];
-        var options = new UiMenuItemOptions
+        var options = new EditorUiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = window.IsOpen,
             IsDisabled = isDisabled
         };
-        if (!Ui.MenuItem(GetWindowTitle(index), options))
+        if (!EditorUi.MenuItem(GetWindowTitle(index), options))
         {
             return;
         }
@@ -290,13 +290,13 @@ public partial struct EditorPlugin
         window.IsOpen = IsOpenAtFirst(index);
     }
 
-    private static UiDock GetFirstDock(int index)
+    private static EditorUiDock GetFirstDock(int index)
     {
         return index switch
         {
-            EditorState.EntitiesWindow => UiDock.Left,
-            EditorState.MemoryWindow or EditorState.PerformanceWindow or EditorState.DiagnosticsWindow or EditorState.ConsoleWindow or EditorState.AssetsWindow => UiDock.Bottom,
-            _ => UiDock.Right
+            EditorState.EntitiesWindow => EditorUiDock.Left,
+            EditorState.MemoryWindow or EditorState.PerformanceWindow or EditorState.DiagnosticsWindow or EditorState.ConsoleWindow or EditorState.AssetsWindow => EditorUiDock.Bottom,
+            _ => EditorUiDock.Right
         };
     }
 

@@ -32,6 +32,7 @@ public sealed class EditorLayoutTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.Delete(LayoutPath);
     }
 
@@ -62,7 +63,7 @@ public sealed class EditorLayoutTests : IDisposable
         Show(2);
 
         Assert.Equal(300, Ui.FreeArea.Position.X);
-        Assert.Equal(new Vector2(500, 300), Ui.GetWindowPosition("Entities"u8));
+        Assert.Equal(new Vector2(500, 300), EditorUi.GetWindowPosition("Entities"u8));
         Assert.True(_isCheatsShown);
 
         Click(WindowMenu);
@@ -211,7 +212,7 @@ public sealed class EditorLayoutTests : IDisposable
         StartOrSkip();
         Show(2);
 
-        Assert.Equal(new Vector2(Width - 100, Height - 100), Ui.GetWindowPosition("Entities"u8));
+        Assert.Equal(new Vector2(Width - 100, Height - 100), EditorUi.GetWindowPosition("Entities"u8));
     }
 
     [Fact]
@@ -307,6 +308,7 @@ public sealed class EditorLayoutTests : IDisposable
 
     private void StartOrSkip()
     {
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
