@@ -51,7 +51,6 @@ scores.Destroy();
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
-- `AddMany` adds a number of items to an `ArrayDynamic` at once. They're zero, and it returns a span of them to fill, as in `var heights = items.AddMany(count)`.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.

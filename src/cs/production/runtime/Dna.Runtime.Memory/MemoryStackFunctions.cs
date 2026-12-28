@@ -257,7 +257,7 @@ internal static class MemoryStackFunctions
             var firstItem = (byte*)(array + 1);
             var roomBytes = (byte*)Unsafe.AsPointer(ref stack) + stack.CapacityBytes - firstItem;
             var mostItemsBytes = int.MaxValue * (long)array->ItemBytes;
-            return firstItem + Math.Max(0, Math.Min(roomBytes - array->ItemBytes + 1, mostItemsBytes));
+            return firstItem + Math.Min(roomBytes - array->ItemBytes + 1, mostItemsBytes);
         }
     }
 
