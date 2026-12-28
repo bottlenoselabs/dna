@@ -39,7 +39,7 @@ internal static class MemoryAllocatorFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         if (state.Start != null)
         {
-            _ = FreeFrom(state.Source, state.Start, state.Capacity, 0);
+            GiveBackToSource(ref state, state.Start, state.Capacity);
             state.Start = null;
         }
 
@@ -169,6 +169,17 @@ internal static class MemoryAllocatorFunctions
         GetBudget(ref source).Add(-(long)size);
         Record(ref source, sourceId.Slot, MemoryEventKind.Free, (long)size, callSite);
         return true;
+    }
+
+    public static void GiveBackToSource(
+        ref MemoryAllocatorState state,
+        byte* address,
+        nuint size)
+    {
+        if (!FreeFrom(state.Source, address, size, 0))
+        {
+            Checks.Fail("The allocator '{0}' couldn't give its memory back, because its source isn't lending it."u8, state.Name);
+        }
     }
 
     public static bool IsValidRequest(int size, int alignment)

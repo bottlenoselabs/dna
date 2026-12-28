@@ -387,6 +387,23 @@ public sealed unsafe class MemoryTests
     }
 
     [Fact]
+    public void GivenAPoolWhoseBlocksWereGivenBack_WhenItIsDestroyed_ThenItsMemoryIsGivenBack()
+    {
+        using var memory = CreateMemory();
+        var source = Memory.CreateAllocator(Memory.GeneralBudget, "Source"u8);
+        var pool = Memory.CreatePool(source, "Pool"u8, 64, 16);
+        var first = pool.Allocate();
+        var second = pool.Allocate();
+        pool.Free(first);
+        pool.Free(second);
+
+        pool.Destroy();
+
+        Assert.Equal(0, source.LiveCount);
+        Assert.Equal(0, source.AllocatedBytes);
+    }
+
+    [Fact]
     public void GivenADestroyedPool_WhenAnotherIsMade_ThenOnlyTheNewOneIsAlive()
     {
         using var memory = CreateMemory();

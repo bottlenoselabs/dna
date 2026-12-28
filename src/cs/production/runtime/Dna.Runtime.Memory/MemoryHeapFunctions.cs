@@ -90,7 +90,7 @@ internal static class MemoryHeapFunctions
         while (region != null)
         {
             var next = GetRegion(region).Next;
-            _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, GetRegion(region).Size, 0);
+            MemoryAllocatorFunctions.GiveBackToSource(ref state, region, GetRegion(region).Size);
             region = next;
         }
 
@@ -187,7 +187,7 @@ internal static class MemoryHeapFunctions
             GetRegion(previous).Next = next;
         }
         _ = Interlocked.Add(ref state.CapacityBytes, -(long)RegionSize);
-        _ = MemoryAllocatorFunctions.FreeFrom(state.Source, region, RegionSize, 0);
+        MemoryAllocatorFunctions.GiveBackToSource(ref state, region, RegionSize);
         return true;
     }
 

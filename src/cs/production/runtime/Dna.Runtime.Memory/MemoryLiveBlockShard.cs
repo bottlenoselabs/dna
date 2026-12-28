@@ -30,10 +30,9 @@ internal struct MemoryLiveBlockShard
         while (true)
         {
             ref var entry = ref GetEntry(index);
-            if (entry.Address == address)
+            if (entry.Address == address && entry.AllocatorId == allocatorId)
             {
                 entry.Size = size;
-                entry.AllocatorId = allocatorId;
                 entry.CallSite = callSite;
                 return;
             }
@@ -86,9 +85,9 @@ internal struct MemoryLiveBlockShard
                 return false;
             }
 
-            if (entry.Address == address)
+            if (entry.Address == address && entry.AllocatorId == allocatorId)
             {
-                if (entry.Size != size || entry.AllocatorId != allocatorId)
+                if (entry.Size != size)
                 {
                     return false;
                 }
