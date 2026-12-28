@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal static class Hud
 {
     private const int FontPixelsPerScreen = 720;
-    private const int StormStep = 10;
     private const float HealthLabelGap = 8;
     private const float ShareUnderMenu = 0.1f;
     private const float PauseKeyTop = 0.955f;
@@ -16,28 +15,13 @@ internal static class Hud
     private static readonly Vector4 HealthColor = new(0.9f, 0.25f, 0.25f, 1);
     private static readonly Vector4 LostHealthColor = new(0.35f, 0.08f, 0.1f, 1);
 
-    public static GpuViewport Show(
-        Plugin editor,
-        GpuTexture renderTarget,
-        TimeSpan elapsedTime,
-        World world,
-        Entity player,
-        ref GameClock clock)
+    public static void BeginUi(GpuTexture renderTarget, TimeSpan elapsedTime)
     {
         Ui.BeginFrame(
             renderTarget.Width,
             renderTarget.Height,
             GetScale(renderTarget),
             elapsedTime);
-        var gameArea = editor.Show(ref clock);
-        Animation.ShowEditorWindow(editor, world);
-        ShowArena(
-            editor,
-            world,
-            player);
-        Collision.ShowEditorWindow(editor, world);
-        Maps.ShowEditorWindow(editor, world);
-        return gameArea;
     }
 
     public static void ShowHealth(
@@ -86,42 +70,5 @@ internal static class Hud
     private static int GetScale(GpuTexture renderTarget)
     {
         return Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
-    }
-
-    private static void ShowArena(
-        Plugin editor,
-        World world,
-        Entity player)
-    {
-        if (!editor.BeginWindow("Arena"u8))
-        {
-            return;
-        }
-
-        Ui.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
-        ref var storm = ref world.Get<BulletStorm>();
-        _ = Ui.Checkbox("Bullet storm"u8, ref storm.IsOn);
-        Ui.Tooltip("Keeps the arena filled with bullets"u8);
-        var stormOptions = new UiNumberScrubberOptions
-        {
-            Step = StormStep,
-            Maximum = BulletFunctions.MostInAStorm
-        };
-        _ = Ui.NumberScrubber(
-            "Storm size"u8,
-            ref storm.Count,
-            stormOptions);
-        ref var playerTransform = ref player.Get<Transform>();
-        var playerPosition = playerTransform.Matrix.Translation;
-        if (Ui.VectorField("Player"u8, ref playerPosition))
-        {
-            playerTransform.Matrix.Translation = playerPosition;
-        }
-
-        Ui.Tooltip("Where the player is in the arena"u8);
-        Ui.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
-        _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
-        Ui.Tooltip("Fills the arena with 64 characters"u8);
-        editor.EndWindow();
     }
 }

@@ -191,9 +191,11 @@ public partial struct AnimationClips
         return Result.Success;
     }
 
-    public readonly Result SaveToRawFile(AnimationClip clip)
+    public readonly void SetSaved(AnimationClip clip, ulong rawHash)
     {
-        return SaveToRawFile(clip, false);
+        ref var clipState = ref _clips[clip.Number - 1];
+        clipState.RawHash = rawHash;
+        clipState.IsChanged = false;
     }
 
     public void Destroy()
@@ -210,12 +212,7 @@ public partial struct AnimationClips
         this = default;
     }
 
-    internal readonly Result SaveOverRawFile(AnimationClip clip)
-    {
-        return SaveToRawFile(clip, true);
-    }
-
-    internal readonly float GetDurationSeconds(AnimationClip clip)
+    public readonly float GetDurationSeconds(AnimationClip clip)
     {
         return _clips[clip.Number - 1].DurationSeconds;
     }
@@ -225,37 +222,37 @@ public partial struct AnimationClips
         return _clips[clip.Number - 1].IsLooping;
     }
 
-    internal readonly bool IsChanged(AnimationClip clip)
+    public readonly bool IsChanged(AnimationClip clip)
     {
         return _clips[clip.Number - 1].IsChanged;
     }
 
-    internal readonly ulong GetRawHash(AnimationClip clip)
+    public readonly ulong GetRawHash(AnimationClip clip)
     {
         return _clips[clip.Number - 1].RawHash;
     }
 
-    internal readonly bool Has(AnimationClip clip)
+    public readonly bool Has(AnimationClip clip)
     {
         return !clip.IsNone && clip.Number <= Count;
     }
 
-    internal readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
+    public readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
     {
         return _clips[clip.Number - 1].Path.AsSpan();
     }
 
-    internal readonly int GetTrackCount(AnimationClip clip)
+    public readonly int GetTrackCount(AnimationClip clip)
     {
         return _clips[clip.Number - 1].Tracks.Count;
     }
 
-    internal readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
+    public readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
     {
         return GetTrackName(_clips[clip.Number - 1], track);
     }
 
-    internal readonly void GetPose(
+    public readonly void GetPose(
         AnimationClip clip,
         int track,
         float seconds,
@@ -350,29 +347,6 @@ public partial struct AnimationClips
     private readonly Error CreateFullError()
     {
         return Error.Create(ErrorCode.OutOfRange, "There can be {0} animation clips at most, as AnimationClips.Create was told."u8, _clips.Capacity);
-    }
-
-    private readonly Result SaveToRawFile(AnimationClip clip, bool isReplacingChanges)
-    {
-        if (!Has(clip) || GetPath(clip).IsEmpty)
-        {
-            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
-        }
-
-        ref var clipState = ref _clips[clip.Number - 1];
-        if (!Game.IsReplaying)
-        {
-            var saved = AnimationClipRawFile.Save(this, clip, isReplacingChanges);
-            if (saved.IsError)
-            {
-                return saved.Error;
-            }
-
-            clipState.RawHash = saved.Value;
-        }
-
-        clipState.IsChanged = false;
-        return Result.Success;
     }
 
     private static Result Read(

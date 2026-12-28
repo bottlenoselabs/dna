@@ -178,6 +178,7 @@ public static partial class Ui
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
         state.Time += elapsedTime;
+        state.ElapsedTime = elapsedTime;
         state.FrameCount++;
         state.Quads.Clear();
         state.QuadRuns.Clear();

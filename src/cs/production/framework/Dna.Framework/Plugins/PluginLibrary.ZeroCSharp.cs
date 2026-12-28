@@ -5,13 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class PluginLibrary
 {
-    private static bool HasLibrary(ReadOnlySpan<byte> name)
-    {
-        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        var filePathLength = WriteFilePath(filePath, name, default, GetExtension());
-        return Files.Exists(FileFolder.Game, filePath[..filePathLength]);
-    }
-
     private static Result FindEntryPoint(
         ReadOnlySpan<byte> name,
         ReadOnlySpan<byte> build,

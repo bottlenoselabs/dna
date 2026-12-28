@@ -28,6 +28,12 @@ public partial struct Map
     private int _tileCount;
     private int _kindCount;
 
+    public bool HasUnsavedEdits { readonly get; set; }
+
+    public int ReloadCount { readonly get; internal set; }
+
+    internal int EditCount { readonly get; set; }
+
     public readonly bool IsAlive => !_cells.IsEmpty;
 
     public readonly int ColumnCount => _columnCount;

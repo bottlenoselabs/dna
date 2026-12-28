@@ -52,16 +52,11 @@ public struct Plugin
 
     internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
 
-    public static bool IsIncluded(ReadOnlySpan<byte> name)
-    {
-        return !TargetPlatform.IsBrowser && PluginLibrary.IsIncluded(name);
-    }
-
-    public static Result<Plugin> Load(ReadOnlySpan<byte> name)
+    internal static Result<Plugin> Load(ReadOnlySpan<byte> name)
     {
         if (TargetPlatform.IsBrowser)
         {
-            return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins: ask Plugin.IsIncluded before loading one."u8);
+            return new Error(ErrorCode.NotSupported, "A game in a browser has no plugins."u8);
         }
 
         var created = Create();
@@ -108,15 +103,20 @@ public struct Plugin
         }
     }
 
-    public readonly bool HandleEvent(in InputEvent inputEvent)
+    public readonly bool HandleEvent(in InputEvent inputEvent, bool isUsed = false)
     {
         unsafe
         {
-            return IsRunning && _state->HandleEvent(inputEvent);
+            return IsRunning && _state->HandleEvent(inputEvent, isUsed);
         }
     }
 
     public readonly GpuViewport Show(ref GameClock clock)
+    {
+        return Show(default, ref clock);
+    }
+
+    public readonly GpuViewport Show(Plugin host, ref GameClock clock)
     {
         unsafe
         {
@@ -125,7 +125,7 @@ public struct Plugin
                 PluginLibrary.SwapWhenBuilt(ref *_state);
             }
 
-            return IsRunning ? _state->Show(ref clock) : Ui.FreeArea;
+            return IsRunning ? _state->Show(this, host, ref clock) : Ui.FreeArea;
         }
     }
 

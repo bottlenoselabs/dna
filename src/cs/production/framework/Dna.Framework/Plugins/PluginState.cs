@@ -14,8 +14,8 @@ internal struct PluginState
     public ulong StateLayoutHash;
     public delegate*<void> Shutdown;
     public delegate*<bool> HasInput;
-    public delegate*<in InputEvent, bool> HandleEvent;
-    public delegate*<ref GameClock, GpuViewport> Show;
+    public delegate*<in InputEvent, bool, bool> HandleEvent;
+    public delegate*<Plugin, Plugin, ref GameClock, GpuViewport> Show;
     public delegate*<ReadOnlySpan<byte>, bool> BeginWindow;
     public delegate*<void> EndWindow;
     public delegate*<ReadOnlySpan<byte>, ReadOnlySpan<byte>, out PluginArguments, bool> Command;

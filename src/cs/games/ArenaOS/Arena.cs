@@ -75,12 +75,11 @@ internal static class Arena
         world.Set(assets);
         var tileSet = assets.TileSet;
         var half = MapFunctions.GetSize(map) / 2;
-        Maps.Add(world, map, -half, Tiles.Size);
-        MapFunctions.AddKinds(world);
+        Maps.Add(world, map);
         world.Set(characterClips);
         world.Set(new StepTime { Seconds = stepSeconds });
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
-        world.Set(default(Crowd));
+        world.Set(new Crowd { Image = images.Enemy });
         world.Set(new Camera { Size = CameraView.SmallestSize });
         world.Set(default(CameraTarget));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
@@ -89,7 +88,7 @@ internal static class Arena
         world.AddSystem(new Bullets(world), SystemPhase.OnUpdate);
         world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
-        world.AddSystem(new Crowding(world, images.Enemy), SystemPhase.OnUpdate);
+        world.AddSystem(new Crowding(world), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
@@ -209,7 +208,7 @@ internal static class Arena
 
     private static bool HasUnsavedEdits(World world)
     {
-        var hasUnsavedEdits = Maps.HasUnsavedEdits(world);
+        var hasUnsavedEdits = world.Get<Map>().HasUnsavedEdits;
         if (hasUnsavedEdits)
         {
             Log.Warning("The arena didn't change, because its map has edits that aren't saved. Save or undo them first."u8);

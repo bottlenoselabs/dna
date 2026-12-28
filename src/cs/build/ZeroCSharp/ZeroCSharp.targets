@@ -73,7 +73,7 @@
     <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
   </Target>
 
-  <Target Name="BuildPlugins" AfterTargets="ZeroNativeBuild" BeforeTargets="IncrementalClean" Condition=" '$(_DnaIsGame)' == 'true' AND ('@(Plugin)' != '' OR '$(IsEnabledGameLibrary)' == 'true') AND '$(ZeroTarget)' != 'wasm' ">
+  <Target Name="BuildPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND ('@(Plugin)' != '' OR '$(IsEnabledGameLibrary)' == 'true') AND '$(ZeroTarget)' != 'wasm' ">
     <ItemGroup>
       <_DnaPluginProject Include="@(Plugin)" />
       <_DnaPluginProject Include="$(MSBuildProjectFullPath)" Condition=" '$(IsEnabledGameLibrary)' == 'true' " />
@@ -100,13 +100,9 @@
     <Copy SourceFiles="@(_DnaNewPluginBuild)" DestinationFiles="@(_DnaNewPluginBuild->'$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)')" />
     <WriteLinesToFile File="$(_DnaPluginsFolder)/%(_DnaPluginBuild.Filename).txt" Lines="%(_DnaPluginBuild.Build)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <Delete Files="@(_DnaOlderPluginBuild)" ContinueOnError="true" />
-    <ItemGroup>
-      <FileWrites Include="@(_DnaPluginBuild->'$(_DnaPluginsFolder)/%(Filename).%(Build)%(Extension)')" />
-      <FileWrites Include="@(_DnaPluginBuild->'$(_DnaPluginsFolder)/%(Filename).txt')" />
-    </ItemGroup>
   </Target>
 
-  <Target Name="_DnaWriteWatchCodeCommands" AfterTargets="BuildPlugins" BeforeTargets="IncrementalClean" Condition=" '$(_DnaPluginsFolder)' != '' ">
+  <Target Name="_DnaWriteWatchCodeCommands" AfterTargets="BuildPlugins" Condition=" '$(_DnaPluginsFolder)' != '' ">
     <PropertyGroup>
       <_DnaWatchCodeProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../production/tools/WatchCode/WatchCode.csproj'))</_DnaWatchCodeProject>
     </PropertyGroup>
@@ -121,9 +117,6 @@
     </PropertyGroup>
     <WriteLinesToFile File="$(_DnaBuildWatchCodeFile)" Lines="$(_DnaBuildWatchCodeCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_DnaWatchCodeFile)" Lines="$(_DnaWatchCodeCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-    <ItemGroup>
-      <FileWrites Include="$(_DnaBuildWatchCodeFile);$(_DnaWatchCodeFile)" />
-    </ItemGroup>
   </Target>
 
   <Target Name="_DnaBuildPluginLibrary" DependsOnTargets="Build" Returns="$(ZeroNativeOutput)" />
@@ -132,6 +125,15 @@
     <ItemGroup>
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition=" '%(Extension)' == '.dll' " />
       <ResolvedFileToPublish Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' == 'true' " RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+      <_DnaPublishedPlugin Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.IsPublished)' == 'true' AND '%(_DnaPluginLibrary.Host)' != '' " />
+      <_DnaPublishedPluginList Include="@(_DnaPublishedPlugin->'$(IntermediateOutputPath)Plugins/%(Host).plugins')" />
+    </ItemGroup>
+    <WriteLinesToFile Condition=" '@(_DnaPublishedPlugin)' != '' " File="$(IntermediateOutputPath)Plugins/%(_DnaPublishedPlugin.Host).plugins" Lines="@(_DnaPublishedPlugin->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <RemoveDuplicates Inputs="@(_DnaPublishedPluginList)">
+      <Output TaskParameter="Filtered" ItemName="_DnaPluginListToPublish" />
+    </RemoveDuplicates>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="@(_DnaPluginListToPublish)" RelativePath="Plugins/%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct CameraTarget
+public struct CameraTarget
 {
     public Entity Entity;
 }

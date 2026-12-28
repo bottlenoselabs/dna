@@ -31,6 +31,17 @@ public partial struct EditorPlugin
         return true;
     }
 
+    private static bool HandlePluginsEvent(in InputEvent inputEvent, bool isUsed)
+    {
+        if (!State.IsEditing)
+        {
+            return false;
+        }
+
+        _ = State.Plugins.HandleEvent(inputEvent, isUsed || Ui.HandleEvent(inputEvent));
+        return true;
+    }
+
     private static void ShowMode()
     {
         if (!State.IsEditing)

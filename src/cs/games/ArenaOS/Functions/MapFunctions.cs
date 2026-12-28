@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class MapFunctions
+public static class MapFunctions
 {
     public static ReadOnlySpan<byte> Player => "Player"u8;
 
@@ -29,18 +29,6 @@ internal static class MapFunctions
 
         map.Destroy();
         return false;
-    }
-
-    public static void AddKinds(World world)
-    {
-        var size = new Vector2(CharacterFunctions.Width, CharacterFunctions.Height);
-        var options = new MapKindOptions
-        {
-            Box = Aabb.Create(new Vector2(0, size.Y / 2), size / 2)
-        };
-        Maps.AddKind(world, Player, options with { IsOnlyOne = true });
-        Maps.AddKind(world, Chaser, options);
-        Maps.AddKind(world, Guard, options);
     }
 
     public static Vector2 GetSize(in Map map)

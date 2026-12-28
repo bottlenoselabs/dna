@@ -30,6 +30,7 @@ internal struct UiState
     public bool IsRightPressedSoon;
     public bool IsRightPressed;
     public TimeSpan Time;
+    public TimeSpan ElapsedTime;
     public TimeSpan LastPressTime;
     public Vector2 LastPressPixels;
     public bool IsFirstOfTwoPressed;

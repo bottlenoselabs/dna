@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal readonly struct History
+public readonly struct History
 {
     public const int DayCount = 2 * Climate.DaysPerYear;
 

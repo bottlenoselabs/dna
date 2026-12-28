@@ -9,12 +9,9 @@ internal struct ArenaOSGame : IGame
 
     private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
 
-    private static ReadOnlySpan<byte> EditorName => "bottlenoselabs.Dna.Editor"u8;
-
     public static int Run()
     {
-        var editor = default(Plugin);
-        if (Plugin.IsIncluded(EditorName) && !TryLoadEditor(out editor))
+        if (!TryLoadPlugins(out var plugins))
         {
             return 1;
         }
@@ -24,7 +21,7 @@ internal struct ArenaOSGame : IGame
         if (uiResult.IsError || rendererResult.IsError)
         {
             Log.Error("The arena couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -32,7 +29,7 @@ internal struct ArenaOSGame : IGame
         if (!TryCreateGlowRenderer(out var glowRenderer))
         {
             renderer.Destroy();
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -44,7 +41,7 @@ internal struct ArenaOSGame : IGame
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -53,7 +50,7 @@ internal struct ArenaOSGame : IGame
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -82,7 +79,7 @@ internal struct ArenaOSGame : IGame
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -90,18 +87,15 @@ internal struct ArenaOSGame : IGame
         var hudScale = HudScale.Read();
         GameUi.ReadSettings();
         var playerInput = default(PlayerInput);
-        var editorCamera = default(EditorCamera);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
         while (Game.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                if (editor.HasInput)
+                var isForUi = plugins.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+                if (plugins.HasInput)
                 {
-                    isForUi |= editorCamera.HandleEvent(inputEvent, isForUi);
-                    Maps.HandleEvent(world, inputEvent, isForUi);
                     continue;
                 }
 
@@ -116,7 +110,7 @@ internal struct ArenaOSGame : IGame
                 playerInput.Handle(inputEvent, isForUi);
             }
 
-            if (editor.HasInput)
+            if (plugins.HasInput)
             {
                 playerInput.LetGo();
             }
@@ -143,25 +137,8 @@ internal struct ArenaOSGame : IGame
             }
 
             var player = world.Get<CameraTarget>().Entity;
-            editorCamera.Update(
-                editor.HasInput,
-                world.Get<Camera>(),
-                gameArea,
-                MapFunctions.GetArea(world.Get<Map>()),
-                frame.ElapsedTime);
             Animation.ReloadClips(world);
-            var isMapChanged = Maps.Reload(world);
-            if (editor.IsAlive)
-            {
-                var keptClear = CharacterFunctions.CreateKeptClear(world);
-                isMapChanged |= Maps.Edit(
-                    world,
-                    editorCamera.GetCamera(world.Get<Camera>()),
-                    gameArea,
-                    keptClear.AsSpan());
-                keptClear.Destroy();
-            }
-
+            var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
             if (isMapChanged)
             {
                 Arena.UpdateMap(world, images.Enemy);
@@ -190,13 +167,8 @@ internal struct ArenaOSGame : IGame
             var commands = frame.Commands;
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
-                gameArea = Hud.Show(
-                    editor,
-                    renderTarget,
-                    frame.ElapsedTime,
-                    world,
-                    player,
-                    ref clock);
+                Hud.BeginUi(renderTarget, frame.ElapsedTime);
+                gameArea = plugins.Show(ref clock);
                 if (menus.IsHudShown)
                 {
                     Hud.ShowHealth(
@@ -207,7 +179,7 @@ internal struct ArenaOSGame : IGame
                         menus.IsHudPreviewed);
                 }
 
-                if (!menus.IsShown && !editor.HasInput)
+                if (!menus.IsShown && !plugins.HasInput)
                 {
                     Hud.ShowPauseKey(renderTarget, gameArea);
                 }
@@ -217,26 +189,22 @@ internal struct ArenaOSGame : IGame
                     ref playerInput,
                     ref hudScale);
 
-                ConsoleCommands.Run(
-                    editor,
-                    world,
-                    images);
-                world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
-                var camera = editorCamera.GetCamera(world.Get<Camera>());
-                var isGameHidden = world.Get<CollisionOverlay>().IsGameHidden;
+                if (!plugins.HasInput)
+                {
+                    world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
+                }
+
+                var camera = world.Get<Camera>();
                 var worldPass = glowRenderer.GetWorldPass(
                     ref renderer,
                     gameArea,
                     BackgroundColor);
                 commands.BeginRenderPass(worldPass);
-                if (!isGameHidden)
-                {
-                    renderer.Draw(
-                        commands,
-                        world,
-                        camera,
-                        stepFraction);
-                }
+                renderer.Draw(
+                    commands,
+                    world,
+                    camera,
+                    stepFraction);
 
                 commands.EndRenderPass();
                 glowRenderer.Blur(commands, ref renderer);
@@ -249,10 +217,8 @@ internal struct ArenaOSGame : IGame
                 commands.SetViewport(gameArea);
                 glowRenderer.Draw(commands);
 
-                if (editor.IsAlive)
+                if (plugins.IsAlive)
                 {
-                    Collision.AddOverlay(world, camera);
-                    Maps.AddOverlay(world);
                     DebugDraw.Draw(
                         commands,
                         camera.GetWorldToClip(),
@@ -276,28 +242,32 @@ internal struct ArenaOSGame : IGame
             ref images,
             ref renderer,
             ref glowRenderer,
-            ref editor);
+            ref plugins);
         return 0;
     }
 
-    private static bool TryLoadEditor(out Plugin editor)
+    private static bool TryLoadPlugins(out PluginList plugins)
     {
-        editor = default;
+        var loaded = PluginList.Load();
+        if (!loaded.TryGetValue(out plugins))
+        {
+            Log.Error("A plugin couldn't start: {0}"u8, loaded.Error);
+            return false;
+        }
+
+        if (!plugins.IsAlive)
+        {
+            return true;
+        }
+
         var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
         if (debugDrawResult.IsError)
         {
-            Log.Error("The editor's lines couldn't be drawn: {0}"u8, debugDrawResult.Error);
+            Log.Error("The plugins' lines couldn't be drawn: {0}"u8, debugDrawResult.Error);
+            plugins.Destroy();
             return false;
         }
 
-        var editorResult = Plugin.Load(EditorName);
-        if (editorResult.IsError)
-        {
-            Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
-            return false;
-        }
-
-        editor = editorResult.Value;
         return true;
     }
 
@@ -320,7 +290,7 @@ internal struct ArenaOSGame : IGame
         ref Images images,
         ref Renderer renderer,
         ref GlowRenderer glowRenderer,
-        ref Plugin editor)
+        ref PluginList plugins)
     {
         GpuDevice.WaitIdle();
         world.Get<AnimationClips>().Destroy();
@@ -328,6 +298,6 @@ internal struct ArenaOSGame : IGame
         images.Destroy();
         glowRenderer.Destroy();
         renderer.Destroy();
-        editor.Destroy();
+        plugins.Destroy();
     }
 }

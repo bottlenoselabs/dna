@@ -7,13 +7,6 @@ internal static partial class PluginLibrary
 {
     private static ReadOnlySpan<byte> PathExtension => ".path"u8;
 
-    private static bool HasLibrary(ReadOnlySpan<byte> name)
-    {
-        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        var filePathLength = WriteFilePath(filePath, name, default, PathExtension);
-        return Files.Exists(FileFolder.Game, filePath[..filePathLength]);
-    }
-
     private static Result FindEntryPoint(
         ReadOnlySpan<byte> name,
         ReadOnlySpan<byte> build,

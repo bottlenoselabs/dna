@@ -46,13 +46,16 @@ internal partial struct CountedPlugin : IPlugin
         StartsAndStops += "Stop.";
     }
 
-    public static bool HandleEvent(in InputEvent inputEvent)
+    public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
         EventCount++;
         return inputEvent.Key == Key.F1;
     }
 
-    public static GpuViewport Show(ref GameClock clock)
+    public static GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock)
     {
         clock.IsPaused = true;
         return new GpuViewport

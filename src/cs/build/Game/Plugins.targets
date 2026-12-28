@@ -1,5 +1,11 @@
 <Project>
 
+  <ItemDefinitionGroup>
+    <Plugin>
+      <Host>Game</Host>
+    </Plugin>
+  </ItemDefinitionGroup>
+
   <Target Name="_DnaRestorePlugins" BeforeTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
     <ItemGroup>
       <_DnaPluginToRestore Include="@(Plugin)" Condition=" !Exists('$(BaseIntermediateOutputPath)../%(Filename)/project.assets.json') " />
@@ -9,9 +15,23 @@
 
   <Target Name="_DnaBuildDotNetPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsZeroCSharp)' != 'true' AND '@(Plugin)' != '' ">
     <MSBuild Projects="@(Plugin)" Targets="Build" BuildInParallel="true">
-      <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginAssembly" />
+      <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
     </MSBuild>
-    <WriteLinesToFile File="$(OutDir)Plugins/%(_DnaPluginAssembly.Filename).path" Lines="%(_DnaPluginAssembly.FullPath)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <PropertyGroup>
+      <_DnaPluginsFolder>$(OutDir)Plugins</_DnaPluginsFolder>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_DnaPluginsFolder)/%(_DnaPluginLibrary.Filename).path" Lines="%(_DnaPluginLibrary.FullPath)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="_DnaListPlugins" AfterTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaPluginsFolder)' != '' ">
+    <ItemGroup>
+      <_DnaListedPlugin Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.Host)' != '' " />
+      <_DnaPluginHost Include="@(_DnaListedPlugin->'%(Host)')" />
+      <_DnaOldPluginList Include="$(_DnaPluginsFolder)/*.plugins" />
+      <_DnaOldPluginList Remove="@(_DnaPluginHost->'$(_DnaPluginsFolder)/%(Identity).plugins')" />
+    </ItemGroup>
+    <Delete Files="@(_DnaOldPluginList)" />
+    <WriteLinesToFile Condition=" '@(_DnaListedPlugin)' != '' " File="$(_DnaPluginsFolder)/%(_DnaListedPlugin.Host).plugins" Lines="@(_DnaListedPlugin->'%(Filename)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
 </Project>

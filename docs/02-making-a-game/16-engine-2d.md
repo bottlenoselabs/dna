@@ -17,6 +17,8 @@ A game that uses it references its project, as arenaOS does:
 
 Its shaders are cooked with [DNA's own](09-assets.md#raw-and-cooked), into every game's assets.
 
+Its tools for the [in-game editor](13-in-game-editor.md) are in `Dna.Engine2D.Editor`. Only [a game's own plugin](14-plugins.md#a-games-own-plugin) references that, so they aren't in a published game.
+
 ## The world
 
 - **x goes right and y goes up.**
@@ -186,44 +188,47 @@ map.Destroy();
 
 ### Editing a map
 
-A map can be changed in the [in-game editor](13-in-game-editor.md), while the game runs or is paused. The game adds the map to its world, and passes on the input:
+A map can be changed in the [in-game editor](13-in-game-editor.md), while the game runs or is paused. The game adds the map to its world, and each frame asks whether it changed:
 
 ```csharp
-Maps.Add(world, map, bottomLeft, tileSize);
+Maps.Add(world, map);
 
+if (Maps.Reload(world) | Maps.TakeIsEdited(world))
+{
+    // Set the tile map's tiles again, make a new CollisionLevel, and make or move what world.Get<Map>().Entities has.
+    Animation.Pose(world);
+}
+```
+
+The [game's plugin](14-plugins.md#a-games-own-plugin) keeps a `MapEditing` in its state, and edits the map:
+
+```csharp
+State.Map = MapEditor.Create(bottomLeft, tileSize);
 var player = new MapKindOptions
 {
     Box = Aabb.Create(new Vector2(0, 24), new Vector2(14, 24)),
     IsOnlyOne = true
 };
-Maps.AddKind(world, "Player"u8, player);
+MapEditor.AddKind(ref State.Map, "Player"u8, player);
 
-if (editor.HasInput)
-{
-    Maps.HandleEvent(world, inputEvent, isForUi);
-}
+MapEditor.HandleEvent(ref State.Map, inputEvent, isUsed);
 
-if (Maps.Reload(world) | Maps.Edit(world, camera, gameArea, keptClear))
-{
-    // Set the tile map's tiles again, make a new CollisionLevel, and make or move what world.Get<Map>().Entities has.
-    Animation.Pose(world);
-}
+MapEditor.Edit(world, ref State.Map, camera, gameArea, keptClear);
+MapEditor.ShowWindow(host, world, ref State.Map);
+MapEditor.AddOverlay(world, State.Map);
 
-Maps.ShowEditorWindow(editor, world);
-Maps.AddOverlay(world);
-
-Maps.Destroy(world);
+MapEditor.Destroy(ref State.Map);
 ```
 
 - **Dragging paints** the tile that's chosen in the Map window, and right-dragging erases, while [editing](13-in-game-editor.md#playing-and-editing) and the window is open.
 - **A slope is dragged from one end to the other,** and is painted when the button is let go, with solid tiles under it. It's red where it can't be.
 - **Clicking places an entity** of the kind that's chosen in the Map window. Dragging one moves it, and right-clicking deletes it. It's red where it can't be: in a tile with a shape, or outside the map.
-- **`Maps.AddKind`** adds a kind to the window. `Box` is how much room it takes, around its place, and is what's shown and clicked. There's always one of a kind with `IsOnlyOne`: placing it moves it, and it can't be deleted.
-- **`Animation.Pose`** shows what was made or moved, even while the game is paused.
+- **`MapEditor.AddKind`** adds a kind to the window. `Box` is how much room it takes, around its place, and is what's shown and clicked. There's always one of a kind with `IsOnlyOne`: placing it moves it, and it can't be deleted.
+- **`Maps.TakeIsEdited`** is `true` once after the map changed. `Animation.Pose` then shows what was made or moved, even while the game is paused.
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
 - **Undo and Redo** take back a whole drag, or one entity. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
 - **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. If the file changed since the game read it, `Save over it` replaces them anyway. A published game has no raw files to save to.
-- **`Maps.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level.
+- **`Map.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level.
 - **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs). If it has edits that aren't saved, it waits until they're saved or undone. Another size or other tiles need the game to start again.
 - **A tile is in the window** if the map's `tiles` has a character for it.
 
@@ -263,7 +268,7 @@ character.Get<AnimationPlaying>().Speed = 2;
 - **A part with no keys in its clip,** or whose character plays no clip, rests: its pivot is on its joint, unturned.
 - **`Animation.AddSystems`** adds `AnimationPosing`, which runs in the phase `PostUpdate`, after the game's systems have chosen what to play. It writes each part's `Transform.Matrix` and keeps its `Depth`.
 - **`AnimationClips` is the world's singleton,** which `AddSystems` sets. The game destroys it.
-- **`Animation.ShowEditorWindow`** adds a window to the [in-game editor](13-in-game-editor.md) that lists the clips, and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. `Save clip` saves it to its raw file.
+- **`AnimationEditor.ShowWindow(host, world, ref editing)`,** in `Dna.Engine2D.Editor`, adds a window to the [in-game editor](13-in-game-editor.md) that lists the clips, and shows the one that's chosen in a [timeline](10-ui.md#timelines). Scrubbing it poses each character that plays the clip, with `Animation.PoseAt`, even while the game is paused. The key that's selected can be edited or removed, and `Add key` adds one at the playhead. `Save clip` saves it to its raw file.
 
 ### Sprite animation
 
@@ -342,26 +347,21 @@ It takes a position in pixels from the image's top left, as [`MousePosition`](02
 
 ### Looking around while editing
 
-An `EditorCamera` looks around the world while the [in-game editor](13-in-game-editor.md#playing-and-editing) is editing, also while the game is paused. The game's camera stays as it is:
+An `EditorCamera` looks around the world while the [in-game editor](13-in-game-editor.md#playing-and-editing) is editing, also while the game is paused. The game's plugin keeps one in its state, and changes the world's `Camera` with it:
 
 ```csharp
-var editorCamera = default(EditorCamera);
+isUsed |= State.Camera.HandleEvent(inputEvent, isUsed);
 
-if (editor.HasInput)
-{
-    isForUi |= editorCamera.HandleEvent(inputEvent, isForUi);
-}
-
-editorCamera.Update(editor.HasInput, gameCamera, gameArea, area, frame.ElapsedTime);
-
-renderer.Draw(commands, world, editorCamera.GetCamera(gameCamera), stepFraction);
+ref var camera = ref world.Get<Camera>();
+State.Camera.Update(host.HasInput, camera, gameArea, area, Ui.ElapsedTime);
+camera = State.Camera.GetCamera(camera);
 ```
 
 - **To move,** hold W, A, S or D, or the arrow keys. Or drag with the middle mouse button, or with the left one while holding Space.
 - **To zoom** at the mouse, turn the wheel, or scroll on a trackpad.
 - **It starts where the game's camera is,** each time that editing starts. While playing, `GetCamera` gives the game's camera.
 - **`area`** is the part of the world to look around in, such as the map. The middle of the view stays in it, and it can be zoomed out until all of it is seen.
-- **What's edited needs this camera too,** such as [`Maps.Edit`](#editing-a-map).
+- **What's edited needs this camera too,** such as [`MapEditor.Edit`](#editing-a-map).
 
 ## Drawing
 
@@ -522,25 +522,16 @@ foreach (ref readonly var hit in hits)
 
 ### Seeing collision
 
-The engine has a Collision window for the [in-game editor](13-in-game-editor.md), and an overlay that it draws with [`DebugDraw`](13-in-game-editor.md#shapes-in-the-world):
+`CollisionEditor` has a Collision window for the [in-game editor](13-in-game-editor.md), and an overlay that it adds to [`DebugDraw`](13-in-game-editor.md#shapes-in-the-world). The [game's plugin](14-plugins.md#a-games-own-plugin) shows both:
 
 ```csharp
-editor.Show(ref clock);
-Collision.ShowEditorWindow(editor, world);
-
-if (!world.Get<CollisionOverlay>().IsGameHidden)
-{
-    renderer.Draw(commands, world, camera, stepFraction);
-}
-
-Collision.AddOverlay(world, camera);
-DebugDraw.Draw(commands, camera.GetWorldToClip(), imageSize);
-Ui.Draw(commands);
+CollisionEditor.ShowWindow(host, world, ref State.Collision);
+CollisionEditor.AddOverlay(world, camera, State.Collision);
 ```
 
 - **The window's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
-- **They're the world's `CollisionOverlay`,** which a game can set too. With all of them off, `AddOverlay` adds nothing.
-- **Hide the game** is `CollisionOverlay.IsGameHidden`. The game reads it and leaves out what it draws, so only collision shows.
+- **They're a `CollisionOverlay`,** which the plugin keeps in its state. With all of them off, `AddOverlay` adds nothing.
+- **Hide the game** covers what the game draws, so only collision shows.
 - **It shows the newest step,** which is a little ahead of what's [drawn between steps](#between-steps). Pause to compare them.
 - **Each shape is filled lightly and outlined,** over what's drawn.
 

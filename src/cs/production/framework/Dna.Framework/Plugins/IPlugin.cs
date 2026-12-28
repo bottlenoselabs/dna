@@ -16,9 +16,12 @@ public interface IPlugin
 
     static abstract void Shutdown();
 
-    static abstract bool HandleEvent(in InputEvent inputEvent);
+    static abstract bool HandleEvent(in InputEvent inputEvent, bool isUsed);
 
-    static abstract GpuViewport Show(ref GameClock clock);
+    static abstract GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock);
 
     static abstract bool BeginWindow(ReadOnlySpan<byte> title);
 

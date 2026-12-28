@@ -1,0 +1,17 @@
+<Project>
+
+  <ItemGroup>
+    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="@(Game)" Targets="PrepareForBuild;Compile;CopyFilesToOutputDirectory;GetTargetPath" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Framework.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.targets" />
+  <Import Project="$(_DnaBuildDirectoryPath)/Analyzers.targets" />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

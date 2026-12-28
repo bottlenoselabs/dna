@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct View
+public struct View
 {
     public bool IsTemperatureShown;
     public bool AreCloudsShown;

@@ -10,14 +10,11 @@ internal static partial class PluginLibrary
 
     private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
 
-    private static ReadOnlySpan<byte> GameName => "Game"u8;
+    public static ReadOnlySpan<byte> GameName => "Game"u8;
 
     private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
 
-    public static bool IsIncluded(ReadOnlySpan<byte> name)
-    {
-        return !IsNameValid(name) || TryReadBuild(name, out _) || HasLibrary(name);
-    }
+    private static ReadOnlySpan<byte> ListExtension => ".plugins"u8;
 
     public static Result Load(ReadOnlySpan<byte> name, ref PluginState plugin)
     {
@@ -29,6 +26,27 @@ internal static partial class PluginLibrary
         plugin.Name = name;
         _ = TryReadBuild(name, out plugin.Build);
         return LoadBuild(ref plugin);
+    }
+
+    public static bool TryReadList(
+        ReadOnlySpan<byte> hostName,
+        Span<byte> text,
+        out int length)
+    {
+        length = 0;
+        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
+        var filePathLength = WriteFilePath(filePath, hostName, default, ListExtension);
+        var opened = Files.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
+        if (opened.IsError)
+        {
+            return false;
+        }
+
+        var file = opened.Value;
+        var read = file.Read(text, 0);
+        file.Close();
+        length = read.IsError ? 0 : read.Value;
+        return !read.IsError;
     }
 
     public static bool TryReadGameBuild(out StringInline build)

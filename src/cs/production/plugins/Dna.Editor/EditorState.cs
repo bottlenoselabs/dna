@@ -20,6 +20,7 @@ internal partial struct EditorState : IPluginState
     public StringFixed Text;
     public StringFixed Label;
     public bool IsShown;
+    public PluginList Plugins;
     public MemoryBlock AssetList;
     public StringFixed AssetSearch;
     public StringFixed OpenAsset;

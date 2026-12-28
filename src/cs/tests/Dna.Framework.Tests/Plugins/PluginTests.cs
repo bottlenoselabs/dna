@@ -141,7 +141,7 @@ public sealed unsafe class PluginTests
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
+        var isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 }, false);
         plugin.Shutdown();
 
         Assert.False(PluginLibrary.GetResult(CountedPlugin.LibraryName, load).IsError);
@@ -356,38 +356,11 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void WhenAGameAsksForAPluginWithoutALibrary_ThenItIsLeftOut()
-    {
-        Assert.False(PluginLibrary.IsIncluded("PluginTests.LeftOut"u8));
-    }
-
-    [Theory]
-    [InlineData("PluginTests.Built", ".txt", true)]
-    [InlineData("PluginTests.DotNet", ".path", true)]
-    [InlineData("PluginTests.Other", ".json", false)]
-    public void GivenAFileInTheGamesFolder_WhenAGameAsksForItsPlugin_ThenItIsIncludedIfItIsAPlugins(
-        string name,
-        string extension,
-        bool expected)
-    {
-        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
-        var file = Path.Combine(folder, name + extension);
-        _ = System.IO.Directory.CreateDirectory(folder);
-        System.IO.File.WriteAllText(file, "1\n");
-
-        var isIncluded = PluginLibrary.IsIncluded(Encoding.UTF8.GetBytes(name));
-        System.IO.File.Delete(file);
-
-        Assert.Equal(expected, isIncluded);
-    }
-
-    [Fact]
-    public void WhenAGameAsksForAPluginWhoseNameIsTooLong_ThenItIsNotLeftOutSoThatLoadSaysWhy()
+    public void WhenAPluginWhoseNameIsTooLongIsLoaded_ThenItIsAnError()
     {
         var plugin = default(PluginState);
         var name = Encoding.UTF8.GetBytes(new string('a', StringInline.MaximumLength + 1));
 
-        Assert.True(PluginLibrary.IsIncluded(name));
         Assert.Equal(ErrorCode.OutOfRange, PluginLibrary.Load(name, ref plugin).Error.Code);
     }
 

@@ -1,0 +1,16 @@
+<Project>
+
+  <Import Project="../../build/Plugin/Sdk.props" />
+
+  <PropertyGroup>
+    <AssemblyName>PlanetOS.Editor</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Games.PlanetOS.Editor</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Game Include="../PlanetOS/Games.PlanetOS.csproj" />
+  </ItemGroup>
+
+  <Import Project="../../build/Plugin/Sdk.targets" />
+
+</Project>

@@ -15,7 +15,6 @@ public static partial class Collision
 
         world.Set(default(CollisionEntities));
         world.Set(default(CollisionHits));
-        world.Set(default(CollisionOverlay));
         Transforms.AddSystems(world, SystemPhase.OnValidate);
         world.AddSystem(new CollisionDetectionBroadphase(world), SystemPhase.OnValidate);
         world.AddSystem(new CollisionDetectionNarrowphase(world), SystemPhase.OnValidate);

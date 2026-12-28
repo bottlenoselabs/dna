@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct BulletStorm
+public struct BulletStorm
 {
     public bool IsOn;
     public int Count;

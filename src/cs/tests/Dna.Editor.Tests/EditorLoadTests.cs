@@ -6,23 +6,26 @@ namespace bottlenoselabs.Dna.Editor.Tests;
 [Collection(nameof(EditorPlugin))]
 public sealed class EditorLoadTests : IDisposable
 {
-    private readonly string _file = Path.Combine(AppContext.BaseDirectory, "Plugins", "bottlenoselabs.Dna.Editor.path");
+    private readonly string _pathFile = Path.Combine(AppContext.BaseDirectory, "Plugins", "bottlenoselabs.Dna.Editor.path");
+    private readonly string _listFile = Path.Combine(AppContext.BaseDirectory, "Plugins", "Game.plugins");
 
     public EditorLoadTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        _ = System.IO.Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-        System.IO.File.WriteAllText(_file, typeof(EditorPlugin).Assembly.Location + "\n");
+        _ = System.IO.Directory.CreateDirectory(Path.GetDirectoryName(_pathFile)!);
+        System.IO.File.WriteAllText(_pathFile, typeof(EditorPlugin).Assembly.Location + "\n");
+        System.IO.File.WriteAllText(_listFile, "bottlenoselabs.Dna.Editor\n");
     }
 
     public void Dispose()
     {
-        System.IO.File.Delete(_file);
+        System.IO.File.Delete(_listFile);
+        System.IO.File.Delete(_pathFile);
         Memory.Shutdown();
     }
 
     [Fact]
-    public void GivenTheEditorsAssembly_WhenAGameLoadsItByName_ThenItIsTheEditor()
+    public void GivenAGameWhoseListHasTheEditor_WhenItsPluginsAreLoaded_ThenTheEditorIsOne()
     {
         var inputEvent = new InputEvent
         {
@@ -30,13 +33,15 @@ public sealed class EditorLoadTests : IDisposable
             Key = Key.F1
         };
 
-        var loaded = Plugin.Load("bottlenoselabs.Dna.Editor"u8);
-        var editor = loaded.Value;
-        var isUsed = editor.HandleEvent(inputEvent);
-        _ = editor.HandleEvent(inputEvent);
-        editor.Destroy();
+        var loaded = PluginList.Load();
+        var plugins = loaded.Value;
+        var isUsed = plugins.HandleEvent(inputEvent);
+        _ = plugins.HandleEvent(inputEvent);
+        var count = plugins.Count;
+        plugins.Destroy();
 
         Assert.False(loaded.IsError);
+        Assert.Equal(1, count);
         Assert.True(isUsed);
     }
 }

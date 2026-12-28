@@ -12,7 +12,6 @@ public static partial class Animation
         float stepSeconds)
     {
         world.Set(clips);
-        world.Set(default(AnimationEditing));
         world.AddSystem(new AnimationPosing(world, stepSeconds), SystemPhase.PostUpdate);
         world.AddSystem(new SpriteAnimating(world, stepSeconds), SystemPhase.PostUpdate);
     }
@@ -89,8 +88,6 @@ public static partial class Animation
 
         if (isAnyReloaded)
         {
-            ref var editing = ref world.Get<AnimationEditing>();
-            editing.Seconds = clips.Has(editing.Clip) ? Math.Min(editing.Seconds, clips.GetDurationSeconds(editing.Clip)) : 0;
             Pose(world);
         }
     }

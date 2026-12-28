@@ -23,6 +23,8 @@ public static partial class Ui
 
     private static ReadOnlySpan<byte> SplitterName => "#splitter"u8;
 
+    public static TimeSpan ElapsedTime => State.ElapsedTime;
+
     public static GpuViewport FreeArea
     {
         get

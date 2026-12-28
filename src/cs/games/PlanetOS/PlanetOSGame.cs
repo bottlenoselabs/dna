@@ -7,21 +7,13 @@ internal struct PlanetOSGame : IGame
 {
     private const uint Seed = 1;
 
-    private static ReadOnlySpan<byte> EditorName => "bottlenoselabs.Dna.Editor"u8;
-
     public static int Run()
     {
-        var editor = default(Plugin);
-        if (Plugin.IsIncluded(EditorName))
+        var loaded = PluginList.Load();
+        if (!loaded.TryGetValue(out var plugins))
         {
-            var editorResult = Plugin.Load(EditorName);
-            if (editorResult.IsError)
-            {
-                Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
-                return 1;
-            }
-
-            editor = editorResult.Value;
+            Log.Error("A plugin couldn't start: {0}"u8, loaded.Error);
+            return 1;
         }
 
         var planet = Planet.Create(Seed);
@@ -31,7 +23,7 @@ internal struct PlanetOSGame : IGame
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, imageResult.Error);
             planet.Destroy();
-            editor.Destroy();
+            plugins.Destroy();
             return 1;
         }
 
@@ -44,17 +36,17 @@ internal struct PlanetOSGame : IGame
         var menus = Menus.Create();
         GameUi.ReadSettings();
         var numbers = Numbers.Create();
-        var history = History.Create();
-        history.Record(world);
-        var view = View.CreateDefault();
+        world.Set(History.Create());
+        world.Set(View.CreateDefault());
+        world.Get<History>().Record(world);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
         while (Game.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                var isForUi = editor.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                if (isForUi || editor.HasInput || menus.IsShown)
+                var isForUi = plugins.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
+                if (isForUi || plugins.HasInput || menus.IsShown)
                 {
                     continue;
                 }
@@ -66,7 +58,7 @@ internal struct PlanetOSGame : IGame
                     continue;
                 }
 
-                view.Handle(inputEvent);
+                world.Get<View>().Handle(inputEvent);
                 Time.Handle(ref clock, inputEvent);
                 camera.Handle(
                     inputEvent,
@@ -74,7 +66,7 @@ internal struct PlanetOSGame : IGame
                     sky.Spin);
             }
 
-            if (editor.HasInput)
+            if (plugins.HasInput)
             {
                 camera.LetGo();
             }
@@ -94,7 +86,7 @@ internal struct PlanetOSGame : IGame
             while (stepCount > 0)
             {
                 stepCount -= planet.Step(stepCount);
-                history.Record(world);
+                world.Get<History>().Record(world);
             }
 
             Profiler.End();
@@ -139,30 +131,18 @@ internal struct PlanetOSGame : IGame
             {
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
+                gameArea = plugins.Show(ref clock);
                 if (!menus.IsShown)
                 {
-                    numbers.Show(
-                        history,
-                        screenWidth,
-                        ref view);
+                    numbers.Show(gameArea, renderTarget.Width / screenWidth);
                 }
 
-                gameArea = editor.Show(ref clock);
-                if (IsNewSolarSystemWanted(editor, world))
-                {
-                    SolarSystemFunctions.Replace(world);
-                    sky.Update(
-                        world,
-                        daylight,
-                        clock.StepFraction);
-                }
-
-                if (!menus.IsShown && !editor.HasInput)
+                if (!menus.IsShown && !plugins.HasInput)
                 {
                     Numbers.ShowPauseKey(gameArea, renderTarget.Width / screenWidth);
                 }
 
-                menus.Show(ref view, ref clock);
+                menus.Show(ref world.Get<View>(), ref clock);
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(
@@ -174,7 +154,7 @@ internal struct PlanetOSGame : IGame
                     sky,
                     daylight,
                     cloudDrift,
-                    view);
+                    world.Get<View>());
                 Profiler.End();
             }
 
@@ -188,36 +168,18 @@ internal struct PlanetOSGame : IGame
         Destroy(
             ref planet,
             ref numbers,
-            ref history,
-            ref editor);
+            ref plugins);
         return 0;
-    }
-
-    private static bool IsNewSolarSystemWanted(Plugin editor, World world)
-    {
-        if (!editor.BeginWindow("Solar system"u8))
-        {
-            return false;
-        }
-
-        var orbits = world.Query<Orbit>();
-        Ui.Text("{0} planets"u8, orbits.Without<ChildOf>().Count);
-        Ui.Text("{0} moons"u8, orbits.With<ChildOf>().Count);
-        var isWanted = Ui.Button("New solar system"u8);
-        Ui.Tooltip("Makes another sun, planets and moons around the same living planet"u8);
-        editor.EndWindow();
-        return isWanted;
     }
 
     private static void Destroy(
         ref Planet planet,
         ref Numbers numbers,
-        ref History history,
-        ref Plugin editor)
+        ref PluginList plugins)
     {
-        history.Destroy();
+        planet.World.Get<History>().Destroy();
         numbers.Destroy();
         planet.Destroy();
-        editor.Destroy();
+        plugins.Destroy();
     }
 }

@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Crowd
+public struct Crowd
 {
+    public GpuTexture Image;
     public bool IsOn;
 }

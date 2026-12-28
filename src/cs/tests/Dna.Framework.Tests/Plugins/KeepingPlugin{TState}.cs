@@ -34,12 +34,15 @@ internal struct KeepingPlugin<TState> : IPlugin
         StartsAndStops += "Stop.";
     }
 
-    public static bool HandleEvent(in InputEvent inputEvent)
+    public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
         return false;
     }
 
-    public static GpuViewport Show(ref GameClock clock)
+    public static GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock)
     {
         return default;
     }
