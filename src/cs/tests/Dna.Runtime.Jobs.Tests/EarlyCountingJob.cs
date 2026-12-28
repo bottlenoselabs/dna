@@ -1,9 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal readonly unsafe struct EarlyCountingJob : IJobBatch
+internal readonly struct EarlyCountingJob : IJobBatch
 {
     public int* Counts { get; init; }
 
@@ -17,9 +17,12 @@ internal readonly unsafe struct EarlyCountingJob : IJobBatch
     {
         for (var index = CountCount - 1; index >= 0; index--)
         {
-            if (Volatile.Read(ref Counts[index]) == 0)
+            unsafe
             {
-                _ = Interlocked.Increment(ref *EarlyCount);
+                if (Volatile.Read(ref Counts[index]) == 0)
+                {
+                    _ = Interlocked.Increment(ref *EarlyCount);
+                }
             }
         }
     }

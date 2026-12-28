@@ -3,10 +3,10 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class JobsTests : IDisposable
+public sealed class JobsTests : IDisposable
 {
     private const int WorkerCount = 3;
     private const int LooksInARow = 20;
@@ -34,7 +34,7 @@ public sealed unsafe class JobsTests : IDisposable
         job.Wait();
 
         Assert.True(job.IsDone);
-        Assert.Equal(1, counts[0]);
+        Assert.Equal(1, Read(counts));
         Assert.Equal(WorkerCount, Jobs.WorkerCount);
     }
 
@@ -44,8 +44,12 @@ public sealed unsafe class JobsTests : IDisposable
         var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out var isNew);
 
         Assert.False(isNew);
-        Assert.Equal(WorkerCount, shared->Workers.Count);
-        Assert.True(shared->Ready.IsAlive);
+
+        unsafe
+        {
+            Assert.Equal(WorkerCount, shared->Workers.Count);
+            Assert.True(shared->Ready.IsAlive);
+        }
     }
 
     [Fact]
@@ -55,8 +59,12 @@ public sealed unsafe class JobsTests : IDisposable
 
         Jobs.Shutdown();
 
-        Assert.False(shared->Workers.IsAlive);
-        Assert.False(shared->Ready.IsAlive);
+        unsafe
+        {
+            Assert.False(shared->Workers.IsAlive);
+            Assert.False(shared->Ready.IsAlive);
+        }
+
         Assert.False(Jobs.IsInitialized);
     }
 
@@ -88,8 +96,12 @@ public sealed unsafe class JobsTests : IDisposable
 
         Jobs.ScheduleBatches(meetingJob, 2, 1).Wait();
 
-        Assert.Equal(2, *arrivedCount);
-        Assert.NotEqual(threadIds[0], threadIds[1]);
+        Assert.Equal(2, Read(arrivedCount));
+
+        unsafe
+        {
+            Assert.NotEqual(threadIds[0], threadIds[1]);
+        }
     }
 
     [Fact]
@@ -102,7 +114,7 @@ public sealed unsafe class JobsTests : IDisposable
         job.Wait();
 
         Assert.True(job.IsDone);
-        Assert.Equal(0, counts[0]);
+        Assert.Equal(0, Read(counts));
     }
 
     [Fact]
@@ -126,7 +138,10 @@ public sealed unsafe class JobsTests : IDisposable
             job.Wait();
         }
 
-        Assert.Equal(Enumerable.Range(1, count), values);
+        for (var i = 0; i < count; i++)
+        {
+            Assert.Equal(i + 1, values[i]);
+        }
     }
 
     [Fact]
@@ -171,26 +186,26 @@ public sealed unsafe class JobsTests : IDisposable
         };
         var first = Jobs.Schedule(firstJob);
         var second = Jobs.Schedule(secondJob);
-        var stopwatch = Stopwatch.StartNew();
-        while ((Volatile.Read(ref isStarted[0]) == 0 || Volatile.Read(ref isStarted[1]) == 0) && stopwatch.Elapsed < TimeSpan.FromSeconds(5))
+        var startTicks = Stopwatch.GetTimestamp();
+        while ((Read(isStarted) == 0 || Read(isStarted + 1) == 0) && Stopwatch.GetElapsedTime(startTicks) < TimeSpan.FromSeconds(5))
         {
-            System.Threading.Thread.Sleep(1);
+            Thread.Sleep(1);
         }
 
-        var areBothStarted = Volatile.Read(ref isStarted[0]) == 1 && Volatile.Read(ref isStarted[1]) == 1;
+        var areBothStarted = Read(isStarted) == 1 && Read(isStarted + 1) == 1;
         if (!areBothStarted)
         {
-            Volatile.Write(ref isReleased[0], 1);
-            Volatile.Write(ref isReleased[1], 1);
+            Release(isReleased);
+            Release(isReleased + 1);
         }
 
         Assert.True(areBothStarted);
 
         var combined = Jobs.Combine(first, second);
-        Volatile.Write(ref isReleased[0], 1);
+        Release(isReleased);
         first.Wait();
         var isDoneBeforeTheSecond = combined.IsDone;
-        Volatile.Write(ref isReleased[1], 1);
+        Release(isReleased + 1);
         combined.Wait();
 
         Assert.False(isDoneBeforeTheSecond);
@@ -251,8 +266,8 @@ public sealed unsafe class JobsTests : IDisposable
 
         job.Wait();
 
-        Assert.Equal(0, *errors);
-        Assert.Equal(stepCount, *plants);
+        Assert.Equal(0, Read(errors));
+        Assert.Equal(stepCount, Read(plants));
     }
 
     [Fact]
@@ -271,7 +286,7 @@ public sealed unsafe class JobsTests : IDisposable
         job.Wait();
 
         Assert.True(DoWorkersStayAsleep(WorkerCount));
-        Assert.Equal(count, Volatile.Read(ref counts[0]));
+        Assert.Equal(count, Read(counts));
     }
 
     [Fact]
@@ -352,12 +367,12 @@ public sealed unsafe class JobsTests : IDisposable
         var third = Jobs.Schedule(countingJob);
 
         var areOthersAsleep = DoWorkersStayAsleep(WorkerCount - 1);
-        Volatile.Write(ref *isReleased, 1);
+        Release(isReleased);
         second.Wait();
         third.Wait();
 
         Assert.True(areOthersAsleep);
-        Assert.Equal(2, counts[0]);
+        Assert.Equal(2, Read(counts));
     }
 
     [Fact]
@@ -405,7 +420,7 @@ public sealed unsafe class JobsTests : IDisposable
         var job = Jobs.ScheduleBatches(countingJob, 1, 0);
 
         Assert.True(job.IsDone);
-        Assert.Equal(0, counts[0]);
+        Assert.Equal(0, Read(counts));
         Assert.Contains("batches of 0", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -419,7 +434,7 @@ public sealed unsafe class JobsTests : IDisposable
         var job = Jobs.Schedule(countingJob);
 
         Assert.True(job.IsDone);
-        Assert.Equal(0, counts[0]);
+        Assert.Equal(0, Read(counts));
         Assert.Contains("before the jobs were initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -434,13 +449,29 @@ public sealed unsafe class JobsTests : IDisposable
         Assert.False(Jobs.IsInitialized);
     }
 
+    private static int Read(int* value)
+    {
+        unsafe
+        {
+            return Volatile.Read(ref *value);
+        }
+    }
+
+    private static void Release(int* isReleased)
+    {
+        unsafe
+        {
+            Volatile.Write(ref *isReleased, 1);
+        }
+    }
+
     private static bool DoWorkersStayAsleep(int workerCount)
     {
         var asleepInARow = 0;
         for (var look = 0; look < MaximumLookCount && asleepInARow < LooksInARow; look++)
         {
             asleepInARow = Jobs.SleepingWorkerCount == workerCount ? asleepInARow + 1 : 0;
-            System.Threading.Thread.Sleep(1);
+            Thread.Sleep(1);
         }
 
         return asleepInARow == LooksInARow;

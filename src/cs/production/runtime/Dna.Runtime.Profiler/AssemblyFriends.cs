@@ -2,4 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Jobs")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Profiler.Tests")]

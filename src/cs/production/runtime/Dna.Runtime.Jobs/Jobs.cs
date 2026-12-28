@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
 internal static class Jobs
 {

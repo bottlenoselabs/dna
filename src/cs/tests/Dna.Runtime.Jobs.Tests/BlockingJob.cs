@@ -1,9 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal readonly unsafe struct BlockingJob : IJob
+internal readonly struct BlockingJob : IJob
 {
     public int* IsStarted { get; init; }
 
@@ -11,10 +11,13 @@ internal readonly unsafe struct BlockingJob : IJob
 
     public void Execute()
     {
-        Volatile.Write(ref *IsStarted, 1);
-        while (Volatile.Read(ref *IsReleased) == 0)
+        unsafe
         {
-            System.Threading.Thread.Sleep(1);
+            Volatile.Write(ref *IsStarted, 1);
+            while (Volatile.Read(ref *IsReleased) == 0)
+            {
+                Thread.Sleep(1);
+            }
         }
     }
 }
