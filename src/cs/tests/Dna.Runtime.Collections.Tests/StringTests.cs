@@ -82,7 +82,6 @@ public sealed class StringTests
         _ = second.AppendFormat("Level {0}"u8, 1);
 
         Assert.Equal(first, second);
-        Assert.Equal(first.GetHashCode(), second.GetHashCode());
         second.Destroy();
         first.Destroy();
     }

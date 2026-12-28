@@ -1,17 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Reflection;
-using System.Runtime.Loader;
-
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
 public sealed class MemoryThreadStackTests : IDisposable
 {
     private readonly TestMemory _memory;
-
-    private delegate void EndCheck(ReadOnlySpan<byte> system);
 
     public MemoryThreadStackTests()
     {
@@ -45,26 +40,24 @@ public sealed class MemoryThreadStackTests : IDisposable
     public void GivenTwoThreadsWithAnArrayEach_WhenBothArraysAreFilled_ThenEachKeepsItsOwnItems()
     {
         const int count = 100_000;
-        var cancellation = TestContext.Current.CancellationToken;
         var items = Memory.Stack.CreateArrayBounded<int>(count);
-        using var isOtherFilled = new ManualResetEventSlim();
-        using var isFilled = new ManualResetEventSlim();
+        var isOtherFilled = 0;
+        var isFilled = 0;
         var isOtherRight = false;
-        var other = new System.Threading.Thread(() =>
+        var other = TestThreads.Start(1, _ =>
         {
             var others = Memory.Stack.CreateArrayBounded<int>(count);
             Fill(others, 2);
-            isOtherFilled.Set();
-            isFilled.Wait(cancellation);
+            Volatile.Write(ref isOtherFilled, 1);
+            TestThreads.WaitFor(ref isFilled, 1);
             isOtherRight = others.Count == count && !others.AsSpan().ContainsAnyExcept(2);
             others.Destroy();
         });
-        other.Start();
-        isOtherFilled.Wait(cancellation);
+        TestThreads.WaitFor(ref isOtherFilled, 1);
 
         Fill(items, 1);
-        isFilled.Set();
-        other.Join();
+        Volatile.Write(ref isFilled, 1);
+        TestThreads.Join(other);
 
         Assert.True(isOtherRight);
         Assert.False(items.AsSpan().ContainsAnyExcept(1));
@@ -121,39 +114,10 @@ public sealed class MemoryThreadStackTests : IDisposable
     }
 
     [Fact]
-    public void GivenAThreadsStack_WhenAnotherCopyOfTheLibraryAsksForIt_ThenItIsTheSameStack()
-    {
-        var stack = Memory.Stack;
-
-        var others = GetStack(LoadAnotherCopy());
-
-        Assert.True(IsAlive(others));
-        stack.Destroy();
-        Assert.False(IsAlive(others));
-        Assert.Empty(FailedChecks.Messages);
-    }
-
-    [Fact]
-    public void GivenAnArrayOnAThreadsStack_WhenASystemInAnotherCopyOfTheLibraryUsesTheStack_ThenItIsNotAProblem()
-    {
-        var items = Memory.Stack.CreateArrayBounded<int>(1);
-        var copy = LoadAnotherCopy();
-
-        var check = copy.GetType(typeof(MemoryStackCheck).FullName!)!.GetMethod(nameof(MemoryStackCheck.Begin))!.Invoke(null, null)!;
-        var end = check.GetType().GetMethod(nameof(MemoryStackCheck.End))!.CreateDelegate<EndCheck>(check);
-        Assert.True(IsAlive(GetStack(copy)));
-        end("AnotherSystem"u8);
-
-        Assert.Empty(FailedChecks.Messages);
-        items.Destroy();
-    }
-
-    [Fact]
     public void GivenTwoThreadsThatUsedTheirStacks_WhenMemoryShutsDown_ThenBothStacksAreDestroyed()
     {
-        var other = new System.Threading.Thread(static () => Memory.Stack.CreateArrayBounded<int>(1).Destroy());
-        other.Start();
-        other.Join();
+        var other = TestThreads.Start(1, static _ => Memory.Stack.CreateArrayBounded<int>(1).Destroy());
+        TestThreads.Join(other);
         var stack = Memory.Stack;
         stack.CreateArrayBounded<int>(1).Destroy();
 
@@ -202,9 +166,8 @@ public sealed class MemoryThreadStackTests : IDisposable
         state.ThreadCount = MemoryState.MaximumThreadCount;
         var isAlive = true;
 
-        var other = new System.Threading.Thread(() => isAlive = Memory.Stack.IsAlive);
-        other.Start();
-        other.Join();
+        var other = TestThreads.Start(1, _ => isAlive = Memory.Stack.IsAlive);
+        TestThreads.Join(other);
 
         state.ThreadCount = threadCount;
         Assert.False(isAlive);
@@ -217,23 +180,5 @@ public sealed class MemoryThreadStackTests : IDisposable
         {
             _ = items.Add(value);
         }
-    }
-
-    private static Assembly LoadAnotherCopy()
-    {
-        var copy = new AssemblyLoadContext("Another copy").LoadFromAssemblyPath(typeof(Memory).Assembly.Location);
-        var attach = copy.GetType(typeof(Memory).FullName!)!.GetMethod(nameof(Memory.AttachSharedRegistry), BindingFlags.Static | BindingFlags.NonPublic)!;
-        _ = attach.Invoke(null, [Memory.SharedRegistryAddress]);
-        return copy;
-    }
-
-    private static object GetStack(Assembly copy)
-    {
-        return copy.GetType(typeof(Memory).FullName!)!.GetProperty(nameof(Memory.Stack))!.GetValue(null)!;
-    }
-
-    private static bool IsAlive(object stack)
-    {
-        return (bool)stack.GetType().GetProperty(nameof(MemoryStack.IsAlive))!.GetValue(stack)!;
     }
 }

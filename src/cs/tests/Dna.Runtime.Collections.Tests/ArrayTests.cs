@@ -137,7 +137,11 @@ public sealed class ArrayTests
         }
 
         Assert.Equal(100, items.Count);
-        Assert.Equal(Enumerable.Range(0, 100).Select(static i => (long)i), items.AsSpan().ToArray());
+        for (var i = 0; i < items.Count; i++)
+        {
+            Assert.Equal(i, items[i]);
+        }
+
         items.Destroy();
     }
 

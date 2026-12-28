@@ -145,12 +145,13 @@ public sealed class HashMapDynamicTests
             entry.Value *= entry.Key;
         }
 
-        var squares = new SortedSet<int>();
+        var squares = new List<int>();
         foreach (var entry in map)
         {
-            _ = squares.Add(entry.Value);
+            squares.Add(entry.Value);
         }
 
+        squares.Sort();
         Assert.Equal([1, 4, 9, 16, 25], squares);
         map.Destroy();
     }

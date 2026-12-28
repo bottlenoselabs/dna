@@ -159,6 +159,39 @@ public static class Assert
         return items[0];
     }
 
+    public static void NotEmpty<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)
+    {
+        NotEqual(0, items.Count, line);
+    }
+
+    public static T Throws<T>(Action action, [CallerLineNumber] int line = 0)
+        where T : Exception
+    {
+        var thrown = Catch.Run(action);
+        if (thrown == null)
+        {
+            throw new AssertException($"Line {line}: expected an exception, but nothing was thrown.");
+        }
+
+        if (thrown.GetType() != typeof(T))
+        {
+            throw new AssertException($"Line {line}: expected another exception, but it's '{thrown.Message}'.");
+        }
+
+        return (T)thrown;
+    }
+
+    public static T Throws<T>(Func<object?> function, [CallerLineNumber] int line = 0)
+        where T : Exception
+    {
+        return Throws<T>(() => { _ = function(); }, line);
+    }
+
+    public static void Fail(string message, [CallerLineNumber] int line = 0)
+    {
+        throw new AssertException($"Line {line}: {message}");
+    }
+
     public static void Skip(string reason)
     {
         throw new SkipException(reason);
