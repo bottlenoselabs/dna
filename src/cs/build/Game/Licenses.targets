@@ -11,6 +11,10 @@
           Condition=" '$(IsEnabledPublishLicenses)' == 'true' ">
 
     <ItemGroup>
+      <ResolvedFileToPublish Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Ui/IBMPlex-LICENSE.txt" RelativePath="Licenses/IBMPlex/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <ItemGroup>
       <_GameLicensePackageFile Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(RuntimeTargetsCopyLocalItems)" Condition=" '%(NuGetPackageId)' != '' AND '%(PathInPackage)' != '' " />
       <_GameLicensePackageFile Update="@(_GameLicensePackageFile)">
         <PackageDirectory>$([System.String]::Copy('%(FullPath)').Substring(0, $([MSBuild]::Subtract($([System.String]::Copy('%(FullPath)').Length), $([System.String]::Copy('%(PathInPackage)').Length)))))</PackageDirectory>
