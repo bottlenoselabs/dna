@@ -147,6 +147,40 @@ public sealed class WorldStateHashTests : IDisposable
     }
 
     [Fact]
+    public void WhenOnlyTheSecondRowDiffers_ThenTheHashDiffers()
+    {
+        _ = _first.CreateEntity().Set(default(TestState));
+        _ = _first.CreateEntity().Set(new TestState { Count = 1 });
+
+        _ = _second.CreateEntity().Set(default(TestState));
+        _ = _second.CreateEntity().Set(new TestState { Count = 2 });
+
+        AssertDifferent();
+    }
+
+    [Fact]
+    public void WhenAnEntityHasAnotherTag_ThenTheHashDiffers()
+    {
+        _ = _first.CreateEntity().Add<TestSleeping>();
+
+        _ = _second.CreateEntity().Add<TestMarker>();
+
+        AssertDifferent();
+    }
+
+    [Fact]
+    public void WhenAMarkedRelationshipHasAnotherTarget_ThenTheHashIsTheSame()
+    {
+        var first = Fill(_first);
+        _ = first.Add<TestLooksAt>(first.Get<TestState>().Target);
+
+        var second = Fill(_second);
+        _ = second.Add<TestLooksAt>(second);
+
+        AssertSame();
+    }
+
+    [Fact]
     public void WhenARelationshipHasAnotherTarget_ThenTheHashDiffers()
     {
         var first = Fill(_first);

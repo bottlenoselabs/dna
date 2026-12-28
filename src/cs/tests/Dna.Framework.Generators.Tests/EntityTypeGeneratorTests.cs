@@ -433,12 +433,19 @@ public sealed class EntityTypeGeneratorTests
                 public long Large;
             }
 
+            [NotState]
+            public struct Marked
+            {
+                public int Count;
+            }
+
             public struct Gaps
             {
                 public byte Kind;
                 public int Count;
                 [NotState]
                 public float Shown;
+                public Marked Marked;
                 private int Hidden { get; set; }
                 public Entity Target;
                 public Three Three;
@@ -455,8 +462,8 @@ public sealed class EntityTypeGeneratorTests
         var (diagnostics, source) = Generate(state);
 
         Assert.Empty(diagnostics);
-        Assert.Contains("public int StateSizeBytes => 64;", source, StringComparison.Ordinal);
-        Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 12, 4, 20, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 12, 4, 24, 14, 40, 1, 48, 9];", source, StringComparison.Ordinal);
+        Assert.Contains("public int StateSizeBytes => nint.Size == 4 ? 64 : 72;", source, StringComparison.Ordinal);
+        Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 4, 24, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 32, 14, 48, 1, 56, 9];", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -465,6 +472,7 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("public System.DateTime Field;", "Field")]
     [InlineData("public int? Field;", "Field")]
     [InlineData("public bottlenoselabs.Dna.Runtime.ArrayBounded<int> Field;", "Field._array")]
+    [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]
     [InlineData("public Loose Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)] public struct Loose { public int Count; }", "Field")]
     public void GivenAFieldThatCannotBeCompared_WhenTheCodeIsGenerated_ThenItIsAnErrorUnlessItIsMarked(string field, string path)
     {
