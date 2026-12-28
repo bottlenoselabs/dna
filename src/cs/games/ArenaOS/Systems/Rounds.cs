@@ -6,17 +6,19 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal readonly struct Rounds : ISystem
 {
     private readonly EntityQuery _enemies;
+    private readonly EntityQuery _players;
 
     public Rounds(World world)
     {
         _enemies = world.Query<Character>().With<Enemy>();
+        _players = world.Query<Character>().With<Player>();
     }
 
     public void Run(World world)
     {
         ref var round = ref world.Get<Round>();
         round.IsStarting = false;
-        round.EnemyCount = CountEnemies();
+        round.EnemyCount = CountInArena(_enemies);
         if (!RoundFunctions.IsCounted(world))
         {
             round = new Round
@@ -36,7 +38,7 @@ internal readonly struct Rounds : ISystem
 
         round.StepCount++;
         round.HadEnemies |= round.EnemyCount > 0;
-        if (world.Get<CameraTarget>().Entity.Get<Character>().Health <= 0)
+        if (CountInArena(_players) == 0)
         {
             round.Result = RoundResult.Lost;
         }
@@ -50,10 +52,10 @@ internal readonly struct Rounds : ISystem
     {
     }
 
-    private int CountEnemies()
+    private static int CountInArena(EntityQuery characters)
     {
         var count = 0;
-        foreach (var table in _enemies)
+        foreach (var table in characters)
         {
             foreach (ref readonly var character in table.GetSpan<Character>())
             {

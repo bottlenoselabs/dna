@@ -43,6 +43,6 @@ internal static class ArenaWindow
             transform.Matrix.Translation = position;
         }
 
-        EditorUi.Tooltip("Where the player is in the arena"u8);
+        EditorUi.Tooltip("Where the player that the camera follows is in the arena"u8);
     }
 }

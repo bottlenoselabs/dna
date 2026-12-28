@@ -13,6 +13,32 @@ public static class CameraView
         return gameAreaSize * unitsPerPixel;
     }
 
+    internal static void ChooseTarget(World world, Entity localPlayer)
+    {
+        ref var target = ref world.Get<CameraTarget>();
+        if (target.IsSpectating && PlayerFunctions.IsInArena(localPlayer))
+        {
+            target.Entity = localPlayer;
+            target.IsSpectating = false;
+        }
+
+        if (PlayerFunctions.IsInArena(target.Entity))
+        {
+            return;
+        }
+
+        var next = PlayerFunctions.FindNextInArena(world, target.Entity);
+        if (next.IsAlive)
+        {
+            target.Entity = next;
+            target.IsSpectating = next != localPlayer;
+        }
+        else if (!target.Entity.IsAlive)
+        {
+            target.Entity = localPlayer;
+        }
+    }
+
     public static void Follow(World world, float stepFraction)
     {
         var target = world.Get<CameraTarget>().Entity;

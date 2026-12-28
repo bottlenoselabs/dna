@@ -3,7 +3,9 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
+[NotState]
 public struct CameraTarget
 {
     public Entity Entity;
+    public bool IsSpectating;
 }

@@ -58,7 +58,7 @@ internal static class Arena
             world.Get<AnimationClips>(),
             characterClips,
             stepSeconds);
-        MakeReadyToDraw(restarted, world.Get<Camera>().Size);
+        KeepScreenAndPlayers(restarted, world);
         GpuDevice.WaitIdle();
         DestroyWorld(world);
         world = restarted;
@@ -82,6 +82,12 @@ internal static class Arena
         world.Set(new BulletStorm { Count = BulletFunctions.MostInAStorm });
         world.Set(new Crowd { Image = images.Enemy });
         world.Set(new Camera { Size = CameraView.SmallestSize });
+        var players = new Players
+        {
+            Image = images.Player,
+            Count = 1
+        };
+        world.Set(players);
         world.Set(default(CameraTarget));
         world.Set(default(Round));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
@@ -91,6 +97,7 @@ internal static class Arena
         world.AddSystem(new Shooting(world, images.Bullet, images.Flash, images.Smoke), SystemPhase.OnUpdate);
         world.AddSystem(new Storming(world, images.Bullet), SystemPhase.OnUpdate);
         world.AddSystem(new Crowding(world), SystemPhase.OnUpdate);
+        world.AddSystem(new Joining(world), SystemPhase.OnUpdate);
         world.AddSystem(new NpcSpawn(world), SystemPhase.OnUpdate);
         world.AddSystem(new AnimateCharacters(world), SystemPhase.OnUpdate);
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
@@ -140,7 +147,8 @@ internal static class Arena
             .Set(behindTheArena with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
-        world.Get<CameraTarget>().Entity = CharacterFunctions.CreatePlayer(world, images.Player, MapFunctions.GetPlayerPosition(map));
+        PlayerFunctions.MatchCount(world, world.Query<Player>());
+        world.Get<CameraTarget>().Entity = PlayerFunctions.Find(world, ArenaOSGame.LocalPlayer);
         return world;
     }
 
@@ -168,7 +176,7 @@ internal static class Arena
             return;
         }
 
-        MakeReadyToDraw(changed, world.Get<Camera>().Size);
+        KeepScreenAndPlayers(changed, world);
         GpuDevice.WaitIdle();
         Destroy(world);
         world = changed;
@@ -195,7 +203,7 @@ internal static class Arena
         CharacterFunctions.MoveOutOfWalls(world);
         if (MapFunctions.HasWhatTheArenaNeeds(map))
         {
-            CharacterFunctions.MovePlayerToStart(world, MapFunctions.GetPlayerPosition(map));
+            CharacterFunctions.MovePlayersToStart(world);
             EnemyFunctions.MatchMap(world, enemyImage);
         }
 
@@ -237,9 +245,10 @@ internal static class Arena
         world.Destroy();
     }
 
-    private static void MakeReadyToDraw(World world, Vector2 cameraSize)
+    private static void KeepScreenAndPlayers(World world, World lastWorld)
     {
-        world.Get<Camera>().Size = cameraSize;
+        world.Get<Camera>().Size = lastWorld.Get<Camera>().Size;
+        world.Get<Players>().Count = lastWorld.Get<Players>().Count;
         world.Progress();
         CameraView.Follow(world, 1);
     }

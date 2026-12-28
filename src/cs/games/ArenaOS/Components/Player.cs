@@ -3,4 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Player;
+internal struct Player
+{
+    public int Index;
+}

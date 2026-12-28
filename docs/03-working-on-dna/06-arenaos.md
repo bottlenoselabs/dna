@@ -6,7 +6,7 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 [Rounds](#rounds), a main menu, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the main menu, the arena. A recording, a replay and a run without a window start without the main menu.
 
-The player's character and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
+Up to four players' characters and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -21,10 +21,10 @@ The player's character and six enemies, in one of two arenas with walls, platfor
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `Arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
 - **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `Assets/Raw/Arenas`, with its map and its tiles' image. Only the one that's played is loaded.
-- **Its camera follows the entity in the singleton `CameraTarget`,** which is the player, and stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
+- **Its camera follows the entity in the singleton `CameraTarget`,** which is this computer's player. When what it follows is out or gone, it follows the next player who's left, until this computer's player is back. It stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
 - **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
-- **An enemy shoots at the player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
+- **An enemy shoots at the nearest player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
 - **Four of the enemies chase the player,** by running, jumping and dropping between platforms. One that loses sight of the player goes to where it last saw them, waits a moment, and goes back to where it started. The two highest enemies guard their platforms.
 - **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone until the next round.
@@ -39,19 +39,21 @@ The player's character and six enemies, in one of two arenas with walls, platfor
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
+  - `Joining` adds and removes players, to match the count in the singleton `Players`.
   - `NpcSpawn` brings back the characters that are gone, while no round is counted.
-  - `Rounds` counts the enemies that are left, and ends the round. It runs after `BulletHits`.
+  - `Rounds` counts the players and enemies that are left, and ends the round. It runs after `BulletHits`.
   - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
-- **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the player, up to 64 characters.
+- **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
+- **`players 4` in the Console** makes it four players, who start side by side. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are PNG files,** in `Assets/Raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
 
 ## Rounds
 
-The player wins when every enemy is gone, and loses when their own health is. A second later, a screen shows who won, the round's time, and Play again and Quit to main menu.
+The players win together when every enemy is gone, and lose when all of them are out of health. Their bullets hurt each other too. A second later, a screen shows who won, the round's time, and Play again and Quit to main menu.
 
 No round is counted while the player [edits](../02-making-a-game/13-in-game-editor.md#playing-and-editing) or Crowd is on. Characters then come back two seconds after they're gone, and a new round starts afterwards, with everyone at full health.
 

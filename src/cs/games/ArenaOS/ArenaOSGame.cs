@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct ArenaOSGame : IGame
 {
     private const int StepsPerSecond = 60;
+    public const int LocalPlayer = 0;
 
     private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
 
@@ -136,7 +137,7 @@ internal struct ArenaOSGame : IGame
                 LastArena.Write(world.Get<ArenaAssets>().Name);
             }
 
-            var player = world.Get<CameraTarget>().Entity;
+            var player = PlayerFunctions.Find(world, LocalPlayer);
             Animation.ReloadClips(world);
             var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
             if (isMapChanged)
@@ -159,6 +160,7 @@ internal struct ArenaOSGame : IGame
 
             menus.UpdateResult(world.Get<Round>());
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
+            CameraView.ChooseTarget(world, player);
             CameraView.Follow(world, stepFraction);
 
             frame.AddToStateHash(clock.StepCount);
