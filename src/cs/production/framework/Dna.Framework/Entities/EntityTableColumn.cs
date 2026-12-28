@@ -5,12 +5,12 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct EntityTableColumn
 {
-    public MemoryBlock Block;
+    public EntityTableColumnMemory Memory;
     public int Component;
     public int Size;
 
     public readonly Span<byte> GetRow(int row)
     {
-        return Block.Bytes.Slice(row * Size, Size);
+        return Memory.Block.Bytes.Slice(row * Size, Size);
     }
 }
