@@ -70,10 +70,16 @@ public static partial class Ui
         }
 
         var isDialogShown = IsDialogShown(ref state);
-        if (key == Key.Escape && !isRepeat && isDialogShown)
+        var isGameBack = key == Key.Backspace && GameUi.IsScreenShown(ref state);
+        if ((key == Key.Escape || isGameBack) && !isRepeat && isDialogShown)
         {
             state.IsDialogCancelledSoon = true;
             return true;
+        }
+
+        if (!isRepeat && GameUi.IsScreenShown(ref state))
+        {
+            GameUi.ChooseTab(ref state, key);
         }
 
         return HandleFocusKey(
@@ -90,8 +96,7 @@ public static partial class Ui
         EndFocusThatWasntShown(ref state);
         if (state.FocusedId == 0)
         {
-            var isFocusKey = key != Key.None && (key == state.FocusKey || IsGameMenuKey(ref state, key));
-            var isStarted = !isRepeat && isFocusKey && state.Focusable.FirstId != 0;
+            var isStarted = !isRepeat && key != Key.None && key == state.FocusKey && state.Focusable.FirstId != 0;
             if (isStarted)
             {
                 MoveFocus(ref state, state.Focusable.FirstId);
@@ -116,8 +121,11 @@ public static partial class Ui
             case Key.Tab:
                 MoveFocus(ref state, GetNextFocusedId(ref state, state.IsLeftShiftDown || state.IsRightShiftDown));
                 return true;
-            case Key.UpArrow or Key.DownArrow when IsGameMenuKey(ref state, key):
-                MoveFocus(ref state, GetNextFocusedId(ref state, key == Key.UpArrow));
+            case Key.UpArrow or Key.LeftArrow when GameUi.MovesFocus(ref state, key):
+                MoveFocus(ref state, GetNextFocusedId(ref state, true));
+                return true;
+            case Key.DownArrow or Key.RightArrow when GameUi.MovesFocus(ref state, key):
+                MoveFocus(ref state, GetNextFocusedId(ref state, false));
                 return true;
             case Key.Enter:
             case Key.KeypadEnter:
@@ -267,7 +275,7 @@ public static partial class Ui
         }
     }
 
-    private static void NoteNeighbor(
+    internal static void NoteNeighbor(
         ref UiNeighbors neighbors,
         uint id,
         bool isTheOneTheyreAround)
@@ -290,7 +298,7 @@ public static partial class Ui
         neighbors.LastId = id;
     }
 
-    private static bool Focus(uint id, out bool isFocused)
+    internal static bool Focus(uint id, out bool isFocused)
     {
         ref var state = ref State;
         if (IsBlockedByDialog(ref state) || IsBlockedByPopover(ref state))

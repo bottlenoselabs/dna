@@ -11,6 +11,7 @@ internal static class Time
     private const int FastSpeed = 5;
     private const int FasterSpeed = 60;
     private const int FastestSpeed = 240;
+    private const int SpeedCount = 4;
 
     public static GameClock CreateClock()
     {
@@ -42,5 +43,48 @@ internal static class Time
                 clock.Speed = FastestSpeed;
                 break;
         }
+    }
+
+    public static ReadOnlySpan<byte> GetSpeedName(in GameClock clock)
+    {
+        return GetSpeedIndex(clock) switch
+        {
+            0 => "Normal"u8,
+            1 => "Fast"u8,
+            2 => "Faster"u8,
+            _ => "Fastest"u8
+        };
+    }
+
+    public static void ChangeSpeed(ref GameClock clock, int change)
+    {
+        var index = (GetSpeedIndex(clock) + change + SpeedCount) % SpeedCount;
+        clock.Speed = index switch
+        {
+            0 => NormalSpeed,
+            1 => FastSpeed,
+            2 => FasterSpeed,
+            _ => FastestSpeed
+        };
+    }
+
+    public static void ResetSpeed(ref GameClock clock)
+    {
+        clock.Speed = NormalSpeed;
+    }
+
+    private static int GetSpeedIndex(in GameClock clock)
+    {
+        if (clock.Speed < FastSpeed)
+        {
+            return 0;
+        }
+
+        if (clock.Speed < FasterSpeed)
+        {
+            return 1;
+        }
+
+        return clock.Speed < FastestSpeed ? 2 : 3;
     }
 }

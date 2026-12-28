@@ -36,8 +36,6 @@ public sealed class UiMenuTests : IDisposable
 
     private static ReadOnlySpan<byte> LongItemLabel => "Show the whole world"u8;
 
-    private static ReadOnlySpan<byte> MenuBarText => "arenaOS 1.0"u8;
-
     public UiMenuTests()
     {
         LogMessages.Capture();
@@ -376,54 +374,6 @@ public sealed class UiMenuTests : IDisposable
     }
 
     [Fact]
-    public void GivenAMenuBar_WhenItsTextIsDrawn_ThenTheTextIsAtItsRightAndOverIt()
-    {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
-        ShowBar();
-        ShowBar();
-        var withoutText = DrawAndRead();
-        ShowBar();
-        Ui.AddMenuBarText(MenuBarText, Vector4.One);
-
-        var withText = DrawAndRead();
-
-        var text = GetMenuBarText();
-        Assert.False(IsSame(withText, withoutText, text));
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void GivenNoMenuBar_WhenTheMenuBarsTextIsDrawn_ThenItShows()
-    {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
-        UiTestFrame.Begin(Size, Size, 1);
-        var withoutText = DrawAndRead();
-        UiTestFrame.Begin(Size, Size, 1);
-        Ui.AddMenuBarText(MenuBarText, Vector4.One);
-
-        var withText = DrawAndRead();
-
-        var text = GetMenuBarText();
-        Assert.False(IsSame(withText, withoutText, text));
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void GivenAWindow_WhenTheMenuBarsTextIsAddedInIt_ThenItIsAProblem()
-    {
-        InitializeOrSkip();
-        UiTestFrame.Begin(Size, Size, 1);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-
-        Ui.AddMenuBarText(MenuBarText, Vector4.One);
-        Ui.EndWindow();
-
-        Assert.Contains("Ui.AddMenuBarText was called inside a window", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void GivenAWindow_WhenAMenuBarBeginsInIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
@@ -447,16 +397,6 @@ public sealed class UiMenuTests : IDisposable
         Ui.EndMenuBar();
 
         Assert.Contains("Ui.EndMenu was called without", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-    }
-
-    private static UiRectangle GetMenuBarText()
-    {
-        var width = Ui.MeasureText(MenuBarText).X;
-        return new UiRectangle
-        {
-            Position = new Vector2(Size - UiSizes.Space1 - UiSizes.Space2 - width, 0),
-            Size = new Vector2(width, Ui.MenuBarHeight)
-        };
     }
 
     private static Vector2 Middle(in UiRectangle rectangle)

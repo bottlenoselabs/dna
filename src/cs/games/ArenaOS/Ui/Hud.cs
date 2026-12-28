@@ -7,11 +7,11 @@ internal static class Hud
 {
     private const int FontPixelsPerScreen = 720;
     private const int StormStep = 10;
-    private const float HealthMargin = 16;
     private const float HealthLabelGap = 8;
+    private const float ShareUnderMenu = 0.1f;
+    private const float PauseKeyTop = 0.955f;
 
     private static readonly Vector2 HealthBarSize = new(160, 12);
-    private static readonly Vector4 VersionColor = new(0x9A / 255f, 0xA1 / 255f, 0xAC / 255f, 1);
     private static readonly Vector4 HealthLabelColor = new(1, 1, 1, 1);
     private static readonly Vector4 HealthColor = new(0.9f, 0.25f, 0.25f, 1);
     private static readonly Vector4 LostHealthColor = new(0.35f, 0.08f, 0.1f, 1);
@@ -24,13 +24,11 @@ internal static class Hud
         Entity player,
         ref GameClock clock)
     {
-        var scale = Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
         Ui.BeginFrame(
             renderTarget.Width,
             renderTarget.Height,
-            scale,
+            GetScale(renderTarget),
             elapsedTime);
-        ShowVersion();
         var gameArea = editor.Show(ref clock);
         Animation.ShowEditorWindow(editor, world);
         ShowArena(
@@ -39,36 +37,55 @@ internal static class Hud
             player);
         Collision.ShowEditorWindow(editor, world);
         Maps.ShowEditorWindow(editor, world);
-        ShowHealth(player.Get<Character>(), gameArea, scale);
         return gameArea;
     }
 
-    private static void ShowHealth(
-        in Character character,
+    public static void ShowHealth(
+        GpuTexture renderTarget,
         in GpuViewport gameArea,
-        int scale)
+        in Character character,
+        float hudPercent,
+        bool isOverMenuKeys)
     {
-        var areaBottomLeft = (gameArea.Position + new Vector2(0, gameArea.Size.Y)) / scale;
+        var hudScale = hudPercent / 100;
+        var safeArea = GameUi.GetSafeArea(gameArea);
+        var underBar = isOverMenuKeys ? gameArea.Size.Y * ShareUnderMenu : 0;
+        var barBottomLeft = (safeArea.Position + new Vector2(0, safeArea.Size.Y - underBar)) / GetScale(renderTarget);
+        var size = HealthBarSize * hudScale;
         var bar = new UiRectangle
         {
-            Position = areaBottomLeft + new Vector2(HealthMargin, -HealthMargin - HealthBarSize.Y),
-            Size = HealthBarSize
+            Position = barBottomLeft - new Vector2(0, size.Y),
+            Size = size
         };
         var health = Math.Clamp(character.Health, 0, character.FullHealth);
         var healthShare = character.FullHealth > 0 ? (float)health / character.FullHealth : 0;
         var healthLeft = new UiRectangle
         {
             Position = bar.Position,
-            Size = new Vector2(HealthBarSize.X * healthShare, HealthBarSize.Y)
+            Size = new Vector2(size.X * healthShare, size.Y)
         };
         var label = "Health"u8;
         var labelHeight = Ui.MeasureText(label).Y;
         Ui.AddText(
-            bar.Position - new Vector2(0, labelHeight + HealthLabelGap),
+            bar.Position - new Vector2(0, (labelHeight + HealthLabelGap) * hudScale),
             label,
+            UiTextStyle.Label,
+            hudScale,
             HealthLabelColor);
         Ui.AddRectangle(bar, LostHealthColor);
         Ui.AddRectangle(healthLeft, HealthColor);
+    }
+
+    public static void ShowPauseKey(GpuTexture renderTarget, in GpuViewport gameArea)
+    {
+        var safeArea = GameUi.GetSafeArea(gameArea);
+        var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
+        GameUi.KeyPrompt(center / GetScale(renderTarget), "Esc"u8, "Pause"u8);
+    }
+
+    private static int GetScale(GpuTexture renderTarget)
+    {
+        return Math.Max(1, (int)MathF.Round((float)renderTarget.Height / FontPixelsPerScreen));
     }
 
     private static void ShowArena(
@@ -106,15 +123,5 @@ internal static class Hud
         _ = Ui.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
         Ui.Tooltip("Fills the arena with 64 characters"u8);
         editor.EndWindow();
-    }
-
-    private static void ShowVersion()
-    {
-        var name = "arenaOS "u8;
-        var version = GameBuild.Version;
-        Span<byte> label = stackalloc byte[name.Length + version.Length];
-        name.CopyTo(label);
-        version.CopyTo(label[name.Length..]);
-        Ui.AddMenuBarText(label, VersionColor);
     }
 }

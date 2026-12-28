@@ -408,7 +408,7 @@ public static partial class Ui
         SetWidgetNumbers(id, new Vector2(isOpen ? 1 : 0, 0));
     }
 
-    private static void SetWidgetNumbers(uint id, Vector2 numbers)
+    internal static void SetWidgetNumbers(uint id, Vector2 numbers)
     {
         ref var state = ref State;
         if (state.WidgetStates.IsFull && !state.WidgetStates.ContainsKey(id))
@@ -442,12 +442,17 @@ public static partial class Ui
         state.ListBox = default;
         state.ListBoxSelected = default;
         state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
+        state.IsMotionReduced = false;
+        state.SafeAreaPercent = GameUi.DefaultSafeAreaPercent;
+        state.GameScreen = new GameUiScreen { Hint = StringFixed.Create(Memory.Allocator, GameUi.HintCapacity) };
     }
 
     private static void ShutdownWidgets()
     {
         ref var state = ref State;
         state.TableLabels.Destroy();
+        state.GameScreen.Hint.Destroy();
+        state.GameScreen = default;
         state.Text.Destroy();
         state.TypedSoon.Destroy();
         state.Typed.Destroy();
@@ -492,7 +497,7 @@ public static partial class Ui
         AddRectangle(rectangle, color, options);
     }
 
-    private static void AddCenteredIcon(
+    internal static void AddCenteredIcon(
         in UiRectangle box,
         UiIcon icon,
         float size,
@@ -583,6 +588,13 @@ public static partial class Ui
         if (state.WindowIndex < 0)
         {
             Checks.Fail("The Ui's widgets go between a Ui.BeginWindow that returned true and Ui.EndWindow."u8);
+            item = default;
+            return false;
+        }
+
+        if (GameUi.IsInScreen(ref state))
+        {
+            Checks.Fail("A widget was shown between GameUi.BeginScreen and GameUi.EndScreen, where only a game menu and a game dialog go."u8);
             item = default;
             return false;
         }

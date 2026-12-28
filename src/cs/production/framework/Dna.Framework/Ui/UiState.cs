@@ -112,7 +112,9 @@ internal struct UiState
     public bool IsDialogCancelledSoon;
     public bool IsDialogCancelled;
     public uint DialogReturnFocusId;
-    public uint FocusedGameMenuButtonId;
+    public GameUiScreen GameScreen;
+    public bool IsMotionReduced;
+    public float SafeAreaPercent;
     public int DialogButtonCount;
     public bool HasDialogDangerButton;
     public bool HasDialogPrimaryButton;

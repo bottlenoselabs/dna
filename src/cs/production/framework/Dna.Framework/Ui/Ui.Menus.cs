@@ -7,7 +7,6 @@ public static partial class Ui
 {
 
     private const int MenuBarIndex = 1;
-    private const int MenuBarTextLayer = -3;
 
     public static float MenuBarHeight => Sizes.HeaderHeight;
 
@@ -16,8 +15,6 @@ public static partial class Ui
     private static float MenuTitlePaddingX => Sizes.Space2;
 
     private static float ShortcutSpacing => Sizes.Space4 + Sizes.Space2;
-
-    private static float MenuBarTextRight => Sizes.Space1 + MenuTitlePaddingX;
 
     public static void BeginMenuBar()
     {
@@ -69,22 +66,6 @@ public static partial class Ui
         state.IsMenuOpen = state.MenuTitles.IsShown;
         state.Ids.RemoveAt(state.Ids.Count - 1);
         EndWindowQuads();
-    }
-
-    public static void AddMenuBarText(ReadOnlySpan<byte> utf8, Vector4 color)
-    {
-        ref var state = ref State;
-        if (state.WindowIndex >= 0)
-        {
-            Checks.Fail("Ui.AddMenuBarText was called inside a window: the menu bar's text goes before or after the windows."u8);
-            return;
-        }
-
-        var width = MeasureText(utf8).X;
-        var position = new Vector2(MathF.Floor(Size.X - MenuBarTextRight - width), HeaderTextTop);
-        StartQuadRun(MenuBarTextLayer);
-        AddText(position, utf8, color);
-        StartQuadRun(-1);
     }
 
     public static bool BeginMenu(ReadOnlySpan<byte> label)

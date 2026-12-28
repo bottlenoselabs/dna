@@ -23,7 +23,6 @@ public static partial class Ui
             icon,
             default,
             isOpen,
-            false,
             false);
         var trigger = GetLayout(ref state).LastItem.Rectangle;
         var isKeyPressed = state.Keys.Id == id && state.Keys.IsPressed;

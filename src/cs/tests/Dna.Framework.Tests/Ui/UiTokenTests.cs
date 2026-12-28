@@ -61,6 +61,11 @@ public sealed class UiTokenTests
     [InlineData("label", UiTextStyle.Label)]
     [InlineData("panel-title", UiTextStyle.PanelTitle)]
     [InlineData("value", UiTextStyle.Value)]
+    [InlineData("game-display", UiTextStyle.GameDisplay)]
+    [InlineData("game-title", UiTextStyle.GameTitle)]
+    [InlineData("game-body", UiTextStyle.GameBody)]
+    [InlineData("game-label", UiTextStyle.GameLabel)]
+    [InlineData("game-value", UiTextStyle.GameValue)]
     public void WhenATextStyleIsRead_ThenItIsTheDesignsFontAtItsSizeLineHeightAndLetterSpacing(string name, UiTextStyle style)
     {
         var styles = ReadTextStyles();
@@ -69,7 +74,7 @@ public sealed class UiTokenTests
         var letterSpacing = design.GetValueOrDefault("letterSpacing", "0em");
         var path = Encoding.UTF8.GetString(UiTextStyles.GetPath(UiTextStyles.GetFace(style)));
 
-        Assert.Equal(UiTextStyles.Count, styles.Keys.Count(IsTheUis));
+        Assert.Equal(UiTextStyles.Count, styles.Count);
         Assert.Equal(UiTextStyles.Count, Enum.GetValues<UiTextStyle>().Length);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetHeight(style)}px"), design["fontSize"]);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetLineHeight(style)}px"), design["lineHeight"]);
@@ -119,11 +124,6 @@ public sealed class UiTokenTests
         }
 
         return styles;
-    }
-
-    private static bool IsTheUis(string styleName)
-    {
-        return !styleName.StartsWith("game-", StringComparison.Ordinal);
     }
 
     private static string GetTokenName(string fieldName)
