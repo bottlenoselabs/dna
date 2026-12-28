@@ -62,7 +62,7 @@ public sealed class JobsTests : IDisposable
         unsafe
         {
             Assert.False(shared->Workers.IsAlive);
-            Assert.True(shared->Ready.IsEmpty);
+            Assert.True(shared->Queues[0].Jobs.IsEmpty);
         }
 
         Assert.False(Jobs.IsInitialized);
@@ -347,14 +347,14 @@ public sealed class JobsTests : IDisposable
         var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out _);
         unsafe
         {
-            Assert.True(shared->Ready.Enqueue(1));
+            Assert.True(shared->Queues[0].Jobs.Enqueue(1));
         }
 
         Assert.False(Jobs.Initialize(0).IsError);
 
         unsafe
         {
-            Assert.True(shared->Ready.IsEmpty);
+            Assert.True(shared->Queues[0].Jobs.IsEmpty);
         }
     }
 

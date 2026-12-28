@@ -17,17 +17,14 @@ internal struct JobsState
     public int FirstFree;
     public int FirstFreeLink;
     public int FirstFreeFiber;
-    public int FirstReadyFiber;
-    public int LastReadyFiber;
     public int MaximumFiberCount;
     public int FiberCount;
     public int SuspendedFiberCount;
     public int Signal;
     public int SleepingCount;
-    public int SleepingOwnStackCount;
+    public int SleepingOnJobCount;
     public int WaitingJobCount;
-    public int ReadyJobCount;
     public int IsStopping;
     public int StartedWorkerCount;
-    public QueueBoundedInline<int, JobIndices> Ready;
+    public JobQueues Queues;
 }

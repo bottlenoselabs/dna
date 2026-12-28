@@ -19,12 +19,12 @@ internal readonly struct SleeperJob : IJob
         unsafe
         {
             Volatile.Write(ref *IsStarted, 1);
-            while (Volatile.Read(ref State->SleepingOwnStackCount) == 0 && Stopwatch.GetElapsedTime(startTicks) < TimeSpan.FromSeconds(5))
+            while (Volatile.Read(ref State->SleepingOnJobCount) == 0 && Stopwatch.GetElapsedTime(startTicks) < TimeSpan.FromSeconds(5))
             {
                 Thread.Sleep(1);
             }
 
-            *IsOtherAsleep = Volatile.Read(ref State->SleepingOwnStackCount);
+            *IsOtherAsleep = Volatile.Read(ref State->SleepingOnJobCount);
         }
     }
 }

@@ -77,7 +77,7 @@ public static partial class Jobs
         state.Lock.Exit();
         if (number == 0)
         {
-            Checks.Fail("More than {0} fibers are needed: too many jobs wait for others at once."u8, state.MaximumFiberCount);
+            App.Crash("More fibers are needed than there are, because too many jobs wait at once: raise JobsOptions.FiberCount."u8);
             return 0;
         }
 
@@ -174,7 +174,7 @@ public static partial class Jobs
         state.Lock.Exit();
         if (isReady)
         {
-            WakeForReadyFibers(1);
+            WakeThreads(1);
         }
     }
 
@@ -209,53 +209,40 @@ public static partial class Jobs
         ref JobsState state,
         int number)
     {
-        GetFiber(number).Next = 0;
-        if (state.FirstReadyFiber == 0)
+        ref var fiber = ref GetFiber(number);
+        ref var queue = ref state.Queues[(int)fiber.Priority];
+        fiber.Next = 0;
+        if (queue.FirstFiber == 0)
         {
-            Volatile.Write(ref state.FirstReadyFiber, number);
+            queue.FirstFiber = number;
         }
         else
         {
-            GetFiber(state.LastReadyFiber).Next = number;
+            GetFiber(queue.LastFiber).Next = number;
         }
 
-        state.LastReadyFiber = number;
+        queue.LastFiber = number;
+        Volatile.Write(ref queue.ReadyCount, queue.ReadyCount + 1);
     }
 
-    private static void WakeForReadyFibers(int count)
-    {
-        WakeWorkers(count);
-        ref var state = ref State;
-        if (Volatile.Read(ref state.SleepingOwnStackCount) == 0)
-        {
-            return;
-        }
-
-        foreach (ref var thread in state.ThreadsBlock.AsSpan<JobThread>())
-        {
-            var number = Volatile.Read(ref thread.SleepsOnSlot);
-            if (number != 0)
-            {
-                _ = Interlocked.Increment(ref GetSlot(number - 1).Signal);
-                WakeWaiters(number - 1);
-            }
-        }
-    }
-
-    private static bool TryResumeFiber(Job waitsFor)
+    private static bool TryResumeFiber(
+        JobPriority priority,
+        Job waitsFor)
     {
         ref var state = ref State;
-        if (Volatile.Read(ref state.FirstReadyFiber) == 0)
+        ref var queue = ref state.Queues[(int)priority];
+        if (Volatile.Read(ref queue.ReadyCount) == 0)
         {
             return false;
         }
 
         state.Lock.Enter();
-        var number = state.FirstReadyFiber;
+        var number = queue.FirstFiber;
         var isLastToStop = false;
         if (number != 0)
         {
-            Volatile.Write(ref state.FirstReadyFiber, GetFiber(number).Next);
+            queue.FirstFiber = GetFiber(number).Next;
+            Volatile.Write(ref queue.ReadyCount, queue.ReadyCount - 1);
             Volatile.Write(ref state.SuspendedFiberCount, state.SuspendedFiberCount - 1);
             isLastToStop = state.SuspendedFiberCount == 0 && Volatile.Read(ref state.IsStopping) != 0;
         }
@@ -268,7 +255,7 @@ public static partial class Jobs
 
         if (isLastToStop)
         {
-            WakeWorkers(state.Workers.Count);
+            WakeThreads(state.Workers.Count);
         }
 
         LeaveFor(number, waitsFor);

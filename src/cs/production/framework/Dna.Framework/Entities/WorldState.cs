@@ -796,7 +796,8 @@ internal partial struct WorldState
                 JobTypeName<TJob>.Value,
                 count,
                 batchSize,
-                after);
+                after,
+                JobPriority.CurrentFrame);
             scheduled = Join(scheduled, tableJob);
             isScheduled = true;
         }

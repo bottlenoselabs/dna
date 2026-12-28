@@ -108,7 +108,7 @@ public sealed class JobFibersTests : IDisposable
             Assert.Equal(jobCount, *doneCount);
         }
 
-        Assert.Contains("fibers are needed", LogMessages.Messages[0], StringComparison.Ordinal);
+        Assert.Contains("More fibers are needed", LogMessages.Messages[0], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -256,6 +256,74 @@ public sealed class JobFibersTests : IDisposable
         }
 
         Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 2)]
+    [InlineData(3, 3)]
+    [InlineData(3, 4)]
+    [InlineData(7, 5)]
+    [InlineData(7, 6)]
+    public void WhenJobsWaitForEachOtherAtRandom_ThenEachRunsAfterTheOnesItWaitsFor(
+        int workerCount,
+        uint seed)
+    {
+        const int jobCount = 300;
+        var options = new JobsOptions
+        {
+            WorkerCount = workerCount,
+            FiberCount = 1024
+        };
+        Assert.False(Jobs.Initialize(options).IsError);
+        var jobs = stackalloc Job[jobCount];
+        var doneCounts = stackalloc int[jobCount];
+        var batchCounts = stackalloc int[jobCount];
+        var wrongCount = stackalloc int[1];
+        var random = seed;
+        var all = default(Job);
+        unsafe
+        {
+            for (var number = 1; number < jobCount; number++)
+            {
+                var graphJob = new GraphJob
+                {
+                    Jobs = jobs,
+                    DoneCounts = doneCounts,
+                    BatchCounts = batchCounts,
+                    WrongCount = wrongCount,
+                    Number = number,
+                    WaitsFor = Next(ref random, number),
+                    After = Next(ref random, number)
+                };
+                batchCounts[number] = 1 + Next(ref random, 3);
+                jobs[number] = Jobs.ScheduleBatches(
+                    graphJob,
+                    batchCounts[number],
+                    1,
+                    jobs[graphJob.After],
+                    (JobPriority)Next(ref random, JobQueues.Length));
+                all = Jobs.Combine(all, jobs[number]);
+            }
+
+            all.Wait();
+
+            Assert.Equal(0, *wrongCount);
+            for (var number = 0; number < jobCount; number++)
+            {
+                Assert.Equal(batchCounts[number], doneCounts[number]);
+            }
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static int Next(
+        ref uint random,
+        int limit)
+    {
+        random = (random * 1_664_525) + 1_013_904_223;
+        return (int)((random >> 16) % (uint)limit);
     }
 
     private static void WaitForSharedJob()

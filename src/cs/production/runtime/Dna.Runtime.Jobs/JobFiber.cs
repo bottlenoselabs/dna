@@ -9,5 +9,6 @@ internal struct JobFiber
     public MemoryStack LocalStack;
     public nint BatchData;
     public long OtherTicks;
+    public JobPriority Priority;
     public int Next;
 }
