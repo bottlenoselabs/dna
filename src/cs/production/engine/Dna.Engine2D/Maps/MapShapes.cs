@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
@@ -16,8 +18,10 @@ public struct MapShapes
 
     public readonly bool IsAlive => _boxes.IsAlive;
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<Aabb> Boxes => IsAlive ? _boxes.AsSpan() : default;
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<Slope> Slopes => IsAlive ? _slopes.AsSpan() : default;
 
     public static MapShapes Create(

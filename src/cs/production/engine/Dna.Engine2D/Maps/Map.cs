@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Engine2D;
 
@@ -43,6 +44,7 @@ public partial struct Map
 
     public readonly int TileCount => _tileCount;
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<MapEntity> Entities => IsAlive ? _entities.AsSpan() : default;
 
     public static Result<Map> ReadFromFile(ReadOnlySpan<byte> path)

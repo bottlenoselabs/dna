@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
@@ -52,6 +54,7 @@ public readonly struct ArrayBounded<T>
 
     private bool IsOnStack => _allocator.Id.IsNone;
 
+    [UnscopedRef]
     public ref T this[int index]
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -70,6 +73,7 @@ public readonly struct ArrayBounded<T>
         }
     }
 
+    [UnscopedRef]
     public Span<T> AsSpan()
     {
         if (!CheckUsable())
@@ -148,6 +152,7 @@ public readonly struct ArrayBounded<T>
         }
     }
 
+    [UnscopedRef]
     public ArrayIterator<T> GetEnumerator()
     {
         return new ArrayIterator<T>(AsSpan());

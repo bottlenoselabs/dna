@@ -81,19 +81,28 @@ internal static class ArrayFunctions
     public static ref T FailItem<T>(ArrayDynamic<T> items, int index)
         where T : unmanaged
     {
-        return ref FailItem(items.AsSpan(), index);
+        unsafe
+        {
+            return ref *FailItem(items.AsSpan(), index);
+        }
     }
 
     public static ref T FailItem<T>(ArrayBounded<T> items, int index)
         where T : unmanaged
     {
-        return ref FailItem(items.AsSpan(), index);
+        unsafe
+        {
+            return ref *FailItem(items.AsSpan(), index);
+        }
     }
 
     public static ref T FailItem<T>(ArrayFrozen<T> items, int index)
         where T : unmanaged
     {
-        return ref FailItem(items.AsSpan(), index);
+        unsafe
+        {
+            return ref *FailItem(items.AsSpan(), index);
+        }
     }
 
     public static bool FailAdd(int capacity)
@@ -115,10 +124,13 @@ internal static class ArrayFunctions
         return false;
     }
 
-    private static ref T FailItem<T>(Span<T> items, int index)
+    private static T* FailItem<T>(ReadOnlySpan<T> items, int index)
         where T : unmanaged
     {
         _ = CheckIndex(index, items.Length);
-        return ref items[index];
+        unsafe
+        {
+            return (T*)Unsafe.AsPointer(ref Unsafe.AsRef(in items[index]));
+        }
     }
 }
