@@ -113,19 +113,22 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public unsafe void GivenAnArrayWithTheMostItemsItCanHave_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
+    public void GivenAnArrayWithTheMostItemsItCanHave_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
-        using var memory = UseMemory(4L << 30);
-        var array = MemoryStackFunctions.AddArray(Memory.Allocator.AllocateStack(default), sizeof(byte), 0, 0);
-        Assert.True(MemoryStackFunctions.GrowArray(array, int.MaxValue));
-        array->Count = int.MaxValue;
-        var items = new ArrayDynamic<byte>(array);
+        unsafe
+        {
+            using var memory = UseMemory(4L << 30);
+            var array = MemoryStackFunctions.AddArray(Memory.Allocator.AllocateStack(default), sizeof(byte), 0, 0);
+            Assert.True(MemoryStackFunctions.GrowArray(array, int.MaxValue));
+            array->Count = int.MaxValue;
+            var items = new ArrayDynamic<byte>(array);
 
-        Assert.False(items.Add(1));
+            Assert.False(items.Add(1));
 
-        Assert.Equal(int.MaxValue, items.Count);
-        Assert.Contains("couldn't grow to 2147483648 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        items.Destroy();
+            Assert.Equal(int.MaxValue, items.Count);
+            Assert.Contains("couldn't grow to 2147483648 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+            items.Destroy();
+        }
     }
 
     [Fact]
@@ -189,7 +192,11 @@ public sealed class ArrayDynamicTests : IDisposable
         }
 
         Assert.True(Unsafe.AreSame(ref far, ref next[500_000]));
-        Assert.Equal(0, Unsafe.Add(ref far, 1));
+        unsafe
+        {
+            Assert.Equal(0, Unsafe.Add(ref far, 1));
+        }
+
         next.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
@@ -250,7 +257,7 @@ public sealed class ArrayDynamicTests : IDisposable
 
         Assert.True(items.IsAlive);
         Assert.Equal([2], items.AsSpan().ToArray());
-        Assert.Equal(5, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(5, FailedChecks.Count("after it was destroyed"));
         items.Destroy();
     }
 
@@ -280,7 +287,7 @@ public sealed class ArrayDynamicTests : IDisposable
         const int itemCount = 10_000;
         var wrongCount = 0;
 
-        _ = Parallel.For(0, 8, thread =>
+        var threads = TestThreads.Start(8, thread =>
         {
             for (var round = 0; round < 100; round++)
             {
@@ -298,6 +305,7 @@ public sealed class ArrayDynamicTests : IDisposable
                 items.Destroy();
             }
         });
+        TestThreads.Join(threads);
 
         Assert.Equal(0, wrongCount);
         Assert.Equal(0, _allocator.LiveCount);
@@ -312,17 +320,16 @@ public sealed class ArrayDynamicTests : IDisposable
         var items = default(ArrayDynamic<int>);
         var stack = default(MemoryStack);
         var round = 0;
-        var other = new System.Threading.Thread(() =>
+        var other = TestThreads.Start(1, _ =>
         {
             for (var i = 1; i <= roundCount; i++)
             {
-                WaitFor(ref round, i);
+                TestThreads.WaitFor(ref round, i);
                 items.Destroy();
                 stack.Destroy();
                 Volatile.Write(ref round, -i);
             }
         });
-        other.Start();
 
         for (var i = 1; i <= roundCount; i++)
         {
@@ -333,10 +340,10 @@ public sealed class ArrayDynamicTests : IDisposable
             WaitALittle(i);
             items.Destroy();
             stack.Destroy();
-            WaitFor(ref round, -i);
+            TestThreads.WaitFor(ref round, -i);
         }
 
-        other.Join();
+        TestThreads.Join(other);
 
         Assert.Equal(roundCount, FailedChecks.Messages.Count);
         Assert.Equal(0, _allocator.LiveCount);
@@ -344,47 +351,43 @@ public sealed class ArrayDynamicTests : IDisposable
     }
 
     [Fact]
-    public unsafe void GivenAnArrayInADestroyedOnesPlace_WhenALateDestroyReachesIt_ThenItIsAProblemAndItStays()
+    public void GivenAnArrayInADestroyedOnesPlace_WhenALateDestroyReachesIt_ThenItIsAProblemAndItStays()
     {
-        var items = ArrayDynamic.Create<int>(_allocator);
-        Assert.True(items.Add(1));
-        var array = (MemoryStackArray*)Unsafe.AsPointer(ref items[0]) - 1;
-        var generation = array->Generation;
-        items.Destroy();
-        var next = ArrayDynamic.Create<int>(_allocator);
-        Assert.True(next.Add(2));
-        Assert.Equal((nint)(array + 1), (nint)Unsafe.AsPointer(ref next[0]));
+        unsafe
+        {
+            var items = ArrayDynamic.Create<int>(_allocator);
+            Assert.True(items.Add(1));
+            var array = (MemoryStackArray*)Unsafe.AsPointer(ref items[0]) - 1;
+            var generation = array->Generation;
+            items.Destroy();
+            var next = ArrayDynamic.Create<int>(_allocator);
+            Assert.True(next.Add(2));
+            Assert.Equal((nint)(array + 1), (nint)Unsafe.AsPointer(ref next[0]));
 
-        ArrayFunctions.Destroy(array, generation);
+            ArrayFunctions.Destroy(array, generation);
 
-        Assert.Equal([2], next.AsSpan().ToArray());
-        Assert.Contains("Two threads", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        next.Destroy();
+            Assert.Equal([2], next.AsSpan().ToArray());
+            Assert.Contains("Two threads", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+            next.Destroy();
+        }
     }
 
     [Fact]
     public void GivenArraysThatThreadsMadeAtOnce_WhenTheirAllocatorIsDestroyed_ThenEachIsCountedAsALeak()
     {
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Leaking"u8);
-        var threads = new System.Threading.Thread[8];
-        using var start = new Barrier(threads.Length);
-        for (var i = 0; i < threads.Length; i++)
+        const int threadCount = 8;
+        var readyCount = 0;
+        var threads = TestThreads.Start(threadCount, thread =>
         {
-            threads[i] = new System.Threading.Thread(() =>
+            _ = Interlocked.Increment(ref readyCount);
+            TestThreads.WaitFor(ref readyCount, threadCount);
+            for (var array = 0; array < 50; array++)
             {
-                start.SignalAndWait();
-                for (var array = 0; array < 50; array++)
-                {
-                    _ = ArrayDynamic.Create<int>(allocator);
-                }
-            });
-            threads[i].Start();
-        }
-
-        foreach (var thread in threads)
-        {
-            thread.Join();
-        }
+                _ = ArrayDynamic.Create<int>(allocator);
+            }
+        });
+        TestThreads.Join(threads);
 
         allocator.Destroy();
 
@@ -414,18 +417,9 @@ public sealed class ArrayDynamicTests : IDisposable
         return TestMemory.Use(options);
     }
 
-    private static void WaitFor(ref int round, int expected)
-    {
-        while (Volatile.Read(ref round) != expected)
-        {
-            System.Threading.Thread.SpinWait(1);
-        }
-    }
-
     private static void WaitALittle(int round)
     {
-        const int longest = 200;
-        for (var i = round % longest; i > 0; i--)
+        for (var i = round; i > 0; i--)
         {
             _ = Volatile.Read(ref i);
         }
@@ -433,9 +427,21 @@ public sealed class ArrayDynamicTests : IDisposable
 
     private static MemoryAllocatorStatistics GetStatistics()
     {
-        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
+        Span<MemoryAllocatorStatistics> statistics = stackalloc MemoryAllocatorStatistics[Memory.AllocatorCount];
         var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Arrays"u8));
+        var found = default(MemoryAllocatorStatistics);
+        var foundCount = 0;
+        for (var i = 0; i < count; i++)
+        {
+            if (statistics[i].Name == new StringInline("Arrays"u8))
+            {
+                found = statistics[i];
+                foundCount++;
+            }
+        }
+
+        Assert.Equal(1, foundCount);
+        return found;
     }
 
     private void FillArray<T>(int count, T item)

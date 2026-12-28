@@ -163,7 +163,7 @@ public sealed class MemoryStackTests : IDisposable
         destroyed.Destroy();
 
         Assert.Equal([2, 0], items.AsSpan().ToArray());
-        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(3, FailedChecks.Count("after it was destroyed"));
     }
 
     [Fact]
@@ -223,7 +223,10 @@ public sealed class MemoryStackTests : IDisposable
 
         items.Destroy();
 
-        Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+        unsafe
+        {
+            Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+        }
     }
 
     [Fact]
@@ -234,7 +237,10 @@ public sealed class MemoryStackTests : IDisposable
 
         items.Destroy();
 
-        Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+        unsafe
+        {
+            Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+        }
     }
 
     [Fact]
@@ -256,7 +262,7 @@ public sealed class MemoryStackTests : IDisposable
         destroyed.Destroy();
 
         Assert.Equal([2], items.AsSpan().ToArray());
-        Assert.Equal(5, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(5, FailedChecks.Count("after it was destroyed"));
     }
 
     [Fact]
@@ -320,7 +326,7 @@ public sealed class MemoryStackTests : IDisposable
         Assert.True(frozen.AsSpan().IsEmpty);
         frozen.Destroy();
 
-        Assert.Equal(8, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(8, FailedChecks.Count("after it was destroyed"));
     }
 
     [Fact]

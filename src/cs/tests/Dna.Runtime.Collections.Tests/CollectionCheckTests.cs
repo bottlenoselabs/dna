@@ -345,7 +345,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.Equal(0, bounded.Count);
         bounded.Clear();
 
-        Assert.Equal(7, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(7, FailedChecks.Count("after it was destroyed"));
     }
 
     [Fact]
@@ -488,12 +488,15 @@ public sealed class CollectionCheckTests : IDisposable
 
         _ = map.Add(Guid.Empty, 1);
 
-        Assert.Contains("was given a type of 16 bytes", FailedChecks.Messages.First(), StringComparison.Ordinal);
+        Assert.Contains("was given a type of 16 bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
         map.Destroy();
     }
 
-    private static unsafe uint GetGeneration(ref int firstItem)
+    private static uint GetGeneration(ref int firstItem)
     {
-        return ((MemoryStackArray*)Unsafe.AsPointer(ref firstItem) - 1)->Generation;
+        unsafe
+        {
+            return ((MemoryStackArray*)Unsafe.AsPointer(ref firstItem) - 1)->Generation;
+        }
     }
 }

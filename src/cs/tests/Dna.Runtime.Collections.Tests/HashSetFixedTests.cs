@@ -93,13 +93,19 @@ public sealed class HashSetFixedTests
             Assert.True(set.Add(i));
         }
 
-        var items = new SortedSet<int>();
+        var items = new List<int>();
         foreach (var item in set)
         {
-            _ = items.Add(item);
+            items.Add(item);
         }
 
-        Assert.Equal(Enumerable.Range(0, 100), items);
+        items.Sort();
+        Assert.Equal(100, items.Count);
+        for (var i = 0; i < items.Count; i++)
+        {
+            Assert.Equal(i, items[i]);
+        }
+
         set.Destroy();
     }
 

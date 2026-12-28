@@ -28,6 +28,20 @@ internal static class FailedChecks
         Messages.Clear();
     }
 
+    public static int Count(string text)
+    {
+        var count = 0;
+        foreach (var message in Messages)
+        {
+            if (message.Contains(text, StringComparison.Ordinal))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private static void Write(ReadOnlySpan<byte> message)
     {
         Messages.Add(Encoding.UTF8.GetString(message));
