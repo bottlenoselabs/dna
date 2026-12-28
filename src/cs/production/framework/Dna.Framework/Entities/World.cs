@@ -144,6 +144,11 @@ public readonly struct World
         State.Progress(this);
     }
 
+    internal ulong GetStateHash()
+    {
+        return State.GetStateHash();
+    }
+
     public EntityQuery Query()
     {
         return Find(-1);

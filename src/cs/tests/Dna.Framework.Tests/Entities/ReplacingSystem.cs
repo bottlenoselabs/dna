@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[NotState]
 internal struct ReplacingSystem : ISystem
 {
     private ArrayBounded<int> _items;

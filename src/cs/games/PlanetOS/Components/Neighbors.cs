@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
+[NotState]
 internal readonly struct Neighbors
 {
     public int Left { get; init; }

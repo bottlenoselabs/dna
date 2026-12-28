@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[NotState]
 public readonly struct GpuSampler
 {
     private readonly Id<GpuSamplerState> _id;

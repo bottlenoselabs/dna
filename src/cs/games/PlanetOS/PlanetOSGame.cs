@@ -103,23 +103,9 @@ internal struct PlanetOSGame : IGame
             var lookingAt = camera.GetLookingAt(sky.Spin);
 
             Profiler.Begin("State hash"u8, budgetShare: 0.06f);
-            var cells = world.Get<Cells>().Table;
-            ref readonly var grazers = ref world.Get<GrazerTotals>();
-            ReadOnlySpan<Ice> ice = cells.GetSpan<Ice>();
-            ReadOnlySpan<PlantCover> plantCover = cells.GetSpan<PlantCover>();
-            ReadOnlySpan<PlantCarbon> plantCarbon = cells.GetSpan<PlantCarbon>();
-            ReadOnlySpan<CloudCover> cloudCover = cells.GetSpan<CloudCover>();
             frame.AddToStateHash(clock.StepCount);
-            frame.AddToStateHash(ice);
-            frame.AddToStateHash(plantCover);
-            frame.AddToStateHash(plantCarbon);
-            frame.AddToStateHash(cloudCover);
-            frame.AddToStateHash(grazers.Count);
-            frame.AddToStateHash(grazers.HerdCount);
-            frame.AddToStateHash(world.Get<HunterTotals>().Count);
-            frame.AddToStateHash(grazers.Carbon);
+            frame.AddToStateHash(world);
             frame.AddToStateHash(lookingAt);
-            frame.AddToStateHash(world.Get<SolarSystem>().Seed);
             Profiler.End();
 
             numbers.Write(

@@ -14,11 +14,22 @@ internal struct Hunting : ISystem
     private readonly EntityQuery _grazers;
     private readonly EntityQuery _hunters;
     private readonly EntityQuery _herds;
+
+    [NotState]
     private readonly ArrayFrozen<int> _cellStarts;
+
+    [NotState]
     private readonly ArrayFrozen<int> _cellEnds;
+
+    [NotState]
     private readonly ArrayFrozen<int> _searched;
+
+    [NotState]
     private readonly ArrayFrozen<int> _searchQueue;
+
+    [NotState]
     private readonly ArrayFrozen<int> _nearestGrazers;
+
     private uint _seedCount;
     private int _searchCount;
 

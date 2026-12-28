@@ -781,6 +781,84 @@ internal struct WorldState
         _ = Interlocked.Decrement(ref _unfinishedBatchCount);
     }
 
+    internal readonly ulong GetStateHash()
+    {
+        var hash = GameStateHash.Add(GameStateHash.Empty, (ulong)_progressCount);
+        hash = GameStateHash.Add(hash, HashTables());
+        hash = GameStateHash.Add(hash, HashSingletons());
+        return GameStateHash.Add(hash, HashSystems());
+    }
+
+    private readonly ulong HashTables()
+    {
+        var hash = 0UL;
+        foreach (ref readonly var table in _tables.AsSpan())
+        {
+            if (table.Count > 0)
+            {
+                hash += HashTable(table);
+            }
+        }
+
+        return hash;
+    }
+
+    private readonly ulong HashTable(in EntityTableState table)
+    {
+        var hash = 0UL;
+        var component = table.Mask.FindShared(table.Mask, 0);
+        while (component >= 0)
+        {
+            hash += HashColumn(table, component);
+            component = component + 1 < World.MaximumComponentCount ? table.Mask.FindShared(table.Mask, component + 1) : -1;
+        }
+
+        return EntityStateFunctions.Hash(hash, table.EntityBlock.AsSpan<Entity>()[..table.Count]);
+    }
+
+    private readonly ulong HashColumn(in EntityTableState table, int component)
+    {
+        ref readonly var describer = ref ReadDescriber(component);
+        if (EntityComponents.IsTag(component))
+        {
+            return describer.Hash(0, 0);
+        }
+
+        ref readonly var block = ref ReadColumnBlock(table, component);
+        if (!EntityComponents.IsRelationship(component))
+        {
+            return describer.Hash((nint)block.Address, table.Count);
+        }
+
+        var hash = describer.Hash(0, 0);
+        return describer.IsState ? EntityStateFunctions.Hash(hash, block.AsSpan<Entity>()[..table.Count]) : hash;
+    }
+
+    private readonly ulong HashSingletons()
+    {
+        var hash = 0UL;
+        for (var component = 0; component < World.MaximumComponentCount; component++)
+        {
+            if (HasSingleton(component))
+            {
+                hash += ReadDescriber(component).Hash((nint)_singletons[component].Address, 1);
+            }
+        }
+
+        return hash;
+    }
+
+    private readonly ulong HashSystems()
+    {
+        var hash = 0UL;
+        foreach (ref readonly var system in _systems.AsSpan())
+        {
+            hash += system.Describer.Hash((nint)system.Data.Address, 1);
+        }
+
+        return hash;
+    }
+
     internal readonly int SystemCount => _systems.Count;
 
     internal readonly int TableCount => _tables.Count;

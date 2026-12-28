@@ -203,6 +203,20 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
+    public void GivenARecordingWithStates_WhenTheGamesWorldDiffers_ThenTheReplayStopsThere()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        HashedGame.DifferentWorldFrame = 3;
+
+        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        HashedGame.DifferentWorldFrame = 0;
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal(3, HashedGame.FrameCount);
+    }
+
+    [Fact]
     public void GivenARecordingWithStates_WhenTheGameHashesNoState_ThenTheReplayStopsWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

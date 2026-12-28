@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[NotState]
 public readonly struct EntityTable
 {
     private readonly WorldState* _world;

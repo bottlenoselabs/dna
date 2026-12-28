@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[NotState]
 public partial struct Map
 {
     public const int LargestColumnOrRowCount = 4_096;

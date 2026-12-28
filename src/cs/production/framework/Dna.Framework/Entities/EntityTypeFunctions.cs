@@ -3,10 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 internal struct EntityTypeFunctions
 {
     public delegate*<ReadOnlySpan<byte>> NameFunction;
     public delegate*<nint, EntityFields, void> InspectFunction;
+    public delegate*<nint, int, ulong> HashFunction;
+
+    public readonly bool IsState => HashFunction != null;
 
     public readonly ReadOnlySpan<byte> GetName()
     {
@@ -26,6 +30,22 @@ internal struct EntityTypeFunctions
             {
                 InspectFunction(data, fields);
             }
+        }
+    }
+
+    public readonly ulong Hash(
+        nint rows,
+        int count)
+    {
+        unsafe
+        {
+            if (NameFunction == null)
+            {
+                Checks.Fail("A component is only used through a type parameter, so its state can't be compared: use it by its name too."u8);
+                return 0;
+            }
+
+            return IsState ? HashFunction(rows, count) : 0;
         }
     }
 }

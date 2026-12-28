@@ -159,10 +159,8 @@ internal struct ArenaOSGame : IGame
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
             CameraView.Follow(world, stepFraction);
 
-            StateHashFunctions.Add(
-                frame,
-                clock,
-                world);
+            frame.AddToStateHash(clock.StepCount);
+            frame.AddToStateHash(world);
 
             var commands = frame.Commands;
             if (frame.TryGetRenderTarget(out var renderTarget))

@@ -14,6 +14,7 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         {
             functions.NameFunction = &GetName;
             functions.InspectFunction = &Inspect;
+            functions.HashFunction = default(TDescriber).IsState ? &Hash : null;
         }
 
         return functions;
@@ -31,6 +32,16 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         unsafe
         {
             default(TDescriber).Inspect(ref *(T*)data, fields);
+        }
+    }
+
+    private static ulong Hash(
+        nint rows,
+        int count)
+    {
+        unsafe
+        {
+            return EntityStateFunctions.Hash<T, TDescriber>(new ReadOnlySpan<byte>((void*)rows, count * sizeof(T)));
         }
     }
 }

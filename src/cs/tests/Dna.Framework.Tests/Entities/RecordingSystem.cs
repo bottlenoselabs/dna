@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[NotState]
 internal unsafe struct RecordingSystem : ISystem
 {
     private int _runs;

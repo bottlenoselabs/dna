@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
+[NotState]
 public struct View
 {
     public bool IsTemperatureShown;

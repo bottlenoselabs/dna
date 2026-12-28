@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
+[NotState]
 internal struct Routes
 {
     public ArrayBounded<Surface> Surfaces;
