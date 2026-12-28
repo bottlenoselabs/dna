@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public ref struct RingIterator<T>
+public ref struct QueueIterator<T>
     where T : unmanaged
 {
     private readonly Span<T> _first;
     private readonly Span<T> _second;
     private int _index;
 
-    internal RingIterator(Span<T> first, Span<T> second)
+    internal QueueIterator(Span<T> first, Span<T> second)
     {
         _first = first;
         _second = second;

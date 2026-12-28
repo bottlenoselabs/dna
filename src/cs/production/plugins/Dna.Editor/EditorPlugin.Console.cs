@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Editor;
 public partial struct EditorPlugin
 {
     private const int CommandCapacity = 128;
-    private const int MaximumConsoleLineCount = 256;
+    internal const int MaximumConsoleLineCount = 256;
     private const float CommandColumnWidth = 240;
 
     public static void CommandReply(ReadOnlySpan<byte> utf8)
@@ -25,10 +25,9 @@ public partial struct EditorPlugin
         State.EnteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
         State.Commands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
         State.AskedCommands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
-        State.ConsoleLines = DequeFixed.Create<ConsoleLine>(Memory.Allocator, MaximumConsoleLineCount);
         State.IsCommandEntered = false;
         State.RecalledCommand = 0;
-        return State.Command.IsAlive && State.EnteredCommand.IsAlive && State.Commands.IsAlive && State.AskedCommands.IsAlive && State.ConsoleLines.IsAlive;
+        return State.Command.IsAlive && State.EnteredCommand.IsAlive && State.Commands.IsAlive && State.AskedCommands.IsAlive;
     }
 
     private static void DestroyConsole()
@@ -41,20 +40,14 @@ public partial struct EditorPlugin
         State.Commands = default;
         State.AskedCommands.Destroy();
         State.AskedCommands = default;
-        if (State.ConsoleLines.IsAlive)
-        {
-            ClearConsole();
-        }
-
-        State.ConsoleLines.Destroy();
-        State.ConsoleLines = default;
+        ClearConsole();
     }
 
     private static void ClearConsole()
     {
         while (!State.ConsoleLines.IsEmpty)
         {
-            State.ConsoleLines.PopFront().Text.Destroy();
+            State.ConsoleLines.Dequeue().Text.Destroy();
         }
     }
 
@@ -247,7 +240,7 @@ public partial struct EditorPlugin
 
     private static void AddConsoleLine(ConsoleLineKind kind, ReadOnlySpan<byte> utf8)
     {
-        if (!State.ConsoleLines.IsAlive || utf8.IsEmpty)
+        if (!State.Command.IsAlive || utf8.IsEmpty)
         {
             return;
         }
@@ -265,9 +258,9 @@ public partial struct EditorPlugin
         _ = line.Text.Append(utf8);
         if (State.ConsoleLines.IsFull)
         {
-            State.ConsoleLines.PopFront().Text.Destroy();
+            State.ConsoleLines.Dequeue().Text.Destroy();
         }
 
-        _ = State.ConsoleLines.PushBack(line);
+        _ = State.ConsoleLines.Enqueue(line);
     }
 }

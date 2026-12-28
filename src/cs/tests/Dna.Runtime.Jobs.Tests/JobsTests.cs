@@ -48,7 +48,7 @@ public sealed class JobsTests : IDisposable
         unsafe
         {
             Assert.Equal(WorkerCount, shared->Workers.Count);
-            Assert.True(shared->Ready.IsAlive);
+            Assert.True(shared->Allocator.IsAlive);
         }
     }
 
@@ -62,7 +62,7 @@ public sealed class JobsTests : IDisposable
         unsafe
         {
             Assert.False(shared->Workers.IsAlive);
-            Assert.False(shared->Ready.IsAlive);
+            Assert.True(shared->Ready.IsEmpty);
         }
 
         Assert.False(Jobs.IsInitialized);
@@ -338,6 +338,24 @@ public sealed class JobsTests : IDisposable
         }
 
         Assert.True(DoWorkersStayAsleep(WorkerCount));
+    }
+
+    [Fact]
+    public void GivenAReadyJobThatWasLeft_WhenTheJobsAreInitialized_ThenItIsForgotten()
+    {
+        Jobs.Shutdown();
+        var shared = Memory.GetSharedState<JobsState>("Jobs"u8, out _);
+        unsafe
+        {
+            Assert.True(shared->Ready.Enqueue(1));
+        }
+
+        Assert.False(Jobs.Initialize(0).IsError);
+
+        unsafe
+        {
+            Assert.True(shared->Ready.IsEmpty);
+        }
     }
 
     [Fact]

@@ -402,18 +402,17 @@ public sealed class EditorUiWidgetTests : IDisposable
     }
 
     [Fact]
-    public void GivenADequeThatLostItsFirstValue_WhenItIsPlotted_ThenThePlotStartsAtItsFront()
+    public void GivenAQueueThatLostItsFirstValue_WhenItIsPlotted_ThenThePlotStartsAtItsFront()
     {
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
-        var values = DequeFixed.Create<float>(Memory.Allocator, 2);
-        _ = values.PushBack(9);
-        _ = values.PushBack(0);
-        _ = values.PopFront();
-        _ = values.PushBack(1);
+        var values = default(QueueBoundedInline<float, TwoValues>);
+        _ = values.Enqueue(9);
+        _ = values.Enqueue(0);
+        _ = values.Dequeue();
+        _ = values.Enqueue(1);
 
         var pixels = ShowPlot(values);
-        values.Destroy();
 
         Assert.True(IsPlotLine(pixels, PlotBottomLeft));
         Assert.True(IsPlotLine(pixels, PlotTopRight));
@@ -1077,7 +1076,7 @@ public sealed class EditorUiWidgetTests : IDisposable
         return DrawAndRead();
     }
 
-    private uint[] ShowPlot(DequeFixed<float> values)
+    private uint[] ShowPlot(in QueueBoundedInline<float, TwoValues> values)
     {
         EditorUiTestFrame.Begin(Size, Size, 1);
         var windowOptions = new EditorUiWindowOptions

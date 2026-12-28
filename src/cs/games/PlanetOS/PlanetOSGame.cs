@@ -36,7 +36,7 @@ internal struct PlanetOSGame : IGame
         var menus = Menus.Create();
         GameUi.ReadSettings();
         var numbers = Numbers.Create();
-        world.Set(History.Create());
+        world.Set(default(History));
         world.Set(View.CreateDefault());
         world.Get<History>().Record(world);
         var gameArea = new GpuViewport { Size = Vector2.One };
@@ -167,7 +167,6 @@ internal struct PlanetOSGame : IGame
         ref Numbers numbers,
         ref PluginList plugins)
     {
-        planet.World.Get<History>().Destroy();
         numbers.Destroy();
         planet.Destroy();
         plugins.Destroy();

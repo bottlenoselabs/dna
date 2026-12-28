@@ -22,7 +22,7 @@ internal static class Jobs
     [ThreadStatic]
     private static long _batchTicks;
 
-    public static bool IsInitialized => State.Ready.IsAlive;
+    public static bool IsInitialized => State.Allocator.IsAlive;
 
     public static int WorkerCount => IsInitialized ? State.Workers.Count : 0;
 
@@ -74,9 +74,8 @@ internal static class Jobs
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
         state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
-        state.Ready = QueueFixed.Create<int>(state.Allocator, MaximumJobCount);
         state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
-        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Ready.IsAlive || !state.Workers.IsAlive)
+        if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Workers.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the jobs."u8);
@@ -96,6 +95,7 @@ internal static class Jobs
             links[i].Next = i + 1 < links.Length ? i + 1 : -1;
         }
 
+        state.Ready.Clear();
         state.FirstFree = 0;
         state.FirstFreeLink = 0;
         for (var i = 0; i < workerCount; i++)
@@ -139,7 +139,6 @@ internal static class Jobs
 
         Profiler.SetWorkerCount(0);
         state.Workers.Destroy();
-        state.Ready.Destroy();
         state.Allocator.Free(state.LinksBlock);
         state.Allocator.Free(state.DataBlock);
         state.Allocator.Free(state.SlotsBlock);

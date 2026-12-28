@@ -84,10 +84,10 @@ public partial struct EditorPlugin
 
         if (State.MemoryMegabytes.IsFull)
         {
-            _ = State.MemoryMegabytes.PopFront();
+            _ = State.MemoryMegabytes.Dequeue();
         }
 
-        _ = State.MemoryMegabytes.PushBack((float)allocated / Megabyte);
+        _ = State.MemoryMegabytes.Enqueue((float)allocated / Megabyte);
     }
 
     private static void ShowMemoryPlot()

@@ -83,47 +83,6 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void GivenAFullDeque_WhenAnItemIsPushed_ThenItIsAProblemAndNothingIsPushed()
-    {
-        var deque = DequeFixed.Create<int>(Memory.Allocator, 1);
-        Assert.True(deque.PushBack(1));
-
-        Assert.False(deque.PushBack(2));
-        Assert.False(deque.PushFront(2));
-
-        Assert.Equal(1, deque.Count);
-        Assert.Equal(1, deque.PeekFront());
-        Assert.All(FailedChecks.Messages, static message => Assert.Contains("is full", message, StringComparison.Ordinal));
-        Assert.Equal(2, FailedChecks.Messages.Count);
-        deque.Destroy();
-    }
-
-    [Fact]
-    public void GivenAnEmptyDeque_WhenAnItemIsPopped_ThenItIsAProblem()
-    {
-        var deque = DequeFixed.Create<int>(Memory.Allocator, 1);
-
-        Assert.Equal(0, deque.PopFront());
-        Assert.Equal(0, deque.PopBack());
-
-        Assert.All(FailedChecks.Messages, static message => Assert.Contains("empty DequeFixed", message, StringComparison.Ordinal));
-        Assert.Equal(2, FailedChecks.Messages.Count);
-        deque.Destroy();
-    }
-
-    [Fact]
-    public void WhenAnItemOutsideADequeIsRead_ThenItIsAProblem()
-    {
-        var deque = DequeFixed.Create<int>(Memory.Allocator, 2);
-        Assert.True(deque.PushBack(1));
-
-        _ = Assert.Throws<NullReferenceException>(() => deque[1]);
-
-        Assert.Contains("The index", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        deque.Destroy();
-    }
-
-    [Fact]
     public void GivenAFullPool_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
@@ -209,27 +168,59 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void GivenAFullFixedQueue_WhenAnItemIsEnqueued_ThenItIsAProblemAndNothingIsEnqueued()
+    public void GivenAFullQueue_WhenAnItemIsEnqueued_ThenItIsAProblemAndNothingIsEnqueued()
     {
-        var queue = QueueFixed.Create<int>(Memory.Allocator, 1);
-        Assert.True(queue.Enqueue(1));
+        var owner = new QueueOwner { After = 5 };
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.True(owner.Numbers.Enqueue(i));
+        }
 
-        Assert.False(queue.Enqueue(2));
+        Assert.False(owner.Numbers.Enqueue(3));
 
-        Assert.Equal(1, queue.Count);
+        Assert.Equal(3, owner.Numbers.Count);
+        Assert.Equal(0, owner.Numbers.Peek());
+        Assert.Equal(2, owner.Numbers.PeekBack());
+        Assert.Equal(5, owner.After);
         Assert.Contains("is full", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        queue.Destroy();
     }
 
     [Fact]
-    public void GivenAnEmptyQueue_WhenAnItemIsDequeued_ThenItIsAProblem()
+    public void GivenAnEmptyQueue_WhenAnItemIsDequeued_ThenItIsAProblemAndItStaysEmpty()
     {
-        var queue = QueueFixed.Create<int>(Memory.Allocator, 1);
+        var queue = default(QueueBoundedInline<int, FourNumbers>);
+        Assert.True(queue.Enqueue(1));
+        _ = queue.Dequeue();
 
         Assert.Equal(0, queue.Dequeue());
 
-        Assert.Contains("empty QueueFixed", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        queue.Destroy();
+        Assert.Equal(0, queue.Count);
+        Assert.Contains("was dequeued from", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnEmptyQueue_WhenItIsPeekedAt_ThenItIsAProblem()
+    {
+        var queue = default(QueueBoundedInline<int, FourNumbers>);
+
+        _ = queue.Peek();
+        _ = queue.PeekBack();
+
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("was peeked at", message, StringComparison.Ordinal));
+        Assert.Equal(2, FailedChecks.Messages.Count);
+    }
+
+    [Fact]
+    public void WhenAnItemOutsideAQueueIsRead_ThenItIsAProblem()
+    {
+        var queue = default(QueueBoundedInline<int, FourNumbers>);
+        Assert.True(queue.Enqueue(1));
+
+        _ = Assert.Throws<IndexOutOfRangeException>(() => queue[1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => queue[-1]);
+
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
+        Assert.Equal(2, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -237,15 +228,13 @@ public sealed class CollectionCheckTests : IDisposable
     {
         Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(QueueFixed.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(DequeFixed.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
-        Assert.Equal(9, FailedChecks.Messages.Count);
+        Assert.Equal(7, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -280,8 +269,6 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.True(default(ArrayFrozen<int>).AsSpan().IsEmpty);
         Assert.False(default(ArrayDynamic<int>).Add(1));
         Assert.Equal(4, FailedChecks.Messages.Count);
-        _ = Assert.Throws<NullReferenceException>(static () => default(QueueFixed<int>).Enqueue(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(DequeFixed<int>).PushBack(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapDynamic<int, int, HashKey<int>>).Set(1, 1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapFixed<int, int, HashKey<int>>).Set(1, 1));
@@ -289,7 +276,7 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(HashSetFixed<int, HashKey<int>>).Add(1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
-        Assert.Equal(11, FailedChecks.Messages.Count);
+        Assert.Equal(9, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -298,8 +285,6 @@ public sealed class CollectionCheckTests : IDisposable
         default(ArrayBounded<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
         default(ArrayFrozen<int>).Destroy();
-        default(QueueFixed<int>).Destroy();
-        default(DequeFixed<int>).Destroy();
         default(ObjectPool<int>).Destroy();
         default(HashMapDynamic<int, int, HashKey<int>>).Destroy();
         default(HashMapFixed<int, int, HashKey<int>>).Destroy();
@@ -404,8 +389,6 @@ public sealed class CollectionCheckTests : IDisposable
         var array = ArrayDynamic.Create<int>(allocator);
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
-        var queue = QueueFixed.Create<int>(allocator, 100);
-        var deque = DequeFixed.Create<int>(allocator, 100);
         var pool = ObjectPool.Create<int>(allocator, 100);
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(allocator, 1);
         var fixedMap = HashMapFixed.Create<int, int, HashKey<int>>(allocator, 100);
@@ -415,8 +398,6 @@ public sealed class CollectionCheckTests : IDisposable
         {
             Assert.True(array.Add(i));
             Assert.True(bounded.Add(i));
-            Assert.True(queue.Enqueue(i));
-            Assert.True(deque.PushFront(i));
             Assert.False(pool.Add(i).IsNone);
             Assert.True(map.Set(i, i));
             Assert.True(fixedMap.Set(i, i));
@@ -427,8 +408,6 @@ public sealed class CollectionCheckTests : IDisposable
         array.Destroy();
         frozen.Destroy();
         bounded.Destroy();
-        queue.Destroy();
-        deque.Destroy();
         pool.Destroy();
         map.Destroy();
         fixedMap.Destroy();
