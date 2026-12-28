@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
-[ArrayFixed(4)]
-internal struct FourNumbers
-{
-    private int _first;
-}
+[ArrayFixed<int>(4)]
+internal partial struct FourNumbers;

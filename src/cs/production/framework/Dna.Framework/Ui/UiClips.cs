@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(Ui.MaximumClipDepth)]
-internal struct UiClips
-{
-    private UiRectangle _first;
-}
+[ArrayFixed<UiRectangle>(Ui.MaximumClipDepth)]
+internal partial struct UiClips;

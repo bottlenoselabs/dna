@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-[ArrayFixed(Air.LatitudeBandCount)]
-internal struct LatitudeBands
-{
-    private float _first;
-}
+[ArrayFixed<float>(Air.LatitudeBandCount)]
+internal partial struct LatitudeBands;

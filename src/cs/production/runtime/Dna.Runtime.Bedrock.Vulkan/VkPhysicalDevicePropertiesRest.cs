@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(548)]
-internal struct VkPhysicalDevicePropertiesRest
-{
-    private byte _element;
-}
+[ArrayFixed<byte>(548)]
+internal partial struct VkPhysicalDevicePropertiesRest;

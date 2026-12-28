@@ -93,6 +93,11 @@ internal static class TypeLayout
         }
 
         var insideTypes = GetCapturedTypes(named).Concat(GetBlockTypes(named, compilation));
+        if (ArrayFixedItems.Get(named) is { } items)
+        {
+            insideTypes = insideTypes.Append(items.Type);
+        }
+
         foreach (var insideType in insideTypes)
         {
             layout.Append(insideType.ToDisplayString()).Append(';');

@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor.Widgets;
 
-[ArrayFixed(EditorUi.MaximumWindowCount + EditorUi.FixedWindowCount)]
-internal struct EditorUiWindows
-{
-    private EditorUiWindow _first;
-}
+[ArrayFixed<EditorUiWindow>(EditorUi.MaximumWindowCount + EditorUi.FixedWindowCount)]
+internal partial struct EditorUiWindows;

@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor.Tests.Widgets;
 
-[ArrayFixed(2)]
-internal struct TwoValues
-{
-    private float _first;
-}
+[ArrayFixed<float>(2)]
+internal partial struct TwoValues;

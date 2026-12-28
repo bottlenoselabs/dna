@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Length)]
-internal struct ErrorTextBytes
+[ArrayFixed<byte>(Length)]
+internal partial struct ErrorTextBytes
 {
     public const int Length = 500;
-
-    private byte _element;
 }

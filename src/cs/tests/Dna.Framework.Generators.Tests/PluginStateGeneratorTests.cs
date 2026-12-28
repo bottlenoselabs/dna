@@ -33,12 +33,21 @@ public sealed class PluginStateGeneratorTests
             private Line _first;
         }
 
+        internal struct Tab
+        {
+            public int Order;
+        }
+
+        [ArrayFixed<Tab>(3)]
+        internal partial struct Tabs;
+
         internal partial struct ToolState : IPluginState
         {
             public const int WindowCount = 7;
 
             public ArrayBounded<Line> Lines;
             public ArrayBoundedInline<Line, LastLines> LastLines;
+            public Tabs Tabs;
             public bool IsOpen;
             public long Selected;
         }
@@ -74,6 +83,9 @@ public sealed class PluginStateGeneratorTests
     [InlineData("public long Selected;", "public double Selected;")]
     [InlineData("WindowCount = 7", "WindowCount = 8")]
     [InlineData("InlineArray(4)", "InlineArray(5)")]
+    [InlineData("ArrayFixed<Tab>(3)", "ArrayFixed<Tab>(4)")]
+    [InlineData("ArrayFixed<Tab>(3)", "ArrayFixed<Line>(3)")]
+    [InlineData("public int Order;", "public float Order;")]
     [InlineData("internal enum Kind", "internal enum Kind : byte")]
     [InlineData("Command", "Result, Command")]
     [InlineData("public bool IsShown;", "public bool IsShown;\n    public bool IsNew;")]

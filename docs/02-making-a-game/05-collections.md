@@ -77,14 +77,11 @@ near.Destroy();
 
 ## Inline arrays
 
-An inline array keeps its items in the struct that has it, such as a component. Use one for many things with a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` turns a struct into an array of its field, and says how many items it has:
+An inline array keeps its items in the struct that has it, such as a component. Use one for many things with a few items: even an empty `ArrayDynamic` takes [kilobytes or more](../01-start-here/01-getting-started.md#limitations). `[ArrayFixed]` makes a `partial` struct an array, with its items' type and count:
 
 ```csharp
-[ArrayFixed(8)]
-internal struct BackpackSlots
-{
-    private Item _first;
-}
+[ArrayFixed<Item>(8)]
+internal partial struct BackpackSlots;
 
 internal struct Backpack
 {
@@ -105,11 +102,8 @@ _ = backpack.Items.Add(new Item { Weight = 3 });
 A `QueueBoundedInline` is an [inline array](#inline-arrays) whose items leave in the order they came. It suits a history that keeps the last items, such as a graph of the last two years:
 
 ```csharp
-[ArrayFixed(720)]
-internal struct TemperatureDays
-{
-    private float _first;
-}
+[ArrayFixed<float>(720)]
+internal partial struct TemperatureDays;
 
 internal struct History
 {

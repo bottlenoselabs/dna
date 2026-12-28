@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(UiTextStyles.Count)]
-internal struct UiFontStyles
-{
-    private UiTextStyleState _first;
-}
+[ArrayFixed<UiTextStyleState>(UiTextStyles.Count)]
+internal partial struct UiFontStyles;

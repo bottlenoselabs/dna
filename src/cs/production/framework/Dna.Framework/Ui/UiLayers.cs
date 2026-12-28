@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(Ui.MaximumLayerCount)]
-internal struct UiLayers
-{
-    private UiLayer _first;
-}
+[ArrayFixed<UiLayer>(Ui.MaximumLayerCount)]
+internal partial struct UiLayers;

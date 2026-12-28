@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(UiTextStyles.FaceCount)]
-internal struct UiFontFaces
-{
-    private UiFontFaceState _first;
-}
+[ArrayFixed<UiFontFaceState>(UiTextStyles.FaceCount)]
+internal partial struct UiFontFaces;

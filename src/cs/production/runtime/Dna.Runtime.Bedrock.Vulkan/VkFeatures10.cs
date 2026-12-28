@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(55)]
-internal struct VkFeatures10
-{
-    private uint _element;
-}
+[ArrayFixed<uint>(55)]
+internal partial struct VkFeatures10;

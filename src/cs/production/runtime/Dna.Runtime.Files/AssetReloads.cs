@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(Assets.MaximumReloadCount)]
-internal struct AssetReloads
-{
-    private AssetReload _first;
-}
+[ArrayFixed<AssetReload>(Assets.MaximumReloadCount)]
+internal partial struct AssetReloads;

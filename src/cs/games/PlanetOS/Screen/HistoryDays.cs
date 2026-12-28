@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-[ArrayFixed(History.DayCount)]
-public struct HistoryDays
-{
-    private float _first;
-}
+[ArrayFixed<float>(History.DayCount)]
+public partial struct HistoryDays;

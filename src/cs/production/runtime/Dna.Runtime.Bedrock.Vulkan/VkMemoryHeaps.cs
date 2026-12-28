@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(16)]
-internal struct VkMemoryHeaps
-{
-    private VkMemoryHeap _element;
-}
+[ArrayFixed<VkMemoryHeap>(16)]
+internal partial struct VkMemoryHeaps;

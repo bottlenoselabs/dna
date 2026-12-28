@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-[ArrayFixed(SizeBytes)]
-internal struct LogText
+[ArrayFixed<byte>(SizeBytes)]
+internal partial struct LogText
 {
     public const int SizeBytes = 96 * 1024;
-
-    private byte _first;
 }

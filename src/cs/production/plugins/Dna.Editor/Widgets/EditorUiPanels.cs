@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor.Widgets;
 
-[ArrayFixed(EditorUi.MaximumPanelDepth)]
-internal struct EditorUiPanels
-{
-    private EditorUiPanel _first;
-}
+[ArrayFixed<EditorUiPanel>(EditorUi.MaximumPanelDepth)]
+internal partial struct EditorUiPanels;

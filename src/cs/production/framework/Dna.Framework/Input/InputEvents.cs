@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[ArrayFixed(InputQueue.Capacity)]
-internal struct InputEvents
-{
-    private InputEvent _first;
-}
+[ArrayFixed<InputEvent>(InputQueue.Capacity)]
+internal partial struct InputEvents;

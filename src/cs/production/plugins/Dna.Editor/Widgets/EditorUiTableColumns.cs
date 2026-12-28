@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Editor.Widgets;
 
-[ArrayFixed(EditorUi.MaximumTableColumnCount)]
-internal struct EditorUiTableColumns
-{
-    private EditorUiTableColumn _first;
-}
+[ArrayFixed<EditorUiTableColumn>(EditorUi.MaximumTableColumnCount)]
+internal partial struct EditorUiTableColumns;
