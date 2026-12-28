@@ -67,14 +67,13 @@ internal static class HashMapFunctions
         return state.Data.AsSpan<HashMapEntry<TKey, TValue>>()[..state.SlotCount];
     }
 
-    public static bool Find<TKey, TValue, THashKey>(
+    public static bool Find<TKey, TValue>(
         ref HashMapState state,
         in TKey key,
         uint hash,
         out int slot)
-        where TKey : unmanaged
+        where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
-        where THashKey : unmanaged, IHashKey<TKey>
     {
         var mask = state.SlotCount - 1;
         slot = (int)(hash & (uint)mask);
@@ -86,7 +85,7 @@ internal static class HashMapFunctions
                 return false;
             }
 
-            if (entry.Hash == hash && THashKey.AreEqual(entry.Key, key))
+            if (entry.Hash == hash && TKey.AreEqual(entry.Key, key))
             {
                 return true;
             }

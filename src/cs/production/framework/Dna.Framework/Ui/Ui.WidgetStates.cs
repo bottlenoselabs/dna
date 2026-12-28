@@ -9,25 +9,26 @@ public static partial class Ui
 
     public static bool TryGetWidgetNumbers(uint id, out Vector2 numbers)
     {
-        return State.WidgetStates.TryGetValue(id, out numbers);
+        return State.WidgetStates.TryGetValue(new(id), out numbers);
     }
 
     public static void SetWidgetNumbers(uint id, Vector2 numbers)
     {
         ref var state = ref State;
-        if (state.WidgetStates.IsFull && !state.WidgetStates.ContainsKey(id))
+        var key = new HashKey<uint>(id);
+        if (state.WidgetStates.IsFull && !state.WidgetStates.ContainsKey(key))
         {
             Checks.Fail("The Ui keeps the state of {0} widgets, as many as it was initialized for: give Ui.Initialize a larger count."u8, state.WidgetStates.Capacity);
             return;
         }
 
-        _ = state.WidgetStates.Set(id, numbers);
+        _ = state.WidgetStates.Set(key, numbers);
     }
 
     private static void InitializeWidgetStates(int maximumStateCount)
     {
         ref var state = ref State;
-        state.WidgetStates = HashMapBounded.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
+        state.WidgetStates = HashMapBounded.Create<HashKey<uint>, Vector2>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
         state.TypedSoon = StringFixed.Create(Memory.Allocator, TypedCapacity);
         state.Typed = StringFixed.Create(Memory.Allocator, TypedCapacity);

@@ -104,7 +104,7 @@ public sealed class EditorUiWidgetStateTests : IDisposable
     public void GivenTheDefaultCount_WhenItsMemoryIsCounted_ThenItIs160Kilobytes()
     {
         InitializeOrSkip(Ui.DefaultMaximumStateCount);
-        var slotSize = Unsafe.SizeOf<HashMapEntry<uint, Vector2>>();
+        var slotSize = Unsafe.SizeOf<HashMapEntry<HashKey<uint>, Vector2>>();
 
         var slotCount = HashMapFunctions.GetSlotCount(Ui.MaximumStateCount, slotSize);
 

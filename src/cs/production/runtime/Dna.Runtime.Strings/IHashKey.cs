@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
 public interface IHashKey<T>
-    where T : unmanaged
+    where T : unmanaged, IHashKey<T>
 {
     static abstract bool AreEqual(in T left, in T right);
 

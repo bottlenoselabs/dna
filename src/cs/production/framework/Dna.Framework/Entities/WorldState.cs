@@ -15,7 +15,7 @@ internal partial struct WorldState
     private MemoryAllocator _allocator;
     private ArrayDynamic<EntityRecord> _records;
     private ArrayDynamic<EntityTableState> _tables;
-    private HashMapBounded<EntityTableMove, int, EntityTableMove> _moves;
+    private HashMapBounded<EntityTableMove, int> _moves;
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
     private MemoryBlock _describers;
@@ -48,7 +48,7 @@ internal partial struct WorldState
         _allocator = allocator;
         _records = ArrayDynamic.Create<EntityRecord>(_allocator);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator);
-        _moves = HashMapBounded.Create<EntityTableMove, int, EntityTableMove>(_allocator, MaximumRememberedMoveCount);
+        _moves = HashMapBounded.Create<EntityTableMove, int>(_allocator, MaximumRememberedMoveCount);
         _queries = ArrayDynamic.Create<EntityQueryState>(_allocator);
         _queryTables = ArrayDynamic.Create<int>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);

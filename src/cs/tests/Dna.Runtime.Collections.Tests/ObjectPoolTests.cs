@@ -151,7 +151,7 @@ public sealed class ObjectPoolTests
     public void GivenIdsAsKeys_WhenAnItemTakesAnotherOnesPlace_ThenEachIdHasItsOwnValue()
     {
         var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
-        var names = HashMapBounded.Create<Id<int>, int, Id<int>>(Memory.Allocator, 2);
+        var names = HashMapBounded.Create<Id<int>, int>(Memory.Allocator, 2);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
         Assert.True(pool.Remove(old));

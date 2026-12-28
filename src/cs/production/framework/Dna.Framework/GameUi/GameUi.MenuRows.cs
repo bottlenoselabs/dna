@@ -56,7 +56,7 @@ public static partial class GameUi
             state.FocusedId = 0;
         }
 
-        screen.FocusedRow = state.WidgetStates.TryGetValue(listId, out var numbers) ? (int)numbers.X : 0;
+        screen.FocusedRow = state.WidgetStates.TryGetValue(new(listId), out var numbers) ? (int)numbers.X : 0;
         screen.List = new UiRectangle
         {
             Position = new Vector2(screen.Margin.X, screen.Top),

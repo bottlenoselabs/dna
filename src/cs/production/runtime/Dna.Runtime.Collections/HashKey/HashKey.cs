@@ -4,20 +4,22 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public readonly struct HashKey<T> : IHashKey<T>
+public readonly struct HashKey<T>(T value) : IHashKey<HashKey<T>>
     where T : unmanaged
 {
-    static bool IHashKey<T>.AreEqual(in T left, in T right)
+    public T Value { get; } = value;
+
+    static bool IHashKey<HashKey<T>>.AreEqual(in HashKey<T> left, in HashKey<T> right)
     {
         return GetBits(in left) == GetBits(in right);
     }
 
-    static ulong IHashKey<T>.GetHash(in T key)
+    static ulong IHashKey<HashKey<T>>.GetHash(in HashKey<T> key)
     {
         return GetBits(in key);
     }
 
-    private static ulong GetBits(in T value)
+    private static ulong GetBits(in HashKey<T> key)
     {
         var size = Unsafe.SizeOf<T>();
         if (size is not (1 or 2 or 4 or 8))
@@ -28,7 +30,7 @@ public readonly struct HashKey<T> : IHashKey<T>
 
         unsafe
         {
-            ref var bytes = ref Unsafe.As<T, byte>(ref Unsafe.AsRef(in value));
+            ref var bytes = ref Unsafe.As<HashKey<T>, byte>(ref Unsafe.AsRef(in key));
             return size switch
             {
                 1 => bytes,

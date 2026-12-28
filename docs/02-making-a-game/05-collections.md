@@ -18,16 +18,16 @@ The other collections:
 | --- | --- |
 | [`QueueBoundedInline<T, TItems>`](#queues) | `Queue<T>` |
 | `ObjectPool<T>` | A list of objects that other objects refer to |
-| [`HashMapBounded<TKey, TValue, THashKey>`](#maps) | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
+| [`HashMapBounded<TKey, TValue>`](#maps) | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
 
 A `…Bounded…` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
 
 ```csharp
 var enemies = ArrayBounded.Create<Enemy>(Memory.Allocator, 256);
-var scores = HashMapBounded.Create<int, int, HashKey<int>>(Memory.Allocator, 8);
+var scores = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 8);
 
 _ = enemies.Add(new Enemy());
-_ = scores.Set(playerId, 10);
+_ = scores.Set(new(playerId), 10);
 
 foreach (ref var enemy in enemies)
 {
@@ -156,12 +156,12 @@ enemies.Destroy();
 
 ## Maps
 
-`HashMapBounded<TKey, TValue, THashKey>` is a map for as many keys as it's made for. Adding a key to the map never moves a value, so a `ref` to one stays good:
+`HashMapBounded<TKey, TValue>` is a map for as many keys as it's made for. Adding a key to the map never moves a value, so a `ref` to one stays good:
 
 ```csharp
-var states = HashMapBounded.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, 4096);
-_ = states.Set(id, new Vector2(1, 0));
-ref var state = ref states.GetValueRefOrNullRef(id);
+var states = HashMapBounded.Create<HashKey<uint>, Vector2>(Memory.Allocator, 4096);
+_ = states.Set(new(id), new Vector2(1, 0));
+ref var state = ref states.GetValueRefOrNullRef(new(id));
 ```
 
 - `Capacity` is the count it was made with, and `IsFull` says when it has that many. A key that's there can still be set.
@@ -170,7 +170,7 @@ ref var state = ref states.GetValueRefOrNullRef(id);
 
 ## Hash keys
 
-Maps compare and hash their keys with an `IHashKey<T>`. A struct that's made to be a key implements it for itself, as `StringInline`, `Id<T>` and `Entity` do:
+A map's key is a struct that implements `IHashKey<T>` for itself, as `StringInline`, `Id<T>` and `Entity` do:
 
 ```csharp
 internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
@@ -189,10 +189,10 @@ internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>
     }
 }
 
-var tiles = HashMapBounded.Create<TileKey, Tile, TileKey>(Memory.Allocator, 1024);
+var tiles = HashMapBounded.Create<TileKey, Tile>(Memory.Allocator, 1024);
 ```
 
-The last type parameter is the `IHashKey<T>` to use, so a key that hashes itself is named twice. `HashKey<T>` is the one for whole numbers, such as `HashMapBounded<int, int, HashKey<int>>`. Write your own to hash a type that you can't change, or to hash one type in a different way.
+`HashKey<T>` is a key that holds a whole number, its `Value`. For a type that you can't change, or to hash one type in a different way, write a key that holds it.
 
 - Keys that are equal must have the same hash.
 - `GetHash` only has to tell keys apart: the map mixes the hash's bits itself.

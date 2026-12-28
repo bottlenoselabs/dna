@@ -6,13 +6,12 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public static class HashMapBounded
 {
-    public static HashMapBounded<TKey, TValue, THashKey> Create<TKey, TValue, THashKey>(
+    public static HashMapBounded<TKey, TValue> Create<TKey, TValue>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
-        where TKey : unmanaged
+        where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
-        where THashKey : unmanaged, IHashKey<TKey>
     {
         var slots = HashMapFunctions.GetSlotCount(capacity, sizeof(HashMapEntry<TKey, TValue>));
         if (capacity < 0 || slots == 0)
@@ -26,6 +25,6 @@ public static class HashMapBounded
             slots,
             capacity,
             callSite);
-        return state == null ? default : new HashMapBounded<TKey, TValue, THashKey>(allocator, state);
+        return state == null ? default : new HashMapBounded<TKey, TValue>(allocator, state);
     }
 }

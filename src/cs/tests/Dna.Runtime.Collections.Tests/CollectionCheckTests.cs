@@ -50,15 +50,15 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void GivenAFullMap_WhenAnotherKeyIsSetOrAdded_ThenItIsAProblemAndNothingIsAdded()
     {
-        var map = HashMapBounded.Create<int, int, HashKey<int>>(Memory.Allocator, 1);
-        Assert.True(map.Set(1, 10));
+        var map = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 1);
+        Assert.True(map.Set(new(1), 10));
 
-        Assert.False(map.Set(2, 20));
-        Assert.False(map.Add(2, 20));
+        Assert.False(map.Set(new(2), 20));
+        Assert.False(map.Add(new(2), 20));
 
         Assert.Equal(1, map.Count);
-        Assert.False(map.ContainsKey(2));
-        Assert.True(map.TryGetValue(1, out var value));
+        Assert.False(map.ContainsKey(new(2)));
+        Assert.True(map.TryGetValue(new(1), out var value));
         Assert.Equal(10, value);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("HashMapBounded of 1 items is full", message, StringComparison.Ordinal));
         Assert.Equal(2, FailedChecks.Messages.Count);
@@ -212,7 +212,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(HashMapBounded.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
+        Assert.False(HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, -1).IsAlive);
 
         Assert.Equal(4, FailedChecks.Messages.Count);
     }
@@ -234,7 +234,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void WhenAMapThatIsTooLargeIsMade_ThenItIsAProblemAndItIsNotAlive()
     {
-        Assert.False(HashMapBounded.Create<int, int, HashKey<int>>(Memory.Allocator, 200_000_000).IsAlive);
+        Assert.False(HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 200_000_000).IsAlive);
 
         Assert.Contains("a capacity of 200000000 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
@@ -258,7 +258,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(default(ArrayDynamic<int>).Add(1));
         Assert.Equal(4, FailedChecks.Messages.Count);
         _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(HashMapBounded<int, int, HashKey<int>>).Set(1, 1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(HashMapBounded<HashKey<int>, int>).Set(new(1), 1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
         Assert.Equal(6, FailedChecks.Messages.Count);
@@ -271,7 +271,7 @@ public sealed class CollectionCheckTests : IDisposable
         default(ArrayDynamic<int>).Destroy();
         default(ArrayFrozen<int>).Destroy();
         default(ObjectPool<int>).Destroy();
-        default(HashMapBounded<int, int, HashKey<int>>).Destroy();
+        default(HashMapBounded<HashKey<int>, int>).Destroy();
 
         Assert.Empty(FailedChecks.Messages);
     }
@@ -372,13 +372,13 @@ public sealed class CollectionCheckTests : IDisposable
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
         var pool = ObjectPool.Create<int>(allocator, 100);
-        var map = HashMapBounded.Create<int, int, HashKey<int>>(allocator, 100);
+        var map = HashMapBounded.Create<HashKey<int>, int>(allocator, 100);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
             Assert.True(bounded.Add(i));
             Assert.False(pool.Add(i).IsNone);
-            Assert.True(map.Set(i, i));
+            Assert.True(map.Set(new(i), i));
         }
 
         array.Destroy();
@@ -411,11 +411,22 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void WhenAHashKeyIsUsedForALargerType_ThenItIsAProblem()
     {
-        var map = HashMapBounded.Create<Guid, int, HashKey<Guid>>(Memory.Allocator, 1);
+        var map = HashMapBounded.Create<HashKey<Guid>, int>(Memory.Allocator, 1);
 
-        _ = map.Add(Guid.Empty, 1);
+        _ = map.Add(new(Guid.Empty), 1);
 
         Assert.Contains("was given a type of 16 bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
+        map.Destroy();
+    }
+
+    [Fact]
+    public void WhenAHashKeyIsUsedForATypeOfThreeBytes_ThenItIsAProblem()
+    {
+        var map = HashMapBounded.Create<HashKey<ThreeBytes>, int>(Memory.Allocator, 1);
+
+        _ = map.Add(default, 1);
+
+        Assert.Contains("was given a type of 3 bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
         map.Destroy();
     }
 
