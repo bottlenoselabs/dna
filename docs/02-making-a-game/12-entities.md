@@ -221,6 +221,7 @@ world.Progress();
 
 - **`world.AddSystem`** copies the system into the world, in a phase: `OnLoad`, `PostLoad`, `PreUpdate`, `OnUpdate`, the default, `OnValidate`, `PostUpdate`, `PreStore` or `OnStore`. A world has at most `World.MaximumSystemCount`, 64. Adding more, or adding one while the world's systems run, is a failed check.
 - **`world.Progress`** runs the systems once, in the order of their phases, and those in the same phase in the order they were added. The game calls it when it wants them to run, such as once a frame.
+- **`world.Run`** runs a system once without adding it, such as to show a change while the game is paused. The world doesn't keep it or destroy it.
 - **A system that runs less often** says in how many progresses it runs once, as it says its budget. planetOS's world progresses once a step, and its animals' systems run once a day, with `public static int ProgressesPerRun => Climate.StepsPerDay;`.
 - **The system's fields** stay between runs. Its `Destroy` frees what it made, and the world calls it when it's destroyed.
 - **The [profiler](15-profiler.md)** times the world, each phase and each system, as blocks with their names.

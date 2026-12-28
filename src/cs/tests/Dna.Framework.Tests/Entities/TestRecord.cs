@@ -8,4 +8,5 @@ internal struct TestRecord
     public long Order;
     public int Runs;
     public int CountDuringRun;
+    public bool IsChangedLater;
 }

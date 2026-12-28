@@ -573,9 +573,29 @@ internal struct WorldState
         _ = _systems.Insert(position, added);
     }
 
+    public void Run<T>(World world, T system)
+        where T : unmanaged, ISystem
+    {
+        var isInASystem = IsDeferring;
+        if (!isInASystem)
+        {
+            _isDeferring = true;
+        }
+
+        unsafe
+        {
+            SystemFunctions<T>.Run((nint)(&system), world);
+        }
+
+        if (!isInASystem)
+        {
+            EndSystem();
+        }
+    }
+
     public void Progress(World world)
     {
-        if (_isProgressing)
+        if (_isProgressing || IsDeferring)
         {
             Checks.Fail("A world's systems were run while they ran."u8);
             return;
@@ -612,16 +632,7 @@ internal struct WorldState
                 run(data, world);
             }
 
-            _isDeferring = false;
-            if (Volatile.Read(ref _unfinishedBatchCount) != 0)
-            {
-                Checks.Fail("A system ended while a job that it scheduled ran on its world's entities: wait for the job in the system."u8);
-            }
-            else
-            {
-                ApplyDeferred();
-            }
-
+            EndSystem();
             if (isTimed)
             {
                 Profiler.End();
@@ -639,6 +650,18 @@ internal struct WorldState
         }
 
         _isProgressing = false;
+    }
+
+    private void EndSystem()
+    {
+        _isDeferring = false;
+        if (Volatile.Read(ref _unfinishedBatchCount) != 0)
+        {
+            Checks.Fail("A system ended while a job that it scheduled ran on its world's entities: wait for the job in the system."u8);
+            return;
+        }
+
+        ApplyDeferred();
     }
 
     private static int BeginTimingSystem(
