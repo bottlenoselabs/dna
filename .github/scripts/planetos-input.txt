@@ -1,0 +1,7 @@
+1 MouseMove 640 360 0 0
+5 KeyDown Digit4
+6 KeyUp Digit4
+100 MouseButtonDown Left
+110 MouseMove 900 420 260 60
+120 MouseButtonUp Left
+600 Time 0.0166667

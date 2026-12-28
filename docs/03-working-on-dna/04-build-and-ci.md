@@ -50,6 +50,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Play the games | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS does the same. On Windows, both are then stopped while they play. | The script [below](#on-a-mac) |
 | Test with Zero C# | The tests that Zero C# runs, in Debug and Release. | The script [below](#on-a-mac) |
 | Play the games with Zero C# | The same play tests, built with Zero C#. Then planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
+| Compare the games | What planetOS and arenaOS recorded on Windows and on Linux, from the same input, has the same state in each frame. | |
 | Play in a browser | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 
 A play test fails if:
