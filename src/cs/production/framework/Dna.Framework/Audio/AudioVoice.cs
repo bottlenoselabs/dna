@@ -7,8 +7,7 @@ internal struct AudioVoice
 {
     public const int FadeSampleCount = 240;
 
-    public required ArrayFrozen<short> Samples;
-    public required int ChannelCount;
+    public required SoundSamples* Sound;
     public required float Volume;
     public int NextSample;
     public int FadedSampleCount;
@@ -16,17 +15,33 @@ internal struct AudioVoice
 
     private const float LargestSample = 32_768;
 
-    public readonly bool HasEnded => NextSample == Samples.Count / ChannelCount || FadedSampleCount == FadeSampleCount;
+    public readonly bool HasEnded
+    {
+        get
+        {
+            unsafe
+            {
+                return NextSample == Sound->Samples.Count / Sound->ChannelCount || FadedSampleCount == FadeSampleCount;
+            }
+        }
+    }
 
     public void AddTo(Span<float> mix)
     {
-        ReadOnlySpan<short> samples = Samples.AsSpan();
+        ReadOnlySpan<short> samples;
+        int channelCount;
+        unsafe
+        {
+            samples = Sound->Samples.AsSpan();
+            channelCount = Sound->ChannelCount;
+        }
+
         for (var i = 0; i + 1 < mix.Length && !HasEnded; i += AudioMixer.ChannelCount)
         {
             var fade = 1 - ((float)FadedSampleCount / FadeSampleCount);
             var scale = Volume * fade / LargestSample;
-            var left = NextSample * ChannelCount;
-            var right = left + ChannelCount - 1;
+            var left = NextSample * channelCount;
+            var right = left + channelCount - 1;
             mix[i] += samples[left] * scale;
             mix[i + 1] += samples[right] * scale;
             NextSample++;

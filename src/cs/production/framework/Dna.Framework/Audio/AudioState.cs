@@ -1,0 +1,22 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[StructLayout(LayoutKind.Auto)]
+internal struct AudioState
+{
+    public MemoryBlock Block;
+    public ObjectPool<SoundState> Sounds;
+    public SoundSamples* FirstRetired;
+    public AudioCommands Commands;
+    public AudioMixer Mixer;
+    public AudioOutput Output;
+    public Thread Thread;
+    public ulong ReloadedCount;
+    public int CookedCount;
+    public int IsStopping;
+    public int IsPlaying;
+    public bool HasThread;
+    public bool IsReloading;
+}

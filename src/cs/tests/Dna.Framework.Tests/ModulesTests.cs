@@ -19,14 +19,14 @@ public sealed class ModulesTests : IDisposable
         Memory.Shutdown();
 
         var initialized = Modules.Initialize(new ModulesOptions());
-        var isEachStarted = Modules.IsInitialized && Memory.IsInitialized && Jobs.IsInitialized && Input.IsInitialized && GpuDevice.IsInitialized;
+        var isEachStarted = Modules.IsInitialized && Memory.IsInitialized && Jobs.IsInitialized && Input.IsInitialized && Audio.IsInitialized && GpuDevice.IsInitialized;
         var hasWindow = Display.IsInitialized || Display.Window.IsAlive;
         Modules.Shutdown();
 
         Assert.False(initialized.IsError);
         Assert.True(isEachStarted);
         Assert.False(hasWindow);
-        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || GpuDevice.IsInitialized);
+        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || GpuDevice.IsInitialized);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ModulesTests : IDisposable
         var initialized = Modules.Initialize(options);
 
         Assert.True(initialized.IsError);
-        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || GpuDevice.IsInitialized);
+        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || GpuDevice.IsInitialized);
     }
 
     [Fact]

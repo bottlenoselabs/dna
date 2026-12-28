@@ -12,11 +12,15 @@ internal readonly struct BulletHits : ISystem
 
     private readonly GpuTexture _sparkImage;
     private readonly GpuTexture _chipImage;
+    private readonly Sound _hitSound;
+    private readonly Sound _wallHitSound;
 
-    public BulletHits(GpuTexture sparkImage, GpuTexture chipImage)
+    public BulletHits(in Images images, in Sounds sounds)
     {
-        _sparkImage = sparkImage;
-        _chipImage = chipImage;
+        _sparkImage = images.Spark;
+        _chipImage = images.Chip;
+        _hitSound = sounds.Hit;
+        _wallHitSound = sounds.WallHit;
     }
 
     public void Run(World world)
@@ -47,6 +51,7 @@ internal readonly struct BulletHits : ISystem
 
                 if (bulletEntity.Get<Bullet>().Damage > 0)
                 {
+                    world.Get<SoundQueue>().Play(isBlock ? _wallHitSound : _hitSound);
                     EffectFunctions.EmitChips(
                         world,
                         _chipImage,

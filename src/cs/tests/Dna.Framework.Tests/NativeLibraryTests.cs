@@ -18,6 +18,7 @@ public sealed class NativeLibraryTests
         NativeLibraries.Metal,
         NativeLibraries.Carbon,
         NativeLibraries.CoreFoundation,
+        NativeLibraries.AudioToolbox,
     ];
 
     private static readonly string[] _librariesOnWindows =
@@ -130,6 +131,7 @@ public sealed class NativeLibraryTests
             NativeLibraries.Metal => "Metal.tbd",
             NativeLibraries.Carbon => "Carbon.tbd",
             NativeLibraries.CoreFoundation => "CoreFoundation.tbd",
+            NativeLibraries.AudioToolbox => "AudioToolbox.tbd",
             _ => "libSystem.tbd",
         };
     }

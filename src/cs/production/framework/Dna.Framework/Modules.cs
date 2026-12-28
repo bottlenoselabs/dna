@@ -16,9 +16,9 @@ public static class Modules
             return Result.Success;
         }
 
-        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
+        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
         {
-            return new Error(ErrorCode.NotSupported, "The modules are initialized together, the memory, the jobs, the input, the display and the GPU, and one of them already is."u8);
+            return new Error(ErrorCode.NotSupported, "The modules are initialized together, the memory, the jobs, the input, the sounds, the display and the GPU, and one of them already is."u8);
         }
 
         IsInitialized = true;
@@ -42,6 +42,7 @@ public static class Modules
         DebugDraw.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
+        Audio.Shutdown();
         Assets.StopWatching();
         Assets.CloseMainBundle();
         Display.Shutdown();
@@ -89,6 +90,12 @@ public static class Modules
             {
                 return result.Error;
             }
+        }
+
+        result = Audio.Initialize(options.HasWindow);
+        if (result.IsError)
+        {
+            return result.Error;
         }
 
         var gpuOptions = new GpuOptions

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class AudioMixerTests : IDisposable
+public sealed unsafe class AudioMixerTests : IDisposable
 {
     private const int Mono = 1;
     private const int Stereo = 2;
@@ -12,14 +12,14 @@ public sealed class AudioMixerTests : IDisposable
     private const int FadeSampleCount = AudioVoice.FadeSampleCount;
     private const int LongSampleCount = 4 * FadeSampleCount;
 
-    private readonly List<ArrayFrozen<short>> _sounds = [];
+    private readonly List<nint> _sounds = [];
     private AudioMixer _mixer;
 
     public void Dispose()
     {
         foreach (var sound in _sounds)
         {
-            sound.Destroy();
+            SoundSamples.Destroy((SoundSamples*)sound);
         }
     }
 
@@ -36,7 +36,7 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void WhenAMonoSoundPlays_ThenItIsTheSameOnTheLeftAndTheRight()
     {
-        _mixer.Play(Create(Quarter, -Quarter), Mono, 1);
+        _mixer.Play(Create(Mono, Quarter, -Quarter), 1);
 
         Assert.Equal([0.25f, 0.25f, -0.25f, -0.25f], Mix(2));
     }
@@ -44,7 +44,7 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void WhenAStereoSoundPlays_ThenItsLeftAndItsRightStayApart()
     {
-        _mixer.Play(Create(Quarter, 0, 0, -Quarter), Stereo, 1);
+        _mixer.Play(Create(Stereo, Quarter, 0, 0, -Quarter), 1);
 
         Assert.Equal([0.25f, 0, 0, -0.25f], Mix(2));
     }
@@ -52,8 +52,8 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void WhenSoundsPlayTogether_ThenTheyAreAddedAtTheirVolumes()
     {
-        _mixer.Play(Create(Quarter), Mono, 1);
-        _mixer.Play(Create(Quarter), Mono, 0.5f);
+        _mixer.Play(Create(Mono, Quarter), 1);
+        _mixer.Play(Create(Mono, Quarter), 0.5f);
 
         Assert.Equal([0.375f, 0.375f], Mix(1));
     }
@@ -61,7 +61,7 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void WhenASoundIsMixedInParts_ThenItGoesOnWhereItWas()
     {
-        _mixer.Play(Create(Quarter, 0, -Quarter), Mono, 1);
+        _mixer.Play(Create(Mono, Quarter, 0, -Quarter), 1);
 
         Assert.Equal([0.25f, 0.25f], Mix(1));
         Assert.Equal([0, 0, -0.25f, -0.25f], Mix(2));
@@ -70,7 +70,7 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void WhenASoundEnds_ThenTheRestIsSilentAndItNoLongerPlays()
     {
-        _mixer.Play(Create(Quarter), Mono, 1);
+        _mixer.Play(Create(Mono, Quarter), 1);
         Assert.Equal(1, _mixer.PlayingCount);
 
         Assert.Equal([0.25f, 0.25f, 0, 0], Mix(2));
@@ -81,8 +81,8 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void GivenAShortSoundBeforeALongOne_WhenTheShortOneEnds_ThenTheLongOneGoesOn()
     {
-        _mixer.Play(Create(Quarter), Mono, 1);
-        _mixer.Play(Create(0, Quarter, Quarter), Mono, 1);
+        _mixer.Play(Create(Mono, Quarter), 1);
+        _mixer.Play(Create(Mono, 0, Quarter, Quarter), 1);
 
         Assert.Equal([0.25f, 0.25f, 0.25f, 0.25f], Mix(2));
 
@@ -93,10 +93,10 @@ public sealed class AudioMixerTests : IDisposable
     [Fact]
     public void GivenAsManySoundsAsCanPlay_WhenOneMorePlays_ThenTheOldestFadesOut()
     {
-        _mixer.Play(CreateLong(Quarter), Mono, 1);
+        _mixer.Play(CreateLong(Quarter), 1);
         PlaySilence(AudioMixer.MaximumPlayingCount - 1);
 
-        _mixer.Play(CreateLong(0), Mono, 1);
+        _mixer.Play(CreateLong(0), 1);
         var mix = Mix(FadeSampleCount + 1);
 
         Assert.Equal(AudioMixer.MaximumPlayingCount, _mixer.PlayingCount);
@@ -110,7 +110,7 @@ public sealed class AudioMixerTests : IDisposable
     public void GivenManyMoreSoundsThanCanPlay_WhenTheyAreMixed_ThenTheNewestPlay()
     {
         PlaySilence(3 * AudioMixer.MaximumPlayingCount);
-        _mixer.Play(CreateLong(Quarter), Mono, 1);
+        _mixer.Play(CreateLong(Quarter), 1);
 
         var mix = Mix(1);
 
@@ -123,12 +123,29 @@ public sealed class AudioMixerTests : IDisposable
     {
         for (var i = 0; i < AudioMixer.MaximumPlayingCount; i++)
         {
-            _mixer.Play(CreateLong(i % 2 == 0 ? Loudest : (short)(Loudest / 2)), Mono, 1);
+            _mixer.Play(CreateLong(i % 2 == 0 ? Loudest : (short)(Loudest / 2)), 1);
         }
 
         var mix = Mix(LongSampleCount);
 
         Assert.All(mix, static sample => Assert.InRange(sample, 0.99f, 1));
+    }
+
+    [Fact]
+    public void GivenTwoSounds_WhenOneIsStopped_ThenOnlyThatOneFadesOut()
+    {
+        var stopped = CreateLong(Quarter);
+        _mixer.Play(stopped, 1);
+        _mixer.Play(stopped, 1);
+        _mixer.Play(CreateLong(Quarter), 1);
+
+        _mixer.Stop(stopped);
+        var mix = Mix(FadeSampleCount + 1);
+
+        Assert.Equal(1, _mixer.PlayingCount);
+        Assert.Equal(0.75f, mix[0]);
+        Assert.Equal(0.25f, mix[^1]);
+        AssertHasNoClick(mix, 0.5f / FadeSampleCount);
     }
 
     [Theory]
@@ -140,7 +157,7 @@ public sealed class AudioMixerTests : IDisposable
         float expectedLeft,
         float expectedRight)
     {
-        _mixer.Play(Create(left, right), Stereo, 4);
+        _mixer.Play(Create(Stereo, left, right), 4);
 
         var mix = Mix(1);
 
@@ -153,8 +170,8 @@ public sealed class AudioMixerTests : IDisposable
     {
         var quiet = new short[AudioMixer.SamplesPerSecond];
         Array.Fill(quiet, Quarter);
-        _mixer.Play(Create(quiet), Mono, 1);
-        _mixer.Play(Create(Loudest), Mono, 4);
+        _mixer.Play(Create(Mono, quiet), 1);
+        _mixer.Play(Create(Mono, Loudest), 4);
 
         var mix = Mix(AudioMixer.SamplesPerSecond);
 
@@ -182,22 +199,21 @@ public sealed class AudioMixerTests : IDisposable
     {
         for (var i = 0; i < count; i++)
         {
-            _mixer.Play(CreateLong(0), Mono, 1);
+            _mixer.Play(CreateLong(0), 1);
         }
     }
 
-    private ArrayFrozen<short> CreateLong(short sample)
+    private SoundSamples* CreateLong(short sample)
     {
         var samples = new short[LongSampleCount];
         Array.Fill(samples, sample);
-        return Create(samples);
+        return Create(Mono, samples);
     }
 
-    private ArrayFrozen<short> Create(params short[] samples)
+    private SoundSamples* Create(int channelCount, params short[] samples)
     {
-        var sound = ArrayFrozen.Create<short>(Memory.Allocator, samples.Length);
-        samples.CopyTo(sound.AsSpan());
-        _sounds.Add(sound);
+        var sound = SoundSamples.Create(samples, channelCount);
+        _sounds.Add((nint)sound);
         return sound;
     }
 }

@@ -14,17 +14,18 @@ internal readonly struct Shooting : ISystem
     private readonly GpuTexture _bulletImage;
     private readonly GpuTexture _flashImage;
     private readonly GpuTexture _smokeImage;
+    private readonly Sound _sound;
 
     public Shooting(
         World world,
-        GpuTexture bulletImage,
-        GpuTexture flashImage,
-        GpuTexture smokeImage)
+        in Images images,
+        Sound sound)
     {
         _characters = world.Query<Controls, Character, Gun>().With<Transform>().Without<Hidden>();
-        _bulletImage = bulletImage;
-        _flashImage = flashImage;
-        _smokeImage = smokeImage;
+        _bulletImage = images.Bullet;
+        _flashImage = images.Flash;
+        _smokeImage = images.Smoke;
+        _sound = sound;
     }
 
     public void Run(World world)
@@ -70,6 +71,7 @@ internal readonly struct Shooting : ISystem
                     character.AimDirection,
                     gun.BulletUnitsPerSecond,
                     bullet);
+                world.Get<SoundQueue>().Play(_sound);
                 EffectFunctions.CreateFlash(world, _flashImage, character.GunArm);
                 EffectFunctions.EmitSmoke(
                     world,
