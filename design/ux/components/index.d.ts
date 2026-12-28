@@ -1,0 +1,1204 @@
+import * as React from 'react';
+
+export type IconName = 'select' | 'move' | 'rotate' | 'scale' | 'play' | 'pause' | 'step' | 'stop' | 'mesh' | 'light' | 'camera' | 'volume' | 'point' | 'audio' | 'particles' | 'script' | 'material' | 'texture' | 'scene' | 'folder' | 'file' | 'add' | 'close' | 'delete' | 'search' | 'filter' | 'more' | 'settings' | 'undo' | 'redo' | 'check' | 'duplicate' | 'refresh' | 'visible' | 'hidden' | 'lock' | 'unlock' | 'warning' | 'error' | 'info' | 'success' | 'chevron-right' | 'chevron-down' | 'grid' | 'sidebar' | 'keyframe' | 'chevron-up' | 'assistant' | 'capture' | 'annotate' | 'mic' | 'send' | 'queue' | 'commit' | 'terminal' | 'record' | 'replay' | 'chevron-left' | 'calendar' | 'import' | 'bolt' | 'cook' | 'wireframe';
+
+export interface IconProps {
+  /** Which icon to draw. */
+  name: IconName;
+  /** Pixel size of the square. Default 16; use 12 only for disclosure chevrons. */
+  size?: number;
+  /** Accessible name. Give it when the icon stands alone and carries meaning; omit it when a text label or the parent control's aria-label already says it. */
+  label?: string;
+  className?: string;
+}
+
+export interface ButtonProps {
+  /** Visual weight. `primary` is the one main action of a view; `ghost` has no outline until hovered; `danger` marks an action that destroys data. Default `default`. */
+  variant?: 'default' | 'primary' | 'ghost' | 'danger';
+  /** In a Dialog, start keyboard focus on this button. */
+  autoFocus?: boolean;
+  /** Makes the button a toggle and sets its state (tool buttons: Move, Rotate, Scale). */
+  pressed?: boolean;
+  /** Fill the container's width. */
+  block?: boolean;
+  disabled?: boolean;
+  /** An `Icon` placed before the label. With no children the button is a 24px square and needs an `aria-label`. */
+  icon?: React.ReactNode;
+  title?: string;
+  'aria-label'?: string;
+  type?: 'button' | 'submit';
+  onClick?: (e: React.MouseEvent) => void;
+  /** The label: short, sentence case. */
+  children?: React.ReactNode;
+}
+
+export interface PanelProps {
+  /** Header text, shown uppercase. Omit for a headerless panel. */
+  title?: string;
+  /** Controls at the right of the header (ghost Buttons). */
+  actions?: React.ReactNode;
+  /** The header becomes a toggle that hides the body. Use for inspector sections. */
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
+  /** Inset the body by `space-3`. Leave off for lists and trees that run edge to edge. */
+  padded?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  children?: React.ReactNode;
+}
+
+export interface Tab {
+  id: string;
+  label: string;
+  /** Shows the unsaved-changes dot. */
+  dirty?: boolean;
+  /** A `Badge` after the label. */
+  badge?: React.ReactNode;
+  /** Set false to hide the close button on this tab when `onClose` is given. */
+  closable?: boolean;
+  icon?: React.ReactNode;
+}
+
+export interface TabBarProps {
+  tabs: Tab[];
+  /** The id of the selected tab. */
+  active: string;
+  onChange?: (id: string) => void;
+  /** Give this to show a close button on each tab. */
+  onClose?: (id: string) => void;
+  /** Accessible name of the tab list. */
+  label?: string;
+  /** Content at the right end of the bar (view options, counts). */
+  trailing?: React.ReactNode;
+  className?: string;
+}
+
+export interface TreeRowProps {
+  label: React.ReactNode;
+  /** Nesting level, from 0. Each level indents by `space-4`. */
+  depth?: number;
+  /** `true` or `false` makes the row a branch with a chevron; leave undefined for a leaf. */
+  expanded?: boolean;
+  selected?: boolean;
+  /** Dim the row: inactive or hidden objects. */
+  muted?: boolean;
+  /** An `Icon` for the object or file type, before the label. */
+  icon?: React.ReactNode;
+  /** Right-aligned content: a count, a visibility toggle. */
+  trailing?: React.ReactNode;
+  /** Make the row draggable. */
+  drag?: DragPayload;
+  /** Types that can be dropped on this row. */
+  accept?: string[];
+  /** Called with the dropped data and where it landed. */
+  onDrop?: (data: any, where: 'before' | 'inside' | 'after', type: string) => void;
+  /** Set false on leaves, so drops are only before or after. */
+  dropInside?: boolean;
+  tabIndex?: number;
+  onSelect?: (e: React.SyntheticEvent) => void;
+  onToggle?: () => void;
+  className?: string;
+}
+
+export interface NumberScrubberProps {
+  /** Controlled value. Give `defaultValue` instead to let the field keep its own state. */
+  value?: number;
+  defaultValue?: number;
+  onChange?: (value: number) => void;
+  /** Change per pixel dragged and per arrow-key press. Default 0.1. */
+  step?: number;
+  /** Decimal places shown. Default 2. */
+  precision?: number;
+  min?: number;
+  max?: number;
+  /** Shows the axis letter in its axis colour as the drag handle. */
+  axis?: 'x' | 'y' | 'z';
+  /** A short unit after the value: "m", "deg", "lm". */
+  unit?: string;
+  /** Outline the field in `error`. */
+  invalid?: boolean;
+  /** Accessible name when there is no axis. */
+  label?: string;
+  'aria-label'?: string;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface VectorFieldProps {
+  /** The property name: "Position", "Rotation", "Scale". */
+  label?: string;
+  /** Controlled value, one number per axis. Give `defaultValue` instead to let the field keep its own state. */
+  value?: number[];
+  defaultValue?: number[];
+  onChange?: (value: number[]) => void;
+  /** Which axes to show. Default `['x','y','z']`. */
+  axes?: Array<'x' | 'y' | 'z'>;
+  step?: number;
+  precision?: number;
+  disabled?: boolean;
+  className?: string;
+}
+
+export interface CheckboxProps {
+  /** Controlled state. Give `defaultChecked` instead to let the box keep its own state. */
+  checked?: boolean;
+  defaultChecked?: boolean;
+  /** Shows a dash: some, but not all, of the selected objects have the option on. */
+  indeterminate?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  /** Needed when there are no children. */
+  'aria-label'?: string;
+  className?: string;
+  /** The label, to the right of the box. */
+  children?: React.ReactNode;
+}
+
+export interface TextFieldProps {
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+  /** Accessible name. Always give one; the placeholder is not a label. */
+  label?: string;
+  /** An `Icon` at the left, such as `search`. */
+  icon?: React.ReactNode;
+  /** Set the text in mono: paths, identifiers, expressions. */
+  mono?: boolean;
+  /** Outline the field in `error`. Pair with the Field's `error` text. */
+  invalid?: boolean;
+  /** A text area instead of a single line. */
+  multiline?: boolean;
+  /** Visible lines when `multiline`. Default 3. */
+  rows?: number;
+  onBlur?: (e: React.FocusEvent) => void;
+  type?: string;
+  disabled?: boolean;
+  onKeyDown?: (e: React.KeyboardEvent) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface MenuItem {
+  id?: string;
+  /** Title-style capitalization, verb first for commands. End with an ellipsis when more input is needed. */
+  label?: React.ReactNode;
+  /** Shown right-aligned in mono: "Ctrl+S". */
+  shortcut?: string;
+  /** An `Icon`. Give icons to every item in a group, or to none. */
+  icon?: React.ReactNode;
+  /** `true` or `false` makes the item a toggle and shows a checkmark when on. */
+  checked?: boolean;
+  /** Dimmed and not selectable. Prefer this to removing the item. */
+  disabled?: boolean;
+  /** A submenu. One level only. */
+  items?: MenuItem[];
+  /** A dividing line between groups; give no other field. */
+  separator?: boolean;
+  /** A small uppercase group title; give no other field. */
+  heading?: string;
+}
+
+export interface MenuProps {
+  items: MenuItem[];
+  onSelect?: (id: string, item: MenuItem) => void;
+  /** Called on Escape. The parent closes the menu and restores focus. */
+  onClose?: () => void;
+  /** Focus the first item on mount. Set it when the menu opens from a click or key press. */
+  autoFocus?: boolean;
+  /** Accessible name. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface DropdownOption {
+  value: string | number;
+  label: string;
+  icon?: React.ReactNode;
+  disabled?: boolean;
+}
+
+export interface DropdownProps {
+  options: DropdownOption[];
+  /** Controlled value. Give `defaultValue` instead to let the control keep its own state. */
+  value?: string | number;
+  defaultValue?: string | number;
+  onChange?: (value: string | number) => void;
+  /** The property name, for assistive tech: "Light type". */
+  label?: string;
+  /** Outline the control in `error`. */
+  invalid?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface MenuBarMenu {
+  id: string;
+  /** One word, title case: File, Edit, View. */
+  label: string;
+  items: MenuItem[];
+}
+
+export interface MenuBarProps {
+  menus: MenuBarMenu[];
+  onSelect?: (id: string, item: MenuItem) => void;
+  /** Open this menu on mount. For previews and screenshots only. */
+  defaultOpen?: string;
+  label?: string;
+  className?: string;
+}
+
+export interface ToolbarProps {
+  /** Left zone: sidebar toggle, then the title of the open scene or document. Always visible. */
+  leading?: React.ReactNode;
+  /** Centre zone: the tools and controls used most. */
+  center?: React.ReactNode;
+  /** Right zone: search, then the one primary action. Always visible. */
+  trailing?: React.ReactNode;
+  /** Accessible name. */
+  label?: string;
+  className?: string;
+}
+
+export interface TimelineTrack {
+  id: string;
+  label: string;
+  /** Frames that hold a key on this track. */
+  keys?: number[];
+  /** Nesting level in the label column, from 0. */
+  depth?: number;
+  /** `true` or `false` makes the label row a branch with a chevron. */
+  expanded?: boolean;
+  /** Colours the keys with the axis colour. The label must name the axis too. */
+  axis?: 'x' | 'y' | 'z';
+  /** A parent row whose keys only summarise its children. Drawn in `text-muted`. */
+  summary?: boolean;
+  icon?: React.ReactNode;
+  muted?: boolean;
+}
+
+export interface TimelineProps {
+  tracks: TimelineTrack[];
+  /** Last frame. Default 120. */
+  length?: number;
+  /** Frames per second, used for the time readout and tick spacing. Default 24. */
+  fps?: number;
+  /** Controlled current frame. Give `defaultCurrent` instead to let the timeline keep its own state. */
+  current?: number;
+  defaultCurrent?: number;
+  /** Called while the playhead is dragged or moved with the arrow keys. */
+  onScrub?: (frame: number) => void;
+  selectedTrack?: string;
+  onSelectTrack?: (id: string) => void;
+  onToggleTrack?: (id: string) => void;
+  selectedKey?: { track: string; frame: number };
+  onSelectKey?: (key: { track: string; frame: number }) => void;
+  /** Ruler labels in frames (default) or seconds. */
+  format?: 'frames' | 'time';
+  /** Width of the label column in px. Default 168. */
+  labelWidth?: number;
+  /** Accessible name of the ruler. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface FieldProps {
+  /** The property name. Leave empty for a checkbox row. */
+  label?: React.ReactNode;
+  /** Width of the label column in px. Prefer setting it once on the `Form`. */
+  labelWidth?: number;
+  /** A line of help under the control. */
+  hint?: React.ReactNode;
+  /** What is wrong with the value. Replaces the hint; set `invalid` on the control too. */
+  error?: React.ReactNode;
+  className?: string;
+  /** The control, or plain text for a read-only value. */
+  children?: React.ReactNode;
+}
+
+export interface SeparatorProps {
+  /** Optional group title, shown uppercase. */
+  label?: string;
+  className?: string;
+}
+
+export interface RadioOption { value: string | number; label: string; disabled?: boolean; }
+
+export interface RadioGroupProps {
+  options: RadioOption[];
+  value?: string | number;
+  defaultValue?: string | number;
+  onChange?: (value: string | number) => void;
+  /** Accessible name of the group. */
+  label?: string;
+  /** Default `vertical`. */
+  direction?: 'vertical' | 'horizontal';
+  disabled?: boolean;
+  name?: string;
+  className?: string;
+}
+
+export interface SliderProps {
+  value?: number;
+  defaultValue?: number;
+  onChange?: (value: number) => void;
+  /** Default 0. */
+  min?: number;
+  /** Default 1. */
+  max?: number;
+  /** Default one hundredth of the range. */
+  step?: number;
+  precision?: number;
+  unit?: string;
+  /** Accessible name. */
+  label?: string;
+  /** Show the value to the right. Default true. */
+  showValue?: boolean;
+  /** Draw the filled part of the rail. Default true. */
+  fill?: boolean;
+  /** Style for the rail, for scales that are themselves a picture (hue). */
+  railStyle?: React.CSSProperties;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface ListBoxOption { value: string | number; label: string; icon?: React.ReactNode; trailing?: React.ReactNode; disabled?: boolean; }
+
+export interface ListBoxProps {
+  options: ListBoxOption[];
+  /** One value, or an array when `multiple`. */
+  value?: string | number | Array<string | number>;
+  defaultValue?: string | number | Array<string | number>;
+  onChange?: (value: any) => void;
+  multiple?: boolean;
+  /** Rows shown before the list scrolls. */
+  rows?: number;
+  /** Accessible name. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface ColorFieldProps {
+  /** Hex string: "#ffd9a0", or eight digits with `alpha`. */
+  value?: string;
+  /** Add an opacity slider. */
+  alpha?: boolean;
+  /** Add an intensity field in stops, for colours brighter than white. */
+  hdr?: boolean;
+  intensity?: number;
+  defaultIntensity?: number;
+  onIntensity?: (stops: number) => void;
+  defaultValue?: string;
+  onChange?: (hex: string) => void;
+  /** The property name, for assistive tech. */
+  label?: string;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface ProgressBarProps {
+  /** 0 to 1. Leave out when the length is unknown. */
+  value?: number;
+  /** What is happening, naming the step. */
+  label?: React.ReactNode;
+  /** Show the percentage. Default true. */
+  showValue?: boolean;
+  /** Recolour the fill when the task has ended. */
+  status?: 'error' | 'success';
+  /** Label, bar and percentage on one line. */
+  inline?: boolean;
+  'aria-label'?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface PlotProps {
+  values: number[];
+  /** Default `line`. */
+  type?: 'line' | 'bars';
+  /** Fix the scale. Defaults to the data's range, from zero. */
+  min?: number;
+  max?: number;
+  /** Height in px. Default 48. */
+  height?: number;
+  /** Name of the series, top left. */
+  label?: string;
+  /** Latest reading as text, top right: "4.2 ms". */
+  overlay?: React.ReactNode;
+  unit?: string;
+  precision?: number;
+  /** Draws a dashed limit line at this value. */
+  threshold?: number;
+  /** Names the limit line. Required with `threshold`. */
+  thresholdLabel?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface TableColumn {
+  id: string;
+  label: string;
+  width?: number | string;
+  align?: 'left' | 'right';
+  mono?: boolean;
+  sortable?: boolean;
+  /** Cells can be edited in place. */
+  editable?: boolean;
+  /** Set false to leave this column out of the filter row. */
+  filterable?: boolean;
+  /** Custom cell content. */
+  render?: (row: any) => React.ReactNode;
+}
+
+export interface TableSort { id: string; dir: 'asc' | 'desc'; }
+
+export interface TableProps {
+  columns: TableColumn[];
+  /** Each row needs a unique `id` and one value per column id. */
+  rows: Array<{ id: string | number; [key: string]: any }>;
+  /** Controlled sort; you sort the rows. Give `defaultSort` to let the table sort them. */
+  sort?: TableSort | null;
+  defaultSort?: TableSort;
+  onSort?: (sort: TableSort) => void;
+  /** One row id, or an array with `multiple`. */
+  selected?: string | number | Array<string | number>;
+  defaultSelected?: string | number | Array<string | number>;
+  onSelect?: (selected: any, row: any) => void;
+  /** Allow several selected rows, with Ctrl-click and Shift-click. */
+  multiple?: boolean;
+  /** Show a column chooser in the header. */
+  hideable?: boolean;
+  /** Make rows draggable. */
+  rowDrag?: (row: any) => DragPayload;
+  /** Column id to group rows by, under collapsible headers. */
+  groupBy?: string;
+  /** Let people drag headers to reorder columns. */
+  reorderable?: boolean;
+  onReorder?: (columnIds: string[]) => void;
+  /** Draw only the rows in view. Needs `rowsVisible` or a fixed height. */
+  virtual?: boolean;
+  /** Let people drag column edges. */
+  resizable?: boolean;
+  /** Show a row of filter fields under the header. */
+  filterable?: boolean;
+  /** Called when an editable cell is committed. */
+  onEdit?: (rowId: string | number, columnId: string, value: string | number) => void;
+  /** Shown when filters leave no rows. */
+  emptyText?: string;
+  /** Alternate row shades. Default true. */
+  striped?: boolean;
+  /** Body rows shown before the table scrolls. */
+  rowsVisible?: number;
+  /** Accessible name. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface TooltipProps {
+  /** The command's name, or the title of a rich tooltip. A brief phrase, no full stop. */
+  text?: string;
+  /** Makes it a rich tooltip: a short explanation that may hold `Tooltip.Term`s. A rich tooltip locks. */
+  content?: React.ReactNode;
+  /** How long a rich tooltip must stay open before it locks, in ms. Default 1200. 0 never locks. */
+  lockAfter?: number;
+  /** Width of a rich tooltip in px. Default 280. */
+  width?: number;
+  /** Show already locked. For previews and screenshots only. */
+  defaultLocked?: boolean;
+  /** Shown after the text in mono: "W". */
+  shortcut?: string;
+  /** Hover delay in ms. Default 500. */
+  delay?: number;
+  /** Show on mount. For previews and screenshots only. */
+  defaultOpen?: boolean;
+  /** Exactly one control. */
+  children?: React.ReactNode;
+}
+
+export interface DialogProps {
+  open: boolean;
+  /** The question, in plain words. */
+  title: string;
+  /** Buttons, Cancel first, the action last. Each names its action. A safe action is `primary`; a destructive one is `danger` and never `primary`. */
+  actions?: React.ReactNode;
+  /** Called on Escape. Close the dialog and treat it as Cancel. */
+  onClose?: () => void;
+  /** Warns about loss; announced at once by assistive tech. */
+  alert?: boolean;
+  /** Clicking outside also closes. Only for dialogs with nothing to lose. */
+  dismissable?: boolean;
+  /** Width in px. Default 360. */
+  width?: number;
+  className?: string;
+  /** What will happen, and whether it can be undone. */
+  children?: React.ReactNode;
+}
+
+export interface ContextMenuProps {
+  items: MenuItem[];
+  onSelect?: (id: string, item: MenuItem) => void;
+  label?: string;
+  /** The rows or area the commands act on. */
+  children?: React.ReactNode;
+}
+
+export interface WindowProps {
+  /** One to three words, sentence case. */
+  title: React.ReactNode;
+  icon?: React.ReactNode;
+  /** A short state mark after the title: "Paused", "Read only". */
+  tag?: string;
+  /** Extra controls in the title bar. */
+  actions?: React.ReactNode;
+  /** Top-left corner inside the positioned ancestor. Default 16, 16. */
+  defaultPosition?: { x: number; y: number };
+  /** Default 280. */
+  width?: number;
+  height?: number;
+  /** Show a resize grip at the bottom-right corner. */
+  resizable?: boolean;
+  /** Default true. */
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
+  /** Give this to show a close button. */
+  onClose?: () => void;
+  /** Inset the body by `space-3`. */
+  padded?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  children?: React.ReactNode;
+}
+
+/** A box has `w` and `h`; a pin has only `x` and `y`. All in percent of the frame. */
+export interface AnnotatorMark { x: number; y: number; w?: number; h?: number; }
+
+export interface AnnotatorProps {
+  marks: AnnotatorMark[];
+  onChange?: (marks: AnnotatorMark[]) => void;
+  /** Show marks without letting them be added or removed. */
+  readOnly?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  /** The captured frame. */
+  children?: React.ReactNode;
+}
+
+export interface AssistantChange { file: string; added: number; removed: number; }
+
+export interface AssistantMessage {
+  id: string | number;
+  role: 'note' | 'agent';
+  time?: string;
+  text?: React.ReactNode;
+  /** Notes: the screenshot thumbnail. */
+  shot?: React.ReactNode;
+  /** Notes: how many marks are on the screenshot. */
+  marks?: number;
+  /** Notes: labels of what was sent with it. */
+  context?: string[];
+  /** Notes: `queued` or `sent`. Agent: `working`, `done`, `failed` or `reverted`. */
+  status?: 'queued' | 'sent' | 'working' | 'done' | 'failed' | 'reverted';
+  /** Agent: the step it is on, or the one-line outcome. */
+  activity?: string;
+  /** Agent: files it changed. */
+  changes?: AssistantChange[];
+  /** Agent: the commit it made. */
+  commit?: string;
+}
+
+export interface AssistantContext {
+  id: string;
+  /** What is sent: "Game state". */
+  label: string;
+  /** Specifics, in mono: "seed, camera, save". */
+  detail?: string;
+  on?: boolean;
+}
+
+export interface AssistantProps {
+  messages: AssistantMessage[];
+  /** The captured frame for the note being written, as a thumbnail. */
+  shot?: React.ReactNode;
+  /** Marks on that frame. */
+  marks?: number;
+  /** Everything that will be sent with the note, each with a checkbox. */
+  context?: AssistantContext[];
+  onToggleContext?: (id: string, on: boolean) => void;
+  onSend?: (text: string) => void;
+  /** Give this to show the Queue button. */
+  onQueue?: (text: string) => void;
+  /** Number of queued notes. */
+  queued?: number;
+  onSendQueue?: () => void;
+  /** Shown while the game is held for a capture: "Paused at frame 1,482 · 61.75 s". */
+  paused?: React.ReactNode;
+  /** Give this to show Resume beside the paused line. */
+  onResume?: () => void;
+  /** Capture, or retake, the frame. */
+  onCapture?: () => void;
+  onAnnotate?: () => void;
+  onRemoveShot?: () => void;
+  /** Give this to show the record button. */
+  onVoice?: () => void;
+  recording?: boolean;
+  onStop?: (id: string | number) => void;
+  onRevert?: (id: string | number) => void;
+  onRetry?: (id: string | number) => void;
+  placeholder?: string;
+  /** Shown when there are no messages. */
+  empty?: React.ReactNode;
+  /** Replaces the default AI notice under the composer. */
+  disclaimer?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface SegmentOption { value: string | number; label: string; icon?: React.ReactNode; shortcut?: string; disabled?: boolean; }
+
+export interface SegmentedControlProps {
+  options: SegmentOption[];
+  value?: string | number;
+  defaultValue?: string | number;
+  onChange?: (value: string | number) => void;
+  /** Accessible name of the group. */
+  label?: string;
+  /** Show icons only; each label becomes the accessible name and tooltip. */
+  iconOnly?: boolean;
+  disabled?: boolean;
+  className?: string;
+}
+
+export interface PopoverProps {
+  /** The Button that opens it. */
+  trigger: React.ReactNode;
+  /** Small uppercase heading. */
+  title?: string;
+  /** Accessible name when there is no title. */
+  label?: string;
+  /** Width in px. Default 240. */
+  width?: number;
+  onOpenChange?: (open: boolean) => void;
+  className?: string;
+  /** About six controls at most. */
+  children?: React.ReactNode;
+}
+
+export interface AutocompleteOption { value: string | number; label: string; detail?: string; icon?: React.ReactNode; }
+
+export interface AutocompleteProps {
+  options: AutocompleteOption[];
+  /** One value, or an array with `multiple`. */
+  value?: string | number | Array<string | number>;
+  defaultValue?: string | number | Array<string | number>;
+  onChange?: (value: any, option: AutocompleteOption | null) => void;
+  /** Hold several values, shown as removable chips. */
+  multiple?: boolean;
+  /** Accept a dragged item of this type whose value, name or id matches an option. */
+  dropType?: string | string[];
+  /** Accessible name. */
+  label?: string;
+  placeholder?: string;
+  /** Shown at the left when nothing is chosen, such as `search`. */
+  icon?: React.ReactNode;
+  /** Most suggestions shown at once. Default 8. */
+  maxRows?: number;
+  /** Default "No matches". */
+  emptyText?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface NoticeProps {
+  /** Default `info`. */
+  status?: 'info' | 'success' | 'warning' | 'error';
+  title?: string;
+  /** One Button that fixes or follows up. */
+  action?: React.ReactNode;
+  /** Give this to show a dismiss button. */
+  onDismiss?: () => void;
+  className?: string;
+  /** What is wrong and what to do. */
+  children?: React.ReactNode;
+}
+
+export interface BreadcrumbItem { id: string | number; label: string; icon?: React.ReactNode; }
+
+export interface BreadcrumbsProps {
+  /** From the root to the current place. */
+  items: BreadcrumbItem[];
+  onSelect?: (id: string | number) => void;
+  /** Items shown before the middle folds into a menu. Default 4. */
+  max?: number;
+  /** Accessible name. Default "Path". */
+  label?: string;
+  className?: string;
+}
+
+export interface ChipProps {
+  icon?: React.ReactNode;
+  /** Makes the chip a filter toggle, with `selected`. */
+  onClick?: () => void;
+  selected?: boolean;
+  /** Give this to show a remove button. */
+  onRemove?: () => void;
+  /** A number after the label. */
+  count?: number;
+  /** Colours the count. */
+  status?: 'error' | 'warning' | 'success';
+  disabled?: boolean;
+  className?: string;
+  /** One or two words. */
+  children?: React.ReactNode;
+}
+
+export interface BadgeProps {
+  /** Nothing shows for zero. */
+  count?: number;
+  /** Above this the badge shows "99+". Default 99. */
+  max?: number;
+  /** A dot with no number. */
+  dot?: boolean;
+  status?: 'error' | 'warning' | 'success';
+  /** The number and the noun, for assistive tech: "3 errors". */
+  label?: string;
+  /** A control to pin the badge to. Omit to use the badge inline. */
+  children?: React.ReactNode;
+}
+
+export interface SpinnerProps {
+  /** What is happening. Default "Working". */
+  label?: string;
+  /** Pixel size. Default 16; use 12 in rows and buttons. */
+  size?: number;
+  className?: string;
+}
+
+export interface DropZoneProps {
+  onDrop?: (files: File[]) => void;
+  /** Empty-state text. Default "Drop files here to import". */
+  label?: string;
+  /** What is accepted: "Models, textures, audio". */
+  hint?: string;
+  /** Shown over the area while files are dragged in. Default "Drop to import". */
+  overLabel?: string;
+  /** Default "Choose files…". */
+  browseLabel?: string;
+  /** File input `accept` string. */
+  accept?: string;
+  /** Default true. */
+  multiple?: boolean;
+  /** Force the drop state. For previews only. */
+  active?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+  /** The content files are dropped onto, or a function that receives `{ browse }` to open the file chooser. Omit for the empty state. */
+  children?: React.ReactNode | ((zone: { browse: () => void }) => React.ReactNode);
+}
+
+export interface DateFieldProps {
+  /** `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` with `time`, or `[start, end]` with `range`. */
+  value?: string | [string, string];
+  defaultValue?: string | [string, string];
+  onChange?: (value: any) => void;
+  /** Pick a start and an end date. */
+  range?: boolean;
+  /** Also choose hour and minute. */
+  time?: boolean;
+  /** First day of the week, 0 for Sunday. Default 1. */
+  weekStart?: number;
+  /** Accessible name. */
+  label?: string;
+  invalid?: boolean;
+  disabled?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface DragPayload { type: string; data: any; label?: string; }
+
+export interface DragSourceProps {
+  /** A plain noun: `asset`, `object`, `material`. */
+  type: string;
+  /** Handed to the target's `onDrop`. */
+  data: any;
+  /** Shown on the drag image. */
+  label?: string;
+  disabled?: boolean;
+  title?: string;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+export interface DropTargetProps {
+  /** Types this target reacts to. Omit to accept anything. */
+  accept?: string | string[];
+  onDrop?: (data: any, type: string) => void;
+  /** A few words shown over the target while a match is held over it. */
+  overLabel?: string;
+  /** Accessible name. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  children?: React.ReactNode;
+}
+
+export interface DockPanel { id: string; title: string; content: React.ReactNode; icon?: React.ReactNode; badge?: React.ReactNode; }
+export interface DockZone { tabs: string[]; active?: string; size: number; }
+export interface DockState { left: DockZone; right: DockZone; bottom: DockZone; floating: Array<{ id: string; x: number; y: number; w?: number; h?: number }>; }
+
+export interface DockLayoutProps {
+  panels: DockPanel[];
+  layout?: DockState;
+  defaultLayout?: DockState;
+  onLayoutChange?: (layout: DockState) => void;
+  /** Hide a dock without emptying it. */
+  collapsed?: { left?: boolean; right?: boolean; bottom?: boolean };
+  className?: string;
+  style?: React.CSSProperties;
+  /** The game view. */
+  children?: React.ReactNode;
+}
+
+export interface FormProps {
+  /** Width of the label column for every Field inside, in px. Default 72. */
+  labelWidth?: number;
+  /** Accessible name of the group. */
+  label?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  /** Fields and VectorFields. */
+  children?: React.ReactNode;
+}
+
+export interface ConsoleEntry {
+  id?: string | number;
+  /** Shown in mono: "19:04:12". */
+  time?: string;
+  /** Typed input: `command`. Its plain output: `result`. A failed command: `error`. Session notices: `info`. People: `chat`. */
+  level?: 'command' | 'result' | 'error' | 'info' | 'warn' | 'ok' | 'chat';
+  text: React.ReactNode;
+  /** Chat only. */
+  author?: string;
+  /** Chat only: the channel id it was sent to. */
+  channel?: string;
+}
+
+export interface DiagnosticEntry {
+  id?: string | number;
+  time?: string;
+  /** `ok` counts as info. */
+  level?: 'error' | 'warn' | 'info' | 'ok';
+  text: React.ReactNode;
+  /** File and line, or subsystem. */
+  source?: string;
+  /** Stack trace or full message, shown when the line is opened. */
+  detail?: string;
+  /** Collapsed repeats. */
+  count?: number;
+}
+
+export interface DiagnosticsProps {
+  entries: DiagnosticEntry[];
+  /** Give this to show the clear button. */
+  onClear?: () => void;
+  /** Give this to show "Open source" on entries with a source. */
+  onOpen?: (entry: DiagnosticEntry) => void;
+  /** Give this to show "Ask assistant". */
+  onAsk?: (entry: DiagnosticEntry) => void;
+  /** Replaces the clipboard write. */
+  onCopy?: (text: string, entry: DiagnosticEntry) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface ConsoleCommand { name: string; usage?: string; hint?: string; }
+
+export interface ConsoleProps {
+  entries: ConsoleEntry[];
+  onSubmit?: (text: string, mode: 'command' | 'chat', channel?: string) => void;
+  /** Chat channels. Adds a send-to picker and a channel filter. */
+  channels?: Array<{ id: string; label: string }>;
+  channel?: string;
+  defaultChannel?: string;
+  onChannel?: (id: string) => void;
+  /** People who can be mentioned with @. */
+  users?: Array<{ name: string; role?: string }>;
+  /** Your own name, so lines that mention you stand out. */
+  me?: string;
+  /** Known commands, for completion. */
+  commands?: ConsoleCommand[];
+  mode?: 'command' | 'chat';
+  defaultMode?: 'command' | 'chat';
+  onModeChange?: (mode: 'command' | 'chat') => void;
+  /** Set false for a command-only console. */
+  chat?: boolean;
+  /** Give this to show the clear button. */
+  onClear?: () => void;
+  placeholder?: string;
+  chatPlaceholder?: string;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface Asset {
+  id: string | number;
+  name: string;
+  /** Icon name for its type: `mesh`, `texture`, `audio`. */
+  icon?: IconName;
+  type?: string;
+  /** Path of the raw file it is cooked from. */
+  raw?: string;
+  rawSize?: string;
+  cookedSize?: string;
+  /** `stale`: the raw file is newer than the cooked one. `waiting`: cooked, but not swapped into the running game yet. `restart`: can only load on the next run. */
+  state: 'cooked' | 'stale' | 'raw' | 'cooking' | 'failed' | 'waiting' | 'restart';
+  /** 0 to 1 while cooking. */
+  progress?: number;
+  cookedAt?: string;
+  /** When it was last swapped into the running game. */
+  reloadedAt?: string;
+  /** True for a few seconds after a swap, so the row reads "Reloaded just now". */
+  justReloaded?: boolean;
+  /** Why the last cook failed. */
+  error?: string;
+}
+
+export interface AssetBrowserProps {
+  assets: Asset[];
+  onCook?: (ids: Array<string | number>) => void;
+  hotReload?: boolean;
+  /** Give this to show the hot reload toggle. */
+  onHotReload?: (on: boolean) => void;
+  /** Swap in assets that are waiting. Shows "Reload N now" when any are. */
+  onReload?: (ids: Array<string | number>) => void;
+  selected?: string | number;
+  onSelect?: (id: string | number, asset: Asset) => void;
+  /** Folder trail, root first. */
+  path?: BreadcrumbItem[];
+  onNavigate?: (id: string | number) => void;
+  /** Cook targets. Omit to hide the picker. */
+  platforms?: DropdownOption[];
+  platform?: string | number;
+  onPlatform?: (value: string | number) => void;
+  /** Raw files dropped onto the list. */
+  onDrop?: (files: File[]) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export const Icon: React.FC<IconProps> & { names: IconName[] };
+export const Checkbox: React.FC<CheckboxProps>;
+export const TextField: React.FC<TextFieldProps>;
+export const Dropdown: React.FC<DropdownProps>;
+export const Menu: React.FC<MenuProps>;
+export const MenuBar: React.FC<MenuBarProps>;
+export const Toolbar: React.FC<ToolbarProps> & { Group: React.FC<{ label?: string; children?: React.ReactNode }>; Title: React.FC<{ children?: React.ReactNode }> };
+export const Timeline: React.FC<TimelineProps>;
+export const Field: React.FC<FieldProps>;
+export const Separator: React.FC<SeparatorProps>;
+export const RadioGroup: React.FC<RadioGroupProps>;
+export const Slider: React.FC<SliderProps>;
+export const ListBox: React.FC<ListBoxProps>;
+export const ColorField: React.FC<ColorFieldProps>;
+export const ProgressBar: React.FC<ProgressBarProps>;
+export const Plot: React.FC<PlotProps>;
+export const Table: React.FC<TableProps>;
+export interface TooltipTermProps {
+  /** Title of the nested tooltip. */
+  title?: string;
+  /** Body of the nested tooltip. May hold further terms. */
+  content: React.ReactNode;
+  lockAfter?: number;
+  delay?: number;
+  width?: number;
+  defaultOpen?: boolean;
+  defaultLocked?: boolean;
+  /** The word or phrase in the sentence. */
+  children?: React.ReactNode;
+}
+export const Tooltip: React.FC<TooltipProps> & { Term: React.FC<TooltipTermProps> };
+
+export interface HotReloadEvent {
+  id: string | number;
+  /** Clock time, "19:06:02". */
+  time: string;
+  /** The asset's name as the Assets panel shows it. */
+  asset: string;
+  result: 'reloaded' | 'failed' | 'reloading' | 'waiting' | 'restart';
+  /** How long the cook and swap took, in ms. */
+  ms?: number;
+  /** Why it failed, in a few words: "Line 48: unknown symbol". */
+  error?: string;
+}
+export interface HotReloadProps {
+  /** Whether changed raw files are cooked and swapped in as they change. */
+  on: boolean;
+  onToggle?: (on: boolean) => void;
+  /** Assets being cooked or swapped right now. */
+  busy?: number;
+  /** Changed assets that have not been swapped in: hot reload is off, or they cannot swap while the game runs. */
+  waiting?: number;
+  /** Assets whose latest reload failed and are still running their last good version. */
+  failing?: number;
+  /** The most recent success. Shown in the status bar for `flashMs`, then the control goes back to "Hot reload on". */
+  last?: { id?: string | number; asset: string; time?: string; ms?: number } | null;
+  /** How long `last` stays in the status bar, in ms. Default 5000. */
+  flashMs?: number;
+  /** Newest first. The popover shows the first `max` (default 8). */
+  events?: HotReloadEvent[];
+  max?: number;
+  /** What is being watched, as a phrase: "214 files in Raw/". */
+  watching?: string;
+  /** Swap in everything that is waiting. */
+  onReloadNow?: () => void;
+  /** "Show" on a failed event: take the person to the error. */
+  onShow?: (event: HotReloadEvent) => void;
+  width?: number;
+}
+export const HotReload: React.FC<HotReloadProps>;
+export const Dialog: React.FC<DialogProps>;
+export const ContextMenu: React.FC<ContextMenuProps>;
+export const Window: React.FC<WindowProps>;
+export const Annotator: React.FC<AnnotatorProps>;
+export const Assistant: React.FC<AssistantProps>;
+export const SegmentedControl: React.FC<SegmentedControlProps>;
+export const Popover: React.FC<PopoverProps>;
+export const Autocomplete: React.FC<AutocompleteProps>;
+export const Notice: React.FC<NoticeProps>;
+export const Breadcrumbs: React.FC<BreadcrumbsProps>;
+export const Chip: React.FC<ChipProps> & { Group: React.FC<{ label?: string; children?: React.ReactNode }> };
+export const Badge: React.FC<BadgeProps>;
+export const Spinner: React.FC<SpinnerProps>;
+export const DropZone: React.FC<DropZoneProps>;
+export const DateField: React.FC<DateFieldProps>;
+export const DragSource: React.FC<DragSourceProps>;
+export const DropTarget: React.FC<DropTargetProps>;
+export const DockLayout: React.FC<DockLayoutProps>;
+export const Form: React.FC<FormProps>;
+export const Console: React.FC<ConsoleProps>;
+export const Diagnostics: React.FC<DiagnosticsProps>;
+export const AssetBrowser: React.FC<AssetBrowserProps>;
+export const Button: React.FC<ButtonProps>;
+export const Panel: React.FC<PanelProps>;
+export const TabBar: React.FC<TabBarProps>;
+export const TreeRow: React.FC<TreeRowProps>;
+export const NumberScrubber: React.FC<NumberScrubberProps>;
+export const VectorField: React.FC<VectorFieldProps>;
+
+/* ===== Player tier ===== */
+
+export type GameDevice = 'keyboard' | 'gamepad';
+export type GameAction = 'move' | 'change' | 'confirm' | 'back' | 'prev' | 'next';
+
+export interface GameKeyProps {
+  /** Which control glyphs to show. Follow the device the player used last. Default `keyboard`. */
+  device?: GameDevice;
+  /** Show the glyph for an action on that device. Or pass the key's text as children. */
+  action?: GameAction;
+  round?: boolean;
+  children?: React.ReactNode;
+}
+
+export interface GameScreenProps {
+  /** Screen title in `game-title`. */
+  title?: React.ReactNode;
+  /** Use `game-display` for the title. Title screen and results only. */
+  display?: boolean;
+  /** Small uppercase line above the title: the game's name on a pause screen. */
+  kicker?: React.ReactNode;
+  /** What sits behind the menu: the paused game, or title art. */
+  backdrop?: React.ReactNode;
+  /** Dim the backdrop with `scrim`. Use over a paused game. */
+  dim?: boolean;
+  /** A `GameDialog`, drawn over everything. */
+  overlay?: React.ReactNode;
+  /** Size of one 1080p reference pixel, in px. Default: the screen's width divided by 1920. */
+  scale?: number;
+  children?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
+export interface GameMenuItem {
+  id: string;
+  /** Sentence case, no shortcut, no ellipsis. */
+  label: string;
+  /** `action` runs something. `submenu` opens another screen. `toggle`, `option` and `slider` hold a setting changed with left and right. */
+  kind?: 'action' | 'submenu' | 'toggle' | 'option' | 'slider';
+  value?: any;
+  /** For `option`. Wraps around. */
+  options?: Array<string | { value: any; label: string }>;
+  /** For `slider`. */
+  min?: number; max?: number; step?: number; unit?: string;
+  /** One line shown under the list while this row has focus: what the setting does. */
+  hint?: string;
+  /** Destructive: label in `error`. Never the first row. */
+  danger?: boolean;
+  disabled?: boolean;
+}
+
+export interface GameMenuProps {
+  items: GameMenuItem[];
+  /** Name for assistive technology. */
+  label?: string;
+  /** Focused row. Omit to let the menu keep it. */
+  focus?: string;
+  defaultFocus?: string;
+  onFocus?: (id: string) => void;
+  /** An `action` or `submenu` row was chosen. */
+  onSelect?: (id: string, item: GameMenuItem) => void;
+  /** A setting changed. */
+  onChange?: (id: string, value: any) => void;
+  /** Back was pressed. Give this on every screen except the first. */
+  onBack?: () => void;
+  backLabel?: string;
+  /** Categories across the top, switched with the shoulder buttons. */
+  tabs?: Array<{ id: string; label: string }>;
+  tab?: string;
+  onTab?: (id: string) => void;
+  device?: GameDevice;
+  /** 480 wide at 1080p instead of 960. For menus with no values. */
+  narrow?: boolean;
+  /** Take keyboard focus when it appears. One menu per screen. */
+  autoFocus?: boolean;
+  /** Change it to take focus again, when the same menu is shown for a new screen. */
+  resetKey?: any;
+  /** `false` hides the footer of control hints. */
+  hints?: boolean;
+  extraHints?: Array<{ action?: GameAction; key?: string; label: string }>;
+  /** `false` hides the description line. */
+  describe?: boolean;
+  className?: string;
+}
+
+export interface GameDialogProps {
+  /** A question, in full: "Quit to the title screen?" */
+  title: string;
+  /** What will be lost, in one sentence. */
+  children?: React.ReactNode;
+  /** The safe choice. On the left, and focused when the dialog opens. Default "Cancel". */
+  cancel?: string;
+  /** A verb that names the action: "Quit". */
+  confirm?: string;
+  /** Destructive: confirm label in `error`. */
+  danger?: boolean;
+  onConfirm?: () => void;
+  onCancel?: () => void;
+  device?: GameDevice;
+}
+
+export const GameKey: React.FC<GameKeyProps>;
+export const GameScreen: React.FC<GameScreenProps>;
+export const GameMenu: React.FC<GameMenuProps>;
+export const GameDialog: React.FC<GameDialogProps>;

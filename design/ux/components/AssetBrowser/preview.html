@@ -1,0 +1,98 @@
+<!-- @dsCard group="Editor panels" height=440 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); padding: var(--space-4); }
+.holder { height: 360px; border-radius: var(--radius-md); overflow: hidden; }
+.demo { display: flex; flex-direction: column; gap: var(--space-2); }
+.bar { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); height: 28px; background: var(--bg-raised); border-radius: var(--radius-md); }
+.gap { flex: 1; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+
+var ASSET_SEED = [
+  { id: 'crane', name: 'Crane_01', icon: 'mesh', raw: 'Raw/Models/Crane_01.fbx', rawSize: '2.4 MB', cookedSize: '640 KB', state: 'cooked', cookedAt: '18:52', reloadedAt: '18:52:10' },
+  { id: 'crate', name: 'Crate', icon: 'mesh', raw: 'Raw/Models/Crate.fbx', rawSize: '310 KB', cookedSize: '96 KB', state: 'stale', cookedAt: '17:40' },
+  { id: 'steel', name: 'T_PaintedSteel', icon: 'texture', raw: 'Raw/Textures/PaintedSteel.png', rawSize: '8.1 MB', cookedSize: '1.4 MB', state: 'stale', cookedAt: '16:05' },
+  { id: 'wood', name: 'T_Wood', icon: 'texture', raw: 'Raw/Textures/Wood.png', rawSize: '6.3 MB', cookedSize: '1.1 MB', state: 'cooked', cookedAt: '16:05' },
+  { id: 'horn', name: 'A_ShipHorn', icon: 'audio', raw: 'Raw/Audio/ShipHorn.wav', rawSize: '4.0 MB', state: 'raw' },
+  { id: 'water', name: 'S_Water', icon: 'material', raw: 'Raw/Shaders/Water.shader', rawSize: '12 KB', cookedSize: '9 KB', state: 'cooked', cookedAt: '15:12' },
+  { id: 'harbor', name: 'Harbor', icon: 'scene', raw: 'Raw/Scenes/Harbor.scene', rawSize: '86 KB', cookedSize: '41 KB', state: 'cooked', cookedAt: '18:58', reloadedAt: '18:58:31' }
+];
+function useAssets(onFail) {
+  var a = useState(ASSET_SEED), hot = useState(true), sel = useState('crate'), plat = useState('win');
+  var ev = useState([
+    { id: 'e2', time: '18:58:31', asset: 'Harbor', result: 'reloaded', ms: 300 },
+    { id: 'e1', time: '18:52:10', asset: 'Crane_01', result: 'reloaded', ms: 900 }
+  ]), last = useState(null), turn = React.useRef(0), hotRef = React.useRef(true);
+  hotRef.current = hot[0];
+  function patch(id, v) { a[1](function (list) { return list.map(function (x) { return x.id === id ? Object.assign({}, x, typeof v === 'function' ? v(x) : v) : x; }); }); }
+  function stamp() { var d = new Date(); function p(n) { return n < 10 ? '0' + n : n; } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function log(e) { ev[1](function (l) { return [Object.assign({ id: 'e' + Date.now() + Math.random() }, e)].concat(l).slice(0, 12); }); }
+  /* Cook, then swap into the running game if hot reload is on; otherwise the cooked asset waits. */
+  function cook(ids, swap) {
+    ids.forEach(function (id, k) {
+      patch(id, { state: 'cooking', progress: 0, error: null, justReloaded: false });
+      var n = 0, t0 = Date.now(), t = setInterval(function () {
+        n++;
+        if (n < 6) { patch(id, { progress: n / 6 }); return; }
+        clearInterval(t);
+        var now = stamp(), ms = Date.now() - t0, live = swap == null ? hotRef.current : swap, name = '';
+        patch(id, function (x) {
+          name = x.name;
+          if (id === 'water' && !x.fixed) return { state: 'failed', error: 'Line 48: unknown symbol', fixed: true };
+          return live ? { state: 'cooked', cookedAt: now.slice(0, 5), cookedSize: x.cookedSize || '1.2 MB', reloadedAt: now, justReloaded: true }
+            : { state: 'waiting', cookedAt: now.slice(0, 5), cookedSize: x.cookedSize || '1.2 MB' };
+        });
+        setTimeout(function () {
+          a[1](function (list) {
+            var x = list.filter(function (y) { return y.id === id; })[0];
+            if (x.state === 'failed') { log({ time: now, asset: x.name, assetId: id, result: 'failed', error: x.error }); if (onFail) onFail(x, now); }
+            else if (x.state === 'cooked') { log({ time: now, asset: x.name, assetId: id, result: 'reloaded', ms: ms }); last[1]({ id: now + id, asset: x.name, ms: ms }); }
+            return list;
+          });
+          setTimeout(function () { patch(id, { justReloaded: false }); }, 5000);
+        }, 0);
+      }, 350 + k * 60);
+    });
+  }
+  /* A raw file changes on disk. */
+  function touch(id) { patch(id, { state: 'stale', justReloaded: false }); setTimeout(function () { cook([id]); }, 500); }
+  function touchNext() { var order = ['wood', 'water', 'steel', 'water', 'crane']; touch(order[turn.current++ % order.length]); }
+  function reloadNow(ids) {
+    var w = (ids || a[0].filter(function (x) { return x.state === 'waiting'; }).map(function (x) { return x.id; }));
+    var now = stamp();
+    w.forEach(function (id) { patch(id, function (x) { log({ time: now, asset: x.name, assetId: id, result: 'reloaded', ms: 120 }); last[1]({ id: now + id, asset: x.name, ms: 120 }); return { state: 'cooked', reloadedAt: now, justReloaded: true }; }); setTimeout(function () { patch(id, { justReloaded: false }); }, 5000); });
+  }
+  function setHot(v) { hot[1](v); hotRef.current = v; if (v) reloadNow(); }
+  var count = function (s) { return a[0].filter(function (x) { return x.state === s; }).length; };
+  return { assets: a[0], hotReload: hot[0], onHotReload: setHot, onReload: reloadNow, selected: sel[0], onSelect: sel[1], onCook: function (ids) { cook(ids); }, platform: plat[0], onPlatform: plat[1],
+    platforms: [{ value: 'win', label: 'Windows' }, { value: 'console', label: 'Console' }, { value: 'mobile', label: 'Mobile' }],
+    path: [{ id: 'a', label: 'Assets', icon: h(E.Icon, { name: 'folder' }) }, { id: 'h', label: 'Harbor' }],
+    touchNext: touchNext,
+    hot: { on: hot[0], onToggle: setHot, busy: count('cooking'), waiting: count('waiting'), failing: count('failed'), last: last[0], events: ev[0], watching: '214 files in Raw/', onReloadNow: function () { reloadNow(); }, onShow: function (e) { if (e.assetId) sel[1](e.assetId); } } };
+}
+
+function Demo() {
+  var a = useAssets();
+  return h('div', { className: 'demo' },
+    h('div', { className: 'holder' }, h(E.AssetBrowser, a)),
+    h('div', { className: 'bar' }, h(E.HotReload, a.hot), h('span', { className: 'gap' }), h('span', { className: 'lab' }, 'Not part of the component:'), h(E.Button, { onClick: a.touchNext }, 'Simulate a file change on disk')));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

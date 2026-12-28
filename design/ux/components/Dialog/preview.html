@@ -1,0 +1,35 @@
+<!-- @dsCard group="Feedback" height=240 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+function Demo() {
+  var s = useState(true);
+  return h('div', null,
+    h(E.Button, { onClick: function () { s[1](true); } }, 'Delete 3 objects\u2026'),
+    h(E.Dialog, { open: s[0], alert: true, title: 'Delete 3 objects and their children?', onClose: function () { s[1](false); },
+      actions: [h(E.Button, { key: 'c', onClick: function () { s[1](false); } }, 'Cancel'), h(E.Button, { key: 'd', variant: 'danger', onClick: function () { s[1](false); } }, 'Delete objects')] },
+      'Crane_01, Crate_Stack and Shed are referenced by 2 prefabs. Those references will break. This cannot be undone.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

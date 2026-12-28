@@ -1,0 +1,95 @@
+<!-- @dsCard page group="Pages" height=720 width=1280 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.frame { width: 100%; }
+.dev { position: fixed; right: 8px; top: 8px; z-index: 5; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel); color: var(--text-muted); }
+.play { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
+.play button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: calc(12 * var(--u)); background: var(--scrim); border-radius: calc(4 * var(--u)); padding: calc(12 * var(--u)) calc(24 * var(--u)); font-size: calc(20 * var(--u)); line-height: calc(24 * var(--u)); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var WORLD = "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"1920\" height=\"1080\" fill=\"#2b3040\"/><rect y=\"0\" width=\"1920\" height=\"330\" fill=\"#3a3f52\"/><rect y=\"330\" width=\"1920\" height=\"170\" fill=\"#4b4a58\"/><path d=\"M0 520L260 470 520 505 760 440 1020 500 1300 470 1600 505 1920 480V600H0Z\" fill=\"#33384a\"/><rect y=\"560\" width=\"1920\" height=\"520\" fill=\"#1f2a3a\"/><g fill=\"none\" stroke=\"#2c3b50\" stroke-width=\"6\" stroke-linecap=\"round\"><path d=\"M700 640h220M1040 640h60M1300 700h300M820 760h120M1500 800h260M900 880h380\"/></g><path d=\"M1226 560L1238 330h36l12 230Z\" fill=\"#c9c4b8\"/><rect x=\"1232\" y=\"296\" width=\"48\" height=\"36\" fill=\"#22252c\"/><rect x=\"1240\" y=\"304\" width=\"32\" height=\"20\" fill=\"#f5c04a\"/><path d=\"M1228 296l28-26 28 26Z\" fill=\"#7b3f3f\"/><path d=\"M1160 580q96-40 190 0Z\" fill=\"#262b36\"/><path d=\"M560 1080L880 620h180L1360 1080Z\" fill=\"#4a4136\"/><g stroke=\"#3a332b\" stroke-width=\"4\"><path d=\"M840 680h260M780 770h380M700 880h540M620 1000h700\"/></g><path d=\"M0 250L600 380V900L0 1080Z\" fill=\"#30333b\"/><path d=\"M0 250L600 380\" stroke=\"#454954\" stroke-width=\"6\"/><rect x=\"910\" y=\"700\" width=\"120\" height=\"76\" rx=\"6\" fill=\"#2a2d33\" stroke=\"#6b7280\" stroke-width=\"4\"/><circle cx=\"970\" cy=\"738\" r=\"14\" fill=\"none\" stroke=\"#6b7280\" stroke-width=\"5\"/></svg>";
+function World() { return h('div', { dangerouslySetInnerHTML: { __html: WORLD } }); }
+
+var TABS = [{ id: 'game', label: 'Gameplay' }, { id: 'display', label: 'Display' }, { id: 'audio', label: 'Audio' }, { id: 'access', label: 'Accessibility' }];
+var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, master: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
+function settingsItems(tab, v) {
+  if (tab === 'game') return [
+    { id: 'difficulty', label: 'Difficulty', kind: 'option', value: v.difficulty, options: [{ value: 'story', label: 'Story' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }], hint: 'Changes enemy damage and how fast the tide rises. You can change it at any time.' },
+    { id: 'invert', label: 'Invert vertical look', kind: 'toggle', value: v.invert, hint: 'Pushing up looks down.' },
+    { id: 'vibration', label: 'Vibration', kind: 'toggle', value: v.vibration, hint: 'Controller vibration for hits and the tide alarm.' },
+    { id: 'hud', label: 'HUD scale', kind: 'slider', value: v.hud, min: 80, max: 150, step: 10, unit: '%', hint: 'Makes everything on the HUD larger or smaller.' }];
+  if (tab === 'display') return [
+    { id: 'mode', label: 'Window mode', kind: 'option', value: v.mode, options: ['Fullscreen', 'Borderless', 'Windowed'], hint: 'Borderless switches to other apps fastest.' },
+    { id: 'vsync', label: 'Vertical sync', kind: 'toggle', value: v.vsync, hint: 'Stops tearing. Can add a little input delay.' },
+    { id: 'fov', label: 'Field of view', kind: 'slider', value: v.fov, min: 70, max: 110, step: 5, unit: '\u00B0', hint: 'How wide the camera sees.' },
+    { id: 'brightness', label: 'Brightness', kind: 'slider', value: v.brightness, min: 0, max: 100, step: 5, hint: 'Raise it until the buoy in the dark is just visible.' }];
+  if (tab === 'audio') return [
+    { id: 'master', label: 'Master volume', kind: 'slider', value: v.master, min: 0, max: 100, step: 5 },
+    { id: 'music', label: 'Music', kind: 'slider', value: v.music, min: 0, max: 100, step: 5 },
+    { id: 'sfx', label: 'Effects', kind: 'slider', value: v.sfx, min: 0, max: 100, step: 5 },
+    { id: 'subtitles', label: 'Subtitles', kind: 'toggle', value: v.subtitles, hint: 'Shows speech and important sounds as text.' }];
+  return [
+    { id: 'subsize', label: 'Subtitle size', kind: 'option', value: v.subsize, options: ['Small', 'Medium', 'Large'], hint: 'Medium is the smallest size meant to be read from a couch.' },
+    { id: 'motion', label: 'Reduce motion', kind: 'toggle', value: v.motion, hint: 'Turns screen transitions into cuts and stops camera shake.' },
+    { id: 'simple', label: 'Simplified interface', kind: 'toggle', value: v.simple, hint: 'Shows in-world screens as flat panels.' },
+    { id: 'hold', label: 'Hold to interact', kind: 'toggle', value: v.hold, hint: 'Off makes every hold a single press.' }];
+}
+
+function App() {
+  var mem = useState({}), sf = useState(null), screen = useState('title'), from = useState('title'), tab = useState('game'), v = useState(DEFAULTS), ask = useState(null), device = useState('keyboard');
+  var d = device[0];
+  function set(id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); }
+  /* Each screen remembers which row had focus, so coming back puts you where you were. */
+  function keep(s) { return { focus: mem[0][s], onFocus: function (id) { mem[1](function (m) { var n = Object.assign({}, m); n[s] = id; return n; }); } }; }
+  var rk = function (s) { return s + (ask[0] ? '' : '+'); };
+  function go(s) { if (s === 'settings') from[1](screen[0]); screen[1](s); }
+  React.useEffect(function () {
+    function k(e) { if (screen[0] === 'play' && e.key === 'Escape') go('pause'); }
+    document.addEventListener('keydown', k); return function () { document.removeEventListener('keydown', k); };
+  });
+  var body, props = { backdrop: h(World), dim: screen[0] !== 'play' };
+  if (screen[0] === 'title') {
+    props.title = 'Harbor'; props.display = true;
+    body = h(E.GameMenu, Object.assign(keep('title'), { label: 'Main menu', narrow: true, autoFocus: !ask[0], resetKey: rk('title'), device: d, describe: false,
+      items: [{ id: 'continue', label: 'Continue' }, { id: 'new', label: 'New game' }, { id: 'load', label: 'Load game', kind: 'submenu', disabled: true }, { id: 'settings', label: 'Settings', kind: 'submenu' }, { id: 'credits', label: 'Credits', kind: 'submenu', disabled: true }, { id: 'quit', label: 'Quit to desktop' }],
+      onSelect: function (id) { if (id === 'settings') go('settings'); else if (id === 'quit') ask[1]('desktop'); else if (id === 'continue' || id === 'new') go('play'); } }));
+  } else if (screen[0] === 'pause') {
+    props.title = 'Paused'; props.kicker = 'Harbor';
+    body = h(E.GameMenu, Object.assign(keep('pause'), { label: 'Pause menu', narrow: true, autoFocus: !ask[0], resetKey: rk('pause'), device: d, describe: false, backLabel: 'Resume',
+      items: [{ id: 'resume', label: 'Resume' }, { id: 'settings', label: 'Settings', kind: 'submenu' }, { id: 'checkpoint', label: 'Restart from checkpoint' }, { id: 'title', label: 'Quit to title', danger: true }],
+      onBack: function () { go('play'); },
+      onSelect: function (id) { if (id === 'resume') go('play'); else if (id === 'settings') go('settings'); else if (id === 'title') ask[1]('title'); else if (id === 'checkpoint') ask[1]('checkpoint'); } }));
+  } else if (screen[0] === 'settings') {
+    props.title = 'Settings';
+    /* A setting that changes the picture lightens the dim while it has focus, so its effect can be seen. */
+    if (['hud', 'fov', 'brightness'].indexOf(sf[0]) >= 0) props.dim = 'light';
+    body = h(E.GameMenu, { label: 'Settings', autoFocus: true, resetKey: 'settings' + tab[0], device: d, tabs: TABS, tab: tab[0], onTab: function (t) { sf[1](null); tab[1](t); }, items: settingsItems(tab[0], v[0]), onChange: set, onFocus: sf[1], onBack: function () { sf[1](null); screen[1](from[0]); } });
+  } else {
+    body = h('div', { className: 'play' }, h('button', { type: 'button', onClick: function () { go('pause'); } }, h(E.GameKey, { device: d, action: 'back' }), 'Pause'));
+  }
+  if (ask[0]) {
+    var q = { desktop: ['Quit to desktop?', 'Your progress is saved.', 'Quit', false], title: ['Quit to the title screen?', 'Progress since the last checkpoint, 4 minutes ago, will be lost.', 'Quit', true], checkpoint: ['Restart from the checkpoint?', 'You will lose 4 minutes of progress.', 'Restart', true] }[ask[0]];
+    props.overlay = h(E.GameDialog, { title: q[0], confirm: q[2], danger: q[3], device: d, onCancel: function () { ask[1](null); }, onConfirm: function () { var a = ask[0]; ask[1](null); if (a === 'title') { mem[1]({}); screen[1]('title'); } else if (a === 'checkpoint') screen[1]('play'); } }, q[1]);
+  }
+  return h('div', null,
+    h('div', { className: 'dev' }, 'Demo only: glyphs', h(E.SegmentedControl, { label: 'Glyphs', value: d, onChange: device[1], options: [{ value: 'keyboard', label: 'Keyboard' }, { value: 'gamepad', label: 'Gamepad' }] })),
+    h(E.GameScreen, Object.assign({ key: screen[0] }, props), body));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+
+})();
+</script>
+</body>
+</html>

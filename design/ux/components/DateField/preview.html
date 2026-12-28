@@ -1,0 +1,32 @@
+<!-- @dsCard group="Inputs" height=360 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h(E.Form, { labelWidth: 88, style: { width: 340 } },
+    h(E.Field, { label: 'Builds from' }, h(E.DateField, { label: 'Builds from', range: true, defaultValue: ['2026-12-07', '2026-12-18'] })),
+    h(E.Field, { label: 'Built after' }, h(E.DateField, { label: 'Built after', defaultValue: '2026-12-04' })),
+    h(E.Field, { label: 'Log from' }, h(E.DateField, { label: 'Log from', time: true, defaultValue: '2026-12-18T19:04' }))));
+setTimeout(function () { var b = document.querySelector('.ee-date__btn'); if (b) b.click(); }, 50);
+
+})();
+</script>
+</body>
+</html>

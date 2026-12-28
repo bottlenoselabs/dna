@@ -1,0 +1,39 @@
+<!-- @dsCard group="Editor panels" height=320 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); padding: var(--space-4); }
+.holder { height: 288px; border-radius: var(--radius-md); overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+var DIAG_SEED = [
+  { id: 1, time: '19:04:12', level: 'ok', text: 'Compiled 14 scripts in 0.82 s.' },
+  { id: 2, time: '19:04:15', level: 'warn', text: 'Lightmaps are out of date for 3 scenes.', source: 'Lighting' },
+  { id: 3, time: '19:04:21', level: 'error', text: 'Crane_01: material slot 2 is empty.', count: 4, source: 'Scripts/CraneController.cs:48', detail: 'NullReference: material slot 2 on Crane_01\n  at CraneController.ApplyPaint() in Scripts/CraneController.cs:48\n  at CraneController.Start() in Scripts/CraneController.cs:21' },
+  { id: 4, time: '19:04:30', level: 'info', text: 'Reimported 3 assets.', source: 'Assets' },
+  { id: 5, time: '19:04:58', level: 'warn', text: 'Shader S_Water uses a deprecated sampler.', source: 'Shaders/Water.shader:112' },
+  { id: 6, time: '19:05:02', level: 'ok', text: 'Saved Harbor.scene.' }
+];
+
+function Demo() {
+  var e = useState(DIAG_SEED);
+  return h('div', { className: 'holder' }, h(E.Diagnostics, { entries: e[0], onClear: function () { e[1]([]); }, onOpen: function () {}, onAsk: function () {} }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+setTimeout(function () { var r = document.querySelectorAll('.ee-diag__row')[2]; if (r) r.click(); }, 50);
+
+})();
+</script>
+</body>
+</html>

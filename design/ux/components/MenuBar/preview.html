@@ -1,0 +1,31 @@
+<!-- @dsCard group="Menus" height=264 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-raised); color: var(--text); padding: var(--space-1) var(--space-2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+var MENUS = [
+  { id: 'file', label: 'File', items: [ { id: 'new', label: 'New Scene', shortcut: 'Ctrl+N' }, { id: 'open', label: 'Open Scene…', shortcut: 'Ctrl+O' }, { separator: true }, { id: 'save', label: 'Save', shortcut: 'Ctrl+S' }, { id: 'saveas', label: 'Save As…', shortcut: 'Ctrl+Shift+S' }, { separator: true }, { id: 'build', label: 'Build', shortcut: 'Ctrl+B' }, { id: 'bs', label: 'Build Settings…' } ] },
+  { id: 'edit', label: 'Edit', items: [ { id: 'undo', label: 'Undo', shortcut: 'Ctrl+Z' }, { id: 'redo', label: 'Redo', shortcut: 'Ctrl+Shift+Z', disabled: true }, { separator: true }, { id: 'dup', label: 'Duplicate', shortcut: 'Ctrl+D' }, { id: 'del', label: 'Delete', shortcut: 'Del' } ] },
+  { id: 'object', label: 'Object', items: [ { id: 'empty', label: 'Add Empty' }, { id: 'mesh', label: 'Add Mesh', items: [ { id: 'cube', label: 'Cube' }, { id: 'sphere', label: 'Sphere' }, { id: 'plane', label: 'Plane' } ] }, { id: 'light', label: 'Add Light', items: [ { id: 'dir', label: 'Directional' }, { id: 'pt', label: 'Point' }, { id: 'spot', label: 'Spot' } ] }, { separator: true }, { id: 'group', label: 'Group Selection', shortcut: 'Ctrl+G' } ] },
+  { id: 'view', label: 'View', items: [ { id: 'sb', label: 'Hide Sidebar', shortcut: 'Ctrl+Alt+S' }, { separator: true }, { id: 'grid', label: 'Grid', checked: true }, { id: 'wire', label: 'Wireframe', checked: false } ] },
+  { id: 'help', label: 'Help', items: [ { id: 'docs', label: 'Open Documentation' }, { id: 'report', label: 'Report a Problem…' } ] }
+];
+ReactDOM.createRoot(document.getElementById('root')).render(h(E.MenuBar, { menus: MENUS, defaultOpen: 'file' }));
+
+})();
+</script>
+</body>
+</html>

@@ -1,12 +1,34 @@
-Engine Editor is the design system for a game engine's editor, drawn in game over the running scene in development builds: the viewport, scene hierarchy, inspector, asset browser, timeline, console, floating tool windows and an AI assistant that people keep open for eight hours at a stretch. It is dark, dense and quiet, so the game itself is always the brightest and most colourful thing on screen.
+Bottlenose Labs UI/UX is the design system for everything Bottlenose Labs draws on a screen: the in-game editor used in development builds, the websites and web apps, and the interface players see in a shipped game. It is dark and quiet, so the thing being made or played is always the brightest and most colourful thing on screen.
 
-## Principles
+## One system, three tiers
+
+| | Editor | Web | Player |
+|---|---|---|---|
+| For | Developers, in development builds only | Visitors and users of sites and web apps | Players of a shipped game |
+| Drawn by | The engine, over the running scene | Blazor with MudBlazor, in C# only | The engine |
+| Density | 24px rows on a 4px grid | 16px text, pages that scroll | 24px text and 48px targets at 1080p |
+| Motion | None | MudBlazor's defaults | Short and skippable |
+| Where it is written down | This page and the components | [Web tier](web.md) | [Player tier](game.md) |
+
+All three share the colours and what each colour means, IBM Plex Sans and IBM Plex Mono, the icon set, and the voice. Of the 51 components in this system, 47 are the editor tier, shown working in the Editor mockup, and 4 are the player's menus, shown on the Game menus page. The web tier is a MudBlazor theme. The rest of the player tier (HUD, diegetic UI) is a set of rules and a mockup.
+
+## Shared rules
+
+- **Blue is what you can act on next.** `accent` is focus, the one primary action and the highlight under the pointer.
+- **Grey is what is already chosen.** `toggle-on` is anything selected or on. A checked checkbox or radio is the one exception and stays blue, following Apple.
+- **Status needs a word or an icon.** `success`, `warning` and `error` never appear alone.
+- **Numbers are data.** Values are set in mono so digits line up.
+- **The logo is the only gradient.** The Bottlenose Labs dolphin keeps its blue gradient (`#2d388a` to `#00aeef`). Nothing else in any tier uses a gradient, and the logo gradient is not reused for buttons, headings or backgrounds. The Logo card under Brand has the sizes and rules; the files are under Assets.
+
+## Editor principles
+
+The rest of this page is about the editor tier.
 
 - **The content is the hero.** Chrome stays neutral grey. Colour in the UI always means something: `accent` is what you can act on next (focus, the one primary action, the highlighted menu item), `toggle-on` is what is already selected or on, `axis-x`, `axis-y`, `axis-z` are the three world axes and nothing else, and `success`, `warning`, `error` are status and nothing else.
 - **Dense, on a 4px grid.** Every gap and inset is a spacing token. Rows and controls are 24px tall with `label` text; panel headers and tabs are 28px; panels sit `space-1` apart on `bg-viewport`.
 - **Depth by lightness, not shadow.** Three surfaces step up: `bg-viewport`, then `bg-panel`, then `bg-raised`. Docked panels have no shadows. Only surfaces that float (menus, dropdown lists, dialogs) take `shadow-float`, with a `border-strong` edge and `radius-lg`.
 - **Numbers are data.** Anything a person reads as a value or scrubs with the mouse uses the `value` style in mono so digits line up.
-- **No motion in the chrome.** Hover, selection, expand and collapse change instantly. Only the game moves. The exceptions are a `ProgressBar` with no known length and a `Spinner`, which move to show work is continuing and hold still when the system asks for reduced motion.
+- **No motion in the chrome.** Hover, selection, expand and collapse change instantly. Only the game moves. The exceptions are a `ProgressBar` with no known length, a `Spinner`, and the countdown bar on a rich `Tooltip` before it locks, which move to show work or time is passing and hold still when the system asks for reduced motion.
 - **Opaque over the game.** Every editor surface is a solid colour. Nothing is translucent or blurred, so text stays legible over any frame.
 - **Development builds only.** The whole editor is a development tool. None of it ships to players, so nothing in it needs a "dev" label.
 
@@ -27,7 +49,7 @@ Engine Editor is the design system for a game engine's editor, drawn in game ove
 
 ## Components
 
-Forty-six components ship in the bundle as `window.EngineEditor`. Read each one's guidelines before using it.
+Fifty-one components ship in the bundle as `window.Bottlenose`. Read each one's guidelines before using it.
 
 - Basics: `Icon`, `Button`, `SegmentedControl`, `Tooltip`.
 - Inputs: `Checkbox`, `RadioGroup`, `TextField`, `NumberScrubber`, `VectorField`, `Slider`, `Dropdown`, `Autocomplete`, `ListBox`, `ColorField`, `DateField`.
@@ -35,11 +57,12 @@ Forty-six components ship in the bundle as `window.EngineEditor`. Read each one'
 - Layout: `DockLayout`, `Panel`, `Window`, `TabBar`, `Toolbar`, `Form`, `Field`, `Separator`, `Breadcrumbs`.
 - Menus and popups: `MenuBar`, `Menu`, `ContextMenu`, `Popover`.
 - Data: `TreeRow`, `Table`, `Timeline`, `Plot`, `Chip`.
-- Status: `ProgressBar`, `Spinner`, `Badge`, `Notice`.
+- Status: `ProgressBar`, `Spinner`, `Badge`, `Notice`, `HotReload`.
 - Interruptions: `Dialog`.
 - Editor panels: `Console`, `Diagnostics`, `AssetBrowser`, `Assistant`, `Annotator`.
+- Player menus, for the player tier only: `GameScreen`, `GameMenu`, `GameDialog`, `GameKey`.
 
-`EditorMockup` is a test page, not a component: a full editor window built only from these and the tokens.
+`EditorMockup` is a test page, not a component: a full editor window built only from these and the tokens. `GameMenus` is the same for the player's menus.
 
 ## Choosing a control
 
@@ -67,9 +90,35 @@ Forty-six components ship in the bundle as `window.EngineEditor`. Read each one'
 ## Assets
 
 - Assets have two forms: the raw file people edit, and the cooked form the game loads. `AssetBrowser` shows both and whether they match.
-- State is always words with an icon: "Cooked", "Raw changed", "Not cooked", "Cooking 42%", or why it failed.
-- Hot reload is a visible toggle in the toolbar. When on, a changed raw file is cooked and swapped into the running game, and the row shows when.
+- State is always words with an icon: "Cooked", "Raw changed", "Not cooked", "Cooking 42%", "Waiting to reload", or why it failed.
 - A failed cook never removes the working asset from the game.
+
+## Hot reload
+
+Hot reload means: save a raw file in any tool, and the running game shows the change without a restart. The editor's job is to stay out of the way and still leave no doubt about what happened.
+
+**What happens to an asset**
+
+| Step | Assets panel says | Status bar says |
+|---|---|---|
+| The raw file changes on disk | Raw changed | |
+| It is cooked | Cooking 42% | Reloading 1 |
+| It is swapped into the running game | Reloaded just now, then Cooked | Reloaded T_Wood · 0.4 s, for 5 seconds |
+| The cook or the swap fails | The reason, in `error` | 1 failed to reload, until fixed |
+| It cannot swap in yet | Waiting to reload | 1 waiting |
+
+**Rules**
+
+- **Never interrupt.** A reload never opens a dialog, a panel or a popover, never moves focus, and never changes the selection, the scroll position or whether the game is playing.
+- **One place reports it.** The `HotReload` control in the status bar. There are no toasts.
+- **Success is quiet and brief.** One line for 5 seconds. Successful reloads are not written to Diagnostics.
+- **Failure is loud and lasting.** The status bar count stays in `error` until the asset reloads cleanly, and Diagnostics gets one entry with the file and line. The game keeps running the last good version, and the entry says which one.
+- **Fixing it clears it.** Saving a corrected file retries by itself. Nobody has to dismiss anything.
+- **Batches are one event.** When many files change at once, such as after switching branch, report "Reloading 42" and then "Reloaded 42 assets · 3.1 s", with a `ProgressBar` while it runs.
+- **Say when it cannot swap.** An asset that can only load on the next run says "Reloads on next run". One that must wait for Stop says "Waiting to reload". Neither is an error.
+- **Off means off.** With hot reload off, nothing is swapped in. Changed assets are counted as waiting, and "Reload now" applies them on demand.
+- **Menu and shortcut.** Assets ▸ Hot Reload is a checked item. Assets ▸ Reload Changed Assets is `Ctrl+R`.
+- **Words.** "Reloaded", "Failed to reload", "Waiting". Not "hot-swapped", "live-linked" or "synced".
 
 ## Docking
 
@@ -145,7 +194,7 @@ Labels are short and sentence case: "Cast shadows", "Bake lighting", "Add compon
 
 ## Fonts
 
-IBM Plex Sans for interface text and IBM Plex Mono for values. The font files that DNA cooks are in `assets/Fonts`, as IBM publishes them in [IBM/plex](https://github.com/IBM/plex) under the SIL Open Font License 1.1, whose text is beside them. IBM Plex Sans Regular and SemiBold and IBM Plex Mono Regular are there, the ones that the six text styles in `tokens.json` use. Another weight comes with the first component that the `Ui` draws with it.
+IBM Plex Sans for interface text and IBM Plex Mono for values. The font files that DNA cooks are in `assets/Fonts`, as IBM publishes them in [IBM/plex](https://github.com/IBM/plex) under the SIL Open Font License 1.1, whose text is beside them. IBM Plex Sans Regular and SemiBold and IBM Plex Mono Regular are there, the ones that the `Ui`'s text styles use. Another weight comes with the first component that the `Ui` draws with it.
 
 ## Iconography
 

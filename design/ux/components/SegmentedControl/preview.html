@@ -1,0 +1,32 @@
+<!-- @dsCard group="Actions" height=112 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', { className: 'stack', style: { gap: 'var(--space-3)', alignItems: 'flex-start' } },
+    h(E.SegmentedControl, { label: 'Tool', iconOnly: true, defaultValue: 'move', options: [ { value: 'select', label: 'Select', shortcut: 'Q', icon: ic('select') }, { value: 'move', label: 'Move', shortcut: 'W', icon: ic('move') }, { value: 'rotate', label: 'Rotate', shortcut: 'E', icon: ic('rotate') }, { value: 'scale', label: 'Scale', shortcut: 'R', icon: ic('scale') } ] }),
+    h('div', { className: 'row' },
+      h(E.SegmentedControl, { label: 'Space', defaultValue: 'local', options: [ { value: 'local', label: 'Local' }, { value: 'world', label: 'World' } ] }),
+      h(E.SegmentedControl, { label: 'Shading', defaultValue: 'lit', options: [ { value: 'lit', label: 'Lit' }, { value: 'unlit', label: 'Unlit' }, { value: 'wire', label: 'Wireframe' }, { value: 'over', label: 'Overdraw', disabled: true } ] }))));
+
+})();
+</script>
+</body>
+</html>

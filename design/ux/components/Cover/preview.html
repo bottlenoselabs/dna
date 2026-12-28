@@ -1,0 +1,51 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+  html, body { margin: 0; }
+  body { background: var(--bg-viewport); }
+  .cover { position: relative; width: 960px; height: 288px; overflow: hidden; background: var(--bg-viewport); }
+  .cover svg { position: absolute; inset: 0; display: block; }
+  .words { position: absolute; left: 32px; bottom: 28px; width: 440px; }
+  .name { margin: 0; font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif); font-weight: 600; font-size: 80px; line-height: .95; letter-spacing: -0.03em; color: var(--text); }
+  .tag { margin: var(--space-3) 0 0; font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif); font-size: 14px; line-height: 20px; color: var(--text-muted); }
+  .accent { fill: var(--accent); }
+  .raised { fill: var(--bg-raised); }
+  .x { fill: var(--axis-x); }
+  .y { fill: var(--axis-y); }
+  .z { fill: var(--axis-z); }
+  .dot { fill: var(--bg-viewport); }
+  .panel { rx: var(--radius-md); }
+</style>
+</head>
+<body>
+<div class="cover">
+  <!--
+    blocks: accent 272x176, bg-raised 172x256, axis-x 136x76, axis-y 88x76, axis-z 40x76, on a bg-viewport ground.
+    arrangement: a flush docked layout, like the editor itself: one large viewport block, an inspector column to its right, a strip of unequal bands beneath, all space-1 (4px) apart.
+    pattern: precise / technical / 4px grid row: a dot grid (8 x 5 = 40 dots) at 32px pitch (8 x space-1), cut from the accent block in the ground colour, because the editor's defining surface is a viewport grid.
+    scales: gaps space-1, outer inset space-4, dot pitch 8 x space-1, corners radius-md.
+  -->
+  <svg viewBox="0 0 960 288" width="960" height="288" aria-hidden="true">
+    <defs>
+      <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+        <circle class="dot" cx="8" cy="8" r="2"/>
+      </pattern>
+    </defs>
+    <rect class="accent panel" x="496" y="16" width="272" height="176"/>
+    <rect x="504" y="24" width="256" height="160" fill="url(#grid)"/>
+    <rect class="raised panel" x="772" y="16" width="172" height="256"/>
+    <rect class="x panel" x="496" y="196" width="136" height="76"/>
+    <rect class="y panel" x="636" y="196" width="88" height="76"/>
+    <rect class="z panel" x="728" y="196" width="40" height="76"/>
+  </svg>
+  <div class="words">
+    <p class="name">Bottlenose<br>Labs</p>
+    <p class="tag">One system for the editor, the web and the game.</p>
+  </div>
+</div>
+</body>
+</html>

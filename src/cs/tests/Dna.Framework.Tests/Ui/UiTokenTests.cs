@@ -69,7 +69,7 @@ public sealed class UiTokenTests
         var letterSpacing = design.GetValueOrDefault("letterSpacing", "0em");
         var path = Encoding.UTF8.GetString(UiTextStyles.GetPath(UiTextStyles.GetFace(style)));
 
-        Assert.Equal(UiTextStyles.Count, styles.Count);
+        Assert.Equal(UiTextStyles.Count, styles.Keys.Count(IsTheUis));
         Assert.Equal(UiTextStyles.Count, Enum.GetValues<UiTextStyle>().Length);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetHeight(style)}px"), design["fontSize"]);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetLineHeight(style)}px"), design["lineHeight"]);
@@ -126,6 +126,11 @@ public sealed class UiTokenTests
         }
 
         return styles;
+    }
+
+    private static bool IsTheUis(string styleName)
+    {
+        return !styleName.StartsWith("game-", StringComparison.Ordinal) && !styleName.StartsWith("web-", StringComparison.Ordinal);
     }
 
     private static string GetTokenName(string fieldName)

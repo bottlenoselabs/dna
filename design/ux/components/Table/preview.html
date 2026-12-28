@@ -1,0 +1,39 @@
+<!-- @dsCard group="Data" height=456 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+.cap { margin: var(--space-3) 0 var(--space-1); color: var(--text-muted); }
+.cap:first-child { margin-top: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+var big = []; var kinds = ['Mesh', 'Texture', 'Audio', 'Material', 'Script'];
+for (var i = 0; i < 5000; i++) big.push({ id: i, name: 'Asset_' + ('0000' + i).slice(-4), kind: kinds[i % 5], size: (i * 37) % 4096 });
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', null,
+    h('p', { className: 'cap' }, 'Resize, reorder, hide, filter, group and edit. Ctrl-click or Shift-click selects several rows.'),
+    h(E.Table, { label: 'Profiler', resizable: true, reorderable: true, filterable: true, hideable: true, multiple: true, groupBy: 'thread', defaultSort: { id: 'ms', dir: 'desc' }, defaultSelected: ['render', 'physics'], rowsVisible: 8,
+      columns: [ { id: 'name', label: 'System', sortable: true }, { id: 'budget', label: 'Budget ms', width: 104, align: 'right', mono: true, editable: true, filterable: false }, { id: 'calls', label: 'Calls', width: 80, align: 'right', mono: true, sortable: true, filterable: false }, { id: 'ms', label: 'Time ms', width: 96, align: 'right', mono: true, sortable: true, filterable: false } ],
+      rows: [ { id: 'render', thread: 'Render thread', name: 'Render', budget: 8, calls: 12, ms: 2.1 }, { id: 'ui', thread: 'Render thread', name: 'UI', budget: 1, calls: 9, ms: 0.1 }, { id: 'physics', thread: 'Main thread', name: 'Physics', budget: 3, calls: 4, ms: 0.9 }, { id: 'anim', thread: 'Main thread', name: 'Animation', budget: 2, calls: 38, ms: 0.6 }, { id: 'script', thread: 'Main thread', name: 'Scripts', budget: 2, calls: 214, ms: 0.4 }, { id: 'audio', thread: 'Audio thread', name: 'Audio', budget: 1, calls: 6, ms: 0.1 } ] }),
+    h('p', { className: 'cap' }, '5,000 rows, drawn only where visible.'),
+    h(E.Table, { label: 'All assets', virtual: true, rowsVisible: 5, defaultSort: { id: 'name', dir: 'asc' },
+      columns: [ { id: 'name', label: 'Asset', mono: true, sortable: true }, { id: 'kind', label: 'Type', width: 120, sortable: true }, { id: 'size', label: 'Size KB', width: 96, align: 'right', mono: true, sortable: true } ], rows: big })));
+
+})();
+</script>
+</body>
+</html>

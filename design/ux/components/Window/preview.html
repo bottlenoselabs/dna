@@ -1,0 +1,39 @@
+<!-- @dsCard group="Layout" height=264 -->
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); }
+.game { position: relative; height: 264px; overflow: hidden; }
+.pad { display: flex; flex-direction: column; gap: var(--space-1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.Icon, { name: name, label: label }); }
+
+var vals = []; for (var i = 0; i < 60; i++) vals.push(4 + Math.sin(i / 3) * 1.2 + (i % 7 === 0 ? 3 : 0));
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', { className: 'game' },
+    h(E.Window, { title: 'Stats', icon: ic('terminal'), defaultPosition: { x: 16, y: 16 }, width: 220, padded: true, onClose: function () {} },
+      h('div', { className: 'pad' },
+        h(E.Plot, { label: 'Frame', overlay: '4.2 ms', values: vals, max: 20, threshold: 16.6, thresholdLabel: '16.6' }),
+        h(E.Field, { label: 'Draw calls' }, '12'),
+        h(E.Field, { label: 'Triangles' }, '1,284'))),
+    h(E.Window, { title: 'Light', icon: ic('light'), defaultPosition: { x: 260, y: 40 }, width: 280, height: 150, resizable: true, padded: true },
+      h('div', { className: 'pad' },
+        h(E.Field, { label: 'Colour' }, h(E.ColorField, { label: 'Light colour', defaultValue: '#ffd9a0' })),
+        h(E.Field, { label: 'Intensity' }, h(E.Slider, { label: 'Intensity', min: 0, max: 2000, step: 10, defaultValue: 800, unit: 'lm' })),
+        h(E.Field, { label: '' }, h(E.Checkbox, { defaultChecked: true }, 'Cast shadows')))),
+    h(E.Window, { title: 'Console', icon: ic('terminal'), tag: 'Paused', defaultPosition: { x: 580, y: 16 }, width: 180, defaultCollapsed: true }, 'Collapsed')));
+
+})();
+</script>
+</body>
+</html>
