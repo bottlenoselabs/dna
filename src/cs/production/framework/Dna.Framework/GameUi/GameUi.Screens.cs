@@ -24,41 +24,39 @@ public static partial class GameUi
     public static void BeginScreen(ReadOnlySpan<byte> title, in GameUiScreenOptions options)
     {
         ref var state = ref Ui.State;
-        if (state.WindowIndex >= 0)
+        if (Ui.IsInLayer)
         {
             Checks.Fail("GameUi.BeginScreen goes outside any window, menu or dropdown."u8);
             return;
         }
 
-        if (Ui.IsDialogShown(ref state))
+        if (IsScreenShown(ref state))
         {
-            Checks.Fail("GameUi.BeginScreen was called after another game screen or dialog in the same frame: show one at a time."u8);
+            Checks.Fail("GameUi.BeginScreen was called after another game screen in the same frame: show one at a time."u8);
             return;
         }
 
-        ref var window = ref state.Windows[Ui.DialogIndex];
         ref var screen = ref state.GameScreen;
         var id = Ui.GetId(title);
-        var isFirst = !window.IsGameScreen || window.LastFrame != state.FrameCount - 1;
-        if (isFirst || window.Id != id)
+        var isFirst = screen.Id == 0 || screen.LastFrame != state.FrameCount - 1;
+        var isNew = isFirst || screen.Id != id;
+        var layerOptions = new UiLayerOptions
+        {
+            Level = UiLayerLevel.GameScreen,
+            IsModal = true,
+            IsCancellable = true
+        };
+        Ui.BeginLayer(id, layerOptions);
+        if (isNew)
         {
             TakeInput(ref state);
-        }
-
-        if (window.Id != id || !window.IsGameScreen)
-        {
-            Ui.OpenDialog(ref state, id);
-            window.IsGameScreen = true;
+            screen.Id = id;
             state.FocusedId = 0;
             screen.ListId = 0;
             screen.IsDimLight = false;
         }
 
-        window.LastFrame = state.FrameCount;
-        window.Size = Ui.Size;
-        state.WindowIndex = Ui.DialogIndex;
-        Ui.StartQuadRun(Ui.DialogIndex);
-        Ui.PushHash(id);
+        screen.LastFrame = state.FrameCount;
         screen.UiScale = state.Scale;
         screen.UiMousePosition = state.MousePosition;
         state.Scale = GetScale(ref state);
@@ -120,8 +118,7 @@ public static partial class GameUi
         Ui.PopClip();
         state.Scale = state.GameScreen.UiScale;
         state.MousePosition = state.GameScreen.UiMousePosition;
-        state.Ids.RemoveAt(state.Ids.Count - 1);
-        Ui.EndWindowQuads();
+        Ui.EndLayer(new UiRectangle { Size = Ui.Size });
     }
 
     private static float GetScale(ref UiState state)
@@ -177,7 +174,12 @@ public static partial class GameUi
 
     internal static bool IsScreenShown(ref UiState state)
     {
-        return Ui.IsDialogShown(ref state) && state.Windows[Ui.DialogIndex].IsGameScreen;
+        return state.GameScreen.Id != 0 && state.GameScreen.LastFrame == state.FrameCount;
+    }
+
+    private static bool IsCancelled(ref UiState state)
+    {
+        return Ui.IsLayerCancelled(state.GameScreen.Id, UiLayerLevel.GameScreen);
     }
 
     private static bool IsDialogOpen(ref UiState state)
@@ -187,7 +189,7 @@ public static partial class GameUi
 
     internal static bool IsInScreen(ref UiState state)
     {
-        return state.WindowIndex == Ui.DialogIndex && state.Windows[Ui.DialogIndex].IsGameScreen;
+        return state.LayerIndex >= 0 && state.Layers[state.LayerIndex].Level == UiLayerLevel.GameScreen;
     }
 
     internal static bool MovesFocus(ref UiState state, Key key)

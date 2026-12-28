@@ -16,11 +16,6 @@ public sealed class UiTextStyleTests : IDisposable
 
     private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
     private static readonly Vector2 Inset = new(1, 1);
-    private static readonly UiWindowOptions WindowOptions = new()
-    {
-        Position = new Vector2(8, 8),
-        Size = new Vector2(112, 112)
-    };
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -170,41 +165,6 @@ public sealed class UiTextStyleTests : IDisposable
         Assert.Equal(underTheLetter - 1 + (lineHeight * Scale), FindLowestInkedRow(twoLines));
     }
 
-    [Theory]
-    [InlineData(UiTextStyle.Label, 2, 16)]
-    [InlineData(UiTextStyle.Value, 2, 16)]
-    [InlineData(UiTextStyle.Body, 3, 20)]
-    [InlineData(UiTextStyle.Heading, 4, 24)]
-    [InlineData(UiTextStyle.Display, 2, 32)]
-    [InlineData(UiTextStyle.PanelTitle, 2, 16)]
-    public void GivenAWindow_WhenTextIsShownInAStyle_ThenEachLineTakesItsLineHeightWithCharactersInTheMiddle(
-        UiTextStyle style,
-        float spaceAbove,
-        float lineHeight)
-    {
-        InitializeOrSkip();
-        UiTestFrame.Begin(Size, Size, 1);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        var top = Ui.State.WindowLayout.Cursor;
-        var quadCount = Ui.State.Quads.Count;
-
-        Ui.Text("L\nL"u8, style);
-
-        var afterTheText = Ui.State.WindowLayout.Cursor;
-        Ui.AddText(
-            top + new Vector2(0, spaceAbove),
-            "L\nL"u8,
-            style,
-            UiColors.Text);
-        var quads = Ui.State.Quads.AsSpan()[quadCount..];
-        Assert.Equal(4, quads.Length);
-        Assert.Equal(quads[2].ShapeTopLeft, quads[0].ShapeTopLeft);
-        Assert.Equal(quads[3].ShapeTopLeft, quads[1].ShapeTopLeft);
-        Assert.Equal(quads[0].ShapeTopLeft + new Vector2(0, lineHeight), quads[1].ShapeTopLeft);
-        Assert.Equal(top + new Vector2(0, (2 * lineHeight) + UiSizes.Space1), afterTheText);
-        Ui.EndWindow();
-    }
-
     [Fact]
     public void WhenTextIsDrawnWithoutAStyle_ThenItIsALabel()
     {
@@ -216,15 +176,9 @@ public sealed class UiTextStyleTests : IDisposable
             "WWi"u8,
             UiTextStyle.Label,
             WhiteColor);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        Ui.Text("WWi"u8, UiTextStyle.Label);
-        Ui.EndWindow();
         var labels = DrawAndRead();
         UiTestFrame.Begin(Size, Size, 1);
         Ui.AddText(Inset, "WWi"u8, WhiteColor);
-        Assert.True(Ui.BeginWindow("Test"u8, WindowOptions));
-        Ui.Text("WWi"u8);
-        Ui.EndWindow();
 
         var withoutAStyle = DrawAndRead();
 

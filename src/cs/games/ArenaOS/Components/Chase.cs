@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Chase
+public struct Chase
 {
     public float StopDistance;
     public int StepsUntilGivingUp;

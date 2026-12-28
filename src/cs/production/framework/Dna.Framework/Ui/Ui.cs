@@ -25,7 +25,7 @@ public static partial class Ui
 
     private static UiState* _state;
 
-    public static bool IsInitialized => State.Heap.IsAlive;
+    public static bool IsInitialized => State.Quads.IsAlive;
 
     public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
 
@@ -37,7 +37,7 @@ public static partial class Ui
 
     public static ref UiSettings Settings => ref State.Settings;
 
-    internal static ref UiState State
+    public static ref UiState State
     {
         get
         {
@@ -53,9 +53,17 @@ public static partial class Ui
         }
     }
 
-    private static ref readonly UiSettings Sizes => ref State.FrameSettings;
+    public static bool IsInLayer => State.LayerIndex >= 0;
 
-    internal static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
+    public static GpuViewport FreeArea
+    {
+        get => State.FreeArea;
+        set => State.FreeArea = value;
+    }
+
+    public static ref readonly UiSettings FrameSettings => ref State.FrameSettings;
+
+    public static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
 
     public static Result Initialize(GpuFormat colorFormat)
     {
@@ -138,8 +146,8 @@ public static partial class Ui
         state.FrameCount = 0;
         state.IsFullLogged = false;
         InitializeInput();
-        InitializeWindows();
-        InitializeWidgets(maximumStateCount);
+        InitializeLayers();
+        InitializeWidgetStates(maximumStateCount);
         return Result.Success;
     }
 
@@ -151,8 +159,9 @@ public static partial class Ui
             return;
         }
 
-        ShutdownWidgets();
-        ShutdownWindows();
+        ShutdownWidgetStates();
+        state.Ids = default;
+        state.Layers = default;
         state.Quads.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
@@ -178,17 +187,15 @@ public static partial class Ui
         state.ScreenSize = new Vector2(width, height);
         state.Scale = Math.Max(1, scale);
         state.Time += elapsedTime;
+        state.ElapsedTime = elapsedTime;
         state.FrameCount++;
         state.Quads.Clear();
         state.QuadRuns.Clear();
         state.Clips.Clear();
         BeginTyping(ref state);
         BeginInput();
-        state.LastDockSizes = state.DockSizes;
-        state.DockSizes = default;
-        state.DockBodies = default;
-        state.MovedWindowId = 0;
-        BeginWindows();
+        BeginLayers(ref state);
+        state.FreeArea = new GpuViewport { Size = state.ScreenSize };
         StartQuadRun(-1);
     }
 
@@ -368,6 +375,66 @@ public static partial class Ui
         state.Clips.RemoveAt(state.Clips.Count - 1);
     }
 
+    public static bool IsInClip(in UiRectangle rectangle)
+    {
+        ref var state = ref State;
+        if (state.Clips.IsEmpty)
+        {
+            return true;
+        }
+
+        var visible = Intersect(rectangle, state.Clips[^1]);
+        return visible.Size.X > 0 && visible.Size.Y > 0;
+    }
+
+    public static void AddColorSquare(
+        in UiRectangle rectangle,
+        float hue,
+        float inset)
+    {
+        AddGradient(
+            rectangle,
+            UiQuadKind.ColorSquare,
+            hue,
+            inset);
+    }
+
+    public static void AddHueStrip(in UiRectangle rectangle, float inset)
+    {
+        AddGradient(
+            rectangle,
+            UiQuadKind.HueStrip,
+            0,
+            inset);
+    }
+
+    public static void AddCenteredIcon(
+        in UiRectangle box,
+        UiIcon icon,
+        float size,
+        Vector4 color)
+    {
+        var centered = new UiRectangle
+        {
+            Position = box.Position + ((box.Size - new Vector2(size)) / 2),
+            Size = new Vector2(size)
+        };
+        AddIcon(centered, icon, color);
+    }
+
+    public static int CountBytesThatFit(
+        ReadOnlySpan<byte> utf8,
+        UiTextStyle style,
+        float width,
+        out float fittingWidth)
+    {
+        return UiFont.CountBytesThatFit(
+            utf8,
+            style,
+            width,
+            out fittingWidth);
+    }
+
     public static void Draw(GpuCommands commands)
     {
         ref var state = ref State;
@@ -384,11 +451,7 @@ public static partial class Ui
             destination,
             0,
             -1);
-        count = CopyWindowQuads(destination, count);
-        count = CopyQuadRuns(
-            destination,
-            count,
-            TooltipLayer);
+        count = CopyLayerQuads(destination, count);
         var argumentsOffset = slot * ArgumentsSize;
         state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
         {
@@ -411,7 +474,7 @@ public static partial class Ui
         commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
     }
 
-    private static void AddShadow(in UiRectangle caster)
+    public static void AddShadow(in UiRectangle caster)
     {
         ref var state = ref State;
         var topLeft = (caster.Position + new Vector2(0, UiShadow.OffsetY)) * state.Scale;
@@ -431,6 +494,30 @@ public static partial class Ui
         quad.ShapeBottomRight = bottomRight;
         quad.Color = UiShadow.Color;
         quad.Kind = UiQuadKind.Shadow;
+    }
+
+    private static void AddGradient(
+        in UiRectangle rectangle,
+        UiQuadKind kind,
+        float hue,
+        float inset)
+    {
+        ref var state = ref State;
+        var topLeft = rectangle.Position * state.Scale;
+        ref var quad = ref AddQuad(
+            ref state,
+            topLeft,
+            topLeft + (rectangle.Size * state.Scale),
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        quad.CornerRadii = new Vector4(state.FrameSettings.RadiusSmall * state.Scale);
+        quad.Color = new Vector4(0, 0, 0, hue);
+        quad.BorderWidth = inset * state.Scale;
+        quad.Kind = kind;
     }
 
     private static ref UiQuad AddQuad(
@@ -477,7 +564,7 @@ public static partial class Ui
         return ref quad;
     }
 
-    internal static void AddClip(in UiRectangle clip)
+    public static void AddClip(in UiRectangle clip)
     {
         if (!State.Clips.Add(clip))
         {
@@ -485,31 +572,31 @@ public static partial class Ui
         }
     }
 
-    internal static void StartQuadRun(int windowIndex)
+    internal static void StartQuadRun(int layerIndex)
     {
         ref var state = ref State;
         var run = new UiQuadRun
         {
-            WindowIndex = windowIndex,
+            LayerIndex = layerIndex,
             QuadStart = state.Quads.Count
         };
         if (!state.QuadRuns.Add(run))
         {
-            Checks.Fail("The Ui began and ended windows {0} times in a frame, more than it can hold."u8, MaximumQuadRunCount);
+            Checks.Fail("The Ui began and ended layers {0} times in a frame, more than it can hold."u8, MaximumQuadRunCount);
         }
     }
 
     private static int CopyQuadRuns(
         Span<UiQuad> destination,
         int count,
-        int windowIndex)
+        int layerIndex)
     {
         ref var state = ref State;
         var quads = state.Quads.AsSpan();
         var runs = state.QuadRuns.AsSpan();
         for (var i = 0; i < runs.Length; i++)
         {
-            if (runs[i].WindowIndex != windowIndex)
+            if (runs[i].LayerIndex != layerIndex)
             {
                 continue;
             }
@@ -533,7 +620,7 @@ public static partial class Ui
                 state->Settings = UiSettings.CreateDefault();
                 state->FrameSettings = state->Settings;
                 state->Scale = 1;
-                state->WindowIndex = -1;
+                state->LayerIndex = -1;
             }
         }
 
@@ -551,7 +638,7 @@ public static partial class Ui
         };
     }
 
-    private static bool Contains(in UiRectangle rectangle, Vector2 point)
+    public static bool Contains(in UiRectangle rectangle, Vector2 point)
     {
         var bottomRight = rectangle.Position + rectangle.Size;
         return point.X >= rectangle.Position.X && point.Y >= rectangle.Position.Y && point.X < bottomRight.X && point.Y < bottomRight.Y;

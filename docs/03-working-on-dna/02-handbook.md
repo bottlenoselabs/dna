@@ -80,7 +80,7 @@ How people and AI tools work on DNA.
 
 - **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `Plugin.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
 
 - **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one. A [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) makes what's on it, as in `Memory.Stack.CreateArrayBounded<T>(capacity)`, so that a code editor lists what a stack can hold.
 
@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `Ui.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
+- **CODE-1. One type per file.** A large static class is split by part, such as `EditorUi.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 

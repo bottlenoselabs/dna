@@ -280,4 +280,4 @@ It shows a component's fields and properties that the game's code can read, not 
 - **Shown:** other numbers, other vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFrozen<float>`, shows its type.
 - **Not changed:** a `readonly` field, and a property without a `set` or with an `init`.
 
-The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields in a [form](10-ui.md#forms).
+The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields with an `IEntityFieldEditor`.

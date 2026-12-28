@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class Tiles
+public static class Tiles
 {
     public const int Size = 16;
     public const int Backdrop = 2;

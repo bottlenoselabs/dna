@@ -499,21 +499,6 @@ public sealed class GameUiMenuTests : IDisposable
         Assert.True(_isDialogOpen);
     }
 
-    [Fact]
-    public void GivenAGameScreen_WhenADialogWithItsTitleFollows_ThenItIsShown()
-    {
-        InitializeOrSkip();
-        Show();
-        BeginFrame();
-        var isOpen = true;
-
-        Assert.True(Ui.BeginDialog("Game"u8, ref isOpen));
-        _ = Ui.DialogButton("Cancel"u8);
-        Ui.EndDialog();
-
-        Assert.Empty(LogMessages.Messages);
-    }
-
     [Theory]
     [InlineData(Key.Escape)]
     [InlineData(Key.Backspace)]
@@ -693,30 +678,6 @@ public sealed class GameUiMenuTests : IDisposable
         GameUi.BeginScreen("Second"u8);
 
         AssertProblem("show one at a time");
-    }
-
-    [Fact]
-    public void GivenAGameScreenInAFrame_WhenADialogBegins_ThenItIsAProblem()
-    {
-        InitializeOrSkip();
-        Show();
-        var isOpen = true;
-
-        Assert.False(Ui.BeginDialog("Dialog"u8, ref isOpen));
-
-        AssertProblem("show one at a time");
-    }
-
-    [Fact]
-    public void WhenAWidgetIsShownInAGameScreen_ThenItIsAProblem()
-    {
-        InitializeOrSkip();
-        BeginFrame();
-        GameUi.BeginScreen("Game"u8);
-
-        _ = Ui.Button("Button"u8);
-
-        AssertProblem("only a game menu and a game dialog go");
     }
 
     [Fact]

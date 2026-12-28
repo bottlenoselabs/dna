@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class CameraView
+public static class CameraView
 {
     public static readonly Vector2 SmallestSize = new(768, 432);
 

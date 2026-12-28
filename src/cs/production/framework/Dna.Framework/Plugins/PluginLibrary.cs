@@ -10,21 +10,11 @@ internal static partial class PluginLibrary
 
     private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
 
-    private static ReadOnlySpan<byte> GameName => "Game"u8;
+    public static ReadOnlySpan<byte> GameName => "Game"u8;
 
     private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
 
-    public static bool IsIncluded(ReadOnlySpan<byte> name)
-    {
-        if (!IsNameValid(name) || TryReadBuild(name, out _))
-        {
-            return true;
-        }
-
-        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        var filePathLength = WriteFilePath(filePath, name, default, GetExtension());
-        return Files.Exists(FileFolder.Game, filePath[..filePathLength]);
-    }
+    private static ReadOnlySpan<byte> ListExtension => ".plugins"u8;
 
     public static Result Load(ReadOnlySpan<byte> name, ref PluginState plugin)
     {
@@ -36,6 +26,27 @@ internal static partial class PluginLibrary
         plugin.Name = name;
         _ = TryReadBuild(name, out plugin.Build);
         return LoadBuild(ref plugin);
+    }
+
+    public static bool TryReadList(
+        ReadOnlySpan<byte> hostName,
+        Span<byte> text,
+        out int length)
+    {
+        length = 0;
+        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
+        var filePathLength = WriteFilePath(filePath, hostName, default, ListExtension);
+        var opened = Files.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
+        if (opened.IsError)
+        {
+            return false;
+        }
+
+        var file = opened.Value;
+        var read = file.Read(text, 0);
+        file.Close();
+        length = read.IsError ? 0 : read.Value;
+        return !read.IsError;
     }
 
     public static bool TryReadGameBuild(out StringInline build)
@@ -147,25 +158,10 @@ internal static partial class PluginLibrary
         ReadOnlySpan<byte> build,
         ref PluginLoadState load)
     {
-        Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
-        filePath = filePath[..WriteFilePath(filePath, name, build, GetExtension())];
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength];
-        var pathLength = Files.WriteGamePath(filePath, path, out var pathError);
-        if (pathLength < 0)
+        var found = FindEntryPoint(name, build, out var entryPoint);
+        if (found.IsError)
         {
-            return Result.FromError(pathError);
-        }
-
-        var library = Open(path[..pathLength]);
-        if (library == 0)
-        {
-            return Error.Create(ErrorCode.NativeLibraryMissing, "The plugin '{0}' couldn't be loaded: '{1}' isn't in the game's folder, or isn't a library for this computer."u8, name, filePath);
-        }
-
-        var entryPoint = FindFunction(library, Plugin.EntryPointName);
-        if (entryPoint == 0)
-        {
-            return Error.Create(ErrorCode.NotFound, "The library '{0}' isn't a plugin: it has no function '{1}'."u8, filePath, Plugin.EntryPointName);
+            return found.Error;
         }
 
         load.GameFrameworkHash = FrameworkBuild.Hash;
@@ -205,40 +201,5 @@ internal static partial class PluginLibrary
     {
         part.CopyTo(destination[length..]);
         return length + part.Length;
-    }
-
-    private static ReadOnlySpan<byte> GetExtension()
-    {
-        if (TargetPlatform.IsWindows)
-        {
-            return ".dll"u8;
-        }
-
-        if (TargetPlatform.IsMacOS)
-        {
-            return ".dylib"u8;
-        }
-
-        return TargetPlatform.IsLinux ? ".so"u8 : default;
-    }
-
-    private static nint Open(ReadOnlySpan<byte> path)
-    {
-        if (TargetPlatform.IsWindows)
-        {
-            return OpenOnWindows(path);
-        }
-
-        return TargetPlatform.IsMacOS || TargetPlatform.IsLinux ? Unix.OpenLibrary(path) : 0;
-    }
-
-    private static nint FindFunction(nint library, ReadOnlySpan<byte> name)
-    {
-        if (TargetPlatform.IsWindows)
-        {
-            return FindFunctionOnWindows(library, name);
-        }
-
-        return TargetPlatform.IsMacOS || TargetPlatform.IsLinux ? Unix.FindFunction(library, name) : 0;
     }
 }

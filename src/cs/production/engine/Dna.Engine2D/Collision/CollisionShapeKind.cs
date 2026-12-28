@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-internal enum CollisionShapeKind
+[PublicAPI]
+public enum CollisionShapeKind
 {
     Box,
     Slope,

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct SolarSystem
+public struct SolarSystem
 {
     public uint Seed;
 }

@@ -4,80 +4,74 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[AllowCopy]
 public readonly struct EntityFields
 {
-    private const float FractionStep = 0.1f;
-    private const int FractionPrecision = 2;
-
     private readonly StringFixed _text;
+    private readonly delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> _call;
 
-    public EntityFields(StringFixed text)
+    private EntityFields(StringFixed text, delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> call)
     {
         _text = text;
+        _call = call;
+    }
+
+    public static EntityFields Create<TEditor>(StringFixed text)
+        where TEditor : unmanaged, IEntityFieldEditor
+    {
+        unsafe
+        {
+            return new EntityFields(text, &Call<TEditor>);
+        }
     }
 
     public bool Edit(ReadOnlySpan<byte> name, ref float value)
     {
-        var options = new UiNumberScrubberOptions
-        {
-            Step = FractionStep,
-            Precision = FractionPrecision
-        };
-        return Ui.NumberScrubber(
-            name,
-            ref value,
-            options);
+        return Edit(EntityFieldCall.EditFloat, name, ref value);
     }
 
     public bool Edit(ReadOnlySpan<byte> name, ref int value)
     {
-        return Ui.NumberScrubber(name, ref value);
+        return Edit(EntityFieldCall.EditInteger, name, ref value);
     }
 
     public bool Edit(ReadOnlySpan<byte> name, ref bool value)
     {
-        return Ui.Checkbox(name, ref value);
+        return Edit(EntityFieldCall.EditBoolean, name, ref value);
     }
 
     public bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
     {
-        var options = new UiNumberScrubberOptions
-        {
-            Step = FractionStep,
-            Precision = FractionPrecision
-        };
-        return Ui.VectorField(
-            name,
-            ref value,
-            options);
+        return Edit(EntityFieldCall.EditVector2, name, ref value);
     }
 
     public bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
     {
-        var options = new UiNumberScrubberOptions
-        {
-            Step = FractionStep,
-            Precision = FractionPrecision
-        };
-        return Ui.VectorField(
-            name,
-            ref value,
-            options);
+        return Edit(EntityFieldCall.EditVector3, name, ref value);
     }
 
     public bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
     {
-        return Ui.BeginDropdown(name, current);
+        unsafe
+        {
+            return _call(EntityFieldCall.BeginEnum, name, current, 0);
+        }
     }
 
     public bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
     {
-        return Ui.DropdownOption(name, isCurrent);
+        unsafe
+        {
+            return _call(EntityFieldCall.EnumOption, name, default, isCurrent ? 1 : 0);
+        }
     }
 
     public void EndEnum()
     {
-        Ui.EndDropdown();
+        unsafe
+        {
+            _ = _call(EntityFieldCall.EndEnum, default, default, 0);
+        }
     }
 
     public void Show(
@@ -86,7 +80,7 @@ public readonly struct EntityFields
     {
         _text.Clear();
         _ = _text.Append(value);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void Show(
@@ -95,7 +89,7 @@ public readonly struct EntityFields
     {
         _text.Clear();
         _ = _text.AppendFormat("{0:F2}, {1:F2}"u8, value.X, value.Y);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void Show(
@@ -108,7 +102,7 @@ public readonly struct EntityFields
             value.X,
             value.Y,
             value.Z);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void Show(
@@ -122,7 +116,7 @@ public readonly struct EntityFields
             value.Y,
             value.Z,
             value.W);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void Show(
@@ -136,7 +130,7 @@ public readonly struct EntityFields
             value.Y,
             value.Z,
             value.W);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void Show(
@@ -145,14 +139,14 @@ public readonly struct EntityFields
     {
         _text.Clear();
         Write(_text, value);
-        Ui.Field(name, _text.AsUtf8());
+        ShowText(name, _text.AsUtf8());
     }
 
     public void ShowTypeName(
         ReadOnlySpan<byte> name,
         ReadOnlySpan<byte> typeName)
     {
-        Ui.Field(name, typeName);
+        ShowText(name, typeName);
     }
 
     public static void Write(
@@ -169,6 +163,64 @@ public readonly struct EntityFields
         if (!entity.IsAlive)
         {
             _ = text.Append(", destroyed"u8);
+        }
+    }
+
+    private bool Edit<T>(
+        EntityFieldCall call,
+        ReadOnlySpan<byte> name,
+        ref T value)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            fixed (T* address = &value)
+            {
+                return _call(call, name, default, (nint)address);
+            }
+        }
+    }
+
+    private void ShowText(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value)
+    {
+        unsafe
+        {
+            _ = _call(EntityFieldCall.Show, name, value, 0);
+        }
+    }
+
+    private static bool Call<TEditor>(
+        EntityFieldCall call,
+        ReadOnlySpan<byte> name,
+        ReadOnlySpan<byte> text,
+        nint value)
+        where TEditor : unmanaged, IEntityFieldEditor
+    {
+        unsafe
+        {
+            switch (call)
+            {
+                case EntityFieldCall.EditFloat:
+                    return TEditor.Edit(name, ref *(float*)value);
+                case EntityFieldCall.EditInteger:
+                    return TEditor.Edit(name, ref *(int*)value);
+                case EntityFieldCall.EditBoolean:
+                    return TEditor.Edit(name, ref *(bool*)value);
+                case EntityFieldCall.EditVector2:
+                    return TEditor.Edit(name, ref *(Vector2*)value);
+                case EntityFieldCall.EditVector3:
+                    return TEditor.Edit(name, ref *(Vector3*)value);
+                case EntityFieldCall.BeginEnum:
+                    return TEditor.BeginEnum(name, text);
+                case EntityFieldCall.EnumOption:
+                    return TEditor.EnumOption(name, value != 0);
+                case EntityFieldCall.EndEnum:
+                    TEditor.EndEnum();
+                    return false;
+                default:
+                    TEditor.Show(name, text);
+                    return false;
+            }
         }
     }
 }

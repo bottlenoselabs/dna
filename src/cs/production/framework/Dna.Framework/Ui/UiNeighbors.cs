@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct UiNeighbors
+[PublicAPI]
+public struct UiNeighbors
 {
     public uint FirstId;
     public uint LastId;

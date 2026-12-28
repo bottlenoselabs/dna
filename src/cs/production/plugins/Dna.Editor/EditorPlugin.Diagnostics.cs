@@ -13,12 +13,12 @@ public partial struct EditorPlugin
     private static void ShowDiagnostics()
     {
         ShowLogButtons();
-        var searchOptions = new UiTextFieldOptions
+        var searchOptions = new EditorUiTextFieldOptions
         {
             Placeholder = "Filter"u8,
             Icon = UiIcon.Filter
         };
-        _ = Ui.TextField(
+        _ = EditorUi.TextField(
             "##Filter"u8,
             ref State.LogSearch,
             searchOptions);
@@ -27,25 +27,25 @@ public partial struct EditorPlugin
 
     private static void ShowLogButtons()
     {
-        _ = Ui.ToggleButton(
+        _ = EditorUi.ToggleButton(
             "Errors"u8,
             ref State.IsShowingErrors,
             UiIcon.Error);
-        Ui.Badge(GetErrorCount(), UiBadgeStatus.Error);
-        Ui.SameLine();
-        _ = Ui.ToggleButton(
+        EditorUi.Badge(GetErrorCount(), EditorUiBadgeStatus.Error);
+        EditorUi.SameLine();
+        _ = EditorUi.ToggleButton(
             "Warnings"u8,
             ref State.IsShowingWarnings,
             UiIcon.Warning);
-        Ui.Badge(Log.GetCount(LogLevel.Warning), UiBadgeStatus.Warning);
-        Ui.SameLine();
-        _ = Ui.ToggleButton(
+        EditorUi.Badge(Log.GetCount(LogLevel.Warning), EditorUiBadgeStatus.Warning);
+        EditorUi.SameLine();
+        _ = EditorUi.ToggleButton(
             "Info"u8,
             ref State.IsShowingInfo,
             UiIcon.Info);
-        Ui.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
-        Ui.SameLine();
-        if (Ui.Button("Clear"u8, UiIcon.Delete))
+        EditorUi.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
+        EditorUi.SameLine();
+        if (EditorUi.Button("Clear"u8, UiIcon.Delete))
         {
             Log.Clear();
         }
@@ -58,12 +58,12 @@ public partial struct EditorPlugin
 
     private static void ShowLogEntries()
     {
-        Ui.BeginTable();
-        Ui.TableColumn("TIME"u8, TimeColumnWidth);
-        Ui.TableColumn("LEVEL"u8, LevelColumnWidth);
-        Ui.TableColumn("MESSAGE"u8);
-        Ui.TableColumnNumber("COUNT"u8, CountColumnWidth);
-        Ui.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
+        EditorUi.BeginTable();
+        EditorUi.TableColumn("TIME"u8, TimeColumnWidth);
+        EditorUi.TableColumn("LEVEL"u8, LevelColumnWidth);
+        EditorUi.TableColumn("MESSAGE"u8);
+        EditorUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
+        EditorUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
         var search = State.LogSearch.AsUtf8();
         if (State.IsShowingErrors)
         {
@@ -104,7 +104,7 @@ public partial struct EditorPlugin
             }
         }
 
-        Ui.EndTable();
+        EditorUi.EndTable();
     }
 
     private static bool IsLogEntryFound(
@@ -145,12 +145,12 @@ public partial struct EditorPlugin
         var isOpen = wasOpen;
         State.Text.Clear();
         _ = State.Text.AppendFormat("Code {0}"u8, number);
-        Ui.TableRow(State.Text.AsUtf8(), ref isOpen);
-        Ui.TableCell(time);
-        Ui.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
-        Ui.TableCell(message);
-        Ui.TableCell(default);
-        Ui.TableCell(source);
+        EditorUi.TableRow(State.Text.AsUtf8(), ref isOpen);
+        EditorUi.TableCell(time);
+        EditorUi.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
+        EditorUi.TableCell(message);
+        EditorUi.TableCell(default);
+        EditorUi.TableCell(source);
         if (isOpen)
         {
             ShowCodeErrorDetail(
@@ -170,9 +170,9 @@ public partial struct EditorPlugin
         ReadOnlySpan<byte> message,
         ReadOnlySpan<byte> source)
     {
-        Ui.BeginTableDetail();
-        Ui.TextWrapped(message);
-        if (Ui.Button("Copy"u8))
+        EditorUi.BeginTableDetail();
+        EditorUi.TextWrapped(message);
+        if (EditorUi.Button("Copy"u8))
         {
             var line = StringDynamic.Create(Memory.Allocator);
             _ = line.AppendFormat("{0} Error: {1}"u8, time, message);
@@ -185,7 +185,7 @@ public partial struct EditorPlugin
             line.Destroy();
         }
 
-        Ui.EndTableDetail();
+        EditorUi.EndTableDetail();
     }
 
     private static void WriteSource(MemoryCallSite callSite)
@@ -206,20 +206,20 @@ public partial struct EditorPlugin
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, number);
-        Ui.TableRow(State.Text.AsUtf8(), ref isOpen);
-        Ui.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
-        Ui.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
-        Ui.TableCell(message);
+        EditorUi.TableRow(State.Text.AsUtf8(), ref isOpen);
+        EditorUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
+        EditorUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
+        EditorUi.TableCell(message);
         if (entry.Count > 1)
         {
-            Ui.TableCell("{0}"u8, entry.Count);
+            EditorUi.TableCell("{0}"u8, entry.Count);
         }
         else
         {
-            Ui.TableCell(default);
+            EditorUi.TableCell(default);
         }
 
-        Ui.TableCell(source);
+        EditorUi.TableCell(source);
     }
 
     private static void ShowLogDetail(long number, Span<byte> buffer)
@@ -230,14 +230,14 @@ public partial struct EditorPlugin
         }
 
         var message = buffer[..entry.MessageBytes];
-        Ui.BeginTableDetail();
-        Ui.TextWrapped(message);
-        if (Ui.Button("Copy"u8))
+        EditorUi.BeginTableDetail();
+        EditorUi.TextWrapped(message);
+        if (EditorUi.Button("Copy"u8))
         {
             CopyLogEntry(entry, message);
         }
 
-        Ui.EndTableDetail();
+        EditorUi.EndTableDetail();
     }
 
     private static void CopyLogEntry(in LogEntry entry, ReadOnlySpan<byte> message)

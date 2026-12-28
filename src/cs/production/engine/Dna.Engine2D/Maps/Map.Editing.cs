@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 public partial struct Map
 {
-    internal readonly ReadOnlySpan<byte> Path => _path.Bytes;
+    public readonly ReadOnlySpan<byte> Path => _path.Bytes;
 
     internal ulong Hash
     {
@@ -21,22 +21,32 @@ public partial struct Map
         set => _rawHash = value;
     }
 
-    internal readonly ushort GetSymbol(int tile)
+    public readonly bool IsSavedAs(ReadOnlySpan<byte> raw)
+    {
+        return FileHash.Create(raw) == RawHash;
+    }
+
+    public void SetSavedAs(ReadOnlySpan<byte> raw)
+    {
+        RawHash = FileHash.Create(raw);
+    }
+
+    public readonly ushort GetSymbol(int tile)
     {
         return _symbols.AsSpan<ushort>()[tile - 1];
     }
 
-    internal readonly TileShape GetShapeOfTile(int tile)
+    public readonly TileShape GetShapeOfTile(int tile)
     {
         return _shapes.AsSpan<TileShape>()[tile - 1];
     }
 
-    internal readonly ReadOnlySpan<byte> GetTileName(int tile)
+    public readonly ReadOnlySpan<byte> GetTileName(int tile)
     {
         return GetName(_kindCount + tile - 1);
     }
 
-    internal readonly int FindTile(TileShape shape)
+    public readonly int FindTile(TileShape shape)
     {
         for (var tile = 1; tile <= _tileCount; tile++)
         {
@@ -49,17 +59,18 @@ public partial struct Map
         return 0;
     }
 
-    internal readonly bool Has(int column, int row)
+    public readonly bool Has(int column, int row)
     {
         return column >= 0 && column < _columnCount && row >= 0 && row < _rowCount;
     }
 
-    internal readonly void SetTile(
+    public void SetTile(
         int column,
         int row,
         int tile)
     {
         _cells.AsSpan<ushort>()[(row * _columnCount) + column] = (ushort)tile;
+        EditCount++;
     }
 
     internal readonly bool HasSameSize(in Map other)
@@ -92,22 +103,25 @@ public partial struct Map
         return true;
     }
 
-    internal readonly void SetEntity(int index, in MapEntity entity)
+    public void SetEntity(int index, in MapEntity entity)
     {
         _entities[index] = entity;
+        EditCount++;
     }
 
-    internal void InsertEntity(int index, in MapEntity entity)
+    public void InsertEntity(int index, in MapEntity entity)
     {
         ArrayFrozenFunctions.Insert(ref _entities, index, entity);
+        EditCount++;
     }
 
-    internal void RemoveEntity(int index)
+    public void RemoveEntity(int index)
     {
         ArrayFrozenFunctions.RemoveAt(ref _entities, index);
+        EditCount++;
     }
 
-    internal int AddKind(ReadOnlySpan<byte> name)
+    public int AddKind(ReadOnlySpan<byte> name)
     {
         for (var kind = 0; kind < _kindCount; kind++)
         {

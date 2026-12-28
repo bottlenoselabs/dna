@@ -10,26 +10,26 @@ public partial struct EditorPlugin : IPlugin
     private const int TextCapacity = 2048;
     private const int LabelCapacity = 256;
 
-    private static readonly UiPanelOptions SubsectionOptions = new()
+    private static readonly EditorUiPanelOptions SubsectionOptions = new()
     {
         IsCollapsible = true,
         IsCollapsedAtFirst = true
     };
 
-    private static readonly UiPanelOptions SelectionOptions = new()
+    private static readonly EditorUiPanelOptions SelectionOptions = new()
     {
         IsPadded = true
     };
 
-    private static readonly UiPanelOptions ComponentOptions = new()
+    private static readonly EditorUiPanelOptions ComponentOptions = new()
     {
         IsCollapsible = true,
         IsPadded = true
     };
 
-    public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
+
+    private static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
 
     private static ref EditorState State => ref Plugin.GetState<EditorState>();
 
@@ -81,13 +81,23 @@ public partial struct EditorPlugin : IPlugin
         State.IsShowingErrors = true;
         State.IsShowingWarnings = true;
         State.IsShowingInfo = true;
+        var plugins = PluginList.Load(LibraryName);
+        if (plugins.IsError)
+        {
+            Shutdown();
+            return plugins.Error;
+        }
+
+        State.Plugins = plugins.Value;
         LoadLayout();
         InitializeHotReload();
+        InitializeReloads();
         return Result.Success;
     }
 
     public static void Shutdown()
     {
+        State.Plugins.Destroy();
         SaveLayout();
         DestroyLayout();
         StopHotReload();
@@ -115,10 +125,11 @@ public partial struct EditorPlugin : IPlugin
         DestroyConsole();
         DestroyAssets();
         ForgetCodeState();
+        EditorUi.Shutdown();
         Hide();
     }
 
-    public static bool HandleEvent(in InputEvent inputEvent)
+    public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
         if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.F1)
         {
@@ -127,40 +138,55 @@ public partial struct EditorPlugin : IPlugin
             return true;
         }
 
-        return State.IsShown && HandleModeEvent(inputEvent);
+        return State.IsShown && (HandleModeEvent(inputEvent) || HandlePluginsEvent(inputEvent, isUsed));
     }
 
-    public static GpuViewport Show(ref GameClock clock)
+    public static GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock)
     {
+        ShowEditor(ref clock);
+        return State.Plugins.Show(plugin, ref clock);
+    }
+
+    private static void ShowEditor(ref GameClock clock)
+    {
+        if (!EditorUi.IsInitialized && EditorUi.Initialize().IsError)
+        {
+            return;
+        }
+
+        EditorUi.BeginFrame();
         if (State.MemoryMegabytes.IsAlive)
         {
             AddMemoryUsed();
         }
 
         UpdateHotReload();
-
+        NoticeReloads();
         ListWindows();
         SaveLayoutNowAndThen();
         if (!State.IsShown || !State.Text.IsAlive)
         {
-            return Ui.FreeArea;
+            return;
         }
 
         ForgetDestroyedEntities();
         ShowMenuBar(ref clock);
         if (!State.IsShown)
         {
-            return Ui.FreeArea;
+            return;
         }
 
         ReadCodeStateNowAndThen();
+        ReadAssetsNowAndThen();
         ShowToolbar(ref clock);
+        ShowStatusBar();
         RunCommands(ref clock);
         ShowDestroyDialog();
-        ReadAssetsNowAndThen();
         ShowDocks();
         ShowMode();
         ShowWindows();
-        return Ui.FreeArea;
     }
 }

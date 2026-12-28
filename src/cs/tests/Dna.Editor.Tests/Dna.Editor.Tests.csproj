@@ -15,4 +15,15 @@
     <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+    <Using Include="bottlenoselabs.Dna.Framework.Tests" />
+    <Using Include="bottlenoselabs.Dna.Runtime.Tests" />
+    <Compile Include="../Dna.Framework.Tests/Gpu/TestGpu.cs" Link="TestGpu.cs" />
+    <Compile Include="../Dna.Framework.Tests/Ui/UiTestFont.cs" Link="UiTestFont.cs" />
+    <Compile Include="../Dna.Runtime.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
+    <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
+    <Compile Include="../Dna.Runtime.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+  </ItemGroup>
+
 </Project>

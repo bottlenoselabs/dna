@@ -4,43 +4,38 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static partial class Maps
+public static class Maps
 {
-    public static void Add(
-        World world,
-        in Map map,
-        Vector2 bottomLeft,
-        float tileSize)
+    public static void Add(World world, in Map map)
     {
         world.Set(map);
-        var editing = new MapEditing
+        var watch = new MapWatch
         {
-            Kinds = ArrayFrozen.Create<MapKind>(Memory.Allocator, 0),
-            BottomLeft = bottomLeft,
-            TileSize = tileSize,
             CookedCount = Assets.CookedCount,
-            Tile = map.FindTile(TileShape.Solid),
-            CanSave = Assets.HasRaw()
+            EditCount = map.EditCount
         };
-        world.Set(editing);
+        world.Set(watch);
     }
 
-    public static bool HasUnsavedEdits(World world)
+    public static bool TakeIsEdited(World world)
     {
-        ref readonly var editing = ref world.Get<MapEditing>();
-        return editing.CanSave && editing.History.IsChanged;
+        ref var watch = ref world.Get<MapWatch>();
+        var editCount = world.Get<Map>().EditCount;
+        var isEdited = watch.EditCount != editCount;
+        watch.EditCount = editCount;
+        return isEdited;
     }
 
     public static bool Reload(World world)
     {
-        ref var editing = ref world.Get<MapEditing>();
-        if (editing.CookedCount == Assets.CookedCount || editing.History.IsChanged)
+        ref var watch = ref world.Get<MapWatch>();
+        ref var map = ref world.Get<Map>();
+        if (watch.CookedCount == Assets.CookedCount || map.HasUnsavedEdits)
         {
             return false;
         }
 
-        editing.CookedCount = Assets.CookedCount;
-        ref var map = ref world.Get<Map>();
+        watch.CookedCount = Assets.CookedCount;
         var result = Map.ReadFromFile(map.Path);
         if (result.IsError)
         {
@@ -63,24 +58,15 @@ public static partial class Maps
             return false;
         }
 
-        foreach (ref var kind in editing.Kinds)
-        {
-            kind.Kind = cooked.AddKind(map.GetKindName(kind.Kind));
-        }
-
         var isChanged = !map.HasSameTiles(cooked) || !map.HasSameEntities(cooked);
+        cooked.EditCount = map.EditCount;
+        cooked.ReloadCount = isChanged ? map.ReloadCount + 1 : map.ReloadCount;
         map.Destroy();
         world.Set(cooked);
-        if (editing.Tile == 0 || cooked.GetSymbol(editing.Tile) == 0)
-        {
-            editing.Tile = cooked.FindTile(TileShape.Solid);
-        }
-
         if (isChanged)
         {
-            editing.History.Destroy();
-            editing.Stroke = MapStroke.None;
             Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
+            Assets.NoteReload(cooked.Path);
         }
 
         return isChanged;
@@ -88,9 +74,6 @@ public static partial class Maps
 
     public static void Destroy(World world)
     {
-        ref var editing = ref world.Get<MapEditing>();
-        editing.Kinds.Destroy();
-        editing.History.Destroy();
         world.Get<Map>().Destroy();
     }
 }

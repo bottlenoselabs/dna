@@ -3,14 +3,15 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class UiTextStyles
+[PublicAPI]
+public static class UiTextStyles
 {
-    public const int Count = 11;
-    public const int FaceCount = 3;
+    internal const int Count = 11;
+    internal const int FaceCount = 3;
     public const float LabelHeight = 12;
     public const float LabelLineHeight = 16;
 
-    public static UiFontFace GetFace(UiTextStyle style)
+    internal static UiFontFace GetFace(UiTextStyle style)
     {
         return style switch
         {
@@ -52,7 +53,7 @@ internal static class UiTextStyles
         };
     }
 
-    public static float GetLetterSpacing(UiTextStyle style)
+    internal static float GetLetterSpacing(UiTextStyle style)
     {
         return style switch
         {
@@ -63,7 +64,7 @@ internal static class UiTextStyles
         };
     }
 
-    public static ReadOnlySpan<byte> GetPath(UiFontFace face)
+    internal static ReadOnlySpan<byte> GetPath(UiFontFace face)
     {
         return face switch
         {

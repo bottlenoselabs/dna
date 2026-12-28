@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Bullet
+public struct Bullet
 {
     public Entity Shooter;
     public int Damage;

@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor.Tests;
 
+[CollectionDefinition(nameof(EditorPlugin), DisableParallelization = true)]
 [Collection(nameof(EditorPlugin))]
 public sealed class EditorModeTests : IDisposable
 {
@@ -10,6 +11,7 @@ public sealed class EditorModeTests : IDisposable
 
     public EditorModeTests()
     {
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _editor = Plugin.Load<EditorPlugin>().Value;
         PressKey(Key.F1);
@@ -21,6 +23,7 @@ public sealed class EditorModeTests : IDisposable
         Assert.False(_editor.HasInput);
         _editor.Destroy();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
     }
 
     [Fact]

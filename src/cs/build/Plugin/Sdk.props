@@ -1,0 +1,21 @@
+<Project>
+
+  <PropertyGroup>
+    <_DnaBuildDirectoryPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</_DnaBuildDirectoryPath>
+  </PropertyGroup>
+
+  <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="$(_DnaBuildDirectoryPath)/Dna.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
+    <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+</Project>

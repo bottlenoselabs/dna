@@ -48,7 +48,7 @@ public static partial class GameUi
         screen.IsFocusedRowChangeable = false;
         screen.IsDimLight = false;
         screen.Hint.Clear();
-        var listId = screen.HasTabs ? screen.ActiveTabId : state.Windows[Ui.DialogIndex].Id;
+        var listId = screen.HasTabs ? screen.ActiveTabId : screen.Id;
         if (screen.ListId != listId)
         {
             screen.ListId = listId;
@@ -545,7 +545,7 @@ public static partial class GameUi
             key,
             out _,
             out _);
-        return isClicked || state.IsDialogCancelled;
+        return isClicked || IsCancelled(ref state);
     }
 
     private static int GetArrows(ref UiState state, uint id)

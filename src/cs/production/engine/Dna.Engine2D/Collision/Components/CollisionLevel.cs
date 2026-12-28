@@ -18,7 +18,7 @@ public struct CollisionLevel
 
     public readonly bool IsAlive => !_cellStarts.IsEmpty;
 
-    internal readonly ReadOnlySpan<CollisionShape> Shapes => _shapes.AsSpan<CollisionShape>()[.._shapeCount];
+    public readonly ReadOnlySpan<CollisionShape> Shapes => _shapes.AsSpan<CollisionShape>()[.._shapeCount];
 
     public static Result<CollisionLevel> Create(ReadOnlySpan<Aabb> boxes, float cellSize)
     {

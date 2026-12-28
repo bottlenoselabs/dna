@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal static class SolarSystemFunctions
+public static class SolarSystemFunctions
 {
     private const int LeastPlanets = 5;
     private const int MostPlanets = 8;

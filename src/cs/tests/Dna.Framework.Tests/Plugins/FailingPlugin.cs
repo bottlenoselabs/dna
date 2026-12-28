@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal partial struct FailingPlugin : IPlugin
 {
-    public static ReadOnlySpan<byte> LibraryName => "FailingPlugin"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<FirstBuildState>();
 
     public static bool HasInput => false;
@@ -20,12 +18,15 @@ internal partial struct FailingPlugin : IPlugin
     {
     }
 
-    public static bool HandleEvent(in InputEvent inputEvent)
+    public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
         return false;
     }
 
-    public static GpuViewport Show(ref GameClock clock)
+    public static GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock)
     {
         return default;
     }

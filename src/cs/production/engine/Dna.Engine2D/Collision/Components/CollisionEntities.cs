@@ -12,7 +12,7 @@ public struct CollisionEntities
 
     public int Count { get; private set; }
 
-    internal readonly ReadOnlySpan<CollisionShape> Boxes => _boxes.AsSpan<CollisionShape>()[..Count];
+    public readonly ReadOnlySpan<CollisionShape> Boxes => _boxes.AsSpan<CollisionShape>()[..Count];
 
     public readonly bool TryHitSegment(
         Vector2 start,

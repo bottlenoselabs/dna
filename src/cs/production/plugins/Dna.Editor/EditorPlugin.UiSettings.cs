@@ -16,7 +16,7 @@ public partial struct EditorPlugin
     private const float LargestColorPart = 255;
     private const int UiChangesCapacity = 2048;
 
-    private static readonly UiFormOptions UiSettingsFormOptions = new() { LabelWidth = 120 };
+    private static readonly EditorUiFormOptions UiSettingsFormOptions = new() { LabelWidth = 120 };
 
     private static void ShowUiSettings()
     {
@@ -24,22 +24,22 @@ public partial struct EditorPlugin
         var defaults = UiSettings.CreateDefault();
         ShowUiSettingsButtons(ref settings);
         State.UiChanges.Clear();
-        Ui.BeginForm(UiSettingsFormOptions);
+        EditorUi.BeginForm(UiSettingsFormOptions);
         ShowSpaces(ref settings, defaults);
         ShowHeights(ref settings, defaults);
         ShowLines(ref settings, defaults);
         ShowIcons(ref settings, defaults);
-        Ui.Separator();
+        EditorUi.Separator();
         ShowSurfaceColors(ref settings.Colors, defaults.Colors);
         ShowStateColors(ref settings.Colors, defaults.Colors);
         ShowAxisColors(ref settings.Colors, defaults.Colors);
         ShowStatusColors(ref settings.Colors, defaults.Colors);
-        Ui.EndForm();
+        EditorUi.EndForm();
     }
 
     private static void ShowSpaces(ref UiSettings settings, in UiSettings defaults)
     {
-        var options = new UiNumberScrubberOptions { Maximum = LargestSpace };
+        var options = new EditorUiNumberScrubberOptions { Maximum = LargestSpace };
         ShowUiSetting(
             "Space1"u8,
             ref settings.Space1,
@@ -69,7 +69,7 @@ public partial struct EditorPlugin
 
     private static void ShowHeights(ref UiSettings settings, in UiSettings defaults)
     {
-        var options = new UiNumberScrubberOptions
+        var options = new EditorUiNumberScrubberOptions
         {
             Minimum = SmallestHeight,
             Maximum = LargestHeight
@@ -88,7 +88,7 @@ public partial struct EditorPlugin
 
     private static void ShowLines(ref UiSettings settings, in UiSettings defaults)
     {
-        var widthOptions = new UiNumberScrubberOptions { Maximum = LargestLineWidth };
+        var widthOptions = new EditorUiNumberScrubberOptions { Maximum = LargestLineWidth };
         ShowUiSetting(
             "BorderWidth"u8,
             ref settings.BorderWidth,
@@ -99,7 +99,7 @@ public partial struct EditorPlugin
             ref settings.FocusWidth,
             defaults.FocusWidth,
             widthOptions);
-        var radiusOptions = new UiNumberScrubberOptions { Maximum = LargestRadius };
+        var radiusOptions = new EditorUiNumberScrubberOptions { Maximum = LargestRadius };
         ShowUiSetting(
             "RadiusSmall"u8,
             ref settings.RadiusSmall,
@@ -119,7 +119,7 @@ public partial struct EditorPlugin
 
     private static void ShowIcons(ref UiSettings settings, in UiSettings defaults)
     {
-        var options = new UiNumberScrubberOptions
+        var options = new EditorUiNumberScrubberOptions
         {
             Minimum = SmallestIcon,
             Maximum = LargestIcon
@@ -140,9 +140,9 @@ public partial struct EditorPlugin
         ReadOnlySpan<byte> name,
         ref float value,
         float defaultValue,
-        in UiNumberScrubberOptions options)
+        in EditorUiNumberScrubberOptions options)
     {
-        _ = Ui.NumberScrubber(
+        _ = EditorUi.NumberScrubber(
             name,
             ref value,
             options);
@@ -192,8 +192,8 @@ public partial struct EditorPlugin
         ref Vector4 color,
         Vector4 defaultColor)
     {
-        var options = new UiColorFieldOptions { HasOpacity = defaultColor.W < 1 };
-        _ = Ui.ColorField(name, ref color, options);
+        var options = new EditorUiColorFieldOptions { HasOpacity = defaultColor.W < 1 };
+        _ = EditorUi.ColorField(name, ref color, options);
         if (color != defaultColor)
         {
             _ = State.UiChanges.AppendFormat("{0} = "u8, name);
@@ -220,14 +220,14 @@ public partial struct EditorPlugin
 
     private static void ShowUiSettingsButtons(ref UiSettings settings)
     {
-        var options = new UiButtonOptions { IsDisabled = State.UiChanges.IsEmpty };
-        if (Ui.Button("Copy Changes"u8, options))
+        var options = new EditorUiButtonOptions { IsDisabled = State.UiChanges.IsEmpty };
+        if (EditorUi.Button("Copy Changes"u8, options))
         {
             Display.Copy(State.UiChanges.AsUtf8());
         }
 
-        Ui.SameLine();
-        if (Ui.Button("Reset"u8, options))
+        EditorUi.SameLine();
+        if (EditorUi.Button("Reset"u8, options))
         {
             settings = UiSettings.CreateDefault();
         }

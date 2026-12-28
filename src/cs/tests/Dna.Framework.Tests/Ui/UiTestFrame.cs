@@ -7,12 +7,6 @@ internal static class UiTestFrame
 {
     public static readonly TimeSpan Time = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
-    public static readonly UiPanelOptions CollapsedPanel = new()
-    {
-        IsCollapsible = true,
-        IsCollapsedAtFirst = true
-    };
-
     public static void Begin(
         int width,
         int height,
@@ -23,16 +17,5 @@ internal static class UiTestFrame
             height,
             scale,
             Time);
-    }
-
-    public static bool ShowCollapsedPanel(ReadOnlySpan<byte> title)
-    {
-        if (!Ui.BeginPanel(title, CollapsedPanel))
-        {
-            return false;
-        }
-
-        Ui.EndPanel();
-        return true;
     }
 }

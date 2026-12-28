@@ -8,9 +8,6 @@ internal readonly struct Numbers
     private const int TextCapacity = 384;
     private const int FontPixelsPerScreen = 720;
     private const float PauseKeyTop = 0.955f;
-    private const float HistoryWindowWidth = 202;
-    private const float HistoryWindowMargin = 16;
-    private static readonly Vector2 PlotSize = new(178, 48);
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
 
@@ -84,86 +81,9 @@ internal readonly struct Numbers
         GameUi.KeyPrompt(center / pixelsPerScreenPixel, "Esc"u8, "Pause"u8);
     }
 
-    public void Show(
-        in History history,
-        float screenWidth,
-        ref View view)
+    public void Show(in GpuViewport gameArea, float pixelsPerScreenPixel)
     {
-        if (Ui.BeginWindow("Planet"u8, default))
-        {
-            Ui.Text(Text, UiTextStyle.Value);
-            _ = Ui.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
-            if (view.IsTemperatureShown)
-            {
-                Ui.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
-            }
-
-            _ = Ui.Checkbox("Clouds (C)"u8, ref view.AreCloudsShown);
-            _ = Ui.Checkbox("Wind (W)"u8, ref view.IsWindShown);
-            if (view.IsWindShown)
-            {
-                Ui.Text("Each arrow: a day of wind"u8);
-            }
-
-            _ = Ui.Checkbox("Grazers (G)"u8, ref view.AreGrazersShown);
-            if (view.AreGrazersShown)
-            {
-                Ui.Text("Each dot: a herd of grazers"u8);
-                Ui.Text("Red: hungry today"u8);
-                Ui.Text("Large and dark: a pack of hunters"u8);
-            }
-            Ui.EndWindow();
-        }
-
-        var historyOptions = new UiWindowOptions
-        {
-            Position = new Vector2(screenWidth - HistoryWindowWidth - HistoryWindowMargin, Ui.MenuBarHeight)
-        };
-        if (Ui.BeginWindow("Last 2 years"u8, historyOptions))
-        {
-            ShowHistory(history);
-            Ui.EndWindow();
-        }
-    }
-
-    private static void ShowHistory(in History history)
-    {
-        var plotOptions = new UiPlotOptions
-        {
-            Size = PlotSize
-        };
-        Ui.Plot(
-            "Average °C"u8,
-            history.Temperatures,
-            plotOptions);
-        Ui.Plot(
-            "Ice %"u8,
-            history.PercentsOfIce,
-            plotOptions);
-        Ui.Plot(
-            "Clouds %"u8,
-            history.PercentsOfClouds,
-            plotOptions);
-        Ui.Plot(
-            "Plants %"u8,
-            history.PercentsOfLandWithPlants,
-            plotOptions);
-        Ui.Plot(
-            "Grazers"u8,
-            history.Grazers,
-            plotOptions);
-        Ui.Plot(
-            "Hunters"u8,
-            history.Hunters,
-            plotOptions);
-        Ui.Plot(
-            "CO₂ %"u8,
-            history.PercentsOfCarbonDioxide,
-            plotOptions);
-        Ui.Plot(
-            "O₂ %"u8,
-            history.PercentsOfOxygen,
-            plotOptions);
+        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, Text);
     }
 
     public void Destroy()

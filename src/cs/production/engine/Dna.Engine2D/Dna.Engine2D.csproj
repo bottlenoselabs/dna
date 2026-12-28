@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Engine2D.Editor.Tests" />
     <InternalsVisibleTo Include="Dna.Engine2D.Tests" />
   </ItemGroup>
 

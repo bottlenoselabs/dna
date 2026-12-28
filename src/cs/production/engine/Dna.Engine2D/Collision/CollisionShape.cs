@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [AllowCopy]
-internal struct CollisionShape
+public struct CollisionShape
 {
     public Aabb Bounds;
     public Vector2 Normal;

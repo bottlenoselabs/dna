@@ -59,3 +59,6 @@ dotnet_diagnostic.CA1724.severity = none
 dotnet_diagnostic.CA1815.severity = none
 dotnet_diagnostic.CS0660.severity = none
 dotnet_diagnostic.CS0661.severity = none
+
+[src/cs/games/**.cs]
+dotnet_diagnostic.CA1515.severity = none

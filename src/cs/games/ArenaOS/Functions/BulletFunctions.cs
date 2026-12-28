@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class BulletFunctions
+public static class BulletFunctions
 {
     public const int MostInAStorm = 10_000;
 

@@ -7,7 +7,6 @@
 
   <ItemGroup>
     <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Dna.Framework.csproj" />
-    <ProjectReference Include="@(Plugin)" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(_DnaIsGameLibrary)' == 'true' ">
@@ -18,6 +17,8 @@
   <ItemGroup Condition=" '$(IsEnabledRuntimeMarshalling)' != 'true' ">
     <AssemblyAttribute Include="System.Runtime.CompilerServices.DisableRuntimeMarshallingAttribute" />
   </ItemGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)Plugins.targets" />
 
   <Import Project="$(MSBuildThisFileDirectory)Licenses.targets" />
 

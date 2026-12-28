@@ -7,6 +7,6 @@ internal struct UiWanted
 {
     public uint Id;
     public long FrameCount;
-    public uint WindowId;
+    public uint LayerId;
     public UiRectangle Rectangle;
 }

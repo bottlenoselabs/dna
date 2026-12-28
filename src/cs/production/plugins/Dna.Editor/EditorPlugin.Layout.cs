@@ -66,7 +66,7 @@ public partial struct EditorPlugin
         for (var i = 0; i < DockCount; i++)
         {
             State.Docks[i].ActiveWindow = -1;
-            State.Docks[i].Size = GetFirstDockSize((UiDock)i);
+            State.Docks[i].Size = GetFirstDockSize((EditorUiDock)i);
         }
 
         for (var i = 0; i < State.Windows.Count; i++)
@@ -94,9 +94,9 @@ public partial struct EditorPlugin
         }
 
         return isWhole &&
-            WriteDock(UiDock.Left, text) &&
-            WriteDock(UiDock.Right, text) &&
-            WriteDock(UiDock.Bottom, text);
+            WriteDock(EditorUiDock.Left, text) &&
+            WriteDock(EditorUiDock.Right, text) &&
+            WriteDock(EditorUiDock.Bottom, text);
     }
 
     private static bool WriteWindow(int index, StringDynamic text)
@@ -117,7 +117,7 @@ public partial struct EditorPlugin
             text.Append("\n"u8);
     }
 
-    private static bool WriteDock(UiDock dock, StringDynamic text)
+    private static bool WriteDock(EditorUiDock dock, StringDynamic text)
     {
         ref readonly var written = ref State.Docks[(int)dock];
         var firstWindow = FindOpenWindow(dock, 0);
@@ -136,7 +136,7 @@ public partial struct EditorPlugin
             text.Append("\n"u8);
     }
 
-    private static int FindOpenWindow(UiDock dock, int first)
+    private static int FindOpenWindow(EditorUiDock dock, int first)
     {
         for (var i = first; i < State.Windows.Count; i++)
         {
@@ -169,14 +169,14 @@ public partial struct EditorPlugin
             {
                 ReadWindow(dock, line);
             }
-            else if (kind.SequenceEqual("dock"u8) && dock != UiDock.None)
+            else if (kind.SequenceEqual("dock"u8) && dock != EditorUiDock.None)
             {
                 ReadDock(dock, line);
             }
         }
     }
 
-    private static void ReadWindow(UiDock dock, ReadOnlySpan<byte> line)
+    private static void ReadWindow(EditorUiDock dock, ReadOnlySpan<byte> line)
     {
         var isOpen = TakeUntil((byte)' ', ref line).SequenceEqual("open"u8);
         var isWhole = TryReadNumber(TakeUntil((byte)' ', ref line), out var x);
@@ -203,7 +203,7 @@ public partial struct EditorPlugin
         window.IsOpen = isOpen;
     }
 
-    private static void ReadDock(UiDock dock, ReadOnlySpan<byte> line)
+    private static void ReadDock(EditorUiDock dock, ReadOnlySpan<byte> line)
     {
         if (!TryReadNumber(TakeUntil((byte)' ', ref line), out var size) || size <= 0)
         {
@@ -248,22 +248,22 @@ public partial struct EditorPlugin
         return true;
     }
 
-    private static ReadOnlySpan<byte> GetDockName(UiDock dock)
+    private static ReadOnlySpan<byte> GetDockName(EditorUiDock dock)
     {
         return dock switch
         {
-            UiDock.Left => "left"u8,
-            UiDock.Right => "right"u8,
-            UiDock.Bottom => "bottom"u8,
+            EditorUiDock.Left => "left"u8,
+            EditorUiDock.Right => "right"u8,
+            EditorUiDock.Bottom => "bottom"u8,
             _ => "floating"u8
         };
     }
 
-    private static bool TryFindDock(ReadOnlySpan<byte> name, out UiDock dock)
+    private static bool TryFindDock(ReadOnlySpan<byte> name, out EditorUiDock dock)
     {
         for (var i = 0; i < DockCount; i++)
         {
-            dock = (UiDock)i;
+            dock = (EditorUiDock)i;
             if (name.SequenceEqual(GetDockName(dock)))
             {
                 return true;

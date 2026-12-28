@@ -1,0 +1,23 @@
+{
+  "tileSet": "Hills.tiles.json",
+  "tiles": {
+    "#": "Wall",
+    ",": "Grass",
+    "/": "SteepRisingRight",
+    "`": "SteepRisingLeft",
+    "u": "GentleRisingRightLow",
+    "U": "GentleRisingRightHigh"
+  },
+  "rows": [
+    "  ##        ##",
+    "            ##",
+    "  uU#`    / ##",
+    "uU###### /  ##",
+    "##############"
+  ],
+  "entities": [
+    { "kind": "Player", "x": 1.5, "y": 2 },
+    { "kind": "Enemy", "x": 8, "y": 1 },
+    { "kind": "Player", "x": 9, "y": 1 }
+  ]
+}

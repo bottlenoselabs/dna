@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct UiQuadRun
 {
-    public int WindowIndex;
+    public int LayerIndex;
     public int QuadStart;
 }

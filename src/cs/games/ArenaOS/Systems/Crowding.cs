@@ -15,20 +15,19 @@ internal struct Crowding : ISystem
 
     private readonly EntityQuery _characters;
     private readonly EntityQuery _crowd;
-    private readonly GpuTexture _image;
     private int _madeCount;
 
-    public Crowding(World world, GpuTexture image)
+    public Crowding(World world)
     {
         _characters = CharacterFunctions.Query(world);
         _crowd = CharacterFunctions.Query(world).With<InCrowd>();
-        _image = image;
         _madeCount = 0;
     }
 
     public void Run(World world)
     {
-        if (!world.Get<Crowd>().IsOn)
+        ref readonly var crowd = ref world.Get<Crowd>();
+        if (!crowd.IsOn)
         {
             foreach (var table in _crowd)
             {
@@ -51,7 +50,7 @@ internal struct Crowding : ISystem
             var position = new Vector2(columnsFromMiddle * UnitsBetweenColumns, LowestRow + (row * UnitsBetweenRows));
             var character = EnemyFunctions.Create(
                 world,
-                _image,
+                crowd.Image,
                 position,
                 _madeCount * PatrolStepsBetweenCharacters);
             _ = character.Set(EnemyFunctions.CreateChase(StopDistance)).Add<InCrowd>();

@@ -11,7 +11,7 @@ public sealed class EditorConsoleTests : IDisposable
     private const int MaximumConsoleLineCount = 256;
 
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
-    private static readonly Vector2 CommandField = new(400, 716);
+    private static readonly Vector2 CommandField = new(400, 691);
 
     private GameClock _clock = new(60);
     private Plugin _editor;
@@ -25,6 +25,7 @@ public sealed class EditorConsoleTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.Delete(LayoutPath);
     }
 
@@ -297,6 +298,7 @@ public sealed class EditorConsoleTests : IDisposable
     private void StartOrSkip()
     {
         File.WriteAllText(LayoutPath, "window left closed 0 0 Entities\nwindow bottom open 0 0 Console\n");
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

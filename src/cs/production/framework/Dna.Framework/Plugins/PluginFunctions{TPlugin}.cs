@@ -91,14 +91,17 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.HasInput;
     }
 
-    private static bool HandleEvent(in InputEvent inputEvent)
+    private static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
-        return TPlugin.HandleEvent(inputEvent);
+        return TPlugin.HandleEvent(inputEvent, isUsed);
     }
 
-    private static GpuViewport Show(ref GameClock clock)
+    private static GpuViewport Show(
+        Plugin plugin,
+        Plugin host,
+        ref GameClock clock)
     {
-        return TPlugin.Show(ref clock);
+        return TPlugin.Show(plugin, host, ref clock);
     }
 
     private static bool BeginWindow(ReadOnlySpan<byte> title)

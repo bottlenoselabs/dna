@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class EnemyFunctions
+public static class EnemyFunctions
 {
     public const int StepsPerTurn = 56;
 

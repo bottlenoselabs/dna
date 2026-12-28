@@ -10,7 +10,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     private const int Height = 900;
 
     private static readonly string LayoutPath = Path.Combine(AppContext.BaseDirectory, "Editor.layout");
-    private static readonly Vector2 ClearButton = new(120, 716);
+    private static readonly Vector2 ClearButton = new(120, 691);
 
     private GameClock _clock = new(60);
     private Plugin _editor;
@@ -22,6 +22,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.Delete(LayoutPath);
     }
 
@@ -87,6 +88,7 @@ public sealed class EditorDiagnosticsTests : IDisposable
     private void StartOrSkip()
     {
         File.WriteAllText(LayoutPath, "window bottom open 0 0 Diagnostics\n");
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

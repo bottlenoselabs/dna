@@ -26,6 +26,7 @@ public sealed class EditorAssetsTests : IDisposable
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Memory.Shutdown();
+        TestMemory.InitializeShared();
         File.WriteAllText(CookedAssetsPath, _cookedAssets);
         File.Delete(LayoutPath);
         _folder.Delete(true);
@@ -55,6 +56,18 @@ public sealed class EditorAssetsTests : IDisposable
         Show(FramesUntilRead * 2);
 
         Assert.NotEqual(isFailed, Ui.State.Quads.AsSpan().ToArray().Any(static x => x.Kind == UiQuadKind.Icon && x.Index == (uint)UiIcon.Success));
+    }
+
+    [Fact]
+    public void GivenAnAssetInTheList_WhenItIsReloadedByAPathWithCapitals_ThenItsRawFileIsFound()
+    {
+        StartOrSkip("Images/Storm.png\timages/storm.texture\t1\t1\t2026-12-22 15:36\tA1\n");
+        Show(1);
+
+        Assets.NoteReload("Images/Storm.texture"u8);
+
+        Assert.True(Assets.TryGetReload(Assets.ReloadCount, out var reload));
+        Assert.Equal("Images/Storm.png"u8, EditorPlugin.FindReloadedPath(reload));
     }
 
     [Fact]
@@ -98,6 +111,7 @@ public sealed class EditorAssetsTests : IDisposable
     private void StartOrSkip(string? list)
     {
         File.WriteAllText(LayoutPath, "window bottom open 0 0 Assets\n");
+        Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

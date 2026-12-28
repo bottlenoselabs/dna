@@ -20,6 +20,7 @@ internal partial struct EditorState : IPluginState
     public StringFixed Text;
     public StringFixed Label;
     public bool IsShown;
+    public PluginList Plugins;
     public MemoryBlock AssetList;
     public StringFixed AssetSearch;
     public StringFixed OpenAsset;
@@ -27,6 +28,9 @@ internal partial struct EditorState : IPluginState
     public int FailedAssetCount;
     public bool IsOnlyFailedAssets;
     public bool HasRawAssets;
+    public long ReloadCount;
+    public long FirstNewReload;
+    public TimeSpan LastReloadTime;
     public ArrayBounded<ConsoleCommand> Commands;
     public ArrayBounded<ConsoleCommand> AskedCommands;
     public StringFixed EnteredCommand;

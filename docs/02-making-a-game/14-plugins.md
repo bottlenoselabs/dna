@@ -2,58 +2,45 @@
 
 A plugin is a part that a game can go without, in a project of its own, such as the [in-game editor](13-in-game-editor.md). It's written as a game is: it uses only what a game can of DNA Framework, under the same [compiler rules](../03-working-on-dna/03-compiler-rules.md).
 
-## Loading one
+## Loading them
 
-A game names the plugin's project in its project file:
+A game's project file lists its plugins:
 
 ```xml
 <ItemGroup>
   <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
+  <Plugin Include="../ArenaOS.Editor/ArenaOS.Editor.csproj" Host="bottlenoselabs.Dna.Editor" />
 </ItemGroup>
 ```
 
-A game that includes the plugin loads it by its type, once, when it starts:
+The game starts the ones in its list, in that order, without naming them in its code. One with a `Host` is started by that plugin instead: see [a plugin's own plugins](#a-plugins-own-plugins).
 
 ```csharp
-var editor = default(Plugin);
-if (Plugin.IsIncluded<EditorPlugin>())
+var loaded = PluginList.Load();
+if (!loaded.TryGetValue(out var plugins))
 {
-    var editorResult = Plugin.Load<EditorPlugin>();
-    if (editorResult.IsError)
-    {
-        Log.Error("The in-game editor couldn't start: {0}"u8, editorResult.Error);
-        return 1;
-    }
-
-    editor = editorResult.Value;
+    Log.Error("A plugin couldn't start: {0}"u8, loaded.Error);
+    return 1;
 }
 ```
 
 | Function | What it does |
 |---|---|
-| `HandleEvent(inputEvent)` | Gives the plugin an [input](02-input.md) event, and returns `true` when the plugin used it |
-| `Show(ref clock)` | Shows the plugin's [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
-| `BeginWindow(title)` | Begins a window of the game's own that the plugin opens and closes. Returns `true` when it's shown, and then the game's widgets go in it, up to `EndWindow` |
-| `EndWindow()` | Ends the window, only after a `BeginWindow` that returned `true` |
-| `Command(name, parameters, out arguments)` | Adds a [command of the game's own](13-in-game-editor.md#the-games-own-commands), and returns `true` when it was typed |
-| `CommandReply(text)`, `CommandError(text)` | Answers the command |
-| `Destroy()` | Shuts the plugin down |
+| `HandleEvent(inputEvent)` | Gives the plugins an [input](02-input.md) event, and returns `true` when one used it |
+| `HasInput` | `true` while a plugin has the input, such as the in-game editor while [editing](13-in-game-editor.md#playing-and-editing) |
+| `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
+| `Destroy()` | Shuts the plugins down |
 
-`Plugin.IsIncluded` is `false` in two games:
+The list is empty in two games, and then its functions do nothing, and `Show` returns the whole screen:
 
 - **A published game,** which leaves its plugins out. To publish one, add `IsPublished="true"` to its `Plugin` in the project file.
 - **A game in a browser,** which has no plugins.
 
-A `default` plugin isn't alive, and its functions do nothing. `Show` returns the whole screen.
-
-The game's code is the same with .NET and Zero C#:
-
-- **With .NET,** the plugin is compiled into the game.
-- **With Zero C#,** which every published game is built with, the plugin is a library of its own. The game's build copies it to `Plugins/`, next to the executable.
+The game's code is the same with .NET and Zero C#. Only a game built with Zero C# can [swap a plugin](#changing-one-while-the-game-runs) while it runs.
 
 ## Changing one while the game runs
 
-A game built with Zero C# swaps a plugin for its new build. With the [in-game editor](13-in-game-editor.md#the-toolbar), it builds its libraries itself, each time you save the code of the game, its engine or its plugins, while Hot Reload is on.
+A game built with Zero C# swaps a plugin for its new build. With the [in-game editor](13-in-game-editor.md#hot-reload), it builds its libraries itself, each time you save the code of the game, its engine or its plugins, while Hot Reload is on.
 
 For a game without the editor, start WatchCode in a terminal next to it, with the options that the game was built with:
 
@@ -74,13 +61,11 @@ dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugin
 
 ## Writing one
 
-A plugin's project references DNA Framework. It has one struct with `IPlugin`'s functions, and the function that its library exports:
+A plugin's project imports `src/cs/build/Plugin/Sdk.props` and `Sdk.targets`, as a game's imports those in `build/Game`. It has one struct with `IPlugin`'s functions, and the function that its library exports:
 
 ```csharp
 public partial struct EditorPlugin : IPlugin
 {
-    public static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
-
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
 
     private static ref EditorState State => ref Plugin.GetState<EditorState>();
@@ -95,9 +80,9 @@ public partial struct EditorPlugin : IPlugin
 
     public static void Shutdown()
 
-    public static bool HandleEvent(in InputEvent inputEvent)
+    public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
 
-    public static GpuViewport Show(ref GameClock clock)
+    public static GpuViewport Show(Plugin plugin, Plugin host, ref GameClock clock)
 
     public static bool BeginWindow(ReadOnlySpan<byte> title)
 
@@ -111,7 +96,6 @@ public partial struct EditorPlugin : IPlugin
 }
 ```
 
-- `LibraryName` is the project's assembly name.
 - `StateType` is the struct with all of the plugin's state, which a new build [takes over](#changing-one-while-the-game-runs). `Plugin.GetState` gives it. Don't keep state in static fields: each build has its own. A plugin without state returns `default`.
 
   ```csharp
@@ -121,8 +105,31 @@ public partial struct EditorPlugin : IPlugin
   }
   ```
 
-- `Show` returns `Ui.FreeArea`, which is what the [bars and docks](10-ui.md#docks) leave of the screen, in its pixels.
+- `HandleEvent` gets every event. `isUsed` says that the Ui or a plugin before it used this one.
+- `Show` gets the plugin itself, and its `host`: the plugin that started it, or a `default` one when the game did. It returns `Ui.FreeArea`, which is what the [bars and docks](10-ui.md#docks) leave of the screen, in its pixels.
 - `Attach` initializes the plugin, or gives it the state of the build before it. It gives the game an error instead when the library was built with another DNA Framework than the game's.
+
+## A game's own plugin
+
+A plugin can use a game's code, such as its components, to add tools for that game to the in-game editor. The game never references it. Its project names the game:
+
+```xml
+<ItemGroup>
+  <Game Include="../ArenaOS/Games.ArenaOS.csproj" />
+</ItemGroup>
+```
+
+The plugin uses only the game's `public` types. It finds the game's world with `WorldList.Read`, as [arenaOS](../03-working-on-dna/06-arenaos.md)'s does.
+
+## A plugin's own plugins
+
+A plugin starts plugins of its own with `PluginList.Load`, given its project's assembly name, which loads those that have that name as their `Host`. It passes on what it gets:
+
+```csharp
+State.Plugins.HandleEvent(inputEvent, isUsed);
+
+State.Plugins.Show(plugin, ref clock);
+```
 
 ## What a library shares with the game
 

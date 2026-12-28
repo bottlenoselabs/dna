@@ -73,17 +73,22 @@ internal static class MemoryRegistryFunctions
 
     public static nint GetSharedState(
         StringInline name,
+        ulong layoutHash,
         int sizeBytes,
         out bool isNew)
     {
         CreateSharedRegistry();
         ref var sharedRegistry = ref SharedRegistry;
         sharedRegistry.StatesLock.Enter();
-        var index = FindSharedState(ref sharedRegistry, name);
+        var index = FindSharedState(ref sharedRegistry, name, layoutHash);
         isNew = index < 0;
         if (isNew)
         {
-            index = AddSharedState(ref sharedRegistry, name, sizeBytes);
+            index = AddSharedState(
+                ref sharedRegistry,
+                name,
+                layoutHash,
+                sizeBytes);
         }
 
         var address = sharedRegistry.States[index].Address;
@@ -101,11 +106,14 @@ internal static class MemoryRegistryFunctions
         return address;
     }
 
-    private static int FindSharedState(ref MemorySharedRegistry sharedRegistry, StringInline name)
+    private static int FindSharedState(
+        ref MemorySharedRegistry sharedRegistry,
+        StringInline name,
+        ulong layoutHash)
     {
         for (var i = 0; i < sharedRegistry.StateCount; i++)
         {
-            if (sharedRegistry.States[i].Name == name)
+            if (sharedRegistry.States[i].LayoutHash == layoutHash && sharedRegistry.States[i].Name == name)
             {
                 return i;
             }
@@ -117,6 +125,7 @@ internal static class MemoryRegistryFunctions
     private static int AddSharedState(
         ref MemorySharedRegistry sharedRegistry,
         StringInline name,
+        ulong layoutHash,
         int sizeBytes)
     {
         if (sharedRegistry.StateCount >= MemorySharedStates.MaximumCount)
@@ -140,6 +149,7 @@ internal static class MemoryRegistryFunctions
         var index = sharedRegistry.StateCount;
         ref var state = ref sharedRegistry.States[index];
         state.Name = name;
+        state.LayoutHash = layoutHash;
         state.Address = (nint)address;
         state.SizeBytes = sizeBytes;
         sharedRegistry.StateCount++;

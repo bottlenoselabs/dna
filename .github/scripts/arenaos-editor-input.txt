@@ -1,0 +1,12 @@
+20 KeyDown Enter
+22 KeyUp Enter
+40 KeyDown F1
+41 KeyUp F1
+50 KeyDown Grave
+51 KeyUp Grave
+60 MouseMoveTo "#menu bar" > "Window"
+62 MouseButtonDown Left
+64 MouseButtonUp Left
+70 MouseMoveTo "#menu bar" > "Window" > "Arena"
+72 MouseButtonDown Left
+74 MouseButtonUp Left

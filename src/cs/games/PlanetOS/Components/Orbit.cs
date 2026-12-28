@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct Orbit
+public struct Orbit
 {
     public float Radius;
     public float FirstAngle;

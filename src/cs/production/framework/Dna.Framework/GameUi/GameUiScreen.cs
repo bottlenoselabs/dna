@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct GameUiScreen
 {
+    public uint Id;
+    public long LastFrame;
     public float UiScale;
     public Vector2 UiMousePosition;
     public Vector2 Size;

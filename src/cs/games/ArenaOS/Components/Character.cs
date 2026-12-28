@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Character
+public struct Character
 {
     public Entity GunArm;
     public Vector2 AimDirection;

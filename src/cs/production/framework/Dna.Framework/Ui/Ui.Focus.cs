@@ -5,10 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private const float ControlFocusOffset = 1;
-    private const float RowFocusOffset = -2;
-    private const float ThumbFocusOffset = 2;
-
     public static Key FocusKey
     {
         get => State.FocusKey;
@@ -46,7 +42,6 @@ public static partial class Ui
         state.ContextMenuKeyId = state.ContextMenuKeyIdSoon;
         state.ContextMenuKeyIdSoon = 0;
         state.Focusable = default;
-        state.IsHighlightedChosen = false;
     }
 
     private static bool HandleKeyDown(
@@ -58,22 +53,8 @@ public static partial class Ui
             ref state,
             key,
             true);
-        if (key == Key.Escape && !isRepeat && state.OpenPopupId != 0)
+        if (!isRepeat && TryCancelLayer(ref state, key))
         {
-            if (IsPopoverOpen(ref state) && state.FocusedId != 0)
-            {
-                state.FocusedId = state.PopoverId;
-            }
-
-            ClosePopup();
-            return true;
-        }
-
-        var isDialogShown = IsDialogShown(ref state);
-        var isGameBack = key == Key.Backspace && GameUi.IsScreenShown(ref state);
-        if ((key == Key.Escape || isGameBack) && !isRepeat && isDialogShown)
-        {
-            state.IsDialogCancelledSoon = true;
             return true;
         }
 
@@ -85,7 +66,7 @@ public static partial class Ui
         return HandleFocusKey(
             ref state,
             key,
-            isRepeat) || isDialogShown;
+            isRepeat) || IsModalShown(ref state);
     }
 
     private static bool HandleFocusKey(
@@ -261,10 +242,6 @@ public static partial class Ui
         state.FocusedId = id;
         state.Focusable.IsShown = true;
         state.IsFocusMovedSoon = true;
-        if (state.OpenPopupId != 0 && !IsPopoverOpen(ref state))
-        {
-            ClosePopup();
-        }
     }
 
     private static void EndFocusThatWasntShown(ref UiState state)
@@ -275,7 +252,7 @@ public static partial class Ui
         }
     }
 
-    internal static void NoteNeighbor(
+    public static void NoteNeighbor(
         ref UiNeighbors neighbors,
         uint id,
         bool isTheOneTheyreAround)
@@ -298,19 +275,30 @@ public static partial class Ui
         neighbors.LastId = id;
     }
 
-    internal static bool Focus(uint id, out bool isFocused)
+    private static bool IsFocusBlocked(ref UiState state)
+    {
+        if (state.LayerIndex < 0)
+        {
+            return state.FocusLayerId != 0;
+        }
+
+        ref readonly var layer = ref state.Layers[state.LayerIndex];
+        return IsUnderModal(ref state, layer.Level) || (state.FocusLayerId != 0 && layer.Id != state.FocusLayerId);
+    }
+
+    public static bool Focus(uint id, out bool isFocused)
     {
         ref var state = ref State;
-        if (IsBlockedByDialog(ref state) || IsBlockedByPopover(ref state))
+        if (IsFocusBlocked(ref state))
         {
             isFocused = false;
             return false;
         }
 
-        if (state.IsFocusMovingIntoPopover && state.IsInPopover)
+        if (state.IsNextFocused)
         {
             state.FocusedId = id;
-            state.IsFocusMovingIntoPopover = false;
+            state.IsNextFocused = false;
         }
 
         isFocused = state.FocusedId == id;
@@ -318,93 +306,12 @@ public static partial class Ui
             ref state.Focusable,
             id,
             isFocused);
-        if (isFocused && state.IsFocusMoved)
+        if (isFocused && state.IsFocusMoved && state.LayerIndex >= 0)
         {
             state.TopOrder++;
-            state.Windows[state.WindowIndex].Order = state.TopOrder;
+            state.Layers[state.LayerIndex].Order = state.TopOrder;
         }
 
         return state.Keys.Id == id && state.Keys.IsPressed;
-    }
-
-    private static bool Focus(
-        uint id,
-        in UiRectangle rectangle,
-        out bool isFocused)
-    {
-        ref var state = ref State;
-        var isKeyPressed = Focus(id, out isFocused);
-        if (isFocused && state.IsFocusMoved)
-        {
-            ScrollTo(ref state.Windows[state.WindowIndex], rectangle);
-        }
-
-        ref var item = ref GetLayout(ref state).LastItem;
-        item.Rectangle = rectangle;
-        item.Id = id;
-        item.IsFocused = isFocused;
-        return isKeyPressed;
-    }
-
-    private static void ScrollTo(ref UiWindow window, in UiRectangle rectangle)
-    {
-        var titleHeight = window.IsPopup || window.IsDocked ? 0 : Sizes.HeaderHeight;
-        var padding = window.IsPopup ? window.Padding : WindowPadding;
-        var top = window.Position.Y + titleHeight + padding;
-        var bottom = window.Position.Y + window.Size.Y - padding;
-        var hiddenAbove = top - rectangle.Position.Y;
-        var hiddenBelow = rectangle.Position.Y + rectangle.Size.Y - bottom;
-        if (hiddenAbove > 0)
-        {
-            window.Scroll -= hiddenAbove;
-        }
-        else if (hiddenBelow > 0)
-        {
-            window.Scroll += hiddenBelow;
-        }
-    }
-
-    private static void AddFocusOutline(
-        in UiRectangle rectangle,
-        float radius,
-        float offset)
-    {
-        AddFocusOutline(
-            rectangle,
-            radius,
-            offset,
-            Colors.Accent);
-    }
-
-    private static void AddFocusOutline(
-        in UiRectangle rectangle,
-        float radius,
-        float offset,
-        Vector4 color)
-    {
-        var outside = offset + Sizes.FocusWidth;
-        var outline = new UiRectangle
-        {
-            Position = rectangle.Position - new Vector2(outside),
-            Size = rectangle.Size + new Vector2(outside * 2)
-        };
-        AddFocusOutline(
-            outline,
-            UiCorners.CreateRound(radius + outside),
-            color);
-    }
-
-    private static void AddFocusOutline(
-        in UiRectangle outline,
-        in UiCorners corners,
-        Vector4 color)
-    {
-        var options = new UiRectangleOptions
-        {
-            Corners = corners,
-            BorderWidth = Sizes.FocusWidth,
-            BorderColor = color
-        };
-        AddRectangle(outline, color with { W = 0 }, options);
     }
 }

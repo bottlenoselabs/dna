@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Gun
+public struct Gun
 {
     public int StepsBetweenShots;
     public int StepsUntilNextShot;

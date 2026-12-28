@@ -8,7 +8,7 @@ public static partial class GameUi
     private static void TakeInput(ref UiState state)
     {
         state.Keys = default;
-        state.IsDialogCancelled = false;
+        state.Layers[state.LayerIndex].IsCancelled = false;
         state.IsPressed = false;
         state.IsReleased = false;
         state.HeldId = 0;

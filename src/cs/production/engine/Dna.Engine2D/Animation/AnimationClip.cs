@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public readonly struct AnimationClip : IEquatable<AnimationClip>
 {
-    internal AnimationClip(int number)
+    public AnimationClip(int number)
     {
         Number = number;
     }
 
     public bool IsNone => Number == 0;
 
-    internal int Number { get; }
+    public int Number { get; }
 
     public static bool operator ==(AnimationClip left, AnimationClip right)
     {

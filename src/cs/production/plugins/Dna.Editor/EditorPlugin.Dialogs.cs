@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private static readonly UiButtonOptions DangerOptions = new() { Kind = UiButtonKind.Danger };
+    private static readonly EditorUiButtonOptions DangerOptions = new() { Kind = EditorUiButtonKind.Danger };
 
     private static void OpenDestroyDialog(Entity entity)
     {
@@ -29,23 +29,23 @@ public partial struct EditorPlugin
         _ = State.Label.Append("Destroy "u8);
         EntityFields.Write(State.Label, State.EntityToDestroy);
         _ = State.Label.Append("?"u8);
-        if (!Ui.BeginDialog(State.Label.AsUtf8(), ref State.IsDestroyDialogOpen))
+        if (!EditorUi.BeginDialog(State.Label.AsUtf8(), ref State.IsDestroyDialogOpen))
         {
             return;
         }
 
-        Ui.Text("Its components and its children are destroyed with it.\nThis can't be undone."u8, UiTextStyle.Body);
-        if (Ui.DialogButton("Cancel"u8))
+        EditorUi.Text("Its components and its children are destroyed with it.\nThis can't be undone."u8, UiTextStyle.Body);
+        if (EditorUi.DialogButton("Cancel"u8))
         {
             State.IsDestroyDialogOpen = false;
         }
 
-        if (Ui.DialogButton("Destroy Entity"u8, DangerOptions))
+        if (EditorUi.DialogButton("Destroy Entity"u8, DangerOptions))
         {
             State.EntityToDestroy.Destroy();
             State.IsDestroyDialogOpen = false;
         }
 
-        Ui.EndDialog();
+        EditorUi.EndDialog();
     }
 }

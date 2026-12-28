@@ -136,5 +136,6 @@ internal static class GpuTextureReloads
 
         ReloadedCount++;
         Log.Info("The texture '{0}' was reloaded."u8, path);
+        Assets.NoteReload(path);
     }
 }
