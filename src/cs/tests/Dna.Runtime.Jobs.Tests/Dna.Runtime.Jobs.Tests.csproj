@@ -18,7 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' != 'true' ">
-    <Compile Remove="FillingJob.cs;GraphJob.cs;JobFibersTests.cs;MovingJob.cs" />
+    <Compile Remove="FillingJob.cs;GraphJob.cs;JobFiberOverflowTests.cs;JobFibersTests.cs;MovingJob.cs;OverflowingJob.cs" />
   </ItemGroup>
 
   <ItemGroup>

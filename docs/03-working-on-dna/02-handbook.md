@@ -68,7 +68,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-20. Write for the reader.** Write code plainly: a few clear lines over one clever one.
 
-- **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. A game doesn't start threads or schedule work itself.
+- **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. Work that isn't on entities can be a [job](../02-making-a-game/11-workers.md#jobs). A game doesn't start threads itself.
 
 - **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. So WebGPU only imitates what [Graphics & Compute](../02-making-a-game/08-gpu.md) does on desktops, in files of its own, and nothing changes on desktops for its sake. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
 
@@ -150,7 +150,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts them from the in-game editor.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
-  - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, and its arrays and entities.
+  - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, its arrays and entities, and its jobs.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/tests/`: unit tests, one project for each project they test, and `Dna.Testing.Runner`, which runs some of them with Zero C#.
 
