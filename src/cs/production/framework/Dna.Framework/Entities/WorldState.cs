@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct WorldState
+internal partial struct WorldState
 {
     private const int FirstMoveCapacity = 16;
     private const int FirstRowCapacity = 16;
@@ -1260,9 +1260,16 @@ internal struct WorldState
         var query = new EntityQueryState
         {
             Included = included,
-            Excluded = excluded,
-            FirstQueryTable = _queryTables.Count
+            Excluded = excluded
         };
+        AddTablesOfQuery(ref query);
+        return _queries.Add(query) ? _queries.Count - 1 : -1;
+    }
+
+    private readonly void AddTablesOfQuery(ref EntityQueryState query)
+    {
+        query.FirstQueryTable = _queryTables.Count;
+        query.TableCount = 0;
         var tables = _tables.AsSpan();
         for (var table = 0; table < tables.Length; table++)
         {
@@ -1271,8 +1278,6 @@ internal struct WorldState
                 query.TableCount++;
             }
         }
-
-        return _queries.Add(query) ? _queries.Count - 1 : -1;
     }
 
     private int GetTable(in EntityMask mask)

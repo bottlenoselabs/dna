@@ -155,6 +155,22 @@ public readonly struct World
         State.Progress(this);
     }
 
+    public void Save([EndsRef] WorldCopy copy)
+    {
+        State.Save(copy.Bytes);
+    }
+
+    [EndsRef]
+    public void Restore(WorldCopy copy)
+    {
+        State.Restore(copy.Bytes.AsSpan());
+    }
+
+    internal bool IsIn(WorldCopy copy)
+    {
+        return State.IsIn(copy.Bytes.AsSpan());
+    }
+
     internal ulong GetStateHash()
     {
         return State.GetStateHash();

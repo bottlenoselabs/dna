@@ -464,6 +464,34 @@ public sealed class EntityTypeGeneratorTests
         Assert.Empty(diagnostics);
         Assert.Contains("public int StateSizeBytes => nint.Size == 4 ? 64 : 72;", source, StringComparison.Ordinal);
         Assert.Contains("StateRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 4, 24, 14, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 32, 14, 48, 1, 56, 9];", source, StringComparison.Ordinal);
+        Assert.Contains("SavedRanges => nint.Size == 4 ? [0, 1, 4, 4, 16, 22, 40, 1, 48, 9] : [0, 1, 4, 4, 16, 4, 24, 22, 48, 1, 56, 9];", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAMarkedEntity_WhenTheCodeIsGenerated_ThenItIsNotSaved()
+    {
+        const string state = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public struct Watching
+            {
+                public int Count;
+                [NotState]
+                public Entity Shown;
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Watching));
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(state);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("SavedRanges => [0, 4];", source, StringComparison.Ordinal);
     }
 
     [Theory]

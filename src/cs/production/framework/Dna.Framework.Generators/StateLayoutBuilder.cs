@@ -9,15 +9,18 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 internal sealed class StateLayoutBuilder
 {
     private const string MarkName = "bottlenoselabs.Dna.Framework.NotStateAttribute";
+    private const string EntityName = "bottlenoselabs.Dna.Framework.Entity";
     private const int SequentialLayoutKind = 0;
 
     private readonly int _pointerBytes;
+    private readonly bool _isSaved;
     private readonly List<int> _ranges = [];
     private string? _problem;
 
-    private StateLayoutBuilder(int pointerBytes)
+    private StateLayoutBuilder(int pointerBytes, bool isSaved)
     {
         _pointerBytes = pointerBytes;
+        _isSaved = isSaved;
     }
 
     public static StateLayout Create(INamedTypeSymbol type)
@@ -28,21 +31,28 @@ internal sealed class StateLayoutBuilder
                 false,
                 "0",
                 "[]",
+                "[]",
                 null);
         }
 
-        var (sizeBytes, ranges, problem) = Build(type, 8);
-        var (sizeBytesInBrowser, rangesInBrowser, _) = Build(type, 4);
+        var (sizeBytes, ranges, problem) = Build(type, 8, false);
+        var (sizeBytesInBrowser, rangesInBrowser, _) = Build(type, 4, false);
+        var (_, savedRanges, _) = Build(type, 8, true);
+        var (_, savedRangesInBrowser, _) = Build(type, 4, true);
         return new StateLayout(
             true,
             Choose(sizeBytesInBrowser, sizeBytes),
             Choose(rangesInBrowser, ranges),
+            Choose(savedRangesInBrowser, savedRanges),
             problem);
     }
 
-    private static (string SizeBytes, string Ranges, string? Problem) Build(INamedTypeSymbol type, int pointerBytes)
+    private static (string SizeBytes, string Ranges, string? Problem) Build(
+        INamedTypeSymbol type,
+        int pointerBytes,
+        bool isSaved)
     {
-        var builder = new StateLayoutBuilder(pointerBytes);
+        var builder = new StateLayoutBuilder(pointerBytes, isSaved);
         var (sizeBytes, _) = builder.AddStruct(
             type,
             0,
@@ -95,6 +105,17 @@ internal sealed class StateLayoutBuilder
 
         if (type is INamedTypeSymbol { IsValueType: true } named)
         {
+            if (_isSaved && isState && type.ToDisplayString() == EntityName)
+            {
+                var entity = AddStruct(
+                    named,
+                    offset,
+                    false,
+                    path);
+                AddRange(offset, entity.SizeBytes);
+                return entity;
+            }
+
             return AddStruct(
                 named,
                 offset,
@@ -163,7 +184,7 @@ internal sealed class StateLayoutBuilder
 
     private int GetAlignment(ITypeSymbol type)
     {
-        return new StateLayoutBuilder(_pointerBytes).Add(
+        return new StateLayoutBuilder(_pointerBytes, _isSaved).Add(
             type,
             0,
             false,

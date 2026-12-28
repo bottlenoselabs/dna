@@ -9,6 +9,7 @@ internal struct EntityTypeFunctions
     public delegate*<ReadOnlySpan<byte>> NameFunction;
     public delegate*<nint, EntityFields, void> InspectFunction;
     public delegate*<nint, int, ulong> HashFunction;
+    public delegate*<nint, nint, void> RestoreFunction;
 
     public readonly bool IsState => HashFunction != null;
 
@@ -39,13 +40,31 @@ internal struct EntityTypeFunctions
     {
         unsafe
         {
-            if (NameFunction == null)
-            {
-                Checks.Fail("A component is only used through a type parameter, so its state can't be compared: use it by its name too."u8);
-                return 0;
-            }
-
-            return IsState ? HashFunction(rows, count) : 0;
+            return CheckNamed() && IsState ? HashFunction(rows, count) : 0;
         }
+    }
+
+    public readonly void Restore(
+        nint saved,
+        nint data)
+    {
+        unsafe
+        {
+            if (IsState)
+            {
+                RestoreFunction(saved, data);
+            }
+        }
+    }
+
+    public readonly bool CheckNamed()
+    {
+        if (NameFunction != null)
+        {
+            return true;
+        }
+
+        Checks.Fail("A component is only used through a type parameter, so its state can't be compared or saved: use it by its name too."u8);
+        return false;
     }
 }

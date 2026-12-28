@@ -12,13 +12,7 @@ internal static class EntityStateFunctions
         var describer = default(TDescriber);
         var hash = GameStateHash.Add(GameStateHash.Empty, describer.NameHash);
         var ranges = describer.StateRanges;
-        if (describer.StateSizeBytes != sizeof(T))
-        {
-            Checks.Fail("The state of '{0}' can't be compared: it has {1} bytes here, and {2} were expected."u8, new StringInline(describer.Name), sizeof(T), describer.StateSizeBytes);
-            return hash;
-        }
-
-        if (ranges.IsEmpty)
+        if (!CheckSize<T, TDescriber>() || ranges.IsEmpty)
         {
             return hash;
         }
@@ -39,6 +33,23 @@ internal static class EntityStateFunctions
         return hash;
     }
 
+    public static void Restore<T, TDescriber>(ReadOnlySpan<byte> saved, Span<byte> data)
+        where T : unmanaged
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        if (!CheckSize<T, TDescriber>())
+        {
+            return;
+        }
+
+        var ranges = default(TDescriber).SavedRanges;
+        for (var range = 0; range < ranges.Length; range += 2)
+        {
+            var offset = ranges[range];
+            saved.Slice(offset, ranges[range + 1]).CopyTo(data[offset..]);
+        }
+    }
+
     public static ulong Hash(ulong hash, ReadOnlySpan<Entity> entities)
     {
         foreach (ref readonly var entity in entities)
@@ -47,5 +58,19 @@ internal static class EntityStateFunctions
         }
 
         return hash;
+    }
+
+    private static bool CheckSize<T, TDescriber>()
+        where T : unmanaged
+        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+    {
+        var describer = default(TDescriber);
+        if (describer.StateSizeBytes == sizeof(T))
+        {
+            return true;
+        }
+
+        Checks.Fail("The state of '{0}' can't be compared or saved: it has {1} bytes here, and {2} were expected."u8, new StringInline(describer.Name), sizeof(T), describer.StateSizeBytes);
+        return false;
     }
 }

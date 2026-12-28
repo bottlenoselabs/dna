@@ -509,6 +509,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("        public bool IsState => ").Append(first.State.IsState ? "true" : "false").Append(";\n\n")
                 .Append("        public int StateSizeBytes => ").Append(first.State.SizeBytes).Append(";\n\n")
                 .Append("        public global::System.ReadOnlySpan<int> StateRanges => ").Append(first.State.Ranges).Append(";\n\n")
+                .Append("        public global::System.ReadOnlySpan<int> SavedRanges => ").Append(first.State.SavedRanges).Append(";\n\n")
                 .Append("        public void Inspect(\n")
                 .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")

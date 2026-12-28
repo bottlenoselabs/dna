@@ -24,6 +24,8 @@ internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
 
     public ReadOnlySpan<int> StateRanges => [];
 
+    public ReadOnlySpan<int> SavedRanges => [];
+
     public void Inspect(
         ref T value,
         EntityFields fields)

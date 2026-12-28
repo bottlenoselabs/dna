@@ -7,4 +7,5 @@ internal sealed record StateLayout(
     bool IsState,
     string SizeBytes,
     string Ranges,
+    string SavedRanges,
     string? Problem);
