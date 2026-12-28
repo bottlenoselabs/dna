@@ -175,15 +175,16 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.True(inline.Add(1));
 
         items.RemoveAt(1);
-        Assert.False(items.Insert(3, 1));
+        Assert.False(items.Insert(2, 1));
         bounded.RemoveAt(1);
+        Assert.False(bounded.Insert(2, 1));
         inline.RemoveAt(1);
 
         Assert.Equal(1, items.Count);
         Assert.Equal(1, bounded.Count);
         Assert.Equal(1, inline.Count);
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("The index", message, StringComparison.Ordinal));
-        Assert.Equal(4, FailedChecks.Messages.Count);
+        Assert.Equal(5, FailedChecks.Messages.Count);
         items.Destroy();
         bounded.Destroy();
     }

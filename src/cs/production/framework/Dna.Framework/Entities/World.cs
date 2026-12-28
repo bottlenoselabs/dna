@@ -8,6 +8,8 @@ public readonly struct World
 {
     public const int MaximumComponentCount = 256;
 
+    public const int MaximumSystemCount = 64;
+
     private readonly MemoryAllocator _allocator;
     private readonly WorldState* _state;
 

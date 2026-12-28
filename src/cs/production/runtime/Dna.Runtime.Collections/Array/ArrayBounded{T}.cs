@@ -107,6 +107,23 @@ public readonly struct ArrayBounded<T>
         return true;
     }
 
+    public bool Insert(
+        int index,
+        in T item)
+    {
+        var inserted = item;
+        var count = Count;
+        if (!ArrayFunctions.CheckIndex(index, count + 1) || !Add(inserted))
+        {
+            return false;
+        }
+
+        var items = AsSpan();
+        items[index..count].CopyTo(items[(index + 1)..]);
+        items[index] = inserted;
+        return true;
+    }
+
     public void RemoveAt(int index)
     {
         var items = AsSpan();

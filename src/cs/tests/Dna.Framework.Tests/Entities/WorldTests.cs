@@ -720,6 +720,27 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenAsManySystemsAsAWorldCanHave_WhenAnotherIsAdded_ThenItIsAProblemAndItNeverRuns()
+    {
+        _world.Set(default(TestRecord));
+        while (_world.SystemCount < World.MaximumSystemCount - 1)
+        {
+            _world.AddSystem(default(RecordingSystem));
+        }
+
+        _world.AddSystem(new RecordingSystem { Number = 1 });
+        Assert.Empty(LogMessages.Messages);
+
+        _world.AddSystem(new RecordingSystem { Number = 2 });
+
+        _world.Progress();
+        Assert.Equal(World.MaximumSystemCount, _world.SystemCount);
+        Assert.Equal(1, _world.Get<TestRecord>().Order);
+        _world.Destroy();
+        Assert.Contains("at most 64 systems", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenASystemThatChangesEntities_WhenItRuns_ThenTheChangesAreMadeAfterIt()
     {
         _world.Set(default(TestRecord));

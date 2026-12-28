@@ -5,8 +5,10 @@ namespace bottlenoselabs.Dna.Runtime;
 
 public static partial class Assets
 {
+    public const int MaximumLoadedBundleCount = 64;
+
     private static AssetBundleFile _mainBundle;
-    private static ArrayDynamic<LoadedAssetBundle> _loadedBundles;
+    private static ArrayBounded<LoadedAssetBundle> _loadedBundles;
     private static int _lastBundleNumber;
 
     internal static ReadOnlySpan<byte> MainBundleFileName => "Assets.bundle"u8;
@@ -74,6 +76,11 @@ public static partial class Assets
             return Error.Create(ErrorCode.NotSupported, "The bundle '{0}' is already loaded."u8, path);
         }
 
+        if (_loadedBundles.IsAlive && _loadedBundles.Count == MaximumLoadedBundleCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "There can be {0} loaded bundles at most, so '{1}' wasn't loaded."u8, MaximumLoadedBundleCount, path);
+        }
+
         var bundle = new LoadedAssetBundle { Number = _lastBundleNumber + 1 };
         var read = ReadBundle(path, name, ref bundle);
         if (read.IsError)
@@ -85,7 +92,7 @@ public static partial class Assets
         name.CopyTo(bundle.Path.Bytes);
         if (!_loadedBundles.IsAlive)
         {
-            _loadedBundles = ArrayDynamic.Create<LoadedAssetBundle>(Memory.Allocator);
+            _loadedBundles = ArrayBounded.Create<LoadedAssetBundle>(Memory.Allocator, MaximumLoadedBundleCount);
         }
 
         _ = _loadedBundles.Add(bundle);
@@ -108,7 +115,7 @@ public static partial class Assets
 
         _loadedBundles[index].File.Close();
         Memory.Allocator.Free(_loadedBundles[index].Path);
-        _loadedBundles.RemoveAtSwapBack(index);
+        _loadedBundles.RemoveAt(index);
         if (_loadedBundles.IsEmpty)
         {
             _loadedBundles.Destroy();

@@ -19,7 +19,7 @@ internal struct WorldState
     private ArrayDynamic<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
     private MemoryBlock _describers;
-    private ArrayDynamic<SystemState> _systems;
+    private ArrayBounded<SystemState> _systems;
     private EntityCommandList _commands;
     private MemoryBlock _jobCommands;
     private int _usedJobCommandsCount;
@@ -56,7 +56,7 @@ internal struct WorldState
         {
             EntityTypes.WriteDescribers(_describers.AsSpan<EntityTypeFunctions>());
         }
-        _systems = ArrayDynamic.Create<SystemState>(_allocator);
+        _systems = ArrayBounded.Create<SystemState>(_allocator, World.MaximumSystemCount);
         _commands = default;
         _jobCommands = default;
         _usedJobCommandsCount = 0;
@@ -556,6 +556,13 @@ internal struct WorldState
             return;
         }
 
+        if (_systems.Count == World.MaximumSystemCount)
+        {
+            Checks.Fail("There can be at most {0} systems in a world, and one more was added."u8, World.MaximumSystemCount);
+            _allocator.Free(added.Data);
+            return;
+        }
+
         var systems = _systems.AsSpan();
         var position = systems.Length;
         while (position > 0 && systems[position - 1].Phase > added.Phase)
@@ -563,10 +570,7 @@ internal struct WorldState
             position--;
         }
 
-        if (!_systems.Insert(position, added))
-        {
-            _allocator.Free(added.Data);
-        }
+        _ = _systems.Insert(position, added);
     }
 
     public void Progress(World world)
