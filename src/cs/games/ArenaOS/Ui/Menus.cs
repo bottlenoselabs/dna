@@ -69,7 +69,7 @@ internal struct Menus
             }
         }
 
-        _isRestartWanted |= _menus.Choice == GameUiMenusChoice.QuitToTitle;
+        _isRestartWanted |= _menus.Choice == GameUiMenusChoice.QuitToMainMenu;
         if (IsResultShown && !IsPaused)
         {
             ShowResult(world.Get<Round>(), world.Get<StepTime>().Seconds);
@@ -132,7 +132,7 @@ internal struct Menus
         _isRestartWanted |= GameUi.MenuButton("Play again"u8) && round.CanPlayAgain;
         if (GameUi.MenuButton("Quit to main menu"u8))
         {
-            _menus.QuitToTitle();
+            _menus.QuitToMainMenu();
             _isRestartWanted = true;
         }
 

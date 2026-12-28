@@ -12,8 +12,8 @@ public static partial class GameUi
         menus.Choice = GameUiMenusChoice.None;
         switch (menus.Screen)
         {
-            case GameUiMenusScreen.Title:
-                ShowTitle(ref menus, options);
+            case GameUiMenusScreen.MainMenu:
+                ShowMainMenu(ref menus, options);
                 return false;
             case GameUiMenusScreen.Pause:
                 ShowPause(ref menus, options);
@@ -43,7 +43,7 @@ public static partial class GameUi
 
         if (EndMenu("Back"u8))
         {
-            menus.Screen = menus.IsGameStarted ? GameUiMenusScreen.Pause : GameUiMenusScreen.Title;
+            menus.Screen = menus.IsGameStarted ? GameUiMenusScreen.Pause : GameUiMenusScreen.MainMenu;
         }
 
         var isReset = Dialog(
@@ -55,7 +55,7 @@ public static partial class GameUi
         return isReset;
     }
 
-    private static void ShowTitle(ref GameUiMenus menus, in GameUiMenusOptions options)
+    private static void ShowMainMenu(ref GameUiMenus menus, in GameUiMenusOptions options)
     {
         var screenOptions = new GameUiScreenOptions { IsTitleLarge = true };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
@@ -166,8 +166,8 @@ public static partial class GameUi
             return;
         }
 
-        menus.Choice = GameUiMenusChoice.QuitToTitle;
-        menus.QuitToTitle();
+        menus.Choice = GameUiMenusChoice.QuitToMainMenu;
+        menus.QuitToMainMenu();
     }
 
     private static void ShowSettingsButton(ref GameUiMenus menus)
