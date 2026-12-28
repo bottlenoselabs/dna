@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 internal struct MapEditing
 {
     public MapHistory History;
-    public ArrayDynamic<MapKind> Kinds;
+    public ArrayFrozen<MapKind> Kinds;
     public Vector2 BottomLeft;
     public float TileSize;
     public int CookedCount;

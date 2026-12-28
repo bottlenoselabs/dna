@@ -15,8 +15,7 @@ public static partial class Maps
         world.Set(map);
         var editing = new MapEditing
         {
-            History = MapHistory.Create(),
-            Kinds = ArrayDynamic.Create<MapKind>(Memory.Allocator),
+            Kinds = ArrayFrozen.Create<MapKind>(Memory.Allocator, 0),
             BottomLeft = bottomLeft,
             TileSize = tileSize,
             CookedCount = Assets.CookedCount,
@@ -79,7 +78,7 @@ public static partial class Maps
 
         if (isChanged)
         {
-            editing.History.Clear();
+            editing.History.Destroy();
             editing.Stroke = MapStroke.None;
             Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
         }

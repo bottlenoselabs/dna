@@ -41,9 +41,9 @@ public static partial class Maps
         in GpuViewport gameArea,
         ReadOnlySpan<Aabb> keptClear)
     {
-        ref readonly var map = ref world.Get<Map>();
+        ref var map = ref world.Get<Map>();
         ref var editing = ref world.Get<MapEditing>();
-        var isChanged = UndoOrRedo(ref editing, map);
+        var isChanged = UndoOrRedo(ref editing, ref map);
         if (!editing.IsShown || !editing.IsEditing)
         {
             editing.Stroke = MapStroke.None;
@@ -84,7 +84,7 @@ public static partial class Maps
                 editing.MousePosition);
             isChanged |= EditEntities(
                 ref editing,
-                map,
+                ref map,
                 pointer,
                 isStrokeNew);
         }
@@ -164,7 +164,7 @@ public static partial class Maps
             keptClear);
     }
 
-    private static bool UndoOrRedo(ref MapEditing editing, in Map map)
+    private static bool UndoOrRedo(ref MapEditing editing, ref Map map)
     {
         var isUndone = editing.IsUndoAsked && editing.Stroke == MapStroke.None && editing.History.CanUndo;
         var isRedone = editing.IsRedoAsked && editing.Stroke == MapStroke.None && editing.History.CanRedo;
@@ -172,11 +172,11 @@ public static partial class Maps
         editing.IsRedoAsked = false;
         if (isUndone)
         {
-            editing.History.Undo(map);
+            editing.History.Undo(ref map);
         }
         else if (isRedone)
         {
-            editing.History.Redo(map);
+            editing.History.Redo(ref map);
         }
 
         return isUndone || isRedone;

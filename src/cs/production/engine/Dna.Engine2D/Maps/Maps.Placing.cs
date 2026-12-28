@@ -20,18 +20,18 @@ public static partial class Maps
             Box = options.Box,
             IsOnlyOne = options.IsOnlyOne
         };
-        _ = editing.Kinds.Add(kind);
+        MapArrayFunctions.Insert(ref editing.Kinds, editing.Kinds.Count, kind);
     }
 
     private static bool EditEntities(
         ref MapEditing editing,
-        in Map map,
+        ref Map map,
         Vector2 pointer,
         bool isStrokeNew)
     {
         if (isStrokeNew && editing.Stroke == MapStroke.Erase)
         {
-            return RemoveEntity(ref editing, map, editing.PressPlace);
+            return RemoveEntity(ref editing, ref map, editing.PressPlace);
         }
 
         if (editing.Stroke != MapStroke.Paint)
@@ -55,7 +55,7 @@ public static partial class Maps
         return editing.Stroke == MapStroke.Paint
             && editing.IsStrokeReleased
             && !editing.IsBlocked
-            && PutDown(ref editing, map);
+            && PutDown(ref editing, ref map);
     }
 
     private static void Hold(ref MapEditing editing, in Map map)
@@ -78,7 +78,7 @@ public static partial class Maps
         }
     }
 
-    private static bool PutDown(ref MapEditing editing, in Map map)
+    private static bool PutDown(ref MapEditing editing, ref Map map)
     {
         ref readonly var kind = ref editing.Kinds[editing.HeldKind];
         var entity = new MapEntity
@@ -90,7 +90,7 @@ public static partial class Maps
         var isMoved = !editing.IsHeldNew || (kind.IsOnlyOne && MapPlacing.TryFindEntityOfKind(map, kind.Kind, out index));
         if (!isMoved)
         {
-            editing.History.AddEntity(map, entity);
+            editing.History.AddEntity(ref map, entity);
             return true;
         }
 
@@ -99,13 +99,13 @@ public static partial class Maps
             return false;
         }
 
-        editing.History.MoveEntity(map, index, entity);
+        editing.History.MoveEntity(ref map, index, entity);
         return true;
     }
 
     private static bool RemoveEntity(
         ref MapEditing editing,
-        in Map map,
+        ref Map map,
         Vector2 pointer)
     {
         var isFound = MapPlacing.TryFindEntityAt(
@@ -118,7 +118,7 @@ public static partial class Maps
             return false;
         }
 
-        editing.History.RemoveEntity(map, index);
+        editing.History.RemoveEntity(ref map, index);
         editing.IsHeldNew = true;
         return true;
     }

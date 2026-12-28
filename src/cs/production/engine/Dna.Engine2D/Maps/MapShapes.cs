@@ -6,9 +6,11 @@ namespace bottlenoselabs.Dna.Engine2D;
 [PublicAPI]
 public struct MapShapes
 {
-    private ArrayDynamic<Aabb> _boxes;
-    private ArrayDynamic<Slope> _slopes;
+    private ArrayFrozen<Aabb> _boxes;
+    private ArrayFrozen<Slope> _slopes;
     private MemoryBlock _taken;
+    private int _boxCount;
+    private int _slopeCount;
     private Vector2 _bottomLeft;
     private float _tileSize;
 
@@ -25,15 +27,14 @@ public struct MapShapes
     {
         var shapes = new MapShapes
         {
-            _boxes = ArrayDynamic.Create<Aabb>(Memory.Allocator),
-            _slopes = ArrayDynamic.Create<Slope>(Memory.Allocator),
             _taken = Memory.Allocator.Allocate<bool>(Math.Max(map.ColumnCount * map.RowCount, 1)),
             _bottomLeft = bottomLeft,
             _tileSize = tileSize
         };
-        shapes._taken.AsSpan<bool>().Clear();
-        shapes.AddSlopes(map);
-        shapes.AddBoxes(map);
+        shapes.Find(map);
+        shapes._boxes = ArrayFrozen.Create<Aabb>(Memory.Allocator, shapes._boxCount);
+        shapes._slopes = ArrayFrozen.Create<Slope>(Memory.Allocator, shapes._slopeCount);
+        shapes.Find(map);
         Memory.Allocator.Free(shapes._taken);
         return new MapShapes
         {
@@ -49,7 +50,16 @@ public struct MapShapes
         this = default;
     }
 
-    private readonly void AddSlopes(in Map map)
+    private void Find(in Map map)
+    {
+        _taken.AsSpan<bool>().Clear();
+        _boxCount = 0;
+        _slopeCount = 0;
+        AddSlopes(map);
+        AddBoxes(map);
+    }
+
+    private void AddSlopes(in Map map)
     {
         for (var row = 0; row < map.RowCount; row++)
         {
@@ -69,7 +79,7 @@ public struct MapShapes
         }
     }
 
-    private readonly void AddSlope(
+    private void AddSlope(
         in Map map,
         int column,
         int row,
@@ -111,16 +121,20 @@ public struct MapShapes
                 (i / columnsPerRow) + 1);
         }
 
-        var slope = new Slope
+        if (_slopes.IsAlive)
         {
-            Box = GetBox(
-                isRisingRight ? column : column - columnCount + 1,
-                row,
-                columnCount,
-                rowCount),
-            IsRisingRight = isRisingRight
-        };
-        _ = _slopes.Add(slope);
+            _slopes[_slopeCount] = new Slope
+            {
+                Box = GetBox(
+                    isRisingRight ? column : column - columnCount + 1,
+                    row,
+                    columnCount,
+                    rowCount),
+                IsRisingRight = isRisingRight
+            };
+        }
+
+        _slopeCount++;
     }
 
     private readonly bool IsSlopeRow(
@@ -172,7 +186,7 @@ public struct MapShapes
         return isRisingRight ? TileShape.GentleRisingRightHigh : TileShape.GentleRisingLeftHigh;
     }
 
-    private readonly void AddBoxes(in Map map)
+    private void AddBoxes(in Map map)
     {
         for (var row = 0; row < map.RowCount; row++)
         {
@@ -205,13 +219,23 @@ public struct MapShapes
                     row,
                     columnCount,
                     rowCount);
-                _ = _boxes.Add(GetBox(
+                AddBox(GetBox(
                     column,
                     row,
                     columnCount,
                     rowCount));
             }
         }
+    }
+
+    private void AddBox(in Aabb box)
+    {
+        if (_boxes.IsAlive)
+        {
+            _boxes[_boxCount] = box;
+        }
+
+        _boxCount++;
     }
 
     private readonly bool IsRowFree(

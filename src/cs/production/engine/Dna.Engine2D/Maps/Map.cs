@@ -17,7 +17,7 @@ public partial struct Map
 
     private MemoryBlock _cells;
     private MemoryBlock _shapes;
-    private ArrayDynamic<MapEntity> _entities;
+    private ArrayFrozen<MapEntity> _entities;
     private MemoryBlock _symbols;
     private MemoryBlock _names;
     private MemoryBlock _path;
@@ -131,10 +131,10 @@ public partial struct Map
             symbols[i] = BinaryPrimitives.ReadUInt16LittleEndian(cookedSymbols[(i * sizeof(ushort))..]);
         }
 
-        var entities = ArrayDynamic.Create<MapEntity>(Memory.Allocator);
+        var entities = ArrayFrozen.Create<MapEntity>(Memory.Allocator, entityCount);
         for (var i = 0; i < entityCount; i++)
         {
-            _ = entities.Add(ReadEntity(cookedEntities[(i * CookedEntityBytes)..]));
+            entities[i] = ReadEntity(cookedEntities[(i * CookedEntityBytes)..]);
         }
 
         var namesBlock = Memory.Allocator.Allocate<byte>(Math.Max(cookedNames.Length, 1));

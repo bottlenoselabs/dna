@@ -440,6 +440,47 @@ public sealed class MapPaintingTests : IDisposable
         Assert.True(Editing.History.CanUndo);
     }
 
+    [Fact]
+    public void GivenAMapThatWasNeverEdited_WhenARedoIsAskedFor_ThenThereIsNone()
+    {
+        PressKey(Key.LeftShift);
+        PressUndo();
+
+        Assert.False(Paint());
+        Assert.False(Editing.History.CanRedo);
+    }
+
+    [Fact]
+    public void GivenAMapWithSavedEdits_WhenItIsReloaded_ThenThereIsNothingToUndo()
+    {
+        Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
+        Editing.History.SetSaved();
+        CookWithATileErased(_raw);
+
+        Assert.True(Maps.Reload(_world));
+
+        Assert.False(Editing.History.CanUndo);
+        Assert.False(Editing.History.IsChanged);
+    }
+
+    [Fact]
+    public void GivenAMapSavedDuringADrag_WhenTheRestOfTheDragIsUndone_ThenTheMapIsAsItWasSaved()
+    {
+        Handle(InputEventType.MouseButtonDown, MouseButton.Left, 4, 4);
+        Assert.True(Paint());
+        Editing.History.SetSaved();
+        Handle(InputEventType.MouseMove, MouseButton.None, 6, 4);
+        Handle(InputEventType.MouseButtonUp, MouseButton.Left, 6, 4);
+        Assert.True(Paint());
+
+        PressUndo();
+        Assert.True(Paint());
+
+        Assert.False(Editing.History.IsChanged);
+        Assert.Equal(Wall, GetTile(4, 4));
+        Assert.Equal(0, GetTile(6, 4));
+    }
+
     private static MapCell CreateCell(int column, int row)
     {
         return new MapCell

@@ -205,7 +205,7 @@ if (editor.HasInput)
 
 if (Maps.Reload(world) | Maps.Edit(world, camera, gameArea, keptClear))
 {
-    // Set the tile map's tiles again, make a new CollisionLevel, and make or move what map.Entities has.
+    // Set the tile map's tiles again, make a new CollisionLevel, and make or move what world.Get<Map>().Entities has.
     Animation.Pose(world);
 }
 
