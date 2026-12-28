@@ -340,7 +340,7 @@ public sealed class HashMapFixedTests
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.Equal(2016, result);
+        Assert.Equal(2080, result);
         map.Destroy();
     }
 
@@ -362,6 +362,13 @@ public sealed class HashMapFixedTests
             _ = map.Remove(i);
         }
 
+        for (var i = 0; i < 64; i++)
+        {
+            _ = map.Add(i, i);
+        }
+
+        sum += map.Count;
+        map.Clear();
         return sum;
     }
 }

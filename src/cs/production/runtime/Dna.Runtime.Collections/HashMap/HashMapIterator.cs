@@ -4,7 +4,6 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-[AllowCopy]
 public ref struct HashMapIterator<TKey, TValue>
     where TKey : unmanaged
     where TValue : unmanaged
