@@ -60,26 +60,9 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(map.ContainsKey(2));
         Assert.True(map.TryGetValue(1, out var value));
         Assert.Equal(10, value);
-        Assert.All(FailedChecks.Messages, static message => Assert.Contains("HashSetFixed of 1 items is full", message, StringComparison.Ordinal));
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("HashMapFixed of 1 items is full", message, StringComparison.Ordinal));
         Assert.Equal(2, FailedChecks.Messages.Count);
         map.Destroy();
-    }
-
-    [Fact]
-    public void GivenAFullFixedSet_WhenItemsAreAdded_ThenOnlyANewOneIsAProblemAndNothingIsAdded()
-    {
-        var set = HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, 1);
-        Assert.True(set.Add(1));
-
-        Assert.False(set.Add(1));
-        Assert.Empty(FailedChecks.Messages);
-        Assert.False(set.Add(2));
-
-        Assert.Equal(1, set.Count);
-        Assert.True(set.Contains(1));
-        Assert.False(set.Contains(2));
-        Assert.Contains("HashSetFixed of 1 items is full", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
-        set.Destroy();
     }
 
     [Fact]
@@ -231,10 +214,8 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
-        Assert.False(HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
-        Assert.False(HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
-        Assert.Equal(7, FailedChecks.Messages.Count);
+        Assert.Equal(5, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -272,11 +253,9 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapDynamic<int, int, HashKey<int>>).Set(1, 1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapFixed<int, int, HashKey<int>>).Set(1, 1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(HashSetDynamic<int, HashKey<int>>).Add(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(HashSetFixed<int, HashKey<int>>).Add(1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
-        Assert.Equal(9, FailedChecks.Messages.Count);
+        Assert.Equal(7, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -288,8 +267,6 @@ public sealed class CollectionCheckTests : IDisposable
         default(ObjectPool<int>).Destroy();
         default(HashMapDynamic<int, int, HashKey<int>>).Destroy();
         default(HashMapFixed<int, int, HashKey<int>>).Destroy();
-        default(HashSetDynamic<int, HashKey<int>>).Destroy();
-        default(HashSetFixed<int, HashKey<int>>).Destroy();
 
         Assert.Empty(FailedChecks.Messages);
     }
@@ -392,8 +369,6 @@ public sealed class CollectionCheckTests : IDisposable
         var pool = ObjectPool.Create<int>(allocator, 100);
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(allocator, 1);
         var fixedMap = HashMapFixed.Create<int, int, HashKey<int>>(allocator, 100);
-        var set = HashSetDynamic.Create<int, HashKey<int>>(allocator, 1);
-        var fixedSet = HashSetFixed.Create<int, HashKey<int>>(allocator, 100);
         for (var i = 0; i < 100; i++)
         {
             Assert.True(array.Add(i));
@@ -401,8 +376,6 @@ public sealed class CollectionCheckTests : IDisposable
             Assert.False(pool.Add(i).IsNone);
             Assert.True(map.Set(i, i));
             Assert.True(fixedMap.Set(i, i));
-            Assert.True(set.Add(i));
-            Assert.True(fixedSet.Add(i));
         }
 
         array.Destroy();
@@ -411,8 +384,6 @@ public sealed class CollectionCheckTests : IDisposable
         pool.Destroy();
         map.Destroy();
         fixedMap.Destroy();
-        set.Destroy();
-        fixedSet.Destroy();
         allocator.Destroy();
 
         Assert.Empty(FailedChecks.Messages);

@@ -34,7 +34,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A HashMapFixed or HashSetFixed was used before it was made, or after making it failed."u8);
+                Checks.Fail("A HashMapFixed was used before it was made, or after making it failed."u8);
             }
 
             unsafe
@@ -176,7 +176,7 @@ public readonly struct HashMapFixed<TKey, TValue, THashKey>
     {
         if (state.Count == state.Capacity)
         {
-            Checks.Fail("A HashMapFixed or HashSetFixed of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("A HashMapFixed of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return false;
         }
 

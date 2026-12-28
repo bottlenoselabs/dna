@@ -32,7 +32,7 @@ public readonly struct HashMapDynamic<TKey, TValue, THashKey>
         {
             if (Checks.IsEnabled && _state == null)
             {
-                Checks.Fail("A HashMapDynamic or HashSetDynamic was used before it was made, or after making it failed."u8);
+                Checks.Fail("A HashMapDynamic was used before it was made, or after making it failed."u8);
             }
 
             unsafe
