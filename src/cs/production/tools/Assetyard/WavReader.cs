@@ -8,8 +8,8 @@ namespace bottlenoselabs.Assetyard;
 internal static class WavReader
 {
     public const int BytesPerSample = sizeof(short);
+    public const int SamplesPerSecond = 48_000;
 
-    private const int SamplesPerSecond = 48_000;
     private const int MaximumChannelCount = 2;
     private const int FileHeaderSize = 12;
     private const int ChunkHeaderSize = 8;

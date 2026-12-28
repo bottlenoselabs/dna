@@ -413,7 +413,7 @@ internal static class Cooker
             RawAssetKind.AnimationClip2D => AnimationClip2DCooker.GetCookedPath(relativePath),
             RawAssetKind.Map2D => Map2DCooker.GetCookedPath(relativePath),
             RawAssetKind.Image => Path.ChangeExtension(relativePath, ImageCooker.CookedExtension),
-            RawAssetKind.Sound => Path.ChangeExtension(relativePath, SoundCooker.CookedExtension),
+            RawAssetKind.Sound => SoundCooker.GetCookedPath(relativePath),
             _ => relativePath
         };
     }

@@ -10,16 +10,22 @@ internal static class SoundCooker
     public const string CookedExtension = ".sound";
     public const int HeaderSize = 2 * sizeof(int);
 
-    private const string RawExtension = ".wav";
+    private const string WavExtension = ".wav";
 
     public static bool IsSound(string path)
     {
-        return path.EndsWith(RawExtension, StringComparison.OrdinalIgnoreCase);
+        return path.EndsWith(WavExtension, StringComparison.OrdinalIgnoreCase) || IsRecipe(path);
+    }
+
+    public static string GetCookedPath(string path)
+    {
+        var extension = IsRecipe(path) ? SoundRecipe.Extension : WavExtension;
+        return path[..^extension.Length] + CookedExtension;
     }
 
     public static bool Cook(string rawPath, string cookedPath)
     {
-        if (!WavReader.TryRead(File.ReadAllBytes(rawPath), out var sound, out var problem))
+        if (!TryRead(rawPath, out var sound, out var problem))
         {
             CookProblems.Write($"assetyard: The sound '{rawPath}' {problem}.");
             return false;
@@ -32,5 +38,24 @@ internal static class SoundCooker
         sound.Samples.CopyTo(bytes, HeaderSize);
         File.WriteAllBytes(cookedPath, bytes);
         return true;
+    }
+
+    private static bool IsRecipe(string path)
+    {
+        return path.EndsWith(SoundRecipe.Extension, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryRead(
+        string rawPath,
+        out RawSound sound,
+        out string problem)
+    {
+        if (!IsRecipe(rawPath))
+        {
+            return WavReader.TryRead(File.ReadAllBytes(rawPath), out sound, out problem);
+        }
+
+        sound = default;
+        return SoundRecipe.TryRead(File.ReadAllText(rawPath), out var layers, out problem) && SoundMaker.TryMake(layers, out sound, out problem);
     }
 }
