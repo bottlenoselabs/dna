@@ -52,6 +52,7 @@ public sealed class BedrockCallAnalyzerTests
     [Theory]
     [InlineData("bottlenoselabs.Dna.Runtime.Errors", 0)]
     [InlineData("bottlenoselabs.Dna.Runtime.Files", 0)]
+    [InlineData("bottlenoselabs.Dna.Runtime.Network", 0)]
     [InlineData("bottlenoselabs.Dna.Runtime.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]
     [InlineData("Dna.Framework.Tests", 0)]
