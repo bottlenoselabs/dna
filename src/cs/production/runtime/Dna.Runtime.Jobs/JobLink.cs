@@ -1,11 +1,10 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Runtime;
 
-internal interface IJobBatch
+internal struct JobLink
 {
-    void Execute(
-        int start,
-        int end);
+    public int Dependent;
+    public int Next;
 }

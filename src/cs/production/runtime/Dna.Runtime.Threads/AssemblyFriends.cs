@@ -3,10 +3,12 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Jobs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Memory")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Collections.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Errors.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Runtime.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Logs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Memory.Tests")]
 [assembly: InternalsVisibleTo("Dna.Runtime.Profiler.Tests")]

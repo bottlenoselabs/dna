@@ -1,9 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
-internal readonly unsafe struct OrderedJob : IJob
+internal readonly struct OrderedJob : IJob
 {
     public int* Values { get; init; }
 
@@ -11,6 +11,9 @@ internal readonly unsafe struct OrderedJob : IJob
 
     public void Execute()
     {
-        Values[Index] = Index == 0 ? 1 : Values[Index - 1] + 1;
+        unsafe
+        {
+            Values[Index] = Index == 0 ? 1 : Values[Index - 1] + 1;
+        }
     }
 }

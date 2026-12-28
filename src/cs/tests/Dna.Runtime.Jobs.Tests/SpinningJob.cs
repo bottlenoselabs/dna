@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 internal readonly struct SpinningJob : IJobBatch
 {
@@ -16,7 +16,6 @@ internal readonly struct SpinningJob : IJobBatch
         var startTicks = Stopwatch.GetTimestamp();
         while (Stopwatch.GetElapsedTime(startTicks) < SpinTime)
         {
-            System.Threading.Thread.SpinWait(16);
         }
     }
 }

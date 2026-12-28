@@ -2,13 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
-using System.Globalization;
-using System.Text;
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class ProfilerJobsTests : IDisposable
+public sealed class JobsProfilerTests : IDisposable
 {
     private const int WorkerCount = 3;
     private const int BatchCount = 4;
@@ -17,14 +15,13 @@ public sealed class ProfilerJobsTests : IDisposable
     private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(1);
     private static readonly TimeSpan SpinMargin = TimeSpan.FromMilliseconds(0.1);
 
-    public ProfilerJobsTests()
+    public JobsProfilerTests()
     {
         LogMessages.Capture();
         TestMemory.InitializeShared();
         Assert.False(Jobs.Initialize(WorkerCount).IsError);
         JobTypeName<SpinningJob>.Value = new StringInline("SpinningJob"u8);
         JobTypeName<NestingJob>.Value = new StringInline("NestingJob"u8);
-        JobTypeName<MovingJob>.Value = new StringInline("MovingJob"u8);
     }
 
     public void Dispose()
@@ -46,8 +43,9 @@ public sealed class ProfilerJobsTests : IDisposable
             Profiler.MarkFrame();
         }
 
-        var job = Assert.Single(Profiler.Jobs.ToArray());
-        Assert.Equal("SpinningJob", Encoding.UTF8.GetString(job.Name.AsUtf8()));
+        Assert.Equal(1, Profiler.Jobs.Length);
+        var job = Profiler.Jobs[0];
+        Assert.Equal("SpinningJob", Utf8Strings.ToString(job.Name));
         Assert.Equal(1, job.CountPerFrame);
         Assert.Equal(BatchCount, job.BatchCountPerFrame);
         Assert.True(job.SecondsPerFrame >= BatchCount * SpinTime.TotalSeconds, $"{job.SecondsPerFrame}");
@@ -66,11 +64,20 @@ public sealed class ProfilerJobsTests : IDisposable
             Profiler.MarkFrame();
         }
 
-        var job = Assert.Single(Profiler.Jobs.ToArray());
+        Assert.Equal(1, Profiler.Jobs.Length);
+        var job = Profiler.Jobs[0];
         var workers = Profiler.Workers.ToArray();
         Assert.Equal(WorkerCount + 1, workers.Length);
-        Assert.Equal(job.BatchCountPerFrame, workers.Sum(static worker => worker.BatchCountPerFrame), Tolerance);
-        Assert.Equal(job.SecondsPerFrame, workers.Sum(static worker => worker.SecondsPerFrame), job.SecondsPerFrame * Tolerance);
+        var batchCountPerFrame = 0f;
+        var secondsPerFrame = 0f;
+        foreach (var worker in workers)
+        {
+            batchCountPerFrame += worker.BatchCountPerFrame;
+            secondsPerFrame += worker.SecondsPerFrame;
+        }
+
+        Assert.Equal(job.BatchCountPerFrame, batchCountPerFrame, Tolerance);
+        Assert.Equal(job.SecondsPerFrame, secondsPerFrame, job.SecondsPerFrame * Tolerance);
     }
 
     [Fact]
@@ -95,7 +102,7 @@ public sealed class ProfilerJobsTests : IDisposable
         }
 
         var elapsedSecondsPerFrame = elapsedTime.TotalSeconds / Profiler.AverageFrameCount;
-        var jobs = Profiler.Jobs.ToArray();
+        var jobs = Profiler.Jobs;
         var worker = Assert.Single(Profiler.Workers.ToArray());
         Assert.Equal(["SpinningJob x1 of 4", "NestingJob x1 of 1"], ListJobs());
         var spinning = jobs[0];
@@ -104,25 +111,6 @@ public sealed class ProfilerJobsTests : IDisposable
         Assert.InRange(spinning.SecondsPerFrame + nesting.SecondsPerFrame, 0, elapsedSecondsPerFrame * (1 + Tolerance));
         Assert.Equal(BatchCount + 1, worker.BatchCountPerFrame);
         Assert.Equal(spinning.SecondsPerFrame + nesting.SecondsPerFrame, worker.SecondsPerFrame, worker.SecondsPerFrame * Tolerance);
-    }
-
-    [Fact]
-    public void WhenAJobRunsOnEntities_ThenItIsListedByItsOwnTypesName()
-    {
-        var world = World.Create("Jobs"u8);
-        _ = world.CreateEntity().Set(new TestPosition { X = 1 }).Set(new TestSpeed { Value = 2 });
-        Start();
-
-        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
-        {
-            world.Schedule(default(MovingJob), world.Query<TestPosition, TestSpeed>(), 64).Wait();
-            Profiler.MarkFrame();
-        }
-
-        var jobs = ListJobs();
-        world.Destroy();
-
-        Assert.Equal(["MovingJob x1 of 1"], jobs);
     }
 
     [Fact]
@@ -171,7 +159,7 @@ public sealed class ProfilerJobsTests : IDisposable
         var lastSlowestSeconds = Profiler.Jobs[0].SlowestSeconds;
         MarkFrames(Profiler.AverageFrameCount);
 
-        Assert.Equal(["SpinningJob x0.033333335 of 0.13333334"], first);
+        Assert.Equal(["SpinningJob x0.03333334 of 0.1333333"], first);
         Assert.Equal(["SpinningJob x0 of 0"], last);
         Assert.True(lastSlowestSeconds >= BatchCount * SpinTime.TotalSeconds, $"{lastSlowestSeconds}");
         Assert.True(Profiler.Jobs.IsEmpty);
@@ -250,8 +238,8 @@ public sealed class ProfilerJobsTests : IDisposable
         for (var i = 0; i < jobs.Length; i++)
         {
             var name = jobs[i].Name;
-            var text = Encoding.UTF8.GetString(name.AsUtf8());
-            lines[i] = string.Create(CultureInfo.InvariantCulture, $"{text} x{jobs[i].CountPerFrame} of {jobs[i].BatchCountPerFrame}");
+            var text = Utf8Strings.ToString(name);
+            lines[i] = text + " x" + Utf8Strings.ToString(jobs[i].CountPerFrame) + " of " + Utf8Strings.ToString(jobs[i].BatchCountPerFrame);
         }
 
         return lines;

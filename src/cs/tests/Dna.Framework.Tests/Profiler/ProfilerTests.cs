@@ -78,6 +78,31 @@ public sealed class ProfilerTests : IDisposable
         Assert.Equal(["Frame x1", "  Systems x1", "    OnUpdate x1", "      RecordingSystem x1"], blocks);
     }
 
+    [Fact]
+    public void WhenAJobRunsOnEntities_ThenItIsListedByItsOwnTypesName()
+    {
+        Assert.False(Jobs.Initialize(3).IsError);
+        JobTypeName<MovingJob>.Value = new StringInline("MovingJob"u8);
+        var world = World.Create("Jobs"u8);
+        _ = world.CreateEntity().Set(new TestPosition { X = 1 }).Set(new TestSpeed { Value = 2 });
+        Start();
+
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            world.Schedule(default(MovingJob), world.Query<TestPosition, TestSpeed>(), 64).Wait();
+            Profiler.MarkFrame();
+        }
+
+        var jobs = Profiler.Jobs.ToArray();
+        world.Destroy();
+        Jobs.Shutdown();
+
+        var job = Assert.Single(jobs);
+        Assert.Equal("MovingJob", Utf8Strings.ToString(job.Name));
+        Assert.Equal(1, job.CountPerFrame);
+        Assert.Equal(1, job.BatchCountPerFrame);
+    }
+
     private static void Start()
     {
         Profiler.Start();
