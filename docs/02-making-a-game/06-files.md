@@ -15,7 +15,7 @@ if (replaced.IsError)
 - **Each call names the folder that the path starts in:**
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Levels/First.level`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.Assets` is where the game's [cooked assets](09-assets.md#when-it-cooks) are, with a path in DNA's form too, such as `shaders/triangle.shader`. The letters A to Z are the same in upper and lower case, on every platform.
-  - `FileFolder.RawAssets` is where the game's [raw assets](09-assets.md#raw-and-cooked) are, for a tool that edits them, such as the in-game editor. Its paths need each file's exact upper and lower case. Only a game that's built has them, which `Assets.HasRaw` tells: in a published one, a path in it is `ErrorCode.FileMissing`.
+  - `FileFolder.RawAssets` is where the game's [raw assets](09-assets.md#raw-and-cooked) are, for a tool that edits them, such as the in-game editor. Its paths ignore upper and lower case too. Only a game that's built has them, which `Assets.HasRaw` tells: in a published one, a path in it is `ErrorCode.FileMissing`.
   - `FileFolder.PlayerData` is the [player's folder](#the-players-folder), for settings and saved games.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
 - **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one.

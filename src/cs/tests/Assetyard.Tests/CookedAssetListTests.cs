@@ -23,31 +23,31 @@ public sealed class CookedAssetListTests : IDisposable
     [Fact]
     public void WhenAssetsAreCooked_ThenTheListHasTheirPathsTheirSizesAndWhenTheyWereCooked()
     {
-        WriteRaw("Text/B.txt", "12345");
-        WriteRaw("A.slang", "123");
+        WriteRaw("text/b.txt", "12345");
+        WriteRaw("a.slang", "123");
 
         Assert.Equal(CommandLine.Success, Cook());
 
         var shaderTime = GetCookedTime("none/a.shader");
         var textTime = GetCookedTime("text/b.txt");
         var lines = File.ReadAllLines(ListPath).Select(line => line.Split('\t')).ToArray();
-        Assert.Equal(["A.slang", "none/a.shader", "3", "0", shaderTime], lines[0][..5]);
-        Assert.Equal(["Text/B.txt", "text/b.txt", "5", "5", textTime], lines[1][..5]);
+        Assert.Equal(["a.slang", "none/a.shader", "3", "0", shaderTime], lines[0][..5]);
+        Assert.Equal(["text/b.txt", "text/b.txt", "5", "5", textTime], lines[1][..5]);
         Assert.All(lines, fields => Assert.Equal(64, Assert.Single(fields[5..]).Length));
     }
 
     [Fact]
     public void WhenAnAssetFailsAndIsThenFixed_ThenTheListHasItsProblemOnlyUntilThen()
     {
-        WriteRaw("Images/Dot.png", "Not an image.");
+        WriteRaw("images/dot.png", "Not an image.");
         Assert.Equal(CommandLine.Failure, Cook());
 
         var fields = Assert.Single(File.ReadAllLines(ListPath)).Split('\t');
-        Assert.Equal(["Images/Dot.png", "images/dot.texture", "13", "0", string.Empty, string.Empty], fields[..6]);
-        Assert.StartsWith($"The image 'Images{Path.DirectorySeparatorChar}Dot.png' ", Assert.Single(fields[6..]), StringComparison.Ordinal);
+        Assert.Equal(["images/dot.png", "images/dot.texture", "13", "0", string.Empty, string.Empty], fields[..6]);
+        Assert.StartsWith($"The image 'images{Path.DirectorySeparatorChar}dot.png' ", Assert.Single(fields[6..]), StringComparison.Ordinal);
 
-        File.Delete(Path.Combine(RawFolder, "Images", "Dot.png"));
-        WriteRaw("Images/Dot.txt", "1");
+        File.Delete(Path.Combine(RawFolder, "images", "dot.png"));
+        WriteRaw("images/dot.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
         Assert.Equal(6, Assert.Single(File.ReadAllLines(ListPath)).Split('\t').Length);
     }
@@ -55,14 +55,14 @@ public sealed class CookedAssetListTests : IDisposable
     [Fact]
     public void GivenAFontWithSettingsAndOneWithout_WhenTheyFail_ThenTheListHasTheSizeOfAllTheirFiles()
     {
-        WriteRaw("Game.font.json", "{}");
-        WriteRaw("Game.ttf", "123");
-        WriteRaw("Other.ttf", "1234");
+        WriteRaw("game.font.json", "{}");
+        WriteRaw("game.ttf", "123");
+        WriteRaw("other.ttf", "1234");
 
         Assert.Equal(CommandLine.Failure, Cook());
 
         var lines = File.ReadAllLines(ListPath).Select(line => line.Split('\t')).ToArray();
-        Assert.Equal(["Game.font.json", "Other.ttf"], lines.Select(fields => fields[0]));
+        Assert.Equal(["game.font.json", "other.ttf"], lines.Select(fields => fields[0]));
         Assert.Equal(["5", "4"], lines.Select(fields => fields[2]));
         Assert.All(lines, fields => Assert.True(fields.Length > 6));
     }
@@ -70,7 +70,7 @@ public sealed class CookedAssetListTests : IDisposable
     [Fact]
     public void GivenACookedGame_WhenItIsCookedWithoutAChange_ThenTheListIsNotWrittenAgain()
     {
-        WriteRaw("A.txt", "1");
+        WriteRaw("a.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(ListPath, longAgo);
@@ -83,12 +83,12 @@ public sealed class CookedAssetListTests : IDisposable
     [Fact]
     public void GivenACookedGame_WhenAnAssetOfTheSameSizeIsCooked_ThenTheListIsWrittenSoTheGameReloads()
     {
-        WriteRaw("A.txt", "1");
+        WriteRaw("a.txt", "1");
         Assert.Equal(CommandLine.Success, Cook());
         var longAgo = DateTime.UtcNow.AddDays(-1);
         File.SetLastWriteTimeUtc(Path.Combine(CookedFolder, "a.txt"), longAgo);
         File.SetLastWriteTimeUtc(ListPath, longAgo);
-        WriteRaw("A.txt", "2");
+        WriteRaw("a.txt", "2");
 
         Assert.Equal(CommandLine.Success, Cook());
 
@@ -100,8 +100,8 @@ public sealed class CookedAssetListTests : IDisposable
     {
         var dnaFolder = Path.Combine(_folder.FullName, "Dna");
         _ = Directory.CreateDirectory(dnaFolder);
-        File.WriteAllText(Path.Combine(dnaFolder, "Own.txt"), "1");
-        WriteRaw("A.txt", "1");
+        File.WriteAllText(Path.Combine(dnaFolder, "own.txt"), "1");
+        WriteRaw("a.txt", "1");
         Assert.Equal(CommandLine.Success, Cook(dnaFolder));
         var list = File.ReadAllText(ListPath);
         var longAgo = DateTime.UtcNow.AddDays(-1);

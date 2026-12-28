@@ -10,6 +10,7 @@ internal static class Cooker
     internal const string CookedDnaFolderName = "dna";
 
     private const string DnaFolderName = "Dna";
+    private const string FinderFileName = ".DS_Store";
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "cooked"];
 
@@ -169,8 +170,23 @@ internal static class Cooker
         var rawPaths = Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal);
         foreach (var rawPath in rawPaths)
         {
-            if (rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal))
+            if (rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal) || Path.GetFileName(rawPath) == FinderFileName)
             {
+                continue;
+            }
+
+            var relativePath = Path.GetRelativePath(rawFolder, rawPath);
+            if (rawFolder != options.DnaAssetsFolder && !IsLowerCase(relativePath))
+            {
+                CookProblems.Write($"assetyard: '{rawPath}' has a capital letter in its path. Rename it to '{ToLowerCase(relativePath)}'.");
+                isCooked = false;
+                AddAsset(
+                    assets,
+                    rawFolder,
+                    [rawPath],
+                    cookedFolder,
+                    null,
+                    string.Empty);
                 continue;
             }
 
@@ -202,7 +218,6 @@ internal static class Cooker
                 continue;
             }
 
-            var relativePath = Path.GetRelativePath(rawFolder, rawPath);
             var kind = GetKind(rawPath);
             var cookedPath = Path.Combine(cookedFolder, ToLowerCase(GetCookedPath(relativePath, kind, options.GpuApi)));
             if (!TakeCookedPath(cookedPaths, cookedPath, rawPath))
@@ -285,6 +300,11 @@ internal static class Cooker
 
         CookProblems.Write($"assetyard: '{rawPath}' and '{cookedPaths[cookedPath]}' both cook into '{cookedPath}'. Rename one of them.");
         return false;
+    }
+
+    internal static bool IsLowerCase(string path)
+    {
+        return !path.Any(char.IsAsciiLetterUpper);
     }
 
     internal static string ToLowerCase(string path)

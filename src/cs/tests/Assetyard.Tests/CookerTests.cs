@@ -21,9 +21,9 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void WhenAFolderOfIconsIsCooked_ThenItIsOneFileWithItsName()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Ui", "Game.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "ui", "game.icons")).FullName;
         File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), Dot);
-        File.WriteAllText(Path.Combine(iconFolder, "README.md"), "Not an icon.");
+        File.WriteAllText(Path.Combine(iconFolder, "readme.md"), "Not an icon.");
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "ui", "game.icons");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -34,7 +34,7 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenCookedIcons_WhenTheyAreCookedWithoutAChange_ThenTheyAreNotCookedAgain()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Game.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.icons");
@@ -50,7 +50,7 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenCookedIcons_WhenOneChanges_ThenTheyAreCookedAgain()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Game.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.icons");
@@ -67,7 +67,7 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenCookedIcons_WhenOneIsRenamed_ThenTheyAreCookedAgain()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Game.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "game.icons")).FullName;
         var iconPath = Path.Combine(iconFolder, "dot.svg");
         File.WriteAllText(iconPath, Dot);
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.icons");
@@ -223,7 +223,7 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenAnIconThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Game.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "game.icons")).FullName;
         File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), "Not an icon.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
@@ -232,9 +232,9 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenAFontsSettingsAndOutlines_WhenTheyAreCooked_ThenTheyAreOneFileWithTheirName()
     {
-        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Fonts")).FullName;
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
-        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "fonts")).FullName;
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "game.ttf"));
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(Cooker.DnaAssetsFolder)));
@@ -247,8 +247,8 @@ public sealed class CookerTests : IDisposable
     public void GivenACookedFont_WhenItIsCookedWithoutAChange_ThenItIsNotCookedAgain()
     {
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
-        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "game.ttf"));
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
@@ -263,13 +263,13 @@ public sealed class CookerTests : IDisposable
     public void GivenACookedFont_WhenItsSettingsChange_ThenItIsCookedAgain()
     {
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
-        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "game.ttf"));
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), "{\"characters\": \"Ab12\"}");
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), "{\"characters\": \"Ab12\"}");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -280,13 +280,13 @@ public sealed class CookerTests : IDisposable
     public void GivenACookedFont_WhenItsOutlinesChange_ThenItIsCookedAgain()
     {
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
-        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), Characters);
+        File.Copy(DnaFont, Path.Combine(fontFolder, "game.ttf"));
         var cookedPath = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "game.font");
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
         var later = DateTime.UtcNow.AddMinutes(1);
         File.SetLastWriteTimeUtc(cookedPath, later);
-        File.Copy(DnaFont.Replace("Mono", "Sans", StringComparison.Ordinal), Path.Combine(fontFolder, "Game.ttf"), true);
+        File.Copy(DnaFont.Replace("Mono", "Sans", StringComparison.Ordinal), Path.Combine(fontFolder, "game.ttf"), true);
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -297,7 +297,7 @@ public sealed class CookerTests : IDisposable
     public void GivenAFontWithoutSettings_WhenItIsCooked_ThenTheCookFails()
     {
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.Copy(DnaFont, Path.Combine(fontFolder, "Game.ttf"));
+        File.Copy(DnaFont, Path.Combine(fontFolder, "game.ttf"));
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
@@ -308,8 +308,8 @@ public sealed class CookerTests : IDisposable
     public void GivenAFontThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
         var fontFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(fontFolder, "Game.font.json"), Characters);
-        File.WriteAllText(Path.Combine(fontFolder, "Game.ttf"), "Not a font.");
+        File.WriteAllText(Path.Combine(fontFolder, "game.font.json"), Characters);
+        File.WriteAllText(Path.Combine(fontFolder, "game.ttf"), "Not a font.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
@@ -317,9 +317,9 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void WhenAnImageIsCooked_ThenItIsItsSizeAndItsPixels()
     {
-        var imageFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Images")).FullName;
+        var imageFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "images")).FullName;
         var header = PngWriter.CreateHeader(1, 2, 8, 2);
-        File.WriteAllBytes(Path.Combine(imageFolder, "Dot.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3, 0, 4, 5, 6))));
+        File.WriteAllBytes(Path.Combine(imageFolder, "dot.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3, 0, 4, 5, 6))));
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "images");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -331,9 +331,9 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void WhenASoundIsCooked_ThenItIsItsChannelsItsLengthAndItsSamples()
     {
-        var soundFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Sounds")).FullName;
+        var soundFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "sounds")).FullName;
         var wav = WavWriter.Write(("fmt ", WavWriter.CreateFormat(2)), ("data", [1, 2, 3, 4, 5, 6, 7, 8]));
-        File.WriteAllBytes(Path.Combine(soundFolder, "Shot.wav"), wav);
+        File.WriteAllBytes(Path.Combine(soundFolder, "shot.wav"), wav);
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "sounds");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
@@ -346,7 +346,7 @@ public sealed class CookerTests : IDisposable
     public void GivenASoundThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(rawFolder, "Shot.wav"), "Not a sound.");
+        File.WriteAllText(Path.Combine(rawFolder, "shot.wav"), "Not a sound.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
@@ -359,7 +359,7 @@ public sealed class CookerTests : IDisposable
         var cookedPath = Path.Combine(cookedFolder, "dot.texture");
         File.WriteAllText(cookedPath, "From before.");
         File.SetLastWriteTimeUtc(cookedPath, DateTime.UtcNow.AddMinutes(-1));
-        File.WriteAllText(Path.Combine(rawFolder, "Dot.png"), "Not an image.");
+        File.WriteAllText(Path.Combine(rawFolder, "dot.png"), "Not an image.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
@@ -371,14 +371,14 @@ public sealed class CookerTests : IDisposable
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
         var header = PngWriter.CreateHeader(1, 1, 8, 2);
-        File.WriteAllBytes(Path.Combine(rawFolder, "GRASS.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3))));
+        File.WriteAllBytes(Path.Combine(rawFolder, "grass.png"), PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3))));
         File.WriteAllText(Path.Combine(rawFolder, "grass.texture"), "Another.");
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
 
         var problem = File.ReadAllLines(Path.Combine(cookedFolder, CookedAssetList.GetFileName(GpuApi.None))).Single(line => line.StartsWith("grass.texture\t", StringComparison.Ordinal));
-        Assert.Contains("'grass.texture' and 'GRASS.png' both cook into", problem, StringComparison.Ordinal);
+        Assert.Contains("'grass.texture' and 'grass.png' both cook into", problem, StringComparison.Ordinal);
         Assert.Equal([1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 3, 255], File.ReadAllBytes(Path.Combine(cookedFolder, "grass.texture")));
     }
 
@@ -386,9 +386,9 @@ public sealed class CookerTests : IDisposable
     public void GivenAFileWhoseNameWasTaken_WhenTheOneThatTookItIsGone_ThenItIsCooked()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        var takingPath = Path.Combine(rawFolder, "Grass.png");
+        var takingPath = Path.Combine(rawFolder, "grass.png");
         var header = PngWriter.CreateHeader(1, 1, 8, 2);
-        File.WriteAllText(Path.Combine(rawFolder, "Grass.texture"), "Another.");
+        File.WriteAllText(Path.Combine(rawFolder, "grass.texture"), "Another.");
         File.WriteAllBytes(takingPath, PngWriter.Write(header, ("IDAT", PngWriter.Compress(0, 1, 2, 3))));
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
         File.Delete(takingPath);
@@ -401,7 +401,7 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenAGamesIconsWithTheNameOfDnasOwn_WhenTheyAreCooked_ThenTheCookFails()
     {
-        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "DNA", "Own.icons")).FullName;
+        var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "dna", "own.icons")).FullName;
         File.WriteAllText(Path.Combine(iconFolder, "dot.svg"), Dot);
         var dnaIconFolder = _folder.CreateSubdirectory(Path.Combine("Dna", "Own.icons")).FullName;
         File.WriteAllText(Path.Combine(dnaIconFolder, "dot.svg"), Dot);
@@ -413,7 +413,7 @@ public sealed class CookerTests : IDisposable
     public void GivenAFileThatIsStillBeingWritten_WhenTheGameIsCooked_ThenItIsNotCooked()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(rawFolder, "Hills.map2d.json.writing"), "{");
+        File.WriteAllText(Path.Combine(rawFolder, "hills.map2d.json.writing"), "{");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
@@ -423,8 +423,8 @@ public sealed class CookerTests : IDisposable
     [Fact]
     public void GivenShadersCookedForAnotherApi_WhenTheGameIsCooked_ThenOnlyThoseWithoutARawFileAreRemoved()
     {
-        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Shaders")).FullName;
-        File.WriteAllText(Path.Combine(rawFolder, "Cube.slang"), "1");
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "shaders")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "cube.slang"), "1");
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
         var metalFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "shaders", "metal")).FullName;
         File.WriteAllText(Path.Combine(metalFolder, "cube.shader"), "Metal");
@@ -440,29 +440,60 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
-    public void WhenAFileWithCapitalsInItsNameIsCooked_ThenOnlyTheLettersAToZAreLowerCase()
+    public void WhenOneOfDnasOwnFilesWithCapitalsIsCooked_ThenOnlyTheLettersAToZAreLowerCase()
+    {
+        _ = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw"));
+        var dnaFolder = _folder.CreateSubdirectory("Dna").FullName;
+        File.WriteAllText(Path.Combine(dnaFolder, "AZ_É.TXT"), "Hello");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions(dnaFolder)));
+
+        var list = File.ReadAllText(Path.Combine(_folder.FullName, "Game", "assets", "cooked", "dna", CookedAssetList.GetFileName(GpuApi.None)));
+        Assert.StartsWith("AZ_É.TXT\taz_É.txt\t", list, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("texts", "Hello.txt")]
+    [InlineData("Texts", "hello.txt")]
+    [InlineData("Ui.icons", "dot.svg")]
+    [InlineData("maps", "Cave.tiles.json")]
+    public void GivenARawFileWithACapitalInItsPath_WhenTheGameIsCooked_ThenItFailsAndOnlyTheOtherFilesAreCooked(string folder, string name)
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
-        File.WriteAllText(Path.Combine(rawFolder, "AZ_É.TXT"), "Hello");
+        File.WriteAllText(Path.Combine(rawFolder, "other.txt"), "1");
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(rawFolder, folder)).FullName, name), Dot);
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+
+        var problem = File.ReadAllLines(Path.Combine(cookedFolder, CookedAssetList.GetFileName(GpuApi.None))).Single(line => line.StartsWith($"{folder}/{name}\t", StringComparison.Ordinal));
+        Assert.Contains($"has a capital letter in its path. Rename it to '{Cooker.ToLowerCase(Path.Combine(folder, name))}'", problem, StringComparison.Ordinal);
+        Assert.Equal(["other.txt"], Directory.EnumerateFiles(cookedFolder, "*.*", SearchOption.AllDirectories).Select(Path.GetFileName).Where(static x => x![0] != '.'));
+    }
+
+    [Fact]
+    public void GivenAFileThatFinderMade_WhenTheGameIsCooked_ThenItIsNotCooked()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, ".DS_Store"), "Finder's");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
-        var list = File.ReadAllText(Path.Combine(_folder.FullName, "Game", "assets", "cooked", CookedAssetList.GetFileName(GpuApi.None)));
-        Assert.StartsWith("AZ_É.TXT\taz_É.txt\t", list, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Game", "assets", "cooked", ".ds_store")));
     }
 
     [Fact]
     public void GivenFilesCookedBeforeNamesWereLowerCase_WhenTheyAreCooked_ThenOnlyTheirNewNamesAreLeft()
     {
-        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Texts")).FullName;
-        File.WriteAllText(Path.Combine(rawFolder, "Hello.txt"), "Hello");
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "texts")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "hello.txt"), "Hello");
         var lowerCaseRawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "words")).FullName;
-        File.WriteAllText(Path.Combine(lowerCaseRawFolder, "World.txt"), "World");
+        File.WriteAllText(Path.Combine(lowerCaseRawFolder, "world.txt"), "World");
         var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
         var oldFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "Texts")).FullName;
         File.WriteAllText(Path.Combine(oldFolder, "Hello.txt"), "Hello");
         var lowerCaseFolder = Directory.CreateDirectory(Path.Combine(cookedFolder, "words")).FullName;
-        File.WriteAllText(Path.Combine(lowerCaseFolder, "World.txt"), "World");
+        File.WriteAllText(Path.Combine(lowerCaseFolder, "world.txt"), "World");
         File.WriteAllText(Path.Combine(cookedFolder, "Old.txt"), "Old");
 
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
