@@ -89,6 +89,84 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
+    public void GivenAStackWhoseMemoryWasUsed_WhenAFrozenArrayIsMadeThere_ThenAllItsItemsAreZeroAndCanChange()
+    {
+        var used = _stack.CreateArrayBounded<int>(5_000);
+        Fill(used, 7);
+        used.Destroy();
+
+        var items = _stack.CreateArrayFrozen<int>(5_000);
+
+        Assert.Equal(5_000, items.Count);
+        Assert.False(items.AsSpan().ContainsAnyExcept(0));
+        items[4_999] = 3;
+        Assert.Equal(3, items.AsSpan()[^1]);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => items[5_000]);
+        items.Destroy();
+        Assert.False(items.IsAlive);
+        Assert.Contains("The index 5000 is outside an array of 5000 items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue)]
+    public void WhenAFrozenArrayIsMadeWithACountThatNoneCanHave_ThenItIsAProblemAndItIsNotAlive(int count)
+    {
+        Assert.False(_stack.CreateArrayFrozen<long>(count).IsAlive);
+
+        Assert.Contains($"An ArrayFrozen was asked for {count} items", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.True(_stack.CreateArrayFrozen<long>(0).IsAlive);
+    }
+
+    [Fact]
+    public void GivenAFrozenArray_WhenOneThatDoesNotFitIsMadeAboveIt_ThenItIsAProblemAndOnlyTheFirstIsAlive()
+    {
+        var under = _stack.CreateArrayFrozen<byte>(1_000);
+
+        Assert.False(_stack.CreateArrayFrozen<byte>(int.MaxValue - MemoryStackArray.SizeBytes).IsAlive);
+
+        Assert.Contains("An array didn't fit on its MemoryStack", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.True(under.IsAlive);
+    }
+
+    [Fact]
+    public void GivenAFrozenArrayUnderAnother_WhenItIsDestroyed_ThenItIsAProblemUntilTheOneAboveIsDestroyed()
+    {
+        var under = _stack.CreateArrayFrozen<int>(1);
+        var above = _stack.CreateArrayFrozen<int>(1);
+        above[0] = 1;
+
+        under.Destroy();
+
+        Assert.Contains("An ArrayFrozen was destroyed before the array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.True(under.IsAlive);
+        Assert.Equal([1], above.AsSpan().ToArray());
+        above.Destroy();
+        under.Destroy();
+        Assert.False(under.IsAlive);
+        _ = Assert.Single(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenADestroyedFrozenArrayWithAnotherOfItsSizeInItsPlace_WhenItIsUsed_ThenItIsAProblemAndTheOtherStays()
+    {
+        var destroyed = _stack.CreateArrayFrozen<int>(2);
+        ref var place = ref destroyed[0];
+        destroyed.Destroy();
+        var items = _stack.CreateArrayFrozen<int>(2);
+        items[0] = 2;
+        Assert.True(Unsafe.AreSame(ref place, ref items[0]));
+
+        Assert.False(destroyed.IsAlive);
+        Assert.True(destroyed.AsSpan().IsEmpty);
+        _ = Assert.Throws<IndexOutOfRangeException>(() => destroyed[0]);
+        destroyed.Destroy();
+
+        Assert.Equal([2, 0], items.AsSpan().ToArray());
+        Assert.Equal(3, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void WhenSmallArraysAreMadeOnAStack_ThenTheyFitInItsFirstPage()
     {
         var before = _allocator.AllocatedBytes;
@@ -141,6 +219,17 @@ public sealed class MemoryStackTests : IDisposable
     {
         var items = _stack.CreateArrayBounded<int>(1);
         Assert.True(items.Add(1));
+        var place = items.AsSpan();
+
+        items.Destroy();
+
+        Assert.All(MemoryMarshal.AsBytes(place).ToArray(), static value => Assert.Equal(MemoryAllocatorFunctions.FreedPattern, value));
+    }
+
+    [Fact]
+    public void GivenAFrozenArray_WhenItIsDestroyed_ThenItsItemsAreOverwritten()
+    {
+        var items = _stack.CreateArrayFrozen<int>(4);
         var place = items.AsSpan();
 
         items.Destroy();
@@ -217,6 +306,7 @@ public sealed class MemoryStackTests : IDisposable
         var under = stack.CreateArrayBounded<int>(1_000_000);
         Fill(under, 7);
         var above = stack.CreateArrayBounded<int>(1);
+        var frozen = stack.CreateArrayFrozen<int>(1);
         stack.Destroy();
 
         Assert.False(under.Add(1));
@@ -226,8 +316,11 @@ public sealed class MemoryStackTests : IDisposable
         Assert.True(above.AsSpan().IsEmpty);
         above.Clear();
         above.Destroy();
+        Assert.False(frozen.IsAlive);
+        Assert.True(frozen.AsSpan().IsEmpty);
+        frozen.Destroy();
 
-        Assert.Equal(6, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
+        Assert.Equal(8, FailedChecks.Messages.Count(static message => message.Contains("after it was destroyed", StringComparison.Ordinal)));
     }
 
     [Fact]

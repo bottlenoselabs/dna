@@ -70,9 +70,11 @@ internal static class CharacterFunctions
             .Set(default(Velocity));
     }
 
-    public static void AddKeptClear(World world, ArrayDynamic<Aabb> keptClear)
+    public static ArrayBounded<Aabb> CreateKeptClear(World world)
     {
-        foreach (var table in Query(world))
+        var query = Query(world);
+        var keptClear = Memory.Stack.CreateArrayBounded<Aabb>(query.Count * 2);
+        foreach (var table in query)
         {
             ReadOnlySpan<Character> characters = table.GetSpan<Character>();
             ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
@@ -84,6 +86,8 @@ internal static class CharacterFunctions
                 _ = keptClear.Add(Aabb.Create(characters[row].StartPosition, HalfSize));
             }
         }
+
+        return keptClear;
     }
 
     public static void MoveOutOfWalls(World world)

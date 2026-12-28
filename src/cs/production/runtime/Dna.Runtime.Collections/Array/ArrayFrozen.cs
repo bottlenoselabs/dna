@@ -12,13 +12,24 @@ public static class ArrayFrozen
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (!ArrayFunctions.IsCapacityValid<T>(count))
+        if (!CheckCount<T>(count, callSite))
         {
-            Checks.Fail("An ArrayFrozen was asked for {0} items at {1}."u8, count, callSite);
             return default;
         }
 
-        var block = allocator.Allocate(ArrayFunctions.GetSizeBytes<T>(count), MemoryAllocator.DefaultAlignment, callSite);
-        return block.IsEmpty ? default : new ArrayFrozen<T>(allocator, block, count);
+        var array = ArrayFunctions.Allocate<T>(allocator, count, callSite);
+        return array == null ? default : new ArrayFrozen<T>(allocator, array, count);
+    }
+
+    internal static bool CheckCount<T>(int count, MemoryCallSite callSite)
+        where T : unmanaged
+    {
+        if (ArrayFunctions.IsCapacityValid<T>(count))
+        {
+            return true;
+        }
+
+        Checks.Fail("An ArrayFrozen was asked for {0} items at {1}."u8, count, callSite);
+        return false;
     }
 }

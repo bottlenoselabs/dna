@@ -14,7 +14,38 @@ internal static class ArrayFunctions
     public static int GetSizeBytes<T>(int capacity)
         where T : unmanaged
     {
-        return sizeof(ArrayHeader) + (capacity * sizeof(T));
+        return MemoryStackArray.SizeBytes + (capacity * sizeof(T));
+    }
+
+    public static MemoryStackArray* Allocate<T>(
+        MemoryAllocator allocator,
+        int capacity,
+        MemoryCallSite callSite)
+        where T : unmanaged
+    {
+        var block = allocator.Allocate(GetSizeBytes<T>(capacity), MemoryAllocator.DefaultAlignment, callSite);
+        if (block.IsEmpty)
+        {
+            return null;
+        }
+
+        var array = (MemoryStackArray*)block.Address;
+        unsafe
+        {
+            array->Generation = MemoryStackFunctions.GetNextBlockGeneration();
+            array->Capacity = capacity;
+        }
+
+        return array;
+    }
+
+    public static void Free<T>(MemoryAllocator allocator, MemoryStackArray* array)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            allocator.Free(new MemoryBlock((byte*)array, GetSizeBytes<T>(array->Capacity), allocator.Id.Slot));
+        }
     }
 
     public static bool Grow(MemoryStackArray* array, long itemCount)
@@ -54,6 +85,12 @@ internal static class ArrayFunctions
     }
 
     public static ref T FailItem<T>(ArrayBounded<T> items, int index)
+        where T : unmanaged
+    {
+        return ref FailItem(items.AsSpan(), index);
+    }
+
+    public static ref T FailItem<T>(ArrayFrozen<T> items, int index)
         where T : unmanaged
     {
         return ref FailItem(items.AsSpan(), index);

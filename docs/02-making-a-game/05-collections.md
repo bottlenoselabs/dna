@@ -51,14 +51,13 @@ scores.Destroy();
 - Arrays, queues, deques and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - Adding to any other `…Dynamic` collection can move its items, so don't keep a `ref` or a `Span<T>` from before. Moving them takes time, so pass `Create` a capacity that's usually enough.
-- `AddMany` adds a number of items to an `ArrayDynamic` at once. They're zero, and it returns a span of them to fill, as in `var heights = items.AddMany(count)`.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
 
 ## Arrays on a stack
 
-An array that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
+An `ArrayBounded` or an `ArrayFrozen` that's only needed for a moment is made fastest on `Memory.Stack`, on top of the arrays that are there already:
 
 ```csharp
 var near = Memory.Stack.CreateArrayBounded<Enemy>(enemies.Count);
@@ -73,7 +72,7 @@ near.Destroy();
 - The array on top is destroyed first. Destroying another one fails a check.
 - A system destroys its arrays there before its `Run` ends.
 - A stack is for one thread at a time. Each thread has its own `Memory.Stack`, so a [parallel system](12-entities.md#systems) can use that.
-- `Memory.Stack` keeps its memory until the game ends, so make a large array that's only needed once with `ArrayBounded.Create`.
+- `Memory.Stack` keeps its memory until the game ends, so make a large array that's only needed once with an allocator.
 - Arrays that live longer can share a stack of their own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys them too.
 
 ## Inline arrays

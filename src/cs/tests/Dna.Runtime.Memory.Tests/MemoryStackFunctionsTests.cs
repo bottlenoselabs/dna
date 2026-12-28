@@ -164,17 +164,6 @@ public sealed unsafe class MemoryStackFunctionsTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnArrayWithoutRoomForAnItem_WhenItGrowsByNone_ThenItsLimitIsAtItsFirstItem()
-    {
-        var array = AddEmptyArray((int)Megabyte);
-
-        Assert.True(MemoryStackFunctions.GrowArray(array, 0));
-
-        Assert.Equal((nint)(array + 1), (nint)array->Limit);
-        MemoryStackFunctions.Destroy(array->Stack);
-    }
-
-    [Fact]
     public void GivenAnArrayOfADestroyedStack_WhenItGrows_ThenItStillHasNoRoom()
     {
         var array = AddEmptyArray(sizeof(int));

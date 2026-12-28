@@ -96,34 +96,6 @@ public readonly struct ArrayDynamic<T>
         return true;
     }
 
-    public Span<T> AddMany(int count)
-    {
-        if (!CheckUsable())
-        {
-            return default;
-        }
-
-        if (count < 0)
-        {
-            Checks.Fail("An ArrayDynamic was asked to add {0} items."u8, count);
-            return default;
-        }
-
-        unsafe
-        {
-            var before = _array->Count;
-            if (!ArrayFunctions.Grow(_array, (long)before + count))
-            {
-                return default;
-            }
-
-            _array->Count = before + count;
-            var added = AsSpan()[before..];
-            added.Clear();
-            return added;
-        }
-    }
-
     public bool Insert(
         int index,
         in T item)
