@@ -4,7 +4,7 @@ How people and AI tools work on DNA.
 
 ## Docs
 
-- **DOCS-1. The handbook's guidelines are numbered.** Each is a rule in bold and a sentence or two. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-4` means the same in an old pull request.
+- **DOCS-1. The handbook's guidelines are numbered.** Each is a rule in bold and a sentence or two. Details go on the page it links to. A number never changes and isn't used again, so `DESIGN-7` means the same in an old pull request.
 
 - **DOCS-2. Short, plain sentences, and each one is needed.** A sentence says one thing. Take out a sentence, an example or a table's row: if a person can still use the thing, it stays out.
 
@@ -28,15 +28,15 @@ How people and AI tools work on DNA.
 
 ## Design
 
-- **DESIGN-1. Easy to change matters most.** Prefer what's simple to delete or rewrite over what's general.
+- **DESIGN-1. Use every core.** Work that can run at once does, on all of the CPU's cores, so a frame is done sooner. A core has nothing to do only when there's no work left.
 
-- **DESIGN-2. Less is more.** Write the smallest thing that does what's needed now. Delete code nothing uses: Git keeps it.
+- **DESIGN-2. Gentle on the player's computer.** Frames make no garbage, idle [workers](../02-making-a-game/11-workers.md) sleep, and background threads run at a low priority or throttled.
 
-- **DESIGN-3. Our own code, in C#.** Native code is only the operating system's, the graphics API's, what Zero C# compiles from C#, such as a plugin, and what Zero C# itself brings, such as the switch between fibers. JavaScript is only the thin layer that a browser's page needs. What a game runs has no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
+- **DESIGN-3. Less is more.** Write the smallest thing that does what's needed now. Delete code nothing uses: Git keeps it.
 
-- **DESIGN-4. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
+- **DESIGN-4. Our own code, in C#.** Native code is only the operating system's, the graphics API's, what Zero C# compiles from C#, such as a plugin, and what Zero C# itself brings, such as the switch between fibers. JavaScript is only the thin layer that a browser's page needs. What a game runs has no NuGet packages. Take ideas from other projects, never their code, and describe the idea rather than point to the project.
 
-- **DESIGN-5. Gentle on the player's computer.** Frames make no garbage, idle [workers](../02-making-a-game/11-workers.md) sleep, and background threads run at a low priority or throttled.
+- **DESIGN-5. Data first.** Decide how data is laid out and flows before writing the code, because waiting for memory is what's slow most often. Data is plain structs that functions work on many at a time, and a game's things are [entities](../02-making-a-game/12-entities.md).
 
 - **DESIGN-6. A system has performance budgets,** such as how many entities in what share of the frame, and it's measured against them, as [planetOS](05-planetos.md#performance-budgets) is. A game pays only for what it uses, and a step costs only what's active in it.
 
