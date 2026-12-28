@@ -12,29 +12,40 @@ public static partial class EditorUi
     private const int TextCapacity = 256;
     private const int ShownTextCapacity = 256;
 
-    public static bool IsInitialized => State.Text.IsAlive;
+    public static bool IsInitialized => !Shared.State.IsEmpty && Shared.StateLayoutHash == EditorUiState.LayoutHash;
 
     public static bool IsReady => IsInitialized && State.FrameCount == Ui.State.FrameCount;
 
-    internal static ref EditorUiState State => ref Plugin.GetSharedState<EditorUiState>("EditorUi"u8);
+    internal static ref EditorUiState State => ref Shared.State.AsSpan<EditorUiState>()[0];
+
+    private static ref EditorUiShared Shared => ref Plugin.GetSharedState<EditorUiShared>("EditorUi"u8);
 
     private static ref readonly UiSettings Sizes => ref Ui.FrameSettings;
 
     public static Result Initialize()
     {
         Shutdown();
-        ref var state = ref State;
-        state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        state.NumberText = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
-        state.ShownText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
-        state.AutocompleteText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
-        state.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
-        if (!state.Text.IsAlive || !state.NumberText.IsAlive || !state.ShownText.IsAlive || !state.AutocompleteText.IsAlive || !state.TableLabels.IsAlive)
+        ref var shared = ref Shared;
+        shared.State = Memory.Allocator.Allocate<EditorUiState>(1);
+        shared.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        shared.NumberText = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
+        shared.ShownText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
+        shared.AutocompleteText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
+        shared.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
+        if (shared.State.IsEmpty || !shared.Text.IsAlive || !shared.NumberText.IsAlive || !shared.ShownText.IsAlive || !shared.AutocompleteText.IsAlive || !shared.TableLabels.IsAlive)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor's widgets."u8);
         }
 
+        shared.State.Bytes.Clear();
+        shared.StateLayoutHash = EditorUiState.LayoutHash;
+        ref var state = ref State;
+        state.Text = shared.Text;
+        state.NumberText = shared.NumberText;
+        state.ShownText = shared.ShownText;
+        state.AutocompleteText = shared.AutocompleteText;
+        state.TableLabels = shared.TableLabels;
         state.WindowIndex = -1;
         InitializePopups();
         InitializeMenuBar();
@@ -46,23 +57,24 @@ public static partial class EditorUi
 
     public static void Shutdown()
     {
-        ref var state = ref State;
-        state.Text.Destroy();
-        state.NumberText.Destroy();
-        state.ShownText.Destroy();
-        state.AutocompleteText.Destroy();
-        state.TableLabels.Destroy();
-        state = default;
+        ref var shared = ref Shared;
+        shared.Text.Destroy();
+        shared.NumberText.Destroy();
+        shared.ShownText.Destroy();
+        shared.AutocompleteText.Destroy();
+        shared.TableLabels.Destroy();
+        Memory.Allocator.Free(shared.State);
+        shared = default;
     }
 
     public static void BeginFrame()
     {
-        ref var state = ref State;
         if (!IsInitialized)
         {
             return;
         }
 
+        ref var state = ref State;
         state.FrameCount = Ui.State.FrameCount;
         state.WindowIndex = -1;
         state.NumberTextId = state.IsNumberTextShown ? state.NumberTextId : 0;

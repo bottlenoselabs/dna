@@ -57,6 +57,21 @@ public sealed class EditorUiReadyTests : IDisposable
         Assert.False(EditorUi.IsReady);
     }
 
+    [Fact]
+    public void GivenTheStateOfAnotherBuild_WhenTheWidgetsAreInitialized_ThenTheirStateReplacesItAndNoMemoryIsLost()
+    {
+        InitializeOrSkip();
+        ref var shared = ref Plugin.GetSharedState<EditorUiShared>("EditorUi"u8);
+        shared.StateLayoutHash++;
+        Assert.False(EditorUi.IsInitialized);
+        var liveCountBefore = Memory.Allocator.LiveCount;
+
+        Assert.False(EditorUi.Initialize().IsError);
+
+        Assert.True(EditorUi.IsInitialized);
+        Assert.Equal(liveCountBefore, Memory.Allocator.LiveCount);
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
