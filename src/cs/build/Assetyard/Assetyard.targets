@@ -4,9 +4,9 @@
     <_DnaDotnet>$(DOTNET_HOST_PATH)</_DnaDotnet>
     <_DnaDotnet Condition=" '$(_DnaDotnet)' == '' ">dotnet</_DnaDotnet>
     <_DnaAssetyardProject>$(MSBuildThisFileDirectory)../../production/tools/Assetyard/Assetyard.csproj</_DnaAssetyardProject>
-    <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/Assets/Raw</_DnaRawAssetsFolder>
-    <_DnaCookedAssetsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'Assets', 'Cooked'))</_DnaCookedAssetsFolder>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Assets/Cooked/**</DefaultItemExcludes>
+    <_DnaRawAssetsFolder>$(MSBuildProjectDirectory)/assets/raw</_DnaRawAssetsFolder>
+    <_DnaCookedAssetsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', 'assets', 'cooked'))</_DnaCookedAssetsFolder>
+    <DefaultItemExcludes>$(DefaultItemExcludes);assets/cooked/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">

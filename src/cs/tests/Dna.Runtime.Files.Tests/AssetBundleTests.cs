@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Runtime.Tests;
 public sealed class AssetBundleTests : IDisposable
 {
     private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
-    private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "Assets");
+    private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
     private readonly string _cookedFolder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
 

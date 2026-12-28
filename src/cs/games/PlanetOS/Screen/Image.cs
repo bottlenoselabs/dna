@@ -52,7 +52,7 @@ internal struct Image
         ref readonly var cells = ref world.Get<Cells>();
         WriteHeights(cells.Ground, heap.GetSpan<float>(HeightsOffset, Grid.CellCount));
         cells.Neighbors.CopyTo(heap.GetSpan<Neighbors>(NeighborsOffset, Grid.CellCount));
-        var shader = GpuShader.ReadFromFile("Shaders/Planet.shader"u8);
+        var shader = GpuShader.ReadFromFile("shaders/planet.shader"u8);
 
         var pipelineOptions = new GpuRenderPipelineOptions
         {

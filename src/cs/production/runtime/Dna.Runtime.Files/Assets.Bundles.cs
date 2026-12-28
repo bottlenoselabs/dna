@@ -11,9 +11,9 @@ public static partial class Assets
     private static ArrayBounded<LoadedAssetBundle> _loadedBundles;
     private static int _lastBundleNumber;
 
-    internal static ReadOnlySpan<byte> MainBundleFileName => "Assets.bundle"u8;
+    internal static ReadOnlySpan<byte> MainBundleFileName => "assets.bundle"u8;
 
-    internal static ReadOnlySpan<byte> BundlesDirectoryName => "Assets/"u8;
+    internal static ReadOnlySpan<byte> BundlesDirectoryName => "assets/"u8;
 
     private static ReadOnlySpan<byte> BundleExtension => ".bundle"u8;
 
@@ -159,7 +159,7 @@ public static partial class Assets
 
             return Files.IsDirectory(systemPath[..length])
                 ? Result.Success
-                : Error.Create(ErrorCode.FileMissing, "The bundle '{0}' isn't there. It's a folder in Assets/Raw, which Assetyard cooks."u8, path);
+                : Error.Create(ErrorCode.FileMissing, "The bundle '{0}' isn't there. It's a folder in assets/raw, which Assetyard cooks."u8, path);
         }
 
         var pathLength = Files.Join(BundlesDirectoryName, name, isWindows: false, systemPath);

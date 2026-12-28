@@ -18,7 +18,7 @@ internal static class Watcher
         var rawFolders = Cooker.FindRawFolders(options.Folder);
         if (rawFolders.Count == 0)
         {
-            Console.Error.WriteLine($"assetyard: There's no Assets/Raw folder in '{options.Folder}' to watch.");
+            Console.Error.WriteLine($"assetyard: There's no assets/raw folder in '{options.Folder}' to watch.");
             return CommandLine.Failure;
         }
 
@@ -29,7 +29,7 @@ internal static class Watcher
             () =>
             {
                 _ = Cooker.Cook(rawFolders, options);
-                Console.WriteLine($"assetyard: Watching {rawFolders.Count} Assets/Raw {(rawFolders.Count == 1 ? "folder" : "folders")} in {options.Folder} for {options.GpuApi}.{(inputToEndWith == null ? " Press Ctrl+C to stop." : string.Empty)}");
+                Console.WriteLine($"assetyard: Watching {rawFolders.Count} assets/raw {(rawFolders.Count == 1 ? "folder" : "folders")} in {options.Folder} for {options.GpuApi}.{(inputToEndWith == null ? " Press Ctrl+C to stop." : string.Empty)}");
             },
             () => _ = Cooker.Cook(rawFolders, options));
         Console.WriteLine("assetyard: Stopped watching.");

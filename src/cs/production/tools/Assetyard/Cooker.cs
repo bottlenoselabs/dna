@@ -11,7 +11,7 @@ internal static class Cooker
 
     private const string DnaFolderName = "Dna";
 
-    private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "Cooked"];
+    private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "cooked"];
 
     public static string DnaAssetsFolder { get; } = Path.Combine(AppContext.BaseDirectory, DnaFolderName);
 
@@ -46,7 +46,7 @@ internal static class Cooker
 
     private static void FindRawFolders(string folder, List<string> rawFolders)
     {
-        var rawFolder = Path.Combine(folder, "Assets", "Raw");
+        var rawFolder = Path.Combine(folder, "assets", "raw");
         if (Directory.Exists(rawFolder))
         {
             rawFolders.Add(rawFolder);
@@ -55,7 +55,7 @@ internal static class Cooker
         foreach (var subfolder in Directory.EnumerateDirectories(folder))
         {
             var name = Path.GetFileName(subfolder);
-            if (!SkippedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) && !name.Equals("Assets", StringComparison.OrdinalIgnoreCase))
+            if (!SkippedFolders.Contains(name, StringComparer.OrdinalIgnoreCase) && !name.Equals("assets", StringComparison.OrdinalIgnoreCase))
             {
                 FindRawFolders(subfolder, rawFolders);
             }
@@ -108,7 +108,7 @@ internal static class Cooker
     private static bool CookFolder(string rawFolder, CookOptions options)
     {
         var assetsFolder = Path.GetDirectoryName(rawFolder)!;
-        var cookedFolder = Path.Combine(assetsFolder, "Cooked");
+        var cookedFolder = Path.Combine(assetsFolder, "cooked");
         using var cookingLock = CookingLock.Take(cookedFolder);
         RemoveOldNames(cookedFolder);
         var cookedPaths = new Dictionary<string, string>(StringComparer.Ordinal);

@@ -124,7 +124,7 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
   - `Filter` is `Nearest` for sharp pixels, or `Linear` to blend them.
   - `MipmapFilter` is `None` to read only the full size, or `Nearest` or `Linear` to read the mipmaps.
   - `Wrap` is `Clamp`, `Repeat` or `Mirror`.
-- **A texture from a file:** `GpuTexture.ReadFromFile("Characters/Player.texture"u8)` makes one from an image that [Assetyard cooked](09-assets.md#raw-and-cooked), with its pixels and without mipmaps.
+- **A texture from a file:** `GpuTexture.ReadFromFile("characters/player.texture"u8)` makes one from an image that [Assetyard cooked](09-assets.md#raw-and-cooked), with its pixels and without mipmaps.
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
 - **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
 - **Mipmaps** are smaller versions of an image, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
@@ -337,10 +337,10 @@ The default is for the platform that a game is built for: the computer that buil
 
 ## Shaders
 
-Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `Assets/Raw` folder, such as `Assets/Raw/Shaders/Cube.slang`. [Assetyard](09-assets.md) cooks each one for the game's graphics API into `Shaders/Cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `assets/raw` folder, such as `assets/raw/shaders/cube.slang`. [Assetyard](09-assets.md) cooks each one for the game's graphics API into `shaders/cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
 
 ```csharp
-var shader = GpuShader.ReadFromFile("Shaders/Cube.shader"u8);
+var shader = GpuShader.ReadFromFile("shaders/cube.shader"u8);
 var pipelineOptions = new GpuRenderPipelineOptions
 {
     Shader = shader,

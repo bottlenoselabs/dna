@@ -10,11 +10,11 @@ public sealed class AssetBundlePackerTests : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("assetyard-tests-");
 
-    private string CookedFolder => Path.Combine(_folder.FullName, "Assets", "Cooked");
+    private string CookedFolder => Path.Combine(_folder.FullName, "assets", "cooked");
 
     private string OutputFolder => Path.Combine(_folder.FullName, "Out");
 
-    private string BundlePath => Path.Combine(OutputFolder, "Assets.bundle");
+    private string BundlePath => Path.Combine(OutputFolder, "assets.bundle");
 
     public void Dispose()
     {
@@ -76,8 +76,8 @@ public sealed class AssetBundlePackerTests : IDisposable
             ("levels/cave.bundle/inner.bundle/b.txt", "In the cave's bundle"),
             ("levels/cave.bundle/map.txt", "Cave")
         ];
-        Assert.Equal(expected, ReadBundle(Path.Combine(OutputFolder, "Assets", "levels", "cave.bundle")));
-        Assert.Equal([("levels/forest.bundle/map.txt", "Forest")], ReadBundle(Path.Combine(OutputFolder, "Assets", "levels", "forest.bundle")));
+        Assert.Equal(expected, ReadBundle(Path.Combine(OutputFolder, "assets", "levels", "cave.bundle")));
+        Assert.Equal([("levels/forest.bundle/map.txt", "Forest")], ReadBundle(Path.Combine(OutputFolder, "assets", "levels", "forest.bundle")));
         Assert.Equal(3, Directory.GetFiles(OutputFolder, "*", SearchOption.AllDirectories).Length);
     }
 

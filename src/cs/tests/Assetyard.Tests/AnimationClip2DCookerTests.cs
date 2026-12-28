@@ -17,8 +17,8 @@ public sealed class AnimationClip2DCookerTests : IDisposable
 
     public AnimationClip2DCookerTests()
     {
-        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Characters")).FullName;
-        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "characters");
+        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Characters")).FullName;
+        _cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "characters");
         File.WriteAllText(Path.Combine(_rawFolder, "Character.parts.json"), Parts);
     }
 

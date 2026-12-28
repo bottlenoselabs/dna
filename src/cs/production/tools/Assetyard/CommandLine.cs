@@ -10,7 +10,7 @@ internal static class CommandLine
     public const int Misused = 2;
 
     private const string Usage = """
-        Cooks a game's assets: from the files you edit, in Assets/Raw, to the files the game loads, in Assets/Cooked.
+        Cooks a game's assets: from the files you edit, in assets/raw, to the files the game loads, in assets/cooked.
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
                assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>] [--until-input-ends]
@@ -18,8 +18,8 @@ internal static class CommandLine
 
           cook         Cooks what changed, then stops.
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
-          pack         Packs the cooked assets of one game into the bundles that a published game reads: Assets.bundle, and one in Assets for each folder whose name ends with .bundle.
-          <folder>     Cooks every Assets/Raw in this folder and the folders in it, or packs the game whose project folder it is. The working directory if left out.
+          pack         Packs the cooked assets of one game into the bundles that a published game reads: assets.bundle, and one in assets for each folder whose name ends with .bundle.
+          <folder>     Cooks every assets/raw in this folder and the folders in it, or packs the game whose project folder it is. The working directory if left out.
           --gpu-api    The GPU API to cook shaders for, or to pack the assets of. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
           --output     The folder to write the bundles into.

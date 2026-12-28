@@ -132,11 +132,11 @@ tileMap.Destroy();
 
 ## Maps
 
-A `Map` is a level that's made in a file: its tiles, and the entities in it. The file is text, in the game's [raw assets](09-assets.md#raw-and-cooked), such as `Maps/Cave.map2d.json`:
+A `Map` is a level that's made in a file: its tiles, and the entities in it. The file is text, in the game's [raw assets](09-assets.md#raw-and-cooked), such as `maps/cave.map2d.json`:
 
 ```json
 {
-  "tileSet": "Cave.tiles.json",
+  "tileSet": "cave.tiles.json",
   "tiles": { "#": "Wall", "/": "SteepRisingRight" },
   "rows": [
     "#        #",
@@ -149,7 +149,7 @@ A `Map` is a level that's made in a file: its tiles, and the entities in it. The
 }
 ```
 
-The tile set file beside it, here `Cave.tiles.json`, lists the tiles in the order of their image:
+The tile set file beside it, here `cave.tiles.json`, lists the tiles in the order of their image:
 
 ```json
 {
@@ -164,7 +164,7 @@ The tile set file beside it, here `Cave.tiles.json`, lists the tiles in the orde
 The game reads the map, and makes what it needs from it:
 
 ```csharp
-var map = Map.ReadFromFile("Maps/Cave.map2d"u8).Value;
+var map = Map.ReadFromFile("maps/cave.map2d"u8).Value;
 tileMap.SetTile(column, row, map.GetTile(column, row));
 
 var shapes = MapShapes.Create(map, bottomLeft, tileSize);
@@ -238,7 +238,7 @@ A character that's animated is cut out: its parts, such as its body, head, legs 
 
 ```csharp
 var clips = AnimationClips.Create(4);
-var run = clips.AddFromFile("Characters/Run.clip2d"u8).Value;
+var run = clips.AddFromFile("characters/run.clip2d"u8).Value;
 Animation.AddSystems(world, clips, clock.StepSeconds);
 
 var character = world.CreateEntity().Set(Transform.Create(position)).Set(AnimationPlaying.Create(run));

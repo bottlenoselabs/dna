@@ -29,8 +29,8 @@ public sealed class Map2DCookerTests : IDisposable
 
     public Map2DCookerTests()
     {
-        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Maps")).FullName;
-        _cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "maps");
+        _rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "Maps")).FullName;
+        _cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "maps");
         _cookedPath = Path.Combine(_cookedFolder, "cave.map2d");
         File.WriteAllText(Path.Combine(_rawFolder, "Cave.tiles.json"), Tiles);
     }

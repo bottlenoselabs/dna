@@ -22,13 +22,13 @@ internal struct Images
     public static bool TryRead(out Images images)
     {
         var isRead = true;
-        isRead &= TryRead("Characters/Player.texture"u8, out var player);
-        isRead &= TryRead("Characters/Enemy.texture"u8, out var enemy);
-        isRead &= TryRead("Effects/Bullet.texture"u8, out var bullet);
-        isRead &= TryRead("Effects/Flash.texture"u8, out var flash);
-        isRead &= TryRead("Effects/Spark.texture"u8, out var spark);
-        isRead &= TryRead("Effects/Smoke.texture"u8, out var smoke);
-        isRead &= TryRead("Effects/Chip.texture"u8, out var chip);
+        isRead &= TryRead("characters/player.texture"u8, out var player);
+        isRead &= TryRead("characters/enemy.texture"u8, out var enemy);
+        isRead &= TryRead("effects/bullet.texture"u8, out var bullet);
+        isRead &= TryRead("effects/flash.texture"u8, out var flash);
+        isRead &= TryRead("effects/spark.texture"u8, out var spark);
+        isRead &= TryRead("effects/smoke.texture"u8, out var smoke);
+        isRead &= TryRead("effects/chip.texture"u8, out var chip);
         images = new Images
         {
             Player = player,

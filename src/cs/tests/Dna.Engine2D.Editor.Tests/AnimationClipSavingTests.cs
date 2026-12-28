@@ -12,7 +12,7 @@ public sealed class AnimationClipSavingTests : IDisposable
 {
     private const string Wave = """
         {
-          "parts": "Character.parts.json",
+          "parts": "character.parts.json",
           "durationSeconds": 1,
           "isLooping": true,
           "tracks": {
@@ -35,9 +35,9 @@ public sealed class AnimationClipSavingTests : IDisposable
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _clips = AnimationClips.Create(4);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "Raw"));
+        var rawFolder = Path.GetFullPath(Path.Combine(cookedFolder, "..", "raw"));
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
-        _rawPath = Path.Combine(rawFolder, "Animation", _name + ".json");
+        _rawPath = Path.Combine(rawFolder, "animation", _name + ".json");
         File.Copy(Path.Combine(cookedFolder, "animation", "wave.clip2d"), _cookedPath, true);
     }
 
@@ -71,7 +71,7 @@ public sealed class AnimationClipSavingTests : IDisposable
 
         var expected = """
             {
-              "parts": "Character.parts.json",
+              "parts": "character.parts.json",
               "durationSeconds": 1,
               "isLooping": true,
               "tracks": {
@@ -89,8 +89,8 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"parts": "Character.parts.json", "durationSeconds": 1}""")]
-    [InlineData("""{"tracks": {"Arm": [{"seconds": 0}], "Body": []}, "parts": "Character.parts.json", "durationSeconds": 1}""")]
+    [InlineData("""{"parts": "character.parts.json", "durationSeconds": 1}""")]
+    [InlineData("""{"tracks": {"Arm": [{"seconds": 0}], "Body": []}, "parts": "character.parts.json", "durationSeconds": 1}""")]
     [InlineData("""{"parts": "tracks", "durationSeconds": 1, "other": {"tracks": {}}, "tracks" : {"}\"{": []}}""")]
     public void GivenTracksAnywhereInTheFile_WhenAClipIsSaved_ThenItsTracksAreSavedAndTheRestStays(string raw)
     {
@@ -257,7 +257,7 @@ public sealed class AnimationClipSavingTests : IDisposable
 
     private AnimationClip AddClip()
     {
-        var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("Animation/" + _name));
+        var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("animation/" + _name));
         Assert.False(added.IsError);
         return added.Value;
     }

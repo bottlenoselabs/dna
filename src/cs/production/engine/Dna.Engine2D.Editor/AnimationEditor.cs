@@ -240,7 +240,7 @@ public static class AnimationEditor
             KeepSaveResult(AnimationClipRawFile.Save(clips, editing.Clip), ref editing);
         }
 
-        EditorUi.Tooltip("Writes the clip to its file in Assets/Raw"u8);
+        EditorUi.Tooltip("Writes the clip to its file in assets/raw"u8);
         if (!editing.CanSave)
         {
             EditorUi.Text("This clip has no raw file to save to."u8);

@@ -9,8 +9,8 @@ internal static class AssetBundlePacker
 {
     public const int Version = 1;
 
-    private const string MainBundleName = "Assets.bundle";
-    private const string BundlesFolderName = "Assets";
+    private const string MainBundleName = "assets.bundle";
+    private const string BundlesFolderName = "assets";
     private const string BundleExtension = ".bundle";
     private const int HeaderBytes = 16;
     private const int EntryBytes = 24;
@@ -20,7 +20,7 @@ internal static class AssetBundlePacker
         GpuApi gpuApi,
         string outputFolder)
     {
-        var cookedFolder = Path.Combine(folder, "Assets", "Cooked");
+        var cookedFolder = Path.Combine(folder, "assets", "cooked");
         if (!File.Exists(Path.Combine(cookedFolder, CookedAssetList.GetFileName(gpuApi))))
         {
             Console.Error.WriteLine($"assetyard: There's nothing to pack for {gpuApi} in '{cookedFolder}'. Cook the game's assets first.");

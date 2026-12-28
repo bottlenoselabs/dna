@@ -21,7 +21,7 @@ public sealed class FilesRawAssetsTests : IDisposable
     {
         Assert.True(Assets.HasRaw());
 
-        var reader = Files.Open(FileFolder.RawAssets, "Shaders/Triangle.slang"u8);
+        var reader = Files.Open(FileFolder.RawAssets, "shaders/triangle.slang"u8);
 
         Assert.True(reader.IsOpen);
         reader.Close();
@@ -30,7 +30,7 @@ public sealed class FilesRawAssetsTests : IDisposable
     [Fact]
     public void WhenARawAssetsPathLeavesItsFolder_ThenItIsNotOpened()
     {
-        var reader = Files.Open(FileFolder.RawAssets, "../Cooked/Triangle.slang"u8);
+        var reader = Files.Open(FileFolder.RawAssets, "../cooked/triangle.slang"u8);
 
         Assert.False(reader.IsOpen);
         Assert.Equal(ErrorCode.NotParsed, reader.GetSize().Error.Code);

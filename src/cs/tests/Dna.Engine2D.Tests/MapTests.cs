@@ -36,7 +36,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenACookedMapIsRead_ThenItHasItsTilesWithRowZeroAtTheBottom()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
 
         Assert.Equal(14, map.ColumnCount);
         Assert.Equal(5, map.RowCount);
@@ -54,7 +54,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenATileOutsideTheMapIsAskedFor_ThenThereIsNone()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
 
         Assert.Equal(0, map.GetTile(-1, 0));
         Assert.Equal(0, map.GetTile(14, 0));
@@ -66,7 +66,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenACookedMapIsRead_ThenItsEntitiesHaveAKindAndAPlace()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
 
         Assert.Equal(3, map.Entities.Length);
         Assert.Equal(new Vector2(1.5f, 2), map.Entities[0].Position);
@@ -79,7 +79,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void GivenTilesSideBySide_WhenAMapsShapesAreMade_ThenTheyAreOneBox()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
 
         Assert.Equal(
@@ -98,7 +98,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void GivenTilesOfASlope_WhenAMapsShapesAreMade_ThenTheyAreOneSlopeWithTheGroundUnderIt()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
 
         Assert.Contains(CreateSlope(CreateBox(0, 1, 4, 2), isRisingRight: true), shapes.Slopes.ToArray());
@@ -110,7 +110,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void GivenASlopeWithNothingUnderAPart_WhenAMapsShapesAreMade_ThenTheSlopeEndsThere()
     {
-        var map = Map.ReadFromFile("Maps/Hills.map2d"u8).Value;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
         var shapes = MapShapes.Create(map, BottomLeft, TileSize);
 
         Assert.Contains(CreateSlope(CreateBox(9, 1, 1, 1), isRisingRight: true), shapes.Slopes.ToArray());
@@ -123,7 +123,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenAMapThatIsNotCookedIsRead_ThenItIsAnError()
     {
-        Assert.Equal(ErrorCode.FileMissing, Map.ReadFromFile("Maps/Missing.map2d"u8).Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, Map.ReadFromFile("maps/missing.map2d"u8).Error.Code);
     }
 
     [Theory]
@@ -186,7 +186,7 @@ public sealed class MapTests : IDisposable
     {
         File.WriteAllBytes(_damagedPath, bytes);
 
-        var result = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"Maps/{_name}"));
+        var result = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}"));
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.FileDamaged, result.Error.Code);
