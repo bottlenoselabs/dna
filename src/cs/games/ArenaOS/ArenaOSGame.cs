@@ -170,6 +170,9 @@ internal struct ArenaOSGame : IGame
                 world.Progress();
             }
 
+            var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
+            CameraView.Follow(world, stepFraction);
+
             AddToStateHash(
                 frame,
                 clock,
@@ -200,7 +203,11 @@ internal struct ArenaOSGame : IGame
                 commands.BeginRenderPass(worldPass);
                 if (!isGameHidden)
                 {
-                    renderer.Draw(commands, world, camera);
+                    renderer.Draw(
+                        commands,
+                        world,
+                        camera,
+                        stepFraction);
                 }
 
                 commands.EndRenderPass();

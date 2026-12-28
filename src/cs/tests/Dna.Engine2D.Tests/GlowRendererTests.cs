@@ -234,7 +234,11 @@ public sealed class GlowRendererTests : IDisposable
             GpuViewport.Create(_target),
             new Vector4(0, 0, 0, 1));
         commands.BeginRenderPass(worldPass);
-        _renderer.Draw(commands, _world, new Camera { Size = new Vector2(Size) });
+        _renderer.Draw(
+            commands,
+            _world,
+            new Camera { Size = new Vector2(Size) },
+            stepFraction: 1);
         commands.EndRenderPass();
         _glowRenderer.Blur(commands, ref _renderer);
         commands.BeginRenderPass(new GpuRenderPass { ColorTarget = _target });

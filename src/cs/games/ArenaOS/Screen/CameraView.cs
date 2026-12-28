@@ -12,4 +12,19 @@ internal static class CameraView
         var unitsPerPixel = Math.Max(SmallestSize.X / gameAreaSize.X, SmallestSize.Y / gameAreaSize.Y);
         return gameAreaSize * unitsPerPixel;
     }
+
+    public static void Follow(World world, float stepFraction)
+    {
+        var target = world.Get<CameraTarget>().Entity;
+        if (!target.IsAlive || !target.Has<WorldTransform>())
+        {
+            return;
+        }
+
+        ref var camera = ref world.Get<Camera>();
+        var arenaSize = MapFunctions.GetSize(world.Get<Map>());
+        var farthestFromMiddle = Vector2.Max(arenaSize - camera.Size, Vector2.Zero) / 2;
+        var targetPosition = target.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation;
+        camera.Position = Vector2.Clamp(targetPosition, -farthestFromMiddle, farthestFromMiddle);
+    }
 }

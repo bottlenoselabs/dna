@@ -34,6 +34,17 @@ internal readonly struct WorldTransformUpdating : ISystem
         return table.Has<Parallax>() ? table.GetSpan<Parallax>() : default;
     }
 
+    private static bool IsMirroredOrTurnedFar(in WorldTransform worldTransform)
+    {
+        ref readonly var matrix = ref worldTransform.Matrix;
+        ref readonly var lastMatrix = ref worldTransform.LastMatrix;
+        var right = new Vector2(matrix.M11, matrix.M12);
+        var up = new Vector2(matrix.M21, matrix.M22);
+        var lastRight = new Vector2(lastMatrix.M11, lastMatrix.M12);
+        var lastUp = new Vector2(lastMatrix.M21, lastMatrix.M22);
+        return Vector2.Dot(right, lastRight) <= 0 || Vector2.Dot(up, lastUp) <= 0;
+    }
+
     private static void UpdateRoot(
         in Transform transform,
         float cameraShare,
@@ -42,6 +53,15 @@ internal readonly struct WorldTransformUpdating : ISystem
         ref WorldTransform worldTransform)
     {
         worldTransform.Matrix = transform.Matrix;
+        if (!worldTransform.IsLastKept)
+        {
+            worldTransform.LastMatrix = transform.Matrix;
+        }
+        else if (IsMirroredOrTurnedFar(worldTransform))
+        {
+            worldTransform.LastMatrix = transform.Matrix with { Translation = worldTransform.LastMatrix.Translation };
+        }
+
         worldTransform.Depth = transform.Depth;
         worldTransform.CameraShare = cameraShare;
         worldTransform.IsHidden = isHidden;
@@ -81,6 +101,13 @@ internal readonly struct WorldTransformUpdating : ISystem
         }
 
         worldTransform.Matrix = transform.Matrix * parentWorldTransform.Matrix;
+        worldTransform.IsLastKept = worldTransform.IsLastKept && parentWorldTransform.IsLastKept;
+        if (!worldTransform.IsLastKept || IsMirroredOrTurnedFar(worldTransform))
+        {
+            var parentLastMatrix = parentWorldTransform.IsPlacedByTheGame ? parentWorldTransform.Matrix : parentWorldTransform.LastMatrix;
+            worldTransform.LastMatrix = transform.Matrix * parentLastMatrix;
+        }
+
         worldTransform.Depth = transform.Depth + parentWorldTransform.Depth;
         worldTransform.CameraShare = cameraShare + parentWorldTransform.CameraShare;
         worldTransform.IsHidden = isHidden || parentWorldTransform.IsHidden;

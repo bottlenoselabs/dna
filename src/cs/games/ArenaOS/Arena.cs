@@ -58,7 +58,6 @@ internal static class Arena
             stepSeconds);
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
-        world.AddSystem(default(CameraFollowing), SystemPhase.OnStore);
         EnemyFunctions.MatchMap(world, images.Enemy);
 
         var wallTiles = CreateTileMap(tileSet, map.ColumnCount, map.RowCount);
@@ -186,6 +185,7 @@ internal static class Arena
     {
         world.Get<Camera>().Size = cameraSize;
         world.Progress();
+        CameraView.Follow(world, 1);
     }
 
     private static void AddTiles(in Map map, in TileMap tiles)

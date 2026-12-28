@@ -40,8 +40,9 @@ var turretInWorld = turret.Get<WorldTransform>().Matrix.Translation;
 ```
 
 - **`Transform.Create`** makes one from a position, or from a position, an angle and a scale. `Transform.Identity` is where the parent is. For anything else, such as a sprite that's mirrored, set `Matrix`.
-- **`Transforms.AddSystems`** adds the systems that work out where each entity is in the world. They run in the phase `PreStore`, after the game's own systems have moved things.
+- **`Transforms.AddSystems`** adds the systems that work out where each entity is in the world. They place things in the phase `PreStore`, after the game's own systems have moved them.
 - **`WorldTransform`** is where the entity is in the world. The systems give one to each entity with a `Transform`, and write it again each time they run, so change the `Transform`, not this.
+- **`WorldTransform.GetDrawnMatrix`** is where the entity is [drawn between steps](#between-steps).
 - **A parent moves its children,** the next time the systems run.
 - **A parent without a `Transform`** doesn't move or hide its children: they're placed as if they had no parent. Give it `Transform.Identity` to move or hide them with it. A parent with a `WorldTransform` and no `Transform` is one that the game places itself, and its children follow it.
 - **`Hidden`** is a [tag](12-entities.md#tags) that hides an entity and everything under it, the next time the systems run. `WorldTransform.IsHidden` says whether an entity is hidden, by itself or by a parent.
@@ -322,7 +323,7 @@ A `Camera` says which part of the world is drawn. `Position` is the point of the
 var aspect = (float)renderTarget.Width / renderTarget.Height;
 var camera = new Camera
 {
-    Position = player.Get<WorldTransform>().Matrix.Translation,
+    Position = player.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation,
     Size = new Vector2(720 * aspect, 720)
 };
 ```
@@ -352,7 +353,7 @@ if (editor.HasInput)
 
 editorCamera.Update(editor.HasInput, gameCamera, gameArea, area, frame.ElapsedTime);
 
-renderer.Draw(commands, world, editorCamera.GetCamera(gameCamera));
+renderer.Draw(commands, world, editorCamera.GetCamera(gameCamera), stepFraction);
 ```
 
 - **To move,** hold W, A, S or D, or the arrow keys. Or drag with the middle mouse button, or with the left one while holding Space.
@@ -377,7 +378,7 @@ if (frame.TryGetRenderTarget(out var renderTarget))
         DepthTarget = renderer.GetDepthTarget(renderTarget)
     };
     commands.BeginRenderPass(renderPass);
-    renderer.Draw(commands, world, camera);
+    renderer.Draw(commands, world, camera, stepFraction);
     commands.EndRenderPass();
 }
 
@@ -391,6 +392,20 @@ renderer.Destroy();
 - **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
 - **`RendererOptions.Filter`** is `Nearest`, for images made of pixels that stay sharp, or `Linear`, to blend them.
+
+### Between steps
+
+`Draw` takes how far the [clock](03-time.md#steps) is from the last step to the next, and draws each entity between where it was in the last two steps, so movement looks smooth:
+
+```csharp
+var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
+```
+
+- **Follow what's drawn with the camera,** as [above](#the-camera), and aim with that camera, so that the mouse points at what the player sees.
+- **An entity that's new, or no longer hidden,** is drawn where it is now, or moves with its parent. After `Animation.Pose` or `PoseAt`, the whole world is drawn where it is now.
+- **An entity that the game puts somewhere else** is drawn on the way there. To make it jump, give it `Hidden` for a step.
+- **An entity that's mirrored, or turns more than a quarter turn in a step,** turns at once.
+- **While the clock is paused, 1** draws the newest step.
 
 ### Glow
 
@@ -409,7 +424,7 @@ A `GlowRenderer` draws the glow. The game draws the world in its world pass, and
 var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
 
 commands.BeginRenderPass(glowRenderer.GetWorldPass(ref renderer, gameArea, skyColor));
-renderer.Draw(commands, world, camera);
+renderer.Draw(commands, world, camera, stepFraction);
 commands.EndRenderPass();
 glowRenderer.Blur(commands, ref renderer);
 
@@ -514,7 +529,7 @@ Collision.ShowEditorWindow(editor, world);
 
 if (!world.Get<CollisionOverlay>().IsGameHidden)
 {
-    renderer.Draw(commands, world, camera);
+    renderer.Draw(commands, world, camera, stepFraction);
 }
 
 Collision.AddOverlay(world, camera);
@@ -525,6 +540,7 @@ Ui.Draw(commands);
 - **The window's checkboxes show** the level's boxes and slopes, each entity's box as it's turned, each point's path in the last step, and the last step's hits with their normals.
 - **They're the world's `CollisionOverlay`,** which a game can set too. With all of them off, `AddOverlay` adds nothing.
 - **Hide the game** is `CollisionOverlay.IsGameHidden`. The game reads it and leaves out what it draws, so only collision shows.
+- **It shows the newest step,** which is a little ahead of what's [drawn between steps](#between-steps). Pause to compare them.
 - **Each shape is filled lightly and outlined,** over what's drawn.
 
 ## Performance budgets
@@ -534,6 +550,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | Block | Budget | In milliseconds | What it is |
 |---|---|---|---|
 | `WorldTransformUpdating` | 3% | 0.5 | 10,000 entities with a parent are placed in the world, in a step |
+| `WorldTransformKeeping` | 0.6% | 0.1 | Where 10,000 entities were in the last step is kept, in a step |
 | `Sprites` | 6% | 1 | 10,000 sprites are written into the GPU's memory |
 | `Draw order` | 1.8% | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
 | `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
