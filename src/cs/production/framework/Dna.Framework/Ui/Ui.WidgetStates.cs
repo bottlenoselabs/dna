@@ -27,7 +27,7 @@ public static partial class Ui
     private static void InitializeWidgetStates(int maximumStateCount)
     {
         ref var state = ref State;
-        state.WidgetStates = HashMapFixed.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
+        state.WidgetStates = HashMapBounded.Create<uint, Vector2, HashKey<uint>>(Memory.Allocator, maximumStateCount);
         state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
         state.TypedSoon = StringFixed.Create(Memory.Allocator, TypedCapacity);
         state.Typed = StringFixed.Create(Memory.Allocator, TypedCapacity);
