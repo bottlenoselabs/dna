@@ -13,7 +13,9 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 3. **Logs.** A log that says why a published game stopped ([#403](https://github.com/bottlenoselabs/dna/issues/403)).
 4. **Maths.** The same input gives the same game, checked between compilers and operating systems ([#418](https://github.com/bottlenoselabs/dna/issues/418)), and what 3D needs ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
 
-The games that use it:
+**DNA Framework's audio:** sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
+
+The games that use them:
 
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for.
 - **[planetOS](../03-working-on-dna/05-planetos.md).** A miniature planet: the game that shows what DNA Framework needs next, and that the 3D engine is for.
@@ -22,7 +24,7 @@ The games that use it:
 
 **DNA Framework,** for any game:
 
-1. **Audio.** Sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)), then music ([#431](https://github.com/bottlenoselabs/dna/issues/431)).
+1. **Music,** after sound effects ([#431](https://github.com/bottlenoselabs/dna/issues/431)).
 2. **Full screen** ([#423](https://github.com/bottlenoselabs/dna/issues/423)), which a player's settings keep.
 3. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
 4. **More input.** Gamepads, keeping the mouse in the window ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).

@@ -10,5 +10,6 @@ internal enum RawAssetKind
     Font,
     AnimationClip2D,
     Map2D,
-    Image
+    Image,
+    Sound
 }

@@ -329,6 +329,29 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void WhenASoundIsCooked_ThenItIsItsChannelsItsLengthAndItsSamples()
+    {
+        var soundFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw", "Sounds")).FullName;
+        var wav = WavWriter.Write(("fmt ", WavWriter.CreateFormat(2)), ("data", [1, 2, 3, 4, 5, 6, 7, 8]));
+        File.WriteAllBytes(Path.Combine(soundFolder, "Shot.wav"), wav);
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "Assets", "Cooked", "None", "sounds");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["shot.sound"], Directory.EnumerateFiles(cookedFolder).Select(Path.GetFileName));
+        Assert.Equal([2, 0, 0, 0, 2, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8], File.ReadAllBytes(Path.Combine(cookedFolder, "shot.sound")));
+    }
+
+    [Fact]
+    public void GivenASoundThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "Shot.wav"), "Not a sound.");
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+    }
+
+    [Fact]
     public void GivenAnImageThatCannotBeRead_WhenItIsCooked_ThenTheCookFailsAndItsCookedFileIsKept()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "Assets", "Raw")).FullName;
