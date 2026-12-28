@@ -112,19 +112,6 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnEmptyDynamicDeque_WhenAnItemIsPopped_ThenItIsAProblem()
-    {
-        var deque = DequeDynamic.Create<int>(Memory.Allocator);
-
-        Assert.Equal(0, deque.PopFront());
-        Assert.Equal(0, deque.PopBack());
-
-        Assert.All(FailedChecks.Messages, static message => Assert.Contains("empty DequeDynamic", message, StringComparison.Ordinal));
-        Assert.Equal(2, FailedChecks.Messages.Count);
-        deque.Destroy();
-    }
-
-    [Fact]
     public void WhenAnItemOutsideADequeIsRead_ThenItIsAProblem()
     {
         var deque = DequeFixed.Create<int>(Memory.Allocator, 2);
@@ -237,11 +224,11 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void GivenAnEmptyQueue_WhenAnItemIsDequeued_ThenItIsAProblem()
     {
-        var queue = QueueDynamic.Create<int>(Memory.Allocator);
+        var queue = QueueFixed.Create<int>(Memory.Allocator, 1);
 
         Assert.Equal(0, queue.Dequeue());
 
-        Assert.Contains("empty QueueDynamic", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("empty QueueFixed", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         queue.Destroy();
     }
 
@@ -251,16 +238,14 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(QueueFixed.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(QueueDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(DequeFixed.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(DequeDynamic.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapDynamic.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapFixed.Create<int, int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashSetDynamic.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashSetFixed.Create<int, HashKey<int>>(Memory.Allocator, -1).IsAlive);
 
-        Assert.Equal(11, FailedChecks.Messages.Count);
+        Assert.Equal(9, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -296,9 +281,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.False(default(ArrayDynamic<int>).Add(1));
         Assert.Equal(4, FailedChecks.Messages.Count);
         _ = Assert.Throws<NullReferenceException>(static () => default(QueueFixed<int>).Enqueue(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(QueueDynamic<int>).Enqueue(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(DequeFixed<int>).PushBack(1));
-        _ = Assert.Throws<NullReferenceException>(static () => default(DequeDynamic<int>).PushBack(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapDynamic<int, int, HashKey<int>>).Set(1, 1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapFixed<int, int, HashKey<int>>).Set(1, 1));
@@ -306,7 +289,7 @@ public sealed class CollectionCheckTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(static () => default(HashSetFixed<int, HashKey<int>>).Add(1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
-        Assert.Equal(13, FailedChecks.Messages.Count);
+        Assert.Equal(11, FailedChecks.Messages.Count);
     }
 
     [Fact]
@@ -316,9 +299,7 @@ public sealed class CollectionCheckTests : IDisposable
         default(ArrayDynamic<int>).Destroy();
         default(ArrayFrozen<int>).Destroy();
         default(QueueFixed<int>).Destroy();
-        default(QueueDynamic<int>).Destroy();
         default(DequeFixed<int>).Destroy();
-        default(DequeDynamic<int>).Destroy();
         default(ObjectPool<int>).Destroy();
         default(HashMapDynamic<int, int, HashKey<int>>).Destroy();
         default(HashMapFixed<int, int, HashKey<int>>).Destroy();
@@ -423,10 +404,8 @@ public sealed class CollectionCheckTests : IDisposable
         var array = ArrayDynamic.Create<int>(allocator);
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
-        var queue = QueueDynamic.Create<int>(allocator, 1);
-        var fixedQueue = QueueFixed.Create<int>(allocator, 100);
+        var queue = QueueFixed.Create<int>(allocator, 100);
         var deque = DequeFixed.Create<int>(allocator, 100);
-        var dynamicDeque = DequeDynamic.Create<int>(allocator, 1);
         var pool = ObjectPool.Create<int>(allocator, 100);
         var map = HashMapDynamic.Create<int, int, HashKey<int>>(allocator, 1);
         var fixedMap = HashMapFixed.Create<int, int, HashKey<int>>(allocator, 100);
@@ -437,9 +416,7 @@ public sealed class CollectionCheckTests : IDisposable
             Assert.True(array.Add(i));
             Assert.True(bounded.Add(i));
             Assert.True(queue.Enqueue(i));
-            Assert.True(fixedQueue.Enqueue(i));
             Assert.True(deque.PushFront(i));
-            Assert.True(dynamicDeque.PushFront(i));
             Assert.False(pool.Add(i).IsNone);
             Assert.True(map.Set(i, i));
             Assert.True(fixedMap.Set(i, i));
@@ -451,9 +428,7 @@ public sealed class CollectionCheckTests : IDisposable
         frozen.Destroy();
         bounded.Destroy();
         queue.Destroy();
-        fixedQueue.Destroy();
         deque.Destroy();
-        dynamicDeque.Destroy();
         pool.Destroy();
         map.Destroy();
         fixedMap.Destroy();
