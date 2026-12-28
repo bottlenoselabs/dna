@@ -16,7 +16,7 @@ public sealed class ParticlesTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Particles"u8);
-        _clips = AnimationClips.Create();
+        _clips = AnimationClips.Create(4);
         Particles.AddSystems(_world, StepSeconds);
         Animation.AddSystems(
             _world,

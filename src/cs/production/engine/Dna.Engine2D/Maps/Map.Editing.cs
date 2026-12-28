@@ -99,12 +99,12 @@ public partial struct Map
 
     internal void InsertEntity(int index, in MapEntity entity)
     {
-        MapArrayFunctions.Insert(ref _entities, index, entity);
+        ArrayFrozenFunctions.Insert(ref _entities, index, entity);
     }
 
     internal void RemoveEntity(int index)
     {
-        MapArrayFunctions.RemoveAt(ref _entities, index);
+        ArrayFrozenFunctions.RemoveAt(ref _entities, index);
     }
 
     internal int AddKind(ReadOnlySpan<byte> name)

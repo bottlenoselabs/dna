@@ -3,12 +3,13 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
+[AllowCopy]
 internal struct AnimationClipState
 {
-    public int FirstTrack;
-    public int TrackCount;
-    public int FirstPathByte;
-    public int PathBytes;
+    public ArrayFrozen<AnimationTrackState> Tracks;
+    public ArrayFrozen<AnimationKey> Keys;
+    public ArrayFrozen<byte> Names;
+    public ArrayFrozen<byte> Path;
     public ulong CookedHash;
     public ulong RawHash;
     public float DurationSeconds;

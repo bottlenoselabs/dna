@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Engine2D;
 
-internal static class MapArrayFunctions
+internal static class ArrayFrozenFunctions
 {
     public static void Insert<T>(
         ref ArrayFrozen<T> items,

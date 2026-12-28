@@ -34,7 +34,7 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        var clips = AnimationClips.Create();
+        var clips = AnimationClips.Create(CharacterClipFunctions.ClipCount);
         var characterClips = CharacterClipFunctions.Read(clips);
         if (characterClips.IsError)
         {

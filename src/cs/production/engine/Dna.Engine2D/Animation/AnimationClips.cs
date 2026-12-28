@@ -14,63 +14,69 @@ public partial struct AnimationClips
     private const int CookedHeaderBytes = (4 * sizeof(int)) + sizeof(float) + sizeof(ulong);
     private const int CookedKeyBytes = sizeof(int) + (4 * sizeof(float));
 
-    private ArrayDynamic<AnimationClipState> _clips;
-    private ArrayDynamic<AnimationTrackState> _tracks;
-    private ArrayDynamic<AnimationKey> _keys;
-    private ArrayDynamic<byte> _names;
-    private ArrayDynamic<byte> _paths;
+    private ArrayBounded<AnimationClipState> _clips;
     private int _cookedCount;
 
     public readonly bool IsAlive => _clips.IsAlive;
 
     public readonly int Count => IsAlive ? _clips.Count : 0;
 
-    public static AnimationClips Create()
+    public static AnimationClips Create(int maximumCount)
     {
-        return new AnimationClips
-        {
-            _clips = ArrayDynamic.Create<AnimationClipState>(Memory.Allocator),
-            _tracks = ArrayDynamic.Create<AnimationTrackState>(Memory.Allocator),
-            _keys = ArrayDynamic.Create<AnimationKey>(Memory.Allocator),
-            _names = ArrayDynamic.Create<byte>(Memory.Allocator),
-            _paths = ArrayDynamic.Create<byte>(Memory.Allocator)
-        };
+        return new AnimationClips { _clips = ArrayBounded.Create<AnimationClipState>(Memory.Allocator, maximumCount) };
     }
 
     public readonly Result<AnimationClip> Add(in AnimationClipOptions options, ReadOnlySpan<AnimationKey> keys)
     {
+        if (_clips.Count == _clips.Capacity)
+        {
+            return CreateFullError();
+        }
+
         var trackCount = keys.IsEmpty ? 0 : keys[^1].Track + 1;
-        return Add(
-            options,
-            keys,
-            trackCount,
-            default,
-            default);
+        var check = CheckClip(options, keys, trackCount);
+        if (check.IsError)
+        {
+            return check.Error;
+        }
+
+        var clip = new AnimationClipState
+        {
+            Tracks = CreateTracks(keys, trackCount, default),
+            Keys = CreateCopy(keys),
+            Names = CreateCopy<byte>(default),
+            Path = CreateCopy<byte>(default),
+            DurationSeconds = options.DurationSeconds,
+            IsLooping = options.IsLooping
+        };
+        _ = _clips.Add(clip);
+        return new AnimationClip(_clips.Count);
     }
 
     public readonly Result<AnimationClip> AddFromFile(ReadOnlySpan<byte> path)
     {
+        if (_clips.Count == _clips.Capacity)
+        {
+            return CreateFullError();
+        }
+
         var file = Files.Open(FileFolder.Assets, path);
-        var read = file.ReadAll(Memory.Allocator, out var block);
+        var fileRead = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
-        if (read.IsError)
+        if (fileRead.IsError)
         {
-            return read.Error;
+            return fileRead.Error;
         }
 
-        var added = AddFromBytes(path, block.Bytes);
-        if (!added.IsError)
-        {
-            KeepHashes(added.Value, block.Bytes);
-        }
-
+        var clipRead = Read(path, block.Bytes, out var clip);
         Memory.Allocator.Free(block);
-        if (added.IsError)
+        if (clipRead.IsError)
         {
-            return added.Error;
+            return clipRead.Error;
         }
 
-        return added.Value;
+        _ = _clips.Add(clip);
+        return new AnimationClip(_clips.Count);
     }
 
     public readonly bool TryFindTrack(
@@ -85,11 +91,9 @@ public partial struct AnimationClips
         }
 
         ref readonly var clipState = ref _clips[clip.Number - 1];
-        var names = _names.AsSpan();
-        for (var i = 0; i < clipState.TrackCount; i++)
+        for (var i = 0; i < clipState.Tracks.Count; i++)
         {
-            ref readonly var trackState = ref _tracks[clipState.FirstTrack + i];
-            if (names.Slice(trackState.FirstNameByte, trackState.NameBytes).SequenceEqual(name))
+            if (GetTrackName(clipState, i).SequenceEqual(name))
             {
                 track = i;
                 return true;
@@ -106,8 +110,8 @@ public partial struct AnimationClips
             return default;
         }
 
-        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
-        return _keys.AsSpan().Slice(trackState.FirstKey, trackState.KeyCount);
+        ref readonly var clipState = ref _clips[clip.Number - 1];
+        return GetKeys(clipState, clipState.Tracks[track]);
     }
 
     public readonly Result<int> AddKey(AnimationClip clip, in AnimationKey key)
@@ -130,14 +134,10 @@ public partial struct AnimationClips
             return Error.Create(ErrorCode.OutOfRange, "An animation clip's track {0} already has a key at {1} seconds."u8, key.Track, key.Seconds);
         }
 
-        var trackIndex = _clips[clip.Number - 1].FirstTrack + key.Track;
-        if (!_keys.Insert(_tracks[trackIndex].FirstKey + index, key))
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory for another key in an animation clip."u8);
-        }
-
-        ChangeKeyCount(trackIndex, 1);
-        _clips[clip.Number - 1].IsChanged = true;
+        ref var clipState = ref _clips[clip.Number - 1];
+        ArrayFrozenFunctions.Insert(ref clipState.Keys, clipState.Tracks[key.Track].FirstKey + index, key);
+        ChangeKeyCount(clipState, key.Track, 1);
+        clipState.IsChanged = true;
         return new Result<int>(index);
     }
 
@@ -165,11 +165,12 @@ public partial struct AnimationClips
             return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} can't move to {1} seconds: it stays between the keys before and after it."u8, index, key.Seconds);
         }
 
-        ref var changed = ref _keys[_tracks[_clips[clip.Number - 1].FirstTrack + key.Track].FirstKey + index];
+        ref var clipState = ref _clips[clip.Number - 1];
+        ref var changed = ref clipState.Keys[clipState.Tracks[key.Track].FirstKey + index];
         changed.Seconds = key.Seconds;
         changed.Angle = key.Angle;
         changed.Offset = key.Offset;
-        _clips[clip.Number - 1].IsChanged = true;
+        clipState.IsChanged = true;
         return Result.Success;
     }
 
@@ -183,10 +184,10 @@ public partial struct AnimationClips
             return CreateNoKeyError(track, index);
         }
 
-        var trackIndex = _clips[clip.Number - 1].FirstTrack + track;
-        _keys.RemoveAt(_tracks[trackIndex].FirstKey + index);
-        ChangeKeyCount(trackIndex, -1);
-        _clips[clip.Number - 1].IsChanged = true;
+        ref var clipState = ref _clips[clip.Number - 1];
+        ArrayFrozenFunctions.RemoveAt(ref clipState.Keys, clipState.Tracks[track].FirstKey + index);
+        ChangeKeyCount(clipState, track, -1);
+        clipState.IsChanged = true;
         return Result.Success;
     }
 
@@ -197,11 +198,15 @@ public partial struct AnimationClips
 
     public void Destroy()
     {
+        if (IsAlive)
+        {
+            foreach (ref readonly var clip in _clips)
+            {
+                Destroy(clip);
+            }
+        }
+
         _clips.Destroy();
-        _tracks.Destroy();
-        _keys.Destroy();
-        _names.Destroy();
-        _paths.Destroy();
         this = default;
     }
 
@@ -237,19 +242,17 @@ public partial struct AnimationClips
 
     internal readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
     {
-        ref readonly var clipState = ref _clips[clip.Number - 1];
-        return _paths.AsSpan().Slice(clipState.FirstPathByte, clipState.PathBytes);
+        return _clips[clip.Number - 1].Path.AsSpan();
     }
 
     internal readonly int GetTrackCount(AnimationClip clip)
     {
-        return _clips[clip.Number - 1].TrackCount;
+        return _clips[clip.Number - 1].Tracks.Count;
     }
 
     internal readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
     {
-        ref readonly var trackState = ref _tracks[_clips[clip.Number - 1].FirstTrack + track];
-        return _names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);
+        return GetTrackName(_clips[clip.Number - 1], track);
     }
 
     internal readonly void GetPose(
@@ -267,25 +270,55 @@ public partial struct AnimationClips
         }
 
         ref readonly var clipState = ref _clips[clip.Number - 1];
-        if (track < 0 || track >= clipState.TrackCount)
+        if (track < 0 || track >= clipState.Tracks.Count)
         {
             return;
         }
 
-        ref readonly var trackState = ref _tracks[clipState.FirstTrack + track];
+        ref readonly var trackState = ref clipState.Tracks[track];
         if (trackState.KeyCount == 0)
         {
             return;
         }
 
-        var keys = _keys.AsSpan().Slice(trackState.FirstKey, trackState.KeyCount);
         GetPoseBetweenKeys(
-            keys,
+            GetKeys(clipState, trackState),
             seconds,
             clipState.DurationSeconds,
             clipState.IsLooping,
             out angle,
             out offset);
+    }
+
+    private static ReadOnlySpan<AnimationKey> GetKeys(in AnimationClipState clip, in AnimationTrackState track)
+    {
+        return clip.Keys.AsSpan().Slice(track.FirstKey, track.KeyCount);
+    }
+
+    private static ReadOnlySpan<byte> GetTrackName(in AnimationClipState clip, int track)
+    {
+        ref readonly var trackState = ref clip.Tracks[track];
+        return clip.Names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);
+    }
+
+    private static void ChangeKeyCount(
+        in AnimationClipState clip,
+        int track,
+        int change)
+    {
+        clip.Tracks[track].KeyCount += change;
+        foreach (ref var trackState in clip.Tracks.AsSpan()[(track + 1)..])
+        {
+            trackState.FirstKey += change;
+        }
+    }
+
+    private static void Destroy(in AnimationClipState clip)
+    {
+        clip.Tracks.Destroy();
+        clip.Keys.Destroy();
+        clip.Names.Destroy();
+        clip.Path.Destroy();
     }
 
     private static Error CreateNoKeyError(int track, int index)
@@ -295,7 +328,7 @@ public partial struct AnimationClips
 
     private readonly bool HasTrack(AnimationClip clip, int track)
     {
-        return Has(clip) && track >= 0 && track < _clips[clip.Number - 1].TrackCount;
+        return Has(clip) && track >= 0 && track < _clips[clip.Number - 1].Tracks.Count;
     }
 
     private readonly Result CheckKey(AnimationClip clip, in AnimationKey key)
@@ -314,21 +347,81 @@ public partial struct AnimationClips
         return Result.Success;
     }
 
-    private readonly void ChangeKeyCount(int trackIndex, int change)
+    private readonly Error CreateFullError()
     {
-        _tracks[trackIndex].KeyCount += change;
-        for (var i = trackIndex + 1; i < _tracks.Count; i++)
-        {
-            _tracks[i].FirstKey += change;
-        }
+        return Error.Create(ErrorCode.OutOfRange, "There can be {0} animation clips at most, as AnimationClips.Create was told."u8, _clips.Capacity);
     }
 
-    private readonly Result<AnimationClip> Add(
+    private readonly Result SaveToRawFile(AnimationClip clip, bool isReplacingChanges)
+    {
+        if (!Has(clip) || GetPath(clip).IsEmpty)
+        {
+            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
+        }
+
+        ref var clipState = ref _clips[clip.Number - 1];
+        if (!Game.IsReplaying)
+        {
+            var saved = AnimationClipRawFile.Save(this, clip, isReplacingChanges);
+            if (saved.IsError)
+            {
+                return saved.Error;
+            }
+
+            clipState.RawHash = saved.Value;
+        }
+
+        clipState.IsChanged = false;
+        return Result.Success;
+    }
+
+    private static Result Read(
+        ReadOnlySpan<byte> path,
+        ReadOnlySpan<byte> bytes,
+        out AnimationClipState clip)
+    {
+        clip = default;
+        if (!IsCooked(bytes))
+        {
+            return Error.Create(ErrorCode.FileDamaged, "The animation clip '{0}' isn't one that Assetyard cooked."u8, path);
+        }
+
+        var options = new AnimationClipOptions
+        {
+            DurationSeconds = BinaryPrimitives.ReadSingleLittleEndian(bytes[4..]),
+            IsLooping = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]) != 0
+        };
+        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
+        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        var names = bytes[(CookedHeaderBytes + (keyCount * CookedKeyBytes))..];
+        var keys = ArrayFrozen.Create<AnimationKey>(Memory.Allocator, keyCount);
+        for (var i = 0; i < keyCount; i++)
+        {
+            keys[i] = ReadKey(bytes.Slice(CookedHeaderBytes + (i * CookedKeyBytes), CookedKeyBytes));
+        }
+
+        var check = CheckClip(options, keys.AsSpan(), trackCount);
+        if (check.IsError)
+        {
+            keys.Destroy();
+            return check.Error;
+        }
+
+        clip.Tracks = CreateTracks(keys.AsSpan(), trackCount, names);
+        clip.Keys = keys;
+        clip.Names = CreateCopy(names);
+        clip.Path = CreateCopy(path);
+        clip.CookedHash = FileHash.Create(bytes);
+        clip.RawHash = ReadRawHash(bytes);
+        clip.DurationSeconds = options.DurationSeconds;
+        clip.IsLooping = options.IsLooping;
+        return Result.Success;
+    }
+
+    private static Result CheckClip(
         in AnimationClipOptions options,
         ReadOnlySpan<AnimationKey> keys,
-        int trackCount,
-        ReadOnlySpan<byte> names,
-        ReadOnlySpan<byte> path)
+        int trackCount)
     {
         var duration = options.DurationSeconds;
         if (!(duration > 0) || float.IsInfinity(duration))
@@ -360,104 +453,45 @@ public partial struct AnimationClips
             return Error.Create(ErrorCode.OutOfRange, "An animation clip's last key is on track {0}, but the clip has {1} tracks."u8, keys[^1].Track, trackCount);
         }
 
-        var clip = new AnimationClipState
-        {
-            FirstTrack = _tracks.Count,
-            FirstPathByte = _paths.Count,
-            PathBytes = path.Length,
-            TrackCount = trackCount,
-            DurationSeconds = duration,
-            IsLooping = options.IsLooping
-        };
-        var isAdded = _clips.Add(clip) && AddBytes(_paths, path) && AddTracks(keys, trackCount, names);
-        if (!isAdded)
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory for another animation clip."u8);
-        }
-
-        return new AnimationClip(_clips.Count);
-    }
-
-    private readonly Result SaveToRawFile(AnimationClip clip, bool isReplacingChanges)
-    {
-        if (!Has(clip) || GetPath(clip).IsEmpty)
-        {
-            return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
-        }
-
-        ref var clipState = ref _clips[clip.Number - 1];
-        if (!Game.IsReplaying)
-        {
-            var saved = AnimationClipRawFile.Save(this, clip, isReplacingChanges);
-            if (saved.IsError)
-            {
-                return saved.Error;
-            }
-
-            clipState.RawHash = saved.Value;
-        }
-
-        clipState.IsChanged = false;
         return Result.Success;
     }
 
-    private readonly void KeepHashes(AnimationClip clip, ReadOnlySpan<byte> cooked)
+    private static ArrayFrozen<AnimationTrackState> CreateTracks(
+        ReadOnlySpan<AnimationKey> keys,
+        int trackCount,
+        ReadOnlySpan<byte> names)
     {
-        ref var clipState = ref _clips[clip.Number - 1];
-        clipState.CookedHash = FileHash.Create(cooked);
-        clipState.RawHash = ReadRawHash(cooked);
+        var tracks = ArrayFrozen.Create<AnimationTrackState>(Memory.Allocator, trackCount);
+        var keyIndex = 0;
+        var nameStart = 0;
+        for (var i = 0; i < trackCount; i++)
+        {
+            ref var track = ref tracks[i];
+            track = default;
+            track.FirstKey = keyIndex;
+            while (keyIndex < keys.Length && keys[keyIndex].Track == i)
+            {
+                keyIndex++;
+            }
+
+            track.KeyCount = keyIndex - track.FirstKey;
+            if (!names.IsEmpty)
+            {
+                track.FirstNameByte = nameStart + sizeof(int);
+                track.NameBytes = BinaryPrimitives.ReadInt32LittleEndian(names[nameStart..]);
+                nameStart = track.FirstNameByte + track.NameBytes;
+            }
+        }
+
+        return tracks;
     }
 
-    private readonly Result<AnimationClip> AddFromBytes(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    private static ArrayFrozen<T> CreateCopy<T>(ReadOnlySpan<T> items)
+        where T : unmanaged
     {
-        if (!IsCooked(bytes))
-        {
-            return Error.Create(ErrorCode.FileDamaged, "The animation clip '{0}' isn't one that Assetyard cooked."u8, path);
-        }
-
-        var options = new AnimationClipOptions
-        {
-            DurationSeconds = BinaryPrimitives.ReadSingleLittleEndian(bytes[4..]),
-            IsLooping = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]) != 0
-        };
-        var trackCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
-        var keyCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
-        var names = bytes[(CookedHeaderBytes + (keyCount * CookedKeyBytes))..];
-        if (keyCount == 0)
-        {
-            return Add(
-                options,
-                default,
-                trackCount,
-                names,
-                path);
-        }
-
-        var block = Memory.Allocator.Allocate<AnimationKey>(keyCount);
-        if (block.IsEmpty)
-        {
-            return Error.Create(ErrorCode.OutOfMemory, "There's no memory left for the {0} keys of the animation clip '{1}'."u8, keyCount, path);
-        }
-
-        var keys = block.AsSpan<AnimationKey>();
-        for (var i = 0; i < keyCount; i++)
-        {
-            keys[i] = ReadKey(bytes.Slice(CookedHeaderBytes + (i * CookedKeyBytes), CookedKeyBytes));
-        }
-
-        var added = Add(
-            options,
-            keys,
-            trackCount,
-            names,
-            path);
-        Memory.Allocator.Free(block);
-        if (added.IsError)
-        {
-            return added.Error;
-        }
-
-        return added.Value;
+        var copy = ArrayFrozen.Create<T>(Memory.Allocator, items.Length);
+        items.CopyTo(copy.AsSpan());
+        return copy;
     }
 
     private static ulong ReadRawHash(ReadOnlySpan<byte> cooked)
@@ -576,63 +610,5 @@ public partial struct AnimationClips
     {
         angle = from.Angle + ((to.Angle - from.Angle) * fraction);
         offset = Vector2.Lerp(from.Offset, to.Offset, fraction);
-    }
-
-    private readonly bool AddTracks(
-        ReadOnlySpan<AnimationKey> keys,
-        int trackCount,
-        ReadOnlySpan<byte> names)
-    {
-        var keyIndex = 0;
-        var nameStart = 0;
-        for (var track = 0; track < trackCount; track++)
-        {
-            var trackState = new AnimationTrackState
-            {
-                FirstKey = _keys.Count,
-                FirstNameByte = _names.Count
-            };
-            while (keyIndex < keys.Length && keys[keyIndex].Track == track)
-            {
-                if (!_keys.Add(in keys[keyIndex]))
-                {
-                    return false;
-                }
-
-                trackState.KeyCount++;
-                keyIndex++;
-            }
-
-            if (!names.IsEmpty)
-            {
-                trackState.NameBytes = BinaryPrimitives.ReadInt32LittleEndian(names[nameStart..]);
-                var name = names.Slice(nameStart + sizeof(int), trackState.NameBytes);
-                nameStart += sizeof(int) + trackState.NameBytes;
-                if (!AddBytes(_names, name))
-                {
-                    return false;
-                }
-            }
-
-            if (!_tracks.Add(trackState))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool AddBytes(ArrayDynamic<byte> array, ReadOnlySpan<byte> bytes)
-    {
-        for (var i = 0; i < bytes.Length; i++)
-        {
-            if (!array.Add(bytes[i]))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

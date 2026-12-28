@@ -12,10 +12,7 @@ public partial struct AnimationClips
             return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file can't be read again."u8);
         }
 
-        Span<byte> pathBytes = stackalloc byte[Files.MaximumPathLength];
-        var pathLength = GetPath(clip).Length;
-        GetPath(clip).CopyTo(pathBytes);
-        var path = pathBytes[..pathLength];
+        var path = GetPath(clip);
         var file = Files.Open(FileFolder.Assets, path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
@@ -24,10 +21,7 @@ public partial struct AnimationClips
             return read.Error;
         }
 
-        var reloaded = ReloadFromBytes(
-            clip,
-            path,
-            block.Bytes);
+        var reloaded = ReloadFromBytes(clip, block.Bytes);
         Memory.Allocator.Free(block);
         return reloaded.IsError ? reloaded.Error : new Result<bool>(reloaded.Value);
     }
@@ -39,13 +33,11 @@ public partial struct AnimationClips
         return isCooked;
     }
 
-    private readonly Result<bool> ReloadFromBytes(
-        AnimationClip clip,
-        ReadOnlySpan<byte> path,
-        ReadOnlySpan<byte> bytes)
+    private readonly Result<bool> ReloadFromBytes(AnimationClip clip, ReadOnlySpan<byte> bytes)
     {
         var hash = FileHash.Create(bytes);
         ref var clipState = ref _clips[clip.Number - 1];
+        var path = clipState.Path.AsSpan();
         if (hash == clipState.CookedHash)
         {
             return new Result<bool>(false);
@@ -63,27 +55,27 @@ public partial struct AnimationClips
             return new Result<bool>(false);
         }
 
-        var added = AddFromBytes(path, bytes);
-        if (added.IsError)
+        var read = Read(path, bytes, out var reloaded);
+        if (read.IsError)
         {
-            return added.Error;
+            return read.Error;
         }
 
-        if (!HasSameTracks(clip, added.Value))
+        if (!HasSameTracks(clipState, reloaded))
         {
-            _clips.RemoveAt(_clips.Count - 1);
+            Destroy(reloaded);
             return Error.Create(ErrorCode.NotSupported, "The parts of the animation clip '{0}' changed, which needs the game to start again."u8, path);
         }
 
-        KeepHashes(added.Value, bytes);
-        _clips.RemoveAtSwapBack(clip.Number - 1);
+        Destroy(clipState);
+        clipState = reloaded;
         return new Result<bool>(true);
     }
 
-    private readonly bool HasSameTracks(AnimationClip left, AnimationClip right)
+    private static bool HasSameTracks(in AnimationClipState left, in AnimationClipState right)
     {
-        var trackCount = GetTrackCount(left);
-        if (trackCount != GetTrackCount(right))
+        var trackCount = left.Tracks.Count;
+        if (trackCount != right.Tracks.Count)
         {
             return false;
         }

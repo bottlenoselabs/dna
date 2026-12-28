@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class CharacterClipFunctions
 {
+    public const int ClipCount = 4;
+
     public static Result<CharacterClips> Read(in AnimationClips clips)
     {
         var idle = clips.AddFromFile("Characters/Idle.clip2d"u8);
