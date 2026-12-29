@@ -9,6 +9,7 @@ public partial struct ChildProgram
     public const int MaximumArgumentCount = 32;
     public const int MaximumArgumentBytes = 8192;
     public const int MaximumInputBytes = 8192;
+    public const int MaximumWriteBytes = Pipe.MaximumWriteBytes;
 
     private nint _process;
     private nint _input;
@@ -71,22 +72,17 @@ public partial struct ChildProgram
     public int ReadOutput(Span<byte> destination, out bool hasEnded)
     {
         hasEnded = !_hasOutput;
-        if (hasEnded || destination.IsEmpty)
+        if (hasEnded)
         {
             return 0;
         }
 
-        if (TargetPlatform.IsWindows)
-        {
-            return ReadOutputOnWindows(_output, destination, out hasEnded);
-        }
+        return Pipe.Read(_output, destination, out hasEnded);
+    }
 
-        if (TargetPlatform.IsUnix)
-        {
-            return ReadOutputOnUnix((int)_output, destination, out hasEnded);
-        }
-
-        return 0;
+    public readonly Result WriteInput(ReadOnlySpan<byte> bytes)
+    {
+        return _hasInput ? Pipe.Write(_input, bytes) : new Error(ErrorCode.Destroyed, "A program's input was closed, or given when it started."u8);
     }
 
     public void Stop()
@@ -153,6 +149,23 @@ public partial struct ChildProgram
         {
             _ = Unix.CloseDescriptor((int)_output);
         }
+    }
+
+    private static bool TryWriteWhole(nint pipe, ReadOnlySpan<byte> input)
+    {
+        var rest = input;
+        while (!rest.IsEmpty)
+        {
+            var part = rest[..Math.Min(rest.Length, MaximumWriteBytes)];
+            if (Pipe.Write(pipe, part).IsError)
+            {
+                return false;
+            }
+
+            rest = rest[part.Length..];
+        }
+
+        return true;
     }
 
     private static bool TryTakeArgument(ref ReadOnlySpan<byte> lines, out ReadOnlySpan<byte> argument)

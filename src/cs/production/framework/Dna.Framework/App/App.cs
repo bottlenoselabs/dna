@@ -49,6 +49,8 @@ public static partial class App
 
     public static bool IsSafeMode => SharedState.IsSafeMode;
 
+    public static bool IsStartedByStudio => SharedState.IsStartedByStudio;
+
     public static bool IsRunningWhileHidden
     {
         get;
@@ -438,6 +440,7 @@ public static partial class App
             Assets.HasRaw());
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
+        SharedState.IsStartedByStudio = commandLine.IsStartedByStudio;
         SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
@@ -795,6 +798,7 @@ public static partial class App
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
+        SharedState.IsStartedByStudio = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

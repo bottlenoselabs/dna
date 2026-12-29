@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal static class StatusBar
 {
+    private const int MaximumPauseBytes = 128;
+
     public static void Show(in Workspace workspace)
     {
         ref readonly var run = ref workspace.GameRun;
@@ -14,9 +16,14 @@ internal static class StatusBar
         {
             EditorUi.Text("There's no game to start. Build DNA Studio again after you add one."u8);
         }
+        else if (run.CanPause && run.Connection.State == GameClockState.Paused)
+        {
+            ShowPause(run.Connection);
+        }
         else if (run.IsRunning)
         {
             EditorUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project.AsUtf8()));
+            ShowClock(run);
         }
         else if (workspace.Sound.IsBeingMade)
         {
@@ -33,6 +40,26 @@ internal static class StatusBar
 
         EditorUi.Unindent();
         EditorUi.EndStatusBar();
+    }
+
+    private static void ShowPause(in GameConnection connection)
+    {
+        var text = Memory.LocalStack.CreateStringBounded(MaximumPauseBytes);
+        _ = text.AppendFormat("Paused at step {0} · {1:F2} s"u8, connection.StepCount, connection.Time.TotalSeconds);
+        var options = new EditorUiTextOptions { Icon = UiIcon.Pause };
+        EditorUi.Text(text, options);
+        text.Destroy();
+    }
+
+    private static void ShowClock(in GameRun run)
+    {
+        if (run.IsStopping || run.Connection.State == GameClockState.None)
+        {
+            return;
+        }
+
+        EditorUi.SameLine();
+        EditorUi.Text("Step {0} · {1:F2} s"u8, run.Connection.StepCount, run.Connection.Time.TotalSeconds);
     }
 
     private static StringSpan GetStepText(in GameRun run)

@@ -408,6 +408,7 @@ public sealed class EndsRefAnalyzerTests
                 public static Result Initialize() { return default; }
                 public static void Shutdown() { }
                 public static bool HandleEvent(in InputEvent inputEvent, bool isUsed) { return false; }
+                public static void Update(ref GameClock clock) { }
                 public static GpuViewport Show(Plugin plugin, Plugin host, ref GameClock clock) { _ = s_world.CreateEntity(); return default; }
                 public static bool BeginWindow(StringSpan title) { return false; }
                 public static void EndWindow() { }

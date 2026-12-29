@@ -14,6 +14,8 @@ public sealed class GameRunFunctionsTests
 
     private const string WaitForSecondSignal = "trap 'if [ -e stopping ]; then : > stopped; exit 130; fi; : > stopping' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
+    private const string AnswerRequests = "state=playing\nwhile read line; do\ncase $line in\npause|step) state=paused;;\nresume) state=playing;;\nesac\nprintf '\\nclock %s 7 116\\n' $state\ndone\n";
+
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
 
     [Fact]
@@ -35,7 +37,7 @@ public sealed class GameRunFunctionsTests
         Assert.Equal([string.Empty], game.GetArguments("assetyard"));
         Assert.Equal([game.FolderPath], game.GetArguments("cook"));
         Assert.Equal([Encoding.UTF8.GetString(game.Project)], game.GetArguments("build"));
-        Assert.Equal([string.Empty], game.GetArguments("play"));
+        Assert.Equal(["--studio"], game.GetArguments("play"));
         Assert.True(run.Result.IsEmpty);
         Assert.False(run.Program.IsAlive);
         run.Destroy();
@@ -285,7 +287,7 @@ public sealed class GameRunFunctionsTests
         UpdateUntilItEnds(ref run);
 
         Assert.Equal([second.FolderPath], second.GetArguments("cook"));
-        Assert.Equal([string.Empty], second.GetArguments("play"));
+        Assert.Equal(["--studio"], second.GetArguments("play"));
         run.Destroy();
     }
 
@@ -317,11 +319,10 @@ public sealed class GameRunFunctionsTests
         UpdateUntilItEnds(ref run);
 
         var arguments = game.GetArguments("play");
-        Assert.Equal(2, arguments.Length);
-        Assert.Equal("--record-input", arguments[0]);
-        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(arguments[1]));
-        Assert.True(Directory.Exists(Path.GetDirectoryName(arguments[1])));
-        var name = Path.GetFileName(arguments[1]);
+        Assert.Equal(["--studio", "--record-input"], arguments[..^1]);
+        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(arguments[^1]));
+        Assert.True(Directory.Exists(Path.GetDirectoryName(arguments[^1])));
+        var name = Path.GetFileName(arguments[^1]);
         Assert.Matches("^20[0-9]{2}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]recording$", name);
         Assert.Equal($"Fake was recorded as {name}.", GetResult(run));
         run.Destroy();
@@ -345,7 +346,7 @@ public sealed class GameRunFunctionsTests
             "bug.recording"u8);
         UpdateUntilItEnds(ref run);
 
-        Assert.Equal(["--replay-input", Path.Combine(game.FolderPath, "recordings", "bug.recording")], game.GetArguments("play"));
+        Assert.Equal(["--studio", "--replay-input", Path.Combine(game.FolderPath, "recordings", "bug.recording")], game.GetArguments("play"));
         Assert.Equal(result, GetResult(run));
         run.Destroy();
     }
@@ -384,7 +385,7 @@ public sealed class GameRunFunctionsTests
         UpdateUntilItEnds(ref run);
 
         Assert.StartsWith("Fake was recorded as", GetResult(run), StringComparison.Ordinal);
-        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(game.GetArguments("play")[1]));
+        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(game.GetArguments("play")[^1]));
         run.Destroy();
     }
 
@@ -409,7 +410,7 @@ public sealed class GameRunFunctionsTests
             "second.txt"u8);
         UpdateUntilItEnds(ref run);
 
-        Assert.Equal(["--replay-input", Path.Combine(game.FolderPath, "recordings", "second.txt")], game.GetArguments("play"));
+        Assert.Equal(["--studio", "--replay-input", Path.Combine(game.FolderPath, "recordings", "second.txt")], game.GetArguments("play"));
         run.Destroy();
     }
 
@@ -501,6 +502,79 @@ public sealed class GameRunFunctionsTests
         run.Destroy();
     }
 
+    [Fact]
+    public void GivenAGameThatAnswers_WhenItIsAskedToPauseAndResume_ThenItsStateIsKnown()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            AnswerRequests);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        Assert.False(run.CanPause);
+        UpdateUntilState(ref run, GameClockState.Playing);
+        Assert.True(run.CanPause);
+
+        GameRunFunctions.Ask(run, GameConnectionFunctions.PauseRequest);
+        UpdateUntilState(ref run, GameClockState.Paused);
+        GameRunFunctions.Ask(run, GameConnectionFunctions.ResumeRequest);
+        UpdateUntilState(ref run, GameClockState.Playing);
+        GameRunFunctions.Ask(run, GameConnectionFunctions.StepRequest);
+        UpdateUntilState(ref run, GameClockState.Paused);
+
+        Assert.Equal(7, run.Connection.StepCount);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatAnswers_WhenItIsStopped_ThenItCanNotPauseAndIsForgottenAtItsEnd()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            AnswerRequests);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilState(ref run, GameClockState.Playing);
+
+        GameRunFunctions.Stop(ref run);
+        var canPause = run.CanPause;
+        UpdateUntilItEnds(ref run);
+
+        Assert.False(canPause);
+        Assert.False(run.CanPause);
+        Assert.False(run.Connection.IsAlive);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatIsRecorded_WhenItIsAskedToPause_ThenItGetsNoRequest()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            "while read line; do\necho $line >> requests\nprintf '\\nclock recording 7 116\\n'\ndone\n");
+        var run = Create(game);
+        GameRunFunctions.Record(ref run, game.Project);
+        UpdateUntilState(ref run, GameClockState.Recording);
+
+        GameRunFunctions.Ask(run, GameConnectionFunctions.PauseRequest);
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilItEnds(ref run);
+
+        Assert.DoesNotContain("pause", File.ReadAllLines(Path.Combine(game.FolderPath, "requests")));
+        run.Destroy();
+    }
+
     private static GameRun Create(FakeGame game)
     {
         TestMemory.InitializeShared();
@@ -535,6 +609,15 @@ public sealed class GameRunFunctionsTests
     {
         var start = Stopwatch.GetTimestamp();
         while (!game.HasFile(name))
+        {
+            Update(ref run, start);
+        }
+    }
+
+    private static void UpdateUntilState(ref GameRun run, GameClockState state)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (run.Connection.State != state)
         {
             Update(ref run, start);
         }

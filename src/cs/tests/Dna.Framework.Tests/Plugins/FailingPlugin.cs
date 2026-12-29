@@ -23,6 +23,10 @@ internal partial struct FailingPlugin : IPlugin
         return false;
     }
 
+    public static void Update(ref GameClock clock)
+    {
+    }
+
     public static GpuViewport Show(
         Plugin plugin,
         Plugin host,

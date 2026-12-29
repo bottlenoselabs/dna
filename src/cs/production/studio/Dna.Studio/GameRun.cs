@@ -17,6 +17,7 @@ internal struct GameRun
     public StringBounded RecordingPath;
     public StringBounded Result;
     public ChildProgram Program;
+    public GameConnection Connection;
     public GameRunStep Step;
     public GameRunKind Kind;
     public int ChosenGame;
@@ -25,6 +26,8 @@ internal struct GameRun
     public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive;
 
     public readonly bool IsRunning => Step != GameRunStep.None;
+
+    public readonly bool CanPause => !IsStopping && Connection.CanPause;
 
     public readonly bool IsUsingAssetyard => Step is GameRunStep.BuildingAssetyard or GameRunStep.Cooking;
 
@@ -49,6 +52,7 @@ internal struct GameRun
     {
         Program.Stop();
         Program.Destroy();
+        Connection.Destroy();
         Result.Destroy();
         RecordingPath.Destroy();
         ProgramPath.Destroy();

@@ -16,6 +16,8 @@ public interface IPlugin
 
     static abstract bool HandleEvent(in InputEvent inputEvent, bool isUsed);
 
+    static abstract void Update(ref GameClock clock);
+
     static abstract GpuViewport Show(
         Plugin plugin,
         Plugin host,

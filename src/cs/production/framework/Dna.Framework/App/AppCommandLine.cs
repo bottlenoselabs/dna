@@ -9,6 +9,7 @@ internal ref struct AppCommandLine
     public bool AreBudgetsHard;
     public bool IsSafeMode;
     public bool IsCrashed;
+    public bool IsStartedByStudio;
     public bool HasFrameTime;
     public TimeSpan FrameTime;
     public bool HasFrameCount;
@@ -55,6 +56,12 @@ internal ref struct AppCommandLine
             if (name.SequenceEqual(Crashed))
             {
                 commandLine.IsCrashed = true;
+                continue;
+            }
+
+            if (name.SequenceEqual("--studio"u8))
+            {
+                commandLine.IsStartedByStudio = true;
                 continue;
             }
 

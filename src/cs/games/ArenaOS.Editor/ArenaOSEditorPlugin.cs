@@ -39,6 +39,10 @@ public partial struct ArenaOSEditorPlugin : IPlugin
         return isUsed;
     }
 
+    public static void Update(ref GameClock clock)
+    {
+    }
+
     public static GpuViewport Show(
         Plugin plugin,
         Plugin host,

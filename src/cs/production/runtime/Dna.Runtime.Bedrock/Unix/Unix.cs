@@ -345,6 +345,16 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_setflags")]
+    public static unsafe partial int SetProcessFlags(nint* attributes, short flags);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawnattr_setsigdefault")]
+    public static unsafe partial int SetProcessDefaultSignals(nint* attributes, nuint* signals);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "posix_spawn_file_actions_init")]
     public static unsafe partial int InitializeProcessFileActions(nint* actions);
 
@@ -370,6 +380,11 @@ internal static partial class Unix
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "kill")]
     public static safe partial int SendSignal(int process, int signal);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "signal")]
+    public static safe partial nint SetSignalAction(int signal, nint action);
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]

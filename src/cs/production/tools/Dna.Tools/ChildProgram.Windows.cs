@@ -8,7 +8,6 @@ namespace bottlenoselabs.Dna.Tools;
 public partial struct ChildProgram
 {
     private const int CommandLineCapacity = MaximumArgumentBytes + (4 * MaximumArgumentCount) + 1;
-    private const int StandardOutputNumber = -11;
     private const int StandardErrorNumber = -12;
     private const uint InheritFlag = 1;
     private const uint UseStandardHandlesFlag = 0x100;
@@ -52,7 +51,7 @@ public partial struct ChildProgram
         nint outputToRead = 0;
         nint outputToWrite = 0;
         var hasPipes = !options.IsOutputRead || TryCreatePipe(0, out outputToRead, out outputToWrite);
-        if (!hasPipes || !TryWriteInput(inputToWrite, options.Input))
+        if (!hasPipes || !TryWriteWhole(inputToWrite, options.Input))
         {
             CloseHandle(inputToRead);
             CloseHandle(inputToWrite);
@@ -66,7 +65,7 @@ public partial struct ChildProgram
             Bytes = (uint)sizeof(StartupInformation),
             Flags = UseStandardHandlesFlag,
             StandardInput = inputToRead,
-            StandardOutput = options.IsOutputRead ? outputToWrite : Kernel32.GetStandardHandle(StandardOutputNumber),
+            StandardOutput = options.IsOutputRead ? outputToWrite : Kernel32.GetStandardHandle(StandardErrorNumber),
             StandardError = Kernel32.GetStandardHandle(StandardErrorNumber)
         };
         _ = Kernel32.SetHandleFlags(inputToRead, InheritFlag, InheritFlag);
@@ -146,61 +145,6 @@ public partial struct ChildProgram
         {
             _ = Kernel32.CloseHandle(handle);
         }
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static bool TryWriteInput(nint handle, ReadOnlySpan<byte> input)
-    {
-        if (input.IsEmpty)
-        {
-            return true;
-        }
-
-        uint written = 0;
-        fixed (byte* start = input)
-        {
-            unsafe
-            {
-                _ = Kernel32.WriteHandle(handle, start, (uint)input.Length, &written, 0);
-            }
-        }
-
-        return written == input.Length;
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static int ReadOutputOnWindows(
-        nint handle,
-        Span<byte> destination,
-        out bool hasEnded)
-    {
-        Span<uint> count = stackalloc uint[1];
-        fixed (uint* countStart = count)
-        {
-            unsafe
-            {
-                hasEnded = Kernel32.PeekPipe(handle, null, 0, null, countStart, null) == 0;
-            }
-        }
-
-        if (hasEnded || count[0] == 0)
-        {
-            return 0;
-        }
-
-        var bytes = Math.Min(count[0], (uint)destination.Length);
-        fixed (byte* start = destination)
-        {
-            fixed (uint* countStart = count)
-            {
-                unsafe
-                {
-                    hasEnded = Kernel32.ReadFile(handle, start, bytes, countStart, null) == 0;
-                }
-            }
-        }
-
-        return hasEnded ? 0 : (int)count[0];
     }
 
     [SupportedOSPlatform("windows")]
