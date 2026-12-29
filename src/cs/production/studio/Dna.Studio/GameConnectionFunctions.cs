@@ -1,0 +1,101 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Studio;
+
+internal static class GameConnectionFunctions
+{
+    public static ReadOnlySpan<byte> PauseRequest => "pause\n"u8;
+
+    public static ReadOnlySpan<byte> ResumeRequest => "resume\n"u8;
+
+    public static ReadOnlySpan<byte> StepRequest => "step\n"u8;
+
+    private static ReadOnlySpan<byte> ClockRequest => "clock\n"u8;
+
+    private static ReadOnlySpan<byte> ClockAnswer => "clock "u8;
+
+    public static void Update(ref GameConnection connection, ref ChildProgram program)
+    {
+        ReadAnswers(ref connection, ref program);
+        if (!connection.IsWaiting)
+        {
+            connection.IsWaiting = !program.WriteInput(ClockRequest).IsError;
+        }
+    }
+
+    public static bool TryReadAnswer(ref GameConnection connection, StringSpan line)
+    {
+        var rest = line.AsUtf8();
+        if (!rest.StartsWith(ClockAnswer))
+        {
+            return false;
+        }
+
+        rest = rest[ClockAnswer.Length..];
+        var state = ReadState(TakeWord(ref rest));
+        var isStepCountRead = TryReadNumber(TakeWord(ref rest), out var stepCount);
+        var isTimeRead = TryReadNumber(TakeWord(ref rest), out var milliseconds);
+        if (state == GameClockState.None || !isStepCountRead || !isTimeRead || !rest.IsEmpty)
+        {
+            return false;
+        }
+
+        connection.State = state;
+        connection.StepCount = stepCount;
+        connection.Time = TimeSpan.FromMilliseconds(milliseconds);
+        connection.IsWaiting = false;
+        return true;
+    }
+
+    private static void ReadAnswers(ref GameConnection connection, ref ChildProgram program)
+    {
+        int length;
+        do
+        {
+            length = program.ReadOutput(connection.Lines.GetFree(), out _);
+            connection.Lines.Advance(length);
+            while (connection.Lines.TryTakeLine(out var line))
+            {
+                if (!line.IsEmpty && !TryReadAnswer(ref connection, line))
+                {
+                    Log.Info("{0}"u8, line);
+                }
+            }
+        }
+        while (length > 0);
+    }
+
+    private static GameClockState ReadState(ReadOnlySpan<byte> word)
+    {
+        if (word.SequenceEqual("playing"u8))
+        {
+            return GameClockState.Playing;
+        }
+
+        if (word.SequenceEqual("paused"u8))
+        {
+            return GameClockState.Paused;
+        }
+
+        if (word.SequenceEqual("recording"u8))
+        {
+            return GameClockState.Recording;
+        }
+
+        return word.SequenceEqual("replaying"u8) ? GameClockState.Replaying : GameClockState.None;
+    }
+
+    private static ReadOnlySpan<byte> TakeWord(scoped ref ReadOnlySpan<byte> rest)
+    {
+        var length = rest.IndexOf((byte)' ');
+        var word = length < 0 ? rest : rest[..length];
+        rest = length < 0 ? default : rest[(length + 1)..];
+        return word;
+    }
+
+    private static bool TryReadNumber(ReadOnlySpan<byte> word, out long number)
+    {
+        return Utf8.ReadInteger(word, out number) == word.Length && !word.IsEmpty && number >= 0;
+    }
+}

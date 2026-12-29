@@ -89,6 +89,14 @@ public struct PluginList
         return isUsed;
     }
 
+    public readonly void Update(ref GameClock clock)
+    {
+        for (var i = 0; i < Count; i++)
+        {
+            _plugins[i].Update(ref clock);
+        }
+    }
+
     public readonly GpuViewport Show(ref GameClock clock)
     {
         return Show(default, ref clock);

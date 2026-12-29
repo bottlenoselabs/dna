@@ -14,6 +14,8 @@ Choose one of the games in `src/cs/games`, at the left of the toolbar. Both butt
 - **Play** opens the game in a window of its own, with its [in-game editor](13-in-game-editor.md).
 - **Test** plays 600 frames without a window, and the status bar says how the game ended.
 
+While a game that you started with Play runs, **Pause** is in Play's place. **Step Forward** pauses it too, after one more [step](03-time.md) of its clock, and the status bar says which step it's at. A game that's being recorded or replayed can't be paused.
+
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
 
 The game's log and errors are in the terminal that DNA Studio was started from.

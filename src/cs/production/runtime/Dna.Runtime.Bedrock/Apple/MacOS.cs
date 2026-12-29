@@ -136,14 +136,6 @@ internal static partial class MacOS
     public static unsafe partial byte*** GetEnvironment();
 
     [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setflags")]
-    public static unsafe partial int SetProcessFlags(nint* attributes, short flags);
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "posix_spawnattr_setsigdefault")]
-    public static unsafe partial int SetProcessDefaultSignals(nint* attributes, uint* signals);
-
-    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "_exit")]
     public static safe partial void EndProcess(int exitCode);
 

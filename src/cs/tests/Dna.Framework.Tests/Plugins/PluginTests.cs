@@ -98,12 +98,25 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void WhenAPluginIsUpdated_ThenItCanChangeTheClock()
+    {
+        var plugin = Plugin.Load<CountedPlugin>().Value;
+        var clock = new GameClock(60);
+
+        plugin.Update(ref clock);
+
+        Assert.True(clock.TryStep());
+        plugin.Destroy();
+    }
+
+    [Fact]
     public void WhenADefaultPluginIsUsed_ThenItDoesNothing()
     {
         var plugin = default(Plugin);
         var clock = new GameClock(60);
 
         var isHandled = plugin.HandleEvent(default);
+        plugin.Update(ref clock);
         _ = plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
         plugin.EndWindow();
@@ -336,6 +349,7 @@ public sealed unsafe class PluginTests
         var clock = new GameClock(60);
 
         var isHandled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
+        plugin.Update(ref clock);
         _ = plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
         plugin.EndWindow();

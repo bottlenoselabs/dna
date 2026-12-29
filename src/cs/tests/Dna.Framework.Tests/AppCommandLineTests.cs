@@ -19,6 +19,17 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.AreBudgetsHard);
         Assert.False(commandLine.IsSafeMode);
         Assert.False(commandLine.IsCrashed);
+        Assert.False(commandLine.IsStartedByStudio);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineSaysThatDnaStudioStartedTheGame_ThenItHasItAndTheOtherOptions()
+    {
+        var result = AppCommandLine.Read(ToArguments("--studio", "--no-window"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsStartedByStudio);
+        Assert.True(commandLine.IsWithoutWindow);
     }
 
     [Fact]

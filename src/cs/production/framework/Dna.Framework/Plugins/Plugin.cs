@@ -125,6 +125,17 @@ public struct Plugin
         }
     }
 
+    public readonly void Update(ref GameClock clock)
+    {
+        unsafe
+        {
+            if (IsRunning)
+            {
+                _state->Update(ref clock);
+            }
+        }
+    }
+
     public readonly GpuViewport Show(ref GameClock clock)
     {
         return Show(default, ref clock);

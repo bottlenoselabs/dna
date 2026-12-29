@@ -11,6 +11,8 @@ internal static class GameRunFunctions
 
     private static ReadOnlySpan<byte> WithoutWindowOptions => "\n--no-window\n--frame-count\n600\n--frame-time\n0.0166667"u8;
 
+    private static ReadOnlySpan<byte> StudioOption => "\n--studio"u8;
+
     private static ReadOnlySpan<byte> RecordOption => "\n--record-input\n"u8;
 
     private static ReadOnlySpan<byte> ReplayOption => "\n--replay-input\n"u8;
@@ -81,12 +83,18 @@ internal static class GameRunFunctions
         }
 
         var hasEnded = run.Program.HasEnded(out var exitCode);
+        if (run.Connection.IsAlive)
+        {
+            GameConnectionFunctions.Update(ref run.Connection, ref run.Program);
+        }
+
         if (!TryReadProgramPath(ref run) || !hasEnded)
         {
             return;
         }
 
         run.Program.Destroy();
+        run.Connection.Destroy();
         if (run.IsStopping || exitCode != 0 || run.Step == GameRunStep.Playing)
         {
             End(ref run, exitCode);
@@ -105,6 +113,14 @@ internal static class GameRunFunctions
 
         run.Program.Stop();
         run.IsStopping = true;
+    }
+
+    public static void Ask(in GameRun run, ReadOnlySpan<byte> request)
+    {
+        if (run.CanPause)
+        {
+            _ = run.Program.WriteInput(request);
+        }
     }
 
     private static bool CanStart(ref GameRun run)
@@ -140,10 +156,11 @@ internal static class GameRunFunctions
     {
         var commandBytes = run.BuildAssetyardCommand.Length + run.CookCommand.Length + run.BuildCommand.Length;
         var pathBytes = run.Project.Length + run.ProgramPath.Length + run.RecordingPath.Length;
-        var optionBytes = WithoutWindowOptions.Length + RecordOption.Length + ReplayOption.Length;
+        var optionBytes = WithoutWindowOptions.Length + StudioOption.Length + RecordOption.Length + ReplayOption.Length;
         var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + optionBytes);
         WriteArguments(run, step, arguments);
-        var options = new ChildProgramOptions { IsOutputRead = step == GameRunStep.Building };
+        var isConnected = step == GameRunStep.Playing && run.Kind != GameRunKind.PlayingWithoutWindow;
+        var options = new ChildProgramOptions { IsOutputRead = isConnected || step == GameRunStep.Building };
         var started = ChildProgram.Create(arguments.AsUtf8(), options);
         arguments.Destroy();
         if (started.IsError)
@@ -154,6 +171,7 @@ internal static class GameRunFunctions
         }
 
         run.Program = started.Value;
+        run.Connection = isConnected ? GameConnection.Create() : default;
         run.Step = step;
     }
 
@@ -186,11 +204,9 @@ internal static class GameRunFunctions
 
     private static void WritePlayOptions(in GameRun run, StringBounded arguments)
     {
+        _ = arguments.Append(run.Kind == GameRunKind.PlayingWithoutWindow ? WithoutWindowOptions : StudioOption);
         switch (run.Kind)
         {
-            case GameRunKind.PlayingWithoutWindow:
-                _ = arguments.Append(WithoutWindowOptions);
-                break;
             case GameRunKind.Recording:
                 _ = arguments.Append(RecordOption);
                 _ = arguments.Append(run.RecordingPath);

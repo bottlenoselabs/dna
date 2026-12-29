@@ -198,6 +198,13 @@ internal struct ArenaOSGame : IApp
                 session.ChangeWorld();
             }
 
+            var clockBeforeUpdate = clock;
+            plugins.Update(ref clock);
+            if (isGuest)
+            {
+                clock = clockBeforeUpdate;
+            }
+
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);

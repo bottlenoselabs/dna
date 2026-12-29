@@ -71,6 +71,7 @@ internal static class PluginFunctions<TPlugin>
             plugin.Shutdown = &Shutdown;
             plugin.HasInput = &HasInput;
             plugin.HandleEvent = &HandleEvent;
+            plugin.Update = &Update;
             plugin.Show = &Show;
             plugin.BeginWindow = &BeginWindow;
             plugin.EndWindow = &EndWindow;
@@ -94,6 +95,11 @@ internal static class PluginFunctions<TPlugin>
     private static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
     {
         return TPlugin.HandleEvent(inputEvent, isUsed);
+    }
+
+    private static void Update(ref GameClock clock)
+    {
+        TPlugin.Update(ref clock);
     }
 
     private static GpuViewport Show(

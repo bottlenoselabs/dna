@@ -35,10 +35,11 @@ internal static class Menus
         }
 
         ref var run = ref workspace.GameRun;
-        var playOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
-        if (EditorUi.MenuItem("Play"u8, playOptions))
+        ShowPlay(ref workspace);
+        var stepOptions = new EditorUiMenuItemOptions { IsDisabled = !run.CanPause };
+        if (EditorUi.MenuItem("Step Forward"u8, stepOptions))
         {
-            workspace.Play();
+            GameRunFunctions.Ask(run, GameConnectionFunctions.StepRequest);
         }
 
         var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !run.IsRunning };
@@ -47,7 +48,8 @@ internal static class Menus
             GameRunFunctions.Stop(ref run);
         }
 
-        if (EditorUi.MenuItem("Test"u8, playOptions))
+        var testOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
+        if (EditorUi.MenuItem("Test"u8, testOptions))
         {
             GameRunFunctions.Start(
                 ref run,
@@ -68,6 +70,27 @@ internal static class Menus
         EditorUi.Separator();
         ShowGames(ref run);
         EditorUi.EndMenu();
+    }
+
+    private static void ShowPlay(ref Workspace workspace)
+    {
+        ref var run = ref workspace.GameRun;
+        if (!run.CanPause)
+        {
+            var playOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
+            if (EditorUi.MenuItem("Play"u8, playOptions))
+            {
+                workspace.Play();
+            }
+
+            return;
+        }
+
+        var isPaused = run.Connection.State == GameClockState.Paused;
+        if (EditorUi.MenuItem(isPaused ? "Resume"u8 : "Pause"u8))
+        {
+            GameRunFunctions.Ask(run, isPaused ? GameConnectionFunctions.ResumeRequest : GameConnectionFunctions.PauseRequest);
+        }
     }
 
     private static void ShowGames(ref GameRun run)

@@ -28,6 +28,7 @@ if (!loaded.TryGetValue(out var plugins))
 |---|---|
 | `HandleEvent(inputEvent)` | Gives the plugins an [input](02-input.md) event, and returns `true` when one used it |
 | `HasInput` | `true` while a plugin has the input, such as the in-game editor while [editing](13-in-game-editor.md#playing-and-editing) |
+| `Update(ref clock)` | Lets the plugins change the game's [clock](03-time.md). Call it on every frame, even one without an image, before the clock's `Advance` |
 | `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
 | `Destroy()` | Shuts the plugins down |
 
@@ -82,6 +83,8 @@ public partial struct EditorPlugin : IPlugin
 
     public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
 
+    public static void Update(ref GameClock clock)
+
     public static GpuViewport Show(Plugin plugin, Plugin host, ref GameClock clock)
 
     public static bool BeginWindow(StringSpan title)
@@ -127,6 +130,8 @@ A plugin starts plugins of its own with `PluginList.Load`, given its project's a
 
 ```csharp
 State.Plugins.HandleEvent(inputEvent, isUsed);
+
+State.Plugins.Update(ref clock);
 
 State.Plugins.Show(plugin, ref clock);
 ```

@@ -9,6 +9,7 @@ internal struct AppSharedState
     public bool IsRecordingOrReplaying;
     public bool IsReplaying;
     public bool IsSafeMode;
+    public bool IsStartedByStudio;
     public bool IsMultiplayer;
     public bool IsFullScreen;
     public int FrameRateTarget;

@@ -8,6 +8,8 @@ namespace bottlenoselabs.Dna.Tools.Tests;
 
 public sealed class ChildProgramTests
 {
+    private const int MostPipeBytes = 1024 * 1024;
+
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
 
     [Fact]
@@ -122,6 +124,106 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
+    public void GivenAProgramThatReadsItsInput_WhenPartsAreWritten_ThenItGetsThemInOrder()
+    {
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sort"u8, options).Value;
+
+        Assert.False(program.WriteInput("second\nfi"u8).IsError);
+        Assert.False(program.WriteInput("rst\n"u8).IsError);
+        program.CloseInput();
+
+        Assert.Equal("first\nsecond\n", ReadWholeOutput(ref program).ReplaceLineEndings("\n"));
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatAnswers_WhenItIsWrittenTo_ThenItsAnswerIsReadWhileItRuns()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nread line; echo \"got $line\"; read line"u8, options).Value;
+
+        Assert.False(program.WriteInput("pause\n"u8).IsError);
+
+        Assert.Equal("got pause\n", ReadOutput(ref program, "got pause\n".Length));
+        Assert.False(program.HasEnded(out _));
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatHasEnded_WhenItIsWrittenTo_ThenItIsAnErrorAndThisProgramGoesOn()
+    {
+        var program = ChildProgram.Create("sort\n--version"u8).Value;
+        _ = WaitForExitCode(ref program);
+
+        Assert.Equal(ErrorCode.NativeFunctionFailed, program.WriteInput("pause\n"u8).Error.Code);
+
+        program.Destroy();
+    }
+
+    [Fact]
+    public void WhenAProgramsOutputIsNotRead_ThenItIsInTheStandardError()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var program = ChildProgram.Create("sh\n-c\ntest /dev/fd/1 -ef /dev/fd/2"u8).Value;
+
+        Assert.Equal(0, WaitForExitCode(ref program));
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatDoesNotRead_WhenItsInputIsFull_ThenAWriteIsAnErrorAndDoesNotWait()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows waits until there's room.");
+        var program = ChildProgram.Create("sleep\n60"u8).Value;
+        var part = new byte[ChildProgram.MaximumWriteBytes];
+        var writtenBytes = 0;
+
+        while (writtenBytes < MostPipeBytes && !program.WriteInput(part).IsError)
+        {
+            writtenBytes += part.Length;
+        }
+
+        Assert.InRange(writtenBytes, part.Length, MostPipeBytes - 1);
+        program.Stop();
+        program.Destroy();
+    }
+
+    [Fact]
+    public void WhenTooMuchIsWrittenAtOnce_ThenItIsOutOfRange()
+    {
+        var program = ChildProgram.Create("sort"u8).Value;
+
+        Assert.Equal(ErrorCode.OutOfRange, program.WriteInput(new byte[ChildProgram.MaximumWriteBytes + 1]).Error.Code);
+
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAClosedInput_WhenItIsWrittenTo_ThenItIsAnError()
+    {
+        var program = ChildProgram.Create("sort"u8).Value;
+        program.CloseInput();
+
+        Assert.Equal(ErrorCode.Destroyed, program.WriteInput("pause\n"u8).Error.Code);
+
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnIgnoredBrokenPipe_WhenAProgramIsCreated_ThenItStillEndsOnOne()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no signals.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nkill -PIPE $$; echo ignored"u8, options).Value;
+
+        Assert.Equal(string.Empty, ReadWholeOutput(ref program));
+        Assert.Equal(128 + 13, WaitForExitCode(ref program));
+        program.Destroy();
+    }
+
+    [Fact]
     public void WhenAProgramIsCreatedWithTooLongAnInput_ThenItIsOutOfRange()
     {
         var options = new ChildProgramOptions { Input = new byte[ChildProgram.MaximumInputBytes + 1] };
@@ -224,6 +326,7 @@ public sealed class ChildProgramTests
         Assert.False(program.HasEnded(out _));
         Assert.Equal(0, program.ReadOutput(new byte[16], out var hasOutputEnded));
         Assert.True(hasOutputEnded);
+        Assert.True(program.WriteInput("pause\n"u8).IsError);
         program.Stop();
         program.CloseInput();
         program.Destroy();
@@ -243,6 +346,20 @@ public sealed class ChildProgramTests
         while (!hasEnded);
 
         return Encoding.UTF8.GetString(output.ToArray());
+    }
+
+    private static string ReadOutput(ref ChildProgram program, int length)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var output = new byte[length];
+        var count = 0;
+        while (count < length)
+        {
+            Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
+            count += program.ReadOutput(output.AsSpan(count), out _);
+        }
+
+        return Encoding.UTF8.GetString(output);
     }
 
     private static int WaitForExitCode(ref ChildProgram program)

@@ -9,18 +9,17 @@ public partial struct ChildProgram
 {
     private const int StandardInput = 0;
     private const int StandardOutput = 1;
+    private const int StandardError = 2;
     private const int NoDescriptor = -1;
     private const int InterruptSignal = 2;
-    private const int InputPartBytes = 512;
-    private const short ReadEvent = 1;
-    private const short WriteEvent = 4;
     private const int DontWaitFlag = 1;
     private const int FileActionsBytes = 128;
     private const int SignalMask = 0x7F;
     private const int UnknownExitCode = -1;
     private const int AttributesBytes = 512;
+    private const int SignalSetBytes = 128;
     private const short DefaultSignalsFlag = 4;
-    private const uint InterruptAndTerminateSignals = (1U << 1) | (1U << 14);
+    private const uint InterruptPipeAndTerminateSignals = (1U << 1) | (1U << 12) | (1U << 14);
     private const nuint CloseOnExecRequestOnLinux = 0x5451;
     private const nuint CloseOnExecRequestOnMacOS = 0x20006601;
     private const int SignalExitCode = 128;
@@ -63,7 +62,7 @@ public partial struct ChildProgram
 
         KeepFromPrograms(input[1]);
         KeepFromPrograms(output[0]);
-        if (!TryWriteInput(input[1], options.Input))
+        if (!TryWriteWhole(input[1], options.Input))
         {
             ClosePipe(input);
             ClosePipe(output);
@@ -158,79 +157,6 @@ public partial struct ChildProgram
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
-    private static bool TryWriteInput(int descriptor, ReadOnlySpan<byte> input)
-    {
-        var rest = input;
-        while (!rest.IsEmpty)
-        {
-            if (!IsReady(descriptor, WriteEvent))
-            {
-                return false;
-            }
-
-            nint written;
-            fixed (byte* start = rest)
-            {
-                unsafe
-                {
-                    written = Unix.WriteDescriptor(descriptor, start, Math.Min(rest.Length, InputPartBytes));
-                }
-            }
-
-            if (written <= 0)
-            {
-                return false;
-            }
-
-            rest = rest[(int)written..];
-        }
-
-        return true;
-    }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    private static int ReadOutputOnUnix(
-        int descriptor,
-        Span<byte> destination,
-        out bool hasEnded)
-    {
-        hasEnded = false;
-        if (!IsReady(descriptor, ReadEvent))
-        {
-            return 0;
-        }
-
-        nint read;
-        fixed (byte* start = destination)
-        {
-            unsafe
-            {
-                read = Unix.ReadDescriptor(descriptor, start, (nuint)destination.Length);
-            }
-        }
-
-        hasEnded = read <= 0;
-        return hasEnded ? 0 : (int)read;
-    }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
-    private static bool IsReady(int descriptor, short events)
-    {
-        var poll = new PollDescriptor
-        {
-            Descriptor = descriptor,
-            Events = events
-        };
-        unsafe
-        {
-            return Unix.WaitForDescriptors(&poll, 1, 0) > 0;
-        }
-    }
-
-    [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
     private static unsafe int Spawn(
         byte** arguments,
         int inputToRead,
@@ -250,7 +176,11 @@ public partial struct ChildProgram
                 _ = Unix.AddCloseDescriptorAction(actions, inputToRead);
             }
 
-            if (outputToWrite != NoDescriptor && outputToWrite != StandardOutput)
+            if (outputToWrite == NoDescriptor)
+            {
+                _ = Unix.AddDuplicateDescriptorAction(actions, StandardError, StandardOutput);
+            }
+            else if (outputToWrite != StandardOutput)
             {
                 _ = Unix.AddDuplicateDescriptorAction(actions, outputToWrite, StandardOutput);
                 _ = Unix.AddCloseDescriptorAction(actions, outputToWrite);
@@ -258,12 +188,10 @@ public partial struct ChildProgram
 
             var attributes = stackalloc nint[AttributesBytes / sizeof(long)];
             _ = Unix.InitializeProcessAttributes(attributes);
-            if (TargetPlatform.IsMacOS)
-            {
-                var signals = InterruptAndTerminateSignals;
-                _ = MacOS.SetProcessDefaultSignals(attributes, &signals);
-                _ = MacOS.SetProcessFlags(attributes, DefaultSignalsFlag);
-            }
+            var signals = stackalloc nuint[SignalSetBytes / sizeof(long)];
+            signals[0] = InterruptPipeAndTerminateSignals;
+            _ = Unix.SetProcessDefaultSignals(attributes, signals);
+            _ = Unix.SetProcessFlags(attributes, DefaultSignalsFlag);
 
             error = Unix.CreateProcess(
                 &started,
