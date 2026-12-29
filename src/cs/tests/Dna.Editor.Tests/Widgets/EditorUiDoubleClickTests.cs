@@ -22,6 +22,7 @@ public sealed class EditorUiDoubleClickTests : IDisposable
     };
 
     private static readonly Vector2 OnTheTitle = new(60, 24);
+    private static readonly Vector2 OutsideTheWindow = new(200, 200);
     private static readonly Vector2 OnTheArrow = new(24, 24);
     private static readonly Vector2 InTheScreensCorner = new(2, 2);
 
@@ -67,11 +68,87 @@ public sealed class EditorUiDoubleClickTests : IDisposable
         InitializeOrSkip();
         _ = ShowWindow(EditorUiTestFrame.Time);
         Click(OnTheTitle);
-        _ = ShowWindow(TimeSpan.FromTicks(ticksApart));
+        _ = ShowWindow(EditorUiTestFrame.Time);
 
         Click(OnTheTitle);
 
-        Assert.Equal(!isDoubleClick, ShowWindow(EditorUiTestFrame.Time));
+        Assert.Equal(!isDoubleClick, ShowWindow(TimeSpan.FromTicks(ticksApart)));
+    }
+
+    [Fact]
+    public void GivenAClickOnATitle_WhenItIsClickedTwiceInOneFrameAndOnceAgain_ThenTheLastTwoAreADoubleClickToo()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        Click(OnTheTitle);
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+
+        Click(OnTheTitle);
+
+        Assert.True(ShowWindow(EditorUiTestFrame.Time));
+    }
+
+    [Fact]
+    public void GivenAClickElsewhereAndADoubleClickInOneFrame_WhenTheTitleIsClickedAgain_ThenItIsNotADoubleClick()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OutsideTheWindow);
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        Click(OnTheTitle);
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+
+        Click(OnTheTitle);
+
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+    }
+
+    [Fact]
+    public void GivenADoubleClickOnATitle_WhenTheMouseStaysDown_ThenTheWindowStaysCollapsed()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        _ = ShowWindow(EditorUiTestFrame.Time);
+
+        Press(MouseButton.Left);
+
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
+    }
+
+    [Fact]
+    public void GivenAPressBeforeTheUiStartedAgain_WhenItsFirstFrameBegins_ThenNothingIsPressed()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        EditorUi.Shutdown();
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(EditorUi.Initialize().IsError);
+
+        _ = ShowWindow(EditorUiTestFrame.Time);
+
+        Assert.False(Ui.State.IsPressed);
+    }
+
+    [Fact]
+    public void GivenALongFrameBeforeAClick_WhenTheTitleIsClickedAgainSoon_ThenItIsADoubleClick()
+    {
+        InitializeOrSkip();
+        _ = ShowWindow(EditorUiTestFrame.Time);
+        Click(OnTheTitle);
+        _ = ShowWindow(TimeSpan.FromSeconds(1));
+
+        Click(OnTheTitle);
+
+        Assert.False(ShowWindow(EditorUiTestFrame.Time));
     }
 
     [Fact]

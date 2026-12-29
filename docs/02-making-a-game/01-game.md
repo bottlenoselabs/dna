@@ -91,6 +91,18 @@ Game.IsRunningWhileHidden = true;
 
 Then it runs at about 60 frames each second while hidden. The computer can still go to sleep.
 
+## An app that waits
+
+An app, such as [DNA Studio](18-studio.md), doesn't need 60 frames each second. On macOS, it can sleep between frames until the person does something:
+
+```csharp
+frame.End();
+Game.WaitForInput(TimeSpan.MaxValue);
+```
+
+- **It returns** when there's input or the window changes, and at least once a second. An app that has to look at something sooner gives a shorter time.
+- **It doesn't wait** without a window, in a [run that repeats](#runs-that-repeat), on Windows or in a browser.
+
 ## Without a window
 
 A test or a tool can run a game without a window, with `HasWindow = false` in its `GameOptions`, or [`--no-window`](#runs-that-repeat):

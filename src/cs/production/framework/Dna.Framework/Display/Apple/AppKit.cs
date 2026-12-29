@@ -108,6 +108,7 @@ internal static class AppKit
         {
             var pool = ObjectiveC.PushAutoreleasePool();
             _ = HandleEvent(_distantFuture);
+            Display.AddChange();
             Display.WriteCopied();
             ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
             ObjectiveC.PopAutoreleasePool(pool);
@@ -227,6 +228,8 @@ internal static class AppKit
         {
             UpdateWindow(ref entry.Value);
         }
+
+        Display.AddChange();
     }
 
     private static void UpdateWindow(ref WindowState state)
@@ -317,6 +320,7 @@ internal static class AppKit
         nint sender)
     {
         Volatile.Write(ref _isQuitRequested, true);
+        Display.AddChange();
         return TerminateCancel;
     }
 
@@ -333,6 +337,8 @@ internal static class AppKit
                 Volatile.Write(ref entry.Value.IsCloseRequested, true);
             }
         }
+
+        Display.AddChange();
 
         return 0;
     }
@@ -353,6 +359,7 @@ internal static class AppKit
         nint notification)
     {
         Input.ReleaseAll();
+        Display.AddChange();
     }
 
     [UnmanagedCallersOnly]
@@ -362,5 +369,6 @@ internal static class AppKit
         nint notification)
     {
         Input.ReleaseMouseButtons();
+        Display.AddChange();
     }
 }

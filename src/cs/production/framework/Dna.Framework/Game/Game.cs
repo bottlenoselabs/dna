@@ -23,6 +23,7 @@ public static partial class Game
     private static TimeSpan _frameTime;
     private static TimeSpan _fixedFrameTime;
     private static FramePacing _pacing;
+    private static FrameChanges _changes;
     private static long _frameLimit;
     private static long _firstFrameNumber;
     private static int _exitCode;
@@ -161,6 +162,21 @@ public static partial class Game
         return isBegun;
     }
 
+    public static void WaitForInput(TimeSpan longest)
+    {
+        if (!IsRunning || _frame.Number != 0)
+        {
+            Checks.Fail("Game.WaitForInput goes between two frames, after the End of the first."u8);
+            return;
+        }
+
+        var isRepeatable = _frameLimit > 0 || _fixedFrameTime > TimeSpan.Zero || _replay.IsAlive;
+        if (_hasWindow && !isRepeatable)
+        {
+            _changes.WaitForNext(longest);
+        }
+    }
+
     internal static void ShareAfterCrash()
     {
         unsafe
@@ -211,6 +227,8 @@ public static partial class Game
         {
             _ = Display.PumpEvents();
         }
+
+        _changes.BeginFrame(Display.ChangeCount);
 
         if (_hasWindow && (Display.IsQuitRequested || Display.Window.IsCloseRequested))
         {
@@ -775,6 +793,7 @@ public static partial class Game
         _firstFrameTimestamp = 0;
         _frameTime = default;
         _fixedFrameTime = default;
+        _changes = default;
         _frameLimit = 0;
         _firstFrameNumber = 0;
         _isReplayFailed = false;
