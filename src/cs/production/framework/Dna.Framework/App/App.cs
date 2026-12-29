@@ -34,6 +34,7 @@ public static partial class App
     private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
+    private static AppReplayView _replayView;
     private static AppImages _images;
     private static AppSharedState* _sharedState;
 
@@ -331,6 +332,15 @@ public static partial class App
         }
 
         _frame.Number = 0;
+        if (_replayView.IsAlive && _frame.SwapchainFrame.IsAcquired)
+        {
+            _replayView.Draw(
+                _frame.Commands,
+                _frame.RenderTarget,
+                _frame.SwapchainFrame.RenderTarget,
+                (int)(_submittedCount % GpuDevice.FramesInFlight));
+        }
+
         _frame.Commands.End();
         _submittedCount++;
         if (_frame.SwapchainFrame.IsAcquired)
@@ -385,7 +395,7 @@ public static partial class App
 
     private static GpuTexture GetRenderTarget(GpuSwapchainFrame swapchainFrame, int frameIndex)
     {
-        if (!_hasWindow)
+        if (_renderTextures.IsAlive)
         {
             return _replay.IsWithoutImage ? default : _renderTextures[frameIndex];
         }
@@ -539,7 +549,7 @@ public static partial class App
             return Error.Create(ErrorCode.OutOfRange, "The number of frames between images can't be less than 0, and the options ask for {0}."u8, imageInterval);
         }
 
-        if (_hasWindow)
+        if (_hasWindow && (!_replay.IsAlive || TargetPlatform.IsBrowser))
         {
             return Result.Success;
         }
@@ -552,6 +562,11 @@ public static partial class App
         if (result.IsError)
         {
             return result.Error;
+        }
+
+        if (_hasWindow)
+        {
+            return AppReplayView.Create(options.SwapchainFormat, out _replayView);
         }
 
         var imageFolder = commandLine.ImageFolder.IsEmpty ? options.Automation.ImageFolder : commandLine.ImageFolder;
@@ -570,7 +585,7 @@ public static partial class App
             return Result.Success;
         }
 
-        if (_hasWindow)
+        if (!_renderTextures.IsAlive)
         {
             LogOtherSize(swapchainFrame);
             return Result.Success;
@@ -629,7 +644,7 @@ public static partial class App
         }
 
         _isOtherSizeLogged = true;
-        Log.Write(LogLevel.Warning, "The replay can differ, because the window's image is {0} by {1} pixels, and the recording's was {2} by {3}. With --no-window, it has the recording's size."u8, width, height, _replay.Width, _replay.Height);
+        Log.Write(LogLevel.Warning, "The replay can differ, because the window's image is {0} by {1} pixels, and the recording's was {2} by {3}. Outside of a browser, it has the recording's size."u8, width, height, _replay.Width, _replay.Height);
     }
 
     private static void DestroyRenderTextures(ArrayBounded<GpuTexture> renderTextures)
@@ -789,6 +804,7 @@ public static partial class App
         GpuDevice.WaitIdle();
         _commandPools.Destroy();
         _renderTextures.Destroy();
+        _replayView.Destroy();
         _images.Destroy();
         _replay.Destroy();
         _matchReplay = default;
