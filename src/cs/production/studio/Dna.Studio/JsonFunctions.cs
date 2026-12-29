@@ -84,6 +84,24 @@ internal static class JsonFunctions
         return true;
     }
 
+    public static bool AppendEscaped(StringBounded json, ReadOnlySpan<byte> text)
+    {
+        var isWhole = true;
+        foreach (var character in text)
+        {
+            isWhole &= character switch
+            {
+                (byte)'"' => json.Append("\\\""u8),
+                (byte)'\\' => json.Append("\\\\"u8),
+                (byte)'\n' => json.Append("\\n"u8),
+                < (byte)' ' => json.Append(" "u8),
+                _ => json.Append([character])
+            };
+        }
+
+        return isWhole;
+    }
+
     private static bool TryAppend(StringBounded text, ReadOnlySpan<byte> utf8)
     {
         var room = text.Capacity - text.Length;

@@ -44,6 +44,7 @@ assets/
 
 - **Maps** are `.map2d.json` files, and cook into `.map2d` files. Each names a tile set file beside it, a `.tiles.json` file. See [Maps](16-engine-2d.md#maps).
 - **DNA's own shaders, fonts and icons** are cooked into every game's assets, under `Dna/`. The [Ui](10-ui.md) draws only DNA's own fonts and icons.
+- **Origins** are `.origin.json` files, which say how [an asset was made with AI](18-studio.md#making-a-sound). They aren't cooked.
 - **Other files** are copied as they are.
 - **A file that doesn't cook** is an error with its file, line and column, and its cooked file stays the one from before.
 

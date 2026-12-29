@@ -7,11 +7,6 @@ internal static class ChatFunctions
 {
     private const int ReadBytes = 4096;
 
-    public static ReadOnlySpan<byte> ProgramName => "claude"u8;
-
-    private static ReadOnlySpan<byte> Arguments =>
-        "\n-p\n--safe-mode\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
-
     private static ReadOnlySpan<byte> ResumeArgument => "\n--resume\n"u8;
 
     private static ReadOnlySpan<byte> SystemPrompt =>
@@ -44,7 +39,7 @@ internal static class ChatFunctions
             return;
         }
 
-        var argumentsCapacity = programName.Length + Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
+        var argumentsCapacity = programName.Length + ClaudeCode.Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
         var arguments = Memory.LocalStack.CreateStringBounded(argumentsCapacity);
         WriteArguments(chat, programName, arguments);
         var options = new ChildProgramOptions
@@ -57,7 +52,7 @@ internal static class ChatFunctions
         if (started.IsError)
         {
             _ = chat.Problem.Append(started.Error);
-            _ = chat.Problem.Append(" The chat needs the claude command, which Claude Code's VS Code extension and desktop app don't add. Install Claude Code for the terminal, then start DNA Studio from a new one."u8);
+            _ = chat.Problem.Append(ClaudeCode.NotStartedProblem);
             return;
         }
 
@@ -131,7 +126,7 @@ internal static class ChatFunctions
         StringBounded arguments)
     {
         _ = arguments.Append(programName);
-        _ = arguments.Append(Arguments);
+        _ = arguments.Append(ClaudeCode.Arguments);
         _ = arguments.Append(SystemPrompt);
         if (!chat.Session.IsEmpty)
         {

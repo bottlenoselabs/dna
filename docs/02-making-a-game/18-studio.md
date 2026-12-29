@@ -1,6 +1,6 @@
 # DNA Studio
 
-DNA Studio is an app next to your game. It starts the game, and has a chat with Claude, Anthropic's AI model. Cook its assets once, then start it:
+DNA Studio is an app next to your game. It starts the game, and makes sounds and chats with Claude, Anthropic's AI model. Cook its assets once, then start it:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/production/studio/Dna.Studio
@@ -18,9 +18,9 @@ Choose one of the games in `src/cs/games`. Both buttons cook its assets and buil
 
 The game's log and errors are in the terminal that DNA Studio was started from.
 
-## The chat
+## Signing in to Claude
 
-It needs [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add. Sign in once, in a terminal:
+Sounds and the chat need [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add. Sign in once, in a terminal:
 
 ```bash
 claude auth login
@@ -30,3 +30,12 @@ Questions count towards the limits of your Claude plan. If `ANTHROPIC_API_KEY` i
 
 - **Claude can't see the game,** read files or run anything.
 - **What you type goes to Anthropic,** with the path of the project, your operating system and the date. Each chat is kept in Claude Code's folder on your computer.
+
+## Making a sound
+
+1. Describe it, such as "a short laser that falls in pitch", and press Enter. Claude writes a [`.sound.json` file](17-sounds.md#describing-a-sound), and you hear it, [on macOS](17-sounds.md).
+2. Describe it again until you like it. **Play** plays the last one again.
+3. Give it a name, such as `laser`, and press **Keep in the Game**. It goes in the chosen game's `assets/raw/sounds`, and the game's code can play it.
+
+- **Your game's sounds are locked.** One with the same name is never changed.
+- **`laser.origin.json`,** beside the sound, says how it was made: your description, the model, the date and a hash of the file. Commit it with the sound.
