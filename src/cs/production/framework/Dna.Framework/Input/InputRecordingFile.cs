@@ -76,8 +76,7 @@ internal static class InputRecordingFile
 
         var entries = Memory.Allocator.Allocate(length);
         var written = ArrayDynamic.Create<byte>(Memory.Allocator);
-        var writer = default(InputRecordingText);
-        var isRead = TryDecompress(blocks, entries.Bytes) && writer.TryWrite(entries.Bytes, written);
+        var isRead = TryDecompress(blocks, entries.Bytes) && TryAddText(entries.Bytes, written);
         Memory.Allocator.Free(entries);
         if (isRead)
         {
@@ -87,6 +86,24 @@ internal static class InputRecordingFile
 
         written.Destroy();
         return isRead ? Result.Success : CreateDamagedError(path);
+    }
+
+    private static bool TryAddText(ReadOnlySpan<byte> entries, ArrayDynamic<byte> text)
+    {
+        Span<byte> line = stackalloc byte[InputRecordingText.MostLineBytes];
+        var writer = default(InputRecordingText);
+        var reader = new BytesReader(entries);
+        while (!reader.Rest.IsEmpty)
+        {
+            if (!writer.TryWriteNext(ref reader, line, out var length))
+            {
+                return false;
+            }
+
+            _ = text.AddRange(line[..length]);
+        }
+
+        return true;
     }
 
     private static Error CreateDamagedError(StringSpan path)

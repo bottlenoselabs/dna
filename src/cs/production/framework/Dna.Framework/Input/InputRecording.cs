@@ -52,7 +52,7 @@ internal struct InputRecording
         state.Buffer = Memory.Allocator.Allocate(Lz4.HistoryBytes + BlockBytes);
         if (state.IsText)
         {
-            state.Text = ArrayDynamic.Create<byte>(Memory.Allocator);
+            state.Text = ArrayBounded.Create<byte>(Memory.Allocator, BlockBytes);
         }
         else
         {
@@ -266,16 +266,49 @@ internal struct InputRecording
             return;
         }
 
-        var bytes = state.IsText ? WriteText(ref state) : Compress(ref state);
-        state.IsFailed = state.IsFailed || state.Writer.Write(bytes).IsError;
+        if (state.IsText)
+        {
+            AddText(ref state);
+            WriteText(ref state);
+        }
+        else
+        {
+            Write(ref state, Compress(ref state));
+        }
+
         KeepHistory(ref state);
     }
 
-    private static ReadOnlySpan<byte> WriteText(ref InputRecordingState state)
+    private static void AddText(ref InputRecordingState state)
     {
+        Span<byte> line = stackalloc byte[InputRecordingText.MostLineBytes];
+        var entries = new BytesReader(state.Buffer.Bytes.Slice(Lz4.HistoryBytes, state.Length));
+        while (!entries.Rest.IsEmpty)
+        {
+            if (!state.TextWriter.TryWriteNext(ref entries, line, out var length))
+            {
+                state.IsFailed = true;
+                return;
+            }
+
+            if (length > state.Text.Capacity - state.Text.Count)
+            {
+                WriteText(ref state);
+            }
+
+            _ = state.Text.AddRange(line[..length]);
+        }
+    }
+
+    private static void WriteText(ref InputRecordingState state)
+    {
+        Write(ref state, state.Text.AsSpan());
         state.Text.Clear();
-        state.IsFailed |= !state.TextWriter.TryWrite(state.Buffer.Bytes.Slice(Lz4.HistoryBytes, state.Length), state.Text);
-        return state.Text.AsSpan();
+    }
+
+    private static void Write(ref InputRecordingState state, ReadOnlySpan<byte> bytes)
+    {
+        state.IsFailed = state.IsFailed || state.Writer.Write(bytes).IsError;
     }
 
     private static ReadOnlySpan<byte> Compress(ref InputRecordingState state)

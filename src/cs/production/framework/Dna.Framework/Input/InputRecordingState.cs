@@ -9,7 +9,7 @@ internal struct InputRecordingState
     public MemoryBlock Buffer;
     public MemoryBlock Compressed;
     public MemoryBlock Table;
-    public ArrayDynamic<byte> Text;
+    public ArrayBounded<byte> Text;
     public InputRecordingText TextWriter;
     public FileWriter Writer;
     public bool IsText;

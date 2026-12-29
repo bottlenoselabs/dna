@@ -5,48 +5,21 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct InputRecordingText
 {
+    public const int MostLineBytes = InputText.MaximumMatchLineLength > MostWidgetLineBytes ? InputText.MaximumMatchLineLength : MostWidgetLineBytes;
+
+    private const int MostWidgetLineBytes = InputText.MaximumLineLength + InputRecording.MostNamesBytes;
+
     private long _frame;
     private Vector2 _mousePosition;
 
-    public bool TryWrite(ReadOnlySpan<byte> entries, ArrayDynamic<byte> text)
+    public bool TryWriteNext(
+        ref BytesReader entries,
+        scoped Span<byte> line,
+        out int length)
     {
-        Span<byte> line = stackalloc byte[InputText.MaximumMatchLineLength];
-        var reader = new BytesReader(entries);
-        while (!reader.Rest.IsEmpty)
-        {
-            var entry = (InputRecordingEntry)reader.Read<byte>();
-            if (entry == InputRecordingEntry.Widget)
-            {
-                AddWidget(ref reader, text);
-            }
-            else
-            {
-                var length = WriteLine(entry, ref reader, line);
-                if (length < 0 || reader.IsPastEnd)
-                {
-                    return false;
-                }
-
-                _ = text.AddRange(line[..length]);
-            }
-
-            if (reader.IsPastEnd)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private void AddWidget(ref BytesReader reader, ArrayDynamic<byte> text)
-    {
-        Span<byte> start = stackalloc byte[InputText.MaximumLineLength];
-        var names = reader.Read((long)reader.ReadNumber());
-        _ = text.AddRange(start[..InputText.WriteWidgetStart(_frame, start)]);
-        _ = text.AddRange(names);
-        _ = text.Add((byte)'\n');
-        _mousePosition = InputText.UnknownMousePosition;
+        var entry = (InputRecordingEntry)entries.Read<byte>();
+        length = WriteLine(entry, ref entries, line);
+        return length >= 0 && !entries.IsPastEnd;
     }
 
     private int WriteLine(
@@ -79,6 +52,8 @@ internal struct InputRecordingText
                     ReadEvent(ref reader),
                     ref _mousePosition,
                     line);
+            case InputRecordingEntry.Widget:
+                return WriteWidget(ref reader, line);
             case InputRecordingEntry.Host:
                 return InputText.WriteHost(_frame, reader.Read<ushort>(), line);
             case InputRecordingEntry.Join:
@@ -90,6 +65,18 @@ internal struct InputRecordingText
             default:
                 return -1;
         }
+    }
+
+    private int WriteWidget(ref BytesReader reader, scoped Span<byte> line)
+    {
+        var names = reader.Read((long)reader.ReadNumber());
+        if (names.Length > InputRecording.MostNamesBytes)
+        {
+            return -1;
+        }
+
+        _mousePosition = InputText.UnknownMousePosition;
+        return InputText.WriteWidget(_frame, names, line);
     }
 
     private readonly int WritePacket(ref BytesReader reader, scoped Span<byte> line)
