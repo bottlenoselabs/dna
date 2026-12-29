@@ -42,7 +42,7 @@ internal partial struct MultiplayerHost
         client.LastSent = Now;
         var hasSteps = client.IsWorldLoaded && !_isWorldChanged;
         var first = client.ReceivedStep + 1;
-        var stepBytes = sizeof(byte) + (_rules.PlayerCount * _rules.InputBytes);
+        var stepBytes = sizeof(byte) + sizeof(long) + (_rules.PlayerCount * _rules.InputBytes);
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
         for (var packetIndex = 0; packetIndex < MostStepPacketsAtOnce; packetIndex++)
         {
@@ -59,6 +59,7 @@ internal partial struct MultiplayerHost
             {
                 ref readonly var step = ref _steps.Get(first + i);
                 writer.Write(step.Players);
+                writer.Write(step.NextInputs[index + 1]);
                 for (var player = 0; player < _rules.PlayerCount; player++)
                 {
                     writer.Write(step.GetInput(player)[.._rules.InputBytes]);

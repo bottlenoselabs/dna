@@ -225,9 +225,9 @@ internal struct ArenaOSGame : IApp
                 MultiplayerFunctions.SendWorld(session, world);
             }
 
-            while (session.TryStep(ref clock))
+            while (session.TryStep(world, ref clock))
             {
-                var controls = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
+                var controls = session.IsInputWanted ? playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea) : default;
                 if (session.IsAlive)
                 {
                     MultiplayerFunctions.PlayStep(session, world, controls);

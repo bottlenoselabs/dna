@@ -368,7 +368,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         }
 
         clock.Advance(FrameTime);
-        while (session.TryStep(ref clock))
+        while (session.TryStep(world, ref clock))
         {
             session.PlayStep([(byte)(session.Role == MultiplayerRole.Host ? 5 : 7)], out var step);
             steps.Add($"{clock.StepCount}: {(step.IsPlaying(1) ? "client" : "alone")} {step.GetInput(1)[0]}");

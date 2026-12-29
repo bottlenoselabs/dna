@@ -12,6 +12,7 @@ internal struct MultiplayerRules
     public const int VersionBytes = 64;
     public const int MostWorldBytes = 3 * 1024 * 1024;
     public const int WorldPieceBytes = 1100;
+    public const int MostConfirmedStepsAtOnce = 30;
 
     private const int SecondsOfSteps = 10;
 
@@ -24,6 +25,8 @@ internal struct MultiplayerRules
     public int StepsPerSecond;
 
     public readonly int StepCapacity => SecondsOfSteps * StepsPerSecond;
+
+    public readonly int MostGuessedSteps => Math.Max(StepsPerSecond / 2, 1);
 
     public static Result Create(in MultiplayerOptions options, out MultiplayerRules rules)
     {

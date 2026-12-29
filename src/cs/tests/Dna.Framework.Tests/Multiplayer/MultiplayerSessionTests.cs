@@ -13,6 +13,7 @@ public sealed class MultiplayerSessionTests : IDisposable
 
     private readonly World _hostWorld;
     private readonly World _clientWorld;
+    private readonly HashSet<byte> _hostInputs = [];
     private GameClock _hostClock = new(60);
     private GameClock _clientClock = new(60);
     private MultiplayerSession _host;
@@ -46,15 +47,14 @@ public sealed class MultiplayerSessionTests : IDisposable
         _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
         _hostWorld.Set(new TestSpeed { Value = 5 });
 
-        var clientStepCount = 0;
         var start = Stopwatch.GetTimestamp();
-        while (clientStepCount < 10 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
+        while (_hostInputs.Count < 10 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _ = Play(_host, ref _hostClock, _hostWorld);
-            clientStepCount += Play(_client, ref _clientClock, _clientWorld);
+            _ = Play(_client, ref _clientClock, _clientWorld);
         }
 
-        Assert.InRange(clientStepCount, 10, int.MaxValue);
+        Assert.InRange(_hostInputs.Count, 10, int.MaxValue);
         Assert.Equal(MultiplayerRole.Client, _client.Role);
         Assert.Equal(1, _client.Player);
         Assert.Equal(5, _clientWorld.Get<TestSpeed>().Value);
@@ -90,7 +90,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         _client = MultiplayerSession.CreateClient(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
         _clientClock.Advance(TimeSpan.FromMilliseconds(200));
 
-        var isStepTaken = _client.TryStep(ref _clientClock);
+        var isStepTaken = _client.TryStep(_clientWorld, ref _clientClock);
 
         Assert.False(isStepTaken);
         Assert.True(_clientClock.TryStep());
@@ -130,7 +130,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         _hostClock.StepOnce();
 
         session.Receive(TimeSpan.FromSeconds(1), ref _hostClock);
-        var isStepTaken = session.TryStep(ref _hostClock);
+        var isStepTaken = session.TryStep(_hostWorld, ref _hostClock);
         session.Send();
         session.Destroy();
 
@@ -240,10 +240,15 @@ public sealed class MultiplayerSessionTests : IDisposable
 
         var stepCount = 0;
         clock.Advance(elapsedTime);
-        while (session.TryStep(ref clock))
+        while (session.TryStep(world, ref clock))
         {
-            session.PlayStep([1], out _);
+            session.PlayStep([(byte)clock.StepCount], out var step);
             stepCount++;
+            if (session.Role == MultiplayerRole.Client)
+            {
+                _ = _hostInputs.Add(step.GetInput(0)[0]);
+            }
+
             if (session.IsStateHashWanted)
             {
                 session.SetStateHash(world);

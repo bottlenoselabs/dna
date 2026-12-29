@@ -11,4 +11,6 @@ internal struct MultiplayerSessionState
     public MultiplayerHost Host;
     public MultiplayerClient Client;
     public MultiplayerSocket Socket;
+    public WorldCopy Confirmed;
+    public SoundQueue Sounds;
 }

@@ -279,7 +279,7 @@ public sealed class MultiplayerTests : IDisposable
 
         Assert.InRange(client.WorldCount - worldCount, 3, 6);
         Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
-        Assert.Equal(_match.Host.States[client.StepCount], client.State);
+        Assert.Equal(_match.Host.States[client.StepCount], client.ConfirmedState);
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class MultiplayerTests : IDisposable
         var client = _match.Join(2);
         _match.Run(1.5);
 
-        client.State++;
+        client.ConfirmedState++;
         _match.Run(1.5);
 
         Assert.Equal(MultiplayerEndReason.Desynced, client.Client.EndReason);

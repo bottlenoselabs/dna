@@ -45,6 +45,8 @@ public readonly struct MultiplayerSession
         _ => false
     };
 
+    public bool IsInputWanted => Role != MultiplayerRole.Client || State.Client.StepKind == MultiplayerStepKind.New;
+
     private ref MultiplayerSessionState State
     {
         get
@@ -94,6 +96,7 @@ public readonly struct MultiplayerSession
         Multiplayer.IsClient = true;
         var hostAddress = state.Socket.HideIp(host);
         state.Client = MultiplayerClient.Create(state.Rules, hostAddress, key.First);
+        state.Confirmed = WorldCopy.Create(Memory.Allocator);
         Log.Info("Joining the match of {0}."u8, hostAddress);
         return new Result<MultiplayerSession>(session);
     }
@@ -131,10 +134,6 @@ public readonly struct MultiplayerSession
         clock.IsPaused = false;
         clock.Speed = 1;
         State.Client.LeaveIfLost();
-        for (var extra = State.Client.TakeExtraStepCount(); extra > 0; extra--)
-        {
-            clock.StepOnce();
-        }
     }
 
     [UnscopedRef]
@@ -165,15 +164,28 @@ public readonly struct MultiplayerSession
         }
     }
 
-    public bool TryStep(ref GameClock clock)
+    [EndsRef]
+    public bool TryStep(World world, ref GameClock clock)
     {
-        if (Role != MultiplayerRole.Client || State.Client.CanStep)
+        if (Role != MultiplayerRole.Client)
         {
             return clock.TryStep();
         }
 
-        clock.DropLateSteps();
-        return false;
+        ref var client = ref State.Client;
+        if (client.IsRestoreWanted)
+        {
+            world.Restore(State.Confirmed);
+        }
+        else if (client.IsSaveWanted)
+        {
+            world.Save(State.Confirmed);
+        }
+
+        var wasCatchingUp = client.IsCatchingUp;
+        var isStep = client.TryStep(ref clock);
+        KeepSounds(world, wasCatchingUp);
+        return isStep;
     }
 
     public void PlayStep(ReadOnlySpan<byte> input, out MultiplayerStep step)
@@ -185,7 +197,7 @@ public readonly struct MultiplayerSession
             return;
         }
 
-        if (input.Length != State.Rules.InputBytes)
+        if (IsInputWanted && input.Length != State.Rules.InputBytes)
         {
             Checks.Fail("A step was played with an input of {0} bytes in a match whose inputs have {1}."u8, input.Length, State.Rules.InputBytes);
             return;
@@ -252,6 +264,7 @@ public readonly struct MultiplayerSession
         Leave(MultiplayerEndReason.Left);
         State.Host.Destroy();
         State.Client.Destroy();
+        State.Confirmed.Destroy();
         State.Socket.Destroy();
         App.IsMultiplayer = false;
         Multiplayer.IsClient = false;
@@ -306,6 +319,24 @@ public readonly struct MultiplayerSession
         var stateHash = world.GetStateHash();
         Profiler.End();
         return stateHash;
+    }
+
+    private void KeepSounds(World world, bool wasCatchingUp)
+    {
+        var isCatchingUp = State.Client.IsCatchingUp;
+        if (isCatchingUp == wasCatchingUp || !world.Has<SoundQueue>())
+        {
+            return;
+        }
+
+        if (isCatchingUp)
+        {
+            State.Sounds = world.Get<SoundQueue>();
+        }
+        else
+        {
+            world.Get<SoundQueue>() = State.Sounds;
+        }
     }
 
     private void SendPackets(ref MultiplayerOutbox outbox)

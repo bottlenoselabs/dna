@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
+[AllowCopy]
 [NotState]
 public struct SoundQueue
 {
