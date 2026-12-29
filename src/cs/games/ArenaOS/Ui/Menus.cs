@@ -12,15 +12,17 @@ internal struct Menus
     private SettingsTab _tab;
     private bool _isRestartWanted;
     private bool _isQuitWanted;
-    private bool _isHostWanted;
+    private GameUiMenusChoice _matchChoice;
 
-    public bool IsHostingFailed { readonly get; set; }
+    public GameUiMenusChoice FailedChoice { readonly get; set; }
+
+    public readonly NetworkAddress HostToJoin => _menus.HostToJoin;
 
     public bool IsResultShown { readonly get; private set; }
 
     public bool IsSessionShown { readonly get; private set; }
 
-    public readonly bool IsPaused => _menus.IsShown || IsHostingFailed;
+    public readonly bool IsPaused => _menus.IsShown || FailedChoice != GameUiMenusChoice.None;
 
     public readonly bool IsShown => IsPaused || IsResultShown || IsSessionShown;
 
@@ -53,11 +55,11 @@ internal struct Menus
         return isWanted;
     }
 
-    public bool TryTakeHost()
+    public bool TryTakeMatchChoice(out GameUiMenusChoice choice)
     {
-        var isWanted = _isHostWanted;
-        _isHostWanted = false;
-        return isWanted;
+        choice = _matchChoice;
+        _matchChoice = GameUiMenusChoice.None;
+        return choice != GameUiMenusChoice.None;
     }
 
     public bool TryTakeRestart()
@@ -100,15 +102,19 @@ internal struct Menus
             Quit();
         }
 
-        _isHostWanted |= _menus.Choice == GameUiMenusChoice.Host;
+        if (_menus.Choice is GameUiMenusChoice.Host or GameUiMenusChoice.Join)
+        {
+            _matchChoice = _menus.Choice;
+        }
+
         if (_menus.IsShown)
         {
             return;
         }
 
-        if (IsHostingFailed)
+        if (FailedChoice != GameUiMenusChoice.None)
         {
-            ShowHostingFailed();
+            ShowFailedMatch();
         }
         else if (IsSessionShown)
         {
@@ -170,7 +176,7 @@ internal struct Menus
 
     private void Quit()
     {
-        IsHostingFailed = false;
+        FailedChoice = GameUiMenusChoice.None;
         _isQuitWanted = true;
         _isRestartWanted = true;
     }
@@ -190,11 +196,15 @@ internal struct Menus
         GameUi.EndScreen();
     }
 
-    private void ShowHostingFailed()
+    private void ShowFailedMatch()
     {
-        var screenOptions = new GameUiScreenOptions { Kicker = "Another program may be using its port"u8 };
+        var isHost = FailedChoice == GameUiMenusChoice.Host;
+        var screenOptions = new GameUiScreenOptions
+        {
+            Kicker = isHost ? "Another program may be using its port"u8 : "This computer couldn't open a connection"u8
+        };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
-        GameUi.BeginScreen("The match couldn't be hosted"u8, screenOptions);
+        GameUi.BeginScreen(isHost ? "The match couldn't be hosted"u8 : "The match couldn't be joined"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
         ShowQuitButton();
         GameUi.EndMenu();

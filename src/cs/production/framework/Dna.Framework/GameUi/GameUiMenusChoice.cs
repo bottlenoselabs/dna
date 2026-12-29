@@ -9,5 +9,6 @@ public enum GameUiMenusChoice
     None,
     QuitToMainMenu,
     QuitToDesktop,
-    Host
+    Host,
+    Join
 }

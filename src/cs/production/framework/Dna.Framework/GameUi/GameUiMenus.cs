@@ -8,10 +8,13 @@ public struct GameUiMenus
 {
     internal bool IsAskingToQuit;
     internal bool IsAskingToReset;
+    internal StringInline Address;
 
     public GameUiMenusScreen Screen { get; internal set; }
 
     public GameUiMenusChoice Choice { get; internal set; }
+
+    public NetworkAddress HostToJoin { get; internal set; }
 
     public bool IsGameStarted { get; internal set; }
 

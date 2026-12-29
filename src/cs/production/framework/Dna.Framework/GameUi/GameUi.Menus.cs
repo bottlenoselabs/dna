@@ -22,6 +22,9 @@ public static partial class GameUi
                 BeginScreen("Settings"u8);
                 AddVersion(options.Version);
                 return true;
+            case GameUiMenusScreen.Join:
+                ShowJoin(ref menus, options);
+                return false;
             default:
                 ShowVersion(options.Version);
                 return false;
@@ -69,7 +72,7 @@ public static partial class GameUi
 
         if (options.HasMultiplayer && !TargetPlatform.IsBrowser)
         {
-            ShowHostButton(ref menus);
+            ShowMultiplayerButtons(ref menus);
         }
 
         ShowSettingsButton(ref menus);
@@ -176,13 +179,48 @@ public static partial class GameUi
         menus.QuitToMainMenu();
     }
 
-    private static void ShowHostButton(ref GameUiMenus menus)
+    private static void ShowMultiplayerButtons(ref GameUiMenus menus)
     {
-        var options = new GameUiMenuRowOptions { IsDisabled = App.IsRecordingOrReplaying };
-        if (MenuButton("Host a match"u8, options))
+        var hostOptions = new GameUiMenuRowOptions { IsDisabled = App.IsRecordingOrReplaying };
+        if (MenuButton("Host a match"u8, hostOptions))
         {
             menus.StartGame();
             menus.Choice = GameUiMenusChoice.Host;
+        }
+
+        var joinOptions = new GameUiMenuRowOptions
+        {
+            IsDisabled = App.IsRecordingOrReplaying,
+            OpensScreen = true
+        };
+        if (MenuButton("Join a match"u8, joinOptions))
+        {
+            menus.Screen = GameUiMenusScreen.Join;
+        }
+    }
+
+    private static void ShowJoin(ref GameUiMenus menus, in GameUiMenusOptions options)
+    {
+        BeginScreen("Join a match"u8);
+        AddVersion(options.Version);
+        BeginMenu();
+        var addressOptions = new GameUiMenuRowOptions { Hint = "The host's address, such as 192.168.1.20 or 192.168.1.20:4000."u8 };
+        var isEntered = MenuTextField("Address"u8, ref menus.Address, addressOptions);
+        var address = menus.Address.AsUtf8().Trim((byte)' ');
+        var isAddress = NetworkAddress.TryParse(address, MultiplayerSession.DefaultPort, out var host);
+        var joinOptions = new GameUiMenuRowOptions { IsDisabled = !isAddress };
+        var isJoined = MenuButton("Join"u8, joinOptions) || (isEntered && isAddress);
+        if (EndMenu("Back"u8))
+        {
+            menus.Screen = GameUiMenusScreen.MainMenu;
+        }
+
+        EndScreen();
+        if (isJoined)
+        {
+            menus.StartGame();
+            menus.HostToJoin = host;
+            menus.Choice = GameUiMenusChoice.Join;
         }
     }
 

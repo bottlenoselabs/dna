@@ -73,6 +73,32 @@ public sealed class MultiplayerSessionTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPausedAndSlowedClock_WhenAClientReceives_ThenTheClockRunsAtItsNormalSpeed()
+    {
+        _client = MultiplayerSession.CreateClient(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
+        _clientClock.IsPaused = true;
+        _clientClock.Speed = 0.5;
+
+        _client.Receive(TimeSpan.Zero, ref _clientClock);
+
+        Assert.False(_clientClock.IsPaused);
+        Assert.Equal(1, _clientClock.Speed);
+    }
+
+    [Fact]
+    public void GivenAPausedAndSlowedClock_WhenAHostReceives_ThenTheClockStaysAsItIs()
+    {
+        _host = MultiplayerSession.CreateHost(CreateOptions(), 0).Value;
+        _hostClock.IsPaused = true;
+        _hostClock.Speed = 0.5;
+
+        _host.Receive(TimeSpan.Zero, ref _hostClock);
+
+        Assert.True(_hostClock.IsPaused);
+        Assert.Equal(0.5, _hostClock.Speed);
+    }
+
+    [Fact]
     public void GivenNoSession_WhenItIsUsed_ThenTheClockStepsAndNothingIsSent()
     {
         var session = default(MultiplayerSession);
