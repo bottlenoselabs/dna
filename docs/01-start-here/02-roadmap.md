@@ -6,9 +6,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 ## Now
 
-**`Dna.Runtime`,** for any program ([#326](https://github.com/bottlenoselabs/dna/issues/326)):
-
-- **Memory.** Maps go on [stacks](../02-making-a-game/05-collections.md#arrays-on-a-stack).
+**`Dna.Runtime`,** for any program: what's left of [#326](https://github.com/bottlenoselabs/dna/issues/326).
 
 **DNA Framework's audio:** sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
 

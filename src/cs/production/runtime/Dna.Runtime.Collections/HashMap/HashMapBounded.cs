@@ -13,18 +13,26 @@ public static class HashMapBounded
         where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
     {
-        var slots = HashMapFunctions.GetSlotCount(capacity, sizeof(HashMapEntry<TKey, TValue>));
-        if (capacity < 0 || slots == 0)
+        var slotCount = GetSlotCount<TKey, TValue>(capacity, callSite);
+        if (slotCount == 0)
         {
-            Checks.Fail("A HashMapBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var state = HashMapFunctions.Create<TKey, TValue>(
-            allocator,
-            slots,
-            capacity,
-            callSite);
-        return state == null ? default : new HashMapBounded<TKey, TValue>(allocator, state);
+        var array = ArrayFunctions.Allocate<HashMapEntry<TKey, TValue>>(allocator, slotCount, callSite);
+        return array == null ? default : new HashMapBounded<TKey, TValue>(allocator, array, capacity);
+    }
+
+    internal static int GetSlotCount<TKey, TValue>(int capacity, MemoryCallSite callSite)
+        where TKey : unmanaged
+        where TValue : unmanaged
+    {
+        var slotCount = capacity < 0 ? 0 : HashMapFunctions.GetSlotCount(capacity, sizeof(HashMapEntry<TKey, TValue>));
+        if (slotCount == 0)
+        {
+            Checks.Fail("A HashMapBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+        }
+
+        return slotCount;
     }
 }

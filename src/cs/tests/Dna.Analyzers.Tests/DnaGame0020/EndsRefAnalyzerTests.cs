@@ -53,6 +53,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("StringBounded", "var text = items.AsUtf8(); END; _ = text[0];", "Insert(0, default)|Remove(0, 1)|Clear()|Destroy()")]
     [InlineData("StringBuilder", "var text = items.AsUtf8(); END; _ = text[0];", "Destroy()")]
     [InlineData("MemoryStack", "ref var item = ref items.CreateArrayBounded<int>(4)[0]; END; item = 1;", "Destroy()")]
+    [InlineData("MemoryStack", "ref var item = ref items.CreateHashMapBounded<HashKey<int>, int>(4).GetValueRefOrNullRef(new(1)); END; item = 1;", "Destroy()")]
     [InlineData("GpuHeap", "var bytes = items.GetSpan<int>(0, 8); END; bytes[0] = 1;", "Destroy()")]
     [InlineData("GpuShader", "var bytes = items.Bytes; END; _ = bytes[0];", "Destroy()")]
     [InlineData("Entity", "ref var enemy = ref items.Get<Enemy>(); END; enemy.Health = 1;", "Set(default(Weapon))|Add<Dead>()|Add<Follows>(items)|Remove<Dead>()|Destroy()")]

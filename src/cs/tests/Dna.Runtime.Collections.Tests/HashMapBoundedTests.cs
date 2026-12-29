@@ -324,7 +324,7 @@ public sealed class HashMapBoundedTests
             Assert.True(map.Set(new((uint)i), new CollectionKey(i, i)));
         }
 
-        Assert.Equal((160 * 1024) + Unsafe.SizeOf<HashMapState>(), bytesWhenMade);
+        Assert.Equal((160 * 1024) + MemoryStackArray.SizeBytes, bytesWhenMade);
         Assert.Equal(bytesWhenMade, allocator.AllocatedBytes);
         map.Destroy();
         Assert.Equal(0, allocator.AllocatedBytes);

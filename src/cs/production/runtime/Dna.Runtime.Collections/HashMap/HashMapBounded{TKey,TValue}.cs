@@ -10,53 +10,47 @@ public readonly struct HashMapBounded<TKey, TValue>
     where TValue : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly HashMapState* _state;
+    private readonly MemoryStackArray* _array;
     private readonly uint _generation;
+    private readonly int _capacity;
 
-    internal HashMapBounded(MemoryAllocator allocator, HashMapState* state)
+    internal HashMapBounded(
+        MemoryAllocator allocator,
+        MemoryStackArray* array,
+        int capacity)
     {
         _allocator = allocator;
-        _state = state;
+        _array = array;
+        _capacity = capacity;
         unsafe
         {
-            _generation = state->Generation;
+            _generation = array->Generation;
         }
     }
 
-    public int Count => State.Count;
+    public int Count => HashMapFunctions.GetCount(UsableArray);
 
-    public int Capacity => State.Capacity;
+    public int Capacity => _capacity;
 
     public bool IsEmpty => Count == 0;
 
     public bool IsFull => Count == Capacity;
 
-    public bool IsAlive
+    public bool IsAlive => (IsOnStack || _allocator.IsAlive) && ArrayFunctions.IsAlive(_array, _generation);
+
+    private bool IsOnStack => _allocator.Id.IsNone;
+
+    private MemoryStackArray* UsableArray
     {
         get
         {
-            unsafe
+            if (!Checks.IsEnabled || ArrayFunctions.IsAlive(_array, _generation))
             {
-                return _allocator.IsAlive && _state->Generation == _generation;
+                return _array;
             }
-        }
-    }
 
-    private ref HashMapState State
-    {
-        get
-        {
-            unsafe
-            {
-                var state = _state;
-                if (Checks.IsEnabled && (state == null || state->Generation != _generation))
-                {
-                    FailUse();
-                    return ref Unsafe.NullRef<HashMapState>();
-                }
-
-                return ref *state;
-            }
+            FailUse();
+            return null;
         }
     }
 
@@ -64,20 +58,20 @@ public readonly struct HashMapBounded<TKey, TValue>
         in TKey key,
         in TValue value)
     {
-        ref var state = ref State;
+        var array = UsableArray;
         var hash = Hashing.Mix(TKey.GetHash(key));
         if (HashMapFunctions.Find<TKey, TValue>(
-            ref state,
+            array,
             key,
             hash,
             out var slot))
         {
-            HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value = value;
+            HashMapFunctions.GetEntry<TKey, TValue>(array, slot).Value = value;
             return true;
         }
 
         return InsertNew(
-            ref state,
+            array,
             slot,
             key,
             value,
@@ -88,15 +82,15 @@ public readonly struct HashMapBounded<TKey, TValue>
         in TKey key,
         in TValue value)
     {
-        ref var state = ref State;
+        var array = UsableArray;
         var hash = Hashing.Mix(TKey.GetHash(key));
         var isFound = HashMapFunctions.Find<TKey, TValue>(
-            ref state,
+            array,
             key,
             hash,
             out var slot);
         return !isFound && InsertNew(
-            ref state,
+            array,
             slot,
             key,
             value,
@@ -107,14 +101,14 @@ public readonly struct HashMapBounded<TKey, TValue>
         in TKey key,
         out TValue value)
     {
-        ref var state = ref State;
+        var array = UsableArray;
         if (HashMapFunctions.Find<TKey, TValue>(
-            ref state,
+            array,
             key,
             Hashing.Mix(TKey.GetHash(key)),
             out var slot))
         {
-            value = HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
+            value = HashMapFunctions.GetEntry<TKey, TValue>(array, slot).Value;
             return true;
         }
 
@@ -124,14 +118,14 @@ public readonly struct HashMapBounded<TKey, TValue>
 
     public ref TValue GetValueRefOrNullRef(in TKey key)
     {
-        ref var state = ref State;
+        var array = UsableArray;
         if (HashMapFunctions.Find<TKey, TValue>(
-            ref state,
+            array,
             key,
             Hashing.Mix(TKey.GetHash(key)),
             out var slot))
         {
-            return ref HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
+            return ref HashMapFunctions.GetEntry<TKey, TValue>(array, slot).Value;
         }
 
         return ref Unsafe.NullRef<TValue>();
@@ -140,7 +134,7 @@ public readonly struct HashMapBounded<TKey, TValue>
     public bool ContainsKey(in TKey key)
     {
         return HashMapFunctions.Find<TKey, TValue>(
-            ref State,
+            UsableArray,
             key,
             Hashing.Mix(TKey.GetHash(key)),
             out _);
@@ -149,9 +143,9 @@ public readonly struct HashMapBounded<TKey, TValue>
     [EndsRef]
     public bool Remove(in TKey key)
     {
-        ref var state = ref State;
+        var array = UsableArray;
         if (!HashMapFunctions.Find<TKey, TValue>(
-            ref state,
+            array,
             key,
             Hashing.Mix(TKey.GetHash(key)),
             out var slot))
@@ -159,54 +153,67 @@ public readonly struct HashMapBounded<TKey, TValue>
             return false;
         }
 
-        HashMapFunctions.RemoveAt<TKey, TValue>(ref state, slot);
+        HashMapFunctions.RemoveAt<TKey, TValue>(array, slot);
         return true;
     }
 
     [EndsRef]
     public void Clear()
     {
-        HashMapFunctions.Clear(ref State);
+        HashMapFunctions.Clear<TKey, TValue>(UsableArray);
     }
 
     public HashMapIterator<TKey, TValue> GetEnumerator()
     {
-        return new HashMapIterator<TKey, TValue>(HashMapFunctions.GetEntries<TKey, TValue>(ref State));
+        return new HashMapIterator<TKey, TValue>(HashMapFunctions.GetEntries<TKey, TValue>(UsableArray));
     }
 
     [EndsRef]
     public void Destroy()
     {
-        if (IsAlive)
+        if (_array == null || (!Checks.IsEnabled && !IsAlive))
         {
-            HashMapFunctions.Destroy(_allocator, ref State);
+            return;
         }
-        else if (Checks.IsEnabled && _allocator.IsAlive)
+
+        if (IsOnStack)
         {
-            FailUse();
+            DestroyOnStack();
+        }
+        else if (_allocator.IsAlive && UsableArray != null)
+        {
+            ArrayFunctions.Free<HashMapEntry<TKey, TValue>>(_allocator, _array);
         }
     }
 
-    private static bool InsertNew(
-        ref HashMapState state,
+    private bool InsertNew(
+        MemoryStackArray* array,
         int slot,
         in TKey key,
         in TValue value,
         uint hash)
     {
-        if (state.Count == state.Capacity)
+        if (HashMapFunctions.GetCount(array) == _capacity)
         {
-            Checks.Fail("A HashMapBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("A HashMapBounded of {0} items is full, so an item wasn't added."u8, _capacity);
             return false;
         }
 
         HashMapFunctions.Insert(
-            ref state,
+            array,
             slot,
             key,
             value,
             hash);
         return true;
+    }
+
+    private void DestroyOnStack()
+    {
+        if (UsableArray != null && !HashMapFunctions.RemoveFromStack(_array))
+        {
+            Checks.Fail("A HashMapBounded was destroyed before what's above it on its MemoryStack."u8);
+        }
     }
 
     private static void FailUse()

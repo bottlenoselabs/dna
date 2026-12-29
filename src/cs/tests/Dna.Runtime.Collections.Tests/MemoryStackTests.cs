@@ -125,7 +125,7 @@ public sealed class MemoryStackTests : IDisposable
 
         Assert.False(_stack.CreateArrayFrozen<byte>(int.MaxValue - MemoryStackArray.SizeBytes).IsAlive);
 
-        Assert.Contains("An array didn't fit on its MemoryStack", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("didn't fit on its MemoryStack", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         Assert.True(under.IsAlive);
     }
 
@@ -138,7 +138,7 @@ public sealed class MemoryStackTests : IDisposable
 
         under.Destroy();
 
-        Assert.Contains("An ArrayFrozen was destroyed before the array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("An ArrayFrozen was destroyed before what's above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         Assert.True(under.IsAlive);
         Assert.Equal([1], above.AsSpan().ToArray());
         above.Destroy();
@@ -274,7 +274,7 @@ public sealed class MemoryStackTests : IDisposable
 
         under.Destroy();
 
-        Assert.Contains("before the array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("before what's above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         Assert.True(under.IsAlive);
         Assert.Equal([1], above.AsSpan().ToArray());
         above.Destroy();

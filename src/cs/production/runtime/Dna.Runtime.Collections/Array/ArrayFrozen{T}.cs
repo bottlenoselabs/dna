@@ -99,7 +99,7 @@ public readonly struct ArrayFrozen<T>
     {
         if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
         {
-            Checks.Fail("An ArrayFrozen was destroyed before the array above it on its MemoryStack."u8);
+            Checks.Fail("An ArrayFrozen was destroyed before what's above it on its MemoryStack."u8);
         }
     }
 

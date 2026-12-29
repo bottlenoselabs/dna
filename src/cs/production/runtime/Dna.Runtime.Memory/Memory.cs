@@ -416,7 +416,7 @@ public static partial class Memory
         var topArray = stack.TopArray;
         if (Checks.IsEnabled && topArray != null)
         {
-            Checks.Fail("An array was left on a thread's Memory.LocalStack, from {0}: destroy each array there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
+            Checks.Fail("Something was left on a thread's Memory.LocalStack, from {0}: destroy what's made there before the game ends."u8, MemoryStackFunctions.GetCallSite(topArray));
         }
 
         stack.Destroy();
