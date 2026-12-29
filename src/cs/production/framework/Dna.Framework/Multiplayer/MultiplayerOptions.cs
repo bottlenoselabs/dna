@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct MultiplayerOptions
 {
-    public ReadOnlySpan<byte> Version { get; init; }
+    public StringSpan Version { get; init; }
 
     public int PlayerCount { get; init; }
 

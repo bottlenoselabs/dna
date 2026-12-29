@@ -122,14 +122,14 @@ internal static partial class GpuBackend
         return 0;
     }
 
-    private static bool Terminate(ReadOnlySpan<byte> name, Span<byte> terminated)
+    private static bool Terminate(StringSpan name, Span<byte> terminated)
     {
         if (name.Length > MaximumNameLength)
         {
             return false;
         }
 
-        name.CopyTo(terminated);
+        name.AsUtf8().CopyTo(terminated);
         terminated[name.Length] = 0;
         return true;
     }

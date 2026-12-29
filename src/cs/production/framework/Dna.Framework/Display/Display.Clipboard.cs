@@ -23,9 +23,10 @@ public static partial class Display
         }
     }
 
-    public static void Copy(ReadOnlySpan<byte> utf8)
+    public static void Copy(StringSpan text)
     {
         ref var copied = ref Copied;
+        var utf8 = text.AsUtf8();
         var fitting = Utf8.FindCharacterStart(utf8, DisplayCopiedText.SizeBytes);
         copied.Lock.Enter();
         utf8[..fitting].CopyTo(copied.Text);

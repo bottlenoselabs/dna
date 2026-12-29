@@ -8,9 +8,9 @@ public readonly ref struct GpuRenderPipelineOptions
 {
     public GpuShader Shader { get; init; }
 
-    public ReadOnlySpan<byte> VertexEntryPoint { get; init; }
+    public StringSpan VertexEntryPoint { get; init; }
 
-    public ReadOnlySpan<byte> FragmentEntryPoint { get; init; }
+    public StringSpan FragmentEntryPoint { get; init; }
 
     public GpuFormat ColorFormat { get; init; }
 

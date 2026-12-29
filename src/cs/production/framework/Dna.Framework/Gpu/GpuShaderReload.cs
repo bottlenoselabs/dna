@@ -24,7 +24,7 @@ internal struct GpuShaderReload
 
     public readonly StringSpan Path => Texts.Bytes[..PathLength];
 
-    public readonly ReadOnlySpan<byte> FirstEntryPoint => Texts.Bytes.Slice(PathLength, FirstEntryPointLength);
+    public readonly StringSpan FirstEntryPoint => Texts.Bytes.Slice(PathLength, FirstEntryPointLength);
 
-    public readonly ReadOnlySpan<byte> SecondEntryPoint => Texts.Bytes[(PathLength + FirstEntryPointLength)..];
+    public readonly StringSpan SecondEntryPoint => Texts.Bytes[(PathLength + FirstEntryPointLength)..];
 }

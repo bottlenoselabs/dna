@@ -181,7 +181,7 @@ internal static class Win32
         var x = Math.Max((User32.GetSystemMetrics(ScreenWidthMetric) - width) / 2, 0);
         var y = Math.Max((User32.GetSystemMetrics(ScreenHeightMetric) - height) / 2, 0);
         Span<char> title = stackalloc char[MaximumTitleLength + 1];
-        WriteText(options.Title, title);
+        WriteText(options.Title.AsUtf8(), title);
         nint window;
         fixed (char* titlePointer = title)
         {

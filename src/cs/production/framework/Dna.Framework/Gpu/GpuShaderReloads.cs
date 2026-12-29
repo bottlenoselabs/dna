@@ -139,8 +139,8 @@ internal static class GpuShaderReloads
     private static void Add(
         ref GpuShaderReload reload,
         GpuShader shader,
-        ReadOnlySpan<byte> firstEntryPoint,
-        ReadOnlySpan<byte> secondEntryPoint)
+        StringSpan firstEntryPoint,
+        StringSpan secondEntryPoint)
     {
         var path = shader.Path;
         if (!_isEnabled || path.IsEmpty)
@@ -150,8 +150,8 @@ internal static class GpuShaderReloads
 
         var texts = Memory.Allocator.Allocate(path.Length + firstEntryPoint.Length + secondEntryPoint.Length);
         path.AsUtf8().CopyTo(texts.Bytes);
-        firstEntryPoint.CopyTo(texts.Bytes[path.Length..]);
-        secondEntryPoint.CopyTo(texts.Bytes[(path.Length + firstEntryPoint.Length)..]);
+        firstEntryPoint.AsUtf8().CopyTo(texts.Bytes[path.Length..]);
+        secondEntryPoint.AsUtf8().CopyTo(texts.Bytes[(path.Length + firstEntryPoint.Length)..]);
         reload.Texts = texts;
         reload.PathLength = path.Length;
         reload.FirstEntryPointLength = firstEntryPoint.Length;

@@ -224,7 +224,7 @@ internal static partial class GpuBackend
 
     private static ulong CreateComputePipeline(
         ulong module,
-        ReadOnlySpan<byte> entryPoint,
+        StringSpan entryPoint,
         int groupWidth,
         int groupHeight)
     {

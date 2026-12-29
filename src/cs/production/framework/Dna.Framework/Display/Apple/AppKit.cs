@@ -135,7 +135,7 @@ internal static class AppKit
         var allocated = ObjectiveC.Send(ObjectiveC.Class("NSWindow"u8), Selectors.Alloc);
         var window = ObjectiveC.Send(allocated, Selectors.InitWithContentRectStyleMaskBackingDefer, contentRectangle, style, BackingStoreBuffered, 0);
         ObjectiveC.SendVoid(window, Selectors.SetReleasedWhenClosed, 0);
-        var title = Objects.CreateString(options.Title);
+        var title = Objects.CreateString(options.Title.AsUtf8());
         ObjectiveC.SendVoid(window, Selectors.SetTitle, title);
         Objects.Release(title);
         ObjectiveC.SendVoid(window, Selectors.SetTabbingMode, TabbingModeDisallowed);

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class MultiplayerEndReasonFunctions
 {
-    public static ReadOnlySpan<byte> GetName(MultiplayerEndReason end)
+    public static StringSpan GetName(MultiplayerEndReason end)
     {
         return end switch
         {

@@ -182,7 +182,7 @@ public partial struct EditorPlugin
                 _ = line.AppendFormat(" ({0})"u8, source);
             }
 
-            Display.Copy(line.AsUtf8());
+            Display.Copy(line);
             line.Destroy();
         }
 
@@ -250,7 +250,7 @@ public partial struct EditorPlugin
             _ = line.AppendFormat(" ({0})"u8, entry.CallSite);
         }
 
-        Display.Copy(line.AsUtf8());
+        Display.Copy(line);
         line.Destroy();
     }
 

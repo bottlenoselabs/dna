@@ -10,9 +10,9 @@ public readonly ref struct AppOptions
     {
     }
 
-    public required ReadOnlySpan<byte> Id { get; init; }
+    public required StringSpan Id { get; init; }
 
-    public ReadOnlySpan<byte> Version { get; init; }
+    public StringSpan Version { get; init; }
 
     public MemoryOptions Memory { get; init; } = new();
 
@@ -20,7 +20,7 @@ public readonly ref struct AppOptions
 
     public bool HasWindow { get; init; } = true;
 
-    public ReadOnlySpan<byte> Title { get; init; } = "Game"u8;
+    public StringSpan Title { get; init; } = "Game"u8;
 
     public int Width { get; init; } = 1280;
 

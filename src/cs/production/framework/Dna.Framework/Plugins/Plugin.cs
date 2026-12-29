@@ -88,14 +88,14 @@ public struct Plugin
         }
     }
 
-    public static ref TState GetSharedState<TState>(ReadOnlySpan<byte> name)
+    public static ref TState GetSharedState<TState>(StringSpan name)
         where TState : unmanaged, IPluginState
     {
         unsafe
         {
             if (PluginStateAddress<TState>.Value == 0)
             {
-                PluginStateAddress<TState>.Set((nint)Memory.GetSharedState<TState>(name, TState.LayoutHash, out _));
+                PluginStateAddress<TState>.Set((nint)Memory.GetSharedState<TState>(new StringInline(name), TState.LayoutHash, out _));
             }
 
             return ref *(TState*)PluginStateAddress<TState>.Value;

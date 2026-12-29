@@ -65,7 +65,7 @@ internal static class VulkanShaders
 
     public static bool HasEntryPoint(
         ReadOnlySpan<byte> shader,
-        ReadOnlySpan<byte> entryPoint,
+        StringSpan entryPoint,
         uint stage,
         out Error error)
     {
@@ -85,7 +85,7 @@ internal static class VulkanShaders
             {
                 var name = instruction[(EntryPointNameWord * sizeof(uint))..];
                 var nameLength = name.IndexOf((byte)0);
-                if (nameLength >= 0 && name[..nameLength].SequenceEqual(entryPoint))
+                if (nameLength >= 0 && name[..nameLength].SequenceEqual(entryPoint.AsUtf8()))
                 {
                     return true;
                 }
