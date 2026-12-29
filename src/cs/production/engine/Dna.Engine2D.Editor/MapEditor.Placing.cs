@@ -10,12 +10,12 @@ public static partial class MapEditor
 
     public static void AddKind(
         ref MapEditing editing,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         in MapKindOptions options)
     {
         var kind = new MapKind
         {
-            Name = name,
+            Name = new StringInline(name),
             Box = options.Box,
             IsOnlyOne = options.IsOnlyOne
         };

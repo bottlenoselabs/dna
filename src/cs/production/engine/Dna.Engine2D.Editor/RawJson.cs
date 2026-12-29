@@ -45,9 +45,9 @@ internal static class RawJson
         return false;
     }
 
-    public static bool WriteText(ReadOnlySpan<byte> value, StringBuilder text)
+    public static bool WriteText(StringSpan value, StringBuilder text)
     {
-        return text.Append("\""u8) && WriteCharacters(value, text) && text.Append("\""u8);
+        return text.Append("\""u8) && WriteCharacters(value.AsUtf8(), text) && text.Append("\""u8);
     }
 
     public static bool WriteCharacters(ReadOnlySpan<byte> characters, StringBuilder text)

@@ -7,19 +7,19 @@ internal static class GameRunFunctions
 {
     private const int ReadBytes = 256;
 
-    private static ReadOnlySpan<byte> LineEnd => "\n"u8;
+    private static StringSpan LineEnd => "\n"u8;
 
-    private static ReadOnlySpan<byte> WithoutWindowOptions => "\n--no-window\n--frame-count\n600\n--frame-time\n0.0166667"u8;
+    private static StringSpan WithoutWindowOptions => "\n--no-window\n--frame-count\n600\n--frame-time\n0.0166667"u8;
 
-    private static ReadOnlySpan<byte> StudioOption => "\n--studio"u8;
+    private static StringSpan StudioOption => "\n--studio"u8;
 
-    private static ReadOnlySpan<byte> RecordOption => "\n--record-input\n"u8;
+    private static StringSpan RecordOption => "\n--record-input\n"u8;
 
-    private static ReadOnlySpan<byte> ReplayOption => "\n--replay-input\n"u8;
+    private static StringSpan ReplayOption => "\n--replay-input\n"u8;
 
     public static void Start(
         ref GameRun run,
-        ReadOnlySpan<byte> project,
+        StringSpan project,
         bool hasWindow)
     {
         if (CanStart(ref run))
@@ -31,7 +31,7 @@ internal static class GameRunFunctions
         }
     }
 
-    public static void Record(ref GameRun run, ReadOnlySpan<byte> project)
+    public static void Record(ref GameRun run, StringSpan project)
     {
         if (!CanStart(ref run))
         {
@@ -56,8 +56,8 @@ internal static class GameRunFunctions
 
     public static void Replay(
         ref GameRun run,
-        ReadOnlySpan<byte> project,
-        ReadOnlySpan<byte> recording)
+        StringSpan project,
+        StringSpan recording)
     {
         if (!CanStart(ref run))
         {
@@ -142,7 +142,7 @@ internal static class GameRunFunctions
 
     private static void Start(
         ref GameRun run,
-        ReadOnlySpan<byte> project,
+        StringSpan project,
         GameRunKind kind)
     {
         run.Project.Clear();
@@ -161,7 +161,7 @@ internal static class GameRunFunctions
         WriteArguments(run, step, arguments);
         var isConnected = step == GameRunStep.Playing && run.Kind != GameRunKind.PlayingWithoutWindow;
         var options = new ChildProgramOptions { IsOutputRead = isConnected || step == GameRunStep.Building };
-        var started = ChildProgram.Create(arguments.AsUtf8(), options);
+        var started = ChildProgram.Create(arguments, options);
         arguments.Destroy();
         if (started.IsError)
         {
@@ -188,7 +188,7 @@ internal static class GameRunFunctions
             case GameRunStep.Cooking:
                 _ = arguments.Append(run.CookCommand.Bytes);
                 _ = arguments.Append(LineEnd);
-                _ = arguments.Append(GameListFunctions.GetFolder(run.Project.AsUtf8()));
+                _ = arguments.Append(GameListFunctions.GetFolder(run.Project));
                 break;
             case GameRunStep.Building:
                 _ = arguments.Append(run.BuildCommand.Bytes);
@@ -240,7 +240,7 @@ internal static class GameRunFunctions
 
     private static void End(ref GameRun run, int exitCode)
     {
-        var name = GameListFunctions.GetName(run.Project.AsUtf8());
+        var name = GameListFunctions.GetName(run.Project);
         if (run.IsStopping)
         {
             _ = run.Result.AppendFormat("{0} was stopped."u8, name);
@@ -267,11 +267,11 @@ internal static class GameRunFunctions
         }
         else if (run.Kind == GameRunKind.Recording)
         {
-            _ = run.Result.AppendFormat("{0} was recorded as {1}."u8, name, RecordingFiles.GetName(run.RecordingPath.AsUtf8()));
+            _ = run.Result.AppendFormat("{0} was recorded as {1}."u8, name, RecordingFiles.GetName(run.RecordingPath));
         }
         else if (run.Kind == GameRunKind.Replaying)
         {
-            _ = run.Result.AppendFormat("{0} replayed {1}, and ended without an error."u8, name, RecordingFiles.GetName(run.RecordingPath.AsUtf8()));
+            _ = run.Result.AppendFormat("{0} replayed {1}, and ended without an error."u8, name, RecordingFiles.GetName(run.RecordingPath));
         }
         else if (run.Kind == GameRunKind.PlayingWithoutWindow)
         {

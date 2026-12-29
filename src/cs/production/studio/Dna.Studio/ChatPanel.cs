@@ -164,7 +164,7 @@ internal static class ChatPanel
                     Icon = UiIcon.Error
                 };
                 var earlierProblem = answer.Length > 0 ? "The answer was cut off."u8 : "Not answered."u8;
-                EditorUi.TextWrapped(isLast ? chat.Problem.AsUtf8() : earlierProblem, failedOptions);
+                EditorUi.TextWrapped(isLast ? chat.Problem.ToStringSpan() : earlierProblem, failedOptions);
                 break;
         }
     }
@@ -184,7 +184,7 @@ internal static class ChatPanel
             Color = EditorUiTextColor.Muted
         };
         EditorUi.SameLine();
-        EditorUi.Text(text.AsUtf8(), options);
+        EditorUi.Text(text, options);
         text.Destroy();
     }
 

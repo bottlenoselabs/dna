@@ -16,7 +16,7 @@ internal static class Parts
     public const int Count = 8;
     public const int CellSize = 24;
 
-    public static ReadOnlySpan<byte> GetName(int part)
+    public static StringSpan GetName(int part)
     {
         return part switch
         {

@@ -12,7 +12,7 @@ internal static class BenchmarkRunner
 
     public static void Run<T>(
         T benchmark,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         int itemCount)
         where T : struct, IBenchmark
     {

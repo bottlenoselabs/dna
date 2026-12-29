@@ -654,7 +654,7 @@ public sealed class ChatFunctionsTests
 
     private static string GetText(in Chat chat, int index)
     {
-        return Encoding.UTF8.GetString(chat.GetText(chat.Messages[index]));
+        return Encoding.UTF8.GetString(chat.GetText(chat.Messages[index]).AsUtf8());
     }
 
     private static void ReadWholeAnswer(ref Chat chat)

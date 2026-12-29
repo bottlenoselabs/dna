@@ -35,8 +35,8 @@ internal static class RecordingPanel
         {
             GameRunFunctions.Replay(
                 ref run,
-                list.Project.AsUtf8(),
-                list.Chosen.AsUtf8());
+                list.Project,
+                list.Chosen);
         }
 
         EditorUi.SameLine();
@@ -49,7 +49,7 @@ internal static class RecordingPanel
 
     private static void ShowRecordings(in RecordingList list)
     {
-        if (!EditorUi.BeginListBox(GameListFunctions.GetName(list.Project.AsUtf8()), ListOptions))
+        if (!EditorUi.BeginListBox(GameListFunctions.GetName(list.Project), ListOptions))
         {
             return;
         }
@@ -58,7 +58,7 @@ internal static class RecordingPanel
         {
             var name = RecordingListFunctions.GetName(list, recording);
             WriteLabel(list.Label, name, recording.Bytes);
-            if (EditorUi.ListBoxRow(list.Label, name.SequenceEqual(list.Chosen.AsUtf8())))
+            if (EditorUi.ListBoxRow(list.Label, name == list.Chosen))
             {
                 RecordingListFunctions.Choose(list, name);
             }
@@ -69,7 +69,7 @@ internal static class RecordingPanel
 
     private static void WriteLabel(
         StringBounded label,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         long bytes)
     {
         label.Clear();

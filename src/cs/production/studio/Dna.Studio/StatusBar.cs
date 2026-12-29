@@ -22,7 +22,7 @@ internal static class StatusBar
         }
         else if (run.IsRunning)
         {
-            EditorUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project.AsUtf8()));
+            EditorUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project));
             ShowClock(run);
         }
         else if (workspace.Sound.IsBeingMade)

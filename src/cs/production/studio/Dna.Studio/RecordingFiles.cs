@@ -11,9 +11,9 @@ internal static class RecordingFiles
 
     public static ReadOnlySpan<byte> TextExtension => ".txt"u8;
 
-    private static ReadOnlySpan<byte> Folder => "/recordings"u8;
+    private static StringSpan Folder => "/recordings"u8;
 
-    public static void AppendFolder(StringBounded path, ReadOnlySpan<byte> project)
+    public static void AppendFolder(StringBounded path, StringSpan project)
     {
         _ = path.Append(GameListFunctions.GetFolder(project));
         _ = path.Append(Folder);
@@ -21,21 +21,23 @@ internal static class RecordingFiles
 
     public static void AppendPath(
         StringBounded path,
-        ReadOnlySpan<byte> project,
-        ReadOnlySpan<byte> name)
+        StringSpan project,
+        StringSpan name)
     {
         AppendFolder(path, project);
         _ = path.Append("/"u8);
         _ = path.Append(name);
     }
 
-    public static ReadOnlySpan<byte> GetName(ReadOnlySpan<byte> path)
+    public static StringSpan GetName(StringSpan path)
     {
-        return path[(path.LastIndexOf((byte)'/') + 1)..];
+        var utf8 = path.AsUtf8();
+        return utf8[(utf8.LastIndexOf((byte)'/') + 1)..];
     }
 
-    public static bool IsRecording(ReadOnlySpan<byte> name)
+    public static bool IsRecording(StringSpan name)
     {
-        return (name.EndsWith(Extension) || name.EndsWith(TextExtension)) && name.IndexOfAnyInRange((byte)0, (byte)31) < 0;
+        var utf8 = name.AsUtf8();
+        return (utf8.EndsWith(Extension) || utf8.EndsWith(TextExtension)) && utf8.IndexOfAnyInRange((byte)0, (byte)31) < 0;
     }
 }

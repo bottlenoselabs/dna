@@ -88,7 +88,7 @@ public sealed class MapPlacingTests : IDisposable
 
         AssertEntity(3, "Coin", 5.5f, 3);
         AssertEntity(1, "Enemy", 8, 1);
-        Assert.True(_world.Get<Map>().GetTileName(1).SequenceEqual("Wall"u8));
+        Assert.True(_world.Get<Map>().GetTileName(1) == "Wall"u8);
     }
 
     [Fact]
@@ -288,13 +288,29 @@ public sealed class MapPlacingTests : IDisposable
         Assert.Equal(3, Entities.Length);
     }
 
+    [Fact]
+    public void GivenACookedMapWhereOnlyAnEntitysKindChanged_WhenItIsReloaded_ThenTheEntityHasTheNewKind()
+    {
+        var cooked = File.ReadAllBytes(_cookedPath);
+        var kind = _world.Get<Map>().Entities[0].Kind;
+        var place = cooked.AsSpan().IndexOf([.. BitConverter.GetBytes(8f), .. BitConverter.GetBytes(1f)]);
+        BitConverter.GetBytes(kind).CopyTo(cooked, place - sizeof(int));
+        File.WriteAllText(_rawPath, _raw);
+        File.WriteAllBytes(_cookedPath, cooked);
+        _world.Get<MapWatch>().CookedCount--;
+
+        Assert.True(Maps.Reload(_world));
+
+        AssertEntity(1, "Player", 8, 1);
+    }
+
     private void AssertEntity(
         int index,
         string kind,
         float x,
         float y)
     {
-        Assert.Equal(kind, Encoding.UTF8.GetString(_world.Get<Map>().GetKindName(Entities[index].Kind)));
+        Assert.Equal(kind, Encoding.UTF8.GetString(_world.Get<Map>().GetKindName(Entities[index].Kind).AsUtf8()));
         Assert.Equal(new Vector2(x, y), Entities[index].Position);
     }
 
