@@ -11,26 +11,20 @@ internal static class MultiplayerFunctions
 
     public static bool TryCreateSession(int stepsPerSecond, out MultiplayerSession session)
     {
-        var created = MultiplayerSession.CreateFromCommandLine(CreateOptions(stepsPerSecond));
-        if (created.TryGetValue(out session))
-        {
-            return true;
-        }
-
-        Log.Error("The match couldn't be hosted or joined: {0}"u8, created.Error);
-        return false;
+        return TryTakeSession(MultiplayerSession.CreateFromCommandLine(CreateOptions(stepsPerSecond)), out session);
     }
 
     public static bool TryHost(int stepsPerSecond, out MultiplayerSession session)
     {
-        var created = MultiplayerSession.CreateHost(CreateOptions(stepsPerSecond), MultiplayerSession.DefaultPort);
-        if (created.TryGetValue(out session))
-        {
-            return true;
-        }
+        return TryTakeSession(MultiplayerSession.CreateHost(CreateOptions(stepsPerSecond), MultiplayerSession.DefaultPort), out session);
+    }
 
-        Log.Error("The match couldn't be hosted: {0}"u8, created.Error);
-        return false;
+    public static bool TryJoin(
+        NetworkAddress host,
+        int stepsPerSecond,
+        out MultiplayerSession session)
+    {
+        return TryTakeSession(MultiplayerSession.CreateClient(CreateOptions(stepsPerSecond), host), out session);
     }
 
     public static void PlayStep(
@@ -129,6 +123,17 @@ internal static class MultiplayerFunctions
             MultiplayerEndReason.WorldTooBig => "The match is too big to send"u8,
             _ => "The host's map couldn't be read"u8
         };
+    }
+
+    private static bool TryTakeSession(in Result<MultiplayerSession> created, out MultiplayerSession session)
+    {
+        if (created.TryGetValue(out session))
+        {
+            return true;
+        }
+
+        Log.Error("The match couldn't be hosted or joined: {0}"u8, created.Error);
+        return false;
     }
 
     private static MultiplayerOptions CreateOptions(int stepsPerSecond)

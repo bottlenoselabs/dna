@@ -183,7 +183,7 @@ public static partial class Ui
 
     private static bool TryCancelLayer(ref UiState state, Key key)
     {
-        var isGameBack = key == Key.Backspace && GameUi.IsScreenShown(ref state);
+        var isGameBack = key == Key.Backspace && GameUi.IsScreenShown(ref state) && !IsTyping(ref state);
         if (key != Key.Escape && !isGameBack)
         {
             return false;

@@ -60,7 +60,8 @@ public static partial class Ui
             return true;
         }
 
-        if (!isRepeat && GameUi.IsScreenShown(ref state))
+        var isTyped = IsTyping(ref state) && key is Key.Q or Key.E;
+        if (!isRepeat && GameUi.IsScreenShown(ref state) && !isTyped)
         {
             GameUi.ChooseTab(ref state, key);
         }

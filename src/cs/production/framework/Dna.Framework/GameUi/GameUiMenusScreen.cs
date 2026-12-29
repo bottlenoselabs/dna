@@ -9,5 +9,6 @@ public enum GameUiMenusScreen
     None,
     MainMenu,
     Pause,
-    Settings
+    Settings,
+    Join
 }

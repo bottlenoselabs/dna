@@ -59,6 +59,7 @@ public sealed class GameUiMenusTests : IDisposable
     [InlineData(GameUiMenusScreen.MainMenu)]
     [InlineData(GameUiMenusScreen.Pause)]
     [InlineData(GameUiMenusScreen.Settings)]
+    [InlineData(GameUiMenusScreen.Join)]
     public void WhenAnyScreenIsShown_ThenTheVersionEndsAtTheSafeAreasCorner(GameUiMenusScreen screen)
     {
         InitializeOrSkip();
@@ -352,7 +353,7 @@ public sealed class GameUiMenusTests : IDisposable
     }
 
     [Fact]
-    public void GivenARecording_WhenThePlayerMovesDownFromPlay_ThenHostAMatchIsSkipped()
+    public void GivenARecording_WhenThePlayerMovesDownFromPlay_ThenHostingAndJoiningAreSkipped()
     {
         InitializeOrSkip();
         _hasMultiplayer = true;
@@ -364,6 +365,75 @@ public sealed class GameUiMenusTests : IDisposable
 
         Assert.Equal(GameUiMenusScreen.Settings, _menus.Screen);
         Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+    }
+
+    [Theory]
+    [InlineData("192.168.1.20", 36210)]
+    [InlineData("192.168.1.20:4000", 4000)]
+    [InlineData(" 192.168.1.20 ", 36210)]
+    public void GivenAnAddress_WhenEnterIsPressed_ThenTheGameStartsAndTheChoiceLastsAFrame(string address, int port)
+    {
+        InitializeOrSkip();
+        ShowJoin();
+        Type(address);
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.Join, _menus.Choice);
+        Assert.Equal(GetHost(port), _menus.HostToJoin);
+        Assert.False(_menus.IsShown);
+        Assert.True(_menus.IsGameStarted);
+        Show();
+        Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+    }
+
+    [Fact]
+    public void GivenAnAddress_WhenJoinIsPressed_ThenTheChoiceIsToJoinItsHost()
+    {
+        InitializeOrSkip();
+        ShowJoin();
+        Type("192.168.1.20");
+        Press(Key.DownArrow);
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.Join, _menus.Choice);
+        Assert.Equal(GetHost(MultiplayerSession.DefaultPort), _menus.HostToJoin);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("192.168.1")]
+    [InlineData("192.168.1.20:")]
+    public void GivenTextThatIsNotAnAddress_WhenEnterAndJoinArePressed_ThenNothingIsChosen(string text)
+    {
+        InitializeOrSkip();
+        ShowJoin();
+        Type(text);
+        Press(Key.Enter);
+        Press(Key.DownArrow);
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+        Assert.Equal(GameUiMenusScreen.Join, _menus.Screen);
+    }
+
+    [Fact]
+    public void GivenAnAddress_WhenThePlayerGoesBackAndReturns_ThenItIsKept()
+    {
+        InitializeOrSkip();
+        ShowJoin();
+        Type("192.168.1.20");
+        Press(Key.Escape);
+        Assert.Equal(GameUiMenusScreen.MainMenu, _menus.Screen);
+        Show();
+        Press(Key.Enter);
+        Show();
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.Join, _menus.Choice);
     }
 
     [Fact]
@@ -395,6 +465,12 @@ public sealed class GameUiMenusTests : IDisposable
             Key = key
         };
         return Ui.HandleEvent(inputEvent);
+    }
+
+    private static NetworkAddress GetHost(int port)
+    {
+        Assert.True(NetworkAddress.TryParse("192.168.1.20"u8, (ushort)port, out var host));
+        return host;
     }
 
     private static bool IsDrawnUpTo(Vector2 corner)
@@ -435,6 +511,23 @@ public sealed class GameUiMenusTests : IDisposable
         ShowMainMenu();
         Press(Key.DownArrow);
         Press(Key.Enter);
+        Show();
+    }
+
+    private void ShowJoin()
+    {
+        _hasMultiplayer = true;
+        ShowMainMenu();
+        Press(Key.DownArrow);
+        Press(Key.DownArrow);
+        Press(Key.Enter);
+        Show();
+        Assert.Equal(GameUiMenusScreen.Join, _menus.Screen);
+    }
+
+    private void Type(string text)
+    {
+        UiTestFrame.Type(text);
         Show();
     }
 

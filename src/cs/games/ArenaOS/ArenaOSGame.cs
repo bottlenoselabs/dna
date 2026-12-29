@@ -166,9 +166,12 @@ internal struct ArenaOSGame : IApp
                 MultiplayerFunctions.PlayAlone(world);
             }
 
-            if (menus.TryTakeHost())
+            if (menus.TryTakeMatchChoice(out var matchChoice))
             {
-                menus.IsHostingFailed = !MultiplayerFunctions.TryHost(StepsPerSecond, out session);
+                var isInMatch = matchChoice == GameUiMenusChoice.Host
+                    ? MultiplayerFunctions.TryHost(StepsPerSecond, out session)
+                    : MultiplayerFunctions.TryJoin(menus.HostToJoin, StepsPerSecond, out session);
+                menus.FailedChoice = isInMatch ? GameUiMenusChoice.None : matchChoice;
                 App.IsRunningWhileHidden = session.IsAlive;
             }
 

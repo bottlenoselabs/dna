@@ -18,4 +18,17 @@ internal static class UiTestFrame
             scale,
             Time);
     }
+
+    public static void Type(string text)
+    {
+        foreach (var character in text)
+        {
+            var inputEvent = new InputEvent
+            {
+                Type = InputEventType.Text,
+                Character = character
+            };
+            Assert.True(Ui.HandleEvent(inputEvent));
+        }
+    }
 }

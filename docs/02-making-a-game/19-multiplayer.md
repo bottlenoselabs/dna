@@ -66,6 +66,7 @@ session.Send();
 - **The host's steps never wait for a client.** An input that comes too late is used in the next step.
 - **When the host changes its world between two steps,** such as for a new match, clients get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.
 - **A client never changes its world itself.** If its state isn't the host's, it's removed from the match. `Multiplayer.IsClient` says that this game joined a match, so it's `false` for the host. A client's [in-game editor](13-in-game-editor.md#in-a-multiplayer-match) is read-only.
+- **A client's clock can't be paused or slowed,** because the host's steps don't wait.
 - **`session.Destroy()` leaves the match,** and tells the others. A host that leaves ends it.
 - **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
 - **`session.Status` says how a client is doing,** and `session.EndReason` why its match ended.
@@ -73,15 +74,19 @@ session.Send();
 
 ## From the main menu
 
-With `HasMultiplayer` in its [`GameUiMenusOptions`](10-ui.md#game-menus), a game has "Host a match" in its main menu. When the player chooses it, the game creates the session:
+With `HasMultiplayer` in its [`GameUiMenusOptions`](10-ui.md#game-menus), a game has "Host a match" and "Join a match" in its main menu. When the player chooses one, the game creates the session:
 
 ```csharp
 if (menus.Choice == GameUiMenusChoice.Host)
 {
     var created = MultiplayerSession.CreateHost(options, MultiplayerSession.DefaultPort);
 }
+else if (menus.Choice == GameUiMenusChoice.Join)
+{
+    var created = MultiplayerSession.CreateClient(options, menus.HostToJoin);
+}
 ```
 
-- **It's an error when another program uses the port,** so tell the player.
+- **Hosting is an error when another program uses the port,** so tell the player.
 - **`HostPort`,** with `session.Port` while the game hosts, shows the port in the pause menu.
-- **It can't be chosen while recording or replaying.** Use `--host` to record a match.
+- **They can't be chosen while recording or replaying.** Use `--host` or `--join` to record a match.

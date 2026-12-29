@@ -124,6 +124,8 @@ public readonly struct MultiplayerSession
             return;
         }
 
+        clock.IsPaused = false;
+        clock.Speed = 1;
         State.Client.LeaveIfLost();
         for (var extra = State.Client.TakeExtraStepCount(); extra > 0; extra--)
         {
