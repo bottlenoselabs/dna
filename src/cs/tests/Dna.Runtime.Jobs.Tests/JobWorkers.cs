@@ -7,9 +7,10 @@ internal static class JobWorkers
 {
     public static void WaitUntilStarted(int workerCount)
     {
-        while (Jobs.StartedWorkerCount < workerCount)
+        do
         {
             Thread.Sleep(1);
         }
+        while (Jobs.StartedWorkerCount < workerCount);
     }
 }
