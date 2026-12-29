@@ -91,7 +91,7 @@ internal struct StudioGame : IApp
         Menus.Show(ref workspace);
         GameToolbar.Show(ref workspace);
         StatusBar.Show(workspace);
-        workspace.Panels.ShowDocks();
+        workspace.Panels.ShowDocks(workspace.GameRun.Diagnostics.ErrorCount);
         var assistantOptions = new EditorUiWindowOptions
         {
             IsFilling = true,
@@ -118,6 +118,12 @@ internal struct StudioGame : IApp
                 ref workspace.Recordings,
                 ref workspace.GameRun,
                 workspace.CanPlay);
+            EditorUi.EndWindow();
+        }
+
+        if (workspace.Panels.BeginWindow(Panel.Diagnostics))
+        {
+            DiagnosticsPanel.Show(ref workspace.GameRun.Diagnostics);
             EditorUi.EndWindow();
         }
 

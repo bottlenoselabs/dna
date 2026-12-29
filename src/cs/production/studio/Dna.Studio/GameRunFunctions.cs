@@ -85,14 +85,27 @@ internal static class GameRunFunctions
         var hasEnded = run.Program.HasEnded(out var exitCode);
         if (run.Connection.IsAlive)
         {
-            GameConnectionFunctions.Update(ref run.Connection, ref run.Program);
+            GameConnectionFunctions.Update(
+                ref run.Connection,
+                ref run.Program,
+                run.Log);
         }
+
+        var gameFolder = GameListFunctions.GetFolder(run.Project);
+        RunLogFunctions.Read(
+            ref run.Log,
+            ref run.Diagnostics,
+            gameFolder);
 
         if (!TryReadProgramPath(ref run) || !hasEnded)
         {
             return;
         }
 
+        RunLogFunctions.ReadLastLine(
+            ref run.Log,
+            ref run.Diagnostics,
+            gameFolder);
         run.Program.Destroy();
         run.Connection.Destroy();
         if (run.IsStopping || exitCode != 0 || run.Step == GameRunStep.Playing)
@@ -149,6 +162,7 @@ internal static class GameRunFunctions
         _ = run.Project.Append(project);
         run.ProgramPath.Clear();
         run.Kind = kind;
+        RunLogFunctions.Start(ref run.Log, ref run.Diagnostics);
         StartStep(ref run, GameRunStep.BuildingAssetyard);
     }
 
@@ -160,7 +174,11 @@ internal static class GameRunFunctions
         var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + optionBytes);
         WriteArguments(run, step, arguments);
         var isConnected = step == GameRunStep.Playing && run.Kind != GameRunKind.PlayingWithoutWindow;
-        var options = new ChildProgramOptions { IsOutputRead = isConnected || step == GameRunStep.Building };
+        var options = new ChildProgramOptions
+        {
+            IsOutputRead = isConnected || step == GameRunStep.Building,
+            ErrorFile = run.Log.Writer
+        };
         var started = ChildProgram.Create(arguments, options);
         arguments.Destroy();
         if (started.IsError)
@@ -204,9 +222,12 @@ internal static class GameRunFunctions
 
     private static void WritePlayOptions(in GameRun run, StringBounded arguments)
     {
-        _ = arguments.Append(run.Kind == GameRunKind.PlayingWithoutWindow ? WithoutWindowOptions : StudioOption);
+        _ = arguments.Append(StudioOption);
         switch (run.Kind)
         {
+            case GameRunKind.PlayingWithoutWindow:
+                _ = arguments.Append(WithoutWindowOptions);
+                break;
             case GameRunKind.Recording:
                 _ = arguments.Append(RecordOption);
                 _ = arguments.Append(run.RecordingPath);
@@ -247,23 +268,23 @@ internal static class GameRunFunctions
         }
         else if (run.Step == GameRunStep.BuildingAssetyard)
         {
-            _ = run.Result.Append("Assetyard, which cooks a game's assets, couldn't be built. The errors are in DNA Studio's terminal."u8);
+            _ = run.Result.Append("Assetyard, which cooks a game's assets, couldn't be built. The errors are in Diagnostics."u8);
         }
         else if (run.Step == GameRunStep.Cooking)
         {
-            _ = run.Result.AppendFormat("{0}'s assets couldn't be cooked. The errors are in DNA Studio's terminal."u8, name);
+            _ = run.Result.AppendFormat("{0}'s assets couldn't be cooked. The errors are in Diagnostics."u8, name);
         }
         else if (run.Step == GameRunStep.Building)
         {
-            _ = run.Result.AppendFormat("{0} couldn't be built. The errors are in DNA Studio's terminal."u8, name);
+            _ = run.Result.AppendFormat("{0} couldn't be built. The errors are in Diagnostics."u8, name);
         }
         else if (exitCode != 0 && run.Kind == GameRunKind.Replaying)
         {
-            _ = run.Result.AppendFormat("The replay of {0} stopped early, with the exit code {1}. DNA Studio's terminal says why."u8, name, exitCode);
+            _ = run.Result.AppendFormat("The replay of {0} stopped early, with the exit code {1}. Diagnostics says why."u8, name, exitCode);
         }
         else if (exitCode != 0)
         {
-            _ = run.Result.AppendFormat("{0} ended with the exit code {1}. Its messages are in DNA Studio's terminal."u8, name, exitCode);
+            _ = run.Result.AppendFormat("{0} ended with the exit code {1}. Its messages are in Diagnostics."u8, name, exitCode);
         }
         else if (run.Kind == GameRunKind.Recording)
         {

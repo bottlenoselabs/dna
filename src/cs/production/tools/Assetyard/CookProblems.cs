@@ -15,7 +15,7 @@ internal static class CookProblems
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Write(string text)
     {
-        Console.Error.WriteLine(text);
+        Console.Error.WriteLine(text.StartsWith(Prefix, StringComparison.Ordinal) ? $"{Prefix}error: {text[Prefix.Length..]}" : text);
         _lines ??= [];
         _lines.AddRange(text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }

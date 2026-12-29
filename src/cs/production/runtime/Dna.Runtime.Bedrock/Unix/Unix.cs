@@ -8,6 +8,8 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class Unix
 {
     private const int ReadOnlyFlag = 0;
+    private const int CloseOnExecFlagOnLinux = 0x80000;
+    private const int CloseOnExecFlagOnMacOS = 0x1000000;
     private const int MaximumPathLength = 1024;
     private const int MaximumFunctionNameLength = 256;
     private const int MaximumVariableNameLength = 64;
@@ -28,7 +30,7 @@ internal static partial class Unix
         {
             unsafe
             {
-                return OpenFile(pathBytes, ReadOnlyFlag);
+                return OpenFile(pathBytes, ReadOnlyFlag | (TargetPlatform.IsMacOS ? CloseOnExecFlagOnMacOS : CloseOnExecFlagOnLinux));
             }
         }
     }

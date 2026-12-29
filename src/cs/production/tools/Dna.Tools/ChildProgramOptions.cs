@@ -9,4 +9,6 @@ public readonly ref struct ChildProgramOptions
     public ReadOnlySpan<byte> Input { get; init; }
 
     public bool IsOutputRead { get; init; }
+
+    public FileWriter ErrorFile { get; init; }
 }

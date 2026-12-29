@@ -43,6 +43,23 @@ public sealed class FilesTests : IDisposable
     }
 
     [Fact]
+    public void GivenAFileThatIsBeingWritten_WhenItIsOpened_ThenWhatIsWrittenAfterwardsIsReadToo()
+    {
+        var writer = Files.Create(FileFolder.System, PathBytes);
+        Assert.False(writer.Write("Hello"u8).IsError);
+        var destination = new byte[16];
+
+        var reader = Files.Open(FileFolder.System, PathBytes);
+        Assert.False(writer.Write(", Ada"u8).IsError);
+        var read = reader.Read(destination, 0);
+        reader.Close();
+        writer.Close();
+
+        Assert.False(read.IsError);
+        Assert.Equal("Hello, Ada", Encoding.UTF8.GetString(destination, 0, read.Value));
+    }
+
+    [Fact]
     public void WhenAFileIsReadFromAnyOffset_ThenItGivesWhatIsThere()
     {
         File.WriteAllText(_path, "0123456789");

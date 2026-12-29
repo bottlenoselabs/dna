@@ -58,6 +58,27 @@ public sealed class ChildProgramDescriptorTests
     }
 
     [Fact]
+    public void GivenAProgramThatWritesItsErrorsToAFile_WhenAnotherIsCreated_ThenItDoesNotGetTheFile()
+    {
+        SkipOnWindows();
+        var alone = Run("ls\n/dev/fd");
+        var folder = Directory.CreateTempSubdirectory("child program-");
+        var path = Encoding.UTF8.GetBytes(Path.Combine(folder.FullName, "errors.txt"));
+        var file = Files.Create(FileFolder.System, path);
+        var reader = Files.Open(FileFolder.System, path);
+        var options = new ChildProgramOptions { ErrorFile = file };
+        var other = ChildProgram.Create("sort"u8, options).Value;
+
+        var together = Run("ls\n/dev/fd");
+        other.Destroy();
+        file.Close();
+        reader.Close();
+        folder.Delete(true);
+
+        Assert.Equal(alone, together);
+    }
+
+    [Fact]
     public void GivenAnInput_WhenTheProgramIsDestroyed_ThenAFileOpenedSinceIsStillOpen()
     {
         SkipOnWindows();

@@ -131,7 +131,7 @@ public sealed class LogTests : IDisposable
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
 
-        var length = LogLine.Write(line, level, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8);
+        var length = LogLine.Write(line, level, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, default);
 
         Assert.Equal($"09:05:07.042 {name}: Low memory\n", Encoding.UTF8.GetString(line[..length]));
     }
@@ -143,9 +143,68 @@ public sealed class LogTests : IDisposable
         var message = new byte[Log.MaximumMessageBytes];
         message.AsSpan().Fill((byte)'a');
 
-        var length = LogLine.Write(line, LogLevel.Warning, default, message);
+        var length = LogLine.Write(line, LogLevel.Warning, default, message, default);
 
         Assert.Equal((byte)'\n', line[length - 1]);
+    }
+
+    [Fact]
+    public void GivenAKnownCallSite_WhenALineIsWritten_ThenItIsBeforeTheMessage()
+    {
+        TestMemory.InitializeShared();
+        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+        var id = 0L;
+        var callSite = MemoryCallSite.Get(ref id, "Systems/Storm.cs"u8, 41);
+
+        var length = LogLine.Write(line, LogLevel.Error, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, callSite);
+
+        Assert.Equal("09:05:07.042 fail (Systems/Storm.cs:41): Low memory\n", Encoding.UTF8.GetString(line[..length]));
+    }
+
+    [Fact]
+    public void GivenTheLongestCallSite_WhenTheLongestMessageIsWritten_ThenItFitsInALine()
+    {
+        TestMemory.InitializeShared();
+        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+        var message = new byte[Log.MaximumMessageBytes];
+        message.AsSpan().Fill((byte)'a');
+        var file = new byte[1024];
+        file.AsSpan().Fill((byte)'b');
+        var id = 0L;
+        var callSite = MemoryCallSite.Get(ref id, file, int.MaxValue);
+
+        var length = LogLine.Write(line, LogLevel.Warning, default, message, callSite);
+
+        Assert.True(callSite.IsKnown);
+        Assert.Equal((byte)'\n', line[length - 1]);
+    }
+
+    [Theory]
+    [InlineData("a\n", "a\n")]
+    [InlineData("a\nb\n", "a\n b\n")]
+    [InlineData("a\n\nbc\n\n", "a\n \n bc\n \n")]
+    public void WhenLaterLinesAreIndented_ThenTheFirstAndTheEndStay(string text, string expected)
+    {
+        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+        var length = Encoding.UTF8.GetBytes(text, line);
+
+        length = LogLine.IndentLaterLines(line, length);
+
+        Assert.Equal(expected, Encoding.UTF8.GetString(line[..length]));
+    }
+
+    [Fact]
+    public void WhenTheLongestMessageIsOnlyLineEnds_ThenItsIndentedLinesFit()
+    {
+        Span<byte> line = stackalloc byte[LogLine.MaximumLength];
+        var message = new byte[Log.MaximumMessageBytes];
+        message.AsSpan().Fill((byte)'\n');
+        var length = LogLine.Write(line, LogLevel.Info, default, message, default);
+
+        var indentedLength = LogLine.IndentLaterLines(line, length);
+
+        Assert.Equal(length + message.Length, indentedLength);
+        Assert.Equal((byte)'\n', line[indentedLength - 1]);
     }
 
     [Fact]
@@ -157,14 +216,14 @@ public sealed class LogTests : IDisposable
         }
 
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Warm"u8);
+        _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Warm"u8, default);
         Log.Info("{0} {1:F2}"u8, 1, 2.0);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < RepeatCount; i++)
         {
             Log.Info("{0} {1:F2}"u8, i, 2.0);
-            _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Frame"u8);
+            _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Frame"u8, default);
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);

@@ -18,7 +18,7 @@ While a game that you started with Play runs, **Pause** is in Play's place. **St
 
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
 
-The game's log and errors are in the terminal that DNA Studio was started from.
+The **Diagnostics** panel has the messages of building, cooking and playing, and starts empty with each game. Click one to read or copy all of it. The terminal that DNA Studio was started from has them too.
 
 ## Recording and replaying
 

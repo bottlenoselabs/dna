@@ -11,6 +11,7 @@ internal struct LogState
     public long TextEnd;
     public nint File;
     public long FileBytes;
+    public bool IsReadByAProgram;
     public LogCounts Counts;
     public LogEntryStates Entries;
     public LogText Text;

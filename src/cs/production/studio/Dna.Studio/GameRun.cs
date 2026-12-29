@@ -18,12 +18,14 @@ internal struct GameRun
     public StringBounded Result;
     public ChildProgram Program;
     public GameConnection Connection;
+    public RunLog Log;
+    public Diagnostics Diagnostics;
     public GameRunStep Step;
     public GameRunKind Kind;
     public int ChosenGame;
     public bool IsStopping;
 
-    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive;
+    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive;
 
     public readonly bool IsRunning => Step != GameRunStep.None;
 
@@ -44,7 +46,9 @@ internal struct GameRun
             Project = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             ProgramPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             RecordingPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
-            Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes)
+            Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes),
+            Log = RunLog.Create(),
+            Diagnostics = Diagnostics.Create()
         };
     }
 
@@ -53,6 +57,12 @@ internal struct GameRun
         Program.Stop();
         Program.Destroy();
         Connection.Destroy();
+        RunLogFunctions.Read(
+            ref Log,
+            ref Diagnostics,
+            default);
+        Diagnostics.Destroy();
+        Log.Destroy();
         Result.Destroy();
         RecordingPath.Destroy();
         ProgramPath.Destroy();

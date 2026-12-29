@@ -8,7 +8,7 @@ using bottlenoselabs.Dna.Runtime.Tests;
 namespace bottlenoselabs.Dna.Studio.Tests;
 
 [Collection(nameof(AppSharedState))]
-public sealed class GameRunFunctionsTests
+public sealed class GameRunFunctionsTests : IDisposable
 {
     private const string WaitForSignal = "trap ': > stopped; exit 0' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
@@ -17,6 +17,17 @@ public sealed class GameRunFunctionsTests
     private const string AnswerRequests = "state=playing\nwhile read line; do\ncase $line in\npause|step) state=paused;;\nresume) state=playing;;\nesac\nprintf '\\nclock %s 7 116\\n' $state\ndone\n";
 
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
+
+    public GameRunFunctionsTests()
+    {
+        TestMemory.InitializeShared();
+        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+    }
+
+    public void Dispose()
+    {
+        PlayerDataFolder.Delete();
+    }
 
     [Fact]
     public void WhenAGameIsStarted_ThenItsAssetsAreCookedAndItIsBuiltAndPlayed()
@@ -59,16 +70,16 @@ public sealed class GameRunFunctionsTests
             false);
         UpdateUntilItEnds(ref run);
 
-        Assert.Equal(["--no-window", "--frame-count", "600", "--frame-time", "0.0166667"], game.GetArguments("play"));
+        Assert.Equal(["--studio", "--no-window", "--frame-count", "600", "--frame-time", "0.0166667"], game.GetArguments("play"));
         Assert.Equal("Fake played 600 frames without a window, and ended without an error.", GetResult(run));
         run.Destroy();
     }
 
     [Theory]
-    [InlineData("exit 1", "", "", "", "cook", "Assetyard, which cooks a game's assets, couldn't be built. The errors are in DNA Studio's terminal.")]
-    [InlineData("", "exit 1", "", "", "build", "Fake's assets couldn't be cooked. The errors are in DNA Studio's terminal.")]
-    [InlineData("", "", "echo; exit 1", "", "play", "Fake couldn't be built. The errors are in DNA Studio's terminal.")]
-    [InlineData("", "", "", "exit 3", "", "Fake ended with the exit code 3. Its messages are in DNA Studio's terminal.")]
+    [InlineData("exit 1", "", "", "", "cook", "Assetyard, which cooks a game's assets, couldn't be built. The errors are in Diagnostics.")]
+    [InlineData("", "exit 1", "", "", "build", "Fake's assets couldn't be cooked. The errors are in Diagnostics.")]
+    [InlineData("", "", "echo; exit 1", "", "play", "Fake couldn't be built. The errors are in Diagnostics.")]
+    [InlineData("", "", "", "exit 3", "", "Fake ended with the exit code 3. Its messages are in Diagnostics.")]
     public void WhenAStepFails_ThenTheNextIsNotStartedAndTheProblemIsShown(
         string assetyard,
         string cook,
@@ -294,8 +305,6 @@ public sealed class GameRunFunctionsTests
     [Fact]
     public void WhenARunIsCreated_ThenItHasTheCommandsThatTheBuildWrote()
     {
-        TestMemory.InitializeShared();
-
         var run = GameRun.Create();
 
         Assert.True(run.Games.Bytes.IndexOf("Games.ArenaOS.csproj"u8) >= 0);
@@ -330,7 +339,7 @@ public sealed class GameRunFunctionsTests
 
     [Theory]
     [InlineData("", "Fake replayed bug.recording, and ended without an error.")]
-    [InlineData("exit 1", "The replay of Fake stopped early, with the exit code 1. DNA Studio's terminal says why.")]
+    [InlineData("exit 1", "The replay of Fake stopped early, with the exit code 1. Diagnostics says why.")]
     public void WhenAGameIsReplayed_ThenItPlaysTheRecordingAndItsEndIsShown(string play, string result)
     {
         using var game = new FakeGame(
@@ -575,9 +584,162 @@ public sealed class GameRunFunctionsTests
         run.Destroy();
     }
 
+    [Fact]
+    public void WhenAGameIsStarted_ThenDiagnosticsHasTheMessagesOfEachStepInOrder()
+    {
+        using var game = new FakeGame(
+            "echo '/tools/Assetyard/Cooker.cs(7,3): warning CS0219: Never used [/tools/Assetyard/Assetyard.csproj]'",
+            "echo 'assetyard: Cooked 9 assets.'",
+            "echo \"$PWD/Storm.cs(41,9): warning CS0168: Never read [$PWD/Games.Fake.csproj]\" >&2",
+            "echo '09:05:07.042 fail (Storm.cs:12): Low memory' >&2\necho 'on the output'\nprintf 'crit: No storm\\nat +0x12 +0x34\\n' >&2");
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        string[] expected =
+        [
+            "Warning Cooker.cs:7 CS0219: Never used",
+            "Info  assetyard: Cooked 9 assets.",
+            "Warning Storm.cs:41 CS0168: Never read",
+            "Error Storm.cs:12 Low memory",
+            "Error  No storm\nat +0x12 +0x34",
+            "Info  on the output"
+        ];
+        Assert.Equal(expected.Order(StringComparer.Ordinal), DiagnosticsText.Read(run.Diagnostics).Order(StringComparer.Ordinal));
+        Assert.Equal(expected[..4], DiagnosticsText.Read(run.Diagnostics)[..4]);
+        Assert.Equal((2, 2, 2), (run.Diagnostics.ErrorCount, run.Diagnostics.WarningCount, run.Diagnostics.InfoCount));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatFailed_WhenItIsStartedAgain_ThenDiagnosticsHasOnlyTheNewMessages()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            "if [ -e again ]; then echo second; else : > again; echo first; printf unfinished; fi >&2");
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+        var first = DiagnosticsText.Read(run.Diagnostics);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["Info  first", "Info  unfinished"], first);
+        Assert.Equal(["Info  second"], DiagnosticsText.Read(run.Diagnostics));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameWithManyMessages_WhenItEnds_ThenTheNewestAreInDiagnostics()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            "i=0\nwhile [ $i -lt 5000 ]; do i=$((i+1)); echo \"Message $i of a game that says a lot\"; done >&2");
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        var messages = DiagnosticsText.Read(run.Diagnostics);
+        Assert.Equal(5000, run.Diagnostics.InfoCount);
+        Assert.InRange(messages.Length, Diagnostics.MaximumEntryCount / 2, Diagnostics.MaximumEntryCount);
+        Assert.Equal("Info  Message 5000 of a game that says a lot", messages[^1]);
+        Assert.Equal($"Info  Message {5001 - messages.Length} of a game that says a lot", messages[0]);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenTheFileIsTaken_WhenAGameIsStarted_ThenItsMessagesAreInAnother()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            "echo hello >&2");
+        var run = Create(game);
+        Assert.False(Files.CreateFolder(FileFolder.PlayerData, "run-1.txt"u8).IsError);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["Info  hello"], DiagnosticsText.Read(run.Diagnostics));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatOutlivesItsGame_WhenTheGameIsStartedAgain_ThenDiagnosticsHasNothingFromIt()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            "if [ -e again ]; then : > go; while [ ! -e gone ]; do sleep 0.01; done; echo second >&2\nelse : > again; (while [ ! -e go ]; do sleep 0.01; done; echo late >&2; : > gone) <&- >&- & fi");
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.True(game.HasFile("gone"));
+        Assert.Equal(["Info  second"], DiagnosticsText.Read(run.Diagnostics));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenNoPlaceForTheFile_WhenAGameIsStarted_ThenItPlaysAndDiagnosticsSaysWhereTheMessagesAre()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        for (var i = 1; i < 10; i++)
+        {
+            Assert.False(Files.CreateFolder(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"run-{i}.txt")).IsError);
+        }
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.True(game.HasStarted("play"));
+        Assert.StartsWith("Warning DNA Studio The file for the game's messages couldn't be made", Assert.Single(DiagnosticsText.Read(run.Diagnostics)), StringComparison.Ordinal);
+        run.Destroy();
+    }
+
     private static GameRun Create(FakeGame game)
     {
-        TestMemory.InitializeShared();
         var run = GameRun.Create();
         SetCommands(ref run, game);
         return run;

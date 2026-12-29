@@ -62,6 +62,12 @@ public partial struct ChildProgram
 
         KeepFromPrograms(input[1]);
         KeepFromPrograms(output[0]);
+        var errors = options.ErrorFile.IsOpen ? (int)options.ErrorFile.Value : StandardError;
+        if (errors != StandardError)
+        {
+            KeepFromPrograms(errors);
+        }
+
         if (!TryWriteWhole(input[1], options.Input))
         {
             ClosePipe(input);
@@ -86,6 +92,7 @@ public partial struct ChildProgram
                     arguments,
                     input[0],
                     output[1],
+                    errors,
                     out processId);
             }
         }
@@ -161,6 +168,7 @@ public partial struct ChildProgram
         byte** arguments,
         int inputToRead,
         int outputToWrite,
+        int errorsToWrite,
         out int processId)
     {
         var started = 0;
@@ -174,6 +182,11 @@ public partial struct ChildProgram
             if (inputToRead != StandardInput)
             {
                 _ = Unix.AddCloseDescriptorAction(actions, inputToRead);
+            }
+
+            if (errorsToWrite != StandardError)
+            {
+                _ = Unix.AddDuplicateDescriptorAction(actions, errorsToWrite, StandardError);
             }
 
             if (outputToWrite == NoDescriptor)

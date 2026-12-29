@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Runtime.Files.Tests/PlayerDataFolder.cs" Link="PlayerDataFolder.cs" />
     <Compile Include="../Dna.Runtime.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Runtime.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
   </ItemGroup>

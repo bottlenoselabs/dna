@@ -126,7 +126,10 @@ public sealed class GameConnectionFunctionsTests : IDisposable
 
     private void Update()
     {
-        GameConnectionFunctions.Update(ref _connection, ref _program);
+        GameConnectionFunctions.Update(
+            ref _connection,
+            ref _program,
+            default);
     }
 
     private void UpdateUntilAnswered()

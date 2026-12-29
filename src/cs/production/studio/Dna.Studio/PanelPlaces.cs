@@ -12,6 +12,7 @@ internal struct PanelPlaces
 
     public PanelPlace Sound;
     public PanelPlace Recordings;
+    public PanelPlace Diagnostics;
     public PanelDock Left;
     public PanelDock Right;
     public PanelDock Bottom;
@@ -28,10 +29,16 @@ internal struct PanelPlaces
             Dock = EditorUiDock.Left,
             IsOpen = true
         };
+        var diagnostics = new PanelPlace
+        {
+            Dock = EditorUiDock.Bottom,
+            IsOpen = true
+        };
         return new PanelPlaces
         {
             Sound = sound,
             Recordings = recordings,
+            Diagnostics = diagnostics,
             Left = new PanelDock { Size = SideDockWidth },
             Right = new PanelDock { Size = SideDockWidth },
             Bottom = new PanelDock { Size = BottomDockHeight }
@@ -48,11 +55,11 @@ internal struct PanelPlaces
         }
     }
 
-    public void ShowDocks()
+    public void ShowDocks(int errorCount)
     {
-        ShowDock(EditorUiDock.Bottom);
-        ShowDock(EditorUiDock.Left);
-        ShowDock(EditorUiDock.Right);
+        ShowDock(EditorUiDock.Bottom, errorCount);
+        ShowDock(EditorUiDock.Left, errorCount);
+        ShowDock(EditorUiDock.Right, errorCount);
     }
 
     public bool BeginWindow(Panel panel)
@@ -82,20 +89,28 @@ internal struct PanelPlaces
             return active;
         }
 
-        if (IsInDock(Panel.Sound, dock))
+        for (var panel = Panel.Sound; panel <= Panel.Diagnostics; panel++)
         {
-            return Panel.Sound;
+            if (IsInDock(panel, dock))
+            {
+                return panel;
+            }
         }
 
-        return IsInDock(Panel.Recordings, dock) ? Panel.Recordings : Panel.None;
+        return Panel.None;
     }
 
     public static StringSpan GetTitle(Panel panel)
     {
-        return panel == Panel.Sound ? "Sound"u8 : "Recordings"u8;
+        return panel switch
+        {
+            Panel.Sound => "Sound"u8,
+            Panel.Recordings => "Recordings"u8,
+            _ => "Diagnostics"u8
+        };
     }
 
-    private void ShowDock(EditorUiDock dock)
+    private void ShowDock(EditorUiDock dock, int errorCount)
     {
         ref var shown = ref GetDock(dock);
         shown.ShownPanel = FindShownPanel(dock);
@@ -105,14 +120,22 @@ internal struct PanelPlaces
         }
 
         EditorUi.BeginDock(dock, ref shown.Size);
-        ShowTab(Panel.Sound, dock, ref shown);
-        ShowTab(Panel.Recordings, dock, ref shown);
+        for (var panel = Panel.Sound; panel <= Panel.Diagnostics; panel++)
+        {
+            ShowTab(
+                panel,
+                dock,
+                panel == Panel.Diagnostics ? errorCount : 0,
+                ref shown);
+        }
+
         EditorUi.EndDock();
     }
 
     private void ShowTab(
         Panel panel,
         EditorUiDock dock,
+        int errorCount,
         ref PanelDock shown)
     {
         if (!IsInDock(panel, dock))
@@ -121,7 +144,12 @@ internal struct PanelPlaces
         }
 
         ref var place = ref GetPlace(panel);
-        var options = new EditorUiTabOptions { IsActive = shown.ShownPanel == panel };
+        var options = new EditorUiTabOptions
+        {
+            IsActive = shown.ShownPanel == panel,
+            BadgeCount = errorCount,
+            BadgeStatus = EditorUiBadgeStatus.Error
+        };
         if (EditorUi.Tab(
             GetTitle(panel),
             ref place.IsOpen,
@@ -152,6 +180,11 @@ internal struct PanelPlaces
     [UnscopedRef]
     private ref PanelPlace GetPlace(Panel panel)
     {
+        if (panel == Panel.Diagnostics)
+        {
+            return ref Diagnostics;
+        }
+
         return ref panel == Panel.Sound ? ref Sound : ref Recordings;
     }
 

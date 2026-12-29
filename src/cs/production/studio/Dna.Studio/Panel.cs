@@ -7,5 +7,6 @@ internal enum Panel
 {
     None,
     Sound,
-    Recordings
+    Recordings,
+    Diagnostics
 }

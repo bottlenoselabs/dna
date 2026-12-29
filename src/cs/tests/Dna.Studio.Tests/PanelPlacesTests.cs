@@ -14,7 +14,7 @@ public sealed class PanelPlacesTests
 
         Assert.Equal(Panel.Recordings, places.FindShownPanel(EditorUiDock.Left));
         Assert.Equal(Panel.Sound, places.FindShownPanel(EditorUiDock.Right));
-        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Bottom));
+        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(EditorUiDock.Bottom));
     }
 
     [Theory]
@@ -61,5 +61,17 @@ public sealed class PanelPlacesTests
 
         Assert.True(places.Sound.IsOpen);
         Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Right));
+    }
+
+    [Fact]
+    public void GivenDiagnosticsInAnothersDock_WhenItIsOpened_ThenItIsTheOneShown()
+    {
+        var places = PanelPlaces.Create();
+        places.Diagnostics.Dock = EditorUiDock.Left;
+
+        places.Open(Panel.Diagnostics);
+
+        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(EditorUiDock.Left));
+        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Bottom));
     }
 }
