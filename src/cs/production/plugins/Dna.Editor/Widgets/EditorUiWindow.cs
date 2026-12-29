@@ -12,6 +12,7 @@ internal struct EditorUiWindow
     public Vector2 ContentSize;
     public float TitleWidth;
     public float Scroll;
+    public float FooterHeight;
     public float Padding;
     public float HighestTop;
     public long LastFrame;
@@ -27,5 +28,8 @@ internal struct EditorUiWindow
     public bool IsFitted;
     public bool IsHidden;
     public bool IsScrolling;
+    public bool IsFollowingEnd;
+    public bool IsScrolledUp;
+    public bool IsInFooter;
     public bool HasCheckColumn;
 }

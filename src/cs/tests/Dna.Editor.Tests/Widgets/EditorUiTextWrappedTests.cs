@@ -50,7 +50,10 @@ public sealed class EditorUiTextWrappedTests : IDisposable
 
         while (!remaining.IsEmpty)
         {
-            var line = EditorUi.TakeNextLine(ref remaining, Room);
+            var line = EditorUi.TakeNextLine(
+                ref remaining,
+                UiTextStyle.Label,
+                Room);
             Assert.True(Ui.MeasureText(line).X <= Room);
             lines.Add(Utf8Strings.ToString(line));
         }
@@ -65,7 +68,10 @@ public sealed class EditorUiTextWrappedTests : IDisposable
         InitializeOrSkip();
         var remaining = "One two three"u8;
 
-        var line = EditorUi.TakeNextLine(ref remaining, Ui.MeasureText("One two"u8).X);
+        var line = EditorUi.TakeNextLine(
+            ref remaining,
+            UiTextStyle.Label,
+            Ui.MeasureText("One two"u8).X);
 
         Assert.Equal("One two", Utf8Strings.ToString(line));
         Assert.Equal("three", Utf8Strings.ToString(remaining));
@@ -82,7 +88,10 @@ public sealed class EditorUiTextWrappedTests : IDisposable
 
         while (!remaining.IsEmpty)
         {
-            var line = EditorUi.TakeNextLine(ref remaining, Room);
+            var line = EditorUi.TakeNextLine(
+                ref remaining,
+                UiTextStyle.Label,
+                Room);
             Assert.True(Ui.MeasureText(line).X <= Room);
             Assert.True(remaining.IsEmpty || Ui.MeasureText(text.AsSpan(0, line.Length + "é"u8.Length)).X > Room);
             joined += Utf8Strings.ToString(line);
@@ -110,7 +119,10 @@ public sealed class EditorUiTextWrappedTests : IDisposable
         InitializeOrSkip();
         ReadOnlySpan<byte> noRoom = "éb"u8;
 
-        _ = EditorUi.TakeNextLine(ref noRoom, 0);
+        _ = EditorUi.TakeNextLine(
+            ref noRoom,
+            UiTextStyle.Label,
+            0);
 
         Assert.Equal(1, noRoom.Length);
     }
@@ -121,7 +133,10 @@ public sealed class EditorUiTextWrappedTests : IDisposable
         InitializeOrSkip();
         ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
 
-        _ = EditorUi.TakeNextLine(ref notText, Room);
+        _ = EditorUi.TakeNextLine(
+            ref notText,
+            UiTextStyle.Label,
+            Room);
 
         Assert.Equal(2, notText.Length);
     }

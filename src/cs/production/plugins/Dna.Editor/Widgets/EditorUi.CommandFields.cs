@@ -18,7 +18,7 @@ public static partial class EditorUi
             return EditorUiCommandKey.None;
         }
 
-        if (!TryPlaceTextField(Ui.GetLabel(label), out var field))
+        if (!TryPlaceTextField(Ui.GetLabel(label), GetTextFieldHeight(options), out var field))
         {
             return EditorUiCommandKey.None;
         }
@@ -27,7 +27,7 @@ public static partial class EditorUi
         _ = EditTextBox(
             id,
             field,
-            GetTextArea(field, options.Icon),
+            GetTextArea(field, options),
             ref text,
             options,
             out var isFocused);
@@ -36,10 +36,11 @@ public static partial class EditorUi
             return EditorUiCommandKey.None;
         }
 
-        ui.CommandFieldId = id;
+        var isMultiline = IsMultiline(options);
+        ui.CommandFieldId = isMultiline ? 0 : id;
         ui.HasCommandText = !text.AsUtf8().IsEmpty;
-        var key = GetCommandKey(ref state, id);
-        if (key != EditorUiCommandKey.None)
+        var key = GetCommandKey(id, isMultiline);
+        if (key != EditorUiCommandKey.None && !isMultiline)
         {
             state.SelectionId = 0;
             Ui.SetWidgetNumbers(id, new Vector2(text.Capacity, 0));
@@ -48,7 +49,7 @@ public static partial class EditorUi
         return key;
     }
 
-    private static EditorUiCommandKey GetCommandKey(ref EditorUiState state, uint id)
+    private static EditorUiCommandKey GetCommandKey(uint id, bool isMultiline)
     {
         ref var ui = ref Ui.State;
         ref readonly var keys = ref ui.Keys;
@@ -60,6 +61,11 @@ public static partial class EditorUi
         if (keys.IsEnterPressed)
         {
             return EditorUiCommandKey.Enter;
+        }
+
+        if (isMultiline)
+        {
+            return EditorUiCommandKey.None;
         }
 
         if (keys.IsTabPressed)

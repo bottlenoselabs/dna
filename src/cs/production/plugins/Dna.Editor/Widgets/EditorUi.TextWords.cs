@@ -8,6 +8,7 @@ public static partial class EditorUi
     private const int WordKind = 0;
     private const int SpaceKind = 1;
     private const int PunctuationKind = 2;
+    private const int LineEndKind = 3;
 
     private static int FindNext(
         ReadOnlySpan<byte> utf8,
@@ -103,6 +104,11 @@ public static partial class EditorUi
             return WordKind;
         }
 
-        return value == ' ' ? SpaceKind : PunctuationKind;
+        return value switch
+        {
+            (byte)' ' => SpaceKind,
+            (byte)'\n' => LineEndKind,
+            _ => PunctuationKind
+        };
     }
 }

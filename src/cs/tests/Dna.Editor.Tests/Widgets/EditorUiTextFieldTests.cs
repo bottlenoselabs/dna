@@ -62,6 +62,36 @@ public sealed class EditorUiTextFieldTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    public void GivenAFieldWithOneRow_WhenUpOrDownIsPressed_ThenTypingStaysWhereItWas(Key key)
+    {
+        InitializeOrSkip(16);
+        _ = _text.Append("ab"u8);
+        FocusAtTheEnd();
+        Press(Key.LeftArrow);
+
+        Press(key);
+        TypeAndShow('|');
+
+        Assert.Equal("a|b", Utf8Strings.ToString(_text));
+    }
+
+    [Fact]
+    public void GivenAFieldWithOneRow_WhenALineBreakIsPasted_ThenItIsLeftOut()
+    {
+        InitializeOrSkip(16);
+        Focus();
+
+        Assert.True(Type('a'));
+        Assert.True(Type('\n'));
+        Assert.True(Type('b'));
+        Show();
+
+        Assert.Equal("ab", Utf8Strings.ToString(_text));
+    }
+
     [Fact]
     public void GivenAFieldWithoutFocus_WhenTextIsTypedAndKeysArePressed_ThenTheyAreTheGames()
     {

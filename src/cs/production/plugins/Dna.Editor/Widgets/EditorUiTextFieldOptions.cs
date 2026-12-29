@@ -9,4 +9,6 @@ public readonly ref struct EditorUiTextFieldOptions
     public StringSpan Placeholder { get; init; }
 
     public UiIcon Icon { get; init; }
+
+    public int RowCount { get; init; }
 }

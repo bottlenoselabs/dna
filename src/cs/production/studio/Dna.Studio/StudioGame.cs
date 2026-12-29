@@ -7,6 +7,7 @@ internal struct StudioGame : IApp
 {
     private const float FontPixelsPerScreen = 900;
     private const long LongestWaitForAProgramTicks = TimeSpan.TicksPerSecond / 10;
+    private const long LongestWaitForMotionTicks = TimeSpan.TicksPerSecond / 30;
 
     private static ReadOnlySpan<byte> SoundTitle => "Sound"u8;
 
@@ -72,10 +73,19 @@ internal struct StudioGame : IApp
 
             frame.End();
             var isProgramRunning = workspace.IsProgramRunning;
-            var isWaitShort = isProgramRunning || wasProgramRunning;
-            App.WaitForInput(isWaitShort ? TimeSpan.FromTicks(LongestWaitForAProgramTicks) : TimeSpan.MaxValue);
+            App.WaitForInput(GetLongestWait(workspace, isProgramRunning || wasProgramRunning));
             wasProgramRunning = isProgramRunning;
         }
+    }
+
+    private static TimeSpan GetLongestWait(in Workspace workspace, bool isWaitingForAProgram)
+    {
+        if (workspace.Chat.IsAnswering)
+        {
+            return TimeSpan.FromTicks(LongestWaitForMotionTicks);
+        }
+
+        return isWaitingForAProgram ? TimeSpan.FromTicks(LongestWaitForAProgramTicks) : TimeSpan.MaxValue;
     }
 
     private static void ShowPanels(ref Workspace workspace)
@@ -84,7 +94,11 @@ internal struct StudioGame : IApp
         GameToolbar.Show(ref workspace);
         StatusBar.Show(workspace);
         workspace.SoundPlace.ShowDock(SoundTitle);
-        var assistantOptions = new EditorUiWindowOptions { IsFilling = true };
+        var assistantOptions = new EditorUiWindowOptions
+        {
+            IsFilling = true,
+            IsFollowingEnd = true
+        };
         if (EditorUi.BeginWindow("Assistant"u8, assistantOptions))
         {
             ChatPanel.Show(ref workspace.Chat);
@@ -99,5 +113,7 @@ internal struct StudioGame : IApp
                 workspace.GameRun.ChosenProject);
             EditorUi.EndWindow();
         }
+
+        ChatPanel.ShowNewChatQuestion(ref workspace.Chat);
     }
 }

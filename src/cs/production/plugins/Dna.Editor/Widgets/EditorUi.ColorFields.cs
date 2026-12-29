@@ -232,7 +232,7 @@ public static partial class EditorUi
         var isTyped = EditTextBox(
             id,
             field,
-            GetTextArea(field, UiIcon.None),
+            GetTextArea(field, default),
             ref isOwner ? ref state.NumberText : ref state.ShownText,
             default,
             out var isFocused);

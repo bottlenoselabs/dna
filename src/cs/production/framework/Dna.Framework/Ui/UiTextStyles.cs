@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class UiTextStyles
 {
-    internal const int Count = 11;
+    internal const int Count = 12;
     internal const int FaceCount = 3;
     public const float LabelHeight = 12;
     public const float LabelLineHeight = 16;
@@ -16,7 +16,7 @@ public static class UiTextStyles
         return style switch
         {
             UiTextStyle.Value or UiTextStyle.GameValue => UiFontFace.Mono,
-            UiTextStyle.Heading or UiTextStyle.Display or UiTextStyle.PanelTitle => UiFontFace.SansSemiBold,
+            UiTextStyle.LabelStrong or UiTextStyle.Heading or UiTextStyle.Display or UiTextStyle.PanelTitle => UiFontFace.SansSemiBold,
             UiTextStyle.GameDisplay or UiTextStyle.GameTitle or UiTextStyle.GameLabel => UiFontFace.SansSemiBold,
             _ => UiFontFace.Sans
         };

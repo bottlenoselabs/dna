@@ -138,9 +138,20 @@ public static partial class EditorUi
 
     private static bool TryPlaceField(StringSpan label, out UiRectangle control)
     {
+        return TryPlaceField(
+            label,
+            Sizes.RowHeight,
+            out control);
+    }
+
+    private static bool TryPlaceField(
+        StringSpan label,
+        float height,
+        out UiRectangle control)
+    {
         ref var layout = ref GetLayout(ref State);
         var controlLeft = layout.FormLabelWidth + Sizes.LabelGap;
-        if (!TryPlaceItem(new Vector2(controlLeft + FormSmallestControlWidth, Sizes.RowHeight), out var row))
+        if (!TryPlaceItem(new Vector2(controlLeft + FormSmallestControlWidth, height), out var row))
         {
             control = default;
             return false;
@@ -152,7 +163,7 @@ public static partial class EditorUi
         control = new UiRectangle
         {
             Position = new Vector2(left, row.Position.Y),
-            Size = new Vector2(Math.Max(FormSmallestControlWidth, formRight - left), Sizes.RowHeight)
+            Size = new Vector2(Math.Max(FormSmallestControlWidth, formRight - left), height)
         };
         layout.IsRowFull = true;
         return true;

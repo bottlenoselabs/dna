@@ -251,7 +251,7 @@ public static class Input
 
     internal static bool IsTypedCharacter(int character)
     {
-        var isControl = character is < 0x20 or (>= 0x7F and <= 0x9F);
+        var isControl = character is (< 0x20 and not '\n') or (>= 0x7F and <= 0x9F);
         var isSurrogate = character is >= 0xD800 and <= 0xDFFF;
         return !isControl && !isSurrogate && character <= 0x10FFFF;
     }

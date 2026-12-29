@@ -16,9 +16,12 @@ internal struct EditorUiLayout
     public float LineTop;
     public float LineBottom;
     public float FormLabelWidth;
+    public float CardTop;
+    public float ContentRightOutsideCard;
     public int PanelCount;
     public int TreeDepth;
     public bool IsSameLine;
     public bool IsInForm;
+    public bool IsInCard;
     public bool IsRowFull;
 }

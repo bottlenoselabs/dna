@@ -34,7 +34,7 @@ public static partial class EditorUi
             return false;
         }
 
-        if (!TryPlaceTextField(Ui.GetLabel(label), out var field))
+        if (!TryPlaceTextField(Ui.GetLabel(label), GetTextFieldHeight(options), out var field))
         {
             return false;
         }
@@ -42,7 +42,7 @@ public static partial class EditorUi
         return EditTextBox(
             Ui.GetId(label),
             field,
-            GetTextArea(field, options.Icon),
+            GetTextArea(field, options),
             ref text,
             options,
             out _);
@@ -67,22 +67,35 @@ public static partial class EditorUi
             field,
             out var isHovered,
             out var isHeld);
-        var mouseX = ui.MousePosition.X - textArea.Position.X + scroll;
+        var isMultiline = IsMultiline(options);
+        var lineWidth = isMultiline ? Math.Max(textArea.Size.X - CaretWidth, 1) : OneLineWidth;
+        var mouseX = ui.MousePosition.X - textArea.Position.X + GetScrollOffset(isMultiline, scroll).X;
+        var line = default(EditorUiTextLine);
+        if (isHeld)
+        {
+            line = FindLineUnderMouse(
+                text.AsUtf8(),
+                lineWidth,
+                textArea,
+                scroll);
+        }
+
         if (isHeld && ui.IsPressed)
         {
             ui.FocusedId = id;
-            state.IsWordSelected = ui.IsDoublePressed && !text.AsUtf8().IsEmpty;
-            cursor = FindCursorAt(text.AsUtf8(), mouseX);
+            state.IsWordSelected = ui.IsDoublePressed && line.End > line.Start;
+            cursor = FindCursorInLine(text.AsUtf8(), line, mouseX);
             anchor = cursor;
         }
         else if (isHeld && ui.IsMouseDown && !state.IsWordSelected)
         {
-            cursor = FindCursorAt(text.AsUtf8(), mouseX);
+            cursor = FindCursorInLine(text.AsUtf8(), line, mouseX);
         }
 
         if (isHeld && ui.IsPressed && state.IsWordSelected)
         {
-            var word = FindWordAt(text.AsUtf8(), FindCharacterUnder(text.AsUtf8(), mouseX));
+            var character = FindCharacterUnder(text.AsUtf8()[line.Start..line.End], mouseX);
+            var word = FindWordAt(text.AsUtf8(), line.Start + character);
             cursor = word.Cursor;
             anchor = word.Anchor;
         }
@@ -97,11 +110,12 @@ public static partial class EditorUi
         if (isFocused)
         {
             ui.TextFieldId = id;
+            ui.MultilineFieldId = isMultiline ? id : 0;
             isChanged = EditText(
-                ref state,
                 id,
                 ref text,
-                ref selection);
+                ref selection,
+                lineWidth);
             state.SelectionId = id;
             state.SelectionAnchor = selection.Anchor;
         }
@@ -110,13 +124,22 @@ public static partial class EditorUi
             selection.Anchor = selection.Cursor;
         }
 
-        scroll = ScrollToCursor(text.AsUtf8(), selection.Cursor, scroll, textArea.Size.X);
+        if (isMultiline)
+        {
+            scroll = ScrollToRow(text.AsUtf8(), lineWidth, selection.Cursor, scroll, textArea.Size.Y);
+        }
+        else
+        {
+            scroll = ScrollToCursor(text.AsUtf8(), selection.Cursor, scroll, textArea.Size.X);
+        }
+
         DrawTextField(
             field,
             textArea,
             text.AsUtf8(),
             options,
             selection,
+            lineWidth,
             scroll,
             isFocused,
             isHovered);
@@ -140,13 +163,24 @@ public static partial class EditorUi
 
     private static bool TryPlaceTextField(StringSpan label, out UiRectangle field)
     {
+        return TryPlaceTextField(
+            label,
+            Sizes.RowHeight,
+            out field);
+    }
+
+    private static bool TryPlaceTextField(
+        StringSpan label,
+        float height,
+        out UiRectangle field)
+    {
         if (GetLayout(ref State).IsInForm)
         {
-            return TryPlaceField(label, out field);
+            return TryPlaceField(label, height, out field);
         }
 
         var labelWidth = label.IsEmpty ? 0 : Sizes.LabelGap + Ui.MeasureText(label).X;
-        if (!TryPlaceItem(new Vector2(SmallestTextFieldWidth + labelWidth, Sizes.RowHeight), out var item))
+        if (!TryPlaceItem(new Vector2(SmallestTextFieldWidth + labelWidth, height), out var item))
         {
             field = default;
             return false;
@@ -156,7 +190,7 @@ public static partial class EditorUi
         field = new UiRectangle
         {
             Position = row.Position,
-            Size = new Vector2(row.Size.X - labelWidth, Sizes.RowHeight)
+            Size = new Vector2(row.Size.X - labelWidth, height)
         };
         if (!label.IsEmpty)
         {
@@ -166,21 +200,27 @@ public static partial class EditorUi
         return true;
     }
 
-    private static UiRectangle GetTextArea(in UiRectangle field, UiIcon icon)
+    private static UiRectangle GetTextArea(in UiRectangle field, in EditorUiTextFieldOptions options)
     {
-        var left = TextFieldPaddingX + (icon == UiIcon.None ? 0 : Sizes.Icon + TextFieldIconGap);
+        var left = TextFieldPaddingX + (options.Icon == UiIcon.None ? 0 : Sizes.Icon + TextFieldIconGap);
+        var top = IsMultiline(options) ? Sizes.Space1 : 0;
         return new UiRectangle
         {
-            Position = field.Position + new Vector2(left, 0),
-            Size = new Vector2(Math.Max(field.Size.X - left - TextFieldPaddingX, 0), Sizes.RowHeight)
+            Position = field.Position + new Vector2(left, top),
+            Size = new Vector2(Math.Max(field.Size.X - left - TextFieldPaddingX, 0), field.Size.Y - (top * 2))
         };
     }
 
+    private static Vector2 GetScrollOffset(bool isMultiline, float scroll)
+    {
+        return isMultiline ? new Vector2(0, scroll) : new Vector2(scroll, 0);
+    }
+
     private static bool EditText(
-        ref EditorUiState state,
         uint id,
         ref StringBounded text,
-        ref EditorUiTextSelection selection)
+        ref EditorUiTextSelection selection,
+        float lineWidth)
     {
         ref var ui = ref Ui.State;
         var isChanged = false;
@@ -190,7 +230,8 @@ public static partial class EditorUi
             isChanged |= UseKeys(
                 ref text,
                 ref selection,
-                keys);
+                keys,
+                lineWidth);
         }
 
         var typed = ui.Typed.AsUtf8();
@@ -216,7 +257,8 @@ public static partial class EditorUi
     private static bool UseKeys(
         ref StringBounded text,
         ref EditorUiTextSelection selection,
-        in UiKeys keys)
+        in UiKeys keys,
+        float lineWidth)
     {
         if (keys.IsSelectAllPressed)
         {
@@ -237,7 +279,8 @@ public static partial class EditorUi
         MoveCursor(
             text.AsUtf8(),
             ref selection,
-            keys);
+            keys,
+            lineWidth);
         return isChanged;
     }
 
@@ -296,22 +339,37 @@ public static partial class EditorUi
     private static void MoveCursor(
         ReadOnlySpan<byte> utf8,
         ref EditorUiTextSelection selection,
-        in UiKeys keys)
+        in UiKeys keys,
+        float lineWidth)
     {
         var isHomeOrEnd = keys.IsHomePressed || keys.IsEndPressed;
-        if (!isHomeOrEnd && keys.Arrows.X == 0)
+        var rowCount = lineWidth == OneLineWidth ? 0 : (int)keys.Arrows.Y;
+        if (!isHomeOrEnd && keys.Arrows.X == 0 && rowCount == 0)
         {
             return;
         }
 
-        if (!isHomeOrEnd && !keys.IsShiftDown && !selection.IsEmpty)
+        if (!isHomeOrEnd && rowCount == 0 && !keys.IsShiftDown && !selection.IsEmpty)
         {
             selection.Cursor = keys.Arrows.X < 0 ? selection.Start : selection.End;
             selection.Anchor = selection.Cursor;
             return;
         }
 
-        selection.Cursor = MoveCursor(utf8, selection.Cursor, keys);
+        selection.Cursor = MoveCursor(
+            utf8,
+            selection.Cursor,
+            keys,
+            lineWidth);
+        if (rowCount != 0)
+        {
+            selection.Cursor = MoveCursorByRows(
+                utf8,
+                lineWidth,
+                selection.Cursor,
+                rowCount);
+        }
+
         if (!keys.IsShiftDown)
         {
             selection.Anchor = selection.Cursor;
@@ -321,16 +379,17 @@ public static partial class EditorUi
     private static int MoveCursor(
         ReadOnlySpan<byte> utf8,
         int cursor,
-        in UiKeys keys)
+        in UiKeys keys,
+        float lineWidth)
     {
         if (keys.IsHomePressed)
         {
-            return 0;
+            return FindLineWithCursor(utf8, lineWidth, cursor).Start;
         }
 
         if (keys.IsEndPressed)
         {
-            return utf8.Length;
+            return GetLastCursor(utf8, FindLineWithCursor(utf8, lineWidth, cursor));
         }
 
         for (var i = 0; i < keys.Arrows.X && cursor < utf8.Length; i++)
@@ -408,6 +467,7 @@ public static partial class EditorUi
         ReadOnlySpan<byte> utf8,
         in EditorUiTextFieldOptions options,
         in EditorUiTextSelection selection,
+        float lineWidth,
         float scroll,
         bool isFocused,
         bool isHovered)
@@ -433,25 +493,37 @@ public static partial class EditorUi
         }
 
         Ui.PushClip(textArea);
-        var textPosition = textArea.Position + new Vector2(-scroll, RowTextTop);
+        var isMultiline = IsMultiline(options);
+        var lineTextTop = isMultiline ? (TextLineHeight - UiTextStyles.LabelHeight) / 2 : RowTextTop;
+        var textPosition = textArea.Position - GetScrollOffset(isMultiline, scroll) + new Vector2(0, lineTextTop);
         if (utf8.IsEmpty)
         {
             Ui.AddText(textPosition, options.Placeholder, Ui.Colors.TextMuted);
         }
-        else if (selection.IsEmpty)
+
+        var line = FindLineInRow(utf8, lineWidth, isMultiline ? (int)(scroll / TextLineHeight) : 0);
+        DrawLine(
+            textPosition,
+            utf8,
+            line,
+            selection);
+        for (var i = 1; i < options.RowCount && line.HasNext; i++)
         {
-            Ui.AddText(textPosition, utf8, Ui.Colors.Text);
-        }
-        else
-        {
-            DrawSelectedText(textPosition, utf8, selection);
+            line = GetNextLine(utf8, lineWidth, line);
+            DrawLine(
+                textPosition,
+                utf8,
+                line,
+                selection);
         }
 
         if (isFocused && selection.IsEmpty)
         {
+            var cursorLine = FindLineWithCursor(utf8, lineWidth, selection.Cursor);
+            var beforeCursor = utf8[cursorLine.Start..selection.Cursor];
             var caret = new UiRectangle
             {
-                Position = textPosition + new Vector2(Ui.MeasureText(utf8[..selection.Cursor]).X, 0),
+                Position = textPosition + new Vector2(Ui.MeasureText(beforeCursor).X, cursorLine.Row * TextLineHeight),
                 Size = new Vector2(CaretWidth, UiTextStyles.LabelHeight)
             };
             Ui.AddRectangle(caret, Ui.Colors.Text);
@@ -460,17 +532,46 @@ public static partial class EditorUi
         Ui.PopClip();
     }
 
+    private static void DrawLine(
+        Vector2 textPosition,
+        ReadOnlySpan<byte> utf8,
+        in EditorUiTextLine line,
+        in EditorUiTextSelection selection)
+    {
+        var position = textPosition + new Vector2(0, line.Row * TextLineHeight);
+        var lineText = utf8[line.Start..line.End];
+        var isBreakSelected = line.NextStart > line.End && selection.Start <= line.End && selection.End > line.End;
+        var selected = new EditorUiTextSelection
+        {
+            Anchor = Math.Clamp(selection.Start - line.Start, 0, lineText.Length),
+            Cursor = Math.Clamp(selection.End - line.Start, 0, lineText.Length)
+        };
+        if (selected.IsEmpty && !isBreakSelected)
+        {
+            Ui.AddText(position, lineText, Ui.Colors.Text);
+        }
+        else
+        {
+            DrawSelectedText(
+                position,
+                lineText,
+                selected,
+                isBreakSelected ? Sizes.Space1 : 0);
+        }
+    }
+
     private static void DrawSelectedText(
         Vector2 textPosition,
         ReadOnlySpan<byte> utf8,
-        in EditorUiTextSelection selection)
+        in EditorUiTextSelection selection,
+        float breakWidth)
     {
         var startX = Ui.MeasureText(utf8[..selection.Start]).X;
         var endX = Ui.MeasureText(utf8[..selection.End]).X;
         var selected = new UiRectangle
         {
             Position = textPosition + new Vector2(startX, 0),
-            Size = new Vector2(endX - startX, UiTextStyles.LabelHeight)
+            Size = new Vector2(endX - startX + breakWidth, UiTextStyles.LabelHeight)
         };
         Ui.AddRectangle(selected, Ui.Colors.ToggleOn);
         Ui.AddText(textPosition, utf8[..selection.Start], Ui.Colors.Text);

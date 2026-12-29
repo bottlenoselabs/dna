@@ -47,7 +47,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal(["--resume", "0128a83a"], claude.Arguments[^2..]);
+        Assert.Equal(["--fork-session", "--resume", "0128a83a"], claude.Arguments[^3..]);
         Assert.Equal(4, chat.Messages.Count);
         chat.Destroy();
     }
@@ -102,37 +102,26 @@ public sealed class ChatFunctionsTests
         Assert.Equal("0128a83a", Encoding.UTF8.GetString(chat.Session.AsUtf8()));
         Assert.True(chat.Draft.IsEmpty);
         Assert.True(chat.Problem.IsEmpty);
+        Assert.Equal(AnswerEnding.Stopped, chat.Messages[1].Ending);
         chat.Destroy();
     }
 
     [Fact]
-    public void GivenNoAnswerYet_WhenItIsStopped_ThenTheQuestionIsTheDraftAgain()
+    public void GivenNoAnswerYet_WhenItIsStopped_ThenTheQuestionStaysInTheChatAndCanBeAskedAgain()
     {
         using var claude = new FakeClaude(WaitForever);
         var chat = CreateWithDraft("Hello");
         ChatFunctions.Send(ref chat, claude.ProgramPath);
 
         ChatFunctions.Stop(ref chat);
+        var canRetryWhileStopping = ChatFunctions.CanRetry(chat);
+        ReadWholeAnswer(ref chat);
 
-        Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
-        Assert.True(chat.Messages.IsEmpty);
-        Assert.Equal(0, chat.Text.Length);
-        chat.Destroy();
-    }
-
-    [Fact]
-    public void GivenNoAnswerYetAndANewDraft_WhenItIsStopped_ThenTheQuestionStaysInTheChat()
-    {
-        using var claude = new FakeClaude(WaitForever);
-        var chat = CreateWithDraft("Hello");
-        ChatFunctions.Send(ref chat, claude.ProgramPath);
-        _ = chat.Draft.Append("Next"u8);
-
-        ChatFunctions.Stop(ref chat);
-
-        Assert.Equal("Next", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
+        Assert.False(canRetryWhileStopping);
+        Assert.True(ChatFunctions.CanRetry(chat));
         Assert.Equal(2, chat.Messages.Count);
         Assert.Equal("Hello", GetText(chat, 0));
+        Assert.Equal(AnswerEnding.Stopped, chat.Messages[1].Ending);
         chat.Destroy();
     }
 
@@ -149,7 +138,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, claude.ProgramPath);
 
         Assert.Equal("Next", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
-        Assert.Equal("The last answer is still being stopped. Press Enter again.", Encoding.UTF8.GetString(chat.Problem.AsUtf8()));
+        Assert.Equal(2, chat.Messages.Count);
         chat.Destroy();
     }
 
@@ -189,7 +178,7 @@ public sealed class ChatFunctionsTests
     [InlineData("exit 3", "Claude Code ended before its answer did. Its messages are in DNA Studio's terminal.")]
     [InlineData("echo '{\"is_error\":false,\"type\":\"result\"}'", "Claude gave no answer.")]
     [InlineData("echo '{\"is_error\":true,\"result\":\"Credit balance is too low\",\"type\":\"result\"}'", "Credit balance is too low")]
-    public void WhenThereIsNoAnswer_ThenThereIsAProblemAndTheQuestionIsTheDraftAgain(string script, string problem)
+    public void WhenThereIsNoAnswer_ThenThereIsAProblemAndTheQuestionStaysInTheChat(string script, string problem)
     {
         using var claude = new FakeClaude(script);
         var chat = CreateWithDraft("Hello");
@@ -198,8 +187,9 @@ public sealed class ChatFunctionsTests
         ReadWholeAnswer(ref chat);
 
         Assert.Equal(problem, Encoding.UTF8.GetString(chat.Problem.AsUtf8()));
-        Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
-        Assert.True(chat.Messages.IsEmpty);
+        Assert.True(chat.Draft.IsEmpty);
+        Assert.Equal("Hello", GetText(chat, 0));
+        Assert.Equal(AnswerEnding.Failed, chat.Messages[1].Ending);
         chat.Destroy();
     }
 
@@ -213,7 +203,7 @@ public sealed class ChatFunctionsTests
         ReadWholeAnswer(ref chat);
 
         Assert.StartsWith("Anthropic didn't accept Claude Code's sign-in", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
-        Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
+        Assert.Equal(AnswerEnding.Failed, chat.Messages[1].Ending);
         chat.Destroy();
     }
 
@@ -229,6 +219,8 @@ public sealed class ChatFunctionsTests
 
         Assert.Equal("Hia", GetText(chat, 1));
         Assert.Equal("This chat is full, so the answer was cut off. Start a new one.", Encoding.UTF8.GetString(chat.Problem.AsUtf8()));
+        Assert.Equal(AnswerEnding.Failed, chat.Messages[1].Ending);
+        Assert.False(ChatFunctions.CanRetry(chat));
         chat.Destroy();
     }
 
@@ -244,21 +236,20 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, "dna-no-such-program"u8);
 
         Assert.Equal("Next", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
-        Assert.Equal("This chat is full. Start a new one.", Encoding.UTF8.GetString(chat.Problem.AsUtf8()));
+        Assert.False(ChatFunctions.HasRoom(chat));
         chat.Destroy();
     }
 
     [Fact]
-    public void GivenNoClaudeCode_WhenAQuestionIsSent_ThenItIsOnlyInTheDraft()
+    public void GivenNoClaudeCode_WhenAQuestionIsSent_ThenItIsNotAnsweredAndSaysHowToInstallIt()
     {
         var chat = CreateWithDraft("Hello");
 
         ChatFunctions.Send(ref chat, "dna-no-such-program"u8);
 
         Assert.False(chat.IsAnswering);
-        Assert.True(chat.Messages.IsEmpty);
-        Assert.Equal(0, chat.Text.Length);
-        Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
+        Assert.Equal("Hello", GetText(chat, 0));
+        Assert.Equal(AnswerEnding.Failed, chat.Messages[1].Ending);
         Assert.Contains("Install Claude Code for the terminal", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
         chat.Destroy();
     }
@@ -286,7 +277,8 @@ public sealed class ChatFunctionsTests
 
         ChatFunctions.Send(ref chat, "dna-no-such-program"u8);
 
-        Assert.Equal("This chat is full. Start a new one.", Encoding.UTF8.GetString(chat.Problem.AsUtf8()));
+        Assert.False(ChatFunctions.HasRoom(chat));
+        Assert.True(chat.Messages.IsEmpty);
         Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
         chat.Destroy();
     }
@@ -326,9 +318,9 @@ public sealed class ChatFunctionsTests
     }
 
     [Theory]
-    [InlineData("Hi", 2)]
-    [InlineData("", 0)]
-    public void GivenAStoppedAnswer_WhenMoreOfItComes_ThenItIsLeftOut(string part, int messageCount)
+    [InlineData("Hi")]
+    [InlineData("")]
+    public void GivenAStoppedAnswer_WhenMoreOfItComes_ThenItIsLeftOut(string part)
     {
         using var claude = new FakeClaude("trap 'cat late; exit 0' INT\n" + FakeClaude.Say("more").Trim() + " > late\n" + FakeClaude.Say(part) + ": > ready\n" + WaitForSignal);
         var chat = CreateWithDraft("Hello");
@@ -339,7 +331,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Stop(ref chat);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal(messageCount, chat.Messages.Count);
+        Assert.Equal(part, GetText(chat, 1));
         Assert.DoesNotContain("more", Encoding.UTF8.GetString(chat.Text.AsUtf8()), StringComparison.Ordinal);
         chat.Destroy();
     }
@@ -375,17 +367,203 @@ public sealed class ChatFunctionsTests
     }
 
     [Fact]
-    public void GivenAProblem_WhenTheQuestionIsSentAgain_ThenItIsAnswered()
+    public void GivenAProblem_WhenTheQuestionIsAskedAgain_ThenItIsAnsweredInItsPlace()
     {
         using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
         var chat = CreateWithDraft("Hello");
         ChatFunctions.Send(ref chat, "dna-no-such-program"u8);
 
+        ChatFunctions.Retry(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Hello", claude.Question);
+        Assert.True(chat.Problem.IsEmpty);
+        Assert.Equal(2, chat.Messages.Count);
+        Assert.Equal("Hi", GetText(chat, 1));
+        Assert.Equal(AnswerEnding.Whole, chat.Messages[1].Ending);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenPartOfAnAnswer_WhenTheQuestionIsAskedAgain_ThenTheNewAnswerReplacesIt()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + WaitForever);
+        using var other = new FakeClaude(FakeClaude.Say("Yo") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadUntilText(ref chat);
+        ChatFunctions.Stop(ref chat);
+        ReadWholeAnswer(ref chat);
+        chat.Messages[1].Size.TextLength = 2;
+
+        ChatFunctions.Retry(ref chat, other.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Yo", GetText(chat, 1));
+        Assert.Equal("HelloYo", Encoding.UTF8.GetString(chat.Text.AsUtf8()));
+        Assert.Equal(0, chat.Messages[1].Size.TextLength);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenPartOfASecondAnswer_WhenItsQuestionIsAskedAgain_ThenItGoesOnFromTheFirstAnswer()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        using var second = new FakeClaude("echo '{\"type\":\"system\",\"session_id\":\"9999\"}'\n" + FakeClaude.Say("Part") + WaitForever);
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+        _ = chat.Draft.Append("Next"u8);
+        ChatFunctions.Send(ref chat, second.ProgramPath);
+        ReadUntilText(ref chat);
+        ChatFunctions.Stop(ref chat);
+        ReadWholeAnswer(ref chat);
+        var stoppedSession = Encoding.UTF8.GetString(chat.Session.AsUtf8());
+
+        ChatFunctions.Retry(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("9999", stoppedSession);
+        Assert.Equal("Next", claude.Question);
+        Assert.Equal("0128a83a", claude.Arguments[^1]);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAWholeAnswerFromAProgramThatIsStillRunning_WhenItIsStopped_ThenTheAnswerIsWhole()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End() + WaitForever);
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadUntilDone(ref chat);
+
+        ChatFunctions.Stop(ref chat);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Hi", GetText(chat, 1));
+        Assert.Equal(AnswerEnding.Whole, chat.Messages[1].Ending);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAWholeAnswerFromAProgramThatIsStillRunning_WhenTheChatIsCleared_ThenItIsEmptyAndTheProgramEnds()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End() + WaitForever);
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadUntilDone(ref chat);
+
+        ChatFunctions.Clear(ref chat);
+        ReadWholeAnswer(ref chat);
+
+        Assert.True(chat.Messages.IsEmpty);
+        Assert.False(chat.IsStopping);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatGoesOnAfterItIsStopped_WhenItIsStoppedAgain_ThenItEnds()
+    {
+        using var claude = new FakeClaude("trap 'trap - INT; : > stopped' INT\n" + FakeClaude.Say("Hi") + WaitForSignal + WaitForSignal);
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadUntilText(ref chat);
+        ChatFunctions.Stop(ref chat);
+        claude.WaitForFile("stopped");
+        ChatFunctions.ReadAnswer(ref chat);
+        var isStillRunning = chat.Program.IsAlive;
+
+        ChatFunctions.Stop(ref chat);
+        ReadWholeAnswer(ref chat);
+
+        Assert.True(isStillRunning);
+        Assert.Equal(AnswerEnding.Stopped, chat.Messages[1].Ending);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnAnsweredQuestion_WhenItIsAskedAgain_ThenItsAnswerStaysAndTheNewOneIsAtTheEnd()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        using var other = new FakeClaude(FakeClaude.Say("Yo") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+        _ = chat.Draft.Append("Next"u8);
+
+        ChatFunctions.Retry(ref chat, other.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Hello", other.Question);
+        Assert.Equal("0128a83a", other.Arguments[^1]);
+        Assert.Equal(4, chat.Messages.Count);
+        Assert.Equal("Hi", GetText(chat, 1));
+        Assert.Equal("Hello", GetText(chat, 2));
+        Assert.Equal("Yo", GetText(chat, 3));
+        Assert.Equal("Next", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
+        chat.Destroy();
+    }
+
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    public void GivenAnAnsweredQuestion_WhenAskedIfItCanBeAskedAgain_ThenItNeedsRoomForIt(int freeBytes, bool canRetry)
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+        _ = chat.Text.Append(new byte[chat.Text.Capacity - chat.Text.Length - freeBytes]);
+
+        var isRetryable = ChatFunctions.CanRetry(chat);
+
+        Assert.Equal(canRetry, isRetryable);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void WhenAQuestionIsAnswered_ThenTheAnswerHasATimeOnlyOnceItIsDone()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        var start = DateTime.Now;
+
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        var timeWhileAnswering = chat.Messages[1].Time;
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal(default, timeWhileAnswering);
+        Assert.InRange(chat.Messages[0].Time, start, DateTime.Now);
+        Assert.InRange(chat.Messages[1].Time, chat.Messages[0].Time, DateTime.Now);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenADraftBetweenEmptyLines_WhenItIsSent_ThenOnlyTheLinesWithinAreKept()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("\n one\n\ntwo \n");
+
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.True(chat.Problem.IsEmpty);
-        Assert.Equal("Hi", GetText(chat, 1));
+        Assert.Equal("one\n\ntwo", GetText(chat, 0));
+        Assert.Equal("one\n\ntwo", claude.Question);
+        chat.Destroy();
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("  ", false)]
+    [InlineData(" \n", false)]
+    [InlineData(" Hello ", true)]
+    public void GivenADraft_WhenAskedIfItCanBeSent_ThenOnlyWordsCan(string draft, bool canSend)
+    {
+        var chat = CreateWithDraft(draft);
+
+        var isSendable = ChatFunctions.CanSend(chat);
+
+        Assert.Equal(canSend, isSendable);
         chat.Destroy();
     }
 
@@ -401,6 +579,7 @@ public sealed class ChatFunctionsTests
         state.IsReplaying = false;
 
         Assert.False(chat.Program.IsAlive);
+        Assert.All(chat.Messages.AsSpan().ToArray(), message => Assert.Equal(default, message.Time));
         Assert.StartsWith("Claude isn't asked in a replay", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
         chat.Destroy();
     }
@@ -482,6 +661,17 @@ public sealed class ChatFunctionsTests
     {
         var start = Stopwatch.GetTimestamp();
         while (chat.Program.IsAlive)
+        {
+            Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
+            ChatFunctions.ReadAnswer(ref chat);
+            System.Threading.Thread.Sleep(1);
+        }
+    }
+
+    private static void ReadUntilDone(ref Chat chat)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (!chat.Reader.IsDone)
         {
             Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
             ChatFunctions.ReadAnswer(ref chat);

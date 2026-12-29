@@ -20,6 +20,11 @@ public static partial class Ui
             return false;
         }
 
+        if (character == '\n' && !IsMultilineFocused(ref state))
+        {
+            return true;
+        }
+
         Span<byte> bytes = stackalloc byte[MaximumBytesPerCharacter];
         var length = Utf8.Write(character, bytes, out _);
         if (length <= state.TypedSoon.Capacity - state.TypedSoon.AsUtf8().Length)
@@ -51,11 +56,24 @@ public static partial class Ui
         return isCommandFocused && hasText && !state.IsLeftShiftDown && !state.IsRightShiftDown;
     }
 
+    private static bool IsMultilineFocused(ref UiState state)
+    {
+        return state.MultilineFieldId != 0 && state.FocusedId == state.MultilineFieldId;
+    }
+
+    private static bool IsEnterForNewLine(ref UiState state)
+    {
+        var isControlDown = state.IsLeftControlDown || state.IsRightControlDown;
+        var isSuperDown = state.IsLeftSuperDown || state.IsRightSuperDown;
+        return IsMultilineFocused(ref state) && !isControlDown && !isSuperDown;
+    }
+
     private static void BeginTyping(ref UiState state)
     {
         Input.IsTextWanted = IsTyping(ref state);
         state.TextFieldId = 0;
         state.CommandFieldId = 0;
+        state.MultilineFieldId = 0;
         state.Typed.Clear();
         _ = state.Typed.Append(state.TypedSoon);
         state.TypedSoon.Clear();

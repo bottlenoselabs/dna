@@ -141,6 +141,8 @@ public static partial class EditorUi
         }
 
         window.LastFrame = ui.FrameCount;
+        window.IsFollowingEnd = options.IsFollowingEnd;
+        window.IsInFooter = false;
         BeginWindowLayer(index, window.IsDocked ? UiLayerLevel.DockedWindow : UiLayerLevel.Window);
         if (window.IsDocked)
         {
@@ -161,7 +163,7 @@ public static partial class EditorUi
         var body = new UiRectangle
         {
             Position = window.Position + new Vector2(0, titleHeight),
-            Size = window.Size - new Vector2(0, titleHeight)
+            Size = new Vector2(window.Size.X, Math.Max(window.Size.Y - titleHeight - window.FooterHeight, 0))
         };
         var contentWidth = window.Size.X - (WindowPadding * 2);
         if (Scroll(
@@ -295,7 +297,19 @@ public static partial class EditorUi
             return;
         }
 
-        window.ContentSize = EndLayout();
+        var contentSize = EndLayout();
+        if (window.IsInFooter)
+        {
+            window.FooterHeight = Sizes.BorderWidth + contentSize.Y + (WindowPadding * 2);
+            var scrollbarWidth = window.IsScrolling ? ScrollbarWidth : 0;
+            window.ContentSize.X = Math.Max(window.ContentSize.X, contentSize.X - scrollbarWidth);
+        }
+        else
+        {
+            window.FooterHeight = 0;
+            window.ContentSize = contentSize;
+        }
+
         if (window.IsFitted)
         {
             window.Size = GetFittedSize(window);
@@ -303,6 +317,46 @@ public static partial class EditorUi
 
         Ui.PopClip();
         EndWindowLayer();
+    }
+
+    public static void WindowFooter()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex < FixedWindowCount || state.Windows[state.WindowIndex].IsDock || state.Windows[state.WindowIndex].IsInFooter)
+        {
+            Checks.Fail("EditorUi.WindowFooter goes once between an EditorUi.BeginWindow that returned true and EditorUi.EndWindow."u8);
+            return;
+        }
+
+        ref var window = ref state.Windows[state.WindowIndex];
+        window.ContentSize = EndLayout();
+        window.IsInFooter = true;
+        Ui.PopClip();
+        var titleHeight = window.IsDocked ? 0 : Sizes.HeaderHeight;
+        var top = Math.Max(window.Size.Y - window.FooterHeight, titleHeight);
+        var footer = new UiRectangle
+        {
+            Position = window.Position + new Vector2(0, top),
+            Size = new Vector2(window.Size.X, Math.Max(window.Size.Y - top, 0))
+        };
+        Ui.PushClip(footer);
+        Ui.AddRectangle(footer with { Size = new Vector2(footer.Size.X, Sizes.BorderWidth) }, Ui.Colors.Divider);
+        BeginLayout(
+            footer.Position + new Vector2(WindowPadding, Sizes.BorderWidth + WindowPadding),
+            window.Size.X - (WindowPadding * 2),
+            Sizes.Space2);
+    }
+
+    public static void ScrollToEnd()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex < FixedWindowCount || !state.Windows[state.WindowIndex].IsFollowingEnd)
+        {
+            Checks.Fail("EditorUi.ScrollToEnd goes in a window that has IsFollowingEnd."u8);
+            return;
+        }
+
+        state.Windows[state.WindowIndex].IsScrolledUp = false;
     }
 
     private static int FindOrAddWindow(uint id, in EditorUiWindowOptions options)
@@ -354,7 +408,7 @@ public static partial class EditorUi
     {
         var scrollbarWidth = window.IsScrolling ? ScrollbarWidth : 0;
         var width = Math.Max(window.ContentSize.X + (WindowPadding * 2) + scrollbarWidth, window.TitleWidth);
-        var height = Sizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2);
+        var height = Sizes.HeaderHeight + window.ContentSize.Y + (WindowPadding * 2) + window.FooterHeight;
         var lowest = Sizes.HeaderHeight + Sizes.RowHeight + (WindowPadding * 2);
         var highest = Math.Max(Ui.Size.Y - State.LastDockSizes.Bottom - Math.Max(window.HighestTop, GetBarsBottom()) - ScreenMargin, lowest);
         return new Vector2(Math.Max(width, MinimumWindowWidth), Math.Min(height, highest));
@@ -369,11 +423,17 @@ public static partial class EditorUi
         ref var ui = ref Ui.State;
         var visibleHeight = body.Size.Y - (padding * 2);
         var hiddenHeight = window.ContentSize.Y - visibleHeight;
-        window.IsScrolling = hiddenHeight > 0;
+        window.IsScrolling = hiddenHeight > 0 && visibleHeight > 0;
         if (!window.IsScrolling)
         {
             window.Scroll = 0;
+            window.IsScrolledUp = false;
             return false;
+        }
+
+        if (window.IsFollowingEnd && !window.IsScrolledUp)
+        {
+            window.Scroll = hiddenHeight;
         }
 
         if (window.Id == ui.LayerUnderMouseId && state.WheelListBoxId == 0)
@@ -400,6 +460,7 @@ public static partial class EditorUi
         }
 
         window.Scroll = Math.Clamp(window.Scroll, 0, hiddenHeight);
+        window.IsScrolledUp = window.Scroll < hiddenHeight;
         var thumb = new UiRectangle
         {
             Position = track.Position + new Vector2(ScrollbarThumbInset, window.Scroll / hiddenHeight * thumbTravel),

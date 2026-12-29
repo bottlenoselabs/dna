@@ -29,6 +29,8 @@ public static partial class Ui
         state.IsRightAltDown = false;
         state.IsLeftControlDown = false;
         state.IsRightControlDown = false;
+        state.IsLeftSuperDown = false;
+        state.IsRightSuperDown = false;
     }
 
     private static void BeginFocus()
@@ -108,6 +110,8 @@ public static partial class Ui
             case Key.DownArrow or Key.RightArrow when GameUi.MovesFocus(ref state, key):
                 MoveFocus(ref state, GetNextFocusedId(ref state, false));
                 return true;
+            case Key.Enter or Key.KeypadEnter when IsEnterForNewLine(ref state):
+                return Type(ref state, '\n');
             case Key.Enter:
             case Key.KeypadEnter:
             case Key.Space:
@@ -180,6 +184,12 @@ public static partial class Ui
                 break;
             case Key.RightControl:
                 state.IsRightControlDown = isDown;
+                break;
+            case Key.LeftSuper:
+                state.IsLeftSuperDown = isDown;
+                break;
+            case Key.RightSuper:
+                state.IsRightSuperDown = isDown;
                 break;
         }
     }

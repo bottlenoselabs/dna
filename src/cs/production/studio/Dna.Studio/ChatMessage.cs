@@ -8,5 +8,8 @@ internal struct ChatMessage
     public ChatRole Role;
     public int Start;
     public int Length;
+    public AnswerEnding Ending;
+    public DateTime Time;
     public EditorUiWrappedSize Size;
+    public float CardHeight;
 }

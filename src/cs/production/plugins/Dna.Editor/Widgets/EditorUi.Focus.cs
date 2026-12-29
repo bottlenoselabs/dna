@@ -26,15 +26,21 @@ public static partial class EditorUi
 
     private static void ScrollTo(ref EditorUiWindow window, in UiRectangle rectangle)
     {
+        if (window.IsInFooter)
+        {
+            return;
+        }
+
         var titleHeight = window.IsPopup || window.IsDocked ? 0 : Sizes.HeaderHeight;
         var padding = window.IsPopup ? window.Padding : WindowPadding;
         var top = window.Position.Y + titleHeight + padding;
-        var bottom = window.Position.Y + window.Size.Y - padding;
+        var bottom = window.Position.Y + window.Size.Y - window.FooterHeight - padding;
         var hiddenAbove = top - rectangle.Position.Y;
         var hiddenBelow = rectangle.Position.Y + rectangle.Size.Y - bottom;
         if (hiddenAbove > 0)
         {
             window.Scroll -= hiddenAbove;
+            window.IsScrolledUp = true;
         }
         else if (hiddenBelow > 0)
         {

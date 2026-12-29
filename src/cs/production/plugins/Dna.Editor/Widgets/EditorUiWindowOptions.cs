@@ -11,4 +11,6 @@ public readonly struct EditorUiWindowOptions
     public Vector2 Size { get; init; }
 
     public bool IsFilling { get; init; }
+
+    public bool IsFollowingEnd { get; init; }
 }

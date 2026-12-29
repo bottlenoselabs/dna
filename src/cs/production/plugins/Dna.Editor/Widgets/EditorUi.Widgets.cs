@@ -42,16 +42,26 @@ public static partial class EditorUi
 
     public static void Text(StringSpan utf8, UiTextStyle style)
     {
-        var spaceInALine = UiTextStyles.GetLineHeight(style) - UiTextStyles.GetHeight(style);
-        var lines = Ui.MeasureText(utf8, style) + new Vector2(0, spaceInALine);
-        if (TryPlaceItem(lines, out var item))
+        var options = new EditorUiTextOptions { Style = style };
+        Text(utf8, options);
+    }
+
+    public static void Text(StringSpan utf8, in EditorUiTextOptions options)
+    {
+        var lineHeight = UiTextStyles.GetLineHeight(options.Style);
+        var spaceInALine = lineHeight - UiTextStyles.GetHeight(options.Style);
+        var iconWidth = GetTextIconWidth(options.Icon, utf8);
+        var size = Ui.MeasureText(utf8, options.Style) + new Vector2(iconWidth, spaceInALine);
+        size.Y = Math.Max(size.Y, lineHeight);
+        if (TryPlaceItem(size, out var item))
         {
-            var spaceAbove = MathF.Floor(spaceInALine / 2);
+            var color = GetTextColor(options.Color);
+            AddTextIcon(item, options, color);
             Ui.AddText(
-                item.Position + new Vector2(0, spaceAbove),
+                item.Position + new Vector2(iconWidth, MathF.Floor(spaceInALine / 2)),
                 utf8,
-                style,
-                Ui.Colors.Text);
+                options.Style,
+                color);
         }
     }
 
@@ -90,28 +100,81 @@ public static partial class EditorUi
 
     public static void TextWrapped(StringSpan utf8)
     {
+        TextWrapped(utf8, default(EditorUiTextOptions));
+    }
+
+    public static void TextWrapped(StringSpan utf8, in EditorUiTextOptions options)
+    {
         var size = default(EditorUiWrappedSize);
-        TextWrapped(utf8, ref size);
+        TextWrapped(
+            utf8,
+            ref size,
+            options);
     }
 
     public static void TextWrapped(StringSpan utf8, ref EditorUiWrappedSize size)
+    {
+        TextWrapped(
+            utf8,
+            ref size,
+            default);
+    }
+
+    public static void TextWrapped(
+        StringSpan utf8,
+        ref EditorUiWrappedSize size,
+        in EditorUiTextOptions options)
     {
         ref var state = ref State;
         ref var layout = ref GetLayout(ref state);
         var isFitted = state.WindowIndex >= 0 && state.Windows[state.WindowIndex].IsFitted;
         var left = layout.IsSameLine ? layout.PreviousItemRight + ItemSpacingX : layout.Cursor.X;
-        var room = isFitted ? float.MaxValue : layout.ContentTopLeft.X + layout.ContentWidth - left;
+        var iconWidth = GetTextIconWidth(options.Icon, utf8);
+        var room = isFitted ? float.MaxValue : layout.ContentTopLeft.X + layout.ContentWidth - left - iconWidth;
         if (size.Room != room || size.TextLength != utf8.Length)
         {
-            size.Size = MeasureWrapped(utf8, room);
+            size.Size = MeasureWrapped(
+                utf8,
+                options.Style,
+                room);
             size.Room = room;
             size.TextLength = utf8.Length;
         }
 
-        if (TryPlaceItem(size.Size, out var item) && Ui.IsInClip(item))
+        if (TryPlaceItem(size.Size + new Vector2(iconWidth, 0), out var item) && Ui.IsInClip(item))
         {
-            AddWrappedText(item, utf8, room);
+            AddTextIcon(item, options, GetTextColor(options.Color));
+            AddWrappedText(
+                item.Position + new Vector2(iconWidth, 0),
+                utf8,
+                options,
+                room);
         }
+    }
+
+    public static void Tag(StringSpan utf8)
+    {
+        var width = Ui.MeasureText(utf8, UiTextStyle.Value).X + (Sizes.Space1 * 2);
+        if (!TryPlaceItem(new Vector2(MathF.Ceiling(width), UiTextStyles.LabelLineHeight), out var item))
+        {
+            return;
+        }
+
+        AddBorderedRectangle(
+            item,
+            Sizes.RadiusSmall,
+            default,
+            Ui.Colors.BorderStrong);
+        Ui.AddText(
+            item.Position + new Vector2(Sizes.Space1, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2),
+            utf8,
+            UiTextStyle.Value,
+            Ui.Colors.TextMuted);
+    }
+
+    public static void Gap()
+    {
+        _ = TryPlaceItem(new Vector2(0, Sizes.Space1), out _);
     }
 
     public static bool Checkbox(StringSpan label, ref bool value)
@@ -229,7 +292,7 @@ public static partial class EditorUi
         ref var layout = ref GetLayout(ref State);
         if (layout.IsRowFull)
         {
-            Checks.Fail("EditorUi.SameLine was called after a widget that fills its row: a wide button, a table, or a slider or a dropdown in a form."u8);
+            Checks.Fail("EditorUi.SameLine was called after a widget that fills its row: a wide button, a card, a table, or a slider or a dropdown in a form."u8);
             return;
         }
 
@@ -256,32 +319,85 @@ public static partial class EditorUi
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
-    private static Vector2 MeasureWrapped(StringSpan utf8, float room)
+    private static float GetTextIconWidth(UiIcon icon, StringSpan utf8)
     {
+        if (icon == UiIcon.None)
+        {
+            return 0;
+        }
+
+        return utf8.IsEmpty ? Sizes.Icon : Sizes.Icon + Sizes.Space1;
+    }
+
+    private static Vector4 GetTextColor(EditorUiTextColor color)
+    {
+        return color switch
+        {
+            EditorUiTextColor.Muted => Ui.Colors.TextMuted,
+            EditorUiTextColor.Success => Ui.Colors.Success,
+            EditorUiTextColor.Error => Ui.Colors.Error,
+            _ => Ui.Colors.Text
+        };
+    }
+
+    private static void AddTextIcon(
+        in UiRectangle item,
+        in EditorUiTextOptions options,
+        Vector4 color)
+    {
+        if (options.Icon == UiIcon.None)
+        {
+            return;
+        }
+
+        var top = (UiTextStyles.GetLineHeight(options.Style) - Sizes.Icon) / 2;
+        var icon = new UiRectangle
+        {
+            Position = item.Position + new Vector2(0, top),
+            Size = new Vector2(Sizes.Icon)
+        };
+        Ui.AddIcon(icon, options.Icon, color);
+    }
+
+    private static Vector2 MeasureWrapped(
+        StringSpan utf8,
+        UiTextStyle style,
+        float room)
+    {
+        var lineHeight = UiTextStyles.GetLineHeight(style);
         var size = Vector2.Zero;
         var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
-            var line = TakeNextLine(ref remaining, room);
-            size = new Vector2(Math.Max(size.X, Ui.MeasureText(line).X), size.Y + UiTextStyles.LabelLineHeight);
+            var line = TakeNextLine(
+                ref remaining,
+                style,
+                room);
+            size = new Vector2(Math.Max(size.X, Ui.MeasureText(line, style).X), size.Y + lineHeight);
         }
 
         return size;
     }
 
     private static void AddWrappedText(
-        in UiRectangle item,
+        Vector2 topLeft,
         StringSpan utf8,
+        in EditorUiTextOptions options,
         float room)
     {
-        var position = item.Position;
-        var lineSize = new Vector2(item.Size.X, UiTextStyles.LabelLineHeight);
-        var lineToText = new Vector2(0, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
+        var position = topLeft;
+        var lineHeight = UiTextStyles.GetLineHeight(options.Style);
+        var lineSize = new Vector2(room, lineHeight);
+        var lineToText = new Vector2(0, MathF.Floor((lineHeight - UiTextStyles.GetHeight(options.Style)) / 2));
+        var color = GetTextColor(options.Color);
         var hasShown = false;
         var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
-            var text = TakeNextLine(ref remaining, room);
+            var text = TakeNextLine(
+                ref remaining,
+                options.Style,
+                room);
             var line = new UiRectangle
             {
                 Position = position,
@@ -290,7 +406,11 @@ public static partial class EditorUi
             var isInSight = Ui.IsInClip(line);
             if (isInSight)
             {
-                Ui.AddText(position + lineToText, text, Ui.Colors.Text);
+                Ui.AddText(
+                    position + lineToText,
+                    text,
+                    options.Style,
+                    color);
             }
             else if (hasShown)
             {
@@ -298,17 +418,20 @@ public static partial class EditorUi
             }
 
             hasShown = isInSight;
-            position.Y += UiTextStyles.LabelLineHeight;
+            position.Y += lineHeight;
         }
     }
 
-    internal static ReadOnlySpan<byte> TakeNextLine(ref ReadOnlySpan<byte> remaining, float room)
+    internal static ReadOnlySpan<byte> TakeNextLine(
+        ref ReadOnlySpan<byte> remaining,
+        UiTextStyle style,
+        float room)
     {
         var lineEnd = remaining.IndexOf((byte)'\n');
         var line = lineEnd < 0 ? remaining : remaining[..lineEnd];
         var fitting = Ui.CountBytesThatFit(
             line,
-            UiTextStyle.Label,
+            style,
             room,
             out _);
         if (fitting == line.Length)
@@ -495,6 +618,7 @@ public static partial class EditorUi
         layout.LineBottom = topLeft.Y;
         layout.IsSameLine = false;
         layout.IsInForm = false;
+        layout.IsInCard = false;
         layout.IsRowFull = false;
         layout.PanelCount = 0;
         layout.TreeDepth = 0;
@@ -516,6 +640,12 @@ public static partial class EditorUi
             }
 
             table.IsOpen = false;
+        }
+
+        if (layout.IsInCard)
+        {
+            Checks.Fail("EditorUi.BeginCard needs an EditorUi.EndCard before EditorUi.EndWindow."u8);
+            _ = EndCard();
         }
 
         if (layout.Indent > 0)

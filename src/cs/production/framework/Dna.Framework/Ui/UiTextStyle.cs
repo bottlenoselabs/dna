@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public enum UiTextStyle
 {
     Label,
+    LabelStrong,
     Value,
     Body,
     Heading,

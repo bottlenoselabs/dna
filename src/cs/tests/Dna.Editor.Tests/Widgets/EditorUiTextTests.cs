@@ -62,6 +62,150 @@ public sealed class EditorUiTextTests : IDisposable
         EditorUi.EndWindow();
     }
 
+    [Theory]
+    [InlineData(EditorUiTextColor.Default)]
+    [InlineData(EditorUiTextColor.Muted)]
+    [InlineData(EditorUiTextColor.Success)]
+    [InlineData(EditorUiTextColor.Error)]
+    public void WhenTextHasAnIconAndAColor_ThenBothAreInThatColorAndTheIconIsBeforeIt(EditorUiTextColor color)
+    {
+        InitializeOrSkip();
+        var top = BeginWindow();
+        var quadCount = Ui.State.Quads.Count;
+        var options = new EditorUiTextOptions
+        {
+            Color = color,
+            Icon = UiIcon.Error
+        };
+
+        EditorUi.Text("L"u8, options);
+
+        var width = EditorUi.State.WindowLayout.LastItem.Rectangle.Size.X;
+        AddExpected(top, color);
+        AssertDrawnAsExpected(quadCount);
+        Assert.Equal(UiSizes.Icon + UiSizes.Space1 + Ui.MeasureText("L"u8).X, width);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void WhenWrappedTextHasAnIcon_ThenItsLinesAreBesideTheIcon()
+    {
+        InitializeOrSkip();
+        var top = BeginWindow();
+        var quadCount = Ui.State.Quads.Count;
+        var options = new EditorUiTextOptions
+        {
+            Color = EditorUiTextColor.Error,
+            Icon = UiIcon.Error
+        };
+
+        EditorUi.TextWrapped("L\nL"u8, options);
+
+        AddExpected(top, EditorUiTextColor.Error);
+        Ui.AddText(
+            top + new Vector2(UiSizes.Icon + UiSizes.Space1, UiTextStyles.LabelLineHeight + 2),
+            "L"u8,
+            UiColors.Error);
+        AssertDrawnAsExpected(quadCount);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void GivenALongTextWithAnIcon_WhenItIsWrapped_ThenItStaysInTheWindow()
+    {
+        InitializeOrSkip();
+        _ = BeginWindow();
+        var options = new EditorUiTextOptions { Icon = UiIcon.Error };
+        var contentWidth = EditorUi.State.WindowLayout.ContentWidth;
+
+        EditorUi.TextWrapped("iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"u8, options);
+
+        Assert.InRange(EditorUi.State.WindowLayout.LastItem.Rectangle.Size.X, UiSizes.Icon, contentWidth);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void WhenWrappedTextIsInAStyle_ThenItsLinesAreAsHighAsTheStyles()
+    {
+        InitializeOrSkip();
+        _ = BeginWindow();
+        var options = new EditorUiTextOptions { Style = UiTextStyle.Body };
+
+        EditorUi.TextWrapped("L\nL"u8, options);
+
+        var size = EditorUi.State.WindowLayout.LastItem.Rectangle.Size;
+        Assert.Equal(new Vector2(Ui.MeasureText("L"u8, UiTextStyle.Body).X, UiTextStyles.GetLineHeight(UiTextStyle.Body) * 2), size);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void WhenOnlyAnIconIsShown_ThenItTakesNoRoomForText()
+    {
+        InitializeOrSkip();
+        _ = BeginWindow();
+        var options = new EditorUiTextOptions { Icon = UiIcon.Assistant };
+
+        EditorUi.Text(default, options);
+
+        Assert.Equal(new Vector2(UiSizes.Icon), EditorUi.State.WindowLayout.LastItem.Rectangle.Size);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void WhenATagIsShown_ThenItHasABorderAroundMutedText()
+    {
+        InitializeOrSkip();
+        var top = BeginWindow();
+        var quadCount = Ui.State.Quads.Count;
+
+        EditorUi.Tag("L"u8);
+
+        var tag = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        var border = Ui.State.Quads[quadCount];
+        var text = Ui.State.Quads[quadCount + 1];
+        Assert.Equal(top, tag.Position);
+        Assert.InRange(tag.Size.X, Ui.MeasureText("L"u8, UiTextStyle.Value).X + (UiSizes.Space1 * 2), float.MaxValue);
+        Assert.Equal(UiColors.BorderStrong, border.BorderColor);
+        Assert.Equal(UiColors.TextMuted, text.Color);
+        EditorUi.EndWindow();
+    }
+
+    private static Vector2 BeginWindow()
+    {
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        Assert.True(EditorUi.BeginWindow("Test"u8, WindowOptions));
+        return EditorUi.State.WindowLayout.Cursor;
+    }
+
+    private static void AddExpected(Vector2 top, EditorUiTextColor color)
+    {
+        var expected = color switch
+        {
+            EditorUiTextColor.Muted => UiColors.TextMuted,
+            EditorUiTextColor.Success => UiColors.Success,
+            EditorUiTextColor.Error => UiColors.Error,
+            _ => UiColors.Text
+        };
+        var icon = new UiRectangle
+        {
+            Position = top,
+            Size = new Vector2(UiSizes.Icon)
+        };
+        Ui.AddIcon(icon, UiIcon.Error, expected);
+        Ui.AddText(top + new Vector2(UiSizes.Icon + UiSizes.Space1, 2), "L"u8, expected);
+    }
+
+    private static void AssertDrawnAsExpected(int quadCount)
+    {
+        var quads = Ui.State.Quads.AsSpan()[quadCount..];
+        var half = quads.Length / 2;
+        Assert.InRange(half, 2, int.MaxValue);
+        for (var i = 0; i < half; i++)
+        {
+            Assert.Equal(quads[half + i], quads[i]);
+        }
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
