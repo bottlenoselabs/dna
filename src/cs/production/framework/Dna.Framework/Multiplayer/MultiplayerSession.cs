@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -96,6 +98,7 @@ public readonly struct MultiplayerSession
         return new Result<MultiplayerSession>(session);
     }
 
+    [EndsRef]
     public void Receive(TimeSpan elapsedTime, ref GameClock clock)
     {
         if (!IsAlive)
@@ -131,7 +134,8 @@ public readonly struct MultiplayerSession
         }
     }
 
-    public bool TryTakeWorld(out ArrayDynamic<byte> world)
+    [UnscopedRef]
+    public bool TryTakeWorld(out ReadOnlySpan<byte> world)
     {
         world = default;
         return Role == MultiplayerRole.Client && State.Client.TryTakeWorld(out world);
@@ -234,6 +238,7 @@ public readonly struct MultiplayerSession
         }
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (!IsAlive)

@@ -33,7 +33,7 @@ When it isn't an error, `created.Value` is the session. Each frame, the game rec
 
 ```csharp
 session.Receive(frame.ElapsedTime, ref clock);
-if (session.TryTakeWorld(out var received) && world.Read(received.AsSpan()).IsError)
+if (session.TryTakeWorld(out var received) && world.Read(received).IsError)
 {
     session.Leave(MultiplayerEndReason.WorldUnreadable);
 }

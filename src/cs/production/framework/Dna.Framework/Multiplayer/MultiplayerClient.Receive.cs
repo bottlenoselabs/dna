@@ -178,14 +178,14 @@ internal partial struct MultiplayerClient
         {
             _loadingWorldId = worldId;
             _loadingStep = step;
+            _loadingBytes = worldBytes;
             _firstMissingPiece = 0;
             _laterPieces = 0;
-            SetWorldBytes(worldBytes);
         }
 
         _isSendingDue = true;
         var offset = piece - (long)_firstMissingPiece;
-        if (worldBytes != _world.Count || offset is < 0 or > MultiplayerHost.PiecesAhead || piece >= GetPieceCount(worldBytes))
+        if (worldBytes != _loadingBytes || offset is < 0 or > MultiplayerHost.PiecesAhead || piece >= GetPieceCount(worldBytes))
         {
             return;
         }
@@ -215,17 +215,6 @@ internal partial struct MultiplayerClient
             _firstMissingPiece++;
             isNextReceived = (_laterPieces & 1) != 0;
             _laterPieces >>= 1;
-        }
-    }
-
-    private void SetWorldBytes(int worldBytes)
-    {
-        Span<byte> empty = stackalloc byte[MultiplayerRules.WorldPieceBytes];
-        empty.Clear();
-        _world.Clear();
-        while (_world.Count < worldBytes)
-        {
-            _ = _world.AddRange(empty[..Math.Min(worldBytes - _world.Count, empty.Length)]);
         }
     }
 }

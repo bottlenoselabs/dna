@@ -147,7 +147,7 @@ internal struct ArenaOSGame : IApp
             {
                 var isRead = TryReadWorld(
                     ref world,
-                    worldBytes.AsSpan(),
+                    worldBytes,
                     session.Player,
                     images,
                     sounds,
