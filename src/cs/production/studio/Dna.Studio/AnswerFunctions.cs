@@ -42,6 +42,11 @@ internal static class AnswerFunctions
             _ = JsonFunctions.AppendUnescaped(reader.Session, JsonFunctions.FindText(line, default, "session_id"u8));
         }
 
+        if (reader.Model.IsEmpty)
+        {
+            _ = JsonFunctions.AppendUnescaped(reader.Model, JsonFunctions.FindText(line, default, "model"u8));
+        }
+
         var type = JsonFunctions.FindText(line, default, "type"u8);
         if (type.SequenceEqual("stream_event"u8))
         {

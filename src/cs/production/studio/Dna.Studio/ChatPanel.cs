@@ -37,7 +37,7 @@ internal static class ChatPanel
             fieldOptions);
         if (key == EditorUiCommandKey.Enter)
         {
-            ChatFunctions.Send(ref chat, ChatFunctions.ProgramName);
+            ChatFunctions.Send(ref chat, ClaudeCode.ProgramName);
         }
     }
 

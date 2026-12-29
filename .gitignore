@@ -4,6 +4,8 @@
 
 **/assets/cooked/
 
+/src/cs/production/studio/Dna.Studio/assets/raw/draft.sound.json
+
 *.writing
 
 .DS_Store

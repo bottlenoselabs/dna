@@ -32,6 +32,20 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void WhenAnAssetWithAnOriginIsCooked_ThenItsOriginIsNot()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "first.txt"), "First");
+        File.WriteAllText(Path.Combine(rawFolder, "first.origin.json"), "{}");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.True(File.Exists(Path.Combine(cookedFolder, "first.txt")));
+        Assert.False(File.Exists(Path.Combine(cookedFolder, "first.origin.json")));
+    }
+
+    [Fact]
     public void GivenCookedIcons_WhenTheyAreCookedWithoutAChange_ThenTheyAreNotCookedAgain()
     {
         var iconFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "game.icons")).FullName;

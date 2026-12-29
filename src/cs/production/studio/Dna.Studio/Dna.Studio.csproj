@@ -28,6 +28,7 @@
     </ItemGroup>
     <PropertyGroup>
       <_DnaGamesFile>$(IntermediateOutputPath)Games.txt</_DnaGamesFile>
+      <_DnaStudioFolderFile>$(IntermediateOutputPath)StudioFolder.txt</_DnaStudioFolderFile>
       <_DnaBuildGameFile>$(IntermediateOutputPath)BuildGame.txt</_DnaBuildGameFile>
       <_DnaBuildGameCommand>$(_DnaDotnet);build;--configuration;Release;-nodeReuse:false;-t:Build;-getProperty:RunCommand;-p:GpuApi=$(GpuApi)</_DnaBuildGameCommand>
       <_DnaCookGameFile>$(IntermediateOutputPath)CookGame.txt</_DnaCookGameFile>
@@ -35,11 +36,13 @@
       <_DnaCookGameCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaCookGameCommand);--slangc;$(SlangCompiler)</_DnaCookGameCommand>
     </PropertyGroup>
     <WriteLinesToFile File="$(_DnaGamesFile)" Lines="@(_DnaGame->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DnaStudioFolderFile)" Lines="$(MSBuildProjectDirectory)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_DnaBuildGameFile)" Lines="$(_DnaBuildGameCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <WriteLinesToFile File="$(_DnaCookGameFile)" Lines="$(_DnaCookGameCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
-      <FileWrites Include="$(_DnaGamesFile);$(_DnaBuildGameFile);$(_DnaCookGameFile)" />
+      <FileWrites Include="$(_DnaGamesFile);$(_DnaStudioFolderFile);$(_DnaBuildGameFile);$(_DnaCookGameFile)" />
       <None Include="$(_DnaGamesFile)" Link="Games.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+      <None Include="$(_DnaStudioFolderFile)" Link="StudioFolder.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
       <None Include="$(_DnaBuildGameFile)" Link="BuildGame.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
       <None Include="$(_DnaCookGameFile)" Link="CookGame.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
     </ItemGroup>

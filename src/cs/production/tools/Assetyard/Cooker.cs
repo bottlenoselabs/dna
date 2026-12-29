@@ -11,6 +11,7 @@ internal static class Cooker
 
     private const string DnaFolderName = "Dna";
     private const string FinderFileName = ".DS_Store";
+    private const string OriginExtension = ".origin.json";
 
     private static readonly string[] SkippedFolders = ["bin", "obj", "artifacts", ".git", "cooked"];
 
@@ -170,7 +171,7 @@ internal static class Cooker
         var rawPaths = Directory.EnumerateFiles(rawFolder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal);
         foreach (var rawPath in rawPaths)
         {
-            if (rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal) || Path.GetFileName(rawPath) == FinderFileName)
+            if (IsSkipped(rawPath))
             {
                 continue;
             }
@@ -286,6 +287,13 @@ internal static class Cooker
         }
 
         return isCooked;
+    }
+
+    private static bool IsSkipped(string rawPath)
+    {
+        return rawPath.EndsWith(FileReplacer.WritingExtension, StringComparison.Ordinal)
+            || rawPath.EndsWith(OriginExtension, StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileName(rawPath) == FinderFileName;
     }
 
     private static bool TakeCookedPath(

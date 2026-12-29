@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal static class GamePanel
 {
-    public static void Show(ref GameRun run)
+    public static void Show(ref GameRun run, bool isAssetyardFree)
     {
         var project = GameListFunctions.GetProject(run.Games.Bytes, run.ChosenGame);
         if (project.IsEmpty)
@@ -15,7 +15,10 @@ internal static class GamePanel
         }
 
         ShowGames(ref run, project);
-        ShowButtons(ref run, project);
+        ShowButtons(
+            ref run,
+            project,
+            !run.IsRunning && isAssetyardFree);
         if (run.IsRunning)
         {
             EditorUi.TextWrapped(GetStepText(run));
@@ -45,12 +48,15 @@ internal static class GamePanel
         EditorUi.EndDropdown();
     }
 
-    private static void ShowButtons(ref GameRun run, ReadOnlySpan<byte> project)
+    private static void ShowButtons(
+        ref GameRun run,
+        ReadOnlySpan<byte> project,
+        bool canStart)
     {
         var playOptions = new EditorUiButtonOptions
         {
             Kind = EditorUiButtonKind.Primary,
-            IsDisabled = run.IsRunning
+            IsDisabled = !canStart
         };
         if (EditorUi.Button("Play"u8, playOptions))
         {
@@ -61,7 +67,7 @@ internal static class GamePanel
         }
 
         EditorUi.SameLine();
-        var testOptions = new EditorUiButtonOptions { IsDisabled = run.IsRunning };
+        var testOptions = new EditorUiButtonOptions { IsDisabled = !canStart };
         if (EditorUi.Button("Play Without a Window"u8, testOptions))
         {
             GameRunFunctions.Start(
