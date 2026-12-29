@@ -188,6 +188,7 @@ public sealed class JobsProfilerTests : IDisposable
     public void GivenJobsThatWereTimed_WhenMoreAreTimed_ThenNoGarbageIsMade()
     {
         var nestingJob = new NestingJob { BatchCount = BatchCount };
+        JobWorkers.WaitUntilStarted(WorkerCount);
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
