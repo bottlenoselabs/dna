@@ -11,7 +11,7 @@ public sealed class MemoryLocalStackDotNetTests : IDisposable
 {
     private readonly TestMemory _memory;
 
-    private delegate void EndCheck(ReadOnlySpan<byte> system);
+    private delegate void EndCheck(StringSpan system);
 
     public MemoryLocalStackDotNetTests()
     {

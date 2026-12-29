@@ -51,9 +51,9 @@ internal static class LogMessages
 
     private static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> message)
+        StringSpan message)
     {
-        Add(message);
+        Add(message.AsUtf8());
     }
 
     private static void Add(ReadOnlySpan<byte> message)

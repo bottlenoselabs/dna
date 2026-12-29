@@ -45,7 +45,7 @@ public readonly struct Result : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         return IsError

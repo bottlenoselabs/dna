@@ -316,14 +316,14 @@ internal static class MemoryRegistryFunctions
         return RegistryState.Allocators.HighestSlot;
     }
 
-    public static int GetCallSite(ReadOnlySpan<byte> file, int line)
+    public static int GetCallSite(StringSpan file, int line)
     {
         return HasRegistry ? RegistryState.CallSites.Get(file, line) : 0;
     }
 
     public static bool TryFindCallSite(
         int id,
-        out ReadOnlySpan<byte> file,
+        out StringSpan file,
         out int line)
     {
         if (!HasRegistry)

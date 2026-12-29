@@ -235,7 +235,7 @@ public sealed class ProfilerTests : IDisposable
         {
             var name = new StringInline("Block "u8);
             Assert.True(name.Append(number));
-            Profiler.Begin(name.AsUtf8());
+            Profiler.Begin(name);
             Profiler.End();
         }
 

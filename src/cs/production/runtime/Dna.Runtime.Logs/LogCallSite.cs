@@ -18,7 +18,7 @@ public readonly struct LogCallSite
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static LogCallSite Get(
         ref long cachedId,
-        ReadOnlySpan<byte> file,
+        StringSpan file,
         int line)
     {
         return new LogCallSite(MemoryCallSite.Get(ref cachedId, file, line));

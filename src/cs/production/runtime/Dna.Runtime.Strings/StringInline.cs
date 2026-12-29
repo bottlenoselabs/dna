@@ -116,7 +116,7 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
 
     public bool Append(in StringFormatValue value, StringSpan format = default)
     {
-        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
+        var length = value.Write(GetFree(), format, out var isWhole);
         return Advance(length, isWhole);
     }
 
@@ -172,7 +172,7 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
-        var length = Strings.Format(GetFree(), template.AsUtf8(), valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

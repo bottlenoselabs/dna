@@ -607,7 +607,7 @@ internal partial struct WorldState
         if (isTimed)
         {
             var name = world.Name;
-            Profiler.Begin(name.AsUtf8());
+            Profiler.Begin(name);
         }
 
         var timedPhase = -1;
@@ -676,10 +676,10 @@ internal partial struct WorldState
                 Profiler.End();
             }
 
-            Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase).AsUtf8());
+            Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
-        Profiler.Begin(system.Describer.GetName().AsUtf8(), system.BudgetShare);
+        Profiler.Begin(system.Describer.GetName(), system.BudgetShare);
         return phase;
     }
 

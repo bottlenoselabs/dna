@@ -12,11 +12,11 @@ public readonly struct Error : IStringFormattable
     private readonly ErrorThreadTexts* _texts;
     private readonly long _sequence;
 
-    public Error(ErrorCode code, ReadOnlySpan<byte> message)
+    public Error(ErrorCode code, StringSpan message)
     {
         Code = code;
         _texts = ErrorTexts.BeginWrite(out _sequence, out var destination);
-        var length = Utf8.Write(message, destination, out _);
+        var length = Utf8.Write(message.AsUtf8(), destination, out _);
         ErrorTexts.EndWrite(_texts, _sequence, length);
     }
 
@@ -39,7 +39,7 @@ public readonly struct Error : IStringFormattable
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0)
     {
         return Create(code, template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
@@ -47,7 +47,7 @@ public readonly struct Error : IStringFormattable
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1)
     {
@@ -56,7 +56,7 @@ public readonly struct Error : IStringFormattable
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2)
@@ -66,7 +66,7 @@ public readonly struct Error : IStringFormattable
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -83,7 +83,7 @@ public readonly struct Error : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         if (ErrorTexts.TryRead(_texts, _sequence, destination, out var length))
@@ -92,12 +92,12 @@ public readonly struct Error : IStringFormattable
             return length;
         }
 
-        return Utf8.Write(ErrorTexts.GetName(Code), destination, out isWhole);
+        return Utf8.Write(ErrorTexts.GetName(Code).AsUtf8(), destination, out isWhole);
     }
 
     private static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,

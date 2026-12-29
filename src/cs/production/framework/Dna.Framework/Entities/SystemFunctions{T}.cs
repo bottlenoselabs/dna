@@ -32,7 +32,7 @@ internal static class SystemFunctions<T>
             ((T*)data)->Run(world);
         }
 
-        stackCheck.End(SystemDescriber<T>.Functions.GetName().AsUtf8());
+        stackCheck.End(SystemDescriber<T>.Functions.GetName());
     }
 
     public static void Destroy(nint data)

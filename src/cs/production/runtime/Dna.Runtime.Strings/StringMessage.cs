@@ -9,7 +9,7 @@ internal static class StringMessage
 
     public static int Format(
         Span<byte> destination,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,

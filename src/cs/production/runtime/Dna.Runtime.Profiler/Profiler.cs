@@ -86,12 +86,12 @@ public static partial class Profiler
         }
     }
 
-    public static void Begin(ReadOnlySpan<byte> name)
+    public static void Begin(StringSpan name)
     {
         Begin(name, default);
     }
 
-    public static void Begin(ReadOnlySpan<byte> name, float budgetShare)
+    public static void Begin(StringSpan name, float budgetShare)
     {
         if (!IsEnabled)
         {
@@ -302,10 +302,10 @@ public static partial class Profiler
 
     private static int FindOrAddNode(
         ref ProfilerState state,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         float budgetShare)
     {
-        var shortName = name.Length > StringInline.MaximumLength ? name[..StringInline.MaximumLength] : name;
+        var shortName = name.AsUtf8()[..Math.Min(name.Length, StringInline.MaximumLength)];
         ref var parent = ref state.Nodes[state.CurrentNode];
         var child = parent.FirstChild;
         while (child != FrameNode)

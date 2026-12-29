@@ -16,7 +16,7 @@ internal readonly struct FormattedPoint(int x, int y) : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         var length = Utf8.Write("("u8, destination, out isWhole);

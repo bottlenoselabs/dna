@@ -8,14 +8,14 @@ namespace bottlenoselabs.Dna.Runtime;
 public static partial class Log
 {
     [Conditional("DNA_LOG_ERROR")]
-    public static void Error(ReadOnlySpan<byte> message, LogCallSite callSite = default)
+    public static void Error(StringSpan message, LogCallSite callSite = default)
     {
         Write(LogLevel.Error, message, callSite);
     }
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         LogCallSite callSite = default)
     {
@@ -24,7 +24,7 @@ public static partial class Log
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         LogCallSite callSite = default)
@@ -34,7 +34,7 @@ public static partial class Log
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -45,7 +45,7 @@ public static partial class Log
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -57,7 +57,7 @@ public static partial class Log
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -70,7 +70,7 @@ public static partial class Log
 
     [Conditional("DNA_LOG_ERROR")]
     public static void Error(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,

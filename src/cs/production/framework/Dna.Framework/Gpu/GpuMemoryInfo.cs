@@ -59,7 +59,7 @@ public readonly struct GpuMemoryInfo : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         if (!IsKnown)

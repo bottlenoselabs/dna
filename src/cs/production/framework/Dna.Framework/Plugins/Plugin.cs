@@ -287,7 +287,7 @@ public struct Plugin
     {
         var length = Strings.Format(
             destination,
-            template.AsUtf8(),
+            template,
             1,
             value,
             default,

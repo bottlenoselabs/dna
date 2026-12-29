@@ -36,14 +36,14 @@ internal struct MemoryCallSites
         _count = 1;
     }
 
-    public int Get(ReadOnlySpan<byte> file, int line)
+    public int Get(StringSpan file, int line)
     {
         if (_capacity == 0)
         {
             return 0;
         }
 
-        var path = file[..Math.Min(file.Length, MaximumFileLength)];
+        var path = file.AsUtf8()[..Math.Min(file.Length, MaximumFileLength)];
         var hash = (int)Hashing.Mix(Utf8.GetHash(path) + (ulong)line);
         var id = Find(path, line, hash);
         if (id != 0)
@@ -64,7 +64,7 @@ internal struct MemoryCallSites
 
     public readonly bool TryFind(
         int id,
-        out ReadOnlySpan<byte> file,
+        out StringSpan file,
         out int line)
     {
         unsafe

@@ -23,7 +23,7 @@ public static partial class Files
         }
     }
 
-    internal static Result SetGameId(ReadOnlySpan<byte> id)
+    internal static Result SetGameId(StringSpan id)
     {
         if (!IsGameIdValid(id))
         {
@@ -34,14 +34,15 @@ public static partial class Files
         return Result.Success;
     }
 
-    internal static bool IsGameIdValid(ReadOnlySpan<byte> id)
+    internal static bool IsGameIdValid(StringSpan id)
     {
-        if (id.IsEmpty || id.Length > StringInline.MaximumLength || !IsLowerCaseOrDigit(id[0]) || !IsLowerCaseOrDigit(id[^1]))
+        var utf8 = id.AsUtf8();
+        if (utf8.IsEmpty || utf8.Length > StringInline.MaximumLength || !IsLowerCaseOrDigit(utf8[0]) || !IsLowerCaseOrDigit(utf8[^1]))
         {
             return false;
         }
 
-        foreach (var character in id)
+        foreach (var character in utf8)
         {
             if (!IsLowerCaseOrDigit(character) && character is not ((byte)'.' or (byte)'-' or (byte)'_'))
             {

@@ -9,7 +9,7 @@ internal static class AppleError
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> action,
+        StringSpan action,
         nint error)
     {
         if (error == 0)
@@ -22,18 +22,18 @@ internal static class AppleError
 
     public static Error Create(
         ErrorCode code,
-        ReadOnlySpan<byte> action,
-        ReadOnlySpan<byte> description)
+        StringSpan action,
+        StringSpan description)
     {
         Span<byte> message = stackalloc byte[MaximumMessageLength];
         var separator = ": "u8;
         var length = Math.Min(action.Length, message.Length);
-        action[..length].CopyTo(message);
+        action.AsUtf8()[..length].CopyTo(message);
         var separatorLength = Math.Min(separator.Length, message.Length - length);
         separator[..separatorLength].CopyTo(message[length..]);
         length += separatorLength;
         var descriptionLength = Math.Min(description.Length, message.Length - length);
-        description[..descriptionLength].CopyTo(message[length..]);
+        description.AsUtf8()[..descriptionLength].CopyTo(message[length..]);
         length += descriptionLength;
         return new Error(code, message[..length]);
     }

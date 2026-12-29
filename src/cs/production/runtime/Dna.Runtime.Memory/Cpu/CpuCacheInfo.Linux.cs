@@ -84,7 +84,7 @@ internal partial struct CpuCacheInfo
     [SupportedOSPlatform("linux")]
     private static Span<byte> ReadLinuxCpuText(
         Span<byte> path,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int cpu,
         int index,
         Span<byte> destination)

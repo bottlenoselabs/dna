@@ -41,16 +41,17 @@ public readonly struct NetworkAddress : IEquatable<NetworkAddress>, IStringForma
     }
 
     public static bool TryParse(
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         ushort defaultPort,
         out NetworkAddress address)
     {
         address = default;
+        var rest = text.AsUtf8();
         var ip = 0u;
         for (var part = 0; part < PartCount; part++)
         {
-            var isSeparated = part == 0 || TryTake(ref text, (byte)'.');
-            if (!isSeparated || !TryTakeNumber(ref text, byte.MaxValue, out var number))
+            var isSeparated = part == 0 || TryTake(ref rest, (byte)'.');
+            if (!isSeparated || !TryTakeNumber(ref rest, byte.MaxValue, out var number))
             {
                 return false;
             }
@@ -59,13 +60,13 @@ public readonly struct NetworkAddress : IEquatable<NetworkAddress>, IStringForma
         }
 
         var port = (int)defaultPort;
-        if (TryTake(ref text, (byte)':') && !TryTakeNumber(ref text, ushort.MaxValue, out port))
+        if (TryTake(ref rest, (byte)':') && !TryTakeNumber(ref rest, ushort.MaxValue, out port))
         {
             return false;
         }
 
         var parsed = new NetworkAddress(ip, (ushort)port);
-        if (!text.IsEmpty || parsed.IsNone)
+        if (!rest.IsEmpty || parsed.IsNone)
         {
             return false;
         }
@@ -82,7 +83,7 @@ public readonly struct NetworkAddress : IEquatable<NetworkAddress>, IStringForma
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         return Strings.Format(

@@ -67,8 +67,8 @@ public sealed class LogEntriesTests : IDisposable
 
         Assert.True(Log.TryGetEntry(Log.FirstEntryNumber, default, out var first));
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var last));
-        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(first.CallSite.File));
-        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(last.CallSite.File));
+        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(first.CallSite.File.AsUtf8()));
+        Assert.Equal("LogEntriesTests.cs", Encoding.UTF8.GetString(last.CallSite.File.AsUtf8()));
         Assert.True(first.CallSite.Line > 0);
         Assert.Equal(first.CallSite.Line + 1, last.CallSite.Line);
     }

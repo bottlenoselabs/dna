@@ -9,14 +9,14 @@ public static partial class Strings
     extension(Checks)
     {
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0)
         {
             Fail(template, 1, value0, default, default, default, default, default);
         }
 
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0,
             in StringFormatValue value1)
         {
@@ -24,7 +24,7 @@ public static partial class Strings
         }
 
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0,
             in StringFormatValue value1,
             in StringFormatValue value2)
@@ -33,7 +33,7 @@ public static partial class Strings
         }
 
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0,
             in StringFormatValue value1,
             in StringFormatValue value2,
@@ -43,7 +43,7 @@ public static partial class Strings
         }
 
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0,
             in StringFormatValue value1,
             in StringFormatValue value2,
@@ -54,7 +54,7 @@ public static partial class Strings
         }
 
         public static void Fail(
-            ReadOnlySpan<byte> template,
+            StringSpan template,
             in StringFormatValue value0,
             in StringFormatValue value1,
             in StringFormatValue value2,
@@ -91,7 +91,7 @@ public static partial class Strings
     }
 
     private static void Fail(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,

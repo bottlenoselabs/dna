@@ -45,7 +45,7 @@ public readonly struct MemoryBudget : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         var name = Name;
