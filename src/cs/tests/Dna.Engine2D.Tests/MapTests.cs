@@ -52,6 +52,38 @@ public sealed class MapTests : IDisposable
     }
 
     [Fact]
+    public void GivenACopyOfAMap_WhenTheMapIsDestroyed_ThenTheCopyIsNotAliveAndAllItsMemoryIsFreed()
+    {
+        var first = Map.ReadFromFile("maps/hills.map2d"u8).Value;
+        first.Destroy();
+        var liveCount = Memory.Allocator.LiveCount;
+        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
+        var copy = map;
+
+        map.Destroy();
+
+        Assert.False(copy.IsAlive);
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+    }
+
+    [Fact]
+    public void WhenACookedMapWithoutTilesOrEntitiesIsRead_ThenItIsEmpty()
+    {
+        File.WriteAllBytes(_damagedPath, CreateCooked(1, [], [0, 0]));
+
+        var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
+
+        Assert.True(map.IsAlive);
+        Assert.Equal(0, map.TileCount);
+        Assert.Equal(TileShape.None, map.GetShape(1, 0));
+        Assert.True(map.Entities.IsEmpty);
+        var shapes = MapShapes.Create(map, BottomLeft, TileSize);
+        Assert.True(shapes.Boxes.IsEmpty);
+        shapes.Destroy();
+        map.Destroy();
+    }
+
+    [Fact]
     public void WhenATileOutsideTheMapIsAskedFor_ThenThereIsNone()
     {
         var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
@@ -117,6 +149,34 @@ public sealed class MapTests : IDisposable
         Assert.Equal(hash, GetHash(_hills));
         Assert.NotEqual(hash, GetHash(withAnotherShape));
         Assert.NotEqual(hash, GetHash(withAnotherSize));
+    }
+
+    [Fact]
+    public void WhenAMapsTilesLookLikeAnotherMapsShapes_ThenTheirHashesAreDifferent()
+    {
+        var oneRow = CreateCooked(1, [1, 1, 0, 0], [1, 1]);
+        var twoRows = CreateCooked(2, [0, 0], [1, 1, 1, 1]);
+        var twoColumns = CreateCooked(1, [0], [0, 0]);
+        var threeColumns = CreateCooked(1, [], [0, 0, 0]);
+
+        Assert.NotEqual(GetHash(oneRow), GetHash(twoRows));
+        Assert.NotEqual(GetHash(twoColumns), GetHash(threeColumns));
+    }
+
+    [Fact]
+    public void GivenAMapWhoseLastTileHasASymbol_WhenItIsLookedForByItsShape_ThenItIsFound()
+    {
+        var cooked = CreateCooked(1, [(byte)TileShape.Solid, (byte)TileShape.SteepRisingRight], [0]);
+        cooked[HeaderBytes + 2 + (2 * sizeof(ushort))] = (byte)'/';
+        File.WriteAllBytes(_damagedPath, cooked);
+        var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
+
+        var steep = map.FindTile(TileShape.SteepRisingRight);
+        var solid = map.FindTile(TileShape.Solid);
+
+        map.Destroy();
+        Assert.Equal(2, steep);
+        Assert.Equal(0, solid);
     }
 
     [Fact]
@@ -223,6 +283,20 @@ public sealed class MapTests : IDisposable
             Box = box,
             IsRisingRight = isRisingRight
         };
+    }
+
+    private byte[] CreateCooked(
+        int rowCount,
+        byte[] shapes,
+        ushort[] tiles)
+    {
+        var symbolsAndNames = new byte[shapes.Length * (sizeof(ushort) + sizeof(int))];
+        var header = _hills[..HeaderBytes];
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(4), tiles.Length / rowCount);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(8), rowCount);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(12), shapes.Length);
+        header.AsSpan(16).Clear();
+        return [.. header, .. shapes, .. tiles.SelectMany(BitConverter.GetBytes), .. symbolsAndNames];
     }
 
     private ulong GetHash(byte[] bytes)

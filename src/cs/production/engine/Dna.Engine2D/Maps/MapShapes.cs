@@ -10,7 +10,7 @@ public struct MapShapes
 {
     private ArrayFrozen<Aabb> _boxes;
     private ArrayFrozen<Slope> _slopes;
-    private MemoryBlock _taken;
+    private ArrayFrozen<bool> _taken;
     private int _boxCount;
     private int _slopeCount;
     private Vector2 _bottomLeft;
@@ -31,7 +31,7 @@ public struct MapShapes
     {
         var shapes = new MapShapes
         {
-            _taken = Memory.Allocator.Allocate<bool>(Math.Max(map.ColumnCount * map.RowCount, 1)),
+            _taken = ArrayFrozen.Create<bool>(Memory.Allocator, map.ColumnCount * map.RowCount),
             _bottomLeft = bottomLeft,
             _tileSize = tileSize
         };
@@ -39,7 +39,7 @@ public struct MapShapes
         shapes._boxes = ArrayFrozen.Create<Aabb>(Memory.Allocator, shapes._boxCount);
         shapes._slopes = ArrayFrozen.Create<Slope>(Memory.Allocator, shapes._slopeCount);
         shapes.Find(map);
-        Memory.Allocator.Free(shapes._taken);
+        shapes._taken.Destroy();
         return new MapShapes
         {
             _boxes = shapes._boxes,
@@ -57,7 +57,7 @@ public struct MapShapes
 
     private void Find(in Map map)
     {
-        _taken.AsSpan<bool>().Clear();
+        _taken.AsSpan().Clear();
         _boxCount = 0;
         _slopeCount = 0;
         AddSlopes(map);
@@ -273,7 +273,7 @@ public struct MapShapes
         int column,
         int row)
     {
-        return _taken.AsSpan<bool>()[(row * map.ColumnCount) + column];
+        return _taken[(row * map.ColumnCount) + column];
     }
 
     private readonly void Take(
@@ -283,7 +283,7 @@ public struct MapShapes
         int columnCount,
         int rowCount)
     {
-        var taken = _taken.AsSpan<bool>();
+        var taken = _taken.AsSpan();
         for (var takenRow = row; takenRow < row + rowCount; takenRow++)
         {
             taken.Slice((takenRow * map.ColumnCount) + column, columnCount).Fill(true);
