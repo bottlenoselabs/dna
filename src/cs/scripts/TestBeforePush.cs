@@ -45,6 +45,7 @@ Environment.SetEnvironmentVariable("CI", "true");
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS, Studio];
+string[] withoutAGpu = ["--gpu-api", "None"];
 var isPassed = args.Length == 0 || PublishForBrowser();
 if (isPassed && args.Contains(SafariOption))
 {
@@ -56,7 +57,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && BuildForMetal() && UseEditor();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && UseEditor();
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -78,12 +79,11 @@ bool TestAndBuildGames()
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"Build {name} without a GPU", "dotnet", ["build", game, "-c", "Release", "-p:GpuApi=None"]));
-        steps.Add(new Step($"Build {name} with Zero C# without a GPU", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=None"]));
-        steps.Add(new Step($"Build {name} with Zero C# in Debug for Windows", "dotnet", ["build", game, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:GpuApi=None", "-p:ZeroTarget=win-x64"]));
+        steps.Add(new Step($"Build {name} with Zero C#", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true"]));
+        steps.Add(new Step($"Build {name} with Zero C# in Debug for Windows", "dotnet", ["build", game, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=win-x64"]));
     }
 
-    steps.Add(new Step("Build Examples.Triangle with Zero C# in Debug", "dotnet", ["build", Triangle, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:GpuApi=None"]));
+    steps.Add(new Step("Build Examples.Triangle with Zero C# in Debug", "dotnet", ["build", Triangle, "-c", "Debug", "-p:IsZeroCSharp=true"]));
 
     var areTestsPassed = false;
     var tests = new Thread(() => areTestsPassed = RunTogether(
@@ -113,7 +113,7 @@ bool TestWithZeroCSharp()
 bool SwapSystems()
 {
     string[] names = [GetProjectName(PlanetOS), GetProjectName(ArenaOS)];
-    return RunInOrder([.. names.Select(name => new Step($"swap the systems of {name}", SwapTest, [$"artifacts/zero-cs/none/bin/{name}/release", name]))]);
+    return RunInOrder([.. names.Select(name => new Step($"swap the systems of {name}", SwapTest, [$"artifacts/zero-cs/bin/{name}/release", name, .. withoutAGpu]))]);
 }
 
 bool BuildStopGame()
@@ -127,11 +127,11 @@ bool Play(string test, string script)
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"{test} {name}", script, [name, "dotnet", $"artifacts/none/bin/{name}/release/{name}.dll"]));
-        steps.Add(new Step($"{test} {name} with Zero C#", script, [name, $"artifacts/zero-cs/none/bin/{name}/release/{name}"]));
+        steps.Add(new Step($"{test} {name}", script, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll", .. withoutAGpu]));
+        steps.Add(new Step($"{test} {name} with Zero C#", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu]));
     }
 
-    steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/none/bin/Examples.Triangle/debug/Examples.Triangle"]));
+    steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle", .. withoutAGpu]));
     return RunTogether(steps);
 }
 
@@ -140,15 +140,9 @@ bool PressQuickly()
     var name = GetProjectName(ArenaOS);
     return RunTogether(
     [
-        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/none/bin/{name}/release/{name}.dll"]),
-        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/none/bin/{name}/release/{name}"])
+        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll", .. withoutAGpu]),
+        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu])
     ]);
-}
-
-bool BuildForMetal()
-{
-    return RunInOrder(games.Select(game =>
-        new Step($"Build {GetProjectName(game)} with Zero C# for Metal", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true", "-p:GpuApi=Metal"])));
 }
 
 bool UseEditor()

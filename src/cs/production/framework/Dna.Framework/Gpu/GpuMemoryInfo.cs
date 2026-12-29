@@ -105,6 +105,12 @@ public readonly struct GpuMemoryInfo : IStringFormattable
         Volatile.Write(ref _state.IsGpuMade, 1);
     }
 
+    internal static void OnGpuDeviceDestroyed()
+    {
+        Volatile.Write(ref _state.IsGpuMade, 0);
+        Volatile.Write(ref _state.IsRead, 0);
+    }
+
     private static void Read()
     {
         if (Volatile.Read(ref _state.IsRead) != 0 || Volatile.Read(ref _state.IsGpuMade) == 0)

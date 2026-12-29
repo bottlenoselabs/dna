@@ -19,4 +19,6 @@ public readonly ref struct ModulesOptions
     public WindowOptions Window { get; init; }
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
+
+    public GpuApi GpuApi { get; init; }
 }

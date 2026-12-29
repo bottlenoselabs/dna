@@ -3,8 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuComputePipelineState
+internal partial struct GpuComputePipelineState
 {
+    public ulong Pipeline;
     public int GroupWidth;
     public int GroupHeight;
 }

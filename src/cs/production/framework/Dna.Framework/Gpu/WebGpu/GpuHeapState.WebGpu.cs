@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuHeapState
 {
-    public MemoryBlock Block;
     public MemoryBlock Uploaded;
     public bool IsUploaded;
 }

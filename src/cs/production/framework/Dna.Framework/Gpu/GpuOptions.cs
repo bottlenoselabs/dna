@@ -9,4 +9,6 @@ public readonly struct GpuOptions
     public Window Window { get; init; }
 
     public GpuFormat SwapchainFormat { get; init; }
+
+    public GpuApi Api { get; init; }
 }

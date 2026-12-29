@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class GpuBackend
+internal static partial class VulkanBackend
 {
     private const uint GraphicsBindPoint = 0;
     private const uint ComputeBindPoint = 1;

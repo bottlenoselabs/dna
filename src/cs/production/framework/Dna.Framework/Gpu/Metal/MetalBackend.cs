@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GpuBackend
+internal static class MetalBackend
 {
     public const GpuApi Api = GpuApi.Metal;
 

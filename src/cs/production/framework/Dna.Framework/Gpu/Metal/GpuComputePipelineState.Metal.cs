@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuTimelineState
+internal partial struct GpuComputePipelineState
 {
-    public ulong Semaphore;
+    public nint Pipeline;
+    public MTLSize GroupSize;
 }
