@@ -110,7 +110,7 @@ public static partial class Log
     private static void Keep(
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message,
+        StringSpan message,
         int callSite)
     {
         ref var state = ref State;
@@ -128,7 +128,7 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message,
+        StringSpan message,
         int callSite)
     {
         if (state.LastNumber < state.FirstNumber)
@@ -137,7 +137,7 @@ public static partial class Log
         }
 
         ref var last = ref GetEntry(ref state, state.LastNumber);
-        if (last.Level != level || last.CallSite != callSite || !GetText(ref state, last).SequenceEqual(message))
+        if (last.Level != level || last.CallSite != callSite || !GetText(ref state, last).SequenceEqual(message.AsUtf8()))
         {
             return false;
         }
@@ -151,10 +151,10 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message,
+        StringSpan message,
         int callSite)
     {
-        var text = message[..Math.Min(message.Length, MaximumMessageBytes)];
+        var text = message.AsUtf8()[..Math.Min(message.Length, MaximumMessageBytes)];
         var bytesToTheEnd = LogText.SizeBytes - (int)(state.TextEnd % LogText.SizeBytes);
         var textStart = text.Length <= bytesToTheEnd ? state.TextEnd : state.TextEnd + bytesToTheEnd;
         state.TextEnd = textStart + text.Length;

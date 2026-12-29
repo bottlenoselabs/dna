@@ -19,7 +19,7 @@ internal readonly struct MemoryStackCheck
         return MemoryThreadFunctions.TryGetTopArray(out var topArray) ? new MemoryStackCheck(GetGeneration(topArray)) : default;
     }
 
-    public void End(ReadOnlySpan<byte> system)
+    public void End(StringSpan system)
     {
         if (!_isThreadKnown || !MemoryThreadFunctions.TryGetTopArray(out var topArray))
         {

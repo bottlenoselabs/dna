@@ -70,7 +70,7 @@ public readonly struct StringBuilder
             return false;
         }
 
-        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
+        var length = value.Write(GetFree(), format, out var isWhole);
         while (!isWhole)
         {
             if (!Grow(GetFree().Length + 1L))
@@ -78,7 +78,7 @@ public readonly struct StringBuilder
                 return false;
             }
 
-            length = value.Write(GetFree(), format.AsUtf8(), out isWhole);
+            length = value.Write(GetFree(), format, out isWhole);
         }
 
         Advance(length);

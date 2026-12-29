@@ -11,7 +11,7 @@ internal static class LogLine
         Span<byte> destination,
         LogLevel level,
         DateTime time,
-        ReadOnlySpan<byte> message)
+        StringSpan message)
     {
         return Strings.Format(
             destination,
@@ -24,7 +24,7 @@ internal static class LogLine
             out _);
     }
 
-    private static ReadOnlySpan<byte> GetName(LogLevel level)
+    private static StringSpan GetName(LogLevel level)
     {
         return level switch
         {

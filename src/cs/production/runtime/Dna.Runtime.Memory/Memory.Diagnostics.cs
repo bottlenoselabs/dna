@@ -167,14 +167,14 @@ public static partial class Memory
             writer.WriteStartObject();
             writer.WriteNumber("timestamp"u8, e.Timestamp);
             writer.WriteNumber("frame"u8, e.Frame);
-            writer.WriteString("kind"u8, MemoryKindNames.Get(e.Kind));
+            writer.WriteString("kind"u8, MemoryKindNames.Get(e.Kind).AsUtf8());
             writer.WriteNumber("allocator"u8, e.AllocatorId);
             writer.WriteString("allocatorName"u8, allocator.Name.AsUtf8());
             writer.WriteNumber("size"u8, e.Size);
             writer.WriteNumber("thread"u8, e.ThreadIndex);
             if (isKnown)
             {
-                writer.WriteString("file"u8, file);
+                writer.WriteString("file"u8, file.AsUtf8());
                 writer.WriteNumber("line"u8, line);
             }
 
@@ -223,7 +223,7 @@ public static partial class Memory
 
             _ = MemoryRegistryFunctions.TryFindCallSite(callSite, out var file, out var line);
             writer.WriteStartObject();
-            writer.WriteString("file"u8, file);
+            writer.WriteString("file"u8, file.AsUtf8());
             writer.WriteNumber("line"u8, line);
             writer.WriteNumber("blocks"u8, count);
             writer.WriteEndObject();

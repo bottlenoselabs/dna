@@ -99,7 +99,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
 
     public readonly int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         var template = LargePageSize > 0

@@ -9,7 +9,7 @@ internal static class Utf8Strings
 {
     private const int MaximumLength = 4096;
 
-    public static string ToString(in StringFormatValue value, ReadOnlySpan<byte> format = default)
+    public static string ToString(in StringFormatValue value, StringSpan format = default)
     {
         var text = new byte[MaximumLength];
         var length = value.Write(text, format, out _);

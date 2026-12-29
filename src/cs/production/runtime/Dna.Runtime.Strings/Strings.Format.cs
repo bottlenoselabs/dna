@@ -7,7 +7,7 @@ public static partial class Strings
 {
     internal static int Format(
         Span<byte> destination,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -20,7 +20,7 @@ public static partial class Strings
 
     internal static int Format(
         Span<byte> destination,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -30,12 +30,13 @@ public static partial class Strings
         in StringFormatValue value5,
         out bool isWhole)
     {
+        var utf8 = template.AsUtf8();
         var written = 0;
         var index = 0;
         isWhole = true;
-        while (index < template.Length && isWhole)
+        while (index < utf8.Length && isWhole)
         {
-            var rest = template[index..];
+            var rest = utf8[index..];
             var isEscaped = rest.Length > 1 && rest[0] == rest[1] && rest[0] is (byte)'{' or (byte)'}';
             if (isEscaped)
             {

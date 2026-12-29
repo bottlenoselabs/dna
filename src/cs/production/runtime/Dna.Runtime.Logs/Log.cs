@@ -12,11 +12,11 @@ public static partial class Log
 
     public static LogLevel MinimumLevel { get; set; }
 
-    internal static delegate*<LogLevel, ReadOnlySpan<byte>, void> Writer { get; set; }
+    internal static delegate*<LogLevel, StringSpan, void> Writer { get; set; }
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> message,
+        StringSpan message,
         LogCallSite callSite = default)
     {
         if (level < MinimumLevel)
@@ -48,7 +48,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         LogCallSite callSite = default)
     {
@@ -57,7 +57,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         LogCallSite callSite = default)
@@ -67,7 +67,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -78,7 +78,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -90,7 +90,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -103,7 +103,7 @@ public static partial class Log
 
     internal static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -117,7 +117,7 @@ public static partial class Log
 
     private static void Write(
         LogLevel level,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,

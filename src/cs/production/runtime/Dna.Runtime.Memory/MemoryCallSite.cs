@@ -19,7 +19,7 @@ public readonly struct MemoryCallSite : IStringFormattable
 
     public bool IsKnown => MemoryRegistryFunctions.TryFindCallSite(Id, out _, out _);
 
-    public ReadOnlySpan<byte> File => MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out _) ? file : default;
+    public StringSpan File => MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out _) ? file : default;
 
     public int Line => MemoryRegistryFunctions.TryFindCallSite(Id, out _, out var line) ? line : 0;
 
@@ -31,7 +31,7 @@ public readonly struct MemoryCallSite : IStringFormattable
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static MemoryCallSite Get(
         ref long cachedId,
-        ReadOnlySpan<byte> file,
+        StringSpan file,
         int line)
     {
         var generation = MemoryRegistryFunctions.MemoryGeneration;
@@ -59,7 +59,7 @@ public readonly struct MemoryCallSite : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         if (!MemoryRegistryFunctions.TryFindCallSite(Id, out var file, out var line))

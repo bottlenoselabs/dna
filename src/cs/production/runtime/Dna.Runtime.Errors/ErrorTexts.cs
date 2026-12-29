@@ -68,7 +68,7 @@ internal static class ErrorTexts
         return true;
     }
 
-    public static ReadOnlySpan<byte> GetName(ErrorCode code)
+    public static StringSpan GetName(ErrorCode code)
     {
         return code switch
         {

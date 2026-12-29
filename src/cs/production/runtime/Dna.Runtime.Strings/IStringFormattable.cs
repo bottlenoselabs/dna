@@ -8,6 +8,6 @@ public interface IStringFormattable
 {
     int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole);
 }

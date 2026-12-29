@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly ref struct StringFormatValue
 {
     private readonly ReadOnlySpan<byte> _bytes;
-    private readonly delegate*<ReadOnlySpan<byte>, Span<byte>, ReadOnlySpan<byte>, out bool, int> _write;
+    private readonly delegate*<ReadOnlySpan<byte>, Span<byte>, StringSpan, out bool, int> _write;
     private readonly ulong _bits;
     private readonly StringFormatKind _kind;
     private readonly byte _size;
@@ -30,7 +30,7 @@ public readonly ref struct StringFormatValue
 
     private StringFormatValue(
         ReadOnlySpan<byte> bytes,
-        delegate*<ReadOnlySpan<byte>, Span<byte>, ReadOnlySpan<byte>, out bool, int> write)
+        delegate*<ReadOnlySpan<byte>, Span<byte>, StringSpan, out bool, int> write)
     {
         _bytes = bytes;
         _write = write;
@@ -210,7 +210,7 @@ public readonly ref struct StringFormatValue
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         switch (_kind)
@@ -218,21 +218,21 @@ public readonly ref struct StringFormatValue
             case StringFormatKind.Text:
                 return Utf8.Write(_bytes, destination, out isWhole);
             case StringFormatKind.Signed:
-                return StringFormatNumbers.WriteSigned((long)_bits, _size, format, destination, out isWhole);
+                return StringFormatNumbers.WriteSigned((long)_bits, _size, format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Unsigned:
-                return StringFormatNumbers.WriteUnsigned(_bits, format, destination, out isWhole);
+                return StringFormatNumbers.WriteUnsigned(_bits, format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Single:
             case StringFormatKind.Double:
                 var precision = _kind == StringFormatKind.Single ? StringFormatNumbers.SinglePrecision : StringFormatNumbers.DoublePrecision;
-                return StringFormatNumbers.WriteFloat(BitConverter.UInt64BitsToDouble(_bits), precision, format, destination, out isWhole);
+                return StringFormatNumbers.WriteFloat(BitConverter.UInt64BitsToDouble(_bits), precision, format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Bool:
                 return Utf8.Write(_bits != 0 ? "True"u8 : "False"u8, destination, out isWhole);
             case StringFormatKind.Char:
                 return Utf8.Write((char)_bits, destination, out isWhole);
             case StringFormatKind.Time:
-                return StringFormatTimes.WriteTime(new DateTime((long)_bits), format, destination, out isWhole);
+                return StringFormatTimes.WriteTime(new DateTime((long)_bits), format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Duration:
-                return StringFormatTimes.WriteDuration(new TimeSpan((long)_bits), format, destination, out isWhole);
+                return StringFormatTimes.WriteDuration(new TimeSpan((long)_bits), format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Custom:
                 unsafe
                 {
@@ -249,7 +249,7 @@ public readonly ref struct StringFormatValue
     private static int WriteCustom<T>(
         ReadOnlySpan<byte> bytes,
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
         where T : struct, IStringFormattable
     {

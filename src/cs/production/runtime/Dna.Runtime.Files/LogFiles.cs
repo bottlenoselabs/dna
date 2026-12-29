@@ -15,7 +15,7 @@ internal static class LogFiles
 
     private static ReadOnlySpan<byte> ShareStart => @"\\"u8;
 
-    public static void Start(ReadOnlySpan<byte> version)
+    public static void Start(StringSpan version)
     {
         if (TargetPlatform.IsBrowser || Log.HasFile)
         {
@@ -54,7 +54,7 @@ internal static class LogFiles
     public static int WritePath(
         Span<byte> destination,
         DateTime time,
-        ReadOnlySpan<byte> version)
+        StringSpan version)
     {
         var isNamed = CanNameAFile(version);
         return Strings.Format(
@@ -91,9 +91,9 @@ internal static class LogFiles
         return path.Length - LongPathPrefix.Length;
     }
 
-    private static bool CanNameAFile(ReadOnlySpan<byte> version)
+    private static bool CanNameAFile(StringSpan version)
     {
-        foreach (var character in version)
+        foreach (var character in version.AsUtf8())
         {
             var isLetterOrDigit = character is (>= (byte)'a' and <= (byte)'z') or (>= (byte)'A' and <= (byte)'Z') or (>= (byte)'0' and <= (byte)'9');
             if (!isLetterOrDigit && character is not ((byte)'.' or (byte)'-' or (byte)'_' or (byte)'+'))

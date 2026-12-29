@@ -27,6 +27,16 @@ public sealed class StringInlineTests
     }
 
     [Fact]
+    public void WhenATemplateEndsWithOneCharacterAfterAValue_ThenThatCharacterIsWritten()
+    {
+        var text = default(StringInline);
+
+        Assert.True(text.AppendFormat("{0}!"u8, 7));
+
+        Assert.Equal("7!", Utf8Strings.ToString(text));
+    }
+
+    [Fact]
     public void WhenAValueIsAppendedWithAFormat_ThenItIsWrittenInThatFormat()
     {
         var text = default(StringInline);

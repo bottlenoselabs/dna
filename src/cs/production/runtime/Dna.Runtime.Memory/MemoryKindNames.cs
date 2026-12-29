@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal static class MemoryKindNames
 {
-    public static ReadOnlySpan<byte> Get(MemoryEventKind kind)
+    public static StringSpan Get(MemoryEventKind kind)
     {
         return kind switch
         {

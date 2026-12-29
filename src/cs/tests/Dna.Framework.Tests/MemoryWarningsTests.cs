@@ -123,7 +123,7 @@ public sealed class MemoryWarningsTests : IDisposable
         MemoryWarnings.LogSizeProblems();
 
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
-        Assert.Equal("MemoryWarnings.cs", Encoding.UTF8.GetString(entry.CallSite.File));
+        Assert.Equal("MemoryWarnings.cs", Encoding.UTF8.GetString(entry.CallSite.File.AsUtf8()));
     }
 
     private static MemoryOptions CreateOptions()

@@ -110,7 +110,7 @@ public readonly struct FileReader
         }
     }
 
-    private Error NotOpen(ReadOnlySpan<byte> message)
+    private Error NotOpen(StringSpan message)
     {
         return _openError == ErrorCode.None ? new Error(ErrorCode.Destroyed, message) : new Error(_openError, "A file was used, but it couldn't be opened."u8);
     }

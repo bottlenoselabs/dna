@@ -100,7 +100,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
             return false;
         }
 
-        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
+        var length = value.Write(GetFree(), format, out var isWhole);
         return Advance(length, isWhole);
     }
 
@@ -221,7 +221,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
             return false;
         }
 
-        var length = Strings.Format(GetFree(), template.AsUtf8(), valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

@@ -47,7 +47,7 @@ internal readonly struct Score(int points) : IStringFormattable
 
     public int Write(
         Span<byte> destination,
-        ReadOnlySpan<byte> format,
+        StringSpan format,
         out bool isWhole)
     {
         return StringFormatValue.FromInt32(Points).Write(destination, format, out isWhole);

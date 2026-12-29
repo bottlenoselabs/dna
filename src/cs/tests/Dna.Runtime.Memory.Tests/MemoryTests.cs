@@ -44,8 +44,21 @@ public sealed class MemoryTests
         _ = MemoryCallSite.Get(ref other, "Other.cs"u8, 2);
         var callSite = MemoryCallSite.Get(ref first, "First.cs"u8, 1);
 
-        Assert.True(callSite.File.SequenceEqual("First.cs"u8));
+        Assert.True(callSite.File == "First.cs"u8);
         Assert.Equal(1, callSite.Line);
+    }
+
+    [Fact]
+    public void WhenACallSitesFileHasALongPath_ThenOnlyItsStartIsKept()
+    {
+        using var memory = CreateMemory();
+        var path = new byte[1025];
+        path.AsSpan().Fill((byte)'a');
+        long site = 0;
+
+        var callSite = MemoryCallSite.Get(ref site, path, 1);
+
+        Assert.True(callSite.File == path.AsSpan(0, 1024));
     }
 
     [Fact]
@@ -343,7 +356,7 @@ public sealed class MemoryTests
         Assert.Equal(1, game.LiveCount);
         Assert.True(game.Budget == new StringInline("General"u8));
         var callSite = Memory.FindCallSite(allocated.CallSite);
-        Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File));
+        Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File.AsUtf8()));
         Assert.True(callSite.Line > 0);
         Assert.Equal(MemoryEventKind.Free, events[eventCount - 1].Kind);
         heap.Free(kept);
