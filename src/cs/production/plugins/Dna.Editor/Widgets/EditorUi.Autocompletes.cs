@@ -39,7 +39,7 @@ public static partial class EditorUi
         var isTextChanged = EditTextBox(
             id,
             field,
-            GetTextArea(field, UiIcon.None),
+            GetTextArea(field, default),
             ref isOwner ? ref state.AutocompleteText : ref state.ShownText,
             default,
             out var isFocused);

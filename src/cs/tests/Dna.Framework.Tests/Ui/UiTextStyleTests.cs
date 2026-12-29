@@ -245,6 +245,15 @@ public sealed class UiTextStyleTests : IDisposable
         Assert.Equal(UiTextStyles.LabelLineHeight, UiTextStyles.GetLineHeight(UiTextStyle.Label));
     }
 
+    [Fact]
+    public void WhenTheStrongLabelStyleIsRead_ThenItIsTheLabelInSemiBold()
+    {
+        Assert.Equal(UiFontFace.SansSemiBold, UiTextStyles.GetFace(UiTextStyle.LabelStrong));
+        Assert.Equal(UiTextStyles.LabelHeight, UiTextStyles.GetHeight(UiTextStyle.LabelStrong));
+        Assert.Equal(UiTextStyles.LabelLineHeight, UiTextStyles.GetLineHeight(UiTextStyle.LabelStrong));
+        Assert.Equal(0, UiTextStyles.GetLetterSpacing(UiTextStyle.LabelStrong));
+    }
+
     private static int FindLowestInkedRow(uint[] pixels)
     {
         for (var pixel = pixels.Length - 1; pixel >= 0; pixel--)

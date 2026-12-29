@@ -39,6 +39,7 @@ internal static class WindowsInput
     private const int FirstSupplementaryCharacter = 0x10000;
     private const int SelectAllCharacter = 0x01;
     private const int CopyCharacter = 0x03;
+    private const int ControlEnterCharacter = 0x0A;
     private const int PasteCharacter = 0x16;
     private const int CutCharacter = 0x18;
 
@@ -150,6 +151,8 @@ internal static class WindowsInput
                 break;
             case PasteCharacter:
                 Paste(window);
+                break;
+            case ControlEnterCharacter:
                 break;
             default:
                 TypeCharacter(codeUnit);

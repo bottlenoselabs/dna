@@ -90,17 +90,27 @@ internal static class Menus
             return;
         }
 
-        var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !chat.IsAnswering };
+        var sendOptions = new EditorUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
+        if (EditorUi.MenuItem("Send Message"u8, sendOptions))
+        {
+            ChatFunctions.Send(ref chat, ClaudeCode.ProgramName);
+        }
+
+        var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !chat.Program.IsAlive };
         if (EditorUi.MenuItem("Stop Answer"u8, stopOptions))
         {
             ChatFunctions.Stop(ref chat);
         }
 
-        var newChatOptions = new EditorUiMenuItemOptions { IsDisabled = chat.Messages.IsEmpty };
-        if (EditorUi.MenuItem("New Chat"u8, newChatOptions))
+        var retryOptions = new EditorUiMenuItemOptions { IsDisabled = !ChatFunctions.CanRetry(chat) };
+        if (EditorUi.MenuItem("Retry Answer"u8, retryOptions))
         {
-            ChatFunctions.Clear(ref chat);
+            ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
+
+        EditorUi.Separator();
+        var newChatOptions = new EditorUiMenuItemOptions { IsDisabled = chat.Messages.IsEmpty };
+        chat.IsNewChatAsked |= EditorUi.MenuItem("New Chat"u8, newChatOptions);
 
         EditorUi.EndMenu();
     }

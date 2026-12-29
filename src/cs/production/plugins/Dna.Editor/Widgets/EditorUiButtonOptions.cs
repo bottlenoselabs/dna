@@ -8,5 +8,9 @@ public readonly struct EditorUiButtonOptions
 {
     public EditorUiButtonKind Kind { get; init; }
 
+    public UiIcon Icon { get; init; }
+
     public bool IsDisabled { get; init; }
+
+    public bool IsTrailing { get; init; }
 }

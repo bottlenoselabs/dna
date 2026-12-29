@@ -79,7 +79,11 @@ public sealed class EditorUiButtonTests : IDisposable
 
         var button = DrawAndRead();
 
-        ShowWhatAButtonDraws(fill, GetBorder(kind, fill), GetContent(kind));
+        ShowWhatAButtonDraws(
+            fill,
+            GetBorder(kind, fill),
+            GetContent(kind),
+            GetTextStyle(kind));
         var expected = DrawAndRead();
 
         Assert.True(IsColor(button, InsideOfTheButton, fill));
@@ -103,10 +107,77 @@ public sealed class EditorUiButtonTests : IDisposable
         var button = DrawAndRead();
 
         var fill = GetFill(drawnKind, false);
-        ShowWhatAButtonDraws(fill, GetBorder(drawnKind, fill), UiColors.TextMuted);
+        ShowWhatAButtonDraws(
+            fill,
+            GetBorder(drawnKind, fill),
+            UiColors.TextMuted,
+            GetTextStyle(kind));
         var expected = DrawAndRead();
 
         Assert.Equal(expected, button);
+    }
+
+    [Fact]
+    public void GivenAButtonWithAnIcon_WhenItIsShown_ThenItHasRoomForTheIconBeforeItsLabel()
+    {
+        InitializeOrSkip();
+        BeginWindow();
+        _ = EditorUi.Button("Send"u8);
+        var plain = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        var quadCount = Ui.State.Quads.Count;
+        var options = new EditorUiButtonOptions { Icon = UiIcon.Send };
+
+        _ = EditorUi.Button("Send##Icon"u8, options);
+
+        var button = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        var quads = Ui.State.Quads.AsSpan()[quadCount..];
+        Assert.Equal(plain.Size + new Vector2(UiSizes.Icon + UiSizes.Space1, 0), button.Size);
+        Assert.Equal(1 + 1 + "Send".Length, quads.Length);
+        Assert.InRange(quads[1].ShapeTopLeft.X, button.Position.X + PaddingX, button.Position.X + PaddingX + UiSizes.Icon);
+        Assert.InRange(quads[2].ShapeTopLeft.X, quads[1].ShapeBottomRight.X, button.Position.X + button.Size.X);
+        EditorUi.EndWindow();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenATrailingButton_WhenItIsShown_ThenItIsAtTheEndOfItsRow(bool isOnTheSameLine)
+    {
+        InitializeOrSkip();
+        BeginWindow();
+        _ = EditorUi.Button("New"u8);
+        var first = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        if (isOnTheSameLine)
+        {
+            EditorUi.SameLine();
+        }
+
+        var options = new EditorUiButtonOptions { IsTrailing = true };
+        _ = EditorUi.Button("Send"u8, options);
+
+        var button = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        Assert.InRange(button.Position.X + button.Size.X, ContentRight - 1, ContentRight);
+        Assert.Equal(isOnTheSameLine, button.Position.Y == first.Position.Y);
+        EditorUi.Text("Next"u8);
+        Assert.Equal(ContentLeft, EditorUi.State.WindowLayout.LastItem.Rectangle.Position.X);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
+    public void GivenARowThatIsFull_WhenATrailingButtonIsShown_ThenItIsAfterTheRowsOtherWidgets()
+    {
+        InitializeOrSkip();
+        BeginWindow();
+        EditorUi.Text("A text that is as wide as the window that it's in"u8);
+        var text = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        EditorUi.SameLine();
+        var options = new EditorUiButtonOptions { IsTrailing = true };
+
+        _ = EditorUi.Button("Send"u8, options);
+
+        var button = EditorUi.State.WindowLayout.LastItem.Rectangle;
+        Assert.Equal(text.Position.X + text.Size.X + UiSizes.Space2, button.Position.X);
+        EditorUi.EndWindow();
     }
 
     [Fact]
@@ -139,7 +210,11 @@ public sealed class EditorUiButtonTests : IDisposable
         var fill = isOn ? UiColors.ToggleOn : UiColors.BackgroundRaised;
         var border = isOn ? UiColors.ToggleOn : UiColors.BorderStrong;
         var content = isOn ? UiColors.BorderStrong : UiColors.TextMuted;
-        ShowWhatAButtonDraws(fill, border, content);
+        ShowWhatAButtonDraws(
+            fill,
+            border,
+            content,
+            UiTextStyle.Label);
         var expected = DrawAndRead();
 
         Assert.Equal(expected, button);
@@ -214,7 +289,11 @@ public sealed class EditorUiButtonTests : IDisposable
 
         var button = DrawAndRead();
 
-        ShowWhatAButtonDraws(fill, UiColors.ToggleOn, UiColors.OnToggle);
+        ShowWhatAButtonDraws(
+            fill,
+            UiColors.ToggleOn,
+            UiColors.OnToggle,
+            UiTextStyle.Label);
         var expected = DrawAndRead();
 
         Assert.True(IsColor(button, InsideOfTheButton, fill));
@@ -607,6 +686,12 @@ public sealed class EditorUiButtonTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    private static void BeginWindow()
+    {
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        Assert.True(EditorUi.BeginWindow("Test"u8, WindowOptions));
+    }
+
     private static Vector4 GetFill(EditorUiButtonKind kind, bool isLit)
     {
         return kind switch
@@ -814,20 +899,30 @@ public sealed class EditorUiButtonTests : IDisposable
         return isPressed;
     }
 
+    private static UiTextStyle GetTextStyle(EditorUiButtonKind kind)
+    {
+        return kind == EditorUiButtonKind.Primary ? UiTextStyle.LabelStrong : UiTextStyle.Label;
+    }
+
     private static void ShowWhatAButtonDraws(
         Vector4 fill,
         Vector4 border,
-        Vector4 content)
+        Vector4 content,
+        UiTextStyle textStyle)
     {
         EditorUiTestFrame.Begin(Size, Size, 1);
         Assert.True(EditorUi.BeginWindow("Test"u8, WindowOptions));
         var item = new UiRectangle
         {
             Position = new Vector2(ContentLeft, FirstRowTop),
-            Size = new Vector2(Ui.MeasureText("Go"u8).X + (PaddingX * 2), UiSizes.RowHeight)
+            Size = new Vector2(Ui.MeasureText("Go"u8, textStyle).X + (PaddingX * 2), UiSizes.RowHeight)
         };
         AddButtonsRectangle(item, fill, border);
-        Ui.AddText(new Vector2(ContentLeft + PaddingX, FirstRowTop + RowTextTop), "Go"u8, content);
+        Ui.AddText(
+            new Vector2(ContentLeft + PaddingX, FirstRowTop + RowTextTop),
+            "Go"u8,
+            textStyle,
+            content);
         EditorUi.EndWindow();
     }
 

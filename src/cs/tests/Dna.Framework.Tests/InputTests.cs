@@ -196,7 +196,7 @@ public sealed class InputTests : IDisposable
     [Fact]
     public void WhenTextIsTyped_ThenItComesOneCharacterAtATimeWithoutWhatCannotBeTyped()
     {
-        Input.TypeText("a\té🙂"u8, false);
+        Input.TypeText("a\t\ré🙂"u8, false);
         Input.BeginFrame();
 
         Assert.True(Input.PollEvent(out var first));
@@ -206,6 +206,22 @@ public sealed class InputTests : IDisposable
         Assert.Equal('a', first.Character);
         Assert.Equal(0xE9, second.Character);
         Assert.Equal(0x1F642, third.Character);
+        Assert.False(Input.PollEvent(out _));
+    }
+
+    [Fact]
+    public void WhenTextWithALineBreakIsPasted_ThenTheBreakComesOnce()
+    {
+        Input.TypeText("a\r\nb"u8, false);
+        Input.BeginFrame();
+
+        Assert.True(Input.PollEvent(out var first));
+        Assert.True(Input.PollEvent(out var second));
+        Assert.True(Input.PollEvent(out var third));
+
+        Assert.Equal('a', first.Character);
+        Assert.Equal('\n', second.Character);
+        Assert.Equal('b', third.Character);
         Assert.False(Input.PollEvent(out _));
     }
 
@@ -229,7 +245,7 @@ public sealed class InputTests : IDisposable
 
     [Theory]
     [InlineData(0)]
-    [InlineData(0x0A)]
+    [InlineData(0x0D)]
     [InlineData(0x7F)]
     [InlineData(0x85)]
     [InlineData(0xD800)]

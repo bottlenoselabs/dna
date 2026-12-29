@@ -122,7 +122,14 @@ public static partial class EditorUi
     {
         var text = Ui.GetLabel(label);
         var isIconOnly = icon != UiIcon.None;
-        var size = isIconOnly ? new Vector2(Sizes.RowHeight) : Ui.MeasureText(text) + new Vector2(ButtonPaddingX * 2, RowTextTop * 2);
+        var textStyle = options.Kind == EditorUiButtonKind.Primary ? UiTextStyle.LabelStrong : UiTextStyle.Label;
+        var iconWidth = options.Icon == UiIcon.None ? 0 : Sizes.Icon + Sizes.Space1;
+        var size = isIconOnly ? new Vector2(Sizes.RowHeight) : Ui.MeasureText(text, textStyle) + new Vector2((ButtonPaddingX * 2) + iconWidth, RowTextTop * 2);
+        if (options.IsTrailing)
+        {
+            MoveToRowEnd(size.X);
+        }
+
         if (!TryPlaceItem(new Vector2(size.X, Math.Max(size.Y, Sizes.RowHeight)), out var item))
         {
             return false;
@@ -186,7 +193,21 @@ public static partial class EditorUi
         {
             var widthToShare = item.Size.X - size.X;
             var textLeft = ButtonPaddingX + MathF.Floor(widthToShare / 2);
-            Ui.AddText(item.Position + new Vector2(textLeft, RowTextTop), text, content);
+            if (options.Icon != UiIcon.None)
+            {
+                var iconRectangle = new UiRectangle
+                {
+                    Position = item.Position + new Vector2(textLeft, IconTop),
+                    Size = new Vector2(Sizes.Icon)
+                };
+                Ui.AddIcon(iconRectangle, options.Icon, content);
+            }
+
+            Ui.AddText(
+                item.Position + new Vector2(textLeft + iconWidth, RowTextTop),
+                text,
+                textStyle,
+                content);
         }
 
         if (isFocused)
@@ -199,6 +220,20 @@ public static partial class EditorUi
         }
 
         return isClicked || isKeyPressed;
+    }
+
+    private static void MoveToRowEnd(float width)
+    {
+        ref var layout = ref GetLayout(ref State);
+        var left = MathF.Floor(layout.ContentTopLeft.X + layout.ContentWidth - width);
+        if (layout.IsSameLine)
+        {
+            layout.PreviousItemRight = Math.Max(layout.PreviousItemRight, left - ItemSpacingX);
+        }
+        else
+        {
+            layout.Cursor.X = Math.Max(layout.Cursor.X, left);
+        }
     }
 
     private static UiRectangle FillRow(in UiRectangle item)

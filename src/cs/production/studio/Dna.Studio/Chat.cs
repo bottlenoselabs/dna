@@ -15,12 +15,15 @@ internal struct Chat
     public StringBounded Text;
     public StringBounded Problem;
     public StringBounded Session;
+    public StringBounded EarlierSession;
     public ArrayBounded<ChatMessage> Messages;
     public ChildProgram Program;
     public AnswerReader Reader;
+    public int ShownMessageCount;
     public bool IsStopping;
+    public bool IsNewChatAsked;
 
-    public readonly bool IsAlive => Draft.IsAlive && Text.IsAlive && Problem.IsAlive && Session.IsAlive && Messages.IsAlive && Reader.IsAlive;
+    public readonly bool IsAlive => Draft.IsAlive && Text.IsAlive && Problem.IsAlive && Session.IsAlive && EarlierSession.IsAlive && Messages.IsAlive && Reader.IsAlive;
 
     public readonly bool IsAnswering => Program.IsAlive && !IsStopping;
 
@@ -32,6 +35,7 @@ internal struct Chat
             Text = StringBounded.Create(Memory.Allocator, MaximumTextBytes),
             Problem = StringBounded.Create(Memory.Allocator, MaximumProblemBytes),
             Session = StringBounded.Create(Memory.Allocator, AnswerReader.MaximumSessionBytes),
+            EarlierSession = StringBounded.Create(Memory.Allocator, AnswerReader.MaximumSessionBytes),
             Messages = ArrayBounded.Create<ChatMessage>(Memory.Allocator, MaximumMessageCount),
             Reader = AnswerReader.Create()
         };
@@ -49,6 +53,7 @@ internal struct Chat
         Program.Destroy();
         Reader.Destroy();
         Messages.Destroy();
+        EarlierSession.Destroy();
         Session.Destroy();
         Problem.Destroy();
         Text.Destroy();

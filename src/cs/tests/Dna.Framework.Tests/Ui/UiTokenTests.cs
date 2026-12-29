@@ -10,6 +10,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed class UiTokenTests
 {
+    private const int StylesWithoutATokenCount = 1;
+
     [Fact]
     public void WhenTheColorsAreRead_ThenEachIsItsDesignToken()
     {
@@ -74,7 +76,7 @@ public sealed class UiTokenTests
         var letterSpacing = design.GetValueOrDefault("letterSpacing", "0em");
         var path = Encoding.UTF8.GetString(UiTextStyles.GetPath(UiTextStyles.GetFace(style)));
 
-        Assert.Equal(UiTextStyles.Count, styles.Count);
+        Assert.Equal(UiTextStyles.Count, styles.Count + StylesWithoutATokenCount);
         Assert.Equal(UiTextStyles.Count, Enum.GetValues<UiTextStyle>().Length);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetHeight(style)}px"), design["fontSize"]);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{UiTextStyles.GetLineHeight(style)}px"), design["lineHeight"]);

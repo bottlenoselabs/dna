@@ -7,60 +7,63 @@ internal static class ChatFunctions
 {
     private const int ReadBytes = 4096;
 
-    private static ReadOnlySpan<byte> ResumeArgument => "\n--resume\n"u8;
+    private static ReadOnlySpan<byte> ResumeArgument => "\n--fork-session\n--resume\n"u8;
 
     private static ReadOnlySpan<byte> SystemPrompt =>
         "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
 
+    public static bool HasRoom(in Chat chat)
+    {
+        return HasRoom(chat, GetQuestion(chat));
+    }
+
+    public static bool CanSend(in Chat chat)
+    {
+        return !chat.Program.IsAlive && !GetQuestion(chat).IsEmpty && HasRoom(chat);
+    }
+
+    public static bool CanRetry(in Chat chat)
+    {
+        if (chat.Program.IsAlive || chat.Messages.IsEmpty)
+        {
+            return false;
+        }
+
+        var isWhole = chat.Messages[^1].Ending == AnswerEnding.Whole;
+        return isWhole ? HasRoom(chat, chat.GetText(chat.Messages[^2])) : !chat.Reader.IsFull;
+    }
+
     public static void Send(ref Chat chat, ReadOnlySpan<byte> programName)
     {
-        var question = chat.Draft.AsUtf8().Trim((byte)' ');
-        if (question.IsEmpty || chat.IsAnswering)
+        if (!CanSend(chat))
         {
             return;
         }
 
-        chat.Problem.Clear();
-        if (App.IsReplaying)
-        {
-            _ = chat.Problem.Append("Claude isn't asked in a replay, because each question costs money."u8);
-            return;
-        }
-
-        if (chat.IsStopping)
-        {
-            _ = chat.Problem.Append("The last answer is still being stopped. Press Enter again."u8);
-            return;
-        }
-
-        if (chat.Messages.Count + 2 > chat.Messages.Capacity || question.Length > chat.Text.Capacity - chat.Text.Length)
-        {
-            _ = chat.Problem.Append("This chat is full. Start a new one."u8);
-            return;
-        }
-
-        var argumentsCapacity = programName.Length + ClaudeCode.Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
-        var arguments = Memory.LocalStack.CreateStringBounded(argumentsCapacity);
-        WriteArguments(chat, programName, arguments);
-        var options = new ChildProgramOptions
-        {
-            Input = question,
-            IsOutputRead = true
-        };
-        var started = ChildProgram.Create(arguments.AsUtf8(), options);
-        arguments.Destroy();
-        if (started.IsError)
-        {
-            _ = chat.Problem.Append(started.Error);
-            _ = chat.Problem.Append(ClaudeCode.NotStartedProblem);
-            return;
-        }
-
-        chat.Program = started.Value;
-        chat.Reader.Clear();
-        AddMessage(ref chat, ChatRole.User, question);
-        AddMessage(ref chat, ChatRole.Claude, default);
+        AskNext(ref chat, GetQuestion(chat), programName);
         chat.Draft.Clear();
+    }
+
+    public static void Retry(ref Chat chat, ReadOnlySpan<byte> programName)
+    {
+        if (!CanRetry(chat))
+        {
+            return;
+        }
+
+        ref var answer = ref chat.Messages[^1];
+        if (answer.Ending == AnswerEnding.Whole)
+        {
+            AskNext(ref chat, chat.GetText(chat.Messages[^2]), programName);
+            return;
+        }
+
+        chat.Text.Remove(answer.Start, answer.Length);
+        chat.Messages.RemoveAt(chat.Messages.Count - 1);
+        chat.ShownMessageCount = 0;
+        CopySession(chat.EarlierSession, chat.Session);
+        AddMessage(ref chat, ChatRole.Claude, default);
+        Ask(ref chat, programName);
     }
 
     public static void ReadAnswer(ref Chat chat)
@@ -93,7 +96,7 @@ internal static class ChatFunctions
         if (!chat.IsStopping)
         {
             AddMissingAnswerProblem(ref chat);
-            KeepAnswer(ref chat);
+            EndAnswer(ref chat, chat.Problem.IsEmpty ? AnswerEnding.Whole : AnswerEnding.Failed);
         }
 
         chat.IsStopping = false;
@@ -101,23 +104,83 @@ internal static class ChatFunctions
 
     public static void Stop(ref Chat chat)
     {
-        if (!chat.IsAnswering)
+        if (chat.IsAnswering && !chat.Reader.IsDone)
         {
-            return;
+            StopProgram(ref chat, AnswerEnding.Stopped);
         }
-
-        chat.Program.Stop();
-        chat.IsStopping = true;
-        KeepAnswer(ref chat);
+        else
+        {
+            chat.Program.Stop();
+        }
     }
 
     public static void Clear(ref Chat chat)
     {
-        Stop(ref chat);
+        chat.Program.Stop();
+        chat.IsStopping = chat.Program.IsAlive;
         chat.Messages.Clear();
         chat.Text.Clear();
         chat.Problem.Clear();
         chat.Session.Clear();
+    }
+
+    private static ReadOnlySpan<byte> GetQuestion(in Chat chat)
+    {
+        return chat.Draft.AsUtf8().Trim(" \n"u8);
+    }
+
+    private static bool HasRoom(in Chat chat, ReadOnlySpan<byte> question)
+    {
+        return chat.Messages.Count + 2 <= chat.Messages.Capacity && question.Length <= chat.Text.Capacity - chat.Text.Length;
+    }
+
+    private static void AskNext(
+        ref Chat chat,
+        ReadOnlySpan<byte> question,
+        ReadOnlySpan<byte> programName)
+    {
+        CopySession(chat.Session, chat.EarlierSession);
+        AddMessage(ref chat, ChatRole.User, question);
+        chat.Messages[^1].Time = GetTime();
+        AddMessage(ref chat, ChatRole.Claude, default);
+        Ask(ref chat, programName);
+    }
+
+    private static DateTime GetTime()
+    {
+        return App.IsReplaying ? default : DateTime.Now;
+    }
+
+    private static void Ask(ref Chat chat, ReadOnlySpan<byte> programName)
+    {
+        chat.Problem.Clear();
+        chat.Reader.Clear();
+        if (App.IsReplaying)
+        {
+            _ = chat.Problem.Append("Claude isn't asked in a replay, because each question costs money."u8);
+            EndAnswer(ref chat, AnswerEnding.Failed);
+            return;
+        }
+
+        var argumentsCapacity = programName.Length + ClaudeCode.Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
+        var arguments = Memory.LocalStack.CreateStringBounded(argumentsCapacity);
+        WriteArguments(chat, programName, arguments);
+        var options = new ChildProgramOptions
+        {
+            Input = chat.GetText(chat.Messages[^2]),
+            IsOutputRead = true
+        };
+        var started = ChildProgram.Create(arguments.AsUtf8(), options);
+        arguments.Destroy();
+        if (started.IsError)
+        {
+            _ = chat.Problem.Append(started.Error);
+            _ = chat.Problem.Append(ClaudeCode.NotStartedProblem);
+            EndAnswer(ref chat, AnswerEnding.Failed);
+            return;
+        }
+
+        chat.Program = started.Value;
     }
 
     private static void WriteArguments(
@@ -152,7 +215,7 @@ internal static class ChatFunctions
 
         if (!chat.Problem.IsEmpty && !chat.Reader.IsDone)
         {
-            Stop(ref chat);
+            StopProgram(ref chat, AnswerEnding.Failed);
         }
     }
 
@@ -173,17 +236,28 @@ internal static class ChatFunctions
         }
     }
 
-    private static void KeepAnswer(ref Chat chat)
+    private static void StopProgram(ref Chat chat, AnswerEnding ending)
     {
-        if (chat.Messages[^1].Length > 0)
+        chat.Program.Stop();
+        chat.IsStopping = true;
+        EndAnswer(ref chat, ending);
+    }
+
+    private static void EndAnswer(ref Chat chat, AnswerEnding ending)
+    {
+        ref var answer = ref chat.Messages[^1];
+        answer.Ending = ending;
+        answer.Time = GetTime();
+        if (answer.Length > 0)
         {
-            chat.Session.Clear();
-            _ = chat.Session.Append(chat.Reader.Session);
+            CopySession(chat.Reader.Session, chat.Session);
         }
-        else if (chat.Draft.IsEmpty)
-        {
-            TakeQuestionBack(ref chat);
-        }
+    }
+
+    private static void CopySession(StringBounded source, StringBounded destination)
+    {
+        destination.Clear();
+        _ = destination.Append(source);
     }
 
     private static void AddMessage(
@@ -199,19 +273,5 @@ internal static class ChatFunctions
         };
         _ = chat.Text.Append(text);
         _ = chat.Messages.Add(message);
-    }
-
-    private static void TakeQuestionBack(ref Chat chat)
-    {
-        RemoveLastMessage(ref chat);
-        _ = chat.Draft.Append(chat.GetText(chat.Messages[^1]));
-        RemoveLastMessage(ref chat);
-    }
-
-    private static void RemoveLastMessage(ref Chat chat)
-    {
-        ref readonly var message = ref chat.Messages[^1];
-        chat.Text.Remove(message.Start, message.Length);
-        chat.Messages.RemoveAt(chat.Messages.Count - 1);
     }
 }

@@ -34,8 +34,10 @@ public struct UiState
     public uint ContextMenuKeyId;
     public uint TextFieldId;
     public uint CommandFieldId;
+    public uint MultilineFieldId;
     public bool HasCommandText;
     public bool IsTypingCancelled;
+    public bool IsMotionReduced;
     public StringBounded Typed;
 
     internal GpuHeap Heap;
@@ -65,6 +67,8 @@ public struct UiState
     internal StringBounded TypedSoon;
     internal bool IsLeftControlDown;
     internal bool IsRightControlDown;
+    internal bool IsLeftSuperDown;
+    internal bool IsRightSuperDown;
     internal ArrayBoundedInline<uint, UiIds> Ids;
     internal ArrayBoundedInline<UiLayer, UiLayers> Layers;
     internal int LayerIndex;
@@ -73,7 +77,6 @@ public struct UiState
     internal UiLayerLevel ModalLevel;
     internal uint ReturnFocusId;
     internal GameUiScreen GameScreen;
-    internal bool IsMotionReduced;
     internal float SafeAreaPercent;
     internal HashMapBounded<HashKey<uint>, Vector2> WidgetStates;
     internal StringBounded Text;
