@@ -7,7 +7,7 @@ internal readonly struct Joining : ISystem
 {
     public void Run(World world)
     {
-        PlayerFunctions.MatchCount(world);
+        PlayerFunctions.JoinAndLeave(world);
     }
 
     public void Destroy()

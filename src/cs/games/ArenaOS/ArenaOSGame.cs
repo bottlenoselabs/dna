@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 internal struct ArenaOSGame : IGame
 {
     private const int StepsPerSecond = 60;
-    public const int LocalPlayer = 0;
 
     private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
 
@@ -152,7 +151,6 @@ internal struct ArenaOSGame : IGame
                 LastArena.Write(world.Get<ArenaAssets>().Name);
             }
 
-            var player = PlayerFunctions.Find(world, LocalPlayer);
             Animation.ReloadClips(world);
             var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
             if (isMapChanged)
@@ -169,7 +167,13 @@ internal struct ArenaOSGame : IGame
             world.Get<Match>().IsEditing = plugins.HasInput;
             while (clock.TryStep())
             {
-                player.Get<Controls>() = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
+                var controls = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
+                var controlled = PlayerFunctions.FindLocal(world);
+                if (controlled.IsAlive)
+                {
+                    controlled.Get<Controls>() = controls;
+                }
+
                 world.Progress();
             }
 
@@ -177,6 +181,7 @@ internal struct ArenaOSGame : IGame
 
             menus.UpdateResult(world.Get<Match>());
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
+            var player = PlayerFunctions.FindLocal(world);
             CameraView.ChooseTarget(world, player);
             CameraView.Follow(world, stepFraction);
 
@@ -188,7 +193,7 @@ internal struct ArenaOSGame : IGame
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
                 gameArea = plugins.Show(ref clock);
-                if (menus.IsHudShown)
+                if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(
                         renderTarget,

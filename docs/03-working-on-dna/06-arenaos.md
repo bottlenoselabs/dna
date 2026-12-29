@@ -39,14 +39,14 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
   - `Bullets` moves the bullets.
   - `Shooting` aims the characters and makes their bullets.
-  - `Joining` adds and removes players, to match the count in the singleton `Players`.
+  - `Joining` adds and removes players, to match who's playing in the singleton `Players`.
   - `NpcSpawn` brings back the characters that are gone, while no match is counted.
   - `Matches` counts the players and enemies that are left, and ends the match. It runs after `BulletHits`.
   - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
-- **`players 4` in the Console** makes it four players, who start side by side. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
+- **`players 4` in the Console** makes it four players, who start side by side, and `leave 2` takes the second one out. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
 - **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the arena or its map changes. `load` goes back to the last `save` after the game was closed, in the same arena.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).

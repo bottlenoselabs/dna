@@ -27,6 +27,14 @@ internal static class ConsoleCommands
                 arguments);
         }
 
+        if (editor.Command("leave"u8, "player"u8, out arguments))
+        {
+            Leave(
+                editor,
+                world,
+                arguments);
+        }
+
         if (editor.Command("save"u8, default, out _))
         {
             Save(
@@ -141,8 +149,34 @@ internal static class ConsoleCommands
             return;
         }
 
-        players.Count = count;
+        for (var index = 0; index < PlayerFunctions.MostPlayers; index++)
+        {
+            players.IsPlaying[index] = index < count;
+        }
+
         editor.CommandReply("Players: {0}"u8, count);
+    }
+
+    private static void Leave(
+        Plugin editor,
+        World world,
+        in PluginArguments arguments)
+    {
+        if (!arguments.TryGetInteger(0, out var player) || player < 2 || player > PlayerFunctions.MostPlayers)
+        {
+            editor.CommandError("Type which player leaves, from 2 to {0}"u8, PlayerFunctions.MostPlayers);
+            return;
+        }
+
+        ref var isPlaying = ref world.Get<Players>().IsPlaying[player - 1];
+        if (!isPlaying)
+        {
+            editor.CommandError("Player {0} isn't playing"u8, player);
+            return;
+        }
+
+        isPlaying = false;
+        editor.CommandReply("Player {0} left"u8, player);
     }
 
     private static void Spawn(

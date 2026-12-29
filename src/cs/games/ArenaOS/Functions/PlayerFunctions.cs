@@ -9,26 +9,30 @@ public static class PlayerFunctions
 
     private const float UnitsBetweenStarts = 40;
 
-    internal static void MatchCount(World world)
+    internal static void JoinAndLeave(World world)
     {
-        ref readonly var wanted = ref world.Get<Players>();
-        var count = Math.Clamp(wanted.Count, 1, MostPlayers);
-        for (var index = 0; index < count; index++)
+        ref readonly var players = ref world.Get<Players>();
+        for (var index = 0; index < MostPlayers; index++)
         {
-            if (!Find(world, index).IsAlive)
+            var player = Find(world, index);
+            if (!players.IsPlaying[index])
+            {
+                player.Destroy();
+            }
+            else if (!player.IsAlive)
             {
                 _ = CharacterFunctions.CreatePlayer(
                     world,
-                    wanted.Image,
+                    players.Image,
                     GetStart(world, index),
                     index);
             }
         }
+    }
 
-        for (var index = count; index < MostPlayers; index++)
-        {
-            Find(world, index).Destroy();
-        }
+    internal static Entity FindLocal(World world)
+    {
+        return Find(world, world.Get<LocalPlayer>().Index);
     }
 
     internal static Entity Find(World world, int index)
