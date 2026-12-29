@@ -107,10 +107,10 @@ internal static class GameRunFunctions
             case GameRunStep.Building:
                 _ = arguments.Append(run.BuildCommand.Bytes);
                 _ = arguments.Append(LineEnd);
-                _ = arguments.Append(run.Project.AsUtf8());
+                _ = arguments.Append(run.Project);
                 break;
             default:
-                _ = arguments.Append(run.ProgramPath.AsUtf8());
+                _ = arguments.Append(run.ProgramPath);
                 _ = arguments.Append(run.HasWindow ? default : WithoutWindowOptions);
                 break;
         }

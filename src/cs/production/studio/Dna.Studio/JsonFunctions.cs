@@ -95,7 +95,7 @@ internal static class JsonFunctions
                 (byte)'\\' => json.Append("\\\\"u8),
                 (byte)'\n' => json.Append("\\n"u8),
                 < (byte)' ' => json.Append(" "u8),
-                _ => json.Append([character])
+                _ => json.Append(new ReadOnlySpan<byte>(in character))
             };
         }
 

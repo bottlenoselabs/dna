@@ -57,7 +57,7 @@ public static partial class Ui
         state.TextFieldId = 0;
         state.CommandFieldId = 0;
         state.Typed.Clear();
-        _ = state.Typed.Append(state.TypedSoon.AsUtf8());
+        _ = state.Typed.Append(state.TypedSoon);
         state.TypedSoon.Clear();
     }
 }

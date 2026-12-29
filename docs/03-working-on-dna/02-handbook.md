@@ -96,7 +96,7 @@ How people and AI tools work on DNA.
 
 - **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
 
-- **API-10. Text is UTF-8,** never a C# string in game code. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
+- **API-10. Text is UTF-8,** never a C# string in game code. A function takes text as a `StringSpan`, and returns one when the text is kept elsewhere. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
 
 - **API-11. Types say what they are.** A module's types start with its name, such as `MemoryPool`. Adding to a `…Bounded` or `…Fixed` collection never moves its items. A new collection is named after the array that keeps its items the same way, such as `QueueBoundedInline` after `ArrayBoundedInline`. Functions over a struct's state are in `…Functions`.
 

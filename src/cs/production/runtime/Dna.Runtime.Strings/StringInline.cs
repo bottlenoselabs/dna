@@ -14,9 +14,9 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     private StringInlineBytes _bytes;
     private byte _length;
 
-    public StringInline(ReadOnlySpan<byte> utf8)
+    public StringInline(StringSpan text)
     {
-        _ = Append(utf8);
+        _ = Append(text);
     }
 
     public readonly int Capacity => MaximumLength;
@@ -28,6 +28,11 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     public static implicit operator StringInline(ReadOnlySpan<byte> utf8)
     {
         return new StringInline(utf8);
+    }
+
+    public static implicit operator StringSpan(in StringInline value)
+    {
+        return value.ToStringSpan();
     }
 
     public static implicit operator StringFormatValue(in StringInline value)
@@ -61,6 +66,12 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     }
 
     [UnscopedRef]
+    public readonly StringSpan ToStringSpan()
+    {
+        return new StringSpan(AsUtf8());
+    }
+
+    [UnscopedRef]
     public readonly ReadOnlySpan<byte> AsUtf8()
     {
         return ((ReadOnlySpan<byte>)_bytes)[.._length];
@@ -77,27 +88,27 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
         _length = 0;
     }
 
-    public bool Append(ReadOnlySpan<byte> utf8)
+    public bool Append(StringSpan text)
     {
-        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(text.AsUtf8(), GetFree(), out var isWhole);
         return Advance(length, isWhole);
     }
 
-    public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
+    public bool Append(in StringFormatValue value, StringSpan format = default)
     {
-        var length = value.Write(GetFree(), format, out var isWhole);
+        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
         return Advance(length, isWhole);
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0)
     {
         return AppendFormat(template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1)
     {
@@ -105,7 +116,7 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2)
@@ -114,7 +125,7 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -129,14 +140,14 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
     }
 
     private bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
-        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template.AsUtf8(), valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

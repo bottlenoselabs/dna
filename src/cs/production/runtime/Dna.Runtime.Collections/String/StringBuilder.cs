@@ -26,6 +26,17 @@ public readonly struct StringBuilder
 
     public bool IsAlive => ArrayFunctions.IsAlive(_bytes, _generation);
 
+    public static implicit operator StringSpan(in StringBuilder value)
+    {
+        return value.ToStringSpan();
+    }
+
+    [UnscopedRef]
+    public StringSpan ToStringSpan()
+    {
+        return new StringSpan(AsUtf8());
+    }
+
     [UnscopedRef]
     public ReadOnlySpan<byte> AsUtf8()
     {
@@ -40,26 +51,26 @@ public readonly struct StringBuilder
         }
     }
 
-    public bool Append(ReadOnlySpan<byte> utf8)
+    public bool Append(StringSpan text)
     {
-        if (!CheckOnTop() || (utf8.Length > GetFree().Length && !Grow(utf8.Length)))
+        if (!CheckOnTop() || (text.Length > GetFree().Length && !Grow(text.Length)))
         {
             return false;
         }
 
-        var length = Utf8.Write(utf8, GetFree(), out _);
+        var length = Utf8.Write(text.AsUtf8(), GetFree(), out _);
         Advance(length);
         return true;
     }
 
-    public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
+    public bool Append(in StringFormatValue value, StringSpan format = default)
     {
         if (!CheckOnTop())
         {
             return false;
         }
 
-        var length = value.Write(GetFree(), format, out var isWhole);
+        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
         while (!isWhole)
         {
             if (!Grow(GetFree().Length + 1L))
@@ -67,7 +78,7 @@ public readonly struct StringBuilder
                 return false;
             }
 
-            length = value.Write(GetFree(), format, out isWhole);
+            length = value.Write(GetFree(), format.AsUtf8(), out isWhole);
         }
 
         Advance(length);

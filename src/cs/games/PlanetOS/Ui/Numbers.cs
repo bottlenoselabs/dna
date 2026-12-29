@@ -21,7 +21,7 @@ internal readonly struct Numbers
     }
 
     [UnscopedRef]
-    public ReadOnlySpan<byte> Text => _text.AsUtf8();
+    public StringSpan Text => _text;
 
     public static Numbers Create()
     {
@@ -86,7 +86,7 @@ internal readonly struct Numbers
 
     public void Show(in GpuViewport gameArea, float pixelsPerScreenPixel)
     {
-        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, Text);
+        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, Text.AsUtf8());
     }
 
     public void Destroy()

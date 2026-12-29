@@ -36,9 +36,12 @@ public sealed class ArrayRefsTests
 
     [Theory]
     [InlineData("StringBounded", "ReadOnlySpan<byte>", "text.AsUtf8()")]
+    [InlineData("StringBounded", "StringSpan", "text")]
     [InlineData("StringBounded", "StringFormatValue", "text.ToStringFormatValue()")]
     [InlineData("StringBounded", "StringFormatValue", "text")]
     [InlineData("StringBuilder", "ReadOnlySpan<byte>", "text.AsUtf8()")]
+    [InlineData("StringBuilder", "StringSpan", "text")]
+    [InlineData("StringInline", "StringSpan", "text")]
     public void GivenAFunctionThatReturnsTheTextOfAString_WhenItIsCompiled_ThenItHasToTakeTheStringByIn(
         string type,
         string returned,

@@ -78,7 +78,7 @@ public partial struct EditorPlugin
     {
         State.SavedLayout.Destroy();
         State.SavedLayout = StringBounded.Create(Memory.Allocator, layout.Length);
-        State.IsLayoutKept = State.SavedLayout.IsAlive && State.SavedLayout.Append(layout.AsUtf8());
+        State.IsLayoutKept = State.SavedLayout.IsAlive && State.SavedLayout.Append(layout);
     }
 
     private static void ResetLayout()

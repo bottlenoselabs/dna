@@ -100,6 +100,19 @@ public sealed class StringTests
     }
 
     [Fact]
+    public void GivenAStringWithRoom_WhenItIsTakenAsAStringSpan_ThenItHasOnlyItsText()
+    {
+        using var memory = CreateMemory();
+        var name = StringBounded.Create(Memory.Allocator, 16);
+        _ = name.Append("Ship"u8);
+
+        StringSpan text = name;
+
+        Assert.True(text == "Ship"u8);
+        name.Destroy();
+    }
+
+    [Fact]
     public void GivenTwoStringsOnAStack_WhenEachIsFilled_ThenEachHasItsOwnText()
     {
         using var memory = CreateMemory();

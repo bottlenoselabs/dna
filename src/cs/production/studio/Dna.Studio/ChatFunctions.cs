@@ -131,7 +131,7 @@ internal static class ChatFunctions
         if (!chat.Session.IsEmpty)
         {
             _ = arguments.Append(ResumeArgument);
-            _ = arguments.Append(chat.Session.AsUtf8());
+            _ = arguments.Append(chat.Session);
         }
     }
 
@@ -178,7 +178,7 @@ internal static class ChatFunctions
         if (chat.Messages[^1].Length > 0)
         {
             chat.Session.Clear();
-            _ = chat.Session.Append(chat.Reader.Session.AsUtf8());
+            _ = chat.Session.Append(chat.Reader.Session);
         }
         else if (chat.Draft.IsEmpty)
         {

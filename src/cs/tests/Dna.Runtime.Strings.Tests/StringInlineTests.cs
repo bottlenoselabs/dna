@@ -27,6 +27,16 @@ public sealed class StringInlineTests
     }
 
     [Fact]
+    public void WhenAValueIsAppendedWithAFormat_ThenItIsWrittenInThatFormat()
+    {
+        var text = default(StringInline);
+
+        Assert.True(text.Append(7, "00"u8));
+
+        Assert.Equal("07", Utf8Strings.ToString(text));
+    }
+
+    [Fact]
     public void GivenAnInlineString_WhenItIsCleared_ThenItIsEmpty()
     {
         var text = new StringInline("Ship"u8);

@@ -42,6 +42,11 @@ public readonly ref struct StringFormatValue
         return new StringFormatValue(utf8);
     }
 
+    public static implicit operator StringFormatValue(StringSpan text)
+    {
+        return new StringFormatValue(text.AsUtf8());
+    }
+
     public static implicit operator StringFormatValue(sbyte value)
     {
         return FromSByte(value);
@@ -115,6 +120,11 @@ public readonly ref struct StringFormatValue
     public static StringFormatValue FromReadOnlySpan(ReadOnlySpan<byte> utf8)
     {
         return new StringFormatValue(utf8);
+    }
+
+    public static StringFormatValue FromStringSpan(StringSpan text)
+    {
+        return new StringFormatValue(text.AsUtf8());
     }
 
     public static StringFormatValue FromSByte(sbyte value)

@@ -43,6 +43,30 @@ public sealed class StringBuilderTests : IDisposable
     }
 
     [Fact]
+    public void GivenABuilder_WhenItIsTakenAsAStringSpan_ThenItHasOnlyItsText()
+    {
+        var builder = _stack.CreateStringBuilder();
+        _ = builder.Append("Ship"u8);
+
+        StringSpan text = builder;
+
+        Assert.True(text == "Ship"u8);
+    }
+
+    [Fact]
+    public void GivenABuilder_WhenItIsAppendedToAString_ThenItsTextIsAtTheEnd()
+    {
+        var text = _stack.CreateStringBounded(16);
+        var builder = _stack.CreateStringBuilder();
+        _ = text.Append("My "u8);
+        _ = builder.Append("Ship"u8);
+
+        Assert.True(text.Append(builder));
+
+        Assert.Equal("My Ship", Utf8Strings.ToString(text));
+    }
+
+    [Fact]
     public void WhenMoreIsAppendedThanAPageHolds_ThenItGrowsAndKeepsItsText()
     {
         var text = _stack.CreateStringBuilder();
