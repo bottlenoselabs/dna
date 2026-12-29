@@ -7,9 +7,9 @@ internal static class ChatFunctions
 {
     private const int ReadBytes = 4096;
 
-    private static ReadOnlySpan<byte> ResumeArgument => "\n--fork-session\n--resume\n"u8;
+    private static StringSpan ResumeArgument => "\n--fork-session\n--resume\n"u8;
 
-    private static ReadOnlySpan<byte> SystemPrompt =>
+    private static StringSpan SystemPrompt =>
         "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
 
     public static bool HasRoom(in Chat chat)
@@ -33,7 +33,7 @@ internal static class ChatFunctions
         return isWhole ? HasRoom(chat, chat.GetText(chat.Messages[^2])) : !chat.Reader.IsFull;
     }
 
-    public static void Send(ref Chat chat, ReadOnlySpan<byte> programName)
+    public static void Send(ref Chat chat, StringSpan programName)
     {
         if (!CanSend(chat))
         {
@@ -44,7 +44,7 @@ internal static class ChatFunctions
         chat.Draft.Clear();
     }
 
-    public static void Retry(ref Chat chat, ReadOnlySpan<byte> programName)
+    public static void Retry(ref Chat chat, StringSpan programName)
     {
         if (!CanRetry(chat))
         {
@@ -124,20 +124,20 @@ internal static class ChatFunctions
         chat.Session.Clear();
     }
 
-    private static ReadOnlySpan<byte> GetQuestion(in Chat chat)
+    private static StringSpan GetQuestion(in Chat chat)
     {
         return chat.Draft.AsUtf8().Trim(" \n"u8);
     }
 
-    private static bool HasRoom(in Chat chat, ReadOnlySpan<byte> question)
+    private static bool HasRoom(in Chat chat, StringSpan question)
     {
         return chat.Messages.Count + 2 <= chat.Messages.Capacity && question.Length <= chat.Text.Capacity - chat.Text.Length;
     }
 
     private static void AskNext(
         ref Chat chat,
-        ReadOnlySpan<byte> question,
-        ReadOnlySpan<byte> programName)
+        StringSpan question,
+        StringSpan programName)
     {
         CopySession(chat.Session, chat.EarlierSession);
         AddMessage(ref chat, ChatRole.User, question);
@@ -151,7 +151,7 @@ internal static class ChatFunctions
         return App.IsReplaying ? default : DateTime.Now;
     }
 
-    private static void Ask(ref Chat chat, ReadOnlySpan<byte> programName)
+    private static void Ask(ref Chat chat, StringSpan programName)
     {
         chat.Problem.Clear();
         chat.Reader.Clear();
@@ -167,10 +167,10 @@ internal static class ChatFunctions
         WriteArguments(chat, programName, arguments);
         var options = new ChildProgramOptions
         {
-            Input = chat.GetText(chat.Messages[^2]),
+            Input = chat.GetText(chat.Messages[^2]).AsUtf8(),
             IsOutputRead = true
         };
-        var started = ChildProgram.Create(arguments.AsUtf8(), options);
+        var started = ChildProgram.Create(arguments, options);
         arguments.Destroy();
         if (started.IsError)
         {
@@ -185,7 +185,7 @@ internal static class ChatFunctions
 
     private static void WriteArguments(
         in Chat chat,
-        ReadOnlySpan<byte> programName,
+        StringSpan programName,
         StringBounded arguments)
     {
         _ = arguments.Append(programName);
@@ -263,7 +263,7 @@ internal static class ChatFunctions
     private static void AddMessage(
         ref Chat chat,
         ChatRole role,
-        ReadOnlySpan<byte> text)
+        StringSpan text)
     {
         var message = new ChatMessage
         {

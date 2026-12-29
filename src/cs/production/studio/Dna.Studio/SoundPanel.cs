@@ -8,7 +8,7 @@ internal static class SoundPanel
     public static void Show(
         ref SoundDraft draft,
         in SoundPlayer player,
-        ReadOnlySpan<byte> project)
+        StringSpan project)
     {
         var descriptionOptions = new EditorUiTextFieldOptions
         {
@@ -52,7 +52,7 @@ internal static class SoundPanel
         }
     }
 
-    private static void ShowName(ref SoundDraft draft, ReadOnlySpan<byte> project)
+    private static void ShowName(ref SoundDraft draft, StringSpan project)
     {
         var nameOptions = new EditorUiTextFieldOptions { Placeholder = "Name, such as jump"u8 };
         _ = EditorUi.TextField(

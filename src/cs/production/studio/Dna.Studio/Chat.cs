@@ -42,7 +42,7 @@ internal struct Chat
     }
 
     [UnscopedRef]
-    public readonly ReadOnlySpan<byte> GetText(in ChatMessage message)
+    public readonly StringSpan GetText(in ChatMessage message)
     {
         return Text.AsUtf8().Slice(message.Start, message.Length);
     }

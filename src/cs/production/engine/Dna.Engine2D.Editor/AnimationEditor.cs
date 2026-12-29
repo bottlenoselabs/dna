@@ -363,7 +363,7 @@ public static class AnimationEditor
         return true;
     }
 
-    private static ReadOnlySpan<byte> GetClipName(
+    private static StringSpan GetClipName(
         in AnimationClips clips,
         AnimationClip clip,
         Span<byte> buffer)
@@ -382,7 +382,7 @@ public static class AnimationEditor
         return extension < 0 ? name : name[..extension];
     }
 
-    private static ReadOnlySpan<byte> GetTrackName(
+    private static StringSpan GetTrackName(
         in AnimationClips clips,
         AnimationClip clip,
         int track,
@@ -400,12 +400,12 @@ public static class AnimationEditor
             buffer);
     }
 
-    private static ReadOnlySpan<byte> WriteNumbered(
-        ReadOnlySpan<byte> prefix,
+    private static StringSpan WriteNumbered(
+        StringSpan prefix,
         int number,
         Span<byte> buffer)
     {
-        prefix.CopyTo(buffer);
+        prefix.AsUtf8().CopyTo(buffer);
         var digitCount = 1;
         for (var rest = number / 10; rest > 0; rest /= 10)
         {

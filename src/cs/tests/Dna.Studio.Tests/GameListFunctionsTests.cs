@@ -17,7 +17,7 @@ public sealed class GameListFunctionsTests
 
         var project = GameListFunctions.GetProject(games, index);
 
-        Assert.Equal(expected, Encoding.UTF8.GetString(project));
+        Assert.Equal(expected, Encoding.UTF8.GetString(project.AsUtf8()));
     }
 
     [Theory]
@@ -31,7 +31,7 @@ public sealed class GameListFunctionsTests
     {
         var path = Encoding.UTF8.GetBytes(project);
 
-        Assert.Equal(name, Encoding.UTF8.GetString(GameListFunctions.GetName(path)));
-        Assert.Equal(folder, Encoding.UTF8.GetString(GameListFunctions.GetFolder(path)));
+        Assert.Equal(name, Encoding.UTF8.GetString(GameListFunctions.GetName(path).AsUtf8()));
+        Assert.Equal(folder, Encoding.UTF8.GetString(GameListFunctions.GetFolder(path).AsUtf8()));
     }
 }

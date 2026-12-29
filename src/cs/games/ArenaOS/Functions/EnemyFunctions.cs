@@ -73,12 +73,12 @@ public static class EnemyFunctions
         foreach (ref readonly var mapEntity in map.Entities)
         {
             var kind = map.GetKindName(mapEntity.Kind);
-            if (kind.SequenceEqual(MapFunctions.Player))
+            if (kind == MapFunctions.Player)
             {
                 continue;
             }
 
-            var isChaser = kind.SequenceEqual(MapFunctions.Chaser);
+            var isChaser = kind == MapFunctions.Chaser;
             var position = MapFunctions.GetPosition(map, mapEntity);
             if (!TryTakeMatch(unmatched, position, isChaser))
             {
@@ -118,7 +118,7 @@ public static class EnemyFunctions
             var countBefore = spawnedCount;
             foreach (ref readonly var mapEntity in map.Entities)
             {
-                if (spawnedCount == count || map.GetKindName(mapEntity.Kind).SequenceEqual(MapFunctions.Player))
+                if (spawnedCount == count || map.GetKindName(mapEntity.Kind) == MapFunctions.Player)
                 {
                     continue;
                 }

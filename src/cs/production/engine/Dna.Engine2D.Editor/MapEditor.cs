@@ -47,7 +47,7 @@ public static partial class MapEditor
         for (var i = 0; i < editing.Kinds.Count; i++)
         {
             ref var kind = ref editing.Kinds[i];
-            kind.Kind = map.AddKind(kind.Name.AsUtf8());
+            kind.Kind = map.AddKind(kind.Name);
         }
     }
 }

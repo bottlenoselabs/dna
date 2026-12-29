@@ -9,17 +9,17 @@ internal static class SoundDraftFunctions
 
     private static StringSpan RawPath => "/assets/raw/draft.sound.json"u8;
 
-    private static ReadOnlySpan<byte> LineEnd => "\n"u8;
+    private static StringSpan LineEnd => "\n"u8;
 
-    private static ReadOnlySpan<byte> NoSessionArgument => "\n--no-session-persistence"u8;
+    private static StringSpan NoSessionArgument => "\n--no-session-persistence"u8;
 
     private static ReadOnlySpan<byte> RecipeThatCooks =>
         "{ \"layers\": [{ \"wave\": \"sine\", \"startHertz\": 440, \"seconds\": 0.1, \"volume\": 0.1 }] }\n"u8;
 
-    private static ReadOnlySpan<byte> SystemPrompt =>
+    private static StringSpan SystemPrompt =>
         "You design sound effects for a game. The person describes one sound. Answer with only a JSON object, without Markdown or an explanation. It has one property, layers, which is an array of 1 to 16 objects that play together. Put each of them on a line of its own. Each has wave (the text sine, triangle, square, saw or noise), startHertz (20 to 20000), seconds (above 0, up to 10) and volume (above 0, up to 1). It can also have endHertz (20 to 20000), which the pitch glides to, delaySeconds (0 to 10), when it starts, and fadeInSeconds, how long it takes to get loud, which is at most its seconds. Those are numbers, and there are no other properties. For noise, startHertz and endHertz are how bright it is. Each layer fades out until its end by itself. The volumes add up to 0.6 at most, and square and saw sound louder than sine and triangle. Most effects take 0.05 to 0.5 seconds and 2 to 4 layers: use noise for air, impacts and explosions, falling pitch for hits and shots, rising pitch for jumps and pickups, and delays for a sound with several notes. For example, a jump is a triangle from 190 to 460 hertz for 0.18 seconds at volume 0.2, with noise from 500 to 2500 hertz for 0.12 seconds at volume 0.1."u8;
 
-    public static void Make(ref SoundDraft draft, ReadOnlySpan<byte> programName)
+    public static void Make(ref SoundDraft draft, StringSpan programName)
     {
         var description = draft.Description.AsUtf8().Trim((byte)' ');
         if (description.IsEmpty || draft.IsBeingMade)
@@ -41,7 +41,7 @@ internal static class SoundDraftFunctions
             Input = description,
             IsOutputRead = true
         };
-        var started = ChildProgram.Create(arguments.AsUtf8(), options);
+        var started = ChildProgram.Create(arguments, options);
         arguments.Destroy();
         if (started.IsError)
         {
@@ -122,7 +122,7 @@ internal static class SoundDraftFunctions
         }
     }
 
-    internal static void WriteArguments(ReadOnlySpan<byte> programName, StringBounded arguments)
+    internal static void WriteArguments(StringSpan programName, StringBounded arguments)
     {
         _ = arguments.Append(programName);
         _ = arguments.Append(ClaudeCode.Arguments);
@@ -212,7 +212,7 @@ internal static class SoundDraftFunctions
         _ = arguments.Append(LineEnd);
         _ = arguments.Append(folder);
         draft.Step = SoundStep.Cooking;
-        StartProgram(ref draft, arguments.AsUtf8());
+        StartProgram(ref draft, arguments);
         arguments.Destroy();
     }
 
@@ -232,7 +232,7 @@ internal static class SoundDraftFunctions
         draft.Step = SoundStep.None;
     }
 
-    private static void StartProgram(ref SoundDraft draft, ReadOnlySpan<byte> arguments)
+    private static void StartProgram(ref SoundDraft draft, StringSpan arguments)
     {
         var started = ChildProgram.Create(arguments);
         if (started.IsError)
@@ -251,7 +251,7 @@ internal static class SoundDraftFunctions
         _ = to.Append(from);
     }
 
-    private static void End(ref SoundDraft draft, ReadOnlySpan<byte> result)
+    private static void End(ref SoundDraft draft, StringSpan result)
     {
         if (draft.Step == SoundStep.Cooking)
         {
@@ -263,7 +263,7 @@ internal static class SoundDraftFunctions
         draft.Step = SoundStep.None;
     }
 
-    private static ReadOnlySpan<byte> GetStudioFolder(in SoundDraft draft)
+    private static StringSpan GetStudioFolder(in SoundDraft draft)
     {
         return draft.StudioFolder.Bytes.TrimEnd("\r\n"u8);
     }

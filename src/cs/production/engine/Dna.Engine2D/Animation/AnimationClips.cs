@@ -83,7 +83,7 @@ public partial struct AnimationClips
 
     public readonly bool TryFindTrack(
         AnimationClip clip,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         out int track)
     {
         track = 0;
@@ -95,7 +95,7 @@ public partial struct AnimationClips
         ref readonly var clipState = ref _clips[clip.Number - 1];
         for (var i = 0; i < clipState.Tracks.Count; i++)
         {
-            if (GetTrackName(clipState, i).SequenceEqual(name))
+            if (GetTrackName(clipState, i) == name)
             {
                 track = i;
                 return true;
@@ -259,7 +259,7 @@ public partial struct AnimationClips
     }
 
     [UnscopedRef]
-    public readonly ReadOnlySpan<byte> GetTrackName(AnimationClip clip, int track)
+    public readonly StringSpan GetTrackName(AnimationClip clip, int track)
     {
         return GetTrackName(_clips[clip.Number - 1], track);
     }
@@ -304,7 +304,7 @@ public partial struct AnimationClips
         return clip.Keys.AsSpan().Slice(track.FirstKey, track.KeyCount);
     }
 
-    private static ReadOnlySpan<byte> GetTrackName(in AnimationClipState clip, int track)
+    private static StringSpan GetTrackName(in AnimationClipState clip, int track)
     {
         ref readonly var trackState = ref clip.Tracks[track];
         return clip.Names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);

@@ -159,7 +159,7 @@ static Span<TTo> Cast<TFrom, TTo>(Span<TFrom> values)
 
 static void Report<T>(
     bool isLast,
-    ReadOnlySpan<byte> name,
+    StringSpan name,
     long start,
     T sum)
     where T : unmanaged

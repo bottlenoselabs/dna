@@ -383,7 +383,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
         var names = new List<string>();
         foreach (ref readonly var recording in _list.Recordings)
         {
-            names.Add(Encoding.UTF8.GetString(RecordingListFunctions.GetName(_list, recording)));
+            names.Add(Encoding.UTF8.GetString(RecordingListFunctions.GetName(_list, recording).AsUtf8()));
         }
 
         return [.. names];

@@ -70,8 +70,8 @@ public sealed class MapTests : IDisposable
 
         Assert.Equal(3, map.Entities.Length);
         Assert.Equal(new Vector2(1.5f, 2), map.Entities[0].Position);
-        Assert.True(map.GetKindName(map.Entities[0].Kind).SequenceEqual("Player"u8));
-        Assert.True(map.GetKindName(map.Entities[1].Kind).SequenceEqual("Enemy"u8));
+        Assert.True(map.GetKindName(map.Entities[0].Kind) == "Player"u8);
+        Assert.True(map.GetKindName(map.Entities[1].Kind) == "Enemy"u8);
         Assert.Equal(map.Entities[0].Kind, map.Entities[2].Kind);
         map.Destroy();
     }

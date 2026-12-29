@@ -9,7 +9,7 @@ internal static class GameListFunctions
 
     private static ReadOnlySpan<byte> ProjectEnd => ".csproj"u8;
 
-    public static ReadOnlySpan<byte> GetProject(ReadOnlySpan<byte> games, int index)
+    public static StringSpan GetProject(ReadOnlySpan<byte> games, int index)
     {
         while (TryTakeProject(ref games, out var project))
         {
@@ -24,19 +24,20 @@ internal static class GameListFunctions
         return default;
     }
 
-    public static ReadOnlySpan<byte> GetName(ReadOnlySpan<byte> project)
+    public static StringSpan GetName(StringSpan project)
     {
-        var name = project[(GetFolder(project).Length + 1)..];
+        var name = project.AsUtf8()[(GetFolder(project).Length + 1)..];
         name = name.StartsWith(ProjectStart) ? name[ProjectStart.Length..] : name;
         return name.EndsWith(ProjectEnd) ? name[..^ProjectEnd.Length] : name;
     }
 
-    public static ReadOnlySpan<byte> GetFolder(ReadOnlySpan<byte> project)
+    public static StringSpan GetFolder(StringSpan project)
     {
-        return project[..project.LastIndexOfAny((byte)'/', (byte)'\\')];
+        var utf8 = project.AsUtf8();
+        return utf8[..utf8.LastIndexOfAny((byte)'/', (byte)'\\')];
     }
 
-    public static bool TryTakeProject(scoped ref ReadOnlySpan<byte> games, out ReadOnlySpan<byte> project)
+    public static bool TryTakeProject(scoped ref ReadOnlySpan<byte> games, out StringSpan project)
     {
         project = default;
         while (project.IsEmpty && !games.IsEmpty)

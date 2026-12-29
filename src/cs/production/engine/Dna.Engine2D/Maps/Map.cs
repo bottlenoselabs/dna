@@ -78,7 +78,7 @@ public partial struct Map
         return tile == 0 ? TileShape.None : _shapes.AsSpan<TileShape>()[tile - 1];
     }
 
-    public readonly ReadOnlySpan<byte> GetKindName(int kind)
+    public readonly StringSpan GetKindName(int kind)
     {
         if (kind < 0 || kind >= _kindCount)
         {

@@ -83,7 +83,7 @@ public partial struct AnimationClips
 
         for (var track = 0; track < trackCount; track++)
         {
-            if (!GetTrackName(left, track).SequenceEqual(GetTrackName(right, track)))
+            if (GetTrackName(left, track) != GetTrackName(right, track))
             {
                 return false;
             }

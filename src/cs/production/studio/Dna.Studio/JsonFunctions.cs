@@ -84,10 +84,10 @@ internal static class JsonFunctions
         return true;
     }
 
-    public static bool AppendEscaped(StringBounded json, ReadOnlySpan<byte> text)
+    public static bool AppendEscaped(StringBounded json, StringSpan text)
     {
         var isWhole = true;
-        foreach (var character in text)
+        foreach (var character in text.AsUtf8())
         {
             isWhole &= character switch
             {

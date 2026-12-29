@@ -87,6 +87,32 @@ public sealed class ClientWindowTests : IDisposable
     }
 
     [Fact]
+    public void GivenAClipWithoutAPath_WhenItIsChosen_ThenItIsNamedAfterItsNumber()
+    {
+        StartOrSkip();
+        var clip = AddClipWithoutNames();
+        ClickAs(false, "\"Animation\" > \"Clip\"");
+
+        ClickAs(false, "\"Animation\" > \"Clip\" > [2] > \"Clip 2\"");
+
+        Assert.True(_animation.Clip == clip);
+    }
+
+    [Fact]
+    public void GivenATrackWithoutAName_WhenItIsChosen_ThenItIsNamedAfterItsNumber()
+    {
+        StartOrSkip();
+        _animation.Clip = AddClipWithoutNames();
+        Show();
+        Show();
+        ClickAs(false, "\"Animation\" > \"Track\"");
+
+        ClickAs(false, "\"Animation\" > \"Track\" > [12] > \"Track 12\"");
+
+        Assert.Equal(12, _animation.Track);
+    }
+
+    [Fact]
     public void WhenAClientClicksLevel_ThenItIsShown()
     {
         StartOrSkip();
@@ -94,6 +120,12 @@ public sealed class ClientWindowTests : IDisposable
         ClickAs(true, "\"Collision\" > \"Level\"");
 
         Assert.True(_overlay.IsLevelShown);
+    }
+
+    private AnimationClip AddClipWithoutNames()
+    {
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+        return _clips.Add(options, [new AnimationKey { Track = 12 }]).Value;
     }
 
     private void ClickAs(bool isClient, string names)

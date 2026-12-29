@@ -21,14 +21,15 @@ public partial struct ChildProgram
 
     public readonly bool IsAlive => _process != 0;
 
-    public static Result<ChildProgram> Create(ReadOnlySpan<byte> argumentLines)
+    public static Result<ChildProgram> Create(StringSpan argumentLines)
     {
         return Create(argumentLines, default);
     }
 
-    public static Result<ChildProgram> Create(ReadOnlySpan<byte> argumentLines, in ChildProgramOptions options)
+    public static Result<ChildProgram> Create(StringSpan argumentLines, in ChildProgramOptions options)
     {
-        if (argumentLines.Length > MaximumArgumentBytes || argumentLines.Contains((byte)0))
+        var lines = argumentLines.AsUtf8();
+        if (lines.Length > MaximumArgumentBytes || lines.Contains((byte)0))
         {
             return Error.Create(ErrorCode.OutOfRange, "A program's arguments can't be longer than {0} bytes, or have a 0 in them."u8, MaximumArgumentBytes);
         }
@@ -40,12 +41,12 @@ public partial struct ChildProgram
 
         if (TargetPlatform.IsWindows)
         {
-            return CreateOnWindows(argumentLines, options);
+            return CreateOnWindows(lines, options);
         }
 
         if (TargetPlatform.IsUnix)
         {
-            return CreateOnUnix(argumentLines, options);
+            return CreateOnUnix(lines, options);
         }
 
         return new Error(ErrorCode.NotSupported, "Programs can't be started on this operating system."u8);

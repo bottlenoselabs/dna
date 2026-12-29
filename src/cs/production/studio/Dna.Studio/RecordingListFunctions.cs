@@ -12,9 +12,9 @@ internal static class RecordingListFunctions
     public static void Update(
         ref RecordingList list,
         in GameRun run,
-        ReadOnlySpan<byte> project)
+        StringSpan project)
     {
-        var isOtherGame = !project.SequenceEqual(list.Project.AsUtf8());
+        var isOtherGame = project != list.Project;
         if (run.IsRunning && !isOtherGame)
         {
             list.WasRunning = true;
@@ -27,26 +27,26 @@ internal static class RecordingListFunctions
         }
 
         var isChanged = isOtherGame || list.WasRunning;
-        var isRecorded = list.WasRunning && run.Kind == GameRunKind.Recording && project.SequenceEqual(run.Project.AsUtf8());
+        var isRecorded = list.WasRunning && run.Kind == GameRunKind.Recording && project == run.Project;
         list.Project.Clear();
         _ = list.Project.Append(project);
         Read(ref list, isChanged);
         if (isRecorded)
         {
-            ChooseIfListed(list, RecordingFiles.GetName(run.RecordingPath.AsUtf8()));
+            ChooseIfListed(list, RecordingFiles.GetName(run.RecordingPath));
         }
 
         list.WasRunning = false;
         list.ReadTimestamp = Stopwatch.GetTimestamp();
     }
 
-    public static void Choose(in RecordingList list, ReadOnlySpan<byte> name)
+    public static void Choose(in RecordingList list, StringSpan name)
     {
         list.Chosen.Clear();
         _ = list.Chosen.Append(name);
     }
 
-    public static ReadOnlySpan<byte> GetName(in RecordingList list, in Recording recording)
+    public static StringSpan GetName(in RecordingList list, in Recording recording)
     {
         return list.Names.Bytes.Slice(recording.NameStart, recording.NameLength);
     }
@@ -65,12 +65,12 @@ internal static class RecordingListFunctions
             return;
         }
 
-        var name = list.Chosen.AsUtf8();
+        var name = list.Chosen.ToStringSpan();
         var textName = Memory.LocalStack.CreateStringBounded(name.Length);
-        _ = textName.Append(name[..^RecordingFiles.Extension.Length]);
+        _ = textName.Append(name.AsUtf8()[..^RecordingFiles.Extension.Length]);
         _ = textName.Append(RecordingFiles.TextExtension);
         var path = CreatePath(list, name);
-        var textPath = CreatePath(list, textName.AsUtf8());
+        var textPath = CreatePath(list, textName);
         if (Files.Exists(FileFolder.System, textPath))
         {
             _ = result.AppendFormat("{0} is there already."u8, textName);
@@ -78,7 +78,7 @@ internal static class RecordingListFunctions
         else
         {
             var converted = InputRecordings.Convert(path, textPath);
-            _ = converted.IsError ? result.Append(converted.Error) : result.AppendFormat("Saved in {0}, as recordings/{1}."u8, GameListFunctions.GetName(list.Project.AsUtf8()), textName);
+            _ = converted.IsError ? result.Append(converted.Error) : result.AppendFormat("Saved in {0}, as recordings/{1}."u8, GameListFunctions.GetName(list.Project), textName);
         }
 
         Read(ref list, true);
@@ -87,12 +87,12 @@ internal static class RecordingListFunctions
         textName.Destroy();
     }
 
-    private static StringBounded CreatePath(in RecordingList list, ReadOnlySpan<byte> name)
+    private static StringBounded CreatePath(in RecordingList list, StringSpan name)
     {
         var path = Memory.LocalStack.CreateStringBounded(list.Project.Length + RecordingFiles.MaximumAddedBytes + name.Length);
         RecordingFiles.AppendPath(
             path,
-            list.Project.AsUtf8(),
+            list.Project,
             name);
         return path;
     }
@@ -115,7 +115,7 @@ internal static class RecordingListFunctions
             recording.Bytes = GetSize(list, GetName(list, recording));
         }
 
-        if (!IsListed(list, list.Chosen.AsUtf8()))
+        if (!IsListed(list, list.Chosen))
         {
             Choose(list, list.Recordings.IsEmpty ? default : GetName(list, list.Recordings[0]));
         }
@@ -130,7 +130,7 @@ internal static class RecordingListFunctions
         }
 
         var folder = Memory.LocalStack.CreateStringBounded(list.Project.Length + RecordingFiles.MaximumAddedBytes);
-        RecordingFiles.AppendFolder(folder, list.Project.AsUtf8());
+        RecordingFiles.AppendFolder(folder, list.Project);
         var listed = Files.ListFiles(
             FileFolder.System,
             folder,
@@ -170,7 +170,7 @@ internal static class RecordingListFunctions
         }
     }
 
-    private static long GetSize(in RecordingList list, ReadOnlySpan<byte> name)
+    private static long GetSize(in RecordingList list, StringSpan name)
     {
         var path = CreatePath(list, name);
         var file = Files.Open(FileFolder.System, path);
@@ -183,9 +183,9 @@ internal static class RecordingListFunctions
     private static void Insert(in RecordingList list, in Recording recording)
     {
         var recordings = list.Recordings;
-        var name = GetName(list, recording);
+        var name = GetName(list, recording).AsUtf8();
         var index = recordings.Count;
-        while (index > 0 && GetName(list, recordings[index - 1]).SequenceCompareTo(name) < 0)
+        while (index > 0 && GetName(list, recordings[index - 1]).AsUtf8().SequenceCompareTo(name) < 0)
         {
             index--;
         }
@@ -203,7 +203,7 @@ internal static class RecordingListFunctions
         _ = recordings.Insert(index, recording);
     }
 
-    private static void ChooseIfListed(in RecordingList list, ReadOnlySpan<byte> name)
+    private static void ChooseIfListed(in RecordingList list, StringSpan name)
     {
         if (IsListed(list, name))
         {
@@ -211,11 +211,11 @@ internal static class RecordingListFunctions
         }
     }
 
-    private static bool IsListed(in RecordingList list, ReadOnlySpan<byte> name)
+    private static bool IsListed(in RecordingList list, StringSpan name)
     {
         foreach (ref readonly var recording in list.Recordings)
         {
-            if (GetName(list, recording).SequenceEqual(name))
+            if (GetName(list, recording) == name)
             {
                 return true;
             }

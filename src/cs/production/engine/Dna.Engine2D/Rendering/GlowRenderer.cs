@@ -205,7 +205,7 @@ public struct GlowRenderer
 
     private static Result<GpuRenderPipeline> CreatePipeline(
         GpuShader shader,
-        ReadOnlySpan<byte> fragmentEntryPoint,
+        StringSpan fragmentEntryPoint,
         GpuFormat colorFormat,
         GpuBlend blend)
     {

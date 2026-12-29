@@ -5,11 +5,11 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 public static class MapFunctions
 {
-    public static ReadOnlySpan<byte> Player => "Player"u8;
+    public static StringSpan Player => "Player"u8;
 
-    public static ReadOnlySpan<byte> Chaser => "Chaser"u8;
+    public static StringSpan Chaser => "Chaser"u8;
 
-    public static ReadOnlySpan<byte> Guard => "Guard"u8;
+    public static StringSpan Guard => "Guard"u8;
 
     public static bool TryRead(StringSpan path, out Map map)
     {
@@ -45,7 +45,7 @@ public static class MapFunctions
     {
         foreach (ref readonly var entity in map.Entities)
         {
-            if (map.GetKindName(entity.Kind).SequenceEqual(Player))
+            if (map.GetKindName(entity.Kind) == Player)
             {
                 return GetPosition(map, entity);
             }
@@ -72,11 +72,11 @@ public static class MapFunctions
         foreach (ref readonly var entity in map.Entities)
         {
             var kind = map.GetKindName(entity.Kind);
-            if (kind.SequenceEqual(Player))
+            if (kind == Player)
             {
                 playerCount++;
             }
-            else if (!kind.SequenceEqual(Chaser) && !kind.SequenceEqual(Guard))
+            else if (kind != Chaser && kind != Guard)
             {
                 Log.Error("The map has an entity of the kind '{0}', which isn't Player, Chaser or Guard."u8, kind);
                 return false;
