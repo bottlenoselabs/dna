@@ -14,7 +14,7 @@ internal static class CommandLine
 
         Usage: assetyard cook [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>]
                assetyard watch [<folder>] [--gpu-api Metal|Vulkan|WebGpu|None] [--slangc <path>] [--until-input-ends]
-               assetyard pack [<folder>] --output <folder> [--gpu-api Metal|Vulkan|WebGpu|None]
+               assetyard pack [<folder>] --output <folder> [--gpu-api Metal|Vulkan|WebGpu|None] [--without-music]
 
           cook         Cooks what changed, then stops.
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
@@ -23,6 +23,7 @@ internal static class CommandLine
           --gpu-api    The GPU API to cook shaders for, or to pack the assets of. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
           --output     The folder to write the bundles into.
+          --without-music  Leaves out the music, for a browser, where games have no sound.
           --until-input-ends  Stops watching when the standard input ends too, as it does when the program that started Assetyard ends.
         """;
 
@@ -45,6 +46,7 @@ internal static class CommandLine
         var slangCompiler = "slangc";
         string? outputFolder = null;
         var isUntilInputEnds = false;
+        var hasMusic = true;
         for (var i = 1; i < arguments.Length; i++)
         {
             var argument = arguments[i];
@@ -73,6 +75,10 @@ internal static class CommandLine
             {
                 isUntilInputEnds = true;
             }
+            else if (argument == "--without-music" && command == "pack")
+            {
+                hasMusic = false;
+            }
             else if (argument.StartsWith('-', StringComparison.Ordinal) || folder != null)
             {
                 return Misuse($"'{argument}' isn't an option of {command}.");
@@ -94,7 +100,8 @@ internal static class CommandLine
             return AssetBundlePacker.Pack(
                 fullFolder,
                 gpuApi,
-                Path.GetFullPath(outputFolder));
+                Path.GetFullPath(outputFolder),
+                hasMusic);
         }
 
         var options = new CookOptions

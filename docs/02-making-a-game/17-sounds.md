@@ -33,6 +33,7 @@ Audio.StopMusic();
 - **A file that's missing or damaged is an error the first time,** and the game goes on without music.
 - **It's read from its file a little at a time,** so it can't be in a [`.bundle` folder](09-assets.md#bundles).
 - **It isn't part of the game's state,** as sounds aren't.
+- **A game that's published for a browser is without its music,** because it has no sound there.
 
 ## Describing a sound
 
