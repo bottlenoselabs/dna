@@ -366,7 +366,7 @@ public static class AnimationEditor
         AnimationClip clip,
         Span<byte> buffer)
     {
-        var path = clips.GetPath(clip);
+        var path = clips.GetPath(clip).AsUtf8();
         if (path.IsEmpty)
         {
             return WriteNumbered(

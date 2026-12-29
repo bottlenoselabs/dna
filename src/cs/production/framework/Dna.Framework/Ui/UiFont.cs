@@ -213,7 +213,7 @@ internal static class UiFont
         };
     }
 
-    private static Result ReadFile(ReadOnlySpan<byte> path, ref ArrayBounded<MemoryBlock> files)
+    private static Result ReadFile(StringSpan path, ref ArrayBounded<MemoryBlock> files)
     {
         var opened = Assets.OpenWithoutLog(path);
         if (opened.IsError)

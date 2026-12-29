@@ -176,7 +176,7 @@ public static class Audio
         return IsInitialized && State.Sounds.Contains(id);
     }
 
-    internal static Result<Sound> CreateSound(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    internal static Result<Sound> CreateSound(StringSpan path, ReadOnlySpan<byte> bytes)
     {
         if (!IsInitialized)
         {
@@ -210,7 +210,7 @@ public static class Audio
         if (state.IsReloading)
         {
             sound.Path = Memory.Allocator.Allocate(path.Length);
-            path.CopyTo(sound.Path.Bytes);
+            path.AsUtf8().CopyTo(sound.Path.Bytes);
         }
 
         return new Sound(state.Sounds.Add(sound));

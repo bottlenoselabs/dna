@@ -7,7 +7,7 @@ internal static class LastMap
 {
     private const int MaximumNameLength = 16;
 
-    private static ReadOnlySpan<byte> Path => "last-map.txt"u8;
+    private static StringSpan Path => "last-map.txt"u8;
 
     private static ReadOnlySpan<byte> Towers => "Towers"u8;
 

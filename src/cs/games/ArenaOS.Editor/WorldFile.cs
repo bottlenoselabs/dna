@@ -9,7 +9,7 @@ internal static class WorldFile
 {
     private const int HeaderBytes = sizeof(ulong) + sizeof(long);
 
-    private static ReadOnlySpan<byte> Path => "saved.world"u8;
+    private static StringSpan Path => "saved.world"u8;
 
     private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 

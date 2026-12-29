@@ -7,7 +7,7 @@ public partial struct EditorPlugin
 {
     private const int FramesBetweenCodeStateReads = 30;
 
-    private static ReadOnlySpan<byte> CodeStatePath => "CodeState.txt"u8;
+    private static StringSpan CodeStatePath => "CodeState.txt"u8;
 
     private static void ReadCodeStateNowAndThen()
     {

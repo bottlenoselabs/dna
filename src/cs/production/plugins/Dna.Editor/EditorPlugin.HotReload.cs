@@ -7,13 +7,13 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    private static ReadOnlySpan<byte> BuildAssetyardPath => "BuildAssetyard.txt"u8;
+    private static StringSpan BuildAssetyardPath => "BuildAssetyard.txt"u8;
 
-    private static ReadOnlySpan<byte> WatchAssetsPath => "WatchAssets.txt"u8;
+    private static StringSpan WatchAssetsPath => "WatchAssets.txt"u8;
 
-    private static ReadOnlySpan<byte> BuildWatchCodePath => "BuildWatchCode.txt"u8;
+    private static StringSpan BuildWatchCodePath => "BuildWatchCode.txt"u8;
 
-    private static ReadOnlySpan<byte> WatchCodePath => "WatchCode.txt"u8;
+    private static StringSpan WatchCodePath => "WatchCode.txt"u8;
 
     private static void InitializeHotReload()
     {
@@ -58,8 +58,8 @@ public partial struct EditorPlugin
     private static void UpdateTool(
         ref HotReloadTool tool,
         StringSpan name,
-        ReadOnlySpan<byte> buildPath,
-        ReadOnlySpan<byte> watchPath)
+        StringSpan buildPath,
+        StringSpan watchPath)
     {
         if (tool.Program.HasEnded(out var exitCode))
         {
@@ -108,7 +108,7 @@ public partial struct EditorPlugin
     private static void StartTool(
         ref HotReloadTool tool,
         StringSpan name,
-        ReadOnlySpan<byte> commandPath)
+        StringSpan commandPath)
     {
         var file = Files.Open(FileFolder.Game, commandPath);
         var read = file.ReadAll(Memory.Allocator, out var arguments);

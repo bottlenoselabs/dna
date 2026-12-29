@@ -5,17 +5,17 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal static class BuildFiles
 {
-    public static ReadOnlySpan<byte> Games => "Games.txt"u8;
+    public static StringSpan Games => "Games.txt"u8;
 
-    public static ReadOnlySpan<byte> BuildAssetyardCommand => "BuildAssetyard.txt"u8;
+    public static StringSpan BuildAssetyardCommand => "BuildAssetyard.txt"u8;
 
-    public static ReadOnlySpan<byte> CookCommand => "CookGame.txt"u8;
+    public static StringSpan CookCommand => "CookGame.txt"u8;
 
-    public static ReadOnlySpan<byte> BuildCommand => "BuildGame.txt"u8;
+    public static StringSpan BuildCommand => "BuildGame.txt"u8;
 
-    public static ReadOnlySpan<byte> StudioFolder => "StudioFolder.txt"u8;
+    public static StringSpan StudioFolder => "StudioFolder.txt"u8;
 
-    public static MemoryBlock Read(ReadOnlySpan<byte> path)
+    public static MemoryBlock Read(StringSpan path)
     {
         var file = Files.Open(FileFolder.Game, path);
         var read = file.ReadAll(Memory.Allocator, out var block);

@@ -11,7 +11,7 @@ public static partial class Assets
     private static ArrayBounded<LoadedAssetBundle> _loadedBundles;
     private static int _lastBundleNumber;
 
-    internal static ReadOnlySpan<byte> MainBundleFileName => "assets.bundle"u8;
+    internal static StringSpan MainBundleFileName => "assets.bundle"u8;
 
     internal static ReadOnlySpan<byte> BundlesDirectoryName => "assets/"u8;
 
@@ -27,7 +27,7 @@ public static partial class Assets
         return OpenMainBundle(FileFolder.Game, MainBundleFileName);
     }
 
-    internal static Result OpenMainBundle(FileFolder folder, ReadOnlySpan<byte> path)
+    internal static Result OpenMainBundle(FileFolder folder, StringSpan path)
     {
         if (_mainBundle.IsOpen)
         {
@@ -56,7 +56,7 @@ public static partial class Assets
         _mainBundle.Close();
     }
 
-    public static Result<AssetBundle> LoadBundle(ReadOnlySpan<byte> path)
+    public static Result<AssetBundle> LoadBundle(StringSpan path)
     {
         Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
         var nameLength = WriteAssetName(path, nameBytes, out var error);
@@ -138,7 +138,7 @@ public static partial class Assets
     }
 
     private static Result ReadBundle(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> name,
         ref LoadedAssetBundle bundle)
     {
@@ -179,7 +179,7 @@ public static partial class Assets
         return loaded.IsError ? loaded.Error : Result.Success;
     }
 
-    private static bool TryOpenFromBundle(ReadOnlySpan<byte> path, out Result<AssetReader> opened)
+    private static bool TryOpenFromBundle(StringSpan path, out Result<AssetReader> opened)
     {
         Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
         var nameLength = WriteAssetName(path, nameBytes, out var error);
@@ -211,7 +211,7 @@ public static partial class Assets
 
     private static bool Open(
         in AssetBundleFile bundle,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> name,
         out Result<AssetReader> opened)
     {

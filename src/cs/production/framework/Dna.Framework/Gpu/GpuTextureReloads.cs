@@ -32,7 +32,7 @@ internal static class GpuTextureReloads
 
     public static void Add(
         GpuTexture texture,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> bytes)
     {
         if (!_isEnabled)
@@ -45,7 +45,7 @@ internal static class GpuTextureReloads
         reload.Texture = texture;
         reload.Path = Memory.Allocator.Allocate(path.Length);
         reload.Hash = Utf8.GetHash(bytes);
-        path.CopyTo(reload.Path.Bytes);
+        path.AsUtf8().CopyTo(reload.Path.Bytes);
         _reloads.Add(block, ref reload.Next);
     }
 

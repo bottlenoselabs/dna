@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Assets
 {
-    public static AssetReader Open(ReadOnlySpan<byte> path)
+    public static AssetReader Open(StringSpan path)
     {
         var opened = OpenWithoutLog(path);
         if (opened.IsError)
@@ -17,7 +17,7 @@ public static partial class Assets
         return opened.Value;
     }
 
-    public static bool Exists(ReadOnlySpan<byte> path)
+    public static bool Exists(StringSpan path)
     {
         var opened = OpenWithoutLog(path);
         if (opened.IsError)
@@ -29,7 +29,7 @@ public static partial class Assets
         return true;
     }
 
-    public static FileReader OpenRaw(ReadOnlySpan<byte> path)
+    public static FileReader OpenRaw(StringSpan path)
     {
         Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
         var length = WriteRawAssetsPath(path, systemPath, out var error);
@@ -43,7 +43,7 @@ public static partial class Assets
         return opened.Value;
     }
 
-    public static Result ReplaceRaw(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    public static Result ReplaceRaw(StringSpan path, ReadOnlySpan<byte> bytes)
     {
         Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
         var length = WriteRawAssetsPath(path, systemPath, out var error);
@@ -58,7 +58,7 @@ public static partial class Assets
             : replaced;
     }
 
-    internal static Result<AssetReader> OpenWithoutLog(ReadOnlySpan<byte> path)
+    internal static Result<AssetReader> OpenWithoutLog(StringSpan path)
     {
         if (TryOpenFromBundle(path, out var asset))
         {
@@ -76,7 +76,7 @@ public static partial class Assets
         return file.IsError ? file.Error : new AssetReader(file.Value);
     }
 
-    private static Result<FileReader> OpenFile(ReadOnlySpan<byte> systemPath, ReadOnlySpan<byte> path)
+    private static Result<FileReader> OpenFile(ReadOnlySpan<byte> systemPath, StringSpan path)
     {
         var opened = Files.OpenWithoutLog(FileFolder.System, systemPath);
         return opened.IsError

@@ -27,7 +27,7 @@ internal struct InputReplay
 
     public readonly bool IsWithoutImage => HasSize && Width == 0;
 
-    public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
+    public static Result Create(StringSpan path, out InputReplay replay)
     {
         replay = default;
         var read = ReadText(path, out var text, out var frameCount);
@@ -44,7 +44,7 @@ internal struct InputReplay
     }
 
     public static Result ReadText(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         out MemoryBlock text,
         out long frameCount)
     {
@@ -180,7 +180,7 @@ internal struct InputReplay
         }
     }
 
-    private static Result ReadFile(ReadOnlySpan<byte> path, out MemoryBlock bytes)
+    private static Result ReadFile(StringSpan path, out MemoryBlock bytes)
     {
         bytes = default;
         var opened = Files.OpenWithoutLog(FileFolder.System, path);
@@ -197,7 +197,7 @@ internal struct InputReplay
 
     private static Result Check(
         ReadOnlySpan<byte> text,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         out long frameCount)
     {
         frameCount = 0;

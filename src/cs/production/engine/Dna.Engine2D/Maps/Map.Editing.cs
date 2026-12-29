@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 public partial struct Map
 {
-    public readonly ReadOnlySpan<byte> Path => _path.Bytes;
+    public readonly StringSpan Path => _path.Bytes;
 
     internal ulong Hash
     {

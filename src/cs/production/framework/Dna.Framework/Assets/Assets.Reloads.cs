@@ -47,12 +47,12 @@ public static partial class Assets
         return isKept;
     }
 
-    public static void NoteReload(ReadOnlySpan<byte> path)
+    public static void NoteReload(StringSpan path)
     {
         var reload = new AssetReload
         {
             Time = DateTime.Now,
-            PathHash = Utf8.GetHashIgnoringCase(path)
+            PathHash = Utf8.GetHashIgnoringCase(path.AsUtf8())
         };
         ref var state = ref SharedState;
         state.Lock.Enter();

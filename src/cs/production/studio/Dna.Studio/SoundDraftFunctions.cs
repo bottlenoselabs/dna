@@ -7,7 +7,7 @@ internal static class SoundDraftFunctions
 {
     private const int ReadBytes = 4096;
 
-    private static ReadOnlySpan<byte> RawPath => "/assets/raw/draft.sound.json"u8;
+    private static StringSpan RawPath => "/assets/raw/draft.sound.json"u8;
 
     private static ReadOnlySpan<byte> LineEnd => "\n"u8;
 
@@ -279,7 +279,7 @@ internal static class SoundDraftFunctions
         var path = Memory.LocalStack.CreateStringBounded(folder.Length + RawPath.Length);
         _ = path.Append(folder);
         _ = path.Append(RawPath);
-        var written = Files.Replace(FileFolder.System, path.AsUtf8(), recipe);
+        var written = Files.Replace(FileFolder.System, path, recipe);
         path.Destroy();
         if (written.IsError)
         {

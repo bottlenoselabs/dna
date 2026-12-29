@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal static partial class PluginLibrary
 {
     private static Result FindEntryPoint(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> build,
+        StringSpan name,
+        StringSpan build,
         out nint entryPoint)
     {
         entryPoint = 0;
@@ -32,7 +32,7 @@ internal static partial class PluginLibrary
             : Result.Success;
     }
 
-    private static ReadOnlySpan<byte> GetExtension()
+    private static StringSpan GetExtension()
     {
         if (TargetPlatform.IsWindows)
         {

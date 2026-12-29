@@ -18,9 +18,9 @@ public readonly struct GpuShader
 
     public ReadOnlySpan<byte> Bytes => _block.IsEmpty ? default : _block.Bytes[..^_pathLength];
 
-    internal ReadOnlySpan<byte> Path => _block.IsEmpty ? default : _block.Bytes[^_pathLength..];
+    internal StringSpan Path => _block.IsEmpty ? default : _block.Bytes[^_pathLength..];
 
-    public static GpuShader ReadFromFile(ReadOnlySpan<byte> path)
+    public static GpuShader ReadFromFile(StringSpan path)
     {
         Span<byte> cookedPath = stackalloc byte[Files.MaximumPathLength];
         var cookedPathLength = WriteCookedPath(path, cookedPath);
@@ -33,7 +33,7 @@ public readonly struct GpuShader
         return ReadFromFile(path, cookedPath[..cookedPathLength]);
     }
 
-    private static GpuShader ReadFromFile(ReadOnlySpan<byte> path, ReadOnlySpan<byte> cookedPath)
+    private static GpuShader ReadFromFile(StringSpan path, ReadOnlySpan<byte> cookedPath)
     {
         var opened = Assets.OpenWithoutLog(cookedPath);
         if (opened.IsError)
@@ -111,7 +111,7 @@ public readonly struct GpuShader
         }
     }
 
-    private static int WriteCookedPath(ReadOnlySpan<byte> path, Span<byte> destination)
+    private static int WriteCookedPath(StringSpan path, Span<byte> destination)
     {
         var apiName = GetApiName();
         var length = path.Length + apiName.Length + 1;
@@ -120,15 +120,16 @@ public readonly struct GpuShader
             return -1;
         }
 
-        var nameStart = path.LastIndexOf((byte)'/') + 1;
-        path[..nameStart].CopyTo(destination);
+        var utf8 = path.AsUtf8();
+        var nameStart = utf8.LastIndexOf((byte)'/') + 1;
+        utf8[..nameStart].CopyTo(destination);
         apiName.CopyTo(destination[nameStart..]);
         destination[nameStart + apiName.Length] = (byte)'/';
-        path[nameStart..].CopyTo(destination[(nameStart + apiName.Length + 1)..]);
+        utf8[nameStart..].CopyTo(destination[(nameStart + apiName.Length + 1)..]);
         return length;
     }
 
-    private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
+    private static void LogNotOpened(StringSpan path, in Error error)
     {
         Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
         var directoryLength = error.Code == ErrorCode.FileMissing ? Assets.ReadCookedAssetsDirectory(directory) : -1;

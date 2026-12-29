@@ -49,7 +49,7 @@ internal static class InputRecordingFile
 
     public static Result ToText(
         ReadOnlySpan<byte> file,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         out MemoryBlock text)
     {
         text = default;
@@ -89,7 +89,7 @@ internal static class InputRecordingFile
         return isRead ? Result.Success : CreateDamagedError(path);
     }
 
-    private static Error CreateDamagedError(ReadOnlySpan<byte> path)
+    private static Error CreateDamagedError(StringSpan path)
     {
         return Error.Create(ErrorCode.FileDamaged, "The input recording '{0}' is damaged."u8, path);
     }

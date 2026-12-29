@@ -7,13 +7,13 @@ internal static class SoundKeeping
 {
     private const int MaximumOriginBytes = 64 * 1024;
 
-    private static ReadOnlySpan<byte> SoundsFolder => "/assets/raw/sounds"u8;
+    private static StringSpan SoundsFolder => "/assets/raw/sounds"u8;
 
-    private static ReadOnlySpan<byte> RecipeExtension => ".sound.json"u8;
+    private static StringSpan RecipeExtension => ".sound.json"u8;
 
-    private static ReadOnlySpan<byte> RecordingExtension => ".wav"u8;
+    private static StringSpan RecordingExtension => ".wav"u8;
 
-    private static ReadOnlySpan<byte> OriginExtension => ".origin.json"u8;
+    private static StringSpan OriginExtension => ".origin.json"u8;
 
     public static void Keep(ref SoundDraft draft, ReadOnlySpan<byte> project)
     {
@@ -23,7 +23,7 @@ internal static class SoundKeeping
         }
 
         draft.Result.Clear();
-        var name = draft.Name.AsUtf8();
+        var name = draft.Name.ToStringSpan();
         if (!IsName(name))
         {
             _ = draft.Result.Append("Give the sound a name of the letters a to z, digits, - and _, such as jump."u8);
@@ -35,11 +35,11 @@ internal static class SoundKeeping
         var folder = Memory.LocalStack.CreateStringBounded(gameFolder.Length + SoundsFolder.Length);
         _ = folder.Append(gameFolder);
         _ = folder.Append(SoundsFolder);
-        if (Exists(folder.AsUtf8(), name, RecipeExtension) || Exists(folder.AsUtf8(), name, RecordingExtension))
+        if (Exists(folder, name, RecipeExtension) || Exists(folder, name, RecordingExtension))
         {
             _ = draft.Result.AppendFormat("{0} has a sound named {1}, and it's locked. Choose another name."u8, game, name);
         }
-        else if (TryWrite(draft, folder.AsUtf8(), name))
+        else if (TryWrite(draft, folder, name))
         {
             _ = draft.Result.AppendFormat("Kept in {0}, as sounds/{1}.sound.json."u8, game, name);
         }
@@ -47,9 +47,9 @@ internal static class SoundKeeping
         folder.Destroy();
     }
 
-    private static bool IsName(ReadOnlySpan<byte> name)
+    private static bool IsName(StringSpan name)
     {
-        foreach (var character in name)
+        foreach (var character in name.AsUtf8())
         {
             if (!char.IsAsciiLetterLower((char)character) && !char.IsAsciiDigit((char)character) && character is not ((byte)'-' or (byte)'_'))
             {
@@ -62,8 +62,8 @@ internal static class SoundKeeping
 
     private static bool TryWrite(
         in SoundDraft draft,
-        ReadOnlySpan<byte> folder,
-        ReadOnlySpan<byte> name)
+        StringSpan folder,
+        StringSpan name)
     {
         var created = Files.CreateFolder(FileFolder.System, folder);
         if (created.IsError)
@@ -82,8 +82,8 @@ internal static class SoundKeeping
             folder,
             name,
             RecipeExtension);
-        var isWritten = TryReplace(draft, originPath.AsUtf8(), origin.AsUtf8())
-            && TryReplace(draft, recipePath.AsUtf8(), draft.Recipe.AsUtf8());
+        var isWritten = TryReplace(draft, originPath, origin.AsUtf8())
+            && TryReplace(draft, recipePath, draft.Recipe.AsUtf8());
         recipePath.Destroy();
         originPath.Destroy();
         origin.Destroy();
@@ -102,22 +102,22 @@ internal static class SoundKeeping
     }
 
     private static bool Exists(
-        ReadOnlySpan<byte> folder,
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> extension)
+        StringSpan folder,
+        StringSpan name,
+        StringSpan extension)
     {
         var path = CreatePath(
             folder,
             name,
             extension);
-        var exists = Files.Exists(FileFolder.System, path.AsUtf8());
+        var exists = Files.Exists(FileFolder.System, path);
         path.Destroy();
         return exists;
     }
 
     private static bool TryReplace(
         in SoundDraft draft,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> bytes)
     {
         var written = Files.Replace(FileFolder.System, path, bytes);
@@ -130,9 +130,9 @@ internal static class SoundKeeping
     }
 
     private static StringBounded CreatePath(
-        ReadOnlySpan<byte> folder,
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> extension)
+        StringSpan folder,
+        StringSpan name,
+        StringSpan extension)
     {
         var path = StringBounded.Create(Memory.Allocator, folder.Length + 1 + name.Length + extension.Length);
         _ = path.Append(folder);

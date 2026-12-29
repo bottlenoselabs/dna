@@ -53,7 +53,7 @@ public static partial class Files
     }
 
     internal static int WritePlayerDataPath(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
@@ -79,7 +79,7 @@ public static partial class Files
             return -1;
         }
 
-        var length = Join(directory[..directoryLength], path, TargetPlatform.IsWindows, destination);
+        var length = Join(directory[..directoryLength], path.AsUtf8(), TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the player's folder is longer than {1} bytes."u8, path, MaximumPathLength);

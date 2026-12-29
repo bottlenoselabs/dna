@@ -64,7 +64,7 @@ public static class UiTextStyles
         };
     }
 
-    internal static ReadOnlySpan<byte> GetPath(UiFontFace face)
+    internal static StringSpan GetPath(UiFontFace face)
     {
         return face switch
         {

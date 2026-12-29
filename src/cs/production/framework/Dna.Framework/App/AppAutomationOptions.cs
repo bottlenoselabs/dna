@@ -14,11 +14,11 @@ public readonly ref struct AppAutomationOptions
 
     public long FrameCount { get; init; }
 
-    public ReadOnlySpan<byte> RecordInput { get; init; }
+    public StringSpan RecordInput { get; init; }
 
-    public ReadOnlySpan<byte> ReplayInput { get; init; }
+    public StringSpan ReplayInput { get; init; }
 
-    public ReadOnlySpan<byte> ImageFolder { get; init; }
+    public StringSpan ImageFolder { get; init; }
 
     public long ImageInterval { get; init; }
 

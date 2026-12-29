@@ -8,28 +8,28 @@ internal static partial class PluginLibrary
     private const int MaximumFilePathLength = 256;
     public const int FramesBetweenBuildReads = 30;
 
-    private static ReadOnlySpan<byte> Folder => "Plugins/"u8;
+    private static StringSpan Folder => "Plugins/"u8;
 
-    public static ReadOnlySpan<byte> GameName => "Game"u8;
+    public static StringSpan GameName => "Game"u8;
 
-    private static ReadOnlySpan<byte> BuildExtension => ".txt"u8;
+    private static StringSpan BuildExtension => ".txt"u8;
 
-    private static ReadOnlySpan<byte> ListExtension => ".plugins"u8;
+    private static StringSpan ListExtension => ".plugins"u8;
 
-    public static Result Load(ReadOnlySpan<byte> name, ref PluginState plugin)
+    public static Result Load(StringSpan name, ref PluginState plugin)
     {
         if (!IsNameValid(name))
         {
             return Error.Create(ErrorCode.OutOfRange, "A plugin's library name has 1 to {0} bytes, and '{1}' has {2}."u8, StringInline.MaximumLength, name, name.Length);
         }
 
-        plugin.Name = name;
+        plugin.Name = new StringInline(name);
         _ = TryReadBuild(name, out plugin.Build);
         return LoadBuild(ref plugin);
     }
 
     public static bool TryReadList(
-        ReadOnlySpan<byte> hostName,
+        StringSpan hostName,
         Span<byte> text,
         out int length)
     {
@@ -62,7 +62,7 @@ internal static partial class PluginLibrary
         var load = default(PluginLoadState);
         load.GameSystems = systems;
         load.GameLayouts = layouts;
-        return LoadBuild(GameName, build.AsUtf8(), ref load);
+        return LoadBuild(GameName, build, ref load);
     }
 
     public static void SwapWhenBuilt(ref PluginState plugin)
@@ -73,7 +73,7 @@ internal static partial class PluginLibrary
         }
 
         plugin.FramesUntilBuildRead = FramesBetweenBuildReads;
-        if (!TryReadBuild(plugin.Name.AsUtf8(), out var build) || build == plugin.Build)
+        if (!TryReadBuild(plugin.Name, out var build) || build == plugin.Build)
         {
             return;
         }
@@ -102,7 +102,7 @@ internal static partial class PluginLibrary
         return true;
     }
 
-    internal static Result GetResult(ReadOnlySpan<byte> name, in PluginLoadState load)
+    internal static Result GetResult(StringSpan name, in PluginLoadState load)
     {
         if (load.LibraryFrameworkHash == 0)
         {
@@ -117,12 +117,12 @@ internal static partial class PluginLibrary
         return load.Result.IsError ? load.Result.Error : Result.Success;
     }
 
-    private static bool IsNameValid(ReadOnlySpan<byte> name)
+    private static bool IsNameValid(StringSpan name)
     {
         return !name.IsEmpty && name.Length <= StringInline.MaximumLength;
     }
 
-    private static bool TryReadBuild(ReadOnlySpan<byte> name, out StringInline build)
+    private static bool TryReadBuild(StringSpan name, out StringInline build)
     {
         build = default;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
@@ -148,14 +148,14 @@ internal static partial class PluginLibrary
             fixed (PluginState* pluginPointer = &plugin)
             {
                 load.Plugin = pluginPointer;
-                return LoadBuild(plugin.Name.AsUtf8(), plugin.Build.AsUtf8(), ref load);
+                return LoadBuild(plugin.Name, plugin.Build, ref load);
             }
         }
     }
 
     private static Result LoadBuild(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> build,
+        StringSpan name,
+        StringSpan build,
         ref PluginLoadState load)
     {
         var found = FindEntryPoint(name, build, out var entryPoint);
@@ -179,9 +179,9 @@ internal static partial class PluginLibrary
 
     private static int WriteFilePath(
         Span<byte> destination,
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> build,
-        ReadOnlySpan<byte> extension)
+        StringSpan name,
+        StringSpan build,
+        StringSpan extension)
     {
         var length = Append(destination, 0, Folder);
         length = Append(destination, length, name);
@@ -197,9 +197,9 @@ internal static partial class PluginLibrary
     private static int Append(
         Span<byte> destination,
         int length,
-        ReadOnlySpan<byte> part)
+        StringSpan part)
     {
-        part.CopyTo(destination[length..]);
+        part.AsUtf8().CopyTo(destination[length..]);
         return length + part.Length;
     }
 }

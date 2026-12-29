@@ -72,7 +72,7 @@ internal struct Images
         Chip.Destroy();
     }
 
-    public static bool TryRead(ReadOnlySpan<byte> path, out GpuTexture texture)
+    public static bool TryRead(StringSpan path, out GpuTexture texture)
     {
         var read = GpuTexture.ReadFromFile(path);
         if (read.TryGetValue(out texture))

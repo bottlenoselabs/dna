@@ -10,7 +10,7 @@ public partial struct EditorPlugin
     private const float AssetStateColumnWidth = 96;
     private const float AssetTimeColumnWidth = 144;
 
-    private static ReadOnlySpan<byte> AssetListPath => GpuDevice.Api switch
+    private static StringSpan AssetListPath => GpuDevice.Api switch
     {
         GpuApi.Metal => ".metal.assets"u8,
         GpuApi.Vulkan => ".vulkan.assets"u8,
@@ -153,7 +153,7 @@ public partial struct EditorPlugin
 
     private static void ShowAsset(in ListedAsset asset)
     {
-        var wasOpen = State.OpenAsset.AsUtf8().SequenceEqual(asset.RawPath);
+        var wasOpen = State.OpenAsset.ToStringSpan() == asset.RawPath;
         var isOpen = wasOpen;
         EditorUi.TableRow(asset.RawPath, ref isOpen);
         EditorUi.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
@@ -185,7 +185,7 @@ public partial struct EditorPlugin
     private static void ShowAssetDetail(in ListedAsset asset)
     {
         EditorUi.BeginTableDetail();
-        var problems = asset.Problems;
+        var problems = asset.Problems.AsUtf8();
         while (!problems.IsEmpty)
         {
             EditorUi.TextWrapped(TakeUntil((byte)'\t', ref problems));
@@ -199,23 +199,24 @@ public partial struct EditorPlugin
         EditorUi.EndTableDetail();
     }
 
-    private static UiIcon GetAssetIcon(ReadOnlySpan<byte> cookedPath)
+    private static UiIcon GetAssetIcon(StringSpan cookedPath)
     {
-        if (cookedPath.EndsWith(".texture"u8))
+        var path = cookedPath.AsUtf8();
+        if (path.EndsWith(".texture"u8))
         {
             return UiIcon.Texture;
         }
 
-        if (cookedPath.EndsWith(".shader"u8))
+        if (path.EndsWith(".shader"u8))
         {
             return UiIcon.Script;
         }
 
-        if (cookedPath.EndsWith(".clip2d"u8))
+        if (path.EndsWith(".clip2d"u8))
         {
             return UiIcon.Keyframe;
         }
 
-        return cookedPath.EndsWith(".map2d"u8) ? UiIcon.Grid : UiIcon.File;
+        return path.EndsWith(".map2d"u8) ? UiIcon.Grid : UiIcon.File;
     }
 }

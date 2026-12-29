@@ -5,14 +5,14 @@ namespace bottlenoselabs.Dna.Runtime;
 
 public static partial class Files
 {
-    internal static bool IsGamePathValid(ReadOnlySpan<byte> path)
+    internal static bool IsGamePathValid(StringSpan path)
     {
-        if (path.IsEmpty || path.Length > MaximumPathLength || path.IndexOfAny((byte)0, (byte)'\\', (byte)':') >= 0)
+        if (path.IsEmpty || path.Length > MaximumPathLength || path.AsUtf8().IndexOfAny((byte)0, (byte)'\\', (byte)':') >= 0)
         {
             return false;
         }
 
-        var rest = path;
+        var rest = path.AsUtf8();
         while (true)
         {
             var end = rest.IndexOf((byte)'/');
@@ -134,7 +134,7 @@ public static partial class Files
     }
 
     internal static int WriteGamePath(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
@@ -147,7 +147,7 @@ public static partial class Files
 
         if (TargetPlatform.IsBrowser)
         {
-            path.CopyTo(destination);
+            path.AsUtf8().CopyTo(destination);
             return path.Length;
         }
 
@@ -167,7 +167,7 @@ public static partial class Files
             directory = GetDirectory(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
         }
 
-        var length = Join(directory, path, TargetPlatform.IsWindows, destination);
+        var length = Join(directory, path.AsUtf8(), TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of '{0}' in the game's folder is longer than {1} bytes."u8, path, MaximumPathLength);
