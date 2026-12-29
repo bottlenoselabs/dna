@@ -37,14 +37,14 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 
 Each budget is in the code, where its block or system is defined.
 
-planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budgets), in `Program.cs`: 192 MB, of which its budgets give out 178 on a Mac:
+planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budgets), in `Program.cs`: 208 MB, of which its budgets give out 202 on a Mac:
 
 | Budget | MB | The most that planetOS held, in MB |
 |---|---|---|
 | `General` | 32 | 14, while it saves images |
 | `Entities` | 16 | 10 |
 | `Jobs` | 2 | 0.4 |
-| `GPU` | 128 | 22, without a window |
+| `GPU` | 152 | 139 in full screen at 4K, calculated |
 
 ## Measuring it
 
