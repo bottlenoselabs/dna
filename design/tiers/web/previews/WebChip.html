@@ -1,0 +1,20 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebChip · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Web previews</a></div><h1>WebChip</h1><div class="group">Inputs</div><div class="frame"><iframe src="raw/WebChip.html" title="WebChip preview" height="96"></iframe></div><a class="open" href="raw/WebChip.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>WebChip is a filter: a small pill that is on or off.</p>
+<p>You provide the label, <code>pressed</code>, and <code>onClick</code>. Put chips in a <code>WebChip.Group</code> with a <code>label</code>.</p>
+<ul>
+<li>A chip that is on fills with neutral <code>toggle-on</code>. It is never blue: blue means "act next", and this is already chosen.</li>
+<li>Use chips to filter a list or table that is on the same page. For navigation use links.</li>
+<li>Labels are one or two words.</li>
+<li><strong>Blazor:</strong> <code>MudChip</code> inside a <code>MudChipSet</code> with <code>SelectedColor="Color.Secondary"</code>.</li>
+</ul></div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioChip · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioChip</h1><div class="group">Data</div><div class="frame"><iframe src="raw/StudioChip.html" title="StudioChip preview" height="112"></iframe></div><a class="open" href="raw/StudioChip.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioChip is a small token for a tag, a filter or an item in a set.</p>
+<p>You provide the text as children. Add <code>onRemove</code> to make it removable, or <code>onClick</code> with <code>selected</code> to make it a filter toggle. Wrap several in <code>StudioChip.Group</code> with a <code>label</code>.</p>
+<ul>
+<li>A plain chip is a read-only tag. A chip with a remove button is one value in an editable set: tags, layers, ignored paths.</li>
+<li>A filter chip toggles: on is <code>toggle-on</code>, like a pressed Button. Put filter chips in one row above the list they filter.</li>
+<li><code>count</code> adds a number after the label, as a small badge. Give it a <code>status</code> (<code>error</code>, <code>warning</code>, <code>success</code>) and the badge takes that colour, so a filter for errors shows its count in the error colour whether the chip is on or off.</li>
+<li>One or two words. An icon only where every chip in the group has one.</li>
+<li>Chips are not buttons for commands, and not status: use <code>StudioBadge</code> for counts and <code>StudioNotice</code> for messages.</li>
+</ul></div>
+</body>
+</html>

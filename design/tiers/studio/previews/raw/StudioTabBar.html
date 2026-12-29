@@ -1,0 +1,42 @@
+<!-- @dsCard group="Studio: Layout" height=120 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioTabBar</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.under { padding: var(--space-3); background: var(--bg-panel); border-radius: 0 0 var(--radius-md) var(--radius-md); color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+
+function Demo() {
+  var s = useState('harbor');
+  var t = useState([{ id: 'scene', label: 'Scene', closable: false }, { id: 'harbor', label: 'Harbor.scene', dirty: true }, { id: 'crane', label: 'CraneController.cs' }, { id: 'mat', label: 'M_PaintedSteel' }]);
+  function close(id) { var next = t[0].filter(function (x) { return x.id !== id; }); t[1](next); if (s[0] === id) s[1](next[0].id); }
+  var cur = t[0].filter(function (x) { return x.id === s[0]; })[0];
+  return h('div', null,
+    h(E.StudioTabBar, { label: 'Open documents', tabs: t[0], active: s[0], onChange: s[1], onClose: close, trailing: t[0].length + ' open' }),
+    h('div', { className: 'under' }, cur ? cur.label : ''));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioField · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioField</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioField.html" title="StudioField preview" height="216"></iframe></div><a class="open" href="raw/StudioField.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioField lays out one property as a label on the left and its control on the right. It is the row every inspector and settings window is made of.</p>
+<p>You provide the <code>label</code> and the control as children. Give the control its own <code>label</code> prop too, with the same words, for assistive tech.</p>
+<ul>
+<li>The label column is 72px in <code>text-muted</code>. Put Fields in a <code>StudioForm</code> and set <code>labelWidth</code> there, so every label and control in the group lines up.</li>
+<li>Stack Fields <code>space-1</code> apart so labels and controls line up.</li>
+<li>For a checkbox, leave <code>label</code> empty and let the checkbox carry its own label, so the text sits beside the box.</li>
+<li><code>hint</code> adds a line of help under the control in <code>text-muted</code>. Use it for units, limits and consequences, not to repeat the label.</li>
+<li><code>error</code> replaces the hint with a message in <code>error</code> with an error icon, and is announced at once. Say what is wrong and what is allowed: "Range must be greater than 0." Set <code>invalid</code> on the control too, which outlines it in <code>error</code>.</li>
+<li>Validate when people leave the field or commit, not on every keystroke, and clear the error as soon as the value is valid.</li>
+<li>Children can be plain text for a read-only value.</li>
+</ul></div>
+</body>
+</html>

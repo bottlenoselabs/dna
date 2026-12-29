@@ -1,0 +1,40 @@
+<!-- @dsCard group="Studio: Inputs" height=184 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioDropdown</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', { className: 'row' },
+    h('span', { className: 'row', style: { gap: 'var(--space-2)' } }, h('span', { className: 'lab' }, 'Type'),
+      h(E.StudioDropdown, { label: 'Light type', defaultValue: 'point', style: { width: 140 }, options: [{ value: 'directional', label: 'Directional' }, { value: 'point', label: 'Point' }, { value: 'spot', label: 'Spot' }, { value: 'area', label: 'Area' }] })),
+    h('span', { className: 'row', style: { gap: 'var(--space-2)' } }, h('span', { className: 'lab' }, 'Shadows'),
+      h(E.StudioDropdown, { label: 'Shadows', defaultValue: 'on', style: { width: 140 }, options: [{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }, { value: 'two', label: 'Two sided' }, { value: 'only', label: 'Shadows only' }] })),
+    h(E.StudioDropdown, { label: 'Quality', defaultValue: 'high', disabled: true, style: { width: 110 }, options: [{ value: 'high', label: 'High' }] })));
+
+})();
+</script>
+</body>
+</html>

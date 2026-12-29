@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioDropZone · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioDropZone</h1><div class="group">Inputs</div><div class="frame"><iframe src="raw/StudioDropZone.html" title="StudioDropZone preview" height="176"></iframe></div><a class="open" href="raw/StudioDropZone.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioDropZone marks an area that accepts files dragged in from outside Studio: importing into the asset browser, attaching a file to a note.</p>
+<p>You provide <code>onDrop(files)</code>, and either nothing (it draws an empty state with a "Choose files…" button) or the content that files are dropped onto, as children.</p>
+<ul>
+<li>While files are dragged over it, the area is covered by a dashed <code>accent</code> outline and "Drop to import". Change the words with <code>overLabel</code> to say what will happen.</li>
+<li>Dragging is never the only way. The empty state has a button. When you wrap content, pass a function as children: it receives <code>{ browse }</code>, which opens the file chooser, so an Import button in the panel header does the same job as a drop.</li>
+<li><code>hint</code> names what is accepted: "Models, textures, audio". Set <code>accept</code> to match.</li>
+<li>After a drop, show progress and the result where the files land, not in the zone.</li>
+<li><code>active</code> forces the drop state, for previews.</li>
+</ul></div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioButton · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioButton</h1><div class="group">Actions</div><div class="frame"><iframe src="raw/StudioButton.html" title="StudioButton preview" height="88"></iframe></div><a class="open" href="raw/StudioButton.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioButton runs a command or toggles a tool. It is 24px tall with a <code>label</code>-style caption.</p>
+<p>You provide the label as children (short, sentence case, verb first: "Add component", "Bake lighting") and an <code>onClick</code>.</p>
+<ul>
+<li><code>default</code> for most commands. <code>primary</code> for the single main action of a view (Build, Save, Create); never two in one toolbar. <code>ghost</code> for header and toolbar actions that should stay quiet until hovered.</li>
+<li>Give <code>pressed</code> to make a toggle. Use it for independent on/off states (Grid, Record, Assistant). For one choice among several (Select, Move, Rotate, Scale) use <code>StudioSegmentedControl</code>. A pressed button fills with <code>toggle-on</code>, a bright neutral: it shows a state that is already on, so it must not look like the <code>primary</code> action.</li>
+<li><code>danger</code> for an action that destroys data, in a <code>StudioDialog</code> or beside the thing it removes. It is an ordinary button with its label in <code>error</code>, as Apple's destructive style is: red text, not a red fill. A danger button is never <code>primary</code>.</li>
+<li><code>block</code> fills the container width: use it for "Add component" at the foot of an inspector.</li>
+<li>Pass a <code>StudioIcon</code> as <code>icon</code>. With no children the button becomes a 24px square: give it an <code>aria-label</code> and wrap it in a <code>StudioTooltip</code>. Use icon-only buttons for tools and commands whose icon is familiar (Play, Move, Add); keep a text label for anything specific to Studio (Bake lighting, Build).</li>
+<li>Do not pair an icon button and a text button so closely that they read as one control.</li>
+<li>Do not use a button for navigation between views; use <code>StudioTabBar</code>.</li>
+</ul></div>
+</body>
+</html>

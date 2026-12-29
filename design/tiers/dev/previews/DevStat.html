@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevStat · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevStat</h1><div class="group">Readouts</div><div class="frame"><iframe src="raw/DevStat.html" title="DevStat preview" height="150"></iframe></div><a class="open" href="raw/DevStat.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevStat is one live number with its name: frames per second, frame time, draw calls, memory.</p>
+<p>You provide a <code>label</code>, a <code>value</code> and a <code>unit</code>. Put several in a <code>DevStat.Group</code>.</p>
+<ul>
+<li>Use it for a number read at a glance while playing. For a number over time use <code>DevGraph</code>; for a breakdown use <code>DevProfiler</code>.</li>
+<li>Values are mono and right-aligned so digits do not jump. Keep a fixed number of decimals.</li>
+<li>Update the text a few times a second, not every frame, so it can be read.</li>
+<li>Inside its budget a value is plain text. Over budget, set <code>status</code> to <code>warning</code>, or <code>error</code> when far over. The words "over budget" appear beside it; colour is never the only sign.</li>
+<li>A group is a column by default. Use <code>row</code> for a single strip along an edge.</li>
+<li>It is passive: it never takes focus and never needs a button.</li>
+<li>Keep a group to six stats or fewer. More than that belongs in a <code>DevWindow</code>.</li>
+</ul></div>
+</body>
+</html>

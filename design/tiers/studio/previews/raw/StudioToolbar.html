@@ -1,0 +1,42 @@
+<!-- @dsCard group="Studio: Layout" height=64 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioToolbar</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); padding: var(--space-4) 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+function Demo() {
+  var s = useState('move');
+  return h(E.StudioToolbar, { label: 'Main',
+    leading: [h(E.StudioButton, { key: 'sb', variant: 'ghost', icon: ic('sidebar'), 'aria-label': 'Hide sidebar', title: 'Hide sidebar' }), h(E.StudioToolbar.Title, { key: 't' }, 'Harbor')],
+    center: [
+      h(E.StudioToolbar.Group, { key: 'tools', label: 'Tool' }, ['select', 'move', 'rotate', 'scale'].map(function (t) {
+        var n = t.charAt(0).toUpperCase() + t.slice(1);
+        return h(E.StudioButton, { key: t, icon: ic(t), 'aria-label': n, title: n, pressed: s[0] === t, onClick: function () { s[1](t); } }); })),
+      h(E.StudioToolbar.Group, { key: 'play', label: 'Playback' }, h(E.StudioButton, { icon: ic('play'), 'aria-label': 'Play', title: 'Play' }), h(E.StudioButton, { icon: ic('pause'), 'aria-label': 'Pause', title: 'Pause', disabled: true }), h(E.StudioButton, { icon: ic('step'), 'aria-label': 'Step', title: 'Step', disabled: true }))],
+    trailing: [h(E.StudioTextField, { key: 's', label: 'Search', icon: ic('search'), placeholder: 'Search', style: { width: 160 } }), h(E.StudioButton, { key: 'b', variant: 'primary' }, 'Build')] });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

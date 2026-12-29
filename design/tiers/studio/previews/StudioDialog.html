@@ -1,0 +1,25 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioDialog · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioDialog</h1><div class="group">Feedback</div><div class="frame"><iframe src="raw/StudioDialog.html" title="StudioDialog preview" height="240"></iframe></div><a class="open" href="raw/StudioDialog.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioDialog is a modal window that stops everything until it is answered: a confirmation before something that cannot be undone, or a short form.</p>
+<p>You provide <code>open</code>, a <code>title</code>, the message as children, the buttons as <code>actions</code>, and <code>onClose</code>.</p>
+<ul>
+<li>Use it rarely. Never to report something that needs no decision; put that in the console or status bar. Never to confirm an everyday action people can undo.</li>
+<li>The title is the question in plain words: "Delete 3 objects and their children?". The body adds what will happen and whether it can be undone.</li>
+<li>Buttons name the action: "Delete objects" and "Cancel", never "Yes", "No" or "OK".</li>
+<li>Order: Cancel on the left, the action on the right. The action people are most likely to choose is always rightmost.</li>
+<li>A safe action is <code>primary</code>, and Enter chooses it.</li>
+<li>A destructive action is a <code>danger</code> Button, with its label in <code>error</code>, and is never <code>primary</code>. A destructive dialog has no default button, so Enter does nothing and people have to read before they choose. Cancel is always there and is never the default.</li>
+<li>If the dialog only confirms something people just asked for on purpose and can undo, do not show it at all.</li>
+<li>Set <code>alert</code> when it warns about loss, so assistive tech announces it at once.</li>
+<li>Escape and Cancel do the same thing. Focus starts on the <code>primary</code> button if there is one, otherwise on the dialog itself, and returns to where it was when the dialog closes.</li>
+</ul></div>
+</body>
+</html>

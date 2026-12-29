@@ -1,0 +1,39 @@
+<!-- @dsCard group="Studio: Inputs" height=360 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioDateField</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h(E.StudioForm, { labelWidth: 88, style: { width: 340 } },
+    h(E.StudioField, { label: 'Builds from' }, h(E.StudioDateField, { label: 'Builds from', range: true, defaultValue: ['2026-12-07', '2026-12-18'] })),
+    h(E.StudioField, { label: 'Built after' }, h(E.StudioDateField, { label: 'Built after', defaultValue: '2026-12-04' })),
+    h(E.StudioField, { label: 'Log from' }, h(E.StudioDateField, { label: 'Log from', time: true, defaultValue: '2026-12-18T19:04' }))));
+setTimeout(function () { var b = document.querySelector('.ee-date__btn'); if (b) b.click(); }, 50);
+
+})();
+</script>
+</body>
+</html>

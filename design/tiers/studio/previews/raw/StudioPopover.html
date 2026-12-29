@@ -1,0 +1,40 @@
+<!-- @dsCard group="Studio: Menus" height=232 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioPopover</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h(E.StudioPopover, { title: 'Snapping', width: 248, trigger: h(E.StudioButton, { icon: ic('settings') }, 'Snapping') },
+    h(E.StudioCheckbox, { defaultChecked: true }, 'Snap to grid'),
+    h(E.StudioField, { label: 'Grid size' }, h(E.StudioNumberScrubber, { label: 'Grid size', defaultValue: 0.25, step: 0.05, min: 0.05, unit: 'm' })),
+    h(E.StudioField, { label: 'Angle' }, h(E.StudioNumberScrubber, { label: 'Angle', defaultValue: 15, step: 1, precision: 0, unit: 'deg' })),
+    h(E.StudioCheckbox, null, 'Snap to vertices')));
+setTimeout(function () { var b = document.querySelector('.ee-popwrap__trigger button'); if (b) b.click(); }, 50);
+
+})();
+</script>
+</body>
+</html>

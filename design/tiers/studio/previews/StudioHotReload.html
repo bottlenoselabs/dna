@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioHotReload · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioHotReload</h1><div class="group">Feedback</div><div class="frame"><iframe src="raw/StudioHotReload.html" title="StudioHotReload preview" height="452"></iframe></div><a class="open" href="raw/StudioHotReload.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioHotReload is the one place in Studio that says what hot reload is doing. It sits in the status bar, shows a single line, and opens a popover with the switch, anything waiting, and what reloaded recently.</p>
+<p>You provide <code>on</code> with <code>onToggle</code>, the counts <code>busy</code>, <code>waiting</code> and <code>failing</code>, the latest success as <code>last</code>, and <code>events</code> newest first. Optional: <code>watching</code>, <code>onReloadNow</code>, and <code>onShow</code> for failed events.</p>
+<ul>
+<li>It lives in the status bar, left of the spacer, and nowhere else. One Studio window has one.</li>
+<li>The line shows the most important thing only, in this order: a failure, work in progress, changes waiting, the latest success, then plain "Hot reload on" or "Hot reload off".</li>
+<li>A success shows for 5 seconds ("Reloaded T_Wood · 0.4 s") and then goes back to "Hot reload on". A failure stays until the asset reloads cleanly.</li>
+<li>Every state has an icon and words. Colour follows the usual meanings: <code>success</code> for on and reloaded, <code>warning</code> for waiting, <code>error</code> for failed.</li>
+<li>The popover holds the switch as a <code>StudioCheckbox</code>, "Reload now" for anything waiting, the last 8 events with how long each took, and what is being watched.</li>
+<li>"Show" on a failed event takes the person to the error. It does not open by itself.</li>
+<li>It never opens on its own, never moves focus, and never shows a dialog. See the Hot reload rules in the brand book.</li>
+<li>The spinner while reloading is the only thing that moves.</li>
+</ul></div>
+</body>
+</html>

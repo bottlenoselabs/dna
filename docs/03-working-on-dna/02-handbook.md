@@ -139,7 +139,7 @@ How people and AI tools work on DNA.
 - **BUILD-1. Where things are:**
   - `.claude/`: Claude Code's settings, and the skills for work that comes back, such as opening a pull request. OpenCode 2 uses the same skills.
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
-  - `design/`: the design system for games and the editor: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
+  - `design/`: the design system, with a tier for the web, for games, for the in-game editor and for DNA Studio: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.

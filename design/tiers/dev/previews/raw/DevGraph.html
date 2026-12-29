@@ -1,0 +1,39 @@
+<!-- @dsCard group="Dev: Readouts" height=170 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>DevGraph</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-dev.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-dev.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.lab { color: var(--text-muted); }
+.game { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-md); }
+.game > .world, .game > .world > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
+function Live(p) {
+  var s = useState(function () { var a = []; for (var i = 0; i < 60; i++) a.push(p.base + Math.sin(i / 5) * 1.2 + (i % 17 === 0 ? p.spike : 0)); return a; });
+  useEffect(function () { var t = 60; var id = setInterval(function () { t++; s[1](function (a) { return a.slice(1).concat([p.base + Math.sin(t / 5) * 1.2 + (t % 17 === 0 ? p.spike : 0) + Math.random() * 0.6]); }); }, 120); return function () { clearInterval(id); }; }, []);
+  return h(E.DevGraph, { label: p.label, values: s[0], samples: 60, budget: 16.7, unit: 'ms' });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' }, h(Live, { label: 'Frame time', base: 13, spike: 0 }), h(Live, { label: 'Frame time, with hitches', base: 14.5, spike: 9 })));
+})();
+</script>
+</body>
+</html>

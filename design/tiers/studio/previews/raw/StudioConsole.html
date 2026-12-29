@@ -1,0 +1,58 @@
+<!-- @dsCard group="Studio: Panels" height=344 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioConsole</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); padding: var(--space-4); }
+.holder { height: 312px; border-radius: var(--radius-md); overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+var CON_SEED = [
+  { id: 1, time: '19:04:02', level: 'info', text: 'Mara joined the session.' },
+  { id: 4, time: '19:04:40', level: 'chat', author: 'Mara', channel: 'team', text: 'Anyone else falling through the dock at the north end?' },
+  { id: 5, time: '19:04:52', level: 'command', text: 'teleport 12 0 -40' },
+  { id: 6, time: '19:04:52', level: 'result', text: 'Moved Player to (12.00, 0.00, -40.00).' },
+  { id: 7, time: '19:05:10', level: 'chat', author: 'You', channel: 'team', text: 'Yes, right by the crane. Recording it now.' },
+  { id: 10, time: '19:05:31', level: 'chat', author: 'Ines', channel: 'qa', text: '@Sam can you attach the replay to the bug?' },
+  { id: 8, time: '19:05:14', level: 'command', text: 'record start' },
+  { id: 9, time: '19:05:14', level: 'result', text: 'Recording input.' }
+];
+var CON_CMDS = [ { name: 'teleport', usage: 'teleport x y z', hint: 'Move the player' }, { name: 'timescale', usage: 'timescale factor', hint: 'Slow or speed up time' }, { name: 'spawn', usage: 'spawn prefab', hint: 'Create an object' }, { name: 'god', usage: 'god on|off', hint: 'Ignore damage' }, { name: 'reload', usage: 'reload asset', hint: 'Hot reload one asset' }, { name: 'record', usage: 'record start|stop', hint: 'Input recording' } ];
+function useConsole() {
+  var e = useState(CON_SEED);
+  function now() { var d = new Date(); function p(n) { return n < 10 ? '0' + n : n; } return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function submit(t, mode, channel) {
+    var id = Date.now();
+    if (mode === 'chat') { e[1](function (x) { return x.concat([{ id: id, time: now(), level: 'chat', author: 'You', channel: channel, text: t }]); }); return; }
+    var name = t.split(' ')[0], known = CON_CMDS.some(function (c) { return c.name === name; });
+    e[1](function (x) { return x.concat([{ id: id, time: now(), level: 'command', text: t }, known ? { id: id + 1, time: now(), level: 'result', text: 'Done: ' + t + '.' } : { id: id + 1, time: now(), level: 'error', text: 'Unknown command "' + name + '". Type a few letters and press Tab to see commands.' }]); });
+  }
+  return { entries: e[0], commands: CON_CMDS, onSubmit: submit, onClear: function () { e[1]([]); }, me: 'Sam',
+    channels: [{ id: 'team', label: 'Team' }, { id: 'qa', label: 'QA' }, { id: 'all', label: 'Everyone' }],
+    users: [{ name: 'Mara', role: 'Design' }, { name: 'Ines', role: 'QA' }, { name: 'Sam', role: 'You' }, { name: 'Marcus', role: 'Code' }] };
+}
+
+function Demo() { var c = useConsole(); return h('div', { className: 'holder' }, h(E.StudioConsole, Object.assign({ defaultMode: 'chat' }, c))); }
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Icons
 
-The 63 interface icons as single SVG files, for export and for places that cannot run the bundle. In the editor itself use the `EditorIcon` component, which draws the same paths in the current text colour.
+The 63 interface icons as single SVG files, for export and for places that cannot run the bundle. In the Studio reference code use the `StudioIcon` component, which draws the same paths in the current text colour.
 
 Each file is 16 by 16, stroked at 1.25px with round caps and joins, in one ink: `text-muted` (#9aa1ac). An SVG shown through an image tag cannot take the colour of the text around it, so recolour a copy if it must sit on an `accent` fill. Shapes keep about 1.5px of padding; a few (the warning triangle, the play triangle) sit slightly off centre so they look centred.
 

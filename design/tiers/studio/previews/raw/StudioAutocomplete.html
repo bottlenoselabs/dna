@@ -1,0 +1,40 @@
+<!-- @dsCard group="Studio: Inputs" height=232 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioAutocomplete</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-4); background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); }
+.row { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: var(--space-1); }
+.lab { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+var ASSETS = [ ['M_PaintedSteel', 'Materials'], ['M_Wood', 'Materials'], ['M_Concrete', 'Materials'], ['M_Glass', 'Materials'], ['M_Water', 'Materials/Env'], ['M_Rust', 'Materials'], ['M_Rope', 'Materials'], ['M_Rubber', 'Materials'], ['M_Sky', 'Materials/Env'] ]
+  .map(function (a) { return { value: a[0], label: a[0], detail: a[1], icon: ic('material') }; });
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h(E.StudioForm, { style: { width: 340 } },
+    h(E.StudioField, { label: 'Material' }, h(E.StudioAutocomplete, { label: 'Material', options: ASSETS, defaultValue: 'M_PaintedSteel' })),
+    h(E.StudioField, { label: 'Script' }, h(E.StudioAutocomplete, { label: 'Script', icon: ic('search'), placeholder: 'Find a script', options: [ { value: 'crane', label: 'CraneController', detail: 'Scripts' }, { value: 'door', label: 'DoorTrigger', detail: 'Scripts' }, { value: 'cam', label: 'FollowCamera', detail: 'Scripts/Camera' } ] })),
+    h(E.StudioField, { label: 'Tags' }, h(E.StudioAutocomplete, { label: 'Tags', multiple: true, placeholder: 'Add a tag', defaultValue: ['static', 'harbor'], options: [ { value: 'static', label: 'Static' }, { value: 'harbor', label: 'Harbor' }, { value: 'gameplay', label: 'Gameplay' }, { value: 'vfx', label: 'Effects' }, { value: 'audio', label: 'Audio' } ] }))));
+
+})();
+</script>
+</body>
+</html>

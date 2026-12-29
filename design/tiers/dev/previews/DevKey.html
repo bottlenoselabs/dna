@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevKey · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevKey</h1><div class="group">Input</div><div class="frame"><iframe src="raw/DevKey.html" title="DevKey preview" height="120"></iframe></div><a class="open" href="raw/DevKey.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevKey shows a button a developer presses in the Dev tier: a key cap on keyboard, a button on a controller.</p>
+<p>You provide an <code>action</code> and the <code>device</code>, or the key's text as children.</p>
+<ul>
+<li>Actions are <code>move</code>, <code>change</code>, <code>confirm</code>, <code>back</code>, <code>open</code> and <code>next</code>. The glyph comes from the device, so the same hint reads "Enter" on keyboard and "A" on a controller.</li>
+<li>Follow the device used last, and switch the moment the other one is used.</li>
+<li>Pair it with one verb. Use <code>DevHints</code> for a row of them.</li>
+<li><code>open</code> is the chord that opens the debug menu: <code>`</code> on keyboard and both sticks pressed on a controller, for now.</li>
+<li>It scales with the dev scale like everything else in the Dev tier.</li>
+<li>This is a Dev-tier component. In player menus use <code>GameKey</code>.</li>
+</ul></div>
+</body>
+</html>

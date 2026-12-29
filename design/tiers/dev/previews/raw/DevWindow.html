@@ -1,0 +1,41 @@
+<!-- @dsCard group="Dev: Surfaces" height=230 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>DevWindow</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-dev.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-dev.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.lab { color: var(--text-muted); }
+.game { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-md); }
+.game > .world, .game > .world > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
+var ROWS = [
+  { id: 'update', name: 'Update', ms: 4.21, depth: 0 }, { id: 'physics', name: 'Physics', ms: 2.36, depth: 1 }, { id: 'ai', name: 'AI', ms: 1.12, depth: 1 }, { id: 'anim', name: 'Animation', ms: 0.73, depth: 1 },
+  { id: 'render', name: 'Render', ms: 9.84, depth: 0 }, { id: 'shadows', name: 'Shadows', ms: 3.4, depth: 1 }, { id: 'opaque', name: 'Opaque', ms: 4.1, depth: 1 }, { id: 'post', name: 'Post', ms: 2.34, depth: 1 },
+  { id: 'audio', name: 'Audio', ms: 0.62, depth: 0 }, { id: 'dev', name: 'Dev overlay', ms: 0.18, depth: 0 }
+];
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
+  h(E.DevWindow, { title: 'Profiler', meta: 'Frame 18,204', focused: true, onClose: function () {}, width: 360 }, h(E.DevProfiler, { rows: ROWS.slice(0, 5), budget: 16.7, defaultCollapsed: ['render'] })),
+  h(E.DevWindow, { title: 'Log', width: 320 }, h(E.DevConsole, { lines: [{ time: '12:04:11', text: 'Loaded scene Harbor' }, { time: '12:04:19', level: 'warning', text: 'Lightmaps are stale' }], device: 'gamepad', commands: ['reload shaders', 'toggle wireframe'] }))));
+})();
+</script>
+</body>
+</html>

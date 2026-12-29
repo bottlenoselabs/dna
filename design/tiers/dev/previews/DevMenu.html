@@ -1,0 +1,26 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevMenu · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevMenu</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevMenu.html" title="DevMenu preview" height="364"></iframe></div><a class="open" href="raw/DevMenu.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevMenu is the debug menu: a short list of toggles, options and actions a developer reaches inside the running game, with a controller alone if need be.</p>
+<p>You provide a <code>title</code> and <code>items</code>, each with an <code>id</code>, a <code>label</code> and a <code>kind</code>, and you handle <code>onChange</code>, <code>onSelect</code> and <code>onBack</code>.</p>
+<ul>
+<li>It is the one way into the Dev tier: it shows and hides overlays, changes the dev scale, and runs developer actions. It is not a player menu; use <code>GameMenu</code> for those.</li>
+<li>Kinds: <code>toggle</code> reads "On" or "Off", <code>option</code> cycles through a few named values, <code>slider</code> steps a number, <code>action</code> runs something, <code>submenu</code> opens another DevMenu.</li>
+<li>Up and down move, left and right change, confirm selects, back closes. Left on a row with nothing to change also goes back. Focus wraps and skips disabled rows.</li>
+<li>The focused row is an <code>accent</code> fill. "On" is a neutral <code>toggle-on</code> chip, never blue.</li>
+<li>A change applies at once. There is no Apply or Cancel.</li>
+<li>Give a row a <code>hint</code> when its effect is not obvious from its label; it shows under the list while the row has focus.</li>
+<li>Keep one menu to about ten rows. Group the rest behind <code>submenu</code> rows, and pass the parent's name as <code>path</code>.</li>
+<li>Mark an action that loses state (<code>danger</code>) in <code>error</code>: "Reset save data". It is never first in the list.</li>
+<li>It opens in the centre of <code>DevOverlay</code> with a chord, and the same chord closes it. Say in a row whether the game is paused while it is open.</li>
+<li>It draws its own button hints for the current <code>device</code>.</li>
+</ul></div>
+</body>
+</html>

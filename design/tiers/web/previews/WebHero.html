@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebHero · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Web previews</a></div><h1>WebHero</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/WebHero.html" title="WebHero preview" height="330"></iframe></div><a class="open" href="raw/WebHero.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>WebHero opens a page: a title, a sentence or two, and what to do first.</p>
+<p>You provide the <code>title</code>, and usually a <code>lead</code> and <code>actions</code>. Optional: <code>kicker</code>, <code>art</code>, and children such as a <code>WebCode</code> line.</p>
+<ul>
+<li>It holds the page's one <code>web-display</code> title (40px). No other heading on the page is that size.</li>
+<li>The lead is at most 60 characters wide and two sentences long.</li>
+<li>Actions are one <code>primary</code> <code>WebButton</code> and at most one other.</li>
+<li><code>art</code> sits on the right and drops below on narrow screens. The logo may be used here, as drawn; nothing else on the page uses a gradient.</li>
+<li>48px of space above and below.</li>
+<li><strong>Blazor:</strong> a <code>MudGrid</code> with the text in one <code>MudItem</code> and the art in another; the title is <code>MudText Typo="Typo.h1"</code>.</li>
+</ul></div>
+</body>
+</html>

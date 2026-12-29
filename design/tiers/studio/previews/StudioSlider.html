@@ -1,0 +1,20 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioSlider · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioSlider</h1><div class="group">Inputs</div><div class="frame"><iframe src="raw/StudioSlider.html" title="StudioSlider preview" height="112"></iframe></div><a class="open" href="raw/StudioSlider.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioSlider sets a number inside a fixed range by dragging: strength, field of view, volume.</p>
+<p>You provide <code>min</code>, <code>max</code>, <code>step</code>, the <code>value</code> with <code>onChange</code> (or a <code>defaultValue</code>), a <code>label</code>, and a width from the container.</p>
+<ul>
+<li>Sliders are horizontal, with the minimum on the left and the maximum on the right. There is no vertical slider.</li>
+<li>Use a slider when the range is fixed and the feel matters more than the digit. For open-ended or exact values use <code>StudioNumberScrubber</code>.</li>
+<li>The current value shows to the right in mono, with its <code>unit</code>. Hide it with <code>showValue={false}</code> only when another control shows the same number.</li>
+<li>Left and Right step once, Shift steps ten, Home and End jump to the ends.</li>
+</ul></div>
+</body>
+</html>

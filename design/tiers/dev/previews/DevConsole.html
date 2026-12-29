@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevConsole · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevConsole</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevConsole.html" title="DevConsole preview" height="300"></iframe></div><a class="open" href="raw/DevConsole.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevConsole is the game's log and command line, drawn inside the running game.</p>
+<p>You provide <code>lines</code> (each with <code>text</code>, and optionally <code>level</code> and <code>time</code>), the <code>device</code>, and <code>onCommand</code>.</p>
+<ul>
+<li>It shows the newest few lines. It is a tail, not a history: searching, filtering and copying the log belong in Studio's Diagnostics.</li>
+<li>A warning or error line starts with the word "Warning" or "Error" in its colour. Colour is never the only sign.</li>
+<li>With a keyboard there is a command line at the bottom. Enter runs the command.</li>
+<li>With only a controller there is no typing. Pass <code>commands</code>, the pinned and recent commands, and it shows them as a list: up and down move, confirm runs one, back returns input to the game.</li>
+<li>Pin commands from Studio or from a keyboard session, so they are there when only a controller is.</li>
+<li>An unknown command gets an error line, never silence.</li>
+<li>Put it in a <code>DevWindow</code>, in a bottom corner.</li>
+<li>This is a Dev-tier component. It has no chat, channels or mentions; those are in <code>StudioConsole</code>.</li>
+</ul></div>
+</body>
+</html>

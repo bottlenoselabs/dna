@@ -1,0 +1,33 @@
+<!-- @dsCard group="Web: Feedback" height=300 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>WebAlert</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../react/bottlenose-web.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../react/bottlenose-web.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { padding: var(--space-6); background: var(--bg-viewport); color: var(--text); font: 400 16px/24px var(--font-sans); }
+.stack { display: flex; flex-direction: column; gap: var(--space-4); max-width: 720px; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function Mark(p) { return h('svg', { width: p.w, height: Math.round(p.w * 0.92), role: 'img', 'aria-label': 'Bottlenose Labs' }, h('use', { href: '#bn-mark' })); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'stack' }, h(E.WebAlert, { status: 'success', title: 'Saved' }, 'Your profile was updated.'), h(E.WebAlert, { status: 'warning', title: 'Web build is experimental' }, 'It runs in Chrome and Firefox. Safari support is in progress.'), h(E.WebAlert, { status: 'error', title: 'Could not publish', action: h(E.WebButton, { variant: 'text' }, 'Try again') }, 'The upload was interrupted. Nothing was changed.'), h(E.WebAlert, null, 'Sign in to leave a comment.')));
+})();
+</script>
+</body>
+</html>

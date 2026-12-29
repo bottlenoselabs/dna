@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioPopover · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioPopover</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/StudioPopover.html" title="StudioPopover preview" height="232"></iframe></div><a class="open" href="raw/StudioPopover.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioPopover is a small floating panel attached to the button that opens it, for a handful of related settings that do not deserve a window: snapping, gizmo options, filters.</p>
+<p>You provide the <code>trigger</code> (a Button) and the content as children, with an optional <code>title</code>.</p>
+<ul>
+<li>It does not block the rest of Studio. Clicking outside or pressing Escape closes it; there is no Cancel or Done.</li>
+<li>Changes apply at once. If the content needs confirming, it is a <code>StudioDialog</code>.</li>
+<li>Keep it to about six controls. More than that is a <code>StudioWindow</code>, which people can move and keep open.</li>
+<li>It opens under its trigger and stays on screen. Focus moves into it and returns to the trigger when it closes.</li>
+<li>Do not open a popover from inside a popover.</li>
+</ul></div>
+</body>
+</html>
