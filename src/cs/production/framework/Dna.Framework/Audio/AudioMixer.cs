@@ -8,6 +8,9 @@ internal struct AudioMixer
     public const int SamplesPerSecond = 48_000;
     public const int ChannelCount = 2;
     public const int MaximumPlayingCount = 32;
+    public const int MusicStreamCount = 2;
+
+    public MusicStreams Music;
 
     private ArrayBoundedInline<AudioVoice, AudioVoices> _voices;
     private AudioLimiter _limiter;
@@ -50,6 +53,11 @@ internal struct AudioMixer
     public void Mix(Span<float> mix)
     {
         mix.Clear();
+        for (var i = 0; i < MusicStreamCount; i++)
+        {
+            Music[i].AddTo(mix);
+        }
+
         for (var i = _voices.Count - 1; i >= 0; i--)
         {
             ref var voice = ref _voices[i];

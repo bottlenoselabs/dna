@@ -10,6 +10,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class AssetBundleTests : IDisposable
 {
     private const int ManyTimes = 100;
+    private const string CookedMusic = "\u0001\0\0\0\u0002\0\0\0abcd";
 
     private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
@@ -121,6 +122,15 @@ public sealed class AssetBundleTests : IDisposable
         WriteAssets(true, ("cave.bundle/map.txt", "Cave"));
 
         Assert.Equal(ErrorCode.NotParsed, Assets.LoadBundle(Encoding.UTF8.GetBytes(path)).Error.Code);
+    }
+
+    [Fact]
+    public void GivenMusicInALoadedBundle_WhenItIsOpened_ThenItIsNotSupported()
+    {
+        WriteAssets(true, ("cave.bundle/cave.music", CookedMusic));
+        Load("cave.bundle"u8);
+
+        Assert.Equal(ErrorCode.NotSupported, MusicFile.Open("cave.bundle/cave.music"u8).Error.Code);
     }
 
     [Fact]

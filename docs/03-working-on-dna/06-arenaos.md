@@ -31,6 +31,7 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
 - **The player's health is a bar** at the bottom left, and how many enemies are left is at the top left.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `assets/raw/characters`.
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
+- **The main menu and the match each have [music](../02-making-a-game/17-sounds.md#playing-music),** in `assets/raw/music`.
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
 - **Its world is made by `MapWorld`,** with these systems:

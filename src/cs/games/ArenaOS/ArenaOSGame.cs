@@ -247,6 +247,7 @@ internal struct ArenaOSGame : IApp
             session.Send();
 
             Audio.Play(world);
+            Music.Play(menus.IsInMatch);
 
             menus.Update(world.Get<Match>(), session);
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;

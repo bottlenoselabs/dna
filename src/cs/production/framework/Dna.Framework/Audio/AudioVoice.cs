@@ -6,14 +6,13 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct AudioVoice
 {
     public const int FadeSampleCount = 240;
+    public const float LargestSample = 32_768;
 
     public required SoundSamples* Sound;
     public required Vector2 Volume;
     public int NextSample;
     public int FadedSampleCount;
     public bool IsFading;
-
-    private const float LargestSample = 32_768;
 
     public readonly bool HasEnded
     {

@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal readonly ref struct CookedSound
 {
-    private const int HeaderSize = 2 * sizeof(int);
+    public const int HeaderSize = 2 * sizeof(int);
 
     private CookedSound(int channelCount, ReadOnlySpan<short> samples)
     {
@@ -22,24 +22,36 @@ internal readonly ref struct CookedSound
     public static bool TryRead(ReadOnlySpan<byte> bytes, out CookedSound sound)
     {
         sound = default;
-        if (bytes.Length < HeaderSize)
-        {
-            return false;
-        }
-
-        var channelCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
-        var sampleCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[sizeof(int)..]);
-        var samples = bytes[HeaderSize..];
-        if (channelCount is < 1 or > AudioMixer.ChannelCount || sampleCount < 1 || samples.Length != (long)sampleCount * channelCount * sizeof(short))
+        if (!TryReadHeader(bytes, bytes.Length, out var channelCount, out _))
         {
             return false;
         }
 
         unsafe
         {
-            sound = new CookedSound(channelCount, MemoryMarshal.Cast<byte, short>(samples));
+            sound = new CookedSound(channelCount, MemoryMarshal.Cast<byte, short>(bytes[HeaderSize..]));
         }
 
         return true;
+    }
+
+    public static bool TryReadHeader(
+        ReadOnlySpan<byte> bytes,
+        long sizeBytes,
+        out int channelCount,
+        out int sampleCount)
+    {
+        channelCount = 0;
+        sampleCount = 0;
+        if (bytes.Length < HeaderSize)
+        {
+            return false;
+        }
+
+        channelCount = BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        sampleCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[sizeof(int)..]);
+        return channelCount is >= 1 and <= AudioMixer.ChannelCount
+            && sampleCount >= 1
+            && sizeBytes - HeaderSize == (long)sampleCount * channelCount * sizeof(short);
     }
 }

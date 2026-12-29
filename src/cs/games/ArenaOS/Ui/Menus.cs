@@ -26,6 +26,8 @@ internal struct Menus
 
     public readonly bool IsShown => IsPaused || IsResultShown || IsSessionShown;
 
+    public readonly bool IsInMatch => _menus.IsGameStarted;
+
     public readonly bool IsHudShown => !IsShown || IsHudPreviewed;
 
     public readonly bool IsHudPreviewed => _menus.Screen == GameUiMenusScreen.Settings && _tab == SettingsTab.Display;
