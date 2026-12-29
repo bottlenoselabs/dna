@@ -9,6 +9,6 @@ internal struct MultiplayerSessionState
     public MultiplayerRole Role;
     public MultiplayerRules Rules;
     public MultiplayerHost Host;
-    public MultiplayerGuest Guest;
+    public MultiplayerClient Client;
     public MultiplayerSocket Socket;
 }

@@ -90,11 +90,11 @@ if (host.Command("spawn"u8, "count"u8, out var arguments))
 
 ## In a multiplayer match
 
-Only the [host](19-multiplayer.md) can change the game with the editor. For its guests:
+Only the [host](19-multiplayer.md) can change the game with the editor. For its clients:
 
 - **The game's windows** are dimmed. One that changes only what its player sees, such as [Collision](16-engine-2d.md#seeing-collision), sets `EditorUi.IsReadOnly = false` after `BeginWindow`.
 - **The game's commands** are refused.
-- **What a plugin changes in another way,** such as in a dialog or with the mouse in the game, isn't stopped, so check `Multiplayer.IsGuest` first.
+- **What a plugin changes in another way,** such as in a dialog or with the mouse in the game, isn't stopped, so check `Multiplayer.IsClient` first.
 
 ## Shapes in the world
 

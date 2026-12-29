@@ -17,12 +17,12 @@ public partial struct EditorPlugin
 
     private static bool CanChangeGame()
     {
-        if (Multiplayer.IsGuest)
+        if (Multiplayer.IsClient)
         {
             CommandError("Only the host can change the game"u8);
         }
 
-        return !Multiplayer.IsGuest;
+        return !Multiplayer.IsClient;
     }
 
     private static bool TakeCommand(

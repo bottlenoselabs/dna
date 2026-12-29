@@ -49,7 +49,7 @@ clock.Speed = 0.5;
 
 If a frame takes longer than `MaximumElapsedTime`, a quarter of a second by default, the clock leaves out the rest. So the game doesn't jump ahead after a breakpoint in the debugger.
 
-The clock is then behind real time. A multiplayer game has to expect that, as a guest of a [match](19-multiplayer.md) does.
+The clock is then behind real time. A multiplayer game has to expect that, as a client of a [match](19-multiplayer.md) does.
 
 ## More than one clock
 

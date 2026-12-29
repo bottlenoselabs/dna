@@ -20,7 +20,7 @@ public partial struct EditorPlugin
             return request == "clock"u8;
         }
 
-        if (App.IsRecordingOrReplaying || Multiplayer.IsGuest)
+        if (App.IsRecordingOrReplaying || Multiplayer.IsClient)
         {
             return true;
         }

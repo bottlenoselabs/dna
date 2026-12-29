@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal partial struct MultiplayerGuest
+internal partial struct MultiplayerClient
 {
     private const long MostStep = long.MaxValue / 2;
 

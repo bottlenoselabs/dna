@@ -176,7 +176,7 @@ A game that hosts or joins a [match](19-multiplayer.md) records what the other p
 ./MyGame --replay-input host.txt
 ```
 
-- **Record the host and the guest to find why a guest was removed,** then replay each one.
+- **Record the host and the client to find why a client was removed,** then replay each one.
 - **`Host` or `Join` says which one it was,** `Match` is what the match started with, and `Packet` is what arrived from another player in that frame.
 - **The other players' input is in it,** but not their IP addresses, which are replaced with made-up ones, also in the log.
 

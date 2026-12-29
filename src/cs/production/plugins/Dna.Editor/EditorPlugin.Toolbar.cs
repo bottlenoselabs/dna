@@ -14,7 +14,7 @@ public partial struct EditorPlugin
             UiIcon.Select);
         EditorUi.Separator();
         var isPaused = clock.IsPaused;
-        var clockOptions = new EditorUiButtonOptions { IsDisabled = Multiplayer.IsGuest };
+        var clockOptions = new EditorUiButtonOptions { IsDisabled = Multiplayer.IsClient };
         if (EditorUi.ToggleButton(
             "Pause"u8,
             ref isPaused,

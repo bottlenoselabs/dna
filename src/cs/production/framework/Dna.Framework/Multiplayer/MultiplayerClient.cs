@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal partial struct MultiplayerGuest
+internal partial struct MultiplayerClient
 {
     private const int MostExtraSteps = 10;
 
@@ -45,12 +45,12 @@ internal partial struct MultiplayerGuest
 
     public readonly bool IsStateHashWanted => Status == MultiplayerStatus.Playing && StepCount % _rules.StepsPerSecond == 0;
 
-    public static MultiplayerGuest Create(
+    public static MultiplayerClient Create(
         in MultiplayerRules rules,
         NetworkAddress host,
         ulong nonce)
     {
-        return new MultiplayerGuest
+        return new MultiplayerClient
         {
             _rules = rules,
             _host = host,
@@ -102,7 +102,7 @@ internal partial struct MultiplayerGuest
     {
         if (!CanStep)
         {
-            Checks.Fail("A guest played a step that the host hasn't sent."u8);
+            Checks.Fail("A client played a step that the host hasn't sent."u8);
             step = default;
             return;
         }

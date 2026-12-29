@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct MultiplayerHostedGuest
+internal struct MultiplayerHostedClient
 {
     public bool IsConnected;
     public bool IsPlaying;

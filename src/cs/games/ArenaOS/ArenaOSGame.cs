@@ -166,9 +166,9 @@ internal struct ArenaOSGame : IApp
                 MultiplayerFunctions.PlayAlone(world);
             }
 
-            var isGuest = session.Role == MultiplayerRole.Guest;
+            var isClient = session.Role == MultiplayerRole.Client;
             var currentMap = world.Get<MapAssets>().Name;
-            if (menus.TryTakeRestart() && !isGuest)
+            if (menus.TryTakeRestart() && !isClient)
             {
                 MapWorld.Restart(
                     ref world,
@@ -178,7 +178,7 @@ internal struct ArenaOSGame : IApp
                     clock.StepSeconds);
             }
 
-            if (playerInput.TryTakeMapChoice(out var mapName) && mapName != currentMap && !isGuest)
+            if (playerInput.TryTakeMapChoice(out var mapName) && mapName != currentMap && !isClient)
             {
                 MapWorld.Change(
                     ref world,
@@ -205,7 +205,7 @@ internal struct ArenaOSGame : IApp
             }
 
             world.Get<StepTime>().Seconds = clock.StepSeconds;
-            if (!isGuest)
+            if (!isClient)
             {
                 world.Get<Match>().IsEditing = plugins.HasInput;
             }
