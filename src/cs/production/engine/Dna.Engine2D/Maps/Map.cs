@@ -49,7 +49,7 @@ public partial struct Map
 
     public static Result<Map> ReadFromFile(ReadOnlySpan<byte> path)
     {
-        var file = Files.Open(FileFolder.Assets, path);
+        var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (read.IsError)

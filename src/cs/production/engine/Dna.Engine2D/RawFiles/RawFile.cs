@@ -9,7 +9,7 @@ internal static class RawFile
     {
         var path = StringDynamic.Create(Memory.Allocator);
         _ = path.Append(cookedPath) && path.Append(".json"u8);
-        var file = Files.Open(FileFolder.RawAssets, path.AsUtf8());
+        var file = Assets.OpenRaw(path.AsUtf8());
         path.Destroy();
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();

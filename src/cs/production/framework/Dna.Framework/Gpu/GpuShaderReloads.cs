@@ -94,7 +94,7 @@ internal static class GpuShaderReloads
 
     private static void Reload(ref GpuShaderReload reload, ref bool hasWaited)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path);
+        var opened = Assets.OpenWithoutLog(reload.Path);
         if (opened.IsError)
         {
             return;

@@ -139,11 +139,6 @@ public static partial class Files
 
     internal static Result<FileReader> OpenWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
     {
-        if (folder == FileFolder.Assets && Assets.TryOpenFromBundle(path, out var asset))
-        {
-            return asset.IsError ? asset.Error : asset.Value;
-        }
-
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
             folder,
@@ -350,16 +345,6 @@ public static partial class Files
         if (folder == FileFolder.Game)
         {
             return WriteGamePath(path, destination, out error);
-        }
-
-        if (folder == FileFolder.Assets)
-        {
-            return WriteAssetsPath(path, destination, out error);
-        }
-
-        if (folder == FileFolder.RawAssets)
-        {
-            return WriteRawAssetsPath(path, destination, out error);
         }
 
         if (folder == FileFolder.PlayerData)

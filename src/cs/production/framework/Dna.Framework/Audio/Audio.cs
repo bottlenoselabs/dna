@@ -388,7 +388,7 @@ public static class Audio
 
     private static void Reload(ref SoundState sound)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, sound.Path.Bytes);
+        var opened = Assets.OpenWithoutLog(sound.Path.Bytes);
         if (opened.IsError)
         {
             return;

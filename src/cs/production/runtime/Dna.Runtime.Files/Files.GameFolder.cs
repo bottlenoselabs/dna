@@ -123,7 +123,7 @@ public static partial class Files
         return true;
     }
 
-    private static byte ToLowerCase(byte character)
+    internal static byte ToLowerCase(byte character)
     {
         return IsLetter(character) ? (byte)(character | 0x20) : character;
     }

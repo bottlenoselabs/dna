@@ -59,7 +59,27 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/T
 - **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. When you publish, give it with `-p:SlangCompiler=`.
 
-The game [opens its assets by their path](06-files.md) in `FileFolder.Assets`, such as `shaders/triangle.shader`:
+## Opening an asset
+
+What DNA loads, such as a texture or a sound, opens its own asset. A game opens any other with `Assets.Open`:
+
+```csharp
+var asset = Assets.Open("levels/first.txt"u8);
+var read = asset.ReadAll(Memory.Allocator, out var block);
+asset.Close();
+if (read.IsError)
+{
+    return;
+}
+
+Memory.Allocator.Free(block);
+```
+
+- **It gives an `AssetReader`,** which is used as a [`FileReader`](06-files.md#reading-and-writing-a-file) is. `Assets.Exists` says whether an asset is there.
+- **A path starts in the game's assets,** in [DNA's form](06-files.md#one-form-for-every-path). The letters A to Z are the same in upper and lower case, on every platform.
+- **A tool that edits [raw assets](#raw-and-cooked),** such as the in-game editor, uses `Assets.OpenRaw` and `Assets.ReplaceRaw`. Only a game that's built has them, which `Assets.HasRaw` tells.
+
+Where the assets are depends on how the game was made:
 
 - **A game that's built,** with `dotnet build` or `dotnet run`, reads them from its project's `assets/cooked` folder. A shader that isn't cooked is an error that says how to cook it.
 - **A published game,** from `dotnet publish`, cooks its assets first, and has them in [bundles](#bundles) next to its executable.

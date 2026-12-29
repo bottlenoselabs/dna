@@ -1,11 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Runtime;
+namespace bottlenoselabs.Dna.Framework;
 
-internal struct AssetsSharedState
+internal readonly struct AssetBundleEntry
 {
-    public MemoryLock Lock;
-    public long ReloadCount;
-    public AssetReloads Reloads;
+    public readonly long Start;
+    public readonly long SizeBytes;
+    public readonly int PathStart;
+    public readonly int PathBytes;
 }

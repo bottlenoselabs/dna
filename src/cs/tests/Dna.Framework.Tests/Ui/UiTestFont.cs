@@ -30,7 +30,7 @@ internal sealed class UiTestFont
 
     public static byte[] ReadFile(UiFontFace face)
     {
-        var file = Files.Open(FileFolder.Assets, UiTextStyles.GetPath(face));
+        var file = Assets.Open(UiTextStyles.GetPath(face));
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         Assert.False(read.IsError);

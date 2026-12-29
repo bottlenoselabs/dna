@@ -56,12 +56,12 @@ public partial struct EditorPlugin
         State.AssetList = default;
         State.FailedAssetCount = 0;
         State.HasRawAssets = Assets.HasRaw();
-        if (!State.HasRawAssets || !Files.Exists(FileFolder.Assets, AssetListPath))
+        if (!State.HasRawAssets || !Assets.Exists(AssetListPath))
         {
             return;
         }
 
-        var file = Files.Open(FileFolder.Assets, AssetListPath);
+        var file = Assets.Open(AssetListPath);
         var read = file.ReadAll(Memory.Allocator, out State.AssetList);
         file.Close();
         if (read.IsError)

@@ -62,7 +62,7 @@ public partial struct AnimationClips
             return CreateFullError();
         }
 
-        var file = Files.Open(FileFolder.Assets, path);
+        var file = Assets.Open(path);
         var fileRead = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (fileRead.IsError)

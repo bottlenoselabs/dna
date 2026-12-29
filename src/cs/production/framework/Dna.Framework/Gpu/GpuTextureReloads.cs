@@ -87,7 +87,7 @@ internal static class GpuTextureReloads
 
     private static void Reload(ref GpuTextureReload reload)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, reload.Path.Bytes);
+        var opened = Assets.OpenWithoutLog(reload.Path.Bytes);
         if (opened.IsError)
         {
             return;

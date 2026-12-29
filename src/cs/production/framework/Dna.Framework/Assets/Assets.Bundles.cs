@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Runtime;
+namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Assets
 {
@@ -59,7 +59,7 @@ public static partial class Assets
     public static Result<AssetBundle> LoadBundle(ReadOnlySpan<byte> path)
     {
         Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
-        var nameLength = Files.WriteAssetName(path, nameBytes, out var error);
+        var nameLength = WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {
             return new Result<AssetBundle>(error);
@@ -144,10 +144,10 @@ public static partial class Assets
     {
         Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
         Span<byte> cookedDirectory = stackalloc byte[Files.MaximumPathLength];
-        var cookedDirectoryLength = Files.ReadCookedAssetsDirectory(cookedDirectory);
+        var cookedDirectoryLength = ReadCookedAssetsDirectory(cookedDirectory);
         if (cookedDirectoryLength > 0)
         {
-            var length = Files.JoinAssetPath(
+            var length = JoinAssetPath(
                 cookedDirectory[..cookedDirectoryLength],
                 name,
                 systemPath,
@@ -179,13 +179,13 @@ public static partial class Assets
         return loaded.IsError ? loaded.Error : Result.Success;
     }
 
-    internal static bool TryOpenFromBundle(ReadOnlySpan<byte> path, out Result<FileReader> opened)
+    private static bool TryOpenFromBundle(ReadOnlySpan<byte> path, out Result<AssetReader> opened)
     {
         Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
-        var nameLength = Files.WriteAssetName(path, nameBytes, out var error);
+        var nameLength = WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {
-            opened = new Result<FileReader>(error);
+            opened = new Result<AssetReader>(error);
             return true;
         }
 
@@ -213,10 +213,10 @@ public static partial class Assets
         in AssetBundleFile bundle,
         ReadOnlySpan<byte> path,
         ReadOnlySpan<byte> name,
-        out Result<FileReader> opened)
+        out Result<AssetReader> opened)
     {
         opened = bundle.TryFind(name, out var asset)
-            ? new Result<FileReader>(asset)
+            ? new Result<AssetReader>(asset)
             : Error.Create(ErrorCode.FileMissing, "The asset '{0}' isn't in its bundle."u8, path);
         return true;
     }

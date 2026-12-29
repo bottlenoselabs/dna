@@ -1,9 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Runtime;
+namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class Assets
 {
     internal static ReadOnlySpan<byte> CookedAssetsFileName => "CookedAssets.txt"u8;
 
@@ -14,14 +14,14 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> name = stackalloc byte[MaximumPathLength];
+        Span<byte> name = stackalloc byte[Files.MaximumPathLength];
         var nameLength = WriteAssetName(path, name, out error);
         if (nameLength < 0)
         {
             return -1;
         }
 
-        Span<byte> directory = stackalloc byte[MaximumPathLength];
+        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
         var directoryLength = ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
@@ -48,7 +48,7 @@ public static partial class Files
 
         for (var i = 0; i < path.Length; i++)
         {
-            destination[i] = ToLowerCase(path[i]);
+            destination[i] = Files.ToLowerCase(path[i]);
         }
 
         return path.Length;
@@ -59,22 +59,22 @@ public static partial class Files
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> name = stackalloc byte[MaximumPathLength];
+        Span<byte> name = stackalloc byte[Files.MaximumPathLength];
         var nameLength = WriteAssetName(path, name, out error);
         if (nameLength < 0)
         {
             return -1;
         }
 
-        Span<byte> directory = stackalloc byte[MaximumPathLength + RawDirectoryName.Length];
-        var directoryLength = ReadCookedAssetsDirectory(directory[..MaximumPathLength]);
+        Span<byte> directory = stackalloc byte[Files.MaximumPathLength + RawDirectoryName.Length];
+        var directoryLength = ReadCookedAssetsDirectory(directory[..Files.MaximumPathLength]);
         if (directoryLength <= 0)
         {
             error = Error.Create(ErrorCode.FileMissing, "The raw asset '{0}' isn't there: only a game that's built has its raw assets, not a published one."u8, path);
             return -1;
         }
 
-        var assetsDirectory = GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
+        var assetsDirectory = Files.GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
         RawDirectoryName.CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
             directory[..(assetsDirectory.Length + RawDirectoryName.Length)],
@@ -86,7 +86,7 @@ public static partial class Files
     private static bool CheckAssetPath(ReadOnlySpan<byte> path, out Error error)
     {
         error = default;
-        if (IsGamePathValid(path))
+        if (Files.IsGamePathValid(path))
         {
             return true;
         }
@@ -95,17 +95,17 @@ public static partial class Files
         return false;
     }
 
-    internal static int JoinAssetPath(
+    private static int JoinAssetPath(
         ReadOnlySpan<byte> directory,
         ReadOnlySpan<byte> path,
         Span<byte> destination,
         out Error error)
     {
         error = default;
-        var length = Join(directory, path, TargetPlatform.IsWindows, destination);
+        var length = Files.Join(directory, path, TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
-            error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, MaximumPathLength);
+            error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
         }
 
         return length;
@@ -118,7 +118,7 @@ public static partial class Files
             return -1;
         }
 
-        var opened = OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
+        var opened = Files.OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
         if (opened.IsError)
         {
             return -1;
