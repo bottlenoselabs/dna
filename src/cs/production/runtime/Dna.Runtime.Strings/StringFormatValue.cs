@@ -198,12 +198,12 @@ public readonly ref struct StringFormatValue
     }
 
     public static StringFormatValue From<T>(in T value)
-        where T : struct, IStringFormattable
+        where T : unmanaged, IStringFormattable
     {
         ReadOnlySpan<byte> bytes;
         unsafe
         {
-            bytes = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref Unsafe.AsRef(in value)), Unsafe.SizeOf<T>());
+            bytes = MemoryMarshal.CreateReadOnlySpan(ref Unsafe.As<T, byte>(ref Unsafe.AsRef(in value)), sizeof(T));
             return new StringFormatValue(bytes, &WriteCustom<T>);
         }
     }

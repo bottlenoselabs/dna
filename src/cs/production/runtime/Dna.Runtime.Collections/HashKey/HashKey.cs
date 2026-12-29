@@ -21,7 +21,7 @@ public readonly struct HashKey<T>(T value) : IHashKey<HashKey<T>>
 
     private static ulong GetBits(in HashKey<T> key)
     {
-        var size = Unsafe.SizeOf<T>();
+        var size = sizeof(T);
         if (size is not (1 or 2 or 4 or 8))
         {
             Checks.Fail("A HashKey<T> is for whole numbers of 1, 2, 4 or 8 bytes, but it was given a type of {0} bytes."u8, size);

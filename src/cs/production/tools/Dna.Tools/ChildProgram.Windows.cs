@@ -63,7 +63,7 @@ public partial struct ChildProgram
 
         var startup = new StartupInformation
         {
-            Bytes = (uint)Unsafe.SizeOf<StartupInformation>(),
+            Bytes = (uint)sizeof(StartupInformation),
             Flags = UseStandardHandlesFlag,
             StandardInput = inputToRead,
             StandardOutput = options.IsOutputRead ? outputToWrite : Kernel32.GetStandardHandle(StandardOutputNumber),
