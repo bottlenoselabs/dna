@@ -39,15 +39,19 @@ DNA Framework has its own `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Matrix
 ```csharp
 var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn);
 var forward = Vector3.Transform(-Vector3.UnitZ, rotation);
-var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(fieldOfView, aspectRatio, nearDistance, farDistance);
+var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(fieldOfView, aspectRatio, farDistance, nearDistance);
 ```
+
+- **The axes are right-handed.** X is right, Y is up, and a camera looks along -Z.
+- **Matrices multiply in the order they're used:** `modelToWorld * worldToCamera`. Quaternions multiply the other way: `second * first`.
+- **The far distance goes first** for [reversed depth](08-gpu.md#depth), where near is 1 and far is 0. With the near distance first, near is 0 and far is 1.
 
 `System.Numerics` gives different results with .NET and with Zero C#. DNA's types give the same with both, on every platform. `DnaGame0017`, one of the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules), finds uses of `System.Numerics`' types.
 
 Where they differ from `System.Numerics`':
 
 - Their results are within a few millionths of what .NET's `System.Numerics` gives, but not always the same bits.
-- `Matrix4x4.CreatePerspectiveFieldOfView` ends the game, with a [log](07-logging.md) message, when it's given a field of view outside 0 to pi, or distances that aren't 0 < near < far.
+- `Matrix4x4.CreatePerspectiveFieldOfView` ends the game, with a [log](07-logging.md) message, when it's given a field of view outside 0 to pi, or distances that are the same or aren't above 0. The two can be swapped, but only the last one can be infinite.
 - `Matrix4x4.Invert` and `Matrix3x2.Invert` return `false`, and a matrix of NaN, for a matrix that can't be inverted.
 - Matrices are passed with `in`, and aren't `IEquatable<T>`: compare them with `==`.
 

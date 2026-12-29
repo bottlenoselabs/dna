@@ -70,11 +70,8 @@ internal struct Camera
     public readonly Matrix4x4 GetPlanetToScreen(Vector2 imageSize, in Sky sky)
     {
         var planetToCamera = Matrix4x4.CreateTranslation(-GetAim(sky)) * Matrix4x4.CreateFromQuaternion(GetRotation(sky.Spin)) * Matrix4x4.CreateTranslation(0, 0, -_distance);
-        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, imageSize.X / imageSize.Y, NearDistance, FarDistance);
-        var nearIsOne = Matrix4x4.Identity;
-        nearIsOne.M33 = -1;
-        nearIsOne.M43 = 1;
-        return planetToCamera * cameraToScreen * nearIsOne;
+        var cameraToScreen = Matrix4x4.CreatePerspectiveFieldOfView(FieldOfView, imageSize.X / imageSize.Y, FarDistance, NearDistance);
+        return planetToCamera * cameraToScreen;
     }
 
     private readonly Quaternion GetRotation(float spin)

@@ -350,9 +350,11 @@ public struct Matrix4x4
         float nearDistance,
         float farDistance)
     {
-        if (!(fieldOfView > 0 && fieldOfView < MathF.PI && nearDistance > 0 && farDistance > nearDistance))
+        var isFieldOfViewValid = fieldOfView is > 0 and < MathF.PI;
+        var areDistancesValid = nearDistance is > 0 and < float.PositiveInfinity && farDistance > 0 && nearDistance != farDistance;
+        if (!isFieldOfViewValid || !areDistancesValid)
         {
-            Checks.Fail("A perspective needs a field of view between 0 and pi, and distances with 0 < near < far."u8);
+            Checks.Fail("A perspective needs a field of view between 0 and pi, and two different distances above 0. Only the last one can be infinite."u8);
             return default;
         }
 
