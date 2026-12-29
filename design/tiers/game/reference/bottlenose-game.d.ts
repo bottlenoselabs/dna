@@ -112,6 +112,31 @@ export const GameScreen: React.FC<GameScreenProps>;
 export const GameMenu: React.FC<GameMenuProps>;
 export const GameDialog: React.FC<GameDialogProps>;
 
+export interface GameMenuDialogProps {
+  /** What this is, or the question: "Paused", "Leave the harbor?". */
+  title: string;
+  /** Small text above the title. */
+  kicker?: string;
+  /** One sentence under the title. */
+  children?: React.ReactNode;
+  /** Up to about six rows. The first is the safe one. */
+  items: GameMenuItem[];
+  focus?: string;
+  defaultFocus?: string;
+  onFocus?: (id: string) => void;
+  onSelect?: (id: string) => void;
+  onChange?: (id: string, value: any) => void;
+  /** Back closes the dialog and does what the safe row does. */
+  onBack?: () => void;
+  backLabel?: string;
+  device?: 'keyboard' | 'gamepad';
+  /** Takes focus when it opens. Default true. */
+  autoFocus?: boolean;
+  resetKey?: any;
+  className?: string;
+}
+export const GameMenuDialog: React.FC<GameMenuDialogProps>;
+
 export interface GameMainMenuProps {
   /** The game's name, in `game-display`. May be an image of the game's own logo. */
   title: React.ReactNode;

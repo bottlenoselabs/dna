@@ -1,6 +1,6 @@
 # Game tier (HUD, menus, diegetic UI)
 
-> **For:** Players of a shipped game. **Components:** 6, all named `Game…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
+> **For:** Players of a shipped game. **Components:** 7, all named `Game…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
 
 ## In this folder
 
@@ -17,8 +17,9 @@
 2. [`GameMenu`](components/GameMenu.md)
 3. [`GameScreen`](components/GameScreen.md)
 4. [`GameDialog`](components/GameDialog.md)
-5. [`GameMainMenu`](components/GameMainMenu.md)
-6. [`GameSettings`](components/GameSettings.md)
+5. [`GameMenuDialog`](components/GameMenuDialog.md)
+6. [`GameMainMenu`](components/GameMainMenu.md)
+7. [`GameSettings`](components/GameSettings.md)
 
 Mockups: `previews/GameMenus.html`, `previews/GameMockup.html`.
 
@@ -84,7 +85,7 @@ The defaults above suit most players on most screens. They are defaults, not fix
 
 ## Menus
 
-Player menus are six components. Two are finished screens: `GameMainMenu` for the title screen and `GameSettings` for settings. Four are the building blocks they are made from, also used for every other screen: `GameScreen`, `GameMenu`, `GameDialog` and `GameKey`. The Game menus page shows them working together as a title screen, a pause menu, settings and a confirmation.
+Player menus are seven components. Two are finished screens: `GameMainMenu` for the title screen and `GameSettings` for settings. Five are the building blocks they are made from, also used for every other screen: `GameScreen`, `GameMenu`, `GameDialog`, `GameMenuDialog` and `GameKey`. The Game menus page shows them working together as a title screen, a pause menu, settings and a confirmation.
 
 **Player menus are not Studio menus**
 
@@ -105,7 +106,8 @@ Never use one tier's menus in the other. A developer cheat menu belongs to the D
 **Screens**
 
 - **Title:** `GameMainMenu`. Continue, New game, Load game, Settings, Credits, Quit to desktop. Continue is first and focused when a save exists. New game asks first if it would replace a save. Quit to desktop is left out on consoles and the web.
-- **Pause:** a `GameScreen` with a `GameMenu`. Resume, Settings, Restart from checkpoint, Quit to title. Resume is first; Back also resumes.
+- **Pause:** a `GameMenuDialog` when it is a few actions and the player should keep seeing where they are, or a `GameScreen` with a `GameMenu` when it carries more (a map, objectives, a long list). Resume, Settings, Restart from checkpoint, Quit to title. Resume is first; Back also resumes.
+- **A choice with more than two answers:** `GameMenuDialog`, such as "Keep playing", "Save and leave", "Leave without saving". Two answers stay a `GameDialog`.
 - **Settings:** `GameSettings`. Categories as tabs (Gameplay, Display, Graphics, Audio, Controls, Accessibility), each a list of settings that apply at once. Display is how the picture is shown and laid out: window mode, brightness, field of view, safe area, and the way into the HUD screen. Graphics is quality against speed: a quality preset and what it sets, frame rate limit, vertical sync. Leave Graphics out on a platform with nothing to choose; if a console offers only a performance or quality mode, that one setting goes in Display.
 - **HUD:** a second `GameSettings` with one category, opened from the HUD row. Back returns to the row it was opened from.
 - At most three levels deep. Back always goes up exactly one level.
@@ -178,4 +180,4 @@ Rules for diegetic and spatial surfaces:
 
 ## What is built
 
-The menu components (`GameMainMenu`, `GameSettings`, `GameScreen`, `GameMenu`, `GameDialog`, `GameKey`) are in the bundle and shown on the Game menus page. The HUD, subtitles, nested tooltips and diegetic surfaces are rules and the Game mockup only. All of them will be drawn by the engine in a shipped game; the web versions are the reference for behaviour and measurements.
+The menu components (`GameMainMenu`, `GameSettings`, `GameScreen`, `GameMenu`, `GameDialog`, `GameMenuDialog`, `GameKey`) are in the bundle and shown on the Game menus page. The HUD, subtitles, nested tooltips and diegetic surfaces are rules and the Game mockup only. All of them will be drawn by the engine in a shipped game; the web versions are the reference for behaviour and measurements.

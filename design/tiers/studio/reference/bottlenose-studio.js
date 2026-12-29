@@ -1991,6 +1991,289 @@
       p.watching ? h('div', { className: 'ee-hot__foot' }, 'Watching ' + p.watching) : null);
   }
 
+  /* ---- Studio: making assets with AI (sound and music first) ---- */
+  function fmtTime(s) {
+    s = Math.max(0, s || 0);
+    var m = Math.floor(s / 60), r = s - m * 60;
+    return m + ':' + (r < 10 ? '0' : '') + r.toFixed(2);
+  }
+  function Steps(p) {
+    var steps = p.steps || [], cur = Math.max(0, steps.findIndex(function (s) { return s.id === p.current; }));
+    return h('ol', { className: cx('ee-steps', p.className), 'aria-label': p.label || 'Steps' }, steps.map(function (s, i) {
+      var state = i < cur ? 'done' : i === cur ? 'current' : 'todo';
+      var can = !!p.onSelect && i < cur;
+      var inner = [
+        h('span', { key: 'n', className: 'ee-steps__n', 'aria-hidden': true }, state === 'done' ? h(Icon, { name: 'check', size: 12 }) : i + 1),
+        h('span', { key: 'l', className: 'ee-steps__label' }, s.label),
+        s.note ? h('span', { key: 'm', className: 'ee-steps__note' }, s.note) : null
+      ];
+      return h('li', { key: s.id, className: 'ee-steps__step is-' + state, 'aria-current': state === 'current' ? 'step' : undefined },
+        can ? h('button', { type: 'button', className: 'ee-steps__btn', onClick: function () { p.onSelect(s.id); } }, inner) : h('span', { className: 'ee-steps__btn' }, inner));
+    }));
+  }
+  function Prompt(p) {
+    var id = React.useRef('ee-prompt-' + (++uid)).current;
+    var value = p.value || '', max = p.maxLength || 450, over = value.length > max;
+    var can = !p.disabled && !p.generating && value.trim().length > 0 && !over;
+    function gen() { if (can && p.onGenerate) p.onGenerate(); }
+    return h('div', { className: cx('ee-prompt', p.className) },
+      h('div', { className: 'ee-prompt__head' },
+        h('label', { className: 'ee-prompt__label', htmlFor: id }, p.label || 'Describe it'),
+        h('span', { className: 'ee-prompt__ai' }, h(Icon, { name: 'assistant', size: 12 }), p.service ? 'Made by AI, with ' + p.service : 'Made by AI')),
+      h('textarea', { id: id, className: cx('ee-prompt__text', over && 'is-invalid'), rows: p.rows || 3, value: value, placeholder: p.placeholder, disabled: p.disabled || p.generating,
+        'aria-describedby': id + '-count', 'aria-invalid': over || undefined,
+        onChange: function (e) { if (p.onChange) p.onChange(e.target.value); },
+        onKeyDown: function (e) { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); gen(); } } }),
+      h('div', { className: 'ee-prompt__meta' },
+        p.suggestions && p.suggestions.length ? h('div', { className: 'ee-prompt__sugg', role: 'group', 'aria-label': 'Add to the description' }, p.suggestions.map(function (s) {
+          var has = value.toLowerCase().indexOf(s.toLowerCase()) >= 0;
+          return h('button', { key: s, type: 'button', className: 'ee-prompt__add', disabled: has || p.disabled || p.generating,
+            onClick: function () { if (p.onChange) p.onChange((value.trim() ? value.trim().replace(/[.,;]?$/, ', ') : '') + s); } }, h(Icon, { name: has ? 'check' : 'add', size: 12 }), s);
+        })) : h('span'),
+        h('span', { id: id + '-count', className: cx('ee-prompt__count', over && 'is-over') }, value.length + ' / ' + max + (over ? ' too long' : ''))),
+      p.settings ? h('div', { className: 'ee-prompt__settings' }, p.settings) : null,
+      p.error ? h('div', { className: 'ee-prompt__error', role: 'alert' }, h(Icon, { name: 'error', size: 12 }), p.error) : null,
+      p.generating
+        ? h('div', { className: 'ee-prompt__foot' },
+            h(ProgressBar, { value: p.progress, label: p.progressLabel || 'Generating', showValue: p.progress != null, style: { flex: 1 } }),
+            h(Button, { onClick: p.onCancel }, 'Cancel'))
+        : h('div', { className: 'ee-prompt__foot' },
+            h('span', { className: 'ee-prompt__cost' }, p.cost || ''),
+            h(Button, { variant: p.primary === false ? undefined : 'primary', disabled: !can, onClick: gen, title: 'Generate (Ctrl+Enter)' }, p.generateLabel || 'Generate')));
+  }
+  function wavePath(peaks, W, H, n) {
+    var out = [], bw = W / n, mid = H / 2;
+    for (var i = 0; i < n; i++) {
+      var a = Math.floor(i / n * peaks.length), b = Math.max(a + 1, Math.floor((i + 1) / n * peaks.length)), v = 0;
+      for (var j = a; j < b && j < peaks.length; j++) v = Math.max(v, peaks[j] || 0);
+      var hh = Math.max(1, v * (H - 2));
+      out.push({ x: i * bw, y: mid - hh / 2, w: Math.max(1, bw - 1), h: hh, t: (i + 0.5) / n });
+    }
+    return out;
+  }
+  function Waveform(p) {
+    var peaks = p.peaks || [], dur = p.duration || 0, H = p.height || 64, W = 600;
+    var trim = p.trim || [0, dur], pos = Math.min(dur, Math.max(0, p.position || 0));
+    var ref = React.useRef(null), drag = React.useRef(null);
+    var bars = wavePath(peaks, W, H, Math.min(200, Math.max(1, peaks.length)));
+    function timeAt(e) { var r = ref.current.getBoundingClientRect(); return Math.min(dur, Math.max(0, (e.clientX - r.left) / r.width * dur)); }
+    function setTrim(which, t) {
+      if (!p.onTrim) return;
+      var a = trim[0], b = trim[1], gap = Math.min(dur, 0.02);
+      if (which === 0) a = Math.min(Math.max(0, t), b - gap); else b = Math.max(Math.min(dur, t), a + gap);
+      p.onTrim([+a.toFixed(3), +b.toFixed(3)]);
+    }
+    function down(which) { return function (e) { e.preventDefault(); e.stopPropagation(); drag.current = which; e.currentTarget.setPointerCapture(e.pointerId); }; }
+    function move(e) { if (drag.current != null) setTrim(drag.current, timeAt(e)); }
+    function up() { drag.current = null; }
+    function handleKey(which) { return function (e) {
+      var step = e.shiftKey ? 0.1 : 0.01;
+      if (e.key === 'ArrowLeft') { setTrim(which, trim[which] - step); e.preventDefault(); e.stopPropagation(); }
+      else if (e.key === 'ArrowRight') { setTrim(which, trim[which] + step); e.preventDefault(); e.stopPropagation(); }
+    }; }
+    function key(e) {
+      if (e.key === ' ' && p.onPlayToggle) { e.preventDefault(); p.onPlayToggle(); }
+      else if (e.key === 'ArrowLeft' && p.onSeek) { e.preventDefault(); p.onSeek(Math.max(0, pos - (e.shiftKey ? 1 : 0.1))); }
+      else if (e.key === 'ArrowRight' && p.onSeek) { e.preventDefault(); p.onSeek(Math.min(dur, pos + (e.shiftKey ? 1 : 0.1))); }
+      else if (e.key === 'Home' && p.onSeek) { e.preventDefault(); p.onSeek(trim[0]); }
+    }
+    var pct = function (t) { return (dur ? t / dur * 100 : 0) + '%'; };
+    var trimmed = p.trim && (trim[0] > 0 || trim[1] < dur);
+    return h('div', { className: cx('ee-wave', p.className) },
+      h('div', { className: 'ee-wave__bar' },
+        p.onPlayToggle ? h(Button, { icon: h(Icon, { name: p.playing ? 'pause' : 'play' }), 'aria-label': p.playing ? 'Pause' : 'Play', title: p.playing ? 'Pause (Space)' : 'Play (Space)', onClick: p.onPlayToggle }) : null,
+        p.label ? h('span', { className: 'ee-wave__label' }, p.label) : null,
+        h('span', { className: 'ee-wave__time' }, fmtTime(pos) + ' / ' + fmtTime(dur)),
+        p.actions ? h('span', { className: 'ee-wave__actions' }, p.actions) : null),
+      h('div', { ref: ref, className: 'ee-wave__plot', style: { height: H }, tabIndex: 0, role: 'slider', 'aria-label': (p.label || 'Sound') + ', position', 'aria-valuemin': 0, 'aria-valuemax': +dur.toFixed(2), 'aria-valuenow': +pos.toFixed(2), 'aria-valuetext': fmtTime(pos),
+        onKeyDown: key, onPointerDown: function (e) { if (p.onSeek) p.onSeek(timeAt(e)); } },
+        h('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': true },
+          bars.map(function (b, i) {
+            var t = b.t * dur, out = t < trim[0] || t > trim[1];
+            return h('rect', { key: i, x: b.x, y: b.y, width: b.w, height: b.h, className: out ? 'is-out' : t <= pos ? 'is-played' : undefined });
+          })),
+        p.loop ? h('div', { className: 'ee-wave__loop', style: { left: pct(p.loop[0]), width: pct(p.loop[1] - p.loop[0]) } }, h('span', null, 'Loop')) : null,
+        (p.markers || []).map(function (m, i) { return h('div', { key: i, className: 'ee-wave__marker', style: { left: pct(m.at) } }, h('span', null, m.label)); }),
+        p.onTrim ? [0, 1].map(function (w) {
+          return h('div', { key: w, className: 'ee-wave__handle ee-wave__handle--' + (w ? 'end' : 'start'), style: { left: pct(trim[w]) }, tabIndex: 0, role: 'slider',
+            'aria-label': w ? 'End' : 'Start', 'aria-valuemin': 0, 'aria-valuemax': +dur.toFixed(2), 'aria-valuenow': trim[w], 'aria-valuetext': fmtTime(trim[w]),
+            onPointerDown: down(w), onPointerMove: move, onPointerUp: up, onKeyDown: handleKey(w) });
+        }) : null,
+        h('div', { className: 'ee-wave__head', style: { left: pct(pos) } })),
+      trimmed ? h('div', { className: 'ee-wave__kept' }, 'Keeping ' + fmtTime(trim[0]) + ' to ' + fmtTime(trim[1]) + ' (' + (trim[1] - trim[0]).toFixed(2) + ' s). The rest is hidden, not deleted.') : null);
+  }
+  function Takes(p) {
+    var takes = p.takes || [];
+    function key(e) {
+      var i = takes.findIndex(function (t) { return t.id === p.selected; }), t = takes[i], k = e.key;
+      if (k === 'ArrowDown') { if (takes[i + 1] && p.onSelect) p.onSelect(takes[i + 1].id); }
+      else if (k === 'ArrowUp') { if (takes[i - 1] && p.onSelect) p.onSelect(takes[i - 1].id); else if (i < 0 && takes[0] && p.onSelect) p.onSelect(takes[0].id); }
+      else if (k === ' ') { if (t && p.onPlay) p.onPlay(t.id); }
+      else if (k === 'k' || k === 'K') { if (t && p.onKeep) p.onKeep(t.id); }
+      else if (k === 'Delete' || k === 'Backspace') { if (t && p.onDiscard) p.onDiscard(t.id); }
+      else return;
+      e.preventDefault();
+    }
+    var busy = [];
+    for (var g = 0; g < (p.generating || 0); g++) busy.push(h('div', { key: 'g' + g, className: 'ee-takes__row is-busy' }, h(Spinner, { size: 12 }), h('span', { className: 'ee-takes__name' }, 'Generating a take')));
+    return h('div', { className: cx('ee-takes', p.className), tabIndex: 0, role: 'listbox', 'aria-label': p.label || 'Takes', onKeyDown: key },
+      takes.length || busy.length ? null : h('div', { className: 'ee-takes__empty' }, p.emptyText || 'No takes yet. Describe the sound, then press Generate.'),
+      takes.map(function (t) {
+        var sel = t.id === p.selected, playing = t.id === p.playing, bars = wavePath(t.peaks || [], 96, 20, 32);
+        return h('div', { key: t.id, role: 'option', 'aria-selected': sel, className: cx('ee-takes__row', sel && 'is-selected', t.kept && 'is-kept'),
+          onClick: function () { if (p.onSelect) p.onSelect(t.id); } },
+          p.onPlay ? h(Button, { variant: 'ghost', icon: h(Icon, { name: playing ? 'stop' : 'play' }), 'aria-label': (playing ? 'Stop ' : 'Play ') + t.name, onClick: function (e) { e.stopPropagation(); p.onPlay(t.id); } }) : null,
+          t.thumb ? h('span', { className: 'ee-takes__thumb' }, t.thumb) : t.mesh ? h('span', { className: 'ee-takes__thumb' }, h(ModelView, { mesh: t.mesh, bare: true, height: 28 })) : h('svg', { className: 'ee-takes__wave', viewBox: '0 0 96 20', preserveAspectRatio: 'none', 'aria-hidden': true }, bars.map(function (b, i) { return h('rect', { key: i, x: b.x, y: b.y, width: b.w, height: b.h }); })),
+          h('span', { className: 'ee-takes__name' }, t.name, t.note ? h('span', { className: 'ee-takes__note' }, t.note) : null),
+          t.duration != null ? h('span', { className: 'ee-takes__dur' }, t.duration.toFixed(2) + ' s') : t.info ? h('span', { className: 'ee-takes__dur' }, t.info) : null,
+          h('span', { className: 'ee-takes__actions' },
+            p.onKeep ? h(Button, { className: 'ee-takes__keep', pressed: !!t.kept, icon: t.kept ? h(Icon, { name: 'check', size: 12 }) : undefined, 'aria-label': (t.kept ? 'Kept, ' : 'Keep ') + t.name, title: t.kept ? 'Kept. Press to stop keeping it (K)' : 'Keep this take (K)', onClick: function (e) { e.stopPropagation(); p.onKeep(t.id); } }, t.kept ? 'Kept' : 'Keep') : null,
+            p.onVary ? h(Button, { variant: 'ghost', icon: h(Icon, { name: 'duplicate' }), 'aria-label': 'More like ' + t.name, title: 'More like this', onClick: function (e) { e.stopPropagation(); p.onVary(t.id); } }) : null,
+            p.onDiscard ? h(Button, { variant: 'ghost', icon: h(Icon, { name: 'delete' }), 'aria-label': 'Discard ' + t.name, title: 'Discard (Delete)', onClick: function (e) { e.stopPropagation(); p.onDiscard(t.id); } }) : null));
+      }),
+      busy);
+  }
+  function Provenance(p) {
+    return h('section', { className: cx('ee-prov', p.className), 'aria-label': p.title || 'How this was made' },
+      h('div', { className: 'ee-prov__head' }, h(Icon, { name: 'assistant', size: 12 }), h('span', null, p.title || 'How this was made')),
+      p.prompt ? h('blockquote', { className: 'ee-prov__prompt' }, p.prompt) : null,
+      h('dl', { className: 'ee-prov__rows' }, (p.rows || []).map(function (r, i) {
+        return [h('dt', { key: 'k' + i }, r.label), h('dd', { key: 'v' + i, className: r.mono ? 'is-mono' : undefined }, r.value)];
+      })),
+      p.onReuse || p.actions ? h('div', { className: 'ee-prov__foot' }, p.onReuse ? h(Button, { icon: h(Icon, { name: 'replay' }), onClick: p.onReuse }, 'Use this description again') : null, p.actions) : null);
+  }
 
-  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator };
+  /* ---- Studio: the picture of a running game or app ---- */
+  var FRAME_STATE = { live: 'Live', paused: 'Paused', captured: 'Captured', offline: 'Not running' };
+  function Frame(p) {
+    var state = FRAME_STATE[p.state] ? p.state : 'live', ar = p.aspect || 16 / 9, off = state === 'offline';
+    return h('section', { className: cx('ee-frame', 'ee-frame--' + state, p.fill && 'ee-frame--fill', p.active && 'is-active', p.className), style: p.style, 'aria-label': p.title || 'Game' },
+      h('header', { className: 'ee-frame__head' },
+        h('span', { className: 'ee-frame__title' }, p.title || 'Game'),
+        h('span', { className: 'ee-frame__state' }, h('i', { 'aria-hidden': true }), FRAME_STATE[state], p.stateNote ? h('span', { className: 'ee-frame__note' }, p.stateNote) : null),
+        p.meta ? h('span', { className: 'ee-frame__meta' }, p.meta) : null,
+        p.actions ? h('span', { className: 'ee-frame__actions' }, p.actions) : null),
+      h('div', { className: 'ee-frame__body' },
+        off ? h('div', { className: 'ee-frame__empty' }, h('p', null, p.emptyText || 'The game is not running.'), p.emptyAction || null)
+          : h('div', { className: 'ee-frame__pic', style: { '--ee-frame-ar': ar, aspectRatio: String(ar) } }, p.children, p.overlay ? h('div', { className: 'ee-frame__overlay' }, p.overlay) : null)),
+      p.active && !off ? h('div', { className: 'ee-frame__foot' }, p.activeNote || 'Keys and the mouse go to the game. Press Shift+Esc to give them back to Studio.') : null);
+  }
+  /* ---- Studio: a 3D model, turned to look at ---- */
+  function ModelView(p) {
+    var mesh = p.mesh || { vertices: [], faces: [] }, H = p.height || 200, W = p.width || (p.bare ? H : 320);
+    var st = React.useState(p.defaultRotation != null ? p.defaultRotation : 30), rot = p.rotation != null ? p.rotation : st[0];
+    var turning = React.useState(false), drag = React.useRef(null);
+    function setRot(v) { v = ((v % 360) + 360) % 360; if (p.rotation == null) st[1](v); if (p.onRotate) p.onRotate(v); }
+    React.useEffect(function () {
+      if (!turning[0]) return;
+      var id = setInterval(function () { st[1](function (r) { return (r + 3) % 360; }); }, 50);
+      return function () { clearInterval(id); };
+    }, [turning[0]]);
+    var a = rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), tilt = 0.35, ct = Math.cos(tilt), stl = Math.sin(tilt);
+    var minY = Infinity, r = 0.0001;
+    mesh.vertices.forEach(function (v) { minY = Math.min(minY, v[1]); r = Math.max(r, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])); });
+    var k = (Math.min(W, H) / 2 - (p.bare ? 2 : 16)) / r * Math.min(1, p.scale || 1);
+    var pts = mesh.vertices.map(function (v) {
+      var x = v[0] * ca + v[2] * sa, z = -v[0] * sa + v[2] * ca, y = v[1] * ct - z * stl, z2 = v[1] * stl + z * ct;
+      return [W / 2 + x * k, H / 2 - y * k, z2];
+    });
+    var tris = mesh.faces.map(function (f) {
+      var A = pts[f[0]], B = pts[f[1]], C = pts[f[2]];
+      var nx = (B[1] - A[1]) * (C[2] - A[2]) - (B[2] - A[2]) * (C[1] - A[1]), ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]), nz = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]);
+      var len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      return { d: A[2] + B[2] + C[2], s: 'M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + 'L' + B[0].toFixed(1) + ' ' + B[1].toFixed(1) + 'L' + C[0].toFixed(1) + ' ' + C[1].toFixed(1) + 'Z', lit: Math.abs((nx * -0.4 + ny * -0.7 + nz * 0.6) / len) };
+    }).sort(function (x, y) { return x.d - y.d; });
+    var groundY = H / 2 - (minY * ct) * k;
+    var svg = h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: p.bare ? W : undefined, height: p.bare ? H : undefined, 'aria-hidden': true },
+      p.grounded && !p.bare ? h('ellipse', { cx: W / 2, cy: groundY, rx: r * k * 0.9, ry: r * k * 0.9 * stl, className: 'ee-model__ground' }) : null,
+      tris.map(function (t, i) { return h('path', { key: i, d: t.s, className: p.wireframe ? 'ee-model__wire' : 'ee-model__face', style: p.wireframe ? undefined : { fillOpacity: (0.25 + 0.75 * t.lit).toFixed(2) } }); }));
+    if (p.bare) return h('span', { className: cx('ee-model ee-model--bare', p.className) }, svg);
+    return h('div', { className: cx('ee-model', p.className) },
+      h('div', { className: 'ee-model__bar' },
+        h(Button, { icon: h(Icon, { name: turning[0] ? 'pause' : 'rotate' }), pressed: turning[0], 'aria-label': turning[0] ? 'Stop turning' : 'Turn it slowly', title: turning[0] ? 'Stop turning' : 'Turn it slowly', onClick: function () { turning[1](!turning[0]); } }),
+        p.label ? h('span', { className: 'ee-model__label' }, p.label) : null,
+        p.info ? h('span', { className: 'ee-model__info' }, p.info) : null,
+        p.actions ? h('span', { className: 'ee-model__actions' }, p.actions) : null),
+      h('div', { className: 'ee-model__view', style: { height: H }, tabIndex: 0, role: 'img', 'aria-label': (p.label || 'Model') + '. Drag or use the arrow keys to turn it.',
+        onKeyDown: function (e) { if (e.key === 'ArrowLeft') { setRot(rot - 15); e.preventDefault(); } else if (e.key === 'ArrowRight') { setRot(rot + 15); e.preventDefault(); } },
+        onPointerDown: function (e) { drag.current = { x: e.clientX, r: rot }; e.currentTarget.setPointerCapture(e.pointerId); },
+        onPointerMove: function (e) { if (drag.current) setRot(drag.current.r + (e.clientX - drag.current.x) * 0.8); },
+        onPointerUp: function () { drag.current = null; } }, svg));
+  }
+  /* ---- Studio: the whole job of making one asset with AI ---- */
+  var ASSET_KINDS = {
+    sound: { noun: 'sound', label: 'Describe the sound', review: 'Listen', suggestions: ['no reverb', 'no music', 'short and dry', 'gentle'], len: [0.5, 5, 0.5], use: 'Plays when',
+      empty: 'No takes yet. Check the description, then press Generate. Nothing is spent until you do.', none: 'Generate takes, then choose one to listen to it, tidy it and add it to the game.' },
+    music: { noun: 'music', label: 'Describe the music', review: 'Listen', suggestions: ['loops cleanly', 'no vocals', 'no drums', 'slow'], len: [4, 120, 2], use: 'Plays when',
+      empty: 'No takes yet. Check the description, then press Generate. Nothing is spent until you do.', none: 'Generate takes, then choose one to listen to it, tidy it and add it to the game.' },
+    model: { noun: 'model', label: 'Describe the model', review: 'Look', suggestions: ['low poly', 'flat colours', 'one piece', 'worn'], use: 'Used for',
+      empty: 'No takes yet. Check the description, then press Generate. Nothing is spent until you do.', none: 'Generate takes, then choose one to turn it around, tidy it and add it to the game.' }
+  };
+  var DETAIL = [{ value: 'low', label: 'Low' }, { value: 'medium', label: 'Medium' }, { value: 'high', label: 'High' }];
+  function AssetWorkflow(p) {
+    var K = ASSET_KINDS[p.kind] || ASSET_KINDS.sound, audio = p.kind !== 'model', music = p.kind === 'music';
+    var takes = p.takes || [], take = takes.filter(function (t) { return t.id === p.selected; })[0];
+    var s = p.settings || {}, need = p.need || {};
+    var gen = p.generating, isAdded = !!take && p.added === take.id;
+    var step = p.added ? 'add' : takes.some(function (t) { return t.kept; }) ? 'tidy' : takes.length ? 'review' : 'describe';
+    function setS(k) { return function (v) { if (p.onSettings) { var o = {}; o[k] = v; p.onSettings(o); } }; }
+    function upd(patch) { if (p.onTakeChange && take) p.onTakeChange(take.id, patch); }
+    function changes() {
+      var c = [];
+      if (audio) { if (take.trim && (take.trim[0] > 0 || take.trim[1] < take.duration)) c.push('trimmed to ' + (take.trim[1] - take.trim[0]).toFixed(2) + ' s'); if (take.matched) c.push('loudness matched'); }
+      else { if (take.size && take.size !== 1) c.push('resized to ' + take.size + ' m'); if (take.detail && take.detail !== 'high') c.push(take.detail + ' detail'); if (take.grounded) c.push('set on the ground'); }
+      var t = c.join(', '); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'None';
+    }
+    var settings = h(Form, { labelWidth: 150 },
+      audio ? h(Field, { label: 'Length' }, h(Slider, { value: s.length != null ? s.length : K.len[0], onChange: setS('length'), min: K.len[0], max: K.len[1], step: K.len[2], unit: 's', label: 'Length' })) : null,
+      h(Field, { label: 'Takes' }, h(SegmentedControl, { label: 'Takes', value: s.takes || 4, onChange: setS('takes'), options: [{ value: 2, label: '2' }, { value: 4, label: '4' }, { value: 6, label: '6' }] })),
+      h(Field, { label: 'Follow the description', hint: 'Loosely gives more variety. Closely gives what the words say.' }, h(Slider, { value: s.closeness != null ? s.closeness : 75, onChange: setS('closeness'), min: 0, max: 100, step: 25, unit: '%', label: 'Follow the description' })));
+    var view = !take ? null : audio
+      ? [h(Waveform, { key: 'v', peaks: take.peaks || [], duration: take.duration, position: p.playing === take.id ? p.position : (take.trim || [0])[0], playing: p.playing === take.id, trim: take.trim || [0, take.duration], height: 72,
+          loop: music ? take.loop : undefined, markers: music ? take.markers : undefined,
+          onTrim: function (t) { upd({ trim: t }); }, onSeek: function () {}, onPlayToggle: function () { if (p.onPlay) p.onPlay(take.id); } }),
+        h('div', { key: 'b', className: 'ee-flow__btns' },
+          p.onTrimSilence ? h(Button, { onClick: function () { p.onTrimSilence(take.id); } }, 'Trim silence') : null,
+          h(Button, { pressed: !!take.matched, onClick: function () { upd({ matched: !take.matched }); } }, take.matched ? 'Loudness matched' : 'Match loudness'),
+          music && take.loop && p.onPlay ? h(Button, { icon: h(Icon, { name: 'replay' }), onClick: function () { p.onPlay(take.id, { loop: true }); } }, 'Hear the loop') : null),
+        h('p', { key: 'n', className: 'ee-flow__note' }, take.matched ? 'As loud as the other ' + (music ? 'music' : 'sounds of its kind') + ' in the game.' : 'Match loudness makes it as loud as the other ' + (music ? 'music' : 'sounds of its kind') + ', so nothing jumps out.')]
+      : [h(ModelView, { key: 'v', mesh: take.mesh, height: 200, grounded: !!take.grounded, scale: take.size ? Math.min(1, 0.5 + take.size / 4) : 1, info: take.triangles ? Number(take.triangles).toLocaleString('en-US') + ' triangles' : null }),
+        h(Form, { key: 'f', labelWidth: 120 },
+          h(Field, { label: 'Size in the game', hint: 'How tall it stands. A person is about 1.8 m.' }, h(Slider, { value: take.size || 1, onChange: function (v) { upd({ size: v }); }, min: 0.25, max: 4, step: 0.25, unit: 'm', precision: 2, label: 'Size in the game' })),
+          h(Field, { label: 'Detail', hint: 'Lower detail lets the game show more of them at once.' }, h(SegmentedControl, { label: 'Detail', value: take.detail || 'high', onChange: function (v) { upd({ detail: v }); }, options: DETAIL })),
+          h(Field, { label: 'Ground' }, h(Button, { pressed: !!take.grounded, onClick: function () { upd({ grounded: !take.grounded }); } }, take.grounded ? 'Sits on the ground' : 'Set on the ground')))];
+    var licence = p.licence ? p.licence : h('span', { className: 'ee-flow__warn' }, h(Icon, { name: 'warning', size: 12 }), 'Not checked. Ask before shipping it.');
+    return h('div', { className: cx('ee-flow', p.className) },
+      h('div', { className: 'ee-flow__head' },
+        h('div', { className: 'ee-flow__title' }, h('strong', null, need.name || 'New ' + K.noun), need.file ? h('code', null, need.file) : null),
+        h(Steps, { steps: [{ id: 'describe', label: 'Describe' }, { id: 'review', label: K.review, note: takes.length ? takes.length + (takes.length === 1 ? ' take' : ' takes') : null }, { id: 'tidy', label: 'Tidy up' }, { id: 'add', label: 'Add to game' }], current: step })),
+      h('div', { className: 'ee-flow__cols' },
+        h('div', { className: 'ee-flow__col' },
+          h(Prompt, { label: K.label, value: p.prompt, onChange: p.onPromptChange, service: p.service, suggestions: p.suggestions || K.suggestions, settings: settings, cost: p.cost, error: p.error,
+            generating: !!gen, progress: gen && gen.total ? gen.done / gen.total : undefined, progressLabel: gen ? 'Making take ' + (gen.done + 1) + ' of ' + gen.total : undefined,
+            generateLabel: takes.length ? 'Generate more' : 'Generate', primary: step === 'describe' || step === 'review', onGenerate: function () { if (p.onGenerate) p.onGenerate(null); }, onCancel: p.onCancel }),
+          h(Separator),
+          h(Takes, { takes: takes, selected: p.selected, playing: p.playing, generating: gen ? gen.total - gen.done : 0, emptyText: K.empty, onSelect: p.onSelect,
+            onPlay: audio && p.onPlay ? function (id) { p.onPlay(id); } : undefined,
+            onKeep: function (id) { var t = takes.filter(function (x) { return x.id === id; })[0]; if (p.onSelect) p.onSelect(id); if (p.onTakeChange) p.onTakeChange(id, { kept: !t.kept }); },
+            onVary: p.onGenerate ? function (id) { p.onGenerate(id); } : undefined, onDiscard: p.onDiscard })),
+        h('div', { className: 'ee-flow__col' },
+          take ? [
+            h('div', { key: 'h', className: 'ee-flow__take' }, take.name, take.note ? h('span', null, take.note) : null),
+            view,
+            h(Separator, { key: 's1' }),
+            h(Form, { key: 'nf', labelWidth: 120 },
+              h(Field, { label: 'Name', hint: need.file ? h('span', null, 'Saved as ', h('code', null, need.file)) : null }, h(TextField, { label: 'Name', value: p.name != null ? p.name : need.name, onChange: p.onName })),
+              need.use ? h(Field, { label: K.use }, h('span', null, need.use)) : null),
+            h('div', { key: 'ab', className: 'ee-flow__btns ee-flow__btns--end' },
+              p.onTry ? h(Button, { icon: h(Icon, { name: 'play' }), onClick: function () { p.onTry(take.id); } }, 'Try in game') : null,
+              h(Button, { variant: step === 'tidy' || step === 'add' ? 'primary' : undefined, disabled: !take.kept, onClick: function () { if (isAdded) { if (p.onRemove) p.onRemove(take.id); } else if (p.onAdd) p.onAdd(take.id); } }, isAdded ? 'Remove from game' : p.added ? 'Use this take instead' : 'Add to game')),
+            h('p', { key: 'an', className: 'ee-flow__note' }, !take.kept ? 'Keep this take to add it to the game.' : isAdded ? 'This take is the one in the game.' : 'Adding can be undone.'),
+            h(Separator, { key: 's2' }),
+            h(Provenance, { key: 'p', prompt: take.prompt || p.prompt, rows: [{ label: 'Made with', value: p.service || 'AI' }, p.by ? { label: 'By', value: p.by } : null, { label: 'Take', value: take.name + (take.note ? ', ' + take.note : '') }, { label: 'Changes', value: changes() }, p.takeCost ? { label: 'Cost', value: p.takeCost } : null, { label: 'Licence', value: licence }].filter(Boolean), onReuse: p.onReuse })
+          ] : h('p', { className: 'ee-flow__note' }, K.none))));
+  }
+
+
+  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator, StudioSteps: Steps, StudioPrompt: Prompt, StudioWaveform: Waveform, StudioTakes: Takes, StudioProvenance: Provenance, StudioFrame: Frame, StudioModelView: ModelView, StudioAssetWorkflow: AssetWorkflow };
 })();

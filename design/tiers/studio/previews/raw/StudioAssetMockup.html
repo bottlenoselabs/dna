@@ -1,0 +1,151 @@
+<!-- @dsCard page group="Pages" height=800 width=1280 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioAssetMockup</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+html, body { height: 100%; } body { padding: 0; background: var(--bg-viewport); overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100vh; }
+.cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1px; background: var(--divider); }
+.cols > * { background: var(--bg-panel); min-width: 0; min-height: 0; overflow: auto; }
+.pad { padding: var(--space-3); margin: 0; }
+.left .ee-listbox, .left [role="listbox"] { width: 100%; box-sizing: border-box; border: 0; }
+.st { display: inline-flex; align-items: center; gap: var(--space-1); }
+.credits { color: var(--text-muted); font-family: var(--font-mono); }
+.toast { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); width: 480px; max-width: 90vw; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
+/* Stand-in sounds for the demo, made in the page. Studio's real takes come from the AI service. */
+var SR = 22050, AC = null;
+function rnd(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+function synth(kind, seed, dur) {
+  var r = rnd(seed || 1), n = Math.floor(SR * (dur || 0.5)), out = new Float32Array(n), lead = Math.floor(SR * (0.03 + r() * 0.05)), f = 1 + (r() - 0.5) * 0.3, lp = 0, ph = 0;
+  for (var i = lead; i < n; i++) {
+    var t = (i - lead) / SR, v = 0;
+    if (kind === 'tick') v = Math.sin(6.283 * 1200 * f * t) * Math.exp(-t * 90);
+    else if (kind === 'up' || kind === 'down') { var fr = (kind === 'up' ? 520 + 900 * t : 760 - 900 * t) * f; ph += 6.283 * fr / SR; v = Math.sin(ph) * Math.exp(-t * 16) * Math.min(1, t * 200); }
+    else if (kind === 'thud') v = Math.sin(6.283 * 90 * f * t) * Math.exp(-t * 28);
+    else if (kind === 'whoosh') { lp += ((r() * 2 - 1) - lp) * (0.05 + 0.5 * Math.min(1, t * 4)); v = lp * Math.sin(Math.min(1, t / 0.28) * 3.1416) * (t < 0.28 ? 1 : 0); }
+    else if (kind === 'music') { var beat = Math.floor(t * 4), note = [220, 277, 330, 415, 330, 277, 247, 294][beat % 8] * (beat % 16 < 8 ? 1 : 0.89), bt = t * 4 - beat; v = (Math.sin(6.283 * note * t) * 0.6 + Math.sin(6.283 * note * 0.5 * t) * 0.4) * Math.exp(-bt * 3) * Math.min(1, t * 2) * Math.min(1, (n / SR - 0.03 - t) * 2); }
+    out[i] = v * 0.6;
+  }
+  return out;
+}
+function peaksOf(s, n) { var out = [], step = Math.floor(s.length / n) || 1, mx = 0.0001; for (var i = 0; i < n; i++) { var m = 0; for (var j = i * step; j < (i + 1) * step && j < s.length; j++) m = Math.max(m, Math.abs(s[j])); out.push(m); mx = Math.max(mx, m); } return out.map(function (v) { return v / mx; }); }
+/* One sound plays at a time. Returns { id, pos } and play(id, samples, from, to, loop). */
+function usePlayer() {
+  var st = useState({ id: null, pos: 0 }), cur = useRef(null);
+  function stop() { if (cur.current) { try { cur.current.src.stop(); } catch (e) {} cancelAnimationFrame(cur.current.raf); cur.current = null; } st[1](function (x) { return { id: null, pos: x.pos }; }); }
+  function play(id, s, from, to, loop) {
+    if (cur.current) { var same = cur.current.id === id; stop(); if (same) return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = AC || new C(); if (AC.state === 'suspended') AC.resume();
+    var buf = AC.createBuffer(1, s.length, SR); buf.getChannelData(0).set(s);
+    var src = AC.createBufferSource(); src.buffer = buf; src.connect(AC.destination);
+    from = from || 0; to = to == null ? s.length / SR : to;
+    if (loop) { src.loop = true; src.loopStart = from; src.loopEnd = to; src.start(0, from); } else src.start(0, from, Math.max(0.01, to - from));
+    var t0 = AC.currentTime, me = { id: id, src: src, raf: 0 }; cur.current = me;
+    (function tick() { if (cur.current !== me) return; var e = AC.currentTime - t0, len = to - from; if (!loop && e >= len) { cur.current = null; st[1]({ id: null, pos: from }); return; } st[1]({ id: id, pos: from + (loop ? e % len : e) }); me.raf = requestAnimationFrame(tick); })();
+  }
+  useEffect(function () { return stop; }, []);
+  return { id: st[0].id, pos: st[0].pos, play: play, stop: stop, seek: function (p) { st[1](function (x) { return { id: x.id, pos: p }; }); } };
+}
+
+/* Stand-in models for the demo, made in the page. Studio's real takes come from the AI service. */
+function lathe(profile, sides, wobble, seed) {
+  var r = rnd(seed || 1), V = [], F = [], rows = profile.length;
+  for (var i = 0; i < rows; i++) for (var j = 0; j < sides; j++) { var a = (j + 0.5) / sides * 6.2832, k = 1 + (wobble ? (r() - 0.5) * wobble : 0); V.push([Math.cos(a) * profile[i][0] * k, profile[i][1] * (1 + (wobble ? (r() - 0.5) * wobble * 0.5 : 0)), Math.sin(a) * profile[i][0] * k]); }
+  for (var i = 0; i < rows - 1; i++) for (var j = 0; j < sides; j++) { var a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides; if (profile[i][0] > 0) F.push([a, b, c]); if (profile[i + 1][0] > 0) F.push([b, d, c]); }
+  return { vertices: V, faces: F };
+}
+var SIDES = { low: 6, medium: 10, high: 16 };
+function mesh(kind, seed, detail) {
+  var n = SIDES[detail || 'high'], s = 1 + ((seed * 37) % 10 - 5) / 40;
+  if (kind === 'crate') return lathe([[0, -0.5], [0.7 * s, -0.5], [0.7 * s, 0.5 / s], [0, 0.5 / s]], 4, 0, seed);
+  if (kind === 'barrel') return lathe([[0, -0.6], [0.4, -0.6], [0.5 * s, -0.2], [0.5 * s, 0.2], [0.4, 0.6], [0, 0.6]], n, 0, seed);
+  if (kind === 'buoy') return lathe([[0, -0.5], [0.5, -0.5], [0.5, -0.15 * s], [0.14, 0.45], [0.14, 0.75 * s], [0, 0.75 * s]], n, 0, seed);
+  var p = [], rows = Math.max(4, n / 2); for (var i = 0; i <= rows; i++) { var t = i / rows * 3.1416; p.push([Math.sin(t) * 0.6, -Math.cos(t) * 0.45 * s]); }
+  return lathe(p, n, 0.35, seed);
+}
+
+var BRIEF = {
+  sound: [['ui_focus.wav', 'Menu: move focus', 'tick', 'A single very soft, quiet tick, like a light tap on smooth wood', 'The player moves between menu items'], ['ui_confirm.wav', 'Menu: confirm', 'up', 'A single soft, warm confirming blip that rises slightly in pitch', 'The player confirms a choice'], ['ui_back.wav', 'Menu: back', 'down', 'A single soft, low blip that falls slightly in pitch', 'The player goes back'], ['ui_open.wav', 'Menu: open a screen', 'whoosh', 'A soft, short, airy whoosh that rises gently and ends cleanly', 'A screen opens'], ['ui_blocked.wav', 'Menu: not allowed', 'thud', 'A single soft, dull, low thud, muted and short', 'The player picks something unavailable'], ['ui_danger.wav', 'Menu: confirm a delete', 'down', 'A soft, low two-note tone that steps down, serious and calm', 'The player confirms deleting something']],
+  music: [['mus_title.ogg', 'Title screen', 'music', 'Calm, slow harbour theme with soft plucked strings, hopeful, no drums', 'The title screen is showing'], ['mus_storm.ogg', 'Harbor, storm', 'music', 'Tense, low, slow pulse with distant brass, builds gently, loops cleanly', 'A storm is over the harbor']],
+  model: [['harbor_barrel.mesh', 'Harbor: barrel', 'barrel', 'A weathered wooden barrel with two iron bands', 'Stacked on the pier, about 30 at once'], ['harbor_crate.mesh', 'Harbor: crate', 'crate', 'A plain wooden shipping crate with reinforced corners', 'Stacked on the pier, about 50 at once'], ['harbor_buoy.mesh', 'Harbor: buoy', 'buoy', 'A tall channel marker buoy with a narrow top', 'Floating in the water, a few at once'], ['shore_rock.mesh', 'Shore: rock', 'rock', 'A rounded grey shore rock, smooth from the tide', 'Scattered along the shore, about 100 at once']]
+};
+var PER = { sound: 10, music: 60, model: 50 }, LETTERS = 'ABCDEFGHIJKLMNOP', LIST = { sound: 'Sounds this game needs', music: 'Music this game needs', model: 'Models this game needs' };
+function App() {
+  var kind = useState('sound'), cur = useState('ui_confirm.wav'), pl = usePlayer();
+  var data = useState({}), gen = useState(null), credits = useState(2000), msg = useState(null), seed = useRef(10), timer = useRef(0);
+  var k = kind[0], list = BRIEF[k], item = list.filter(function (x) { return x[0] === cur[0]; })[0] || list[0], audio = k !== 'model', key = item[0];
+  var d = data[0][key] || { prompt: item[3], takes: [], sel: null, settings: { length: k === 'music' ? 8 : 0.5, takes: k === 'music' ? 2 : 4, closeness: 75 }, added: null, name: item[1], made: 0 };
+  function set(patch) { data[1](function (all) { var n = Object.assign({}, all); n[key] = Object.assign({}, all[key] || d, typeof patch === 'function' ? patch(all[key] || d) : patch); return n; }); }
+  var count = d.settings.takes, cost = count * PER[k], busy = gen[0] && gen[0].key === key ? gen[0] : null;
+  function make(n, from) {
+    var id = key + n;
+    if (!audio) { var m = mesh(item[2], n, 'high'); return { id: id, mesh: m, triangles: m.faces.length, info: m.faces.length + ' triangles', size: 1, detail: 'high', seed: n, note: from }; }
+    var len = d.settings.length, s = synth(item[2], n, len);
+    return { id: id, duration: len, samples: s, peaks: peaksOf(s, 160), trim: [0, len], note: from, loop: k === 'music' ? [len * 0.25, len * 0.75] : null, markers: k === 'music' ? [{ at: 0, label: 'Intro' }, { at: len * 0.75, label: 'Outro' }] : null };
+  }
+  function generate(fromId) {
+    if (credits[0] < cost) { set({ error: 'There are not enough credits for ' + count + ' takes. Ask whoever manages the studio plan, or make fewer takes.' }); return; }
+    var from = fromId ? 'from ' + d.takes.filter(function (t) { return t.id === fromId; })[0].name : null, made = 0;
+    pl.stop(); set({ error: null }); gen[1]({ key: key, done: 0, total: count });
+    timer.current = setInterval(function () {
+      made++; var t = make(++seed.current, from);
+      set(function (o) { var m = (o.made || 0) + 1; return { made: m, takes: o.takes.concat([Object.assign({ name: 'Take ' + LETTERS[(m - 1) % 16] }, t)]), sel: o.sel || t.id }; });
+      gen[1](made < count ? { key: key, done: made, total: count } : null);
+      if (made >= count) { clearInterval(timer.current); credits[1](function (c) { return c - cost; }); }
+    }, 700);
+  }
+  function change(id, patch) { set(function (o) { return { takes: o.takes.map(function (t) { if (t.id !== id) return t; var n = Object.assign({}, t, patch); if (patch.detail) { n.mesh = mesh(item[2], t.seed, patch.detail); n.triangles = n.mesh.faces.length; n.info = n.triangles + ' triangles'; } return n; }) }; }); if (patch.trim) pl.stop(); }
+  function byId(id) { return d.takes.filter(function (t) { return t.id === id; })[0]; }
+  var opts = list.map(function (x) { var o = data[0][x[0]]; return { value: x[0], label: x[1], trailing: h('span', { className: 'st' }, o && o.added ? h(E.StudioIcon, { name: 'check', size: 12 }) : null, o && o.added ? 'Added' : o && o.takes.length ? o.takes.length + ' takes' : 'Missing') }; });
+  var added = list.filter(function (x) { return data[0][x[0]] && data[0][x[0]].added; }).length;
+  function go(v) { pl.stop(); msg[1](null); cur[1](v); }
+  return h('div', { className: 'app' },
+    h(E.StudioToolbar, { label: 'Make with AI',
+      leading: [h('strong', { key: 't' }, 'Make with AI'), h(E.StudioSegmentedControl, { key: 'k', label: 'Kind', value: k, onChange: function (v) { kind[1](v); go(BRIEF[v][0][0]); }, options: [{ value: 'sound', label: 'Sound effects' }, { value: 'music', label: 'Music' }, { value: 'model', label: 'Models' }] })],
+      trailing: h('span', { className: 'credits' }, credits[0].toLocaleString('en-US') + ' credits left') }),
+    h('div', { className: 'cols' },
+      h(E.StudioPanel, { title: LIST[k], className: 'left' },
+        h(E.StudioListBox, { label: 'Needed', options: opts, value: key, onChange: go, rows: 8 }),
+        h('p', { className: 'lab pad' }, added + ' of ' + list.length + ' added to the game.')),
+      h(E.StudioAssetWorkflow, { key: key, kind: k, need: { name: item[1], file: item[0], use: item[4] }, prompt: d.prompt, onPromptChange: function (v) { set({ prompt: v }); },
+        settings: d.settings, onSettings: function (p) { set(function (o) { return { settings: Object.assign({}, o.settings, p) }; }); },
+        service: audio ? 'the sound service' : 'the model service', cost: count + ' takes, about ' + cost + ' credits.', error: d.error, generating: busy, onGenerate: generate,
+        onCancel: function () { clearInterval(timer.current); var done = gen[0].done; gen[1](null); credits[1](function (c) { return c - done * PER[k]; }); msg[1]('Stopped. ' + done + ' of ' + count + ' takes were made and paid for.'); },
+        takes: d.takes, selected: d.sel, onSelect: function (id) { set({ sel: id }); }, onTakeChange: change,
+        onDiscard: function (id) { pl.stop(); set(function (o) { var rest = o.takes.filter(function (x) { return x.id !== id; }); return { takes: rest, added: o.added === id ? null : o.added, sel: o.sel === id ? (rest[0] || {}).id || null : o.sel }; }); msg[1]('Take discarded. Undo with Ctrl+Z.'); },
+        playing: pl.id, position: pl.pos, onPlay: audio ? function (id, o) { var t = byId(id); set({ sel: id }); if (o && o.loop) pl.play(id, t.samples, t.loop[0], t.loop[1], true); else pl.play(id, t.samples, t.trim[0], t.trim[1]); } : undefined,
+        onTrimSilence: audio ? function (id) { var t = byId(id), s = t.samples, a = 0, b = s.length - 1; while (a < b && Math.abs(s[a]) < 0.01) a++; while (b > a && Math.abs(s[b]) < 0.004) b--; change(id, { trim: [+(Math.max(0, a / SR - 0.005)).toFixed(3), +(Math.min(t.duration, b / SR + 0.01)).toFixed(3)] }); } : undefined,
+        name: d.name, onName: function (v) { set({ name: v }); }, added: d.added,
+        onAdd: function (id) { set({ added: id }); msg[1]('"' + d.name + '" is in the game, using ' + byId(id).name + '. Undo with Ctrl+Z.'); },
+        onRemove: function () { set({ added: null }); msg[1]('Removed from the game. The takes are still here.'); },
+        onTry: function (id) { var t = byId(id); msg[1](audio ? 'Playing in the running game. Nothing is saved yet.' : 'Showing in the running game. Nothing is saved yet.'); if (audio) pl.play(id, t.samples, t.trim[0], t.trim[1]); },
+        by: 'Mara, today', takeCost: PER[k] + ' credits', licence: audio ? 'Commercial use allowed on the studio plan' : undefined,
+        onReuse: function () { msg[1]('The description is in the box on the left, ready to generate again.'); } })),
+    msg[0] ? h('div', { className: 'toast' }, h(E.StudioNotice, { status: 'info', onDismiss: function () { msg[1](null); } }, msg[0])) : null);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+})();
+</script>
+</body>
+</html>

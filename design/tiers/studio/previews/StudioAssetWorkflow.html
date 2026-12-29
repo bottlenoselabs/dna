@@ -1,0 +1,73 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioAssetWorkflow · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioAssetWorkflow</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioAssetWorkflow.html" title="StudioAssetWorkflow preview" height="770"></iframe></div><a class="open" href="raw/StudioAssetWorkflow.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioAssetWorkflow is the whole job of making one asset with AI, from describing it to adding it to the game. It is the same for every kind of asset.</p>
+<p>You provide the <code>kind</code> (<code>sound</code>, <code>music</code> or <code>model</code>), what the game <code>need</code>s, the <code>prompt</code>, the <code>takes</code>, and handlers for generating, changing a take and adding it.</p>
+<ul>
+<li>Use it whenever someone makes an asset with AI. Do not rebuild the flow from its parts for one kind; add the kind here, so every kind works the same way.</li>
+<li>It is built from <code>StudioSteps</code>, <code>StudioPrompt</code>, <code>StudioTakes</code>, <code>StudioProvenance</code>, and a view for the kind: <code>StudioWaveform</code> for sound and music, <code>StudioModelView</code> for a model. Their rules all apply.</li>
+<li><strong>Four steps, always:</strong> Describe, Listen (or Look), Tidy up, Add to game. The step shown follows what has been done: takes exist, one is kept, one is in the game. It is never set by hand.</li>
+<li><strong>Left: say what you want and choose.</strong> The description, its settings, the cost, Generate, then the takes.</li>
+<li><strong>Right: the selected take.</strong> See or hear it, tidy it, name it, try it, add it, and how it was made.</li>
+<li><strong>What changes with the kind:</strong></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Sound</th>
+<th>Music</th>
+<th>Model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Second step</td>
+<td>Listen</td>
+<td>Listen</td>
+<td>Look</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>Length, takes, follow the description</td>
+<td>The same, with longer lengths</td>
+<td>Takes, follow the description</td>
+</tr>
+<tr>
+<td>View</td>
+<td>Waveform</td>
+<td>Waveform with the loop and sections</td>
+<td>Model to turn around</td>
+</tr>
+<tr>
+<td>Tidy up</td>
+<td>Trim silence, match loudness</td>
+<td>The same, and "Hear the loop"</td>
+<td>Size in the game, detail, set on the ground</td>
+</tr>
+<tr>
+<td>Used when</td>
+<td>"Plays when…"</td>
+<td>"Plays when…"</td>
+<td>"Used for…"</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The need comes first.</strong> The header names what the game needs in the team's words, with the file name in muted mono.</li>
+<li><strong>One primary button at a time.</strong> It is Generate until a take is kept, then "Add to game". When another take is already in the game it reads "Use this take instead".</li>
+<li><strong>Only a kept take can be added.</strong> The note under the button says why it is disabled.</li>
+<li><strong>Tidying is plain.</strong> Each control says what it does to the game: "Size in the game: how tall it stands", "Lower detail lets the game show more of them at once".</li>
+<li><strong>Licence defaults to "Not checked".</strong> Pass <code>licence</code> only when someone has checked the service's terms.</li>
+<li>It holds no state of its own. The takes, the description and what is in the game live in Studio, so leaving and coming back loses nothing.</li>
+<li>To add a kind (image, texture, animation), give it a view, its tidy-up controls and its words; the steps and the rules stay.</li>
+</ul></div>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioTakes · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioTakes</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioTakes.html" title="StudioTakes preview" height="230"></iframe></div><a class="open" href="raw/StudioTakes.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioTakes lists the versions AI made from one description, so someone can listen to each, keep the good ones and ask for more.</p>
+<p>You provide the <code>takes</code>, the <code>selected</code> one and the one that is <code>playing</code>, and handle <code>onPlay</code>, <code>onKeep</code>, <code>onVary</code> and <code>onDiscard</code>.</p>
+<ul>
+<li>A take is one result. Generating makes several, because the first is rarely the best.</li>
+<li><strong>Listening is the main action.</strong> Each row has a play button; Space plays the selected take. Only one take plays at a time.</li>
+<li>Up and Down move between takes, so comparing is: arrow, Space, arrow, Space.</li>
+<li><strong>Keep</strong> marks a take as wanted. It is a state, so it is neutral: a pressed button and the word "Kept". More than one take can be kept.</li>
+<li><strong>More like this</strong> asks for new takes based on one. They join the list with a note saying which take they came from.</li>
+<li><strong>Discard</strong> removes a take from the list. It can be undone, and nothing is deleted from the service's history until the person leaves.</li>
+<li>Takes are named in order, "Take A", "Take B". Do not show file names or ids here.</li>
+<li>The small waveform is for telling takes apart at a glance: short or long, sharp or soft. A take that is not sound shows a small picture instead (<code>thumb</code>, or its <code>mesh</code>), has no play button, and shows a fact such as its triangle count in place of its length.</li>
+<li>While more are being made, <code>generating</code> shows waiting rows at the end; the takes already there stay usable.</li>
+<li>When there are none, the empty text says what to do next.</li>
+<li>Selection is neutral. Nothing in the list is blue except keyboard focus.</li>
+</ul></div>
+</body>
+</html>

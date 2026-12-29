@@ -1,0 +1,52 @@
+<!-- @dsCard group="Studio: Make with AI" height=270 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioModelView</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
+function rnd(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+/* Stand-in models for the demo, made in the page. Studio's real takes come from the AI service. */
+function lathe(profile, sides, wobble, seed) {
+  var r = rnd(seed || 1), V = [], F = [], rows = profile.length;
+  for (var i = 0; i < rows; i++) for (var j = 0; j < sides; j++) { var a = (j + 0.5) / sides * 6.2832, k = 1 + (wobble ? (r() - 0.5) * wobble : 0); V.push([Math.cos(a) * profile[i][0] * k, profile[i][1] * (1 + (wobble ? (r() - 0.5) * wobble * 0.5 : 0)), Math.sin(a) * profile[i][0] * k]); }
+  for (var i = 0; i < rows - 1; i++) for (var j = 0; j < sides; j++) { var a = i * sides + j, b = i * sides + (j + 1) % sides, c = a + sides, d = b + sides; if (profile[i][0] > 0) F.push([a, b, c]); if (profile[i + 1][0] > 0) F.push([b, d, c]); }
+  return { vertices: V, faces: F };
+}
+var SIDES = { low: 6, medium: 10, high: 16 };
+function mesh(kind, seed, detail) {
+  var n = SIDES[detail || 'high'], s = 1 + ((seed * 37) % 10 - 5) / 40;
+  if (kind === 'crate') return lathe([[0, -0.5], [0.7 * s, -0.5], [0.7 * s, 0.5 / s], [0, 0.5 / s]], 4, 0, seed);
+  if (kind === 'barrel') return lathe([[0, -0.6], [0.4, -0.6], [0.5 * s, -0.2], [0.5 * s, 0.2], [0.4, 0.6], [0, 0.6]], n, 0, seed);
+  if (kind === 'buoy') return lathe([[0, -0.5], [0.5, -0.5], [0.5, -0.15 * s], [0.14, 0.45], [0.14, 0.75 * s], [0, 0.75 * s]], n, 0, seed);
+  var p = [], rows = Math.max(4, n / 2); for (var i = 0; i <= rows; i++) { var t = i / rows * 3.1416; p.push([Math.sin(t) * 0.6, -Math.cos(t) * 0.45 * s]); }
+  return lathe(p, n, 0.35, seed);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
+  h('div', { style: { width: 300 } }, h(E.StudioModelView, { label: 'Barrel', info: '192 triangles', mesh: mesh('barrel', 2, 'high'), grounded: true })),
+  h('div', { style: { width: 300 } }, h(E.StudioModelView, { label: 'Rock, low detail', info: '60 triangles', mesh: mesh('rock', 5, 'low'), wireframe: true })),
+  h('div', { className: 'col' }, h('span', { className: 'lab' }, 'Bare, for lists'), h('div', { className: 'row', style: { gap: 8 } }, ['crate', 'barrel', 'buoy', 'rock'].map(function (k, i) { return h(E.StudioModelView, { key: k, bare: true, height: 40, mesh: mesh(k, i + 1, 'medium') }); })))));
+})();
+</script>
+</body>
+</html>

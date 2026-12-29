@@ -154,6 +154,17 @@
         h(GameHints, { device: p.device, hints: [{ action: 'change', label: 'Choose' }, { action: 'confirm', label: 'Select' }, { action: 'back', label: 'Cancel' }] })));
   }
 
+  /* A short menu in a dialog over the game: the pause menu, or a choice among a few options. */
+  function GameMenuDialog(p) {
+    return h('div', { className: cx('gm-dialog gm-dialog--menu', p.className), role: 'dialog', 'aria-modal': true, 'aria-label': p.title },
+      h('div', { className: 'gm-dialog__box' },
+        p.kicker ? h('div', { className: 'gm-dialog__kicker' }, p.kicker) : null,
+        h('h2', { className: 'gm-dialog__title' }, p.title),
+        p.children ? h('div', { className: 'gm-dialog__body' }, p.children) : null,
+        h(GameMenu, { items: p.items, focus: p.focus, defaultFocus: p.defaultFocus, onFocus: p.onFocus, onSelect: p.onSelect, onChange: p.onChange, onBack: p.onBack, backLabel: p.backLabel || 'Close',
+          device: p.device, autoFocus: p.autoFocus !== false, resetKey: p.resetKey, hints: p.hints, extraHints: p.extraHints, describe: p.describe, label: p.title })));
+  }
+
   /* The title screen: the first menu a player sees. */
   function GameMainMenu(p) {
     var items = p.items;
@@ -200,5 +211,5 @@
 
   /* ==== GAME:END ==== */
 
-  window.Bottlenose = { GameScreen: GameScreen, GameMenu: GameMenu, GameDialog: GameDialog, GameKey: GameKey, GameMainMenu: GameMainMenu, GameSettings: GameSettings };
+  window.Bottlenose = { GameScreen: GameScreen, GameMenu: GameMenu, GameDialog: GameDialog, GameMenuDialog: GameMenuDialog, GameKey: GameKey, GameMainMenu: GameMainMenu, GameSettings: GameSettings };
 })();

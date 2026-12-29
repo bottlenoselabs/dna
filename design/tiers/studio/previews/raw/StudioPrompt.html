@@ -1,0 +1,40 @@
+<!-- @dsCard group="Studio: Make with AI" height=368 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioPrompt</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
+function Settings() { return h(E.StudioForm, { labelWidth: 150 },
+  h(E.StudioField, { label: 'Length' }, h(E.StudioSlider, { defaultValue: 0.5, min: 0.5, max: 5, step: 0.5, unit: 's', label: 'Length' })),
+  h(E.StudioField, { label: 'Takes' }, h(E.StudioSegmentedControl, { label: 'Takes', defaultValue: 4, options: [{ value: 2, label: '2' }, { value: 4, label: '4' }, { value: 6, label: '6' }] }))); }
+function Demo() { var v = useState('A single soft, warm confirming blip that rises slightly in pitch');
+  return h(E.StudioPrompt, { label: 'Describe the sound', value: v[0], onChange: v[1], service: 'the sound service', suggestions: ['no reverb', 'no music', 'short and dry', 'gentle'], settings: h(Settings), cost: '4 takes, about 40 credits. You have 1,960.', onGenerate: function () {} }); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' }, h('div', { style: { width: 400 } }, h(Demo)),
+  h('div', { className: 'col', style: { width: 400 } },
+    h(E.StudioPrompt, { label: 'Describe the sound', value: 'A soft, low two-note tone that steps down, serious and calm', generating: true, progress: 0.5, progressLabel: 'Making take 3 of 4', onCancel: function () {} }),
+    h(E.StudioPrompt, { label: 'Describe the sound', value: 'A single soft, dull, low thud', onChange: function () {}, error: 'The sound service is busy. Nothing was spent. Try again in a minute.', cost: '4 takes, about 40 credits.', onGenerate: function () {} }))));
+})();
+</script>
+</body>
+</html>

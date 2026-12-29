@@ -1098,3 +1098,244 @@ export const StudioTreeRow: React.FC<StudioTreeRowProps>;
 export const StudioNumberScrubber: React.FC<StudioNumberScrubberProps>;
 export const StudioVectorField: React.FC<StudioVectorFieldProps>;
 
+/* ---- Studio: making assets with AI ---- */
+export interface StudioStep { id: string; label: string; /** Short muted text after the label, such as "4 takes". */ note?: string; }
+export interface StudioStepsProps {
+  steps: StudioStep[];
+  /** Id of the step the person is on. Steps before it show as done. */
+  current: string;
+  /** Lets the person go back to a finished step. Steps ahead can never be clicked. */
+  onSelect?: (id: string) => void;
+  label?: string;
+  className?: string;
+}
+export const StudioSteps: React.FC<StudioStepsProps>;
+
+export interface StudioPromptProps {
+  value?: string;
+  onChange?: (value: string) => void;
+  /** What is being described: "Describe the sound". */
+  label?: string;
+  placeholder?: string;
+  /** Short phrases the person can add with one click, such as "no reverb". */
+  suggestions?: string[];
+  /** Longest description the service accepts. Default 450. */
+  maxLength?: number;
+  rows?: number;
+  /** Name of the service that will make it. Shown beside "Made by AI". */
+  service?: string;
+  /** Controls for this kind of asset (length, how many takes), usually `StudioField` rows. */
+  settings?: React.ReactNode;
+  /** What pressing Generate will spend, in plain words: "4 takes, about 40 credits". */
+  cost?: string;
+  onGenerate?: () => void;
+  generateLabel?: string;
+  /** Generate is the primary button. Pass false once another button on screen has become the next step, such as "Add to game". Default true. */
+  primary?: boolean;
+  /** Work is under way: the description locks and Generate becomes a progress bar with Cancel. */
+  generating?: boolean;
+  /** 0 to 1. Leave out when the service does not report progress. */
+  progress?: number;
+  progressLabel?: string;
+  onCancel?: () => void;
+  /** Why the last attempt failed and what to do, in plain words. */
+  error?: string;
+  disabled?: boolean;
+  className?: string;
+}
+export const StudioPrompt: React.FC<StudioPromptProps>;
+
+export interface StudioWaveformMarker { at: number; label: string; }
+export interface StudioWaveformProps {
+  /** Loudness over time, each 0 to 1. Any count; about 200 is plenty. */
+  peaks: number[];
+  /** Length in seconds. */
+  duration: number;
+  /** Playhead, in seconds. */
+  position?: number;
+  playing?: boolean;
+  /** Adds a play button and the Space shortcut. */
+  onPlayToggle?: () => void;
+  onSeek?: (seconds: number) => void;
+  /** The part to keep, [start, end] in seconds. Outside it is dimmed. */
+  trim?: [number, number];
+  /** Adds drag handles for the start and end. */
+  onTrim?: (trim: [number, number]) => void;
+  /** The part that repeats, for music: [start, end] in seconds. */
+  loop?: [number, number];
+  /** Named points, such as "Intro" and "Outro". */
+  markers?: StudioWaveformMarker[];
+  label?: string;
+  /** Buttons at the right of the bar above the plot. */
+  actions?: React.ReactNode;
+  height?: number;
+  className?: string;
+}
+export const StudioWaveform: React.FC<StudioWaveformProps>;
+
+export interface StudioTake {
+  id: string;
+  /** "Take A". */
+  name: string;
+  /** Seconds. Leave out for takes that are not sound. */
+  duration?: number;
+  peaks?: number[];
+  /** The person wants this one. */
+  kept?: boolean;
+  /** Short muted text after the name, such as "from Take B". */
+  note?: string;
+  /** A small picture shown in place of the waveform, for takes that are not sound. */
+  thumb?: React.ReactNode;
+  /** Short mono fact shown when there is no duration, such as "1,240 triangles". */
+  info?: string;
+}
+export interface StudioTakesProps {
+  takes: StudioTake[];
+  selected?: string;
+  onSelect?: (id: string) => void;
+  /** Id of the take that is playing. */
+  playing?: string;
+  onPlay?: (id: string) => void;
+  onKeep?: (id: string) => void;
+  /** Ask for more takes like this one. */
+  onVary?: (id: string) => void;
+  onDiscard?: (id: string) => void;
+  /** How many takes are still being made; shown as waiting rows. */
+  generating?: number;
+  emptyText?: string;
+  label?: string;
+  className?: string;
+}
+export const StudioTakes: React.FC<StudioTakesProps>;
+
+export interface StudioProvenanceRow { label: string; value: React.ReactNode; mono?: boolean; }
+export interface StudioProvenanceProps {
+  title?: string;
+  /** The description that made it, word for word. */
+  prompt?: string;
+  /** Facts in plain words: service, when, who, cost, licence. */
+  rows?: StudioProvenanceRow[];
+  /** Puts the description back in the prompt to generate again. */
+  onReuse?: () => void;
+  actions?: React.ReactNode;
+  className?: string;
+}
+export const StudioProvenance: React.FC<StudioProvenanceProps>;
+
+export interface StudioFrameProps {
+  /** What is running: the game's or app's name, and the scene or screen if that helps. */
+  title?: string;
+  /** `live`: running now. `paused`: stopped on a frame, can resume. `captured`: a saved picture of one moment. `offline`: nothing is running. */
+  state?: 'live' | 'paused' | 'captured' | 'offline';
+  /** Short muted text after the state, such as "12:04:11". */
+  stateNote?: string;
+  /** Short mono facts, such as "1920 × 1080". */
+  meta?: string;
+  /** Buttons at the right of the bar: Pause, Capture. */
+  actions?: React.ReactNode;
+  /** Width divided by height of the picture. Default 16 / 9. */
+  aspect?: number;
+  /** Fill the space the parent gives and fit the picture inside it, with bars where it does not reach. Without it the frame is as wide as its parent and as tall as the picture needs. */
+  fill?: boolean;
+  /** Keys and the mouse are going to the game, not Studio. Draws the accent outline and says how to get them back. */
+  active?: boolean;
+  activeNote?: string;
+  /** Drawn over the picture and never takes input, such as safe-area guides. */
+  overlay?: React.ReactNode;
+  /** Shown when `offline`. */
+  emptyText?: string;
+  emptyAction?: React.ReactNode;
+  /** The picture: the engine's surface, an image, or a `StudioAnnotator` holding one. */
+  children?: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}
+export const StudioFrame: React.FC<StudioFrameProps>;
+
+export interface StudioMesh { vertices: Array<[number, number, number]>; faces: Array<[number, number, number]>; }
+export interface StudioModelViewProps {
+  /** The model's triangles. In Studio the engine draws the model; this is what the reference draws. */
+  mesh: StudioMesh;
+  /** Turn, in degrees. Leave out to let the view keep it. */
+  rotation?: number;
+  defaultRotation?: number;
+  onRotate?: (degrees: number) => void;
+  /** Draws the ground under it. */
+  grounded?: boolean;
+  /** 0 to 1: how much of the view it fills. */
+  scale?: number;
+  wireframe?: boolean;
+  label?: string;
+  /** Short mono fact, such as "1,240 triangles". */
+  info?: string;
+  actions?: React.ReactNode;
+  height?: number;
+  width?: number;
+  /** A small still picture with no controls, for a list. */
+  bare?: boolean;
+  className?: string;
+}
+export const StudioModelView: React.FC<StudioModelViewProps>;
+
+export interface StudioAssetTake extends StudioTake {
+  /** The description that made this take, if it differs from the current one. */
+  prompt?: string;
+  /** Sound and music: the part to keep, in seconds. */
+  trim?: [number, number];
+  matched?: boolean;
+  /** Music: the part that repeats, and named points. */
+  loop?: [number, number];
+  markers?: StudioWaveformMarker[];
+  /** Model. */
+  mesh?: StudioMesh;
+  triangles?: number;
+  /** Height in metres in the game. */
+  size?: number;
+  detail?: 'low' | 'medium' | 'high';
+  grounded?: boolean;
+}
+export interface StudioAssetWorkflowProps {
+  kind: 'sound' | 'music' | 'model';
+  /** What the game needs, in the team's words: its name, the file it is saved as, and when it is used. */
+  need?: { name: string; file?: string; use?: string };
+  prompt?: string;
+  onPromptChange?: (value: string) => void;
+  /** Phrases offered under the description. Each kind has its own defaults. */
+  suggestions?: string[];
+  settings?: { length?: number; takes?: number; closeness?: number };
+  onSettings?: (patch: { length?: number; takes?: number; closeness?: number }) => void;
+  /** What Generate will spend, in plain words. */
+  cost?: string;
+  service?: string;
+  error?: string;
+  /** Set while takes are being made. */
+  generating?: { done: number; total: number } | null;
+  /** Called with null for new takes, or with a take's id for "More like this". */
+  onGenerate?: (fromTakeId: string | null) => void;
+  onCancel?: () => void;
+  takes?: StudioAssetTake[];
+  selected?: string;
+  onSelect?: (id: string) => void;
+  /** Keeping, trimming, matching loudness, resizing: every change to a take. */
+  onTakeChange?: (id: string, patch: Partial<StudioAssetTake>) => void;
+  onDiscard?: (id: string) => void;
+  /** Sound and music. */
+  playing?: string;
+  position?: number;
+  onPlay?: (id: string, options?: { loop?: boolean }) => void;
+  onTrimSilence?: (id: string) => void;
+  name?: string;
+  onName?: (name: string) => void;
+  /** Id of the take that is in the game. */
+  added?: string | null;
+  onAdd?: (id: string) => void;
+  onRemove?: (id: string) => void;
+  onTry?: (id: string) => void;
+  /** For "How this was made". Without `licence` it reads "Not checked". */
+  by?: string;
+  takeCost?: string;
+  licence?: string;
+  onReuse?: () => void;
+  className?: string;
+}
+export const StudioAssetWorkflow: React.FC<StudioAssetWorkflowProps>;

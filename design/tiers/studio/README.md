@@ -1,6 +1,6 @@
 # Studio tier
 
-> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 47, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
+> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 55, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
 
 ## In this folder
 
@@ -17,15 +17,16 @@
 1. **Foundations:** [`StudioIcon`](components/StudioIcon.md)
 2. **Actions:** [`StudioButton`](components/StudioButton.md), [`StudioSegmentedControl`](components/StudioSegmentedControl.md)
 3. **Inputs:** [`StudioCheckbox`](components/StudioCheckbox.md), [`StudioRadioGroup`](components/StudioRadioGroup.md), [`StudioTextField`](components/StudioTextField.md), [`StudioNumberScrubber`](components/StudioNumberScrubber.md), [`StudioVectorField`](components/StudioVectorField.md), [`StudioSlider`](components/StudioSlider.md), [`StudioDropdown`](components/StudioDropdown.md), [`StudioAutocomplete`](components/StudioAutocomplete.md), [`StudioListBox`](components/StudioListBox.md), [`StudioColorField`](components/StudioColorField.md), [`StudioDateField`](components/StudioDateField.md), [`StudioDropZone`](components/StudioDropZone.md)
-4. **Layout:** [`StudioForm`](components/StudioForm.md), [`StudioField`](components/StudioField.md), [`StudioSeparator`](components/StudioSeparator.md), [`StudioToolbar`](components/StudioToolbar.md), [`StudioDockLayout`](components/StudioDockLayout.md), [`StudioPanel`](components/StudioPanel.md), [`StudioWindow`](components/StudioWindow.md), [`StudioTabBar`](components/StudioTabBar.md), [`StudioBreadcrumbs`](components/StudioBreadcrumbs.md)
+4. **Layout:** [`StudioForm`](components/StudioForm.md), [`StudioField`](components/StudioField.md), [`StudioSeparator`](components/StudioSeparator.md), [`StudioToolbar`](components/StudioToolbar.md), [`StudioDockLayout`](components/StudioDockLayout.md), [`StudioPanel`](components/StudioPanel.md), [`StudioWindow`](components/StudioWindow.md), [`StudioTabBar`](components/StudioTabBar.md), [`StudioBreadcrumbs`](components/StudioBreadcrumbs.md), [`StudioFrame`](components/StudioFrame.md)
 5. **Menus:** [`StudioMenu`](components/StudioMenu.md), [`StudioMenuBar`](components/StudioMenuBar.md), [`StudioContextMenu`](components/StudioContextMenu.md), [`StudioPopover`](components/StudioPopover.md)
 6. **Data:** [`StudioTreeRow`](components/StudioTreeRow.md), [`StudioTable`](components/StudioTable.md), [`StudioTimeline`](components/StudioTimeline.md), [`StudioPlot`](components/StudioPlot.md), [`StudioChip`](components/StudioChip.md)
 7. **Feedback:** [`StudioHotReload`](components/StudioHotReload.md), [`StudioProgressBar`](components/StudioProgressBar.md), [`StudioSpinner`](components/StudioSpinner.md), [`StudioBadge`](components/StudioBadge.md), [`StudioNotice`](components/StudioNotice.md), [`StudioTooltip`](components/StudioTooltip.md), [`StudioDialog`](components/StudioDialog.md)
 8. **Drag and drop:** [`StudioDragSource`](components/StudioDragSource.md), [`StudioDropTarget`](components/StudioDropTarget.md)
 9. **Panels:** [`StudioConsole`](components/StudioConsole.md), [`StudioDiagnostics`](components/StudioDiagnostics.md), [`StudioAssetBrowser`](components/StudioAssetBrowser.md)
 10. **Assistant:** [`StudioAssistant`](components/StudioAssistant.md), [`StudioAnnotator`](components/StudioAnnotator.md)
+11. **Make with AI:** [`StudioSteps`](components/StudioSteps.md), [`StudioPrompt`](components/StudioPrompt.md), [`StudioWaveform`](components/StudioWaveform.md), [`StudioTakes`](components/StudioTakes.md), [`StudioProvenance`](components/StudioProvenance.md), [`StudioModelView`](components/StudioModelView.md), [`StudioAssetWorkflow`](components/StudioAssetWorkflow.md)
 
-Mockup: `previews/StudioMockup.html`.
+Mockups: `previews/StudioMockup.html`, `previews/StudioAssetMockup.html`.
 
 ---
 
@@ -210,6 +211,66 @@ The `StudioAssistant` connects the running game to an AI coding agent. These rul
 - A note can be typed, spoken, or just marks on the screenshot (`StudioAnnotator`).
 - When it fails it says what happened in plain words and offers Retry.
 - Write to it and from it in the same plain voice as the rest of Studio. No exclamation marks, no sparkle icons, no special colour: AI features use the same tokens as everything else.
+
+## The game frame
+
+Every picture of the game or an app in Studio is shown in a `StudioFrame`: the game view, a frame captured for the assistant, a screenshot in a note.
+
+- **Say what state it is in, in words:** Live, Paused, Captured or Not running. A captured frame looks exactly like the live game, and someone who is not technical has no other way to tell.
+- **A capture says when it was taken.** It never changes afterwards.
+- **The picture keeps its shape.** It is fitted inside the space, never stretched or cropped.
+- **Say where the keys go.** When the keyboard and mouse are going to the game, the frame has the `accent` outline and a line saying how to give them back. Studio's shortcuts do not work until then, so this must be visible.
+- **Few actions on the frame:** Pause or Resume, Take control, Capture. Everything else is in a toolbar or the menu bar.
+- **When the game is not running,** the frame says so and offers the button that starts it.
+- Marks for the assistant are drawn with `StudioAnnotator` inside a captured frame.
+
+## Making assets with AI
+
+Studio can make assets from a description: sounds, music and 3D models so far, other kinds later. Every kind goes through the same four steps, shown with `StudioSteps`, so someone who has made a sound already knows how to make anything else.
+
+| Step | The person | Built from |
+|---|---|---|
+| Describe | Says what they want in their own words, and sees what it will cost | `StudioPrompt` |
+| Listen or Look | Compares several takes and keeps the good ones | `StudioTakes` |
+| Tidy up | Makes the kept take fit the game | `StudioWaveform` for sound and music, `StudioModelView` for a model |
+| Add to game | Names it, tries it in the running game, adds it | `StudioProvenance` beside the buttons |
+
+`StudioAssetWorkflow` is all four steps as one component, for `sound`, `music` and `model`. Use it, and add new kinds to it, instead of assembling the parts again.
+
+Rules for every kind of asset:
+
+- **Start from what the game needs.** The list on the left is the things the game is missing, in the team's words ("Menu: confirm"), each marked Missing, in progress or Added. People pick a need, not a file.
+- **Nothing is spent until Generate is pressed,** and the cost is stated before, in plain words. The balance is always visible. If there is not enough, say who can add more.
+- **Several takes, never one.** Generating makes a few, and "More like this" makes more from a good one. Earlier takes stay.
+- **Keep is a state, not a commitment.** Keeping marks takes worth a second listen. Only "Add to game" changes the game.
+- **Nothing is destroyed.** Trimming hides, discarding can be undone, and replacing the take in the game keeps the old one in the list.
+- **Try before adding.** "Try in game" plays or shows the take in the running game through hot reload, without saving anything.
+- **Adding is one primary button,** and it can be undone. After it, the asset reloads in the game and the need is marked Added.
+- **Always say it was made by AI,** from which description, with which service, by whom, at what cost, under what licence. `StudioProvenance` stays with the asset for as long as it is in the game.
+- **Plain words throughout.** "Follow the description: loosely to closely", "Match loudness", "Trim silence". Technical values (sample rate, decibels, file format) are behind a disclosure.
+- **When the service fails,** say what happened, whether anything was spent, and what to do next.
+- **The steps are a guide, not a gate.** Going back never loses work, and the next step is always the primary button of the current one.
+
+### Sounds and music
+
+- **Listening is the main action.** One sound plays at a time. Space plays the selected take; Up and Down move between takes.
+- **Sound effects** are short: half a second to a few seconds. Offer "Trim silence", because generated sounds often start late and ring on.
+- **Match loudness** makes a sound as loud as the others of its kind in the game, so no menu sound jumps out. It is a toggle; say in words what it did.
+- **Music** is longer and usually loops. Show the part that repeats and let the person hear the join with "Hear the loop". Name sections ("Intro", "Outro") when the service provides them.
+- **Say when it plays,** in the game's terms: "The player does: confirm", "The title screen is on screen". That link is what makes a sound a need and not a file.
+- **Names are for people.** Show "Menu: confirm"; the file name follows in muted mono.
+- Waveforms are neutral. Loudness is never shown by colour.
+
+### Models
+
+- **Looking is the main action.** The model turns around its upright axis, by dragging, with the arrow keys, or by itself. There is no free camera to get lost with.
+- **Shape first.** The view is neutral greys, so the form is judged before the colour. "Try in game" shows it with its real materials and light.
+- **Size is in metres,** with something to compare against: "A person is about 1.8 m."
+- **Detail is a choice about the game, not about triangles.** Low, Medium, High, with what it buys: "Lower detail lets the game show more of them at once." The triangle count is there in mono for those who want it.
+- **"Set on the ground"** puts its base at the ground, so it does not float or sink when placed.
+- **Say what it is used for and how many at once:** "Stacked on the pier, about 30 at once". That is what makes the detail choice answerable.
+
+The `StudioAssetMockup` page is this pipeline for sound effects, music and models, built on `StudioAssetWorkflow`. Its sounds and models are stand-ins made in the page; in Studio they come from the service.
 
 ## What Studio leaves to the Dev tier
 

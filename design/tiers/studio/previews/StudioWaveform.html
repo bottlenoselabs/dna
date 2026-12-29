@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioWaveform · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioWaveform</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioWaveform.html" title="StudioWaveform preview" height="290"></iframe></div><a class="open" href="raw/StudioWaveform.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioWaveform draws a sound as its loudness over time, plays it, and lets someone choose the part to keep.</p>
+<p>You provide <code>peaks</code>, the <code>duration</code>, the <code>position</code> and whether it is <code>playing</code>. Add <code>onTrim</code> to make the start and end adjustable.</p>
+<ul>
+<li>Use it wherever a sound is listened to or tidied: a take, a finished asset, a piece of music.</li>
+<li>The play button and Space start and stop it. Clicking the plot moves the playhead; Left and Right move it too.</li>
+<li><strong>Trimming never destroys.</strong> The two handles choose what to keep; the rest is dimmed, not deleted, and can be brought back at any time. The bar says what is kept in words: "Keeping 0:00.04 to 0:00.19 (0.15 s)".</li>
+<li>Handles can be dragged, or focused and moved with Left and Right (Shift for larger steps). Play starts from the start handle, so the person hears exactly what will be kept.</li>
+<li>Bars are neutral. Played bars are brighter; nothing here is blue, and nothing is coloured by loudness.</li>
+<li>For music, <code>loop</code> marks the part that repeats and <code>markers</code> name points such as "Intro". Play a loop round its seam so the join can be heard.</li>
+<li>Times are mono. Do not show sample counts, decibels or frequencies here; those belong behind a disclosure for people who want them.</li>
+<li>It shows one sound. To compare takes use <code>StudioTakes</code>.</li>
+</ul></div>
+</body>
+</html>
