@@ -8,7 +8,19 @@ internal partial struct WorldState
     private const int NoRow = -1;
     private const int NotListed = -1;
 
-    public void Write(ArrayDynamic<byte> bytes)
+    public int CountBytes()
+    {
+        if (!CheckCanCopy())
+        {
+            return 0;
+        }
+
+        var singletons = FindSavedSingletons();
+        var components = FindWrittenComponents(singletons);
+        return (int)Math.Min(CountBytes(CreateHeader(components, singletons), singletons), int.MaxValue);
+    }
+
+    public void Write(ArrayBounded<byte> bytes)
     {
         if (!CheckCanCopy())
         {
@@ -16,24 +28,16 @@ internal partial struct WorldState
         }
 
         var singletons = FindSavedSingletons();
-        var components = singletons;
-        foreach (ref readonly var table in _tables.AsSpan())
+        var components = FindWrittenComponents(singletons);
+        var header = CreateHeader(components, singletons);
+        var start = bytes.Count;
+        var byteCount = CountBytes(header, singletons);
+        if (byteCount > bytes.Capacity - start)
         {
-            components.AddAll(table.Mask);
+            Checks.Fail("A world of {0} bytes was written to an array with room for {1}: make the array with world.CountBytes()."u8, byteCount, bytes.Capacity - start);
+            return;
         }
 
-        var start = bytes.Count;
-        var header = new WorldBytesHeader
-        {
-            Format = WorldBytesHeader.DnaWorld,
-            ProgressCount = _progressCount,
-            TypeCount = components.CountShared(components),
-            SystemCount = _systems.Count,
-            SingletonCount = singletons.CountShared(singletons),
-            RecordCount = _records.Count,
-            TableCount = _tables.Count,
-            FreeCount = _records.Count - 1 - _count
-        };
         Write(bytes, header);
         WriteTypes(bytes, components, singletons);
         foreach (ref readonly var record in _records.AsSpan())
@@ -62,6 +66,77 @@ internal partial struct WorldState
         }
 
         WriteHash(bytes.AsSpan()[start..]);
+    }
+
+    private readonly EntityMask FindWrittenComponents(in EntityMask singletons)
+    {
+        var components = singletons;
+        foreach (ref readonly var table in _tables.AsSpan())
+        {
+            components.AddAll(table.Mask);
+        }
+
+        return components;
+    }
+
+    private readonly WorldBytesHeader CreateHeader(in EntityMask components, in EntityMask singletons)
+    {
+        return new WorldBytesHeader
+        {
+            Format = WorldBytesHeader.DnaWorld,
+            ProgressCount = _progressCount,
+            TypeCount = components.CountShared(components),
+            SystemCount = _systems.Count,
+            SingletonCount = singletons.CountShared(singletons),
+            RecordCount = _records.Count,
+            TableCount = _tables.Count,
+            FreeCount = _records.Count - 1 - _count
+        };
+    }
+
+    private readonly long CountBytes(in WorldBytesHeader header, in EntityMask singletons)
+    {
+        var typeCount = header.TypeCount + header.SystemCount;
+        var numberCount = header.SingletonCount + (long)header.RecordCount + header.FreeCount;
+        var count = sizeof(WorldBytesHeader) + (typeCount * (long)sizeof(WorldBytesType)) + (numberCount * sizeof(int));
+        foreach (ref readonly var table in _tables.AsSpan())
+        {
+            count += CountBytes(table);
+        }
+
+        for (var component = FindNext(singletons, 0); component >= 0; component = FindNext(singletons, component + 1))
+        {
+            count += ReadDescriber(component).StateBytes;
+        }
+
+        foreach (ref readonly var system in _systems.AsSpan())
+        {
+            count += system.Describer.StateBytes;
+        }
+
+        return count;
+    }
+
+    private readonly long CountBytes(in EntityTableState table)
+    {
+        var rowBytes = (long)sizeof(int);
+        foreach (ref readonly var column in table.Columns.AsSpan<EntityTableColumn>())
+        {
+            rowBytes += EntityComponents.IsRelationship(column.Component) ? sizeof(int) + sizeof(uint) : ReadDescriber(column.Component).StateBytes;
+        }
+
+        return sizeof(WorldBytesTable) + (table.Mask.CountShared(table.Mask) * (long)sizeof(int)) + (table.Count * rowBytes);
+    }
+
+    private static void Write<T>(
+        ArrayBounded<byte> bytes,
+        in T value)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            _ = bytes.AddRange(MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
+        }
     }
 
     [EndsRef]
@@ -164,7 +239,7 @@ internal partial struct WorldState
     }
 
     private readonly void WriteTypes(
-        ArrayDynamic<byte> bytes,
+        ArrayBounded<byte> bytes,
         in EntityMask components,
         in EntityMask singletons)
     {
@@ -188,7 +263,7 @@ internal partial struct WorldState
     }
 
     private readonly void WriteTable(
-        ArrayDynamic<byte> bytes,
+        ArrayBounded<byte> bytes,
         in EntityTableState table,
         in EntityMask components)
     {
@@ -221,7 +296,7 @@ internal partial struct WorldState
         }
     }
 
-    private static void WriteTargets(ArrayDynamic<byte> bytes, ReadOnlySpan<Entity> targets)
+    private static void WriteTargets(ArrayBounded<byte> bytes, ReadOnlySpan<Entity> targets)
     {
         foreach (ref readonly var target in targets)
         {

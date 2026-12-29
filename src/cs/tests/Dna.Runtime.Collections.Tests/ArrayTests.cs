@@ -49,6 +49,20 @@ public sealed class ArrayTests
     }
 
     [Fact]
+    public void GivenABoundedArrayWithItems_WhenManyAreAddedAtOnce_ThenTheyComeAfterThemAndCanFillIt()
+    {
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 6);
+        _ = items.Add(1);
+
+        Assert.True(items.AddRange([2, 3]));
+        Assert.True(items.AddRange(default));
+        Assert.True(items.AddRange(items.AsSpan()));
+
+        Assert.Equal([1, 2, 3, 1, 2, 3], items.AsSpan().ToArray());
+        items.Destroy();
+    }
+
+    [Fact]
     public void WhenAnInlineArrayIsFilledChangedAndCleared_ThenItsItemsAreInItsOwner()
     {
         var owner = new NumbersOwner

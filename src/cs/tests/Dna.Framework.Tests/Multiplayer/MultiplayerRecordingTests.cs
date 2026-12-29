@@ -17,7 +17,6 @@ public sealed class MultiplayerRecordingTests : IDisposable
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-match-" + Guid.NewGuid().ToString("N") + ".txt");
     private readonly World _hostWorld;
     private readonly World _clientWorld;
-    private readonly ArrayDynamic<byte> _bytes;
     private InputReplay _replay;
     private MultiplayerSession _host;
     private MultiplayerSession _client;
@@ -29,7 +28,6 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Assert.False(Jobs.Initialize(1).IsError);
         _hostWorld = World.Create("Host"u8);
         _clientWorld = World.Create("Client"u8);
-        _bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
     }
 
     public void Dispose()
@@ -40,7 +38,6 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Multiplayer.MatchReplay = default;
         _ = Multiplayer.ChooseMatch(default);
         _replay.Destroy();
-        _bytes.Destroy();
         _clientWorld.Destroy();
         _hostWorld.Destroy();
         Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("never given back", StringComparison.Ordinal));
@@ -353,16 +350,17 @@ public sealed class MultiplayerRecordingTests : IDisposable
         List<string> steps)
     {
         session.Receive(FrameTime, ref clock);
-        if (session.TryTakeWorld(out var bytes))
+        if (session.TryTakeWorld(out var received))
         {
-            Assert.False(world.Read(bytes).IsError);
+            Assert.False(world.Read(received.AsSpan()).IsError);
         }
 
         if (session.IsWorldWanted(world))
         {
-            _bytes.Clear();
-            world.Write(_bytes);
-            session.SendWorld(world, _bytes.AsSpan());
+            var bytes = ArrayBounded.Create<byte>(Memory.Allocator, world.CountBytes());
+            world.Write(bytes);
+            session.SendWorld(world, bytes.AsSpan());
+            bytes.Destroy();
         }
 
         clock.Advance(FrameTime);

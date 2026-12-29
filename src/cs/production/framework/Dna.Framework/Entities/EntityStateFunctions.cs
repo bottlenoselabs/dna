@@ -59,7 +59,7 @@ internal static class EntityStateFunctions
     public static void Write<T, TDescriber>(
         ReadOnlySpan<byte> rows,
         WorldState* world,
-        ArrayDynamic<byte> bytes)
+        ArrayBounded<byte> bytes)
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {

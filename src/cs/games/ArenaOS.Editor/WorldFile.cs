@@ -23,7 +23,7 @@ internal static class WorldFile
         Span<byte> header = stackalloc byte[HeaderBytes];
         BinaryPrimitives.WriteUInt64LittleEndian(header, world.Get<Map>().GetHash());
         BinaryPrimitives.WriteInt64LittleEndian(header[sizeof(ulong)..], clock.StepCount);
-        var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
+        var bytes = ArrayBounded.Create<byte>(Memory.Allocator, HeaderBytes + world.CountBytes());
         _ = bytes.AddRange(header);
         world.Write(bytes);
         var replaced = Files.Replace(FileFolder.PlayerData, Path, bytes.AsSpan());
@@ -74,10 +74,7 @@ internal static class WorldFile
             return new Error(ErrorCode.NotSupported, "Another map was saved, or this one changed since"u8);
         }
 
-        var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
-        _ = bytes.AddRange(file.Bytes[HeaderBytes..]);
-        var read = world.Read(bytes);
-        bytes.Destroy();
+        var read = world.Read(file.Bytes[HeaderBytes..]);
         if (read.IsError)
         {
             return read.Error;

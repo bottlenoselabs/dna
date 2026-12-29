@@ -53,7 +53,7 @@ internal static class MultiplayerFunctions
         Span<byte> header = stackalloc byte[HeaderBytes];
         BinaryPrimitives.WriteInt32LittleEndian(header, (int)world.Get<MapAssets>().Name);
         BinaryPrimitives.WriteUInt64LittleEndian(header[sizeof(int)..], world.Get<Map>().GetHash());
-        var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
+        var bytes = ArrayBounded.Create<byte>(Memory.Allocator, HeaderBytes + world.CountBytes());
         _ = bytes.AddRange(header);
         world.Write(bytes);
         session.SendWorld(world, bytes.AsSpan());
@@ -90,10 +90,7 @@ internal static class MultiplayerFunctions
             return false;
         }
 
-        var worldBytes = ArrayDynamic.Create<byte>(Memory.Allocator);
-        _ = worldBytes.AddRange(bytes[HeaderBytes..]);
-        var read = world.Read(worldBytes);
-        worldBytes.Destroy();
+        var read = world.Read(bytes[HeaderBytes..]);
         if (read.IsError)
         {
             Log.Error("The host's world couldn't be read: {0}"u8, read.Error);

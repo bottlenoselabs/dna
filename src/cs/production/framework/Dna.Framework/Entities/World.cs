@@ -166,15 +166,34 @@ public readonly struct World
         State.Restore(copy.Bytes.AsSpan());
     }
 
-    public void Write(ArrayDynamic<byte> bytes)
+    public int CountBytes()
+    {
+        return State.CountBytes();
+    }
+
+    public void Write(ArrayBounded<byte> bytes)
     {
         State.Write(bytes);
     }
 
     [EndsRef]
-    public Result Read(ArrayDynamic<byte> bytes)
+    public Result Read(ReadOnlySpan<byte> bytes)
     {
-        return State.Read(bytes.AsSpan());
+        if (!CheckAlive())
+        {
+            return new Error(ErrorCode.NotSupported, "There's no world to read into."u8);
+        }
+
+        var copy = ArrayBounded.Create<byte>(_allocator, bytes.Length);
+        if (!copy.IsAlive)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left to read a world."u8);
+        }
+
+        _ = copy.AddRange(bytes);
+        var read = State.Read(copy.AsSpan());
+        copy.Destroy();
+        return read.IsError ? read.Error : Result.Success;
     }
 
     internal bool IsIn(WorldCopy copy)
