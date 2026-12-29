@@ -17,6 +17,7 @@ public sealed class NativeLibraryTests
         NativeLibraries.ObjectiveC,
         NativeLibraries.Metal,
         NativeLibraries.Carbon,
+        NativeLibraries.CoreGraphics,
         NativeLibraries.CoreFoundation,
         NativeLibraries.AudioToolbox,
     ];
@@ -131,6 +132,7 @@ public sealed class NativeLibraryTests
             NativeLibraries.ObjectiveC => "libobjc.tbd",
             NativeLibraries.Metal => "Metal.tbd",
             NativeLibraries.Carbon => "Carbon.tbd",
+            NativeLibraries.CoreGraphics => "CoreGraphics.tbd",
             NativeLibraries.CoreFoundation => "CoreFoundation.tbd",
             NativeLibraries.AudioToolbox => "AudioToolbox.tbd",
             _ => "libSystem.tbd",

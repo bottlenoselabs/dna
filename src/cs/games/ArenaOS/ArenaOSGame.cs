@@ -320,6 +320,7 @@ internal struct ArenaOSGame : IApp
                 commands.EndRenderPass();
             }
 
+            App.IsMouseKeptInWindow = !menus.IsShown && !plugins.HasInput;
             frame.End();
             if (menus.IsQuitChosen)
             {

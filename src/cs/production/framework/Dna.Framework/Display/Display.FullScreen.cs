@@ -7,23 +7,6 @@ public static partial class Display
 {
     private static bool IsFullScreenToChange => !App.IsReplaying && Window.IsAlive && Window.IsFullScreenToChange;
 
-    internal static void WakeToChange()
-    {
-        if (!Volatile.Read(ref Copied.IsCopied) && !IsFullScreenToChange)
-        {
-            return;
-        }
-
-        if (TargetPlatform.IsWindows)
-        {
-            Win32.WakeWindowThread();
-        }
-        else if (TargetPlatform.IsMacOS)
-        {
-            AppKit.WakeMainThread();
-        }
-    }
-
     internal static void RefuseFullScreen()
     {
         if (!TargetPlatform.IsMacOS)
@@ -37,7 +20,7 @@ public static partial class Display
         }
     }
 
-    internal static void ChangeFullScreen()
+    private static void ChangeFullScreen()
     {
         if (!IsFullScreenToChange)
         {

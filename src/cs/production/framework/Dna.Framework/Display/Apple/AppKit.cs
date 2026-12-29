@@ -68,6 +68,7 @@ internal static class AppKit
 
     public static void Shutdown()
     {
+        AppleMouse.Release();
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
         SetActivity(false);
         Objects.Release(_distantFuture);
@@ -91,8 +92,7 @@ internal static class AppKit
         {
         }
 
-        Display.WriteCopied();
-        Display.ChangeFullScreen();
+        Display.MakeChanges();
 
         ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
         ObjectiveC.PopAutoreleasePool(pool);
@@ -113,8 +113,7 @@ internal static class AppKit
             var pool = ObjectiveC.PushAutoreleasePool();
             _ = HandleEvent(_distantFuture);
             Display.AddChange();
-            Display.WriteCopied();
-            Display.ChangeFullScreen();
+            Display.MakeChanges();
             ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
             ObjectiveC.PopAutoreleasePool(pool);
         }
@@ -412,6 +411,7 @@ internal static class AppKit
         nint selector,
         nint notification)
     {
+        AppleMouse.Release();
         Input.ReleaseAll();
         Display.AddChange();
     }

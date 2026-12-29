@@ -82,7 +82,17 @@ In a browser, there's no `Text` or `TextCommand` yet.
 | `MouseMovement` | How far it moved, in pixels, right and down |
 | `MouseWheel` | How far the wheel turned, in notches: `Y` is up, and `X` is right. Trackpads give parts of a notch |
 
-The mouse can't be hidden or kept in the window.
+`App.IsMouseKeptInWindow` keeps the mouse from leaving the window, such as during a fight:
+
+```csharp
+App.IsMouseKeptInWindow = !menus.IsShown;
+```
+
+- **Let it go in menus,** so that the player can reach the window's title bar and other programs.
+- **Another program gets the mouse** when the player switches to it. It's kept again once the player is back, and points inside the window.
+- **In a replay or a browser,** it does nothing.
+
+The mouse can't be hidden.
 
 ## Fake input
 

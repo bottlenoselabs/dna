@@ -25,7 +25,7 @@ The games that use them:
 
 1. **Music,** after sound effects ([#431](https://github.com/bottlenoselabs/dna/issues/431)).
 2. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
-3. **More input.** Gamepads, keeping the mouse in the window ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
+3. **More input.** Gamepads, a mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
 4. **[Ui](../02-making-a-game/10-ui.md) and [the in-game editor](../02-making-a-game/13-in-game-editor.md).** More of the `Ui`'s components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), selecting an entity on the screen ([#430](https://github.com/bottlenoselabs/dna/issues/430)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
 5. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)).
 

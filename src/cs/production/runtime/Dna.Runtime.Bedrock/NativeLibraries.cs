@@ -12,6 +12,7 @@ internal static class NativeLibraries
     public const string ObjectiveC = "/usr/lib/libobjc.A.dylib";
     public const string Metal = "/System/Library/Frameworks/Metal.framework/Metal";
     public const string Carbon = "/System/Library/Frameworks/Carbon.framework/Carbon";
+    public const string CoreGraphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     public const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     public const string AudioToolbox = "/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox";
     public const string Kernel32 = "kernel32.dll";
