@@ -161,6 +161,19 @@ While it replays:
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.
 
+### Recording a match
+
+A game that hosts or joins a [match](19-multiplayer.md) records what the other players sent too. Its replay needs no `--host` or `--join`, and connects to nobody:
+
+```bash
+./MyGame --host --record-input host.txt
+./MyGame --replay-input host.txt
+```
+
+- **Record the host and the guest to find why a guest was removed,** then replay each one.
+- **`Host` or `Join` says which one it was,** `Match` is what the match started with, and `Packet` is what arrived from another player in that frame.
+- **The other players' input is in it,** but not their IP addresses, which are replaced with made-up ones, also in the log.
+
 ### Checking that a replay plays the same
 
 A game adds its state to each frame's state hash, so that a replay checks it:

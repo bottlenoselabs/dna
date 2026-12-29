@@ -17,6 +17,8 @@ internal struct InputReplay
 
     public long FrameCount { get; private set; }
 
+    public readonly MemoryBlock Text => _text;
+
     public readonly bool HasSize => _hasSize;
 
     public int Width { get; private set; }
@@ -54,6 +56,17 @@ internal struct InputReplay
         replay.FrameCount = frameCount;
         replay.WantNextWidget();
         return Result.Success;
+    }
+
+    public static ReadOnlySpan<byte> GetLine(
+        ReadOnlySpan<byte> text,
+        int position,
+        out int next)
+    {
+        var rest = text[position..];
+        var end = rest.IndexOf((byte)'\n');
+        next = end < 0 ? text.Length : position + end + 1;
+        return end < 0 ? rest : rest[..end];
     }
 
     public Result ReadFrame(long frame, ref TimeSpan elapsedTime)
@@ -165,7 +178,7 @@ internal struct InputReplay
             var kind = InputText.ReadLine(line, ref mousePosition, out var frame, out _, out _, out _);
             if (kind == InputTextLine.Damaged)
             {
-                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, size, state, input event or widget: '{2}'."u8, lineNumber, path, line);
+                return Error.Create(ErrorCode.NotParsed, "Line {0} of the input recording '{1}' isn't a frame's time, size, state, input event, widget or part of a match: '{2}'."u8, lineNumber, path, line);
             }
 
             if (kind != InputTextLine.Empty && frame < frameCount)
@@ -183,16 +196,5 @@ internal struct InputReplay
         }
 
         return Result.Success;
-    }
-
-    private static ReadOnlySpan<byte> GetLine(
-        ReadOnlySpan<byte> text,
-        int position,
-        out int next)
-    {
-        var rest = text[position..];
-        var end = rest.IndexOf((byte)'\n');
-        next = end < 0 ? text.Length : position + end + 1;
-        return end < 0 ? rest : rest[..end];
     }
 }

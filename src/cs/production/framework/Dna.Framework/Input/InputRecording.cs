@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct InputRecording
+internal partial struct InputRecording
 {
     private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 3);
     private const int BufferLength = FrameLength * 2;
