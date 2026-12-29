@@ -95,6 +95,19 @@ public sealed class AppCommandLineTests
         Assert.Equal(port, commandLine.HostToJoin.Port);
     }
 
+    [Theory]
+    [InlineData("--network-delay 100", 100)]
+    [InlineData("--network-delay=400", 400)]
+    [InlineData("--network-delay 0", 0)]
+    [InlineData("--no-window", 0)]
+    public void WhenTheCommandLineDelaysPackets_ThenItHasTheMilliseconds(string arguments, int milliseconds)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), commandLine.NetworkDelay);
+    }
+
     [Fact]
     public void WhenTheCommandLineAsksToHostAndToJoin_ThenItIsAnError()
     {
@@ -167,6 +180,10 @@ public sealed class AppCommandLineTests
     [InlineData("--host=")]
     [InlineData("--join")]
     [InlineData("--join", "computer")]
+    [InlineData("--network-delay")]
+    [InlineData("--network-delay", "-1")]
+    [InlineData("--network-delay", "401")]
+    [InlineData("--network-delay", "0.1")]
     public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = AppCommandLine.Read(ToArguments(arguments), out _);

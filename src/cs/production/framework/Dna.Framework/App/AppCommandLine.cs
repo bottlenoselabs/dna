@@ -22,6 +22,7 @@ internal ref struct AppCommandLine
     public bool IsHosting;
     public ushort HostPort;
     public NetworkAddress HostToJoin;
+    public TimeSpan NetworkDelay;
 
     public static ReadOnlySpan<byte> SafeMode => "--safe-mode"u8;
 
@@ -78,13 +79,14 @@ internal ref struct AppCommandLine
             }
 
             var isJoin = name.SequenceEqual("--join"u8);
+            var isNetworkDelay = name.SequenceEqual("--network-delay"u8);
             var isFrameCount = name.SequenceEqual("--frame-count"u8);
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
             var isRecordInput = name.SequenceEqual("--record-input"u8);
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
             var isImageFolder = name.SequenceEqual("--image-folder"u8);
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
-            if (!isJoin && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
+            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
                 continue;
             }
@@ -93,6 +95,11 @@ internal ref struct AppCommandLine
             if (isJoin && !NetworkAddress.TryParse(value, MultiplayerSession.DefaultPort, out commandLine.HostToJoin))
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --join needs the host's address, such as --join 192.168.1.20 or --join 192.168.1.20:36210."u8);
+            }
+
+            if (isNetworkDelay && !ReadNetworkDelay(value, ref commandLine))
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --network-delay needs a whole number of milliseconds from 0 to 400, such as --network-delay 100."u8);
             }
 
             if ((isRecordInput || isReplayInput) && value.IsEmpty)
@@ -177,6 +184,18 @@ internal ref struct AppCommandLine
         }
 
         commandLine.HostPort = (ushort)port;
+        return true;
+    }
+
+    private static bool ReadNetworkDelay(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
+    {
+        const int mostMilliseconds = 400;
+        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long milliseconds) != value.Length || milliseconds > mostMilliseconds)
+        {
+            return false;
+        }
+
+        commandLine.NetworkDelay = TimeSpan.FromMilliseconds(milliseconds);
         return true;
     }
 

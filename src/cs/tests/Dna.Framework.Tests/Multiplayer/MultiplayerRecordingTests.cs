@@ -57,9 +57,13 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Assert.Equal(recorded, replayed);
     }
 
-    [Fact]
-    public void GivenARecordedClient_WhenItIsReplayedAlone_ThenItPlaysTheSameSteps()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void GivenARecordedClient_WhenItIsReplayedAlone_ThenItPlaysTheSameSteps(int networkDelayMilliseconds)
     {
+        var commandLine = new AppCommandLine { NetworkDelay = TimeSpan.FromMilliseconds(networkDelayMilliseconds) };
+        Assert.False(Multiplayer.ChooseMatch(commandLine).IsError);
         var options = CreateOptions("1.0"u8);
         _host = MultiplayerSession.CreateHost(options, 0).Value;
         var hostAddress = GetAddress(_host.Port);
