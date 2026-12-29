@@ -31,6 +31,23 @@ internal ref struct BytesReader
         return read;
     }
 
+    public ulong ReadNumber()
+    {
+        var number = 0ul;
+        for (var shift = 0; shift < 64; shift += 7)
+        {
+            var part = Read<byte>();
+            number |= (ulong)(part & 0x7F) << shift;
+            if (part < 0x80)
+            {
+                return number;
+            }
+        }
+
+        IsPastEnd = true;
+        return 0;
+    }
+
     public T Read<T>()
         where T : unmanaged
     {

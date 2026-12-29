@@ -6,6 +6,7 @@ using System.Diagnostics;
 internal sealed class GameBuilds
 {
     private const string Assetyard = "src/cs/production/tools/Assetyard";
+    private const string Recordings = "src/cs/production/tools/Recordings/Recordings.cs";
     private const int MostLinesOfAFailure = 30;
 
     private readonly string _game;
@@ -32,6 +33,11 @@ internal sealed class GameBuilds
     {
         var scriptFolder = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
         return Path.GetFullPath(Path.Combine(scriptFolder, "..", "..", ".."));
+    }
+
+    public bool ConvertToText(string recording, string textRecording)
+    {
+        return Run(_root, "convert-recording", "dotnet", [Recordings, recording, textRecording]);
     }
 
     public bool BuildBranch()

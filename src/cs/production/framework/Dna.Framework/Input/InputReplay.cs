@@ -30,31 +30,50 @@ internal struct InputReplay
     public static Result Create(ReadOnlySpan<byte> path, out InputReplay replay)
     {
         replay = default;
-        var opened = Files.OpenWithoutLog(FileFolder.System, path);
-        if (opened.IsError)
-        {
-            return opened.Error;
-        }
-
-        var reader = opened.Value;
-        var read = reader.ReadAll(Memory.Allocator, out var text);
-        reader.Close();
+        var read = ReadText(path, out var text, out var frameCount);
         if (read.IsError)
         {
             return read.Error;
-        }
-
-        var checkedText = Check(text.Bytes, path, out var frameCount);
-        if (checkedText.IsError)
-        {
-            Memory.Allocator.Free(text);
-            return checkedText.Error;
         }
 
         replay._text = text;
         replay._isAlive = true;
         replay.FrameCount = frameCount;
         replay.WantNextWidget();
+        return Result.Success;
+    }
+
+    public static Result ReadText(
+        ReadOnlySpan<byte> path,
+        out MemoryBlock text,
+        out long frameCount)
+    {
+        frameCount = 0;
+        var read = ReadFile(path, out text);
+        if (read.IsError)
+        {
+            return read.Error;
+        }
+
+        if (InputRecordingFile.IsBinary(text.Bytes))
+        {
+            var file = text;
+            var converted = InputRecordingFile.ToText(file.Bytes, path, out text);
+            Memory.Allocator.Free(file);
+            if (converted.IsError)
+            {
+                return converted.Error;
+            }
+        }
+
+        var checkedText = Check(text.Bytes, path, out frameCount);
+        if (checkedText.IsError)
+        {
+            Memory.Allocator.Free(text);
+            text = default;
+            return checkedText.Error;
+        }
+
         return Result.Success;
     }
 
@@ -159,6 +178,21 @@ internal struct InputReplay
                 return;
             }
         }
+    }
+
+    private static Result ReadFile(ReadOnlySpan<byte> path, out MemoryBlock bytes)
+    {
+        bytes = default;
+        var opened = Files.OpenWithoutLog(FileFolder.System, path);
+        if (opened.IsError)
+        {
+            return opened.Error;
+        }
+
+        var reader = opened.Value;
+        var read = reader.ReadAll(Memory.Allocator, out bytes);
+        reader.Close();
+        return read.IsError ? read.Error : Result.Success;
     }
 
     private static Result Check(

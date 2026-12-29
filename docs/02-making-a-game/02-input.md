@@ -113,7 +113,13 @@ A game can write down its input and play it again, to find a bug that a player r
 
 `GameOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
 
-A recording is text, so people and AI tools can read and write it too. Each line is for a frame, by its number, counted from 1:
+A recording whose name ends in `.txt` is text, so people and AI tools can read and write it too. Any other is binary, which is several times smaller. A game replays both, and this makes one from the other:
+
+```bash
+dotnet src/cs/production/tools/Recordings/Recordings.cs input.recording input.txt
+```
+
+Each line of the text is for a frame, by its number, counted from 1:
 
 ```text
 1 Time 0.0166667
@@ -157,7 +163,7 @@ While it replays:
 - **Each frame has the recording's size** [without a window](01-game.md#without-a-window). A window keeps its own, and the log warns if it differs, because the game can then play differently.
 - **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
 - **`Game.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings. `Game.IsReplaying` is `true` only in a replay, which doesn't save maps or clips.
-- **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says which line is wrong.
+- **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says why.
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.
 

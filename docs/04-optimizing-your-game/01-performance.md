@@ -117,7 +117,7 @@ Zero C# also inlines few functions: see [CODE-12](../03-working-on-dna/02-handbo
 
 ## Checking that it helped
 
-1. **Replay the recording.** If the game [adds its state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), the replay stops at the first frame that's different. If you meant to change it, take the `State` lines out of a copy, and replay that.
+1. **Replay the recording.** If the game [adds its state](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), the replay stops at the first frame that's different. If you meant to change it, take the `State` lines out of a copy [as text](../02-making-a-game/02-input.md#recording-and-replaying), and replay that.
 2. **Compare the branch with `main`:**
 
    ```bash

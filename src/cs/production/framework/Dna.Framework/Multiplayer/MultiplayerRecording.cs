@@ -22,7 +22,7 @@ internal static class MultiplayerRecording
         BinaryPrimitives.WriteUInt64LittleEndian(bytes, key.First);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes[sizeof(ulong)..], key.Second);
         rules.Version[..].CopyTo(bytes[KeyBytes..]);
-        Game.KeepRecording(Game.Recording.WriteMatch(bytes));
+        Game.Recording.WriteMatch(bytes);
     }
 
     public static bool TryReplay(out MultiplayerKey key, ref MultiplayerRules rules)

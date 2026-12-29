@@ -23,9 +23,14 @@ if (args.Length is not (2 or 3) || (args.Length == 3 && args[2] != MainOption))
     return 1;
 }
 
-var recording = Path.GetFullPath(args[1]);
 var root = GameBuilds.FindRoot();
 var builds = new GameBuilds(args[0], root);
+var recording = Path.Combine(builds.TempFolder, "recording.txt");
+if (!builds.ConvertToText(Path.GetFullPath(args[1]), recording))
+{
+    return 1;
+}
+
 var hasMain = args.Length == 3;
 Console.WriteLine($"{Computer.ReadName()}, {File.ReadLines(recording).Count(line => line.Split(' ').ElementAtOrDefault(1) == "Time")} frames. The logs are in {builds.TempFolder}");
 try
@@ -92,7 +97,7 @@ bool Replay(
         return true;
     }
 
-    Console.Error.WriteLine("The recording is of another version of the game. Record it again, or take its State lines out.");
+    Console.Error.WriteLine("The recording is of another version of the game. Record it again, or take the State lines out of a copy that is text.");
     return false;
 }
 

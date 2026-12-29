@@ -187,6 +187,28 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
+    public void GivenABinaryRecordingWithStates_WhenTheSameGameReplaysIt_ThenItHasTheSameStates()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var path = Encoding.UTF8.GetBytes(_path[..^4]);
+        var recording = new GameAutomationOptions
+        {
+            FrameCount = 5,
+            RecordInput = path
+        };
+        var recordOptions = CreateRecordOptions() with { Automation = recording };
+        var replayOptions = CreateReplayOptions() with { Automation = new GameAutomationOptions { ReplayInput = path } };
+
+        Assert.Equal(0, Game.Run<HashedGame>(recordOptions));
+        Assert.True(InputRecordingFile.IsBinary(System.IO.File.ReadAllBytes(_path[..^4])));
+        Assert.Equal(0, Game.Run<HashedGame>(replayOptions));
+        System.IO.File.Delete(_path[..^4]);
+
+        Assert.Equal(5, HashedGame.FrameCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenARecordingWithStates_WhenTheGamesStateDiffers_ThenTheReplayStopsThereWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

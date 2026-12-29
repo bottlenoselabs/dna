@@ -76,7 +76,7 @@ internal struct MultiplayerSocket
             : Game.MatchReplay.TryReadPacket(destination, out from, out packetBytes);
         if (isReceived && _ips.IsAlive && Game.Recording.IsAlive)
         {
-            Game.KeepRecording(Game.Recording.WritePacket(from, destination[..packetBytes]));
+            Game.Recording.WritePacket(from, destination[..packetBytes]);
         }
 
         return isReceived;

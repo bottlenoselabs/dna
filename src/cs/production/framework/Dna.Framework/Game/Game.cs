@@ -306,7 +306,7 @@ public static partial class Game
             var renderTarget = _frame.RenderTarget;
             var hasImage = renderTarget.IsAlive;
             _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
-            Input.Record(ref _recording);
+            Input.Record(_recording);
         }
 
         frame = new GameFrame(_frameCount);

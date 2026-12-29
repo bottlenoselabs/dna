@@ -319,7 +319,7 @@ public static partial class Files
         return TargetPlatform.IsBrowser && MoveInBrowser(systemPath, newSystemPath);
     }
 
-    private static void Delete(ReadOnlySpan<byte> systemPath)
+    internal static void Delete(ReadOnlySpan<byte> systemPath)
     {
         if (TargetPlatform.IsWindows)
         {

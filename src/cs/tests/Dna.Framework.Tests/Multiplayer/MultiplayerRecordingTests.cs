@@ -160,7 +160,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
 
         for (var i = 0; i < packetCount; i++)
         {
-            Assert.True(Game.Recording.WritePacket(GetAddress(4000), packet));
+            Game.Recording.WritePacket(GetAddress(4000), packet);
         }
 
         BeginReplay();

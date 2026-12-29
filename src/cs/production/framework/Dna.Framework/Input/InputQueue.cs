@@ -55,7 +55,7 @@ internal struct InputQueue
         _isLossReported |= isLossNew;
     }
 
-    public readonly void Record(ref InputRecording recording)
+    public readonly void Record(InputRecording recording)
     {
         for (var index = _takeableCount - _newCount; index < _takeableCount; index++)
         {
