@@ -10,7 +10,7 @@ namespace bottlenoselabs.Dna.Studio.Tests;
 [Collection(nameof(GameSharedState))]
 public sealed class GameRunFunctionsTests
 {
-    private const string WaitForSignal = "trap ': > stopped; exit 130' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
+    private const string WaitForSignal = "trap ': > stopped; exit 0' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
     private const string WaitForSecondSignal = "trap 'if [ -e stopping ]; then : > stopped; exit 130; fi; : > stopping' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
@@ -37,6 +37,7 @@ public sealed class GameRunFunctionsTests
         Assert.Equal([Encoding.UTF8.GetString(game.Project)], game.GetArguments("build"));
         Assert.Equal([string.Empty], game.GetArguments("play"));
         Assert.True(run.Result.IsEmpty);
+        Assert.False(run.Program.IsAlive);
         run.Destroy();
     }
 
@@ -233,8 +234,10 @@ public sealed class GameRunFunctionsTests
         run.Destroy();
     }
 
-    [Fact]
-    public void GivenAProgramThatIsNotThere_WhenAGameIsStarted_ThenTheProblemIsShown()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAProgramThatIsNotThere_WhenAGameIsStarted_ThenTheRunEndsAndTheProblemIsShown(bool isFirstStep)
     {
         using var game = new FakeGame(
             string.Empty,
@@ -242,15 +245,61 @@ public sealed class GameRunFunctionsTests
             string.Empty,
             string.Empty);
         var run = Create(game);
-        SetText(ref run.BuildAssetyardCommand, "dna-no-such-program"u8);
+        SetText(ref isFirstStep ? ref run.BuildAssetyardCommand : ref run.CookCommand, "dna-no-such-program"u8);
 
         GameRunFunctions.Start(
             ref run,
             game.Project,
             true);
+        UpdateUntilItEnds(ref run);
 
-        Assert.False(run.IsRunning);
         Assert.Contains("dna-no-such-program", GetResult(run), StringComparison.Ordinal);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatPlayed_WhenAnotherIsStarted_ThenOnlyTheOtherIsCookedAndPlayed()
+    {
+        using var first = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        using var second = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(first);
+        GameRunFunctions.Start(
+            ref run,
+            first.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+        SetCommands(ref run, second);
+
+        GameRunFunctions.Start(
+            ref run,
+            second.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal([second.FolderPath], second.GetArguments("cook"));
+        Assert.Equal([string.Empty], second.GetArguments("play"));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void WhenARunIsCreated_ThenItHasTheCommandsThatTheBuildWrote()
+    {
+        TestMemory.InitializeShared();
+
+        var run = GameRun.Create();
+
+        Assert.True(run.Games.Bytes.IndexOf("Games.ArenaOS.csproj"u8) >= 0);
+        Assert.True(run.BuildAssetyardCommand.Bytes.IndexOf("Assetyard.csproj"u8) >= 0);
+        Assert.True(run.CookCommand.Bytes.IndexOf("\ncook"u8) >= 0);
+        Assert.True(run.BuildCommand.Bytes.IndexOf("-getProperty:RunCommand"u8) >= 0);
         run.Destroy();
     }
 
@@ -282,10 +331,15 @@ public sealed class GameRunFunctionsTests
     {
         TestMemory.InitializeShared();
         var run = GameRun.Create();
+        SetCommands(ref run, game);
+        return run;
+    }
+
+    private static void SetCommands(ref GameRun run, FakeGame game)
+    {
         SetText(ref run.BuildAssetyardCommand, game.BuildAssetyardCommand);
         SetText(ref run.CookCommand, game.CookCommand);
         SetText(ref run.BuildCommand, game.BuildCommand);
-        return run;
     }
 
     private static void SetText(ref MemoryBlock block, ReadOnlySpan<byte> text)
