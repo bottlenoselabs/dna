@@ -3,9 +3,5 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal enum RoundResult
-{
-    None,
-    Won,
-    Lost
-}
+[ArrayFixed<bool>(PlayerFunctions.MostPlayers)]
+public partial struct PlayerPlaces;

@@ -50,7 +50,7 @@ internal static class Arena
         var assets = world.Get<ArenaAssets>();
         if (world.Get<Map>().HasUnsavedEdits || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
         {
-            world.Set(new Round { IsStarting = true });
+            world.Set(new Match { IsStarting = true });
             return;
         }
 
@@ -88,14 +88,12 @@ internal static class Arena
         var spriteImages = images.AddTo(world);
         world.Set(new Crowd { Image = spriteImages.Enemy });
         world.Set(new Camera { Size = CameraView.SmallestSize });
-        var players = new Players
-        {
-            Image = spriteImages.Player,
-            Count = 1
-        };
+        var players = new Players { Image = spriteImages.Player };
+        players.IsPlaying[0] = true;
         world.Set(players);
+        world.Set(default(LocalPlayer));
         world.Set(default(CameraTarget));
-        world.Set(default(Round));
+        world.Set(default(Match));
         world.Set(default(SoundQueue));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
@@ -110,7 +108,7 @@ internal static class Arena
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
         world.AddSystem(new BulletHits(spriteImages, sounds), SystemPhase.PostUpdate);
-        world.AddSystem(new Rounds(world), SystemPhase.PostUpdate);
+        world.AddSystem(new Matches(world), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,
@@ -154,8 +152,8 @@ internal static class Arena
             .Set(behindTheArena with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
-        PlayerFunctions.MatchCount(world);
-        world.Get<CameraTarget>().Entity = PlayerFunctions.Find(world, ArenaOSGame.LocalPlayer);
+        PlayerFunctions.JoinAndLeave(world);
+        world.Get<CameraTarget>().Entity = PlayerFunctions.FindLocal(world);
         return world;
     }
 
@@ -257,8 +255,11 @@ internal static class Arena
     private static void KeepScreenAndPlayers(World world, World lastWorld)
     {
         world.Get<Camera>().Size = lastWorld.Get<Camera>().Size;
-        world.Get<Players>().Count = lastWorld.Get<Players>().Count;
+        world.Get<Players>().IsPlaying = lastWorld.Get<Players>().IsPlaying;
+        world.Get<LocalPlayer>() = lastWorld.Get<LocalPlayer>();
+        PlayerFunctions.JoinAndLeave(world);
         world.Progress();
+        world.Get<CameraTarget>().Entity = PlayerFunctions.FindLocal(world);
         CameraView.Follow(world, 1);
     }
 

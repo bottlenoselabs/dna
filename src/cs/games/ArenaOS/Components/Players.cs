@@ -6,5 +6,19 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 public struct Players
 {
     public SpriteImage Image;
-    public int Count;
+    public PlayerPlaces IsPlaying;
+
+    public readonly int Count
+    {
+        get
+        {
+            var count = 0;
+            foreach (var isPlaying in IsPlaying[..])
+            {
+                count += isPlaying ? 1 : 0;
+            }
+
+            return count;
+        }
+    }
 }

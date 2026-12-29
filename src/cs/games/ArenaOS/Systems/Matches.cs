@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal readonly struct Rounds : ISystem
+internal readonly struct Matches : ISystem
 {
     private readonly EntityQuery _enemies;
     private readonly EntityQuery _players;
 
-    public Rounds(World world)
+    public Matches(World world)
     {
         _enemies = world.Query<Character>().With<Enemy>();
         _players = world.Query<Character>().With<Player>();
@@ -16,35 +16,35 @@ internal readonly struct Rounds : ISystem
 
     public void Run(World world)
     {
-        ref var round = ref world.Get<Round>();
-        round.IsStarting = false;
-        round.EnemyCount = CountInArena(_enemies);
-        if (!RoundFunctions.IsCounted(world))
+        ref var match = ref world.Get<Match>();
+        match.IsStarting = false;
+        match.EnemyCount = CountInArena(_enemies);
+        if (!MatchFunctions.IsCounted(world))
         {
-            round = new Round
+            match = new Match
             {
-                EnemyCount = round.EnemyCount,
+                EnemyCount = match.EnemyCount,
                 IsStarting = true,
-                IsEditing = round.IsEditing
+                IsEditing = match.IsEditing
             };
             return;
         }
 
-        if (round.Result != RoundResult.None)
+        if (match.Result != MatchResult.None)
         {
-            round.StepsSinceEnd++;
+            match.StepsSinceEnd++;
             return;
         }
 
-        round.StepCount++;
-        round.HadEnemies |= round.EnemyCount > 0;
+        match.StepCount++;
+        match.HadEnemies |= match.EnemyCount > 0;
         if (CountInArena(_players) == 0)
         {
-            round.Result = RoundResult.Lost;
+            match.Result = MatchResult.Lost;
         }
-        else if (round.HadEnemies && round.EnemyCount == 0)
+        else if (match.HadEnemies && match.EnemyCount == 0)
         {
-            round.Result = RoundResult.Won;
+            match.Result = MatchResult.Won;
         }
     }
 

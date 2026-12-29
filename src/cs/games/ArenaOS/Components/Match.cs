@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct Round
+internal struct Match
 {
     private const int StepsUntilResultIsShown = 60;
     private const int StepsUntilPlayingAgain = 90;
 
-    public RoundResult Result;
+    public MatchResult Result;
     public int StepCount;
     public int StepsSinceEnd;
     public int EnemyCount;
@@ -16,7 +16,7 @@ internal struct Round
     public bool IsStarting;
     public bool IsEditing;
 
-    public readonly bool IsResultShown => Result != RoundResult.None && StepsSinceEnd >= StepsUntilResultIsShown;
+    public readonly bool IsResultShown => Result != MatchResult.None && StepsSinceEnd >= StepsUntilResultIsShown;
 
     public readonly bool CanPlayAgain => StepsSinceEnd >= StepsUntilPlayingAgain;
 }

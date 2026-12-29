@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class RoundFunctions
+[NotState]
+internal struct LocalPlayer
 {
-    public static bool IsCounted(World world)
-    {
-        return !world.Get<Round>().IsEditing && !world.Get<Crowd>().IsOn;
-    }
+    public int Index;
 }
