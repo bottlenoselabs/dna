@@ -37,8 +37,10 @@
 
   <PropertyGroup>
     <_DnaBuiltFor Condition=" '$(IsZeroCSharp)' == 'true' AND '$(ZeroTarget)' != '' AND '$(ZeroTarget)' != 'dotnet' ">$(ZeroTarget)</_DnaBuiltFor>
+    <_DnaFrameworkBuiltFor>$(_DnaBuiltFor)</_DnaFrameworkBuiltFor>
+    <_DnaFrameworkBuiltFor Condition=" '$(_DnaFrameworkBuiltFor)' == '' ">$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</_DnaFrameworkBuiltFor>
     <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$(RuntimeIdentifier)</_DnaBuiltFor>
-    <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</_DnaBuiltFor>
+    <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$(_DnaFrameworkBuiltFor)</_DnaBuiltFor>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -46,8 +48,8 @@
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
-    <GpuApi Condition=" $(_DnaBuiltFor.StartsWith('osx')) ">Metal</GpuApi>
-    <GpuApi Condition=" '$(_DnaBuiltFor)' == 'wasm' ">WebGpu</GpuApi>
+    <GpuApi Condition=" $(_DnaFrameworkBuiltFor.StartsWith('osx')) ">Metal</GpuApi>
+    <GpuApi Condition=" '$(_DnaFrameworkBuiltFor)' == 'wasm' ">WebGpu</GpuApi>
     <GpuApi Condition=" '$(GpuApi)' == '' ">Vulkan</GpuApi>
   </PropertyGroup>
 
