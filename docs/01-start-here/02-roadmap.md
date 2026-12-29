@@ -8,9 +8,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **`Dna.Runtime`,** for any program ([#326](https://github.com/bottlenoselabs/dna/issues/326)):
 
-1. **Memory.** Maps and text go on [stacks](../02-making-a-game/05-collections.md#arrays-on-a-stack).
-2. **Logs.** A log that says why a published game stopped ([#403](https://github.com/bottlenoselabs/dna/issues/403)).
-3. **Maths.** The same input gives the same game, checked between compilers and operating systems ([#418](https://github.com/bottlenoselabs/dna/issues/418)), and what 3D needs ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
+- **Memory.** Maps go on [stacks](../02-making-a-game/05-collections.md#arrays-on-a-stack).
 
 **DNA Framework's audio:** sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
 
@@ -37,7 +35,7 @@ The games that use them:
 **DNA Engine,** for one kind of game:
 
 1. **[DNA Engine 2D](../02-making-a-game/16-engine-2d.md).** What arenaOS needs next.
-2. **DNA Engine 3D,** for planetOS, after the 2D engine or at the same time ([#435](https://github.com/bottlenoselabs/dna/issues/435)).
+2. **DNA Engine 3D,** for planetOS, after the 2D engine or at the same time ([#435](https://github.com/bottlenoselabs/dna/issues/435)), with the maths that it needs ([#412](https://github.com/bottlenoselabs/dna/issues/412)).
 
 ## Later
 

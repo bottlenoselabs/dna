@@ -158,7 +158,7 @@ var renderPass = new GpuRenderPass
 ```
 
 - **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near.
-- **We recommend near at 1 and far at 0,** known as reversed depth, so that far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. The matrices from `Matrix4x4.CreatePerspectiveFieldOfView` have near at 0: planetOS's `Camera.cs` shows how to turn them around.
+- **We recommend near at 1 and far at 0,** known as reversed depth, so that far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. Give `Matrix4x4.CreatePerspectiveFieldOfView` the far distance first and the near one last.
 - **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and the [log](07-logging.md) says why.
 - **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `GpuDevice.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards unless `IsDepthKept` is true. One depth texture is enough for all frames.

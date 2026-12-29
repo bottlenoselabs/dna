@@ -100,6 +100,13 @@ public sealed class TestListGenerator : IIncrementalGenerator
             return $"new {value.Type!.ToDisplayString()} {{ {EmitValues(value)} }}";
         }
 
-        return value.Value is float ? value.ToCSharpString() + "F" : value.ToCSharpString();
+        return value.Value switch
+        {
+            float.NaN => "float.NaN",
+            float.PositiveInfinity => "float.PositiveInfinity",
+            float.NegativeInfinity => "float.NegativeInfinity",
+            float => value.ToCSharpString() + "F",
+            _ => value.ToCSharpString()
+        };
     }
 }
