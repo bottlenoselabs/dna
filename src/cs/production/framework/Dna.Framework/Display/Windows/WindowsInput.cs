@@ -28,7 +28,9 @@ internal static class WindowsInput
     private const int ScanCodeShift = 16;
     private const int ScanCodeMask = 0xFF;
     private const int ExtendedKeyShift = 24;
+    private const int IsAltDownShift = 29;
     private const int WasDownShift = 30;
+    private const nint EnterVirtualKey = 0x0D;
     private const int ExtraButtonShift = 16;
     private const int FirstExtraButton = 1;
     private const nint HeldButtonsMask = 0x0001 | 0x0002 | 0x0010 | 0x0020 | 0x0040;
@@ -57,6 +59,8 @@ internal static class WindowsInput
         result = 0;
         switch (message)
         {
+            case SystemKeyDownMessage when IsFullScreenShortcut(wParam, lParam):
+                return false;
             case KeyDownMessage:
                 PressKey(lParam);
                 return true;
@@ -112,6 +116,17 @@ internal static class WindowsInput
         }
     }
 
+    public static bool IsFullScreenShortcut(nint wParam, nint lParam)
+    {
+        var isAltDown = ((lParam >> IsAltDownShift) & 1) != 0;
+        return isAltDown && wParam == EnterVirtualKey;
+    }
+
+    public static bool IsRepeated(nint lParam)
+    {
+        return ((lParam >> WasDownShift) & 1) != 0;
+    }
+
     public static void ForgetMousePosition()
     {
         _hasMousePosition = false;
@@ -120,8 +135,7 @@ internal static class WindowsInput
     private static void PressKey(nint lParam)
     {
         var key = GetKey(lParam);
-        var wasDown = ((lParam >> WasDownShift) & 1) != 0;
-        if (wasDown)
+        if (IsRepeated(lParam))
         {
             Input.RepeatKey(key);
         }

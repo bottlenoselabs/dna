@@ -63,6 +63,7 @@ internal struct Menus
 
     private static void ShowDisplay(ref View view)
     {
+        GameUi.MenuFullScreen();
         ShowDisplayToggle(
             "Temperature"u8,
             "Colors the planet from blue at -30 °C to red at 30 °C."u8,
@@ -100,6 +101,7 @@ internal struct Menus
                 break;
             case SettingsTab.Display:
                 view = View.CreateDefault();
+                GameUi.ResetFullScreen();
                 GameUi.ResetSafeArea();
                 break;
             case SettingsTab.Accessibility:

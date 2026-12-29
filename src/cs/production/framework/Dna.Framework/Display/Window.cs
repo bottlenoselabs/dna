@@ -19,6 +19,17 @@ public readonly struct Window
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
+    internal bool IsFullScreenToChange
+    {
+        get
+        {
+            ref var state = ref State;
+            return Volatile.Read(ref state.IsVisible) &&
+                !Volatile.Read(ref state.IsChangingFullScreen) &&
+                Volatile.Read(ref state.IsFullScreen) != App.IsFullScreen;
+        }
+    }
+
     internal int DisplayFrameRate => Volatile.Read(ref State.DisplayFrameRate);
 
     internal nint Handle => State.Window;

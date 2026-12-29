@@ -118,6 +118,27 @@ internal static partial class User32
         int height,
         uint flags);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetWindowPlacement")]
+    public static unsafe partial int GetWindowPlacement(nint window, Win32WindowPlacement* placement);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "SetWindowPlacement")]
+    public static unsafe partial int SetWindowPlacement(nint window, Win32WindowPlacement* placement);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetWindowLongPtrW")]
+    public static safe partial nint GetWindowValue(nint window, int index);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "SetWindowLongPtrW")]
+    public static safe partial nint SetWindowValue(
+        nint window,
+        int index,
+        nint value);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "MonitorFromWindow")]
+    public static safe partial nint GetMonitor(nint window, uint options);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetMonitorInfoW")]
+    public static unsafe partial int GetMonitorInfo(nint monitor, Win32MonitorInfo* info);
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "IsIconic")]
     public static safe partial int IsMinimized(nint window);
 

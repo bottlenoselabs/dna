@@ -9,6 +9,9 @@ internal struct WindowState
     public nint Layer;
     public long ChangedDrawableSize;
     public int DisplayFrameRate;
+    public Win32WindowPlacement PlacementBeforeFullScreen;
     public bool IsVisible;
+    public bool IsFullScreen;
+    public bool IsChangingFullScreen;
     public bool IsCloseRequested;
 }

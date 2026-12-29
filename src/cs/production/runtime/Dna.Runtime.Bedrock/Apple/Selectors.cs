@@ -31,6 +31,22 @@ internal static class Selectors
 
     public static readonly nint AddItemWithTitleActionKeyEquivalent = ObjectiveC.Selector("addItemWithTitle:action:keyEquivalent:"u8);
 
+    public static readonly nint SetKeyEquivalentModifierMask = ObjectiveC.Selector("setKeyEquivalentModifierMask:"u8);
+
+    public static readonly nint ToggleFullScreen = ObjectiveC.Selector("toggleFullScreen:"u8);
+
+    public static readonly nint WindowWillEnterFullScreen = ObjectiveC.Selector("windowWillEnterFullScreen:"u8);
+
+    public static readonly nint WindowDidEnterFullScreen = ObjectiveC.Selector("windowDidEnterFullScreen:"u8);
+
+    public static readonly nint WindowDidFailToEnterFullScreen = ObjectiveC.Selector("windowDidFailToEnterFullScreen:"u8);
+
+    public static readonly nint WindowWillExitFullScreen = ObjectiveC.Selector("windowWillExitFullScreen:"u8);
+
+    public static readonly nint WindowDidExitFullScreen = ObjectiveC.Selector("windowDidExitFullScreen:"u8);
+
+    public static readonly nint WindowDidFailToExitFullScreen = ObjectiveC.Selector("windowDidFailToExitFullScreen:"u8);
+
     public static readonly nint Terminate = ObjectiveC.Selector("terminate:"u8);
 
     public static readonly nint FinishLaunching = ObjectiveC.Selector("finishLaunching"u8);
@@ -186,6 +202,8 @@ internal static class Selectors
     public static readonly nint ClearContents = ObjectiveC.Selector("clearContents"u8);
 
     public static readonly nint SetStringForType = ObjectiveC.Selector("setString:forType:"u8);
+
+    public static readonly nint SetCollectionBehavior = ObjectiveC.Selector("setCollectionBehavior:"u8);
 
     public static readonly nint StringForType = ObjectiveC.Selector("stringForType:"u8);
 }

@@ -192,6 +192,7 @@ public static partial class Ui
         state.Quads.Clear();
         state.QuadRuns.Clear();
         state.Clips.Clear();
+        GameUi.KeepFullScreen(ref state);
         BeginTyping(ref state);
         BeginInput();
         BeginLayers(ref state);

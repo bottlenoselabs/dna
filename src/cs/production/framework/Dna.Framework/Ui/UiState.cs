@@ -38,6 +38,8 @@ public struct UiState
     public bool HasCommandText;
     public bool IsTypingCancelled;
     public bool IsMotionReduced;
+    public bool AreSettingsRead;
+    public bool IsFullScreenKept;
     public StringBounded Typed;
 
     internal GpuHeap Heap;

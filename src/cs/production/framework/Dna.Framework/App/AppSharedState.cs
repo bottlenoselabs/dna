@@ -10,6 +10,7 @@ internal struct AppSharedState
     public bool IsReplaying;
     public bool IsSafeMode;
     public bool IsMultiplayer;
+    public bool IsFullScreen;
     public int FrameRateTarget;
     public int DisplayFrameRate;
     public delegate*<void> AfterCrash;

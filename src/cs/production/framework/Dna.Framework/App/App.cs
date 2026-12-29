@@ -68,6 +68,12 @@ public static partial class App
         internal set => SharedState.IsMultiplayer = value;
     }
 
+    public static bool IsFullScreen
+    {
+        get => Volatile.Read(ref SharedState.IsFullScreen);
+        set => Volatile.Write(ref SharedState.IsFullScreen, value);
+    }
+
     internal static bool IsHosting { get; private set; }
 
     internal static ushort HostPort { get; private set; }
@@ -352,7 +358,7 @@ public static partial class App
 
         if (_hasWindow)
         {
-            Display.WakeToWriteCopied();
+            Display.WakeToChange();
         }
 
         if (_images.IsDue(automationFrame) && _frame.RenderTarget.IsAlive)
@@ -513,6 +519,11 @@ public static partial class App
         SharedState.HasWindow = _hasWindow;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         SharedState.IsReplaying = _replay.IsAlive;
+        if (_hasWindow && _replay.IsAlive)
+        {
+            Display.RefuseFullScreen();
+        }
+
         result = CreateFrameObjects();
         if (result.IsError)
         {
@@ -783,6 +794,7 @@ public static partial class App
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
+        SharedState.IsFullScreen = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

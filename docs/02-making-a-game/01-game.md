@@ -81,6 +81,19 @@ Call `App.Run` on the thread that the program starts on, the main thread. The ma
 
 Begin and end frames on the game's thread. The window is `Display.Window`. Any thread can read its `IsVisible` and `IsCloseRequested`.
 
+## Full screen
+
+`App.IsFullScreen` asks for the window to fill the screen that it's on:
+
+```csharp
+App.IsFullScreen = true;
+```
+
+- **The player can change it too,** with Alt+Enter on Windows, or Control+Command+F or the window's green button on macOS. A game's menu has [a row for it](10-ui.md#safe-area-full-screen-frame-rate-volume-and-reduced-motion).
+- **The screen keeps its resolution,** and the game draws at that size.
+- **A replay** doesn't change its window.
+- **A browser** doesn't have it.
+
 ## While the window is hidden
 
 When the player minimizes the window, or covers it on macOS, the game slows down to about 10 frames each second. macOS or Windows can slow it down further. A game that has to go on, such as while it's connected to other players, can ask for that:

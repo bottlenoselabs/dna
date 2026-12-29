@@ -30,13 +30,27 @@ public static partial class GameUi
 
     private static StringSpan FrameRatePath => "frame-rate.txt"u8;
 
+    private static StringSpan FullScreenPath => "full-screen.txt"u8;
+
     private static StringSpan VolumePath => "volume.txt"u8;
 
     private static bool AreSettingsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static void ReadSettings()
     {
-        if (!AreSettingsKept || App.IsSafeMode)
+        if (!AreSettingsKept)
+        {
+            return;
+        }
+
+        if (!App.IsSafeMode)
+        {
+            App.IsFullScreen = ReadNumber(FullScreenPath, 0) != 0;
+        }
+
+        Ui.State.IsFullScreenKept = App.IsFullScreen;
+        Ui.State.AreSettingsRead = true;
+        if (App.IsSafeMode)
         {
             return;
         }
@@ -114,6 +128,26 @@ public static partial class GameUi
         SetFrameRateTarget(FrameRates.BestPerformance);
     }
 
+    public static void MenuFullScreen()
+    {
+        if (TargetPlatform.IsBrowser)
+        {
+            return;
+        }
+
+        var options = new GameUiMenuRowOptions { Hint = "Fills the screen with the game."u8 };
+        var isFullScreen = App.IsFullScreen;
+        if (MenuToggle("Full screen"u8, ref isFullScreen, options))
+        {
+            App.IsFullScreen = isFullScreen;
+        }
+    }
+
+    public static void ResetFullScreen()
+    {
+        App.IsFullScreen = false;
+    }
+
     public static bool MenuVolume()
     {
         var options = new GameUiMenuSliderOptions
@@ -136,6 +170,18 @@ public static partial class GameUi
     public static void ResetVolume()
     {
         SetVolume(Audio.DefaultVolumePercent);
+    }
+
+    internal static void KeepFullScreen(ref UiState state)
+    {
+        var isFullScreen = App.IsFullScreen;
+        if (!state.AreSettingsRead || state.IsFullScreenKept == isFullScreen)
+        {
+            return;
+        }
+
+        state.IsFullScreenKept = isFullScreen;
+        WriteNumber(FullScreenPath, isFullScreen ? 1 : 0);
     }
 
     private static StringSpan GetFrameRateName(int target)

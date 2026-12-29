@@ -237,6 +237,7 @@ internal struct Menus
                 ShowMapChoice(world.Get<MapAssets>().Name, ref playerInput);
                 break;
             case SettingsTab.Display:
+                GameUi.MenuFullScreen();
                 ShowHudScale(ref hudScale);
                 GameUi.MenuSafeArea();
                 GameUi.MenuFrameRate();
@@ -264,6 +265,7 @@ internal struct Menus
             case SettingsTab.Display:
                 hudScale = HudScale.Default;
                 HudScale.Write(hudScale);
+                GameUi.ResetFullScreen();
                 GameUi.ResetSafeArea();
                 GameUi.ResetFrameRate();
                 break;
