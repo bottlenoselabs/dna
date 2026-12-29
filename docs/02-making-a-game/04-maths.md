@@ -18,6 +18,20 @@ Each function but `Lerp` is within one bit of `(float)Math.X((double)x)`, .NET's
 - **Use it only where the CPU [can't guess](../04-optimizing-your-game/01-performance.md#not-making-the-cpu-guess)** which value is larger.
 - **With NaN or two zeros,** it gives the second value.
 
+## Random numbers
+
+`RandomGenerator` makes the same numbers from the same seed, on every platform:
+
+```csharp
+var random = RandomGenerator.Create(seed);
+var seconds = random.GetBetween(2, 5);
+var count = random.GetCount(1, 6);
+```
+
+- **`GetFraction`** is from 0 to less than 1, **`GetBetween`** is a `float` between two, and **`GetCount`** is an `int` between two, or one of them.
+- **Keep it in a component or a singleton,** and take it with `ref`: a copy makes the same numbers again.
+- **`RandomGenerator.Create(seed, place)`** is for a parallel system, which can't share one: give it the entity's own seed, and what changes for that entity as the place, such as the day.
+
 ## Vectors, quaternions and matrices
 
 DNA Framework has its own `Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Matrix3x2` and `Matrix4x4`, with the names, fields and functions of `System.Numerics`'. Games use them the same way:

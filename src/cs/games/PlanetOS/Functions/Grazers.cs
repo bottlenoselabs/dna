@@ -90,13 +90,10 @@ internal static class Grazers
         return grazer.Carbon >= CarbonToHaveYoung ? Fate.HasYoung : Fate.Lives;
     }
 
-    internal static Vector3 GetDirectionInCell(
-        int cell,
-        uint random)
+    internal static Vector3 GetDirectionInCell(int cell, ref RandomGenerator random)
     {
-        const float span = 1 - (2 * NearestToEdgeOfCell);
-        var right = NearestToEdgeOfCell + (span * Noise.GetFraction(Noise.Mix(random)));
-        var up = NearestToEdgeOfCell + (span * Noise.GetFraction(Noise.Mix(random ^ 0x5bd1e995)));
+        var right = random.GetBetween(NearestToEdgeOfCell, 1 - NearestToEdgeOfCell);
+        var up = random.GetBetween(NearestToEdgeOfCell, 1 - NearestToEdgeOfCell);
         return Grid.GetDirection(cell, right, up);
     }
 

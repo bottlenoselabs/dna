@@ -57,7 +57,7 @@ public static class SolarSystemFunctions
 
     private static void CreateBodies(World world, uint seed)
     {
-        var random = new SeededRandom(seed);
+        var random = RandomGenerator.Create(seed);
         var sun = CreateSun(ref random);
         _ = world.CreateEntity().Set(sun).Set(default(SpacePosition));
 
@@ -98,7 +98,7 @@ public static class SolarSystemFunctions
         SetYears(world, radiusOfHomeOrbit);
     }
 
-    private static Body CreateSun(ref SeededRandom random)
+    private static Body CreateSun(ref RandomGenerator random)
     {
         var red = new Vector3(1, 0.32f, 0.1f);
         var yellow = new Vector3(1, 0.75f, 0.35f);
@@ -115,7 +115,7 @@ public static class SolarSystemFunctions
         };
     }
 
-    private static Body CreatePlanet(ref SeededRandom random, float fractionFromSun)
+    private static Body CreatePlanet(ref RandomGenerator random, float fractionFromSun)
     {
         var isNear = fractionFromSun < random.GetBetween(0.3f, 0.6f);
         if (isNear)
@@ -123,16 +123,16 @@ public static class SolarSystemFunctions
             return CreateRock(ref random, random.GetBetween(0.5f, 1.4f));
         }
 
-        var isGas = random.GetBetween(0, 1) < 0.6f;
+        var isGas = random.GetFraction() < 0.6f;
         return isGas ? CreateGas(ref random) : CreateIce(ref random);
     }
 
-    private static Body CreateRock(ref SeededRandom random, float radius)
+    private static Body CreateRock(ref RandomGenerator random, float radius)
     {
         var rust = new Vector3(0.45f, 0.14f, 0.06f);
         var sand = new Vector3(0.55f, 0.42f, 0.22f);
         var gray = new Vector3(0.28f, 0.27f, 0.26f);
-        var color = random.GetColorBetween(random.GetColorBetween(rust, sand), gray);
+        var color = Vector3.Lerp(Vector3.Lerp(rust, sand, random.GetFraction()), gray, random.GetFraction());
         return new Body
         {
             Kind = BodyKind.Rock,
@@ -143,7 +143,7 @@ public static class SolarSystemFunctions
         };
     }
 
-    private static Body CreateIce(ref SeededRandom random)
+    private static Body CreateIce(ref RandomGenerator random)
     {
         var teal = new Vector3(0.12f, 0.45f, 0.5f);
         var blue = new Vector3(0.08f, 0.2f, 0.6f);
@@ -151,18 +151,18 @@ public static class SolarSystemFunctions
         {
             Kind = BodyKind.Ice,
             Radius = random.GetBetween(1.2f, 2.2f),
-            Color = random.GetColorBetween(teal, blue),
+            Color = Vector3.Lerp(teal, blue, random.GetFraction()),
             SecondColor = new Vector3(0.75f, 0.85f, 0.95f),
             Pattern = random.GetBetween(0, MostPattern)
         };
     }
 
-    private static Body CreateGas(ref SeededRandom random)
+    private static Body CreateGas(ref RandomGenerator random)
     {
         var orange = new Vector3(0.6f, 0.3f, 0.12f);
         var cream = new Vector3(0.75f, 0.62f, 0.4f);
         var violet = new Vector3(0.3f, 0.18f, 0.5f);
-        var color = random.GetColorBetween(random.GetColorBetween(orange, cream), violet);
+        var color = Vector3.Lerp(Vector3.Lerp(orange, cream, random.GetFraction()), violet, random.GetFraction());
         return new Body
         {
             Kind = BodyKind.Gas,
@@ -178,7 +178,7 @@ public static class SolarSystemFunctions
         Entity planet,
         in Body body,
         bool isHome,
-        ref SeededRandom random)
+        ref RandomGenerator random)
     {
         var moonCount = body.Kind switch
         {

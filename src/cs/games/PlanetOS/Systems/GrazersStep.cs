@@ -48,7 +48,7 @@ internal readonly struct GrazersStep : IParallelSystem
                 grazing,
                 ref place,
                 herds[row].Get<Herd>().Middle,
-                grazer.Seed ^ (uint)day.Number,
+                RandomGenerator.Create(grazer.Seed, (ulong)day.Number),
                 food);
             var isHungry = grazer.Gained < 0;
             if (isHungry && !entity.Has<Hungry>())
@@ -107,11 +107,10 @@ internal readonly struct GrazersStep : IParallelSystem
         ReadOnlySpan<Grazing> grazing,
         ref Place place,
         int middle,
-        uint seed,
+        RandomGenerator random,
         int food)
     {
-        var random = Noise.Mix(seed);
-        if (Noise.GetFraction(random) >= Grazers.ChanceToMove)
+        if (random.GetFraction() >= Grazers.ChanceToMove)
         {
             return;
         }
@@ -154,7 +153,7 @@ internal readonly struct GrazersStep : IParallelSystem
         if (best != place.Cell)
         {
             place.Cell = best;
-            place.Direction = Grazers.GetDirectionInCell(best, random);
+            place.Direction = Grazers.GetDirectionInCell(best, ref random);
         }
     }
 

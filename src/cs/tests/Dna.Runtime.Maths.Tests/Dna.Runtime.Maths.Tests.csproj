@@ -16,6 +16,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Runtime.Strings.Tests/FailedChecks.cs" Link="FailedChecks.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../production/runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
   </ItemGroup>
 

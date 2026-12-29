@@ -40,12 +40,7 @@ internal static class Noise
         return (float)mixed / uint.MaxValue;
     }
 
-    public static float GetFraction(uint value)
-    {
-        return (value >> 8) / (float)(1 << 24);
-    }
-
-    public static uint Mix(uint value)
+    private static uint Mix(uint value)
     {
         var mixed = (value + 0x9E3779B9) * 0x85EBCA6B;
         mixed = (mixed ^ (mixed >> 15)) * 0xC2B2AE35;
