@@ -49,7 +49,9 @@ internal partial struct MultiplayerClient
 
     public readonly bool IsStateHashWanted => StepKind == MultiplayerStepKind.Confirmed && StepCount % _rules.StepsPerSecond == 0;
 
-    public readonly bool IsCatchingUp => StepKind is MultiplayerStepKind.Confirmed or MultiplayerStepKind.Repeated;
+    public readonly long PlayedStep => StepCount + (_nextInput - _inputs.First);
+
+    public readonly bool IsStepLate => StepKind == MultiplayerStepKind.Confirmed && _receivedStep - StepCount > _rules.MostGuessedSteps;
 
     public readonly bool IsRestoreWanted => HasConfirmedStep && _isSaved;
 

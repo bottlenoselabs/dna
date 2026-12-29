@@ -66,7 +66,8 @@ session.Send();
 - **An input is a few bytes that the game chooses.** The first byte is the buttons that are held, one bit each. The session sends each one until it arrives, and lets go of the buttons of a client that it doesn't hear from.
 - **A client doesn't wait for the host.** It guesses what the others do, up to half a second ahead, and corrects it when the host's steps arrive.
 - **`TryStep` can take a client's world back,** and the loop then plays steps again. So a step changes only [state](02-input.md#checking-that-a-replay-plays-the-same), and an `Entity` kept outside the world can be [another one afterwards](12-entities.md#going-back).
-- **Take the player's input only when `IsInputWanted`.** It's `false` for the host's steps and for steps that are played again. The world's `SoundQueue` doesn't get their sounds.
+- **Take the player's input only when `IsInputWanted`.** It's `false` for the host's steps and for steps that are played again.
+- **A sound is heard once,** when it's played through the world's `SoundQueue`, also when its step is played again. A sound that the client didn't guess is heard when the host's step arrives.
 - **Use only `step`'s inputs,** also for the player at this computer, whose number is `session.Player`. `step.IsPlaying` says who's playing. Check each value, because it came from another computer.
 - **The host's steps never wait for a client.** An input that comes too late is used in the next step.
 - **When the host changes its world between two steps,** such as for a new match, clients get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.

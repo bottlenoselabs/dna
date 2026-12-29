@@ -97,6 +97,7 @@ public readonly struct MultiplayerSession
         var hostAddress = state.Socket.HideIp(host);
         state.Client = MultiplayerClient.Create(state.Rules, hostAddress, key.First);
         state.Confirmed = WorldCopy.Create(Memory.Allocator);
+        state.HeardSounds = MultiplayerHeardSounds.Create();
         Log.Info("Joining the match of {0}."u8, hostAddress);
         return new Result<MultiplayerSession>(session);
     }
@@ -140,7 +141,13 @@ public readonly struct MultiplayerSession
     public bool TryTakeWorld(out ReadOnlySpan<byte> world)
     {
         world = default;
-        return Role == MultiplayerRole.Client && State.Client.TryTakeWorld(out world);
+        if (Role != MultiplayerRole.Client || !State.Client.TryTakeWorld(out world))
+        {
+            return false;
+        }
+
+        State.HeardSounds.Clear();
+        return true;
     }
 
     public void ChangeWorld()
@@ -172,20 +179,25 @@ public readonly struct MultiplayerSession
             return clock.TryStep();
         }
 
+        TakeSounds(world);
         ref var client = ref State.Client;
         if (client.IsRestoreWanted)
         {
             world.Restore(State.Confirmed);
+            State.HeardSounds.GoBack(client.StepCount);
         }
         else if (client.IsSaveWanted)
         {
             world.Save(State.Confirmed);
         }
 
-        var wasCatchingUp = client.IsCatchingUp;
-        var isStep = client.TryStep(ref clock);
-        KeepSounds(world, wasCatchingUp);
-        return isStep;
+        if (client.TryStep(ref clock))
+        {
+            return true;
+        }
+
+        GiveSounds(world);
+        return false;
     }
 
     public void PlayStep(ReadOnlySpan<byte> input, out MultiplayerStep step)
@@ -265,6 +277,7 @@ public readonly struct MultiplayerSession
         State.Host.Destroy();
         State.Client.Destroy();
         State.Confirmed.Destroy();
+        State.HeardSounds.Destroy();
         State.Socket.Destroy();
         App.IsMultiplayer = false;
         Multiplayer.IsClient = false;
@@ -321,22 +334,38 @@ public readonly struct MultiplayerSession
         return stateHash;
     }
 
-    private void KeepSounds(World world, bool wasCatchingUp)
+    private void TakeSounds(World world)
     {
-        var isCatchingUp = State.Client.IsCatchingUp;
-        if (isCatchingUp == wasCatchingUp || !world.Has<SoundQueue>())
+        if (!world.Has<SoundQueue>())
         {
             return;
         }
 
-        if (isCatchingUp)
+        ref var queue = ref world.Get<SoundQueue>();
+        ref var client = ref State.Client;
+        if (client.StepKind == MultiplayerStepKind.None)
         {
-            State.Sounds = world.Get<SoundQueue>();
+            State.Sounds = queue;
+            queue = default;
+            return;
         }
-        else
+
+        var canBeHeard = client.StepKind != MultiplayerStepKind.Repeated && !client.IsStepLate;
+        while (queue.TryTake(out var play))
         {
-            world.Get<SoundQueue>() = State.Sounds;
+            State.HeardSounds.Add(play, client.PlayedStep, canBeHeard);
         }
+    }
+
+    private void GiveSounds(World world)
+    {
+        if (!world.Has<SoundQueue>())
+        {
+            return;
+        }
+
+        State.HeardSounds.TakeNew(ref State.Sounds);
+        world.Get<SoundQueue>() = State.Sounds;
     }
 
     private void SendPackets(ref MultiplayerOutbox outbox)
