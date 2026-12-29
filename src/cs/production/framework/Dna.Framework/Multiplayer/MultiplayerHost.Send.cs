@@ -7,26 +7,26 @@ internal partial struct MultiplayerHost
 {
     public void Send()
     {
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            ref var guest = ref _guests[i];
-            if (!guest.IsConnected)
+            ref var client = ref _clients[i];
+            if (!client.IsConnected)
             {
                 continue;
             }
 
-            if (guest.IsWorldLoaded && !_isWorldChanged && guest.SentStep < StepCount)
+            if (client.IsWorldLoaded && !_isWorldChanged && client.SentStep < StepCount)
             {
                 SendSteps(i);
             }
-            else if (Now >= guest.LastSent + MultiplayerRules.ResendTime)
+            else if (Now >= client.LastSent + MultiplayerRules.ResendTime)
             {
                 SendSteps(i);
             }
 
-            if (!guest.IsWorldLoaded && HasWorld && Now >= guest.LastPieceSent + PieceTime)
+            if (!client.IsWorldLoaded && HasWorld && Now >= client.LastPieceSent + PieceTime)
             {
-                SendPieces(ref guest);
+                SendPieces(ref client);
             }
         }
     }
@@ -38,19 +38,19 @@ internal partial struct MultiplayerHost
 
     private void SendSteps(int index)
     {
-        ref var guest = ref _guests[index];
-        guest.LastSent = Now;
-        var hasSteps = guest.IsWorldLoaded && !_isWorldChanged;
-        var first = guest.ReceivedStep + 1;
+        ref var client = ref _clients[index];
+        client.LastSent = Now;
+        var hasSteps = client.IsWorldLoaded && !_isWorldChanged;
+        var first = client.ReceivedStep + 1;
         var stepBytes = sizeof(byte) + (_rules.PlayerCount * _rules.InputBytes);
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
         for (var packetIndex = 0; packetIndex < MostStepPacketsAtOnce; packetIndex++)
         {
             var writer = new MultiplayerPacketWriter(packet, MultiplayerPacketType.Steps);
-            writer.Write(guest.Connection);
+            writer.Write(client.Connection);
             writer.Write((byte)(index + 1));
-            writer.Write(guest.Inputs.End);
-            writer.Write(guest.WorldId);
+            writer.Write(client.Inputs.End);
+            writer.Write(client.WorldId);
             writer.Write(first);
             var room = (packet.Length - writer.Written.Length - sizeof(byte)) / stepBytes;
             var stepCount = hasSteps ? (int)Math.Min(StepCount - first + 1, Math.Min(room, byte.MaxValue)) : 0;
@@ -65,7 +65,7 @@ internal partial struct MultiplayerHost
                 }
             }
 
-            Outbox.Add(guest.Address, writer.Written);
+            Outbox.Add(client.Address, writer.Written);
             first += stepCount;
             if (!hasSteps || first > StepCount)
             {
@@ -75,26 +75,26 @@ internal partial struct MultiplayerHost
 
         if (hasSteps)
         {
-            guest.SentStep = StepCount;
+            client.SentStep = StepCount;
         }
     }
 
-    private void SendPieces(ref MultiplayerHostedGuest guest)
+    private void SendPieces(ref MultiplayerHostedClient client)
     {
-        guest.LastPieceSent = Now;
+        client.LastPieceSent = Now;
         var pieceCount = GetPieceCount();
         var sentCount = 0;
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
         for (var i = 0; i < PiecesAhead && sentCount < MostPiecesAtOnce; i++)
         {
-            var piece = guest.FirstMissingPiece + i;
+            var piece = client.FirstMissingPiece + i;
             if (piece >= pieceCount)
             {
                 break;
             }
 
-            ref var time = ref guest.PieceTimes[piece % PiecesAhead];
-            var isReceived = i > 0 && (guest.LaterPieces & (1ul << (i - 1))) != 0;
+            ref var time = ref client.PieceTimes[piece % PiecesAhead];
+            var isReceived = i > 0 && (client.LaterPieces & (1ul << (i - 1))) != 0;
             if (isReceived || Now < time + PieceResendTime)
             {
                 continue;
@@ -103,7 +103,7 @@ internal partial struct MultiplayerHost
             time = Now;
             sentCount++;
             var writer = new MultiplayerPacketWriter(packet, MultiplayerPacketType.World);
-            writer.Write(guest.Connection);
+            writer.Write(client.Connection);
             writer.Write(_worldId);
             writer.Write(_worldStep);
             writer.Write(_world.Count);
@@ -111,7 +111,7 @@ internal partial struct MultiplayerHost
             var start = piece * MultiplayerRules.WorldPieceBytes;
             var length = Math.Min(_world.Count - start, MultiplayerRules.WorldPieceBytes);
             writer.Write(_world.AsSpan().Slice(start, length));
-            Outbox.Add(guest.Address, writer.Written);
+            Outbox.Add(client.Address, writer.Written);
         }
     }
 }

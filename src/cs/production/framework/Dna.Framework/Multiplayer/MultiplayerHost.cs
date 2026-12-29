@@ -25,7 +25,7 @@ internal partial struct MultiplayerHost
     private MultiplayerKey _key;
     private MultiplayerStateHashes _stateHashes;
     private MultiplayerSteps _steps;
-    private ArrayBounded<MultiplayerHostedGuest> _guests;
+    private ArrayBounded<MultiplayerHostedClient> _clients;
     private ArrayDynamic<byte> _world;
     private TimeSpan _worldTime;
     private uint _worldId;
@@ -41,16 +41,16 @@ internal partial struct MultiplayerHost
 
     public long StepCount { get; private set; }
 
-    public int GuestCount { get; private set; }
+    public int ClientCount { get; private set; }
 
     private readonly bool HasWorld => _worldId != 0 && !_world.IsEmpty;
 
     public static MultiplayerHost Create(in MultiplayerRules rules, in MultiplayerKey key)
     {
-        var guests = ArrayBounded.Create<MultiplayerHostedGuest>(Memory.Allocator, rules.PlayerCount - 1);
-        for (var i = 0; i < guests.Capacity; i++)
+        var clients = ArrayBounded.Create<MultiplayerHostedClient>(Memory.Allocator, rules.PlayerCount - 1);
+        for (var i = 0; i < clients.Capacity; i++)
         {
-            _ = guests.Add(default);
+            _ = clients.Add(default);
         }
 
         return new MultiplayerHost
@@ -58,7 +58,7 @@ internal partial struct MultiplayerHost
             _rules = rules,
             _key = key,
             _steps = MultiplayerSteps.Create(rules.StepCapacity),
-            _guests = guests,
+            _clients = clients,
             _world = ArrayDynamic.Create<byte>(Memory.Allocator),
             Outbox = MultiplayerOutbox.Create()
         };
@@ -70,13 +70,13 @@ internal partial struct MultiplayerHost
         var hostInput = default(MultiplayerInput);
         input.CopyTo(hostInput[..]);
         step.Add(0, hostInput);
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            ref var guest = ref _guests[i];
-            if (guest.IsPlaying)
+            ref var client = ref _clients[i];
+            if (client.IsPlaying)
             {
-                TakeInput(ref guest);
-                step.Add(i + 1, guest.LastInput);
+                TakeInput(ref client);
+                step.Add(i + 1, client.LastInput);
             }
         }
 
@@ -104,7 +104,7 @@ internal partial struct MultiplayerHost
 
     public bool IsWorldWanted(ulong stateHash)
     {
-        if (GuestCount == 0)
+        if (ClientCount == 0)
         {
             return false;
         }
@@ -118,7 +118,7 @@ internal partial struct MultiplayerHost
     {
         if (world.IsEmpty || world.Length > MultiplayerRules.MostWorldBytes)
         {
-            Log.Error("The world has {0} bytes, and guests can only get 1 to {1}."u8, world.Length, MultiplayerRules.MostWorldBytes);
+            Log.Error("The world has {0} bytes, and clients can only get 1 to {1}."u8, world.Length, MultiplayerRules.MostWorldBytes);
             RemoveAll(MultiplayerEndReason.WorldTooBig);
             return;
         }
@@ -136,39 +136,39 @@ internal partial struct MultiplayerHost
             _isWorldChanged = false;
         }
 
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            ref var guest = ref _guests[i];
-            if (guest.WorldId < _changedWorldId || !guest.IsWorldLoaded)
+            ref var client = ref _clients[i];
+            if (client.WorldId < _changedWorldId || !client.IsWorldLoaded)
             {
-                guest.LastInTime = isChanged ? Now : guest.LastInTime;
-                guest.StartWorld();
+                client.LastInTime = isChanged ? Now : client.LastInTime;
+                client.StartWorld();
             }
         }
     }
 
     public void RemoveLost()
     {
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            ref var guest = ref _guests[i];
-            if (!guest.IsConnected)
+            ref var client = ref _clients[i];
+            if (!client.IsConnected)
             {
                 continue;
             }
 
-            var isBehind = !guest.IsWorldLoaded || StepCount - guest.PlayedStep > SecondsBehindAllowed * _rules.StepsPerSecond;
+            var isBehind = !client.IsWorldLoaded || StepCount - client.PlayedStep > SecondsBehindAllowed * _rules.StepsPerSecond;
             if (!isBehind)
             {
-                guest.LastInTime = Now;
+                client.LastInTime = Now;
             }
 
-            var isLost = guest.IsWorldLoaded && guest.ReceivedStep <= StepCount - _steps.Capacity;
-            if (Now - guest.LastHeard > MultiplayerRules.SilenceTime)
+            var isLost = client.IsWorldLoaded && client.ReceivedStep <= StepCount - _steps.Capacity;
+            if (Now - client.LastHeard > MultiplayerRules.SilenceTime)
             {
                 Remove(i, MultiplayerEndReason.LostConnection);
             }
-            else if (isLost || Now - guest.LastInTime > (guest.IsWorldLoaded ? BehindTime : LoadingTime))
+            else if (isLost || Now - client.LastInTime > (client.IsWorldLoaded ? BehindTime : LoadingTime))
             {
                 Remove(i, MultiplayerEndReason.TooSlow);
             }
@@ -177,9 +177,9 @@ internal partial struct MultiplayerHost
 
     public void RemoveAll(MultiplayerEndReason reason)
     {
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            if (_guests[i].IsConnected)
+            if (_clients[i].IsConnected)
             {
                 Remove(i, reason);
             }
@@ -189,7 +189,7 @@ internal partial struct MultiplayerHost
     public void Destroy()
     {
         _steps.Destroy();
-        _guests.Destroy();
+        _clients.Destroy();
         _world.Destroy();
         Outbox.Destroy();
         this = default;
@@ -197,9 +197,9 @@ internal partial struct MultiplayerHost
 
     private readonly bool IsWorldAwaited()
     {
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            if (_guests[i].IsConnected && !_guests[i].IsWorldLoaded)
+            if (_clients[i].IsConnected && !_clients[i].IsWorldLoaded)
             {
                 return true;
             }
@@ -208,18 +208,18 @@ internal partial struct MultiplayerHost
         return false;
     }
 
-    private readonly void TakeInput(ref MultiplayerHostedGuest guest)
+    private readonly void TakeInput(ref MultiplayerHostedClient client)
     {
-        ref var inputs = ref guest.Inputs;
-        if (!guest.IsWorldLoaded)
+        ref var inputs = ref client.Inputs;
+        if (!client.IsWorldLoaded)
         {
             inputs.RemoveBefore(inputs.End);
-            guest.LastInput[0] = 0;
+            client.LastInput[0] = 0;
             return;
         }
 
         var waitingCount = Math.Max(inputs.Count - 1, 0);
-        var excess = guest.Backlog.TakeExcess(waitingCount, Now);
+        var excess = client.Backlog.TakeExcess(waitingCount, Now);
         while (excess > 0 && inputs.Count > 1 && inputs[inputs.First][0] == inputs[inputs.First + 1][0])
         {
             inputs.RemoveBefore(inputs.First + 1);
@@ -228,23 +228,23 @@ internal partial struct MultiplayerHost
 
         if (inputs.Count > 0)
         {
-            guest.LastInput = inputs[inputs.First];
+            client.LastInput = inputs[inputs.First];
             inputs.RemoveBefore(inputs.First + 1);
         }
-        else if (Now - guest.LastHeard > LettingGoTime)
+        else if (Now - client.LastHeard > LettingGoTime)
         {
-            guest.LastInput[0] = 0;
+            client.LastInput[0] = 0;
         }
     }
 
     private void Remove(int index, MultiplayerEndReason reason)
     {
-        ref var guest = ref _guests[index];
-        Outbox.AddLeave(guest.Address, guest.Connection, reason);
+        ref var client = ref _clients[index];
+        Outbox.AddLeave(client.Address, client.Connection, reason);
         Log.Info("Player {0} left the match: {1}"u8, index + 2, MultiplayerEndReasonFunctions.GetName(reason));
-        guest = new MultiplayerHostedGuest { Address = guest.Address };
-        GuestCount--;
-        if (GuestCount == 0)
+        client = new MultiplayerHostedClient { Address = client.Address };
+        ClientCount--;
+        if (ClientCount == 0)
         {
             _world.Clear();
         }

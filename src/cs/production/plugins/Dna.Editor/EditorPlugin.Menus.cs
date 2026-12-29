@@ -64,7 +64,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        var destroyOptions = new EditorUiMenuItemOptions { IsDisabled = !State.SelectedEntity.IsAlive || Multiplayer.IsGuest };
+        var destroyOptions = new EditorUiMenuItemOptions { IsDisabled = !State.SelectedEntity.IsAlive || Multiplayer.IsClient };
         if (EditorUi.MenuItem("Destroy Entity…"u8, destroyOptions))
         {
             OpenDestroyDialog(State.SelectedEntity);
@@ -96,7 +96,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        var clockOptions = new EditorUiMenuItemOptions { IsDisabled = Multiplayer.IsGuest };
+        var clockOptions = new EditorUiMenuItemOptions { IsDisabled = Multiplayer.IsClient };
         if (EditorUi.MenuItem(clock.IsPaused ? "Resume"u8 : "Pause"u8, clockOptions))
         {
             clock.IsPaused = !clock.IsPaused;
@@ -134,13 +134,13 @@ public partial struct EditorPlugin
 
     private static void ShowSpeedItems(ref GameClock clock)
     {
-        var fasterOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed >= FastestSpeed || Multiplayer.IsGuest };
+        var fasterOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed >= FastestSpeed || Multiplayer.IsClient };
         if (EditorUi.MenuItem("Faster"u8, fasterOptions))
         {
             clock.Speed = Math.Min(clock.Speed * 2, FastestSpeed);
         }
 
-        var slowerOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed <= SlowestSpeed || Multiplayer.IsGuest };
+        var slowerOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed <= SlowestSpeed || Multiplayer.IsClient };
         if (EditorUi.MenuItem("Slower"u8, slowerOptions))
         {
             clock.Speed = Math.Max(clock.Speed / 2, SlowestSpeed);
@@ -163,7 +163,7 @@ public partial struct EditorPlugin
             {
                 IsCheckable = true,
                 IsChecked = speed == clock.Speed,
-                IsDisabled = Multiplayer.IsGuest
+                IsDisabled = Multiplayer.IsClient
             };
             if (EditorUi.MenuItem(State.Label, options))
             {

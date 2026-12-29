@@ -60,7 +60,7 @@ public sealed class MapPlacingTests : IDisposable
 
     public void Dispose()
     {
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
         MapEditor.Destroy(ref _editing);
         Maps.Destroy(_world);
         _world.Destroy();
@@ -264,24 +264,24 @@ public sealed class MapPlacingTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnEntityThatWasPlaced_WhenAGuestUndoesIt_ThenItStaysAlsoWhenThePlayerIsNoLongerAGuest()
+    public void GivenAnEntityThatWasPlaced_WhenAClientUndoesIt_ThenItStaysAlsoWhenThePlayerIsNoLongerAClient()
     {
         Assert.True(Click(MouseButton.Left, 5.1f, 3.7f));
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         PressKey(Key.LeftControl);
         PressKey(Key.Z);
         Assert.False(Edit());
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
 
         Assert.False(Edit());
         Assert.Equal(4, Entities.Length);
     }
 
     [Fact]
-    public void WhenAGuestClicksAnEmptyPlace_ThenNothingIsPlacedThere()
+    public void WhenAClientClicksAnEmptyPlace_ThenNothingIsPlacedThere()
     {
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Assert.False(Click(MouseButton.Left, 5.1f, 3.7f));
 

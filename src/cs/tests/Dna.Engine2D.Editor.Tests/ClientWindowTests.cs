@@ -7,7 +7,7 @@ using bottlenoselabs.Dna.Editor;
 namespace bottlenoselabs.Dna.Engine2D.Editor.Tests;
 
 [Collection(nameof(Memory))]
-public sealed class GuestWindowTests : IDisposable
+public sealed class ClientWindowTests : IDisposable
 {
     private const int Width = 1600;
     private const int Height = 1200;
@@ -26,7 +26,7 @@ public sealed class GuestWindowTests : IDisposable
 
     public void Dispose()
     {
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
         MapEditor.Destroy(ref _map);
         if (_world.IsAlive)
         {
@@ -45,22 +45,22 @@ public sealed class GuestWindowTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GivenAnEditorWithInput_WhenTheMapsWindowIsShown_ThenOnlyAGuestIsNotEditing(bool isGuest)
+    public void GivenAnEditorWithInput_WhenTheMapsWindowIsShown_ThenOnlyAClientIsNotEditing(bool isClient)
     {
         StartOrSkip();
         PressKey(Key.Grave);
-        Multiplayer.IsGuest = isGuest;
+        Multiplayer.IsClient = isClient;
 
         Show();
 
         Assert.True(_map.IsShown);
-        Assert.Equal(!isGuest, _map.IsEditing);
+        Assert.Equal(!isClient, _map.IsEditing);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GivenAClip_WhenAddKeyIsClicked_ThenOnlyAGuestAddsNone(bool isGuest)
+    public void GivenAClip_WhenAddKeyIsClicked_ThenOnlyAClientAddsNone(bool isClient)
     {
         StartOrSkip();
         _animation.Clip = _clip;
@@ -70,13 +70,13 @@ public sealed class GuestWindowTests : IDisposable
         Show();
         var keyCount = _clips.GetKeys(_clip, Track).Length;
 
-        ClickAs(isGuest, "\"Animation\" > \"Add key\"");
+        ClickAs(isClient, "\"Animation\" > \"Add key\"");
 
-        Assert.Equal(isGuest ? keyCount : keyCount + 1, _clips.GetKeys(_clip, Track).Length);
+        Assert.Equal(isClient ? keyCount : keyCount + 1, _clips.GetKeys(_clip, Track).Length);
     }
 
     [Fact]
-    public void WhenAGuestChoosesAClip_ThenItIsShown()
+    public void WhenAClientChoosesAClip_ThenItIsShown()
     {
         StartOrSkip();
         ClickAs(true, "\"Animation\" > \"Clip\"");
@@ -87,7 +87,7 @@ public sealed class GuestWindowTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestClicksLevel_ThenItIsShown()
+    public void WhenAClientClicksLevel_ThenItIsShown()
     {
         StartOrSkip();
 
@@ -96,13 +96,13 @@ public sealed class GuestWindowTests : IDisposable
         Assert.True(_overlay.IsLevelShown);
     }
 
-    private void ClickAs(bool isGuest, string names)
+    private void ClickAs(bool isClient, string names)
     {
         Assert.True(Ui.TryGetNamedId(Encoding.UTF8.GetBytes(names), out var id));
         Ui.Want(id);
         Show();
         Assert.True(Ui.TryGetWantedPosition(out var position), names);
-        Multiplayer.IsGuest = isGuest;
+        Multiplayer.IsClient = isClient;
         SendMouse(InputEventType.MouseMove, position);
         Show();
         Show();

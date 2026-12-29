@@ -24,7 +24,7 @@ public partial struct EditorPlugin
             return false;
         }
 
-        EditorUi.IsReadOnly = Multiplayer.IsGuest;
+        EditorUi.IsReadOnly = Multiplayer.IsClient;
         return true;
     }
 

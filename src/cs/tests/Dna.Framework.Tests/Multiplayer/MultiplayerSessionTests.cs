@@ -12,28 +12,28 @@ public sealed class MultiplayerSessionTests : IDisposable
     private const double MostSecondsToArrive = 10;
 
     private readonly World _hostWorld;
-    private readonly World _guestWorld;
+    private readonly World _clientWorld;
     private readonly ArrayDynamic<byte> _bytes;
     private GameClock _hostClock = new(60);
-    private GameClock _guestClock = new(60);
+    private GameClock _clientClock = new(60);
     private MultiplayerSession _host;
-    private MultiplayerSession _guest;
+    private MultiplayerSession _client;
 
     public MultiplayerSessionTests()
     {
         LogMessages.Capture();
         Assert.False(Jobs.Initialize(1).IsError);
         _hostWorld = World.Create("Host"u8);
-        _guestWorld = World.Create("Guest"u8);
+        _clientWorld = World.Create("Client"u8);
         _bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
     }
 
     public void Dispose()
     {
         _host.Destroy();
-        _guest.Destroy();
+        _client.Destroy();
         _bytes.Destroy();
-        _guestWorld.Destroy();
+        _clientWorld.Destroy();
         _hostWorld.Destroy();
         Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("never given back", StringComparison.Ordinal));
         Jobs.Shutdown();
@@ -41,38 +41,38 @@ public sealed class MultiplayerSessionTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestJoinsOverUdp_ThenItPlaysTheHostsStepsInItsWorld()
+    public void WhenAClientJoinsOverUdp_ThenItPlaysTheHostsStepsInItsWorld()
     {
         var options = CreateOptions();
         _host = MultiplayerSession.CreateHost(options, 0).Value;
-        _guest = MultiplayerSession.CreateGuest(options, GetAddress(_host.Port)).Value;
+        _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
         _hostWorld.Set(new TestSpeed { Value = 5 });
 
-        var guestStepCount = 0;
+        var clientStepCount = 0;
         var start = Stopwatch.GetTimestamp();
-        while (guestStepCount < 10 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
+        while (clientStepCount < 10 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _ = Play(_host, ref _hostClock, _hostWorld);
-            guestStepCount += Play(_guest, ref _guestClock, _guestWorld);
+            clientStepCount += Play(_client, ref _clientClock, _clientWorld);
         }
 
-        Assert.InRange(guestStepCount, 10, int.MaxValue);
-        Assert.Equal(MultiplayerRole.Guest, _guest.Role);
-        Assert.Equal(1, _guest.Player);
-        Assert.Equal(5, _guestWorld.Get<TestSpeed>().Value);
+        Assert.InRange(clientStepCount, 10, int.MaxValue);
+        Assert.Equal(MultiplayerRole.Client, _client.Role);
+        Assert.Equal(1, _client.Player);
+        Assert.Equal(5, _clientWorld.Get<TestSpeed>().Value);
     }
 
     [Fact]
-    public void GivenAGuestThatWaits_WhenItTriesToStep_ThenOnlyOneLateStepIsKept()
+    public void GivenAClientThatWaits_WhenItTriesToStep_ThenOnlyOneLateStepIsKept()
     {
-        _guest = MultiplayerSession.CreateGuest(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
-        _guestClock.Advance(TimeSpan.FromMilliseconds(200));
+        _client = MultiplayerSession.CreateClient(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
+        _clientClock.Advance(TimeSpan.FromMilliseconds(200));
 
-        var isStepTaken = _guest.TryStep(ref _guestClock);
+        var isStepTaken = _client.TryStep(ref _clientClock);
 
         Assert.False(isStepTaken);
-        Assert.True(_guestClock.TryStep());
-        Assert.False(_guestClock.TryStep());
+        Assert.True(_clientClock.TryStep());
+        Assert.False(_clientClock.TryStep());
     }
 
     [Fact]
@@ -110,37 +110,37 @@ public sealed class MultiplayerSessionTests : IDisposable
     }
 
     [Fact]
-    public void WhenAHostIsCreatedAndDestroyed_ThenThisGameIsNeverAGuest()
+    public void WhenAHostIsCreatedAndDestroyed_ThenThisGameIsNeverAClient()
     {
         _host = MultiplayerSession.CreateHost(CreateOptions(), 0).Value;
-        Assert.False(Multiplayer.IsGuest);
+        Assert.False(Multiplayer.IsClient);
 
         _host.Destroy();
 
-        Assert.False(Multiplayer.IsGuest);
+        Assert.False(Multiplayer.IsClient);
     }
 
     [Fact]
-    public void WhenAGuestIsCreated_ThenThisGameIsAGuestUntilItsSessionIsDestroyed()
+    public void WhenAClientIsCreated_ThenThisGameIsAClientUntilItsSessionIsDestroyed()
     {
-        _guest = MultiplayerSession.CreateGuest(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
-        Assert.True(Multiplayer.IsGuest);
-        Assert.True(App.SharedState.IsGuest);
+        _client = MultiplayerSession.CreateClient(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
+        Assert.True(Multiplayer.IsClient);
+        Assert.True(App.SharedState.IsClient);
 
-        _guest.Leave(MultiplayerEndReason.Left);
-        Assert.True(Multiplayer.IsGuest);
-        _guest.Destroy();
+        _client.Leave(MultiplayerEndReason.Left);
+        Assert.True(Multiplayer.IsClient);
+        _client.Destroy();
 
-        Assert.False(Multiplayer.IsGuest);
+        Assert.False(Multiplayer.IsClient);
     }
 
     [Fact]
-    public void WhenAGuestCannotBeCreated_ThenThisGameIsNotAGuest()
+    public void WhenAClientCannotBeCreated_ThenThisGameIsNotAClient()
     {
-        var created = MultiplayerSession.CreateGuest(default, GetAddress(MultiplayerSession.DefaultPort));
+        var created = MultiplayerSession.CreateClient(default, GetAddress(MultiplayerSession.DefaultPort));
 
         Assert.True(created.IsError);
-        Assert.False(Multiplayer.IsGuest);
+        Assert.False(Multiplayer.IsClient);
     }
 
     [Fact]

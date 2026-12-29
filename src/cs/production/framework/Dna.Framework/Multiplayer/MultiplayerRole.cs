@@ -8,5 +8,5 @@ public enum MultiplayerRole
 {
     None,
     Host,
-    Guest
+    Client
 }

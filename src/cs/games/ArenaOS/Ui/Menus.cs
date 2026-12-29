@@ -99,8 +99,8 @@ internal struct Menus
         }
         else if (IsResultShown)
         {
-            var isGuest = session.Role == MultiplayerRole.Guest;
-            ShowResult(world.Get<Match>(), world.Get<StepTime>().Seconds, isGuest);
+            var isClient = session.Role == MultiplayerRole.Client;
+            ShowResult(world.Get<Match>(), world.Get<StepTime>().Seconds, isClient);
         }
     }
 
@@ -109,7 +109,7 @@ internal struct Menus
         return role switch
         {
             MultiplayerRole.Host => "The match ends for everyone."u8,
-            MultiplayerRole.Guest => "The others play on."u8,
+            MultiplayerRole.Client => "The others play on."u8,
             _ => "The match starts over."u8
         };
     }
@@ -184,7 +184,7 @@ internal struct Menus
     private void ShowResult(
         in Match match,
         float stepSeconds,
-        bool isGuest)
+        bool isClient)
     {
         var tenths = (int)(match.StepCount * stepSeconds * TenthsPerSecond);
         var time = default(StringInline);
@@ -201,8 +201,8 @@ internal struct Menus
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         GameUi.BeginScreen(match.Result == MatchResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
-        var playOptions = new GameUiMenuRowOptions { IsDisabled = isGuest };
-        var playLabel = isGuest ? "Waiting for the host"u8 : "Play again"u8;
+        var playOptions = new GameUiMenuRowOptions { IsDisabled = isClient };
+        var playLabel = isClient ? "Waiting for the host"u8 : "Play again"u8;
         _isRestartWanted |= GameUi.MenuButton(playLabel, playOptions) && match.CanPlayAgain;
         ShowQuitButton();
         GameUi.EndMenu();

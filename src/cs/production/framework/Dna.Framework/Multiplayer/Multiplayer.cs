@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class Multiplayer
 {
-    public static bool IsGuest
+    public static bool IsClient
     {
-        get => App.SharedState.IsGuest;
-        internal set => App.SharedState.IsGuest = value;
+        get => App.SharedState.IsClient;
+        internal set => App.SharedState.IsClient = value;
     }
 }

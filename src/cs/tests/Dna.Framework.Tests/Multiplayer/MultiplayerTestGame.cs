@@ -12,7 +12,7 @@ internal sealed class MultiplayerTestGame : IDisposable
     private readonly bool _isHost;
     private readonly TimeSpan _start;
     private MultiplayerHost _host;
-    private MultiplayerGuest _guest;
+    private MultiplayerClient _client;
     private GameClock _clock = new(MultiplayerTestMatch.StepsPerSecond);
 
     public MultiplayerTestGame(NetworkAddress address, in MultiplayerRules rules)
@@ -33,7 +33,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         NetworkAddress host,
         TimeSpan now)
     {
-        _guest = MultiplayerGuest.Create(rules, host, (ulong)now.Ticks + 1);
+        _client = MultiplayerClient.Create(rules, host, (ulong)now.Ticks + 1);
         _start = now;
         Address = address;
     }
@@ -42,7 +42,7 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public ref MultiplayerHost Host => ref _host;
 
-    public ref MultiplayerGuest Guest => ref _guest;
+    public ref MultiplayerClient Client => ref _client;
 
     public ulong State { get; set; }
 
@@ -54,7 +54,7 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public int WorldLength { get; set; } = WorldBytes;
 
-    public long StepCount => _isHost ? _host.StepCount : _guest.StepCount;
+    public long StepCount => _isHost ? _host.StepCount : _client.StepCount;
 
     public Dictionary<long, ulong> States { get; } = [];
 
@@ -63,7 +63,7 @@ internal sealed class MultiplayerTestGame : IDisposable
     public void Receive(IEnumerable<MultiplayerTestPacket> packets, TimeSpan now)
     {
         _host.Now = now;
-        _guest.Now = now - _start;
+        _client.Now = now - _start;
         foreach (var packet in packets)
         {
             if (_isHost)
@@ -72,7 +72,7 @@ internal sealed class MultiplayerTestGame : IDisposable
             }
             else
             {
-                _guest.Receive(packet.From, packet.Bytes);
+                _client.Receive(packet.From, packet.Bytes);
             }
         }
 
@@ -82,7 +82,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
         else
         {
-            _guest.LeaveIfLost();
+            _client.LeaveIfLost();
         }
     }
 
@@ -92,7 +92,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         {
             SendWorld();
         }
-        else if (!_isHost && _guest.TryTakeWorld(out var world))
+        else if (!_isHost && _client.TryTakeWorld(out var world))
         {
             State = BitConverter.ToUInt64(world.AsSpan());
             Assert.True(world.AsSpan()[sizeof(ulong)..].SequenceEqual(CreateWorld().AsSpan(sizeof(ulong))));
@@ -100,12 +100,12 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
 
         _clock.Advance(IsSlow ? elapsedTime / 4 : elapsedTime);
-        for (var extra = _isHost || IsSlow ? 0 : _guest.TakeExtraStepCount(); extra > 0; extra--)
+        for (var extra = _isHost || IsSlow ? 0 : _client.TakeExtraStepCount(); extra > 0; extra--)
         {
             _clock.StepOnce();
         }
 
-        while ((_isHost || _guest.CanStep) && _clock.TryStep())
+        while ((_isHost || _client.CanStep) && _clock.TryStep())
         {
             PlayStep();
         }
@@ -122,15 +122,15 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
         else
         {
-            _guest.Send();
-            network.Send(Address, ref _guest.Outbox, now);
+            _client.Send();
+            network.Send(Address, ref _client.Outbox, now);
         }
     }
 
     public void Dispose()
     {
         _host.Destroy();
-        _guest.Destroy();
+        _client.Destroy();
     }
 
     private void PlayStep()
@@ -142,7 +142,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
         else
         {
-            _guest.PlayStep(Input, out step);
+            _client.PlayStep(Input, out step);
         }
 
         Steps.Add(step);
@@ -160,9 +160,9 @@ internal sealed class MultiplayerTestGame : IDisposable
         {
             _host.SetStateHash(State);
         }
-        else if (_guest.IsStateHashWanted)
+        else if (_client.IsStateHashWanted)
         {
-            _guest.SetStateHash(State);
+            _client.SetStateHash(State);
         }
     }
 

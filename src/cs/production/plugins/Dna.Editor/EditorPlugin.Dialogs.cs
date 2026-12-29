@@ -15,7 +15,7 @@ public partial struct EditorPlugin
 
     private static void ShowDestroyDialog()
     {
-        if (!State.EntityToDestroy.IsAlive || Multiplayer.IsGuest)
+        if (!State.EntityToDestroy.IsAlive || Multiplayer.IsClient)
         {
             State.IsDestroyDialogOpen = false;
         }

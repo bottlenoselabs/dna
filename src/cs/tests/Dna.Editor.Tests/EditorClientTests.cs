@@ -6,7 +6,7 @@ using System.Text;
 namespace bottlenoselabs.Dna.Editor.Tests;
 
 [Collection(nameof(EditorPlugin))]
-public sealed class EditorGuestTests : IDisposable
+public sealed class EditorClientTests : IDisposable
 {
     private const int Width = 1600;
     private const int Height = 1200;
@@ -23,7 +23,7 @@ public sealed class EditorGuestTests : IDisposable
 
     public void Dispose()
     {
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
         _world.Destroy();
         Log.Clear();
         _editor.Destroy();
@@ -37,32 +37,32 @@ public sealed class EditorGuestTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WhenAGamesWindowIsClicked_ThenOnlyAGuestChangesNothing(bool isGuest)
+    public void WhenAGamesWindowIsClicked_ThenOnlyAClientChangesNothing(bool isClient)
     {
         StartOrSkip();
 
-        ClickAs(isGuest, "\"Cheats\" > \"Cheat\"");
+        ClickAs(isClient, "\"Cheats\" > \"Cheat\"");
 
-        Assert.Equal(!isGuest, _isCheating);
+        Assert.Equal(!isClient, _isCheating);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GivenASelectedEntity_WhenItsComponentIsClicked_ThenOnlyAGuestChangesNothing(bool isGuest)
+    public void GivenASelectedEntity_WhenItsComponentIsClicked_ThenOnlyAClientChangesNothing(bool isClient)
     {
         StartOrSkip();
         Enter($"go {_entity.Slot}");
 
-        ClickAs(isGuest, FindField());
+        ClickAs(isClient, FindField());
 
-        Assert.Equal(!isGuest, _entity.Get<TestSwitch>().IsOn);
+        Assert.Equal(!isClient, _entity.Get<TestSwitch>().IsOn);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GivenASelectedEntity_WhenItsDestructionIsConfirmed_ThenOnlyAGuestsEntityIsStillThere(bool isGuest)
+    public void GivenASelectedEntity_WhenItsDestructionIsConfirmed_ThenOnlyAClientsEntityIsStillThere(bool isClient)
     {
         StartOrSkip();
         Enter($"go {_entity.Slot}");
@@ -70,9 +70,9 @@ public sealed class EditorGuestTests : IDisposable
         ClickAs(false, "\"#menu bar\" > \"Object\" > \"Destroy Entity…\"");
         var name = $"\"{GetDialogTitle()}\" > \"Destroy Entity\"";
 
-        ClickAs(isGuest, name);
+        ClickAs(isClient, name);
 
-        Assert.Equal(isGuest, _entity.IsAlive);
+        Assert.Equal(isClient, _entity.IsAlive);
     }
 
     [Theory]
@@ -80,13 +80,13 @@ public sealed class EditorGuestTests : IDisposable
     [InlineData("\"#toolbar\" > \"Pause\"", true)]
     [InlineData("\"#toolbar\" > \"Step Forward\"", false)]
     [InlineData("\"#toolbar\" > \"Step Forward\"", true)]
-    public void WhenTheClocksButtonIsClicked_ThenOnlyAGuestsGameIsNotPaused(string button, bool isGuest)
+    public void WhenTheClocksButtonIsClicked_ThenOnlyAClientsGameIsNotPaused(string button, bool isClient)
     {
         StartOrSkip();
 
-        ClickAs(isGuest, button);
+        ClickAs(isClient, button);
 
-        Assert.Equal(!isGuest, _clock.IsPaused);
+        Assert.Equal(!isClient, _clock.IsPaused);
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public sealed class EditorGuestTests : IDisposable
     [InlineData("Faster")]
     [InlineData("Slower")]
     [InlineData("4×")]
-    public void WhenAGuestClicksAnItemOfThePlaybackMenu_ThenTheClockIsAsItWas(string item)
+    public void WhenAClientClicksAnItemOfThePlaybackMenu_ThenTheClockIsAsItWas(string item)
     {
         StartOrSkip();
         ClickAs(false, "\"#menu bar\" > \"Playback\"");
@@ -109,10 +109,10 @@ public sealed class EditorGuestTests : IDisposable
     [Theory]
     [InlineData("pause")]
     [InlineData("step")]
-    public void WhenAGuestEntersACommandThatPauses_ThenTheGameIsNotPaused(string command)
+    public void WhenAClientEntersACommandThatPauses_ThenTheGameIsNotPaused(string command)
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Enter(command);
 
@@ -120,11 +120,11 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void GivenAPausedClock_WhenAGuestEntersResume_ThenItIsStillPaused()
+    public void GivenAPausedClock_WhenAClientEntersResume_ThenItIsStillPaused()
     {
         StartOrSkip();
         _clock.IsPaused = true;
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Enter("resume");
 
@@ -132,13 +132,13 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestEntersAGamesCommand_ThenItDoesNotRunAlsoWhenTheGuestIsAHostAgain()
+    public void WhenAClientEntersAGamesCommand_ThenItDoesNotRunAlsoWhenTheClientIsAHostAgain()
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Enter("spawn 5");
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
         Show(2);
 
         Assert.Equal(0, _spawnCount);
@@ -146,10 +146,10 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestEntersHelp_ThenTheCommandsAreListed()
+    public void WhenAClientEntersHelp_ThenTheCommandsAreListed()
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Enter("help");
 
@@ -157,10 +157,10 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void GivenConsoleLines_WhenAGuestEntersClear_ThenTheyAreGone()
+    public void GivenConsoleLines_WhenAClientEntersClear_ThenTheyAreGone()
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
         Enter("help");
 
         Enter("clear");
@@ -169,10 +169,10 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestEntersNothing_ThenTheConsoleStaysEmpty()
+    public void WhenAClientEntersNothing_ThenTheConsoleStaysEmpty()
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Show(3);
 
@@ -180,7 +180,7 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void GivenAClosedGamesWindow_WhenAGuestsEditorIsShown_ThenNothingIsLeftReadOnly()
+    public void GivenAClosedGamesWindow_WhenAClientsEditorIsShown_ThenNothingIsLeftReadOnly()
     {
         StartOrSkip();
         ClickAs(true, "\"#menu bar\" > \"Window\"");
@@ -193,11 +193,11 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestGoesToASingleton_ThenItIsSelected()
+    public void WhenAClientGoesToASingleton_ThenItIsSelected()
     {
         StartOrSkip();
         _world.Set(default(TestSwitch));
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         ClickAs(true, "\"Entities\" > \"Go to\"");
         Type("TestSwitch");
@@ -208,14 +208,14 @@ public sealed class EditorGuestTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestEntersGo_ThenTheEntityIsSelected()
+    public void WhenAClientEntersGo_ThenTheEntityIsSelected()
     {
         StartOrSkip();
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Enter($"go {_entity.Slot}");
 
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
         Show(1);
         Assert.NotEmpty(FindField());
     }
@@ -261,10 +261,10 @@ public sealed class EditorGuestTests : IDisposable
         return Ui.TryGetWantedPosition(out position);
     }
 
-    private void ClickAs(bool isGuest, string names)
+    private void ClickAs(bool isClient, string names)
     {
         Assert.True(IsShown(names, out var position), names);
-        Multiplayer.IsGuest = isGuest;
+        Multiplayer.IsClient = isClient;
         Click(position);
         Show(1);
     }
@@ -281,8 +281,8 @@ public sealed class EditorGuestTests : IDisposable
 
     private void Enter(string command)
     {
-        var isGuest = Multiplayer.IsGuest;
-        ClickAs(isGuest, "\"Console\" > \"##Command\"");
+        var isClient = Multiplayer.IsClient;
+        ClickAs(isClient, "\"Console\" > \"##Command\"");
         Type(command);
         PressKey(Key.Enter);
         Show(2);

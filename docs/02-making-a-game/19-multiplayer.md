@@ -1,6 +1,6 @@
 # Multiplayer
 
-Players on different computers play one match with a `MultiplayerSession`. One player's game is the host, and the others are its guests, so there's no server to pay for. Only the players' input is sent, and each computer plays the same steps, because [the same input gives the same game](../03-working-on-dna/02-handbook.md#design).
+Players on different computers play one match with a `MultiplayerSession`. One player's game is the host, so there's no server to pay for. The games that join it are its clients. Only the players' input is sent, and each computer plays the same steps, because [the same input gives the same game](../03-working-on-dna/02-handbook.md#design).
 
 A match has up to 8 players. It isn't supported in a browser.
 
@@ -13,7 +13,7 @@ A match has up to 8 players. It isn't supported in a browser.
 
 - **The host's port is UDP 36210,** or another one, as in `--host 4000` and `--join 192.168.1.20:4000`. To play over the internet, the host opens it in their router.
 - **Every player needs the same version of the game.** Another one is refused.
-- **A guest can join during a match,** and gets the host's [world](12-entities.md#sending-a-world).
+- **A client can join during a match,** and gets the host's [world](12-entities.md#sending-a-world).
 - **A match can be [recorded and replayed](02-input.md#recording-a-match).** A replay is one player's game alone, with the others from the recording.
 
 ## In a game
@@ -60,12 +60,12 @@ while (session.TryStep(ref clock))
 session.Send();
 ```
 
-- **An input is a few bytes that the game chooses.** The first byte is the buttons that are held, one bit each. The session sends each one until it arrives, and lets go of the buttons of a guest that it doesn't hear from.
+- **An input is a few bytes that the game chooses.** The first byte is the buttons that are held, one bit each. The session sends each one until it arrives, and lets go of the buttons of a client that it doesn't hear from.
 - **Use only `step`'s inputs,** also for the player at this computer, whose number is `session.Player`. `step.IsPlaying` says who's playing. Check each value, because it came from another computer.
-- **The host's steps never wait for a guest.** An input that comes too late is used in the next step.
-- **When the host changes its world between two steps,** such as for a new match, guests get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.
-- **A guest never changes its world itself.** If its state isn't the host's, it's removed from the match. `Multiplayer.IsGuest` says that this game is a guest, and its [in-game editor](13-in-game-editor.md#in-a-multiplayer-match) is read-only.
+- **The host's steps never wait for a client.** An input that comes too late is used in the next step.
+- **When the host changes its world between two steps,** such as for a new match, clients get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.
+- **A client never changes its world itself.** If its state isn't the host's, it's removed from the match. `Multiplayer.IsClient` says that this game joined a match, so it's `false` for the host. A client's [in-game editor](13-in-game-editor.md#in-a-multiplayer-match) is read-only.
 - **`session.Destroy()` leaves the match,** and tells the others. A host that leaves ends it.
 - **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
-- **`session.Status` says how a guest is doing,** and `session.EndReason` why its match ended.
+- **`session.Status` says how a client is doing,** and `session.EndReason` why its match ended.
 - **Nothing is encrypted,** and a host can cheat. Join only a host that you trust.

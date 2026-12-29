@@ -16,7 +16,7 @@ public sealed class EditorStudioTests : IDisposable
     public void Dispose()
     {
         SetRecording(false, false);
-        Multiplayer.IsGuest = false;
+        Multiplayer.IsClient = false;
     }
 
     [Fact]
@@ -92,9 +92,9 @@ public sealed class EditorStudioTests : IDisposable
     [Theory]
     [InlineData("pause")]
     [InlineData("step")]
-    public void GivenAGuest_WhenAPauseOrAStepIsAsked_ThenTheClockGoesOn(string request)
+    public void GivenAClient_WhenAPauseOrAStepIsAsked_ThenTheClockGoesOn(string request)
     {
-        Multiplayer.IsGuest = true;
+        Multiplayer.IsClient = true;
 
         Assert.True(EditorPlugin.TryObey(System.Text.Encoding.UTF8.GetBytes(request).AsSpan(), ref _clock));
 

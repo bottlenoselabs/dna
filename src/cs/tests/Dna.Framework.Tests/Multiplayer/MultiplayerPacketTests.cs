@@ -39,9 +39,9 @@ public sealed class MultiplayerPacketTests : IDisposable
     public void WhenManyInputsArriveAtOnce_ThenAShortPressAmongThemIsPlayed()
     {
         const int inputCount = 30;
-        var guest = JoinAndPlay();
-        var last = GetLastInputs(guest);
-        _match.Network.CutOff = guest.Address;
+        var client = JoinAndPlay();
+        var last = GetLastInputs(client);
+        _match.Network.CutOff = client.Address;
         var bytes = new byte[InputCountStart + 1 + (inputCount * MultiplayerTestGame.InputBytes)];
         last.Bytes.AsSpan(0, FirstInputStart).CopyTo(bytes);
         var firstInput = BinaryPrimitives.ReadInt64LittleEndian(last.Bytes.AsSpan(FirstInputStart)) + last.Bytes[InputCountStart];
@@ -57,47 +57,47 @@ public sealed class MultiplayerPacketTests : IDisposable
     }
 
     [Fact]
-    public void GivenAGuestThatCameBack_WhenItsOldLeaveArrives_ThenItStays()
+    public void GivenAClientThatCameBack_WhenItsOldLeaveArrives_ThenItStays()
     {
-        var guest = JoinAndPlay();
-        guest.Guest.Leave(MultiplayerEndReason.Left);
+        var client = JoinAndPlay();
+        client.Client.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
-        var leave = _match.Network.Sent.Last(sent => sent.From == guest.Address && IsType(sent, MultiplayerPacketType.Leave));
-        _ = _match.Guests.Remove(guest);
-        guest.Dispose();
+        var leave = _match.Network.Sent.Last(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Leave));
+        _ = _match.Clients.Remove(client);
+        client.Dispose();
         _ = JoinAndPlay();
 
         _match.Host.Receive([leave], _match.Now);
 
-        Assert.Equal(1, _match.Host.Host.GuestCount);
+        Assert.Equal(1, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void WhenALeaveHasAnotherConnectionsNumber_ThenTheGuestPlaysOn()
+    public void WhenALeaveHasAnotherConnectionsNumber_ThenTheClientPlaysOn()
     {
-        var guest = JoinAndPlay();
+        var client = JoinAndPlay();
         _match.Host.Host.RemoveAll(MultiplayerEndReason.Left);
         _match.Host.Send(_match.Network, _match.Now);
         var leave = _match.Network.Sent.Last(static sent => IsType(sent, MultiplayerPacketType.Leave));
         leave.Bytes[NumberStart]++;
 
-        guest.Receive([leave], _match.Now);
+        client.Receive([leave], _match.Now);
 
-        Assert.Equal(MultiplayerStatus.Playing, guest.Guest.Status);
+        Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
     }
 
     [Fact]
-    public void WhenAStrangerRefusesAGuest_ThenItStillJoins()
+    public void WhenAStrangerRefusesAClient_ThenItStillJoins()
     {
         var other = _match.Join(3, "2.0"u8);
         _match.Run(0.1);
         var refusal = _match.Network.Sent.Last(static sent => IsType(sent, MultiplayerPacketType.Refusal));
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
 
-        guest.Receive([refusal with { From = other.Address }], _match.Now);
+        client.Receive([refusal with { From = other.Address }], _match.Now);
         _match.Run(1);
 
-        Assert.Equal(MultiplayerStatus.Playing, guest.Guest.Status);
+        Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
     }
 
     [Theory]
@@ -106,17 +106,17 @@ public sealed class MultiplayerPacketTests : IDisposable
     [InlineData(-1, false)]
     public void WhenAPacketSaysHowLargeTheWorldIs_ThenOnlyAnAllowedSizeIsLoaded(int worldBytes, bool isLoaded)
     {
-        var guest = JoinAndPlay();
+        var client = JoinAndPlay();
         var world = CreateNextWorldPacket();
         if (worldBytes != 0)
         {
             BinaryPrimitives.WriteInt32LittleEndian(world.Bytes.AsSpan(WorldBytesStart), worldBytes);
         }
 
-        guest.Receive([world], _match.Now);
-        guest.Send(_match.Network, _match.Now);
+        client.Receive([world], _match.Now);
+        client.Send(_match.Network, _match.Now);
 
-        var loadingWorldId = BinaryPrimitives.ReadUInt32LittleEndian(GetLastInputs(guest).Bytes.AsSpan(LoadingWorldIdStart));
+        var loadingWorldId = BinaryPrimitives.ReadUInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(LoadingWorldIdStart));
         Assert.Equal(isLoaded ? 2u : 1u, loadingWorldId);
     }
 
@@ -125,35 +125,35 @@ public sealed class MultiplayerPacketTests : IDisposable
     [InlineData(1, 0)]
     public void WhenAWorldsPieceIsCut_ThenItIsStillMissing(int cutBytes, int firstMissingPiece)
     {
-        var guest = JoinAndPlay();
+        var client = JoinAndPlay();
         var world = CreateNextWorldPacket();
 
-        guest.Receive([world with { Bytes = world.Bytes[..^cutBytes] }], _match.Now);
-        guest.Send(_match.Network, _match.Now);
+        client.Receive([world with { Bytes = world.Bytes[..^cutBytes] }], _match.Now);
+        client.Send(_match.Network, _match.Now);
 
-        Assert.Equal(firstMissingPiece, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(guest).Bytes.AsSpan(FirstMissingPieceStart)));
+        Assert.Equal(firstMissingPiece, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(FirstMissingPieceStart)));
     }
 
     [Fact]
-    public void WhenAGuestSaysItIsAheadOfTheHost_ThenItStillGetsTheNextSteps()
+    public void WhenAClientSaysItIsAheadOfTheHost_ThenItStillGetsTheNextSteps()
     {
-        var guest = JoinAndPlay();
-        var inputs = GetLastInputs(guest);
+        var client = JoinAndPlay();
+        var inputs = GetLastInputs(client);
         BinaryPrimitives.WriteInt64LittleEndian(inputs.Bytes.AsSpan(ReceivedStepStart), _match.Host.StepCount + 1000);
         BinaryPrimitives.WriteInt64LittleEndian(inputs.Bytes.AsSpan(PlayedStepStart), _match.Host.StepCount + 1000);
 
         _match.Host.Receive([inputs], _match.Now);
         _match.Run(1);
 
-        Assert.InRange(_match.Host.StepCount - guest.StepCount, 0, 3);
+        Assert.InRange(_match.Host.StepCount - client.StepCount, 0, 3);
     }
 
     [Fact]
-    public void WhenAGuestsPacketsAreCut_ThenItCountsAsSilent()
+    public void WhenAClientsPacketsAreCut_ThenItCountsAsSilent()
     {
-        var guest = JoinAndPlay();
-        var inputs = GetLastInputs(guest);
-        _match.Network.CutOff = guest.Address;
+        var client = JoinAndPlay();
+        var inputs = GetLastInputs(client);
+        _match.Network.CutOff = client.Address;
 
         for (var i = 0; i < 6; i++)
         {
@@ -161,20 +161,20 @@ public sealed class MultiplayerPacketTests : IDisposable
             _match.Host.Receive([inputs with { Bytes = inputs.Bytes[..FirstInputStart] }], _match.Now);
         }
 
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void WhenAStateHashIsOfAStepThatTheHostDidNotKeep_ThenTheGuestStays()
+    public void WhenAStateHashIsOfAStepThatTheHostDidNotKeep_ThenTheClientStays()
     {
-        var guest = JoinAndPlay();
-        var inputs = GetLastInputs(guest);
+        var client = JoinAndPlay();
+        var inputs = GetLastInputs(client);
         BinaryPrimitives.WriteInt64LittleEndian(inputs.Bytes.AsSpan(HashStepStart), MultiplayerTestMatch.StepsPerSecond + 1);
         inputs.Bytes[HashStart]++;
 
         _match.Host.Receive([inputs], _match.Now);
 
-        Assert.Equal(1, _match.Host.Host.GuestCount);
+        Assert.Equal(1, _match.Host.Host.ClientCount);
     }
 
     private static bool IsType(MultiplayerTestPacket packet, MultiplayerPacketType type)
@@ -184,14 +184,14 @@ public sealed class MultiplayerPacketTests : IDisposable
 
     private MultiplayerTestGame JoinAndPlay()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1.5);
-        return guest;
+        return client;
     }
 
-    private MultiplayerTestPacket GetLastInputs(MultiplayerTestGame guest)
+    private MultiplayerTestPacket GetLastInputs(MultiplayerTestGame client)
     {
-        return _match.Network.Sent.Last(sent => sent.From == guest.Address && IsType(sent, MultiplayerPacketType.Inputs));
+        return _match.Network.Sent.Last(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Inputs));
     }
 
     private MultiplayerTestPacket CreateNextWorldPacket()

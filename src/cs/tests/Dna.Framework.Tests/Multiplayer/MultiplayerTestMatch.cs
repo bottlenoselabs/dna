@@ -21,7 +21,7 @@ internal sealed class MultiplayerTestMatch : IDisposable
 
     public MultiplayerTestGame Host { get; }
 
-    public List<MultiplayerTestGame> Guests { get; } = [];
+    public List<MultiplayerTestGame> Clients { get; } = [];
 
     public MultiplayerTestNetwork Network { get; } = new();
 
@@ -38,9 +38,9 @@ internal sealed class MultiplayerTestMatch : IDisposable
 
     public MultiplayerTestGame Join(int computer, ReadOnlySpan<byte> version)
     {
-        var guest = new MultiplayerTestGame(GetAddress(computer), CreateRules(version), _hostAddress, Now);
-        Guests.Add(guest);
-        return guest;
+        var client = new MultiplayerTestGame(GetAddress(computer), CreateRules(version), _hostAddress, Now);
+        Clients.Add(client);
+        return client;
     }
 
     public void Run(double seconds)
@@ -54,7 +54,7 @@ internal sealed class MultiplayerTestMatch : IDisposable
     public void RunFrame()
     {
         Now += FrameTime;
-        foreach (var game in Guests.Prepend(Host))
+        foreach (var game in Clients.Prepend(Host))
         {
             game.Receive(Network.TakeArrived(game.Address, Now), Now);
             game.Play(FrameTime);
@@ -65,9 +65,9 @@ internal sealed class MultiplayerTestMatch : IDisposable
     public void Dispose()
     {
         Host.Dispose();
-        foreach (var guest in Guests)
+        foreach (var client in Clients)
         {
-            guest.Dispose();
+            client.Dispose();
         }
     }
 

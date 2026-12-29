@@ -23,7 +23,7 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void WhenGuestsJoin_ThenEachIsAPlayerAndPlaysTheHostsSteps()
+    public void WhenClientsJoin_ThenEachIsAPlayerAndPlaysTheHostsSteps()
     {
         _match.Run(1);
 
@@ -32,10 +32,10 @@ public sealed class MultiplayerTests : IDisposable
         var second = _match.Join(3);
         _match.Run(1);
 
-        Assert.Equal(MultiplayerStatus.Playing, first.Guest.Status);
-        Assert.Equal(1, first.Guest.Player);
-        Assert.Equal(2, second.Guest.Player);
-        Assert.Equal(2, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerStatus.Playing, first.Client.Status);
+        Assert.Equal(1, first.Client.Player);
+        Assert.Equal(2, second.Client.Player);
+        Assert.Equal(2, _match.Host.Host.ClientCount);
         var last = _match.Host.Steps[^1];
         Assert.Equal([true, true, true, false], Enumerable.Range(0, 4).Select(last.IsPlaying));
         AssertSameStates(first);
@@ -65,63 +65,63 @@ public sealed class MultiplayerTests : IDisposable
             _match.RunFrame();
         }
 
-        Assert.Equal(MultiplayerStatus.Playing, first.Guest.Status);
-        Assert.Equal(MultiplayerStatus.Playing, second.Guest.Status);
+        Assert.Equal(MultiplayerStatus.Playing, first.Client.Status);
+        Assert.Equal(MultiplayerStatus.Playing, second.Client.Status);
         Assert.True(first.States.Count > 1000);
         AssertSameStates(first);
         AssertSameStates(second);
     }
 
     [Fact]
-    public void GivenPacketsThatAreLostAndLate_WhenAGuestPressesForOneStep_ThenEachPressIsPlayedOnce()
+    public void GivenPacketsThatAreLostAndLate_WhenAClientPressesForOneStep_ThenEachPressIsPlayedOnce()
     {
         SetNetwork(0.2, 20, 120);
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(2);
         _match.Host.Steps.Clear();
 
         for (var i = 0; i < 1200; i++)
         {
-            guest.Input = [i % 60 == 0 ? Jump : (byte)0, 0];
+            client.Input = [i % 60 == 0 ? Jump : (byte)0, 0];
             _match.RunFrame();
         }
 
-        guest.Input = [0, 0];
+        client.Input = [0, 0];
         _match.Run(1);
 
-        Assert.Equal(CountPresses(guest.Steps), CountPresses(_match.Host.Steps));
+        Assert.Equal(CountPresses(client.Steps), CountPresses(_match.Host.Steps));
         Assert.InRange(CountPresses(_match.Host.Steps), 17, 20);
     }
 
     [Fact]
-    public void GivenALongPause_WhenTheNetworkIsBack_ThenTheGuestIsNoLongerLate()
+    public void GivenALongPause_WhenTheNetworkIsBack_ThenTheClientIsNoLongerLate()
     {
         SetNetwork(0, 20, 30);
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(2);
-        _match.Network.CutOff = guest.Address;
+        _match.Network.CutOff = client.Address;
         _match.Run(2);
-        var stepsBehind = _match.Host.StepCount - guest.StepCount;
+        var stepsBehind = _match.Host.StepCount - client.StepCount;
 
         _match.Network.CutOff = default;
         _match.Run(3);
-        guest.Input = [0, 77];
+        client.Input = [0, 77];
         _match.Run(0.2);
 
         Assert.True(stepsBehind > 100);
-        Assert.InRange(_match.Host.StepCount - guest.StepCount, 0, 5);
+        Assert.InRange(_match.Host.StepCount - client.StepCount, 0, 5);
         Assert.Equal(77, _match.Host.Steps[^1].GetInput(1)[1]);
-        AssertSameStates(guest);
+        AssertSameStates(client);
     }
 
     [Fact]
-    public void GivenAHeldButton_WhenAGuestIsSilentForAMoment_ThenTheHostLetsGoOfItsButtonsOnly()
+    public void GivenAHeldButton_WhenAClientIsSilentForAMoment_ThenTheHostLetsGoOfItsButtonsOnly()
     {
-        var guest = _match.Join(2);
-        guest.Input = [Jump, 55];
+        var client = _match.Join(2);
+        client.Input = [Jump, 55];
         _match.Run(1);
 
-        _match.Network.CutOff = guest.Address;
+        _match.Network.CutOff = client.Address;
         _match.Run(0.2);
         var before = _match.Host.Steps[^1];
         _match.Run(0.2);
@@ -131,78 +131,78 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestIsSilentForLong_ThenBothEndAndTheHostPlaysOn()
+    public void WhenAClientIsSilentForLong_ThenBothEndAndTheHostPlaysOn()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
 
-        _match.Network.CutOff = guest.Address;
+        _match.Network.CutOff = client.Address;
         _match.Run(5.5);
 
-        Assert.Equal(MultiplayerEndReason.LostConnection, guest.Guest.EndReason);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.LostConnection, client.Client.EndReason);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
         Assert.False(_match.Host.Steps[^1].IsPlaying(1));
     }
 
     [Fact]
-    public void GivenAHostThatWasFrozen_WhenItGetsAGuestsPacket_ThenTheGuestStays()
+    public void GivenAHostThatWasFrozen_WhenItGetsAClientsPacket_ThenTheClientStays()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
-        var packet = _match.Network.Sent.Last(sent => sent.From == guest.Address);
+        var packet = _match.Network.Sent.Last(sent => sent.From == client.Address);
 
         _match.Host.Receive([packet], TimeSpan.FromSeconds(7));
 
-        Assert.Equal(1, _match.Host.Host.GuestCount);
+        Assert.Equal(1, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void WhenAGuestLeaves_ThenItIsNoLongerPlayingAndCanComeBack()
+    public void WhenAClientLeaves_ThenItIsNoLongerPlayingAndCanComeBack()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
 
-        guest.Guest.Leave(MultiplayerEndReason.Left);
+        client.Client.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
         var afterLeaving = _match.Host.Steps[^1];
         var again = _match.Join(2);
-        _ = _match.Guests.Remove(guest);
+        _ = _match.Clients.Remove(client);
         _match.Run(1);
 
-        guest.Dispose();
+        client.Dispose();
         Assert.False(afterLeaving.IsPlaying(1));
-        Assert.Equal(1, again.Guest.Player);
+        Assert.Equal(1, again.Client.Player);
         Assert.True(_match.Host.Steps[^1].IsPlaying(1));
         AssertSameStates(again);
     }
 
     [Fact]
-    public void WhenSomeoneElseJoinsAfterAGuestLeft_ThenTheyGetAPlaceNobodyHadBefore()
+    public void WhenSomeoneElseJoinsAfterAClientLeft_ThenTheyGetAPlaceNobodyHadBefore()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
-        guest.Guest.Leave(MultiplayerEndReason.Left);
+        client.Client.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
 
         var other = _match.Join(3);
         _match.Run(1);
 
-        Assert.Equal(2, other.Guest.Player);
+        Assert.Equal(2, other.Client.Player);
     }
 
     [Fact]
-    public void WhenAGuestHasAnotherVersion_ThenItIsRefused()
+    public void WhenAClientHasAnotherVersion_ThenItIsRefused()
     {
-        var guest = _match.Join(2, "2.0"u8);
+        var client = _match.Join(2, "2.0"u8);
 
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEndReason.OtherVersion, guest.Guest.EndReason);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.OtherVersion, client.Client.EndReason);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void GivenAFullMatch_WhenAnotherGuestJoins_ThenItIsRefused()
+    public void GivenAFullMatch_WhenAnotherClientJoins_ThenItIsRefused()
     {
         for (var computer = 2; computer <= 4; computer++)
         {
@@ -214,26 +214,26 @@ public sealed class MultiplayerTests : IDisposable
         var last = _match.Join(5);
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEndReason.HostIsFull, last.Guest.EndReason);
-        Assert.Equal(3, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.HostIsFull, last.Client.EndReason);
+        Assert.Equal(3, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void WhenNobodyAnswers_ThenTheGuestStopsTrying()
+    public void WhenNobodyAnswers_ThenTheClientStopsTrying()
     {
         _match.Network.LostShare = 1;
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
 
         _match.Run(5.5);
 
-        Assert.Equal(MultiplayerEndReason.NoAnswer, guest.Guest.EndReason);
+        Assert.Equal(MultiplayerEndReason.NoAnswer, client.Client.EndReason);
     }
 
     [Fact]
     public void WhenAnAddressThatNeverAnswersAsksToJoin_ThenItGetsNoMoreBytesThanItSent()
     {
-        var guest = _match.Join(2);
-        guest.Send(_match.Network, TimeSpan.Zero);
+        var client = _match.Join(2);
+        client.Send(_match.Network, TimeSpan.Zero);
         var join = _match.Network.Sent.Single();
         _match.Network.Sent.Clear();
 
@@ -243,31 +243,31 @@ public sealed class MultiplayerTests : IDisposable
 
         var answer = Assert.Single(_match.Network.Sent);
         Assert.True(answer.Bytes.Length <= join.Bytes.Length);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void WhenTheHostChangesItsWorldOutsideOfAStep_ThenGuestsGetItAgain()
+    public void WhenTheHostChangesItsWorldOutsideOfAStep_ThenClientsGetItAgain()
     {
         SetNetwork(0.1, 20, 60);
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(2);
 
         _match.Host.State++;
         _match.Run(2);
 
-        Assert.Equal(2, guest.WorldCount);
-        Assert.Equal(MultiplayerStatus.Playing, guest.Guest.Status);
-        Assert.InRange(_match.Host.StepCount - guest.StepCount, 0, 10);
-        AssertSameStates(guest);
+        Assert.Equal(2, client.WorldCount);
+        Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
+        Assert.InRange(_match.Host.StepCount - client.StepCount, 0, 10);
+        AssertSameStates(client);
     }
 
     [Fact]
-    public void WhenTheHostChangesItsWorldEachFrame_ThenGuestsGetItNowAndThen()
+    public void WhenTheHostChangesItsWorldEachFrame_ThenClientsGetItNowAndThen()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
-        var worldCount = guest.WorldCount;
+        var worldCount = client.WorldCount;
 
         for (var i = 0; i < 60; i++)
         {
@@ -277,9 +277,9 @@ public sealed class MultiplayerTests : IDisposable
 
         _match.Run(1);
 
-        Assert.InRange(guest.WorldCount - worldCount, 3, 6);
-        Assert.Equal(MultiplayerStatus.Playing, guest.Guest.Status);
-        Assert.Equal(_match.Host.States[guest.StepCount], guest.State);
+        Assert.InRange(client.WorldCount - worldCount, 3, 6);
+        Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
+        Assert.Equal(_match.Host.States[client.StepCount], client.State);
     }
 
     [Fact]
@@ -298,77 +298,77 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestsStateIsNotTheHosts_ThenItIsRemovedAndBothLogTheStep()
+    public void WhenAClientsStateIsNotTheHosts_ThenItIsRemovedAndBothLogTheStep()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1.5);
 
-        guest.State++;
+        client.State++;
         _match.Run(1.5);
 
-        Assert.Equal(MultiplayerEndReason.Desynced, guest.Guest.EndReason);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.Desynced, client.Client.EndReason);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("Player 2 desynced: its state after step 120", StringComparison.Ordinal));
         Assert.Contains(LogMessages.Messages, static message => message.Contains("This game desynced: its state after step 120", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void WhenAGuestIsTooSlow_ThenItIsRemoved()
+    public void WhenAClientIsTooSlow_ThenItIsRemoved()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
 
-        guest.IsSlow = true;
+        client.IsSlow = true;
         _match.Run(12);
 
-        Assert.Equal(MultiplayerEndReason.TooSlow, guest.Guest.EndReason);
+        Assert.Equal(MultiplayerEndReason.TooSlow, client.Client.EndReason);
     }
 
     [Fact]
-    public void GivenAWorldOfManyPieces_WhenPacketsAreLost_ThenTheGuestGetsItWhole()
+    public void GivenAWorldOfManyPieces_WhenPacketsAreLost_ThenTheClientGetsItWhole()
     {
         SetNetwork(0.2, 20, 90);
         _match.Host.WorldLength = 700_000;
-        var guest = _match.Join(2);
-        guest.WorldLength = _match.Host.WorldLength;
+        var client = _match.Join(2);
+        client.WorldLength = _match.Host.WorldLength;
 
         _match.Run(15);
 
-        Assert.Equal(1, guest.WorldCount);
-        AssertSameStates(guest);
+        Assert.Equal(1, client.WorldCount);
+        AssertSameStates(client);
     }
 
     [Fact]
-    public void GivenAWorldThatTakesTooLongToSend_WhenAGuestJoins_ThenItIsRemoved()
+    public void GivenAWorldThatTakesTooLongToSend_WhenAClientJoins_ThenItIsRemoved()
     {
         SetNetwork(0, 2000, 2000);
         _match.Host.WorldLength = MultiplayerRules.MostWorldBytes;
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
 
         _match.Run(50);
 
-        Assert.Equal(MultiplayerEndReason.TooSlow, guest.Guest.EndReason);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.TooSlow, client.Client.EndReason);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
     }
 
     [Fact]
-    public void GivenTheLargestWorld_WhenAGuestJoins_ThenItGetsItWhole()
+    public void GivenTheLargestWorld_WhenAClientJoins_ThenItGetsItWhole()
     {
         SetNetwork(0, 20, 60);
         _match.Host.WorldLength = MultiplayerRules.MostWorldBytes;
-        var guest = _match.Join(2);
-        guest.WorldLength = _match.Host.WorldLength;
+        var client = _match.Join(2);
+        client.WorldLength = _match.Host.WorldLength;
 
         _match.Run(15);
 
-        Assert.Equal(1, guest.WorldCount);
-        AssertSameStates(guest);
+        Assert.Equal(1, client.WorldCount);
+        AssertSameStates(client);
     }
 
     [Theory]
     [InlineData(200, false)]
     [InlineData(10, true)]
-    public void WhenStrangersFloodTheHost_ThenAGuestPlaysOnAndASmallFloodLetsOthersJoin(int strangerCount, bool canJoin)
+    public void WhenStrangersFloodTheHost_ThenAClientPlaysOnAndASmallFloodLetsOthersJoin(int strangerCount, bool canJoin)
     {
         var first = _match.Join(2);
         _match.Run(1);
@@ -382,9 +382,9 @@ public sealed class MultiplayerTests : IDisposable
             _match.RunFrame();
         }
 
-        Assert.Equal(MultiplayerStatus.Playing, first.Guest.Status);
+        Assert.Equal(MultiplayerStatus.Playing, first.Client.Status);
         Assert.InRange(_match.Host.StepCount - first.StepCount, 0, 3);
-        Assert.Equal(canJoin, second.Guest.Status == MultiplayerStatus.Playing);
+        Assert.Equal(canJoin, second.Client.Status == MultiplayerStatus.Playing);
     }
 
     [Fact]
@@ -403,11 +403,11 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void GivenAHeldButton_WhenTheWorldChanges_ThenTheHostLetsGoOfItUntilTheGuestHasTheWorld()
+    public void GivenAHeldButton_WhenTheWorldChanges_ThenTheHostLetsGoOfItUntilTheClientHasTheWorld()
     {
         SetNetwork(0, 50, 50);
-        var guest = _match.Join(2);
-        guest.Input = [Jump, 55];
+        var client = _match.Join(2);
+        client.Input = [Jump, 55];
         _match.Run(1);
         _match.Host.Steps.Clear();
 
@@ -419,43 +419,43 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void WhenAWorldsStepIsTooLarge_ThenTheGuestDoesNotTakeIt()
+    public void WhenAWorldsStepIsTooLarge_ThenTheClientDoesNotTakeIt()
     {
         const int stepStart = 17;
         const int smallWorldBytes = 1000;
         _match.Host.WorldLength = smallWorldBytes;
-        var guest = _match.Join(2);
-        guest.WorldLength = smallWorldBytes;
+        var client = _match.Join(2);
+        client.WorldLength = smallWorldBytes;
         _match.Run(1);
         var packet = _match.Network.Sent.First(static sent => sent.Bytes[4] == (byte)MultiplayerPacketType.World);
         var bytes = packet.Bytes.ToArray();
         bytes[13]++;
         _ = BitConverter.TryWriteBytes(bytes.AsSpan(stepStart), long.MaxValue);
 
-        guest.Receive([packet with { Bytes = bytes }], _match.Now);
-        guest.Send(_match.Network, _match.Now);
+        client.Receive([packet with { Bytes = bytes }], _match.Now);
+        client.Send(_match.Network, _match.Now);
 
         _match.Run(1);
-        Assert.Equal(1, guest.WorldCount);
-        AssertSameStates(guest);
+        Assert.Equal(1, client.WorldCount);
+        AssertSameStates(client);
     }
 
     [Fact]
-    public void WhenTheWorldIsTooBig_ThenGuestsAreRemoved()
+    public void WhenTheWorldIsTooBig_ThenClientsAreRemoved()
     {
         _match.Host.WorldLength = MultiplayerRules.MostWorldBytes + 1;
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
 
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEndReason.WorldTooBig, guest.Guest.EndReason);
-        Assert.Equal(0, _match.Host.Host.GuestCount);
+        Assert.Equal(MultiplayerEndReason.WorldTooBig, client.Client.EndReason);
+        Assert.Equal(0, _match.Host.Host.ClientCount);
     }
 
     [Fact]
     public void WhenPacketsAreCutOrChanged_ThenNothingFails()
     {
-        var guest = _match.Join(2);
+        var client = _match.Join(2);
         _match.Run(1);
         var numbers = new MultiplayerTestNumbers();
         var packets = _match.Network.Sent.ToArray();
@@ -469,7 +469,7 @@ public sealed class MultiplayerTests : IDisposable
             }
 
             var changed = packet with { Bytes = bytes };
-            var game = packet.To == guest.Address ? guest : _match.Host;
+            var game = packet.To == client.Address ? client : _match.Host;
             game.Receive([changed], TimeSpan.FromSeconds(1));
         }
 
@@ -524,9 +524,9 @@ public sealed class MultiplayerTests : IDisposable
         _match.Network.LongestTrip = TimeSpan.FromMilliseconds(longestTrip);
     }
 
-    private void AssertSameStates(MultiplayerTestGame guest)
+    private void AssertSameStates(MultiplayerTestGame client)
     {
-        Assert.NotEmpty(guest.States);
-        Assert.All(guest.States, state => Assert.Equal(_match.Host.States[state.Key], state.Value));
+        Assert.NotEmpty(client.States);
+        Assert.All(client.States, state => Assert.Equal(_match.Host.States[state.Key], state.Value));
     }
 }

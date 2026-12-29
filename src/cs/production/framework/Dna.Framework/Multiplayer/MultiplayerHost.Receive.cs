@@ -27,8 +27,8 @@ internal partial struct MultiplayerHost
             return;
         }
 
-        var index = FindGuest(from);
-        if (index < 0 || _guests[index].Connection != number)
+        var index = FindClient(from);
+        if (index < 0 || _clients[index].Connection != number)
         {
             return;
         }
@@ -43,11 +43,11 @@ internal partial struct MultiplayerHost
         }
     }
 
-    private readonly int FindGuest(NetworkAddress address)
+    private readonly int FindClient(NetworkAddress address)
     {
-        for (var i = 0; i < _guests.Count; i++)
+        for (var i = 0; i < _clients.Count; i++)
         {
-            if (_guests[i].IsConnected && _guests[i].Address == address)
+            if (_clients[i].IsConnected && _clients[i].Address == address)
             {
                 return i;
             }
@@ -79,8 +79,8 @@ internal partial struct MultiplayerHost
             return;
         }
 
-        var index = FindGuest(from);
-        if (index >= 0 && _guests[index].Connection == number)
+        var index = FindClient(from);
+        if (index >= 0 && _clients[index].Connection == number)
         {
             return;
         }
@@ -108,8 +108,8 @@ internal partial struct MultiplayerHost
             return;
         }
 
-        ref var guest = ref _guests[index];
-        guest = new MultiplayerHostedGuest
+        ref var client = ref _clients[index];
+        client = new MultiplayerHostedClient
         {
             IsConnected = true,
             Address = from,
@@ -119,29 +119,29 @@ internal partial struct MultiplayerHost
             LastSent = TimeSpan.MinValue,
             LastPieceSent = TimeSpan.MinValue
         };
-        guest.StartWorld();
-        GuestCount++;
+        client.StartWorld();
+        ClientCount++;
         Log.Info("Player {0} joined from {1}."u8, index + 2, from);
     }
 
     private readonly int FindPlace(NetworkAddress address)
     {
         var place = -1;
-        for (var i = _guests.Count - 1; i >= 0; i--)
+        for (var i = _clients.Count - 1; i >= 0; i--)
         {
-            ref readonly var guest = ref _guests[i];
-            if (guest.IsConnected)
+            ref readonly var client = ref _clients[i];
+            if (client.IsConnected)
             {
                 continue;
             }
 
-            if (guest.Address.Ip == address.Ip)
+            if (client.Address.Ip == address.Ip)
             {
                 return i;
             }
 
-            var isPlaceUsed = place >= 0 && !_guests[place].Address.IsNone;
-            if (place < 0 || guest.Address.IsNone || isPlaceUsed)
+            var isPlaceUsed = place >= 0 && !_clients[place].Address.IsNone;
+            if (place < 0 || client.Address.IsNone || isPlaceUsed)
             {
                 place = i;
             }
@@ -185,45 +185,45 @@ internal partial struct MultiplayerHost
             return;
         }
 
-        ref var guest = ref _guests[index];
-        guest.LastHeard = Now;
-        AddInputs(ref guest, firstInput, inputs);
-        if (loadingWorldId == _worldId && firstMissingPiece > guest.FirstMissingPiece && firstMissingPiece <= GetPieceCount())
+        ref var client = ref _clients[index];
+        client.LastHeard = Now;
+        AddInputs(ref client, firstInput, inputs);
+        if (loadingWorldId == _worldId && firstMissingPiece > client.FirstMissingPiece && firstMissingPiece <= GetPieceCount())
         {
-            MovePieces(ref guest, firstMissingPiece);
+            MovePieces(ref client, firstMissingPiece);
         }
 
-        if (loadingWorldId == _worldId && firstMissingPiece == guest.FirstMissingPiece)
+        if (loadingWorldId == _worldId && firstMissingPiece == client.FirstMissingPiece)
         {
-            guest.LaterPieces |= laterPieces;
+            client.LaterPieces |= laterPieces;
         }
 
-        if (worldId == 0 || worldId < guest.WorldId || worldId < _changedWorldId)
+        if (worldId == 0 || worldId < client.WorldId || worldId < _changedWorldId)
         {
             return;
         }
 
-        if (worldId > guest.WorldId || !guest.IsWorldLoaded)
+        if (worldId > client.WorldId || !client.IsWorldLoaded)
         {
-            guest.WorldId = worldId;
-            guest.IsWorldLoaded = true;
-            guest.IsPlaying = true;
-            guest.ReceivedStep = receivedStep;
-            guest.PlayedStep = playedStep;
-            guest.LastInTime = Now;
+            client.WorldId = worldId;
+            client.IsWorldLoaded = true;
+            client.IsPlaying = true;
+            client.ReceivedStep = receivedStep;
+            client.PlayedStep = playedStep;
+            client.LastInTime = Now;
         }
 
-        guest.ReceivedStep = Math.Max(guest.ReceivedStep, receivedStep);
-        guest.PlayedStep = Math.Max(guest.PlayedStep, playedStep);
+        client.ReceivedStep = Math.Max(client.ReceivedStep, receivedStep);
+        client.PlayedStep = Math.Max(client.PlayedStep, playedStep);
         CheckStateHash(index, hashStep, hash);
     }
 
     private readonly void AddInputs(
-        ref MultiplayerHostedGuest guest,
+        ref MultiplayerHostedClient client,
         long firstInput,
         ReadOnlySpan<byte> bytes)
     {
-        ref var inputs = ref guest.Inputs;
+        ref var inputs = ref client.Inputs;
         while (!bytes.IsEmpty && firstInput <= inputs.End)
         {
             if (firstInput == inputs.End)
@@ -259,15 +259,15 @@ internal partial struct MultiplayerHost
         }
     }
 
-    private static void MovePieces(ref MultiplayerHostedGuest guest, int firstMissingPiece)
+    private static void MovePieces(ref MultiplayerHostedClient client, int firstMissingPiece)
     {
-        var movedCount = Math.Min(firstMissingPiece - guest.FirstMissingPiece, PiecesAhead);
+        var movedCount = Math.Min(firstMissingPiece - client.FirstMissingPiece, PiecesAhead);
         for (var i = 0; i < movedCount; i++)
         {
-            guest.PieceTimes[(guest.FirstMissingPiece + i) % PiecesAhead] = TimeSpan.MinValue;
+            client.PieceTimes[(client.FirstMissingPiece + i) % PiecesAhead] = TimeSpan.MinValue;
         }
 
-        guest.FirstMissingPiece = firstMissingPiece;
-        guest.LaterPieces = 0;
+        client.FirstMissingPiece = firstMissingPiece;
+        client.LaterPieces = 0;
     }
 }

@@ -16,11 +16,11 @@ public sealed class MultiplayerRecordingTests : IDisposable
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-match-" + Guid.NewGuid().ToString("N") + ".txt");
     private readonly World _hostWorld;
-    private readonly World _guestWorld;
+    private readonly World _clientWorld;
     private readonly ArrayDynamic<byte> _bytes;
     private InputReplay _replay;
     private MultiplayerSession _host;
-    private MultiplayerSession _guest;
+    private MultiplayerSession _client;
     private int _frameCount;
 
     public MultiplayerRecordingTests()
@@ -28,20 +28,20 @@ public sealed class MultiplayerRecordingTests : IDisposable
         LogMessages.Capture();
         Assert.False(Jobs.Initialize(1).IsError);
         _hostWorld = World.Create("Host"u8);
-        _guestWorld = World.Create("Guest"u8);
+        _clientWorld = World.Create("Client"u8);
         _bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
     }
 
     public void Dispose()
     {
         _host.Destroy();
-        _guest.Destroy();
+        _client.Destroy();
         _ = App.Recording.Destroy();
         App.MatchReplay = default;
         _ = App.ChooseMatch(default);
         _replay.Destroy();
         _bytes.Destroy();
-        _guestWorld.Destroy();
+        _clientWorld.Destroy();
         _hostWorld.Destroy();
         Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("never given back", StringComparison.Ordinal));
         Jobs.Shutdown();
@@ -50,36 +50,36 @@ public sealed class MultiplayerRecordingTests : IDisposable
     }
 
     [Fact]
-    public void GivenARecordedHost_WhenItIsReplayedAlone_ThenItsGuestPlaysTheSameSteps()
+    public void GivenARecordedHost_WhenItIsReplayedAlone_ThenItsClientPlaysTheSameSteps()
     {
         var recorded = RecordHost();
 
         var replayed = ReplayHost("1.0"u8);
 
-        Assert.Contains(recorded, static step => step.EndsWith("guest 7", StringComparison.Ordinal));
+        Assert.Contains(recorded, static step => step.EndsWith("client 7", StringComparison.Ordinal));
         Assert.Equal(recorded, replayed);
     }
 
     [Fact]
-    public void GivenARecordedGuest_WhenItIsReplayedAlone_ThenItPlaysTheSameSteps()
+    public void GivenARecordedClient_WhenItIsReplayedAlone_ThenItPlaysTheSameSteps()
     {
         var options = CreateOptions("1.0"u8);
         _host = MultiplayerSession.CreateHost(options, 0).Value;
         var hostAddress = GetAddress(_host.Port);
         BeginRecording();
-        _guest = MultiplayerSession.CreateGuest(options, hostAddress).Value;
-        var recorded = PlayTogether(_guest, _guestWorld, _host, _hostWorld);
+        _client = MultiplayerSession.CreateClient(options, hostAddress).Value;
+        var recorded = PlayTogether(_client, _clientWorld, _host, _hostWorld);
         BeginReplay();
 
-        _guest = MultiplayerSession.CreateGuest(options, hostAddress).Value;
-        var replayed = Replay(_guest, _guestWorld);
+        _client = MultiplayerSession.CreateClient(options, hostAddress).Value;
+        var replayed = Replay(_client, _clientWorld);
 
-        Assert.Contains(recorded, static step => step.EndsWith("guest 7", StringComparison.Ordinal));
+        Assert.Contains(recorded, static step => step.EndsWith("client 7", StringComparison.Ordinal));
         Assert.Equal(recorded, replayed);
     }
 
     [Fact]
-    public void GivenARecordedHost_WhenANewerVersionReplaysIt_ThenTheGuestStillJoins()
+    public void GivenARecordedHost_WhenANewerVersionReplaysIt_ThenTheClientStillJoins()
     {
         var recorded = RecordHost();
 
@@ -100,12 +100,12 @@ public sealed class MultiplayerRecordingTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGuestIsRecorded_ThenNeitherTheRecordingNorTheLogHasTheHostsRealAddress()
+    public void WhenAClientIsRecorded_ThenNeitherTheRecordingNorTheLogHasTheHostsRealAddress()
     {
         BeginRecording();
         Assert.False(App.ChooseMatch(new AppCommandLine { HostToJoin = GetAddress(4000) }).IsError);
 
-        _guest = MultiplayerSession.CreateGuest(CreateOptions("1.0"u8), App.HostToJoin).Value;
+        _client = MultiplayerSession.CreateClient(CreateOptions("1.0"u8), App.HostToJoin).Value;
         Assert.True(App.Recording.Destroy());
 
         var text = System.IO.File.ReadAllText(_path);
@@ -280,7 +280,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     private void BeginReplay()
     {
         _host.Destroy();
-        _guest.Destroy();
+        _client.Destroy();
         Assert.True(App.Recording.Destroy());
         Assert.False(InputReplay.Create(Encoding.UTF8.GetBytes(_path), out _replay).IsError);
         App.MatchReplay = MultiplayerReplay.Create(_replay.Text);
@@ -293,11 +293,11 @@ public sealed class MultiplayerRecordingTests : IDisposable
         _host = MultiplayerSession.CreateHost(options, 0).Value;
         var recording = App.Recording;
         App.Recording = default;
-        _guest = MultiplayerSession.CreateGuest(options, GetAddress(_host.Port)).Value;
+        _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
         App.Recording = recording;
-        var steps = PlayTogether(_host, _hostWorld, _guest, _guestWorld);
+        var steps = PlayTogether(_host, _hostWorld, _client, _clientWorld);
         _host.Destroy();
-        _guest.Destroy();
+        _client.Destroy();
         Assert.True(App.Recording.Destroy());
         return steps;
     }
@@ -327,7 +327,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
             Assert.True(App.Recording.BeginFrame(_frameCount, FrameTime));
             Play(recorded, ref clock, recordedWorld, steps);
             Play(other, ref otherClock, otherWorld, otherSteps);
-            bothPlayedCount = steps.Count(static step => step.EndsWith("guest 7", StringComparison.Ordinal));
+            bothPlayedCount = steps.Count(static step => step.EndsWith("client 7", StringComparison.Ordinal));
         }
 
         return steps;
@@ -369,7 +369,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         while (session.TryStep(ref clock))
         {
             session.PlayStep([(byte)(session.Role == MultiplayerRole.Host ? 5 : 7)], out var step);
-            steps.Add($"{clock.StepCount}: {(step.IsPlaying(1) ? "guest" : "alone")} {step.GetInput(1)[0]}");
+            steps.Add($"{clock.StepCount}: {(step.IsPlaying(1) ? "client" : "alone")} {step.GetInput(1)[0]}");
         }
 
         session.Send();
