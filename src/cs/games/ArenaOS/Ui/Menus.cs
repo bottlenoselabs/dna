@@ -284,7 +284,10 @@ internal struct Menus
                 GameUi.MenuFrameRate();
                 break;
             case SettingsTab.Audio:
-                if (GameUi.MenuVolume())
+                var isVolumeChanged = GameUi.MenuVolume();
+                GameUi.MenuMusicVolume();
+                isVolumeChanged |= GameUi.MenuEffectsVolume();
+                if (isVolumeChanged)
                 {
                     world.Get<SoundQueue>().Play(volumeSound);
                 }
@@ -312,6 +315,8 @@ internal struct Menus
                 break;
             case SettingsTab.Audio:
                 GameUi.ResetVolume();
+                GameUi.ResetMusicVolume();
+                GameUi.ResetEffectsVolume();
                 break;
             case SettingsTab.Accessibility:
                 GameUi.ResetReduceMotion();

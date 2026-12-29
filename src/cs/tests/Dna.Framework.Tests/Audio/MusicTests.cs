@@ -197,6 +197,39 @@ public sealed class MusicTests : IDisposable
         Assert.Equal(liveCount, Memory.Allocator.LiveCount);
     }
 
+    [Theory]
+    [InlineData(100, 100, 0.25f, 0.5f)]
+    [InlineData(50, 100, 0.0625f, 0.5f)]
+    [InlineData(100, 50, 0.25f, 0.125f)]
+    [InlineData(0, 0, 0, 0)]
+    public void GivenMusicAndAnEffect_WhenTheirVolumesAreSet_ThenEachChangesOnlyItsOwn(
+        int musicPercent,
+        int effectsPercent,
+        float expectedMusic,
+        float expectedEffect)
+    {
+        Audio.MusicVolumePercent = musicPercent;
+        Audio.EffectsVolumePercent = effectsPercent;
+        Play("a", 2, Quarter, 0);
+        _ = Mix(Second);
+
+        PlayEffect([0, 2 * Quarter]);
+
+        Assert.Equal([expectedMusic, expectedEffect], Mix(1));
+    }
+
+    [Fact]
+    public void GivenMusicThatPlays_WhenItsVolumeChanges_ThenItGetsThereGradually()
+    {
+        Play("a", 1, Quarter);
+        _ = Mix(Second);
+
+        Audio.MusicVolumePercent = 0;
+
+        Assert.Equal([0.1875f, 0.1875f, 0.125f, 0.125f, 0.0625f, 0.0625f, 0, 0], Mix(4));
+        Assert.Equal([0, 0], Mix(1));
+    }
+
     private static float[] Mix(int sampleCount)
     {
         _ = Audio.ReadMusicAhead();
@@ -209,6 +242,14 @@ public sealed class MusicTests : IDisposable
         return [.. first, .. Mix(sampleCount - Second)];
     }
 
+    private static byte[] Cook(int channelCount, short[] samples)
+    {
+        var header = new byte[CookedSound.HeaderSize];
+        BinaryPrimitives.WriteInt32LittleEndian(header, channelCount);
+        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(sizeof(int)), samples.Length / channelCount);
+        return [.. header, .. samples.SelectMany(BitConverter.GetBytes)];
+    }
+
     private static float[] MixWithoutReading(int sampleCount)
     {
         var mix = new float[sampleCount * AudioMixer.ChannelCount];
@@ -216,15 +257,22 @@ public sealed class MusicTests : IDisposable
         return mix;
     }
 
+    private void PlayEffect(short[] leftAndRight)
+    {
+        Write("effect", Cook(2, leftAndRight));
+        var world = World.Create("Effect"u8);
+        world.Set(default(SoundQueue));
+        world.Get<SoundQueue>().Play(Sound.ReadFromFile(GetPath("effect")).Value);
+        Audio.Play(world);
+        world.Destroy();
+    }
+
     private void Play(
         string name,
         int channelCount,
         params short[] samples)
     {
-        var header = new byte[CookedSound.HeaderSize];
-        BinaryPrimitives.WriteInt32LittleEndian(header, channelCount);
-        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(sizeof(int)), samples.Length / channelCount);
-        Write(name, [.. header, .. samples.SelectMany(BitConverter.GetBytes)]);
+        Write(name, Cook(channelCount, samples));
         Assert.False(Audio.PlayMusic(GetPath(name)).IsError);
     }
 

@@ -34,6 +34,10 @@ public static partial class GameUi
 
     private static StringSpan VolumePath => "volume.txt"u8;
 
+    private static StringSpan MusicVolumePath => "music-volume.txt"u8;
+
+    private static StringSpan EffectsVolumePath => "effects-volume.txt"u8;
+
     private static bool AreSettingsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static void ReadSettings()
@@ -59,6 +63,8 @@ public static partial class GameUi
         IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
         App.FrameRateTarget = ReadNumber(FrameRatePath, FrameRates.BestPerformance);
         Audio.VolumePercent = ReadNumber(VolumePath, Audio.DefaultVolumePercent);
+        Audio.MusicVolumePercent = ReadNumber(MusicVolumePath, Audio.DefaultVolumePercent);
+        Audio.EffectsVolumePercent = ReadNumber(EffectsVolumePath, Audio.DefaultVolumePercent);
     }
 
     public static GpuViewport GetSafeArea(in GpuViewport area)
@@ -150,26 +156,50 @@ public static partial class GameUi
 
     public static bool MenuVolume()
     {
-        var options = new GameUiMenuSliderOptions
-        {
-            Maximum = 100,
-            Step = VolumeStep,
-            Unit = "%"u8,
-            Hint = "How loud the game is."u8
-        };
-        var percent = (float)Audio.VolumePercent;
-        if (!MenuSlider("Volume"u8, ref percent, options))
+        var percent = Audio.VolumePercent;
+        if (!VolumeSlider("Global volume"u8, "How loud the game is."u8, ref percent))
         {
             return false;
         }
 
-        SetVolume((int)percent);
+        SetVolume(percent);
         return true;
     }
 
     public static void ResetVolume()
     {
         SetVolume(Audio.DefaultVolumePercent);
+    }
+
+    public static void MenuMusicVolume()
+    {
+        var percent = Audio.MusicVolumePercent;
+        if (VolumeSlider("Music"u8, "How loud the music is."u8, ref percent))
+        {
+            SetMusicVolume(percent);
+        }
+    }
+
+    public static void ResetMusicVolume()
+    {
+        SetMusicVolume(Audio.DefaultVolumePercent);
+    }
+
+    public static bool MenuEffectsVolume()
+    {
+        var percent = Audio.EffectsVolumePercent;
+        if (!VolumeSlider("Effects"u8, "How loud everything but the music is."u8, ref percent))
+        {
+            return false;
+        }
+
+        SetEffectsVolume(percent);
+        return true;
+    }
+
+    public static void ResetEffectsVolume()
+    {
+        SetEffectsVolume(Audio.DefaultVolumePercent);
     }
 
     internal static void KeepFullScreen(ref UiState state)
@@ -203,12 +233,51 @@ public static partial class GameUi
         }
     }
 
+    private static bool VolumeSlider(
+        StringSpan label,
+        StringSpan hint,
+        ref int percent)
+    {
+        var options = new GameUiMenuSliderOptions
+        {
+            Maximum = 100,
+            Step = VolumeStep,
+            Unit = "%"u8,
+            Hint = hint
+        };
+        var chosen = (float)percent;
+        if (!MenuSlider(label, ref chosen, options))
+        {
+            return false;
+        }
+
+        percent = (int)chosen;
+        return true;
+    }
+
     private static void SetVolume(int percent)
     {
         Audio.VolumePercent = percent;
+        KeepVolume(VolumePath, percent);
+    }
+
+    private static void SetMusicVolume(int percent)
+    {
+        Audio.MusicVolumePercent = percent;
+        KeepVolume(MusicVolumePath, percent);
+    }
+
+    private static void SetEffectsVolume(int percent)
+    {
+        Audio.EffectsVolumePercent = percent;
+        KeepVolume(EffectsVolumePath, percent);
+    }
+
+    private static void KeepVolume(StringSpan path, int percent)
+    {
         if (AreSettingsKept)
         {
-            WriteNumber(VolumePath, percent);
+            WriteNumber(path, percent);
         }
     }
 

@@ -50,14 +50,12 @@ internal struct AudioMixer
         _ = voices.Add(voice);
     }
 
-    public void Mix(Span<float> mix)
+    public void Mix(
+        Span<float> mix,
+        AudioRamp effectsVolume,
+        AudioRamp musicVolume)
     {
         mix.Clear();
-        for (var i = 0; i < MusicStreamCount; i++)
-        {
-            Music[i].AddTo(mix);
-        }
-
         for (var i = _voices.Count - 1; i >= 0; i--)
         {
             ref var voice = ref _voices[i];
@@ -66,6 +64,12 @@ internal struct AudioMixer
             {
                 Remove(i);
             }
+        }
+
+        effectsVolume.Apply(mix);
+        for (var i = 0; i < MusicStreamCount; i++)
+        {
+            Music[i].AddTo(mix, musicVolume);
         }
 
         _limiter.Limit(mix);
