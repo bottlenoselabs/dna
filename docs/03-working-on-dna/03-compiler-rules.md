@@ -33,7 +33,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0019` | A static field that can change, in a project with a [plugin](../02-making-a-game/14-plugins.md) or a [system](../02-making-a-game/12-entities.md#systems) |
 | `DnaGame0020` | A `ref` or a span that's used after its item was removed or moved, or, outside a system, after entities changed |
 | `DnaGame0021` | A public function that ends such a `ref`, and isn't marked `[EndsRef]` |
-| `DnaGame0022` | A public function that reads an `in` parameter or a `ReadOnlySpan<T>` after it changed entities |
+| `DnaGame0022` | A public function that reads an `in` parameter, a `ReadOnlySpan<T>` or a `StringSpan` after it changed entities |
 | `DnaGame0023` | A random number from .NET: a call to `Random`, `RandomNumberGenerator`, `Guid.NewGuid` or `Guid.CreateVersion7` |
 
 - **`DnaGame0012`.** A copy is a struct that's already somewhere, such as a local, a parameter or a field. It's copied when it's assigned, passed without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy.

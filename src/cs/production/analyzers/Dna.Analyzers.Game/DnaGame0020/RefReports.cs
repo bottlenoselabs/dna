@@ -107,7 +107,7 @@ internal sealed class RefReports(
     {
         foreach (var (held, ended) in function.ReadLate)
         {
-            var isOnlyRead = held.Root is IParameterSymbol { RefKind: RefKind.In or RefKind.RefReadOnlyParameter } or IParameterSymbol { Type.Name: "ReadOnlySpan" };
+            var isOnlyRead = held.Root is IParameterSymbol { RefKind: RefKind.In or RefKind.RefReadOnlyParameter } or IParameterSymbol { Type.Name: "ReadOnlySpan" or "StringSpan" };
             if (ended == Place.Entities && held.IsWhole && isOnlyRead)
             {
                 report(Diagnostic.Create(EndsRefAnalyzer.ReadLate, function.Symbol.Locations[0], GetName(function), held));
