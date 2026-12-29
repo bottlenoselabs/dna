@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using bottlenoselabs.Dna.Tools;
-
 namespace bottlenoselabs.Dna.Editor;
 
 internal partial struct EditorState : IPluginState
@@ -23,8 +21,6 @@ internal partial struct EditorState : IPluginState
     public StringBounded Label;
     public bool IsShown;
     public PluginList Plugins;
-    public LineBuffer Requests;
-    public bool IsAnswerDue;
     public MemoryBlock AssetList;
     public StringBounded AssetSearch;
     public StringBounded OpenAsset;

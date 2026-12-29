@@ -9,7 +9,7 @@ public partial struct ChildProgram
     public const int MaximumArgumentCount = 32;
     public const int MaximumArgumentBytes = 8192;
     public const int MaximumInputBytes = 8192;
-    public const int MaximumWriteBytes = Pipe.MaximumWriteBytes;
+    public const int MaximumWriteBytes = ProgramPipe.MaximumWriteBytes;
 
     private nint _process;
     private nint _input;
@@ -78,12 +78,12 @@ public partial struct ChildProgram
             return 0;
         }
 
-        return Pipe.Read(_output, destination, out hasEnded);
+        return ProgramPipe.Read(_output, destination, out hasEnded);
     }
 
     public readonly Result WriteInput(ReadOnlySpan<byte> bytes)
     {
-        return _hasInput ? Pipe.Write(_input, bytes) : new Error(ErrorCode.Destroyed, "A program's input was closed, or given when it started."u8);
+        return _hasInput ? ProgramPipe.Write(_input, bytes) : new Error(ErrorCode.Destroyed, "A program's input was closed, or given when it started."u8);
     }
 
     public void Stop()
@@ -158,7 +158,7 @@ public partial struct ChildProgram
         while (!rest.IsEmpty)
         {
             var part = rest[..Math.Min(rest.Length, MaximumWriteBytes)];
-            if (Pipe.Write(pipe, part).IsError)
+            if (ProgramPipe.Write(pipe, part).IsError)
             {
                 return false;
             }

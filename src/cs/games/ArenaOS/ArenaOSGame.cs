@@ -207,6 +207,7 @@ internal struct ArenaOSGame : IApp
                 session.ChangeWorld();
             }
 
+            StudioConnection.Update(ref clock);
             plugins.Update(ref clock);
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {

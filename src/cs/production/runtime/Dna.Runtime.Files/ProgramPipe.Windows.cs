@@ -3,9 +3,9 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Tools;
+namespace bottlenoselabs.Dna.Runtime;
 
-internal static partial class Pipe
+internal static partial class ProgramPipe
 {
     [SupportedOSPlatform("windows")]
     private static int ReadOnWindows(
