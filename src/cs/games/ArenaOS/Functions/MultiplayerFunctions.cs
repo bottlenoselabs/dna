@@ -11,20 +11,25 @@ internal static class MultiplayerFunctions
 
     public static bool TryCreateSession(int stepsPerSecond, out MultiplayerSession session)
     {
-        var options = new MultiplayerOptions
-        {
-            Version = GameBuild.Version,
-            PlayerCount = PlayerFunctions.MostPlayers,
-            InputBytes = ControlsFunctions.Bytes,
-            StepsPerSecond = stepsPerSecond
-        };
-        var created = MultiplayerSession.CreateFromCommandLine(options);
+        var created = MultiplayerSession.CreateFromCommandLine(CreateOptions(stepsPerSecond));
         if (created.TryGetValue(out session))
         {
             return true;
         }
 
         Log.Error("The match couldn't be hosted or joined: {0}"u8, created.Error);
+        return false;
+    }
+
+    public static bool TryHost(int stepsPerSecond, out MultiplayerSession session)
+    {
+        var created = MultiplayerSession.CreateHost(CreateOptions(stepsPerSecond), MultiplayerSession.DefaultPort);
+        if (created.TryGetValue(out session))
+        {
+            return true;
+        }
+
+        Log.Error("The match couldn't be hosted: {0}"u8, created.Error);
         return false;
     }
 
@@ -123,6 +128,17 @@ internal static class MultiplayerFunctions
             MultiplayerEndReason.TooSlow => "This computer is too slow for the match"u8,
             MultiplayerEndReason.WorldTooBig => "The match is too big to send"u8,
             _ => "The host's map couldn't be read"u8
+        };
+    }
+
+    private static MultiplayerOptions CreateOptions(int stepsPerSecond)
+    {
+        return new MultiplayerOptions
+        {
+            Version = GameBuild.Version,
+            PlayerCount = PlayerFunctions.MostPlayers,
+            InputBytes = ControlsFunctions.Bytes,
+            StepsPerSecond = stepsPerSecond
         };
     }
 }

@@ -70,3 +70,18 @@ session.Send();
 - **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
 - **`session.Status` says how a client is doing,** and `session.EndReason` why its match ended.
 - **Nothing is encrypted,** and a host can cheat. Join only a host that you trust.
+
+## From the main menu
+
+With `HasMultiplayer` in its [`GameUiMenusOptions`](10-ui.md#game-menus), a game has "Host a match" in its main menu. When the player chooses it, the game creates the session:
+
+```csharp
+if (menus.Choice == GameUiMenusChoice.Host)
+{
+    var created = MultiplayerSession.CreateHost(options, MultiplayerSession.DefaultPort);
+}
+```
+
+- **It's an error when another program uses the port,** so tell the player.
+- **`HostPort`,** with `session.Port` while the game hosts, shows the port in the pause menu.
+- **It can't be chosen while recording or replaying.** Use `--host` to record a match.
