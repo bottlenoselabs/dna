@@ -72,7 +72,7 @@ public static partial class GameUi
         _ = EndMenu(default);
     }
 
-    public static bool EndMenu(ReadOnlySpan<byte> backLabel)
+    public static bool EndMenu(StringSpan backLabel)
     {
         ref var state = ref Ui.State;
         ref var screen = ref state.GameScreen;
@@ -93,7 +93,7 @@ public static partial class GameUi
 
         AddLine(
             new Vector2(screen.Margin.X + HintLeft, listBottom + Spacing),
-            screen.Hint.AsUtf8(),
+            screen.Hint,
             UiTextStyle.GameBody,
             Ui.Colors.TextMuted);
         var keyPosition = new Vector2(screen.Margin.X, screen.Size.Y - screen.Margin.Y - KeySize);
@@ -142,12 +142,12 @@ public static partial class GameUi
         return isBack;
     }
 
-    public static bool MenuButton(ReadOnlySpan<byte> label)
+    public static bool MenuButton(StringSpan label)
     {
         return MenuButton(label, default);
     }
 
-    public static bool MenuButton(ReadOnlySpan<byte> label, in GameUiMenuRowOptions options)
+    public static bool MenuButton(StringSpan label, in GameUiMenuRowOptions options)
     {
         if (!TryAddRow(
             label,
@@ -178,13 +178,13 @@ public static partial class GameUi
         return isPressed;
     }
 
-    public static bool MenuToggle(ReadOnlySpan<byte> label, ref bool isOn)
+    public static bool MenuToggle(StringSpan label, ref bool isOn)
     {
         return MenuToggle(label, ref isOn, default);
     }
 
     public static bool MenuToggle(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref bool isOn,
         in GameUiMenuRowOptions options)
     {
@@ -221,14 +221,14 @@ public static partial class GameUi
         return isChanged;
     }
 
-    public static int MenuChoice(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
+    public static int MenuChoice(StringSpan label, StringSpan value)
     {
         return MenuChoice(label, value, default);
     }
 
     public static int MenuChoice(
-        ReadOnlySpan<byte> label,
-        ReadOnlySpan<byte> value,
+        StringSpan label,
+        StringSpan value,
         in GameUiMenuRowOptions options)
     {
         if (!TryAddRow(
@@ -280,7 +280,7 @@ public static partial class GameUi
     }
 
     public static bool MenuSlider(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float value,
         in GameUiMenuSliderOptions options)
     {
@@ -329,7 +329,7 @@ public static partial class GameUi
         state.Text.Clear();
         _ = state.Text.AppendFormat("{0:F0}"u8, value);
         _ = state.Text.Append(options.Unit);
-        var number = state.Text.AsUtf8();
+        var number = state.Text.ToStringSpan();
         AddLine(
             new Vector2(right - Ui.MeasureText(number, UiTextStyle.GameValue).X, GetLineTop(row)),
             number,
@@ -339,7 +339,7 @@ public static partial class GameUi
     }
 
     private static bool TryAddRow(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         in GameUiMenuRowOptions options,
         bool isChangeable,
         out UiRectangle row,
@@ -516,7 +516,7 @@ public static partial class GameUi
     private static bool AddBackKey(
         ref UiState state,
         ref Vector2 keyPosition,
-        ReadOnlySpan<byte> label)
+        StringSpan label)
     {
         var topLeft = keyPosition;
         AddKey(
@@ -583,7 +583,7 @@ public static partial class GameUi
     private static void AddSegment(
         ref float right,
         in UiRectangle row,
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         bool isChosen,
         bool isDisabled)
     {

@@ -46,24 +46,24 @@ public static partial class EditorUi
         AddRoundRectangle(dot, BadgeDotSize / 2, GetBadgeColor(status));
     }
 
-    private static ReadOnlySpan<byte> WriteBadgeText(int count)
+    private static StringSpan WriteBadgeText(int count)
     {
         ref var state = ref State;
         state.Text.Clear();
         _ = count > LargestBadgeCount
             ? state.Text.AppendFormat("{0}+"u8, LargestBadgeCount)
             : state.Text.AppendFormat("{0}"u8, count);
-        return state.Text.AsUtf8();
+        return state.Text;
     }
 
-    private static float GetBadgeWidth(ReadOnlySpan<byte> text)
+    private static float GetBadgeWidth(StringSpan text)
     {
         return Math.Max(BadgeHeight, Ui.MeasureText(text, UiTextStyle.PanelTitle).X + (Sizes.Space1 * 2));
     }
 
     private static void DrawBadge(
         in UiRectangle badge,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         EditorUiBadgeStatus status)
     {
         AddRoundRectangle(badge, BadgeHeight / 2, GetBadgeColor(status));

@@ -20,7 +20,7 @@ public static partial class EditorUi
 
     private static float TooltipHeight => (Sizes.BorderWidth * 2) + (TooltipPaddingY * 2) + UiTextStyles.LabelLineHeight;
 
-    public static void Tooltip(ReadOnlySpan<byte> text)
+    public static void Tooltip(StringSpan text)
     {
         ref var state = ref State;
         ref var item = ref GetLayout(ref state).LastItem;
@@ -54,7 +54,7 @@ public static partial class EditorUi
     private static void ShowTooltip(
         uint id,
         in UiRectangle anchor,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         bool isHovered,
         bool isFocused)
     {
@@ -92,7 +92,7 @@ public static partial class EditorUi
         return !hover.IsPressed && restedTicks >= TooltipDelayTicks;
     }
 
-    private static void AddTooltip(in UiRectangle anchor, ReadOnlySpan<byte> text)
+    private static void AddTooltip(in UiRectangle anchor, StringSpan text)
     {
         ref var state = ref State;
         var size = new Vector2(Ui.MeasureText(text).X + (TooltipTextLeft * 2), TooltipHeight);

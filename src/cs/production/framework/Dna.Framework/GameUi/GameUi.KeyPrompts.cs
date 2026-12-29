@@ -14,22 +14,22 @@ public static partial class GameUi
     private const float KeyTextScale = 20f / 24;
     private const float PlatePadding = 16;
 
-    private static ReadOnlySpan<byte> MoveKeys => "↑↓"u8;
+    private static StringSpan MoveKeys => "↑↓"u8;
 
-    private static ReadOnlySpan<byte> ChangeKeys => "←→"u8;
+    private static StringSpan ChangeKeys => "←→"u8;
 
-    private static ReadOnlySpan<byte> ConfirmKey => "Enter"u8;
+    private static StringSpan ConfirmKey => "Enter"u8;
 
-    private static ReadOnlySpan<byte> BackKey => "Esc"u8;
+    private static StringSpan BackKey => "Esc"u8;
 
-    private static ReadOnlySpan<byte> PreviousKey => "Q"u8;
+    private static StringSpan PreviousKey => "Q"u8;
 
-    private static ReadOnlySpan<byte> NextKey => "E"u8;
+    private static StringSpan NextKey => "E"u8;
 
     public static void KeyPrompt(
         Vector2 center,
-        ReadOnlySpan<byte> key,
-        ReadOnlySpan<byte> verb)
+        StringSpan key,
+        StringSpan verb)
     {
         ref var state = ref Ui.State;
         if (Ui.IsInLayer || !state.Clips.IsEmpty)
@@ -62,7 +62,7 @@ public static partial class GameUi
         Ui.AddRectangle(plate, GetScrimColor(1), options);
     }
 
-    private static float GetKeyWidth(ReadOnlySpan<byte> key)
+    private static float GetKeyWidth(StringSpan key)
     {
         var textWidth = Ui.MeasureText(key, UiTextStyle.GameValue).X * KeyTextScale;
         return Math.Max(KeySize, textWidth + ((KeyPaddingX + KeyBorderWidth) * 2));
@@ -70,8 +70,8 @@ public static partial class GameUi
 
     private static void AddKey(
         ref Vector2 position,
-        ReadOnlySpan<byte> key,
-        ReadOnlySpan<byte> verb,
+        StringSpan key,
+        StringSpan verb,
         Vector4 color)
     {
         var verbSize = Ui.MeasureText(verb, UiTextStyle.GameLabel);
@@ -86,7 +86,7 @@ public static partial class GameUi
 
     private static float AddKeyCap(
         Vector2 position,
-        ReadOnlySpan<byte> key,
+        StringSpan key,
         Vector4 color)
     {
         var keySize = Ui.MeasureText(key, UiTextStyle.GameValue) * KeyTextScale;

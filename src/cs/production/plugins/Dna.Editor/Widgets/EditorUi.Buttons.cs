@@ -9,12 +9,12 @@ public static partial class EditorUi
 
     private static float ButtonPaddingX => Sizes.Space2;
 
-    public static bool Button(ReadOnlySpan<byte> label)
+    public static bool Button(StringSpan label)
     {
         return Button(label, default);
     }
 
-    public static bool Button(ReadOnlySpan<byte> label, in EditorUiButtonOptions options)
+    public static bool Button(StringSpan label, in EditorUiButtonOptions options)
     {
         return ShowButton(
             label,
@@ -24,7 +24,7 @@ public static partial class EditorUi
             false);
     }
 
-    public static bool Button(ReadOnlySpan<byte> name, UiIcon icon)
+    public static bool Button(StringSpan name, UiIcon icon)
     {
         return Button(
             name,
@@ -33,7 +33,7 @@ public static partial class EditorUi
     }
 
     public static bool Button(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         UiIcon icon,
         in EditorUiButtonOptions options)
     {
@@ -45,12 +45,12 @@ public static partial class EditorUi
             false);
     }
 
-    public static bool WideButton(ReadOnlySpan<byte> label)
+    public static bool WideButton(StringSpan label)
     {
         return WideButton(label, default);
     }
 
-    public static bool WideButton(ReadOnlySpan<byte> label, in EditorUiButtonOptions options)
+    public static bool WideButton(StringSpan label, in EditorUiButtonOptions options)
     {
         return ShowButton(
             label,
@@ -60,7 +60,7 @@ public static partial class EditorUi
             true);
     }
 
-    public static bool ToggleButton(ReadOnlySpan<byte> label, ref bool isOn)
+    public static bool ToggleButton(StringSpan label, ref bool isOn)
     {
         return ToggleButton(
             label,
@@ -70,7 +70,7 @@ public static partial class EditorUi
     }
 
     public static bool ToggleButton(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref bool isOn,
         in EditorUiButtonOptions options)
     {
@@ -82,7 +82,7 @@ public static partial class EditorUi
     }
 
     public static bool ToggleButton(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref bool isOn,
         UiIcon icon)
     {
@@ -94,7 +94,7 @@ public static partial class EditorUi
     }
 
     public static bool ToggleButton(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref bool isOn,
         UiIcon icon,
         in EditorUiButtonOptions options)
@@ -114,7 +114,7 @@ public static partial class EditorUi
     }
 
     private static bool ShowButton(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         UiIcon icon,
         in EditorUiButtonOptions options,
         bool isOn,

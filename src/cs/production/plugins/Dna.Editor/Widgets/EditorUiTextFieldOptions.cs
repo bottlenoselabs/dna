@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Editor.Widgets;
 [PublicAPI]
 public readonly ref struct EditorUiTextFieldOptions
 {
-    public ReadOnlySpan<byte> Placeholder { get; init; }
+    public StringSpan Placeholder { get; init; }
 
     public UiIcon Icon { get; init; }
 }

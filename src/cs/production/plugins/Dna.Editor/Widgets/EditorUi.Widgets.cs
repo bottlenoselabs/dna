@@ -35,12 +35,12 @@ public static partial class EditorUi
 
     private static float SliderValueGap => Sizes.Space2;
 
-    public static void Text(ReadOnlySpan<byte> utf8)
+    public static void Text(StringSpan utf8)
     {
         Text(utf8, UiTextStyle.Label);
     }
 
-    public static void Text(ReadOnlySpan<byte> utf8, UiTextStyle style)
+    public static void Text(StringSpan utf8, UiTextStyle style)
     {
         var spaceInALine = UiTextStyles.GetLineHeight(style) - UiTextStyles.GetHeight(style);
         var lines = Ui.MeasureText(utf8, style) + new Vector2(0, spaceInALine);
@@ -56,28 +56,28 @@ public static partial class EditorUi
     }
 
     public static void Text(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0)
     {
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0);
-        Text(state.Text.AsUtf8());
+        Text(state.Text);
     }
 
     public static void Text(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1)
     {
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0, value1);
-        Text(state.Text.AsUtf8());
+        Text(state.Text);
     }
 
     public static void Text(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2)
@@ -85,16 +85,16 @@ public static partial class EditorUi
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0, value1, value2);
-        Text(state.Text.AsUtf8());
+        Text(state.Text);
     }
 
-    public static void TextWrapped(ReadOnlySpan<byte> utf8)
+    public static void TextWrapped(StringSpan utf8)
     {
         var size = default(EditorUiWrappedSize);
         TextWrapped(utf8, ref size);
     }
 
-    public static void TextWrapped(ReadOnlySpan<byte> utf8, ref EditorUiWrappedSize size)
+    public static void TextWrapped(StringSpan utf8, ref EditorUiWrappedSize size)
     {
         ref var state = ref State;
         ref var layout = ref GetLayout(ref state);
@@ -114,7 +114,7 @@ public static partial class EditorUi
         }
     }
 
-    public static bool Checkbox(ReadOnlySpan<byte> label, ref bool value)
+    public static bool Checkbox(StringSpan label, ref bool value)
     {
         var text = Ui.GetLabel(label);
         var width = CheckboxSize + CheckboxTextGap + Ui.MeasureText(text).X;
@@ -174,7 +174,7 @@ public static partial class EditorUi
     }
 
     public static bool Slider(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float value,
         float minimum,
         float maximum)
@@ -188,7 +188,7 @@ public static partial class EditorUi
     }
 
     public static bool Slider(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref int value,
         int minimum,
         int maximum)
@@ -256,10 +256,10 @@ public static partial class EditorUi
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
-    private static Vector2 MeasureWrapped(ReadOnlySpan<byte> utf8, float room)
+    private static Vector2 MeasureWrapped(StringSpan utf8, float room)
     {
         var size = Vector2.Zero;
-        var remaining = utf8;
+        var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
             var line = TakeNextLine(ref remaining, room);
@@ -271,14 +271,14 @@ public static partial class EditorUi
 
     private static void AddWrappedText(
         in UiRectangle item,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         float room)
     {
         var position = item.Position;
         var lineSize = new Vector2(item.Size.X, UiTextStyles.LabelLineHeight);
         var lineToText = new Vector2(0, (UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
         var hasShown = false;
-        var remaining = utf8;
+        var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
             var text = TakeNextLine(ref remaining, room);
@@ -330,7 +330,7 @@ public static partial class EditorUi
     }
 
     private static bool Slider(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float value,
         float minimum,
         float maximum,
@@ -408,7 +408,7 @@ public static partial class EditorUi
 
         state.Text.Clear();
         _ = isWhole ? state.Text.AppendFormat("{0}"u8, (int)MathF.Round(value)) : state.Text.AppendFormat("{0:F2}"u8, value);
-        var valueText = state.Text.AsUtf8();
+        var valueText = state.Text.ToStringSpan();
         var valueLeft = control.Size.X - Ui.MeasureText(valueText, UiTextStyle.Value).X;
         Ui.AddText(
             control.Position + new Vector2(valueLeft, RowTextTop),

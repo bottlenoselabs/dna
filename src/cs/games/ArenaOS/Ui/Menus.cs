@@ -104,7 +104,7 @@ internal struct Menus
         }
     }
 
-    private static ReadOnlySpan<byte> GetQuitText(MultiplayerRole role)
+    private static StringSpan GetQuitText(MultiplayerRole role)
     {
         return role switch
         {
@@ -114,7 +114,7 @@ internal struct Menus
         };
     }
 
-    private static ReadOnlySpan<byte> GetResetLabel(SettingsTab tab)
+    private static StringSpan GetResetLabel(SettingsTab tab)
     {
         return tab switch
         {
@@ -195,7 +195,7 @@ internal struct Menus
             tenths % TenthsPerSecond);
         var screenOptions = new GameUiScreenOptions
         {
-            Kicker = time.AsUtf8(),
+            Kicker = time,
             IsTitleLarge = true
         };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
@@ -276,7 +276,7 @@ internal struct Menus
         }
     }
 
-    private void ShowTab(ReadOnlySpan<byte> label, SettingsTab tab)
+    private void ShowTab(StringSpan label, SettingsTab tab)
     {
         if (GameUi.Tab(label, _tab == tab))
         {

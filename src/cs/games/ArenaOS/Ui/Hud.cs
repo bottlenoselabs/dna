@@ -67,7 +67,7 @@ internal static class Hud
     {
         var text = default(StringInline);
         _ = text.AppendFormat("Enemies {0}"u8, count);
-        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / GetScale(renderTarget), text.AsUtf8());
+        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / GetScale(renderTarget), text);
     }
 
     public static void ShowPauseKey(GpuTexture renderTarget, in GpuViewport gameArea)

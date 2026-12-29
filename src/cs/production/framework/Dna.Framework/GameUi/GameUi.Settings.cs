@@ -138,7 +138,7 @@ public static partial class GameUi
         SetVolume(Audio.DefaultVolumePercent);
     }
 
-    private static ReadOnlySpan<byte> GetFrameRateName(int target)
+    private static StringSpan GetFrameRateName(int target)
     {
         return target switch
         {

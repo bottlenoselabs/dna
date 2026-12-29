@@ -14,5 +14,5 @@ public readonly ref struct EditorUiNumberScrubberOptions
 
     public float Maximum { get; init; }
 
-    public ReadOnlySpan<byte> Unit { get; init; }
+    public StringSpan Unit { get; init; }
 }

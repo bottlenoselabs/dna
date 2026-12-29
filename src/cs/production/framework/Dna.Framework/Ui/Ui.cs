@@ -264,7 +264,7 @@ public static partial class Ui
 
     public static void AddText(
         Vector2 position,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         Vector4 color)
     {
         AddText(
@@ -276,7 +276,7 @@ public static partial class Ui
 
     public static void AddText(
         Vector2 position,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         Vector4 color)
     {
@@ -290,7 +290,7 @@ public static partial class Ui
 
     public static void AddText(
         Vector2 position,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         float scale,
         Vector4 color)
@@ -307,7 +307,7 @@ public static partial class Ui
         var pixelsPerUnit = scale * state.Scale;
         var lineStart = position * state.Scale;
         var pen = lineStart;
-        var remaining = utf8;
+        var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             remaining = remaining[length..];
@@ -339,12 +339,12 @@ public static partial class Ui
         }
     }
 
-    public static Vector2 MeasureText(ReadOnlySpan<byte> utf8)
+    public static Vector2 MeasureText(StringSpan utf8)
     {
         return MeasureText(utf8, UiTextStyle.Label);
     }
 
-    public static Vector2 MeasureText(ReadOnlySpan<byte> utf8, UiTextStyle style)
+    public static Vector2 MeasureText(StringSpan utf8, UiTextStyle style)
     {
         var width = UiFont.MeasureWidth(utf8, style, out var lineCount);
         if (lineCount == 0)
@@ -423,7 +423,7 @@ public static partial class Ui
     }
 
     public static int CountBytesThatFit(
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         float width,
         out float fittingWidth)

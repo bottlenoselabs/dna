@@ -12,7 +12,7 @@ public static partial class Ui
     private const uint FirstHash = 2166136261;
     private const uint HashPrime = 16777619;
 
-    public static void PushId(ReadOnlySpan<byte> utf8)
+    public static void PushId(StringSpan utf8)
     {
         PushHash(GetId(utf8));
     }
@@ -34,10 +34,10 @@ public static partial class Ui
         state.Ids.RemoveAt(state.Ids.Count - 1);
     }
 
-    public static uint GetId(ReadOnlySpan<byte> utf8)
+    public static uint GetId(StringSpan utf8)
     {
         ref var state = ref State;
-        return Hash(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], utf8);
+        return Hash(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], utf8.AsUtf8());
     }
 
     public static uint GetId(int number)
@@ -63,9 +63,9 @@ public static partial class Ui
         return hash == 0 ? 1 : hash;
     }
 
-    public static uint GetWindowId(ReadOnlySpan<byte> title)
+    public static uint GetWindowId(StringSpan title)
     {
-        return Hash(FirstHash, title);
+        return Hash(FirstHash, title.AsUtf8());
     }
 
     public static uint GetPartId(uint id, byte part)
@@ -82,9 +82,10 @@ public static partial class Ui
         }
     }
 
-    public static ReadOnlySpan<byte> GetLabel(ReadOnlySpan<byte> utf8)
+    public static StringSpan GetLabel(StringSpan utf8)
     {
-        var hidden = utf8.IndexOf("##"u8);
-        return hidden < 0 ? utf8 : utf8[..hidden];
+        var bytes = utf8.AsUtf8();
+        var hidden = bytes.IndexOf("##"u8);
+        return hidden < 0 ? utf8 : bytes[..hidden];
     }
 }

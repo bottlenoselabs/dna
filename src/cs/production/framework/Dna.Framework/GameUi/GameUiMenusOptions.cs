@@ -6,11 +6,11 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct GameUiMenusOptions
 {
-    public ReadOnlySpan<byte> Name { get; init; }
+    public StringSpan Name { get; init; }
 
-    public ReadOnlySpan<byte> Version { get; init; }
+    public StringSpan Version { get; init; }
 
-    public ReadOnlySpan<byte> QuitText { get; init; }
+    public StringSpan QuitText { get; init; }
 
     public bool QuitsToDesktop { get; init; }
 }

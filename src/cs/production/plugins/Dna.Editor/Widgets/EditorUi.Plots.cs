@@ -10,7 +10,7 @@ public static partial class EditorUi
     private const float ThresholdGapLength = 3;
     private const float ThresholdLabelSpacing = 1;
 
-    public static void Plot(ReadOnlySpan<byte> label, ReadOnlySpan<float> values)
+    public static void Plot(StringSpan label, ReadOnlySpan<float> values)
     {
         Plot(
             label,
@@ -19,7 +19,7 @@ public static partial class EditorUi
     }
 
     public static void Plot(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ReadOnlySpan<float> values,
         in EditorUiPlotOptions options)
     {
@@ -31,7 +31,7 @@ public static partial class EditorUi
             options);
     }
 
-    public static void Plot<TItems>(ReadOnlySpan<byte> label, in QueueBoundedInline<float, TItems> values)
+    public static void Plot<TItems>(StringSpan label, in QueueBoundedInline<float, TItems> values)
         where TItems : unmanaged
     {
         Plot(
@@ -41,7 +41,7 @@ public static partial class EditorUi
     }
 
     public static void Plot<TItems>(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         in QueueBoundedInline<float, TItems> values,
         in EditorUiPlotOptions options)
         where TItems : unmanaged
@@ -55,7 +55,7 @@ public static partial class EditorUi
     }
 
     private static void Plot(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ReadOnlySpan<float> first,
         ReadOnlySpan<float> second,
         in EditorUiPlotOptions options)
@@ -108,7 +108,7 @@ public static partial class EditorUi
             _ = state.Text.AppendFormat("{0:F2}"u8, hoveredValue);
             AddPlotCornerText(
                 plot,
-                state.Text.AsUtf8(),
+                state.Text,
                 Ui.Colors.Text,
                 isAtTheRight: true);
         }
@@ -239,7 +239,7 @@ public static partial class EditorUi
 
     private static void AddPlotCornerText(
         in UiRectangle plot,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         Vector4 color,
         bool isAtTheRight)
     {

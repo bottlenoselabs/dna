@@ -7,7 +7,7 @@ public static partial class GameUi
 {
     private const float PanelTextScale = 20f / 24;
 
-    public static void TextPanel(Vector2 topLeft, ReadOnlySpan<byte> utf8)
+    public static void TextPanel(Vector2 topLeft, StringSpan utf8)
     {
         ref var state = ref Ui.State;
         if (Ui.IsInLayer || !state.Clips.IsEmpty)

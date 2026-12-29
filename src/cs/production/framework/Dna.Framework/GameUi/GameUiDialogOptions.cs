@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct GameUiDialogOptions
 {
-    public ReadOnlySpan<byte> Cancel { get; init; }
+    public StringSpan Cancel { get; init; }
 
     public bool IsDanger { get; init; }
 }

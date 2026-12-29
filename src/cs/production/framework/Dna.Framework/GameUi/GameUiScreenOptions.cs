@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct GameUiScreenOptions
 {
-    public ReadOnlySpan<byte> Kicker { get; init; }
+    public StringSpan Kicker { get; init; }
 
     public bool IsTitleLarge { get; init; }
 }

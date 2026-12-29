@@ -163,7 +163,7 @@ public partial struct EditorPlugin
                 IsCheckable = true,
                 IsChecked = speed == clock.Speed
             };
-            if (EditorUi.MenuItem(State.Label.AsUtf8(), options))
+            if (EditorUi.MenuItem(State.Label, options))
             {
                 clock.Speed = speed;
             }
@@ -175,7 +175,7 @@ public partial struct EditorPlugin
         State.Label.Clear();
         AppendSpeed(clock.Speed);
         _ = State.Label.AppendFormat(", {0} steps, {1:F1} s##Clock"u8, clock.StepCount, clock.Time.TotalSeconds);
-        ShowDisabledItem(State.Label.AsUtf8());
+        ShowDisabledItem(State.Label);
     }
 
     private static void AppendSpeed(double speed)
@@ -183,7 +183,7 @@ public partial struct EditorPlugin
         _ = speed < 1 ? State.Label.AppendFormat("1/{0}×"u8, 1 / speed) : State.Label.AppendFormat("{0}×"u8, speed);
     }
 
-    private static void ShowDisabledItem(ReadOnlySpan<byte> label)
+    private static void ShowDisabledItem(StringSpan label)
     {
         _ = EditorUi.MenuItem(label, new EditorUiMenuItemOptions { IsDisabled = true });
     }

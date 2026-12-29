@@ -193,7 +193,7 @@ public partial struct EditorPlugin
             AppendUsage(command);
         }
 
-        EditorUi.Text(State.Label.AsUtf8());
+        EditorUi.Text(State.Label);
     }
 
     private static void ShowConsoleLines()
@@ -217,7 +217,7 @@ public partial struct EditorPlugin
     private static void ShowCommandLines(int commandLine, int end)
     {
         EditorUi.TableRow();
-        EditorUi.TableCell(State.ConsoleLines[commandLine].Text.AsUtf8());
+        EditorUi.TableCell(State.ConsoleLines[commandLine].Text);
         for (var i = commandLine + 1; i < end; i++)
         {
             if (i > commandLine + 1)
@@ -227,7 +227,7 @@ public partial struct EditorPlugin
             }
 
             ref readonly var line = ref State.ConsoleLines[i];
-            EditorUi.TableCell(line.Text.AsUtf8(), line.Kind == ConsoleLineKind.Error ? UiIcon.Error : UiIcon.None);
+            EditorUi.TableCell(line.Text, line.Kind == ConsoleLineKind.Error ? UiIcon.Error : UiIcon.None);
         }
     }
 

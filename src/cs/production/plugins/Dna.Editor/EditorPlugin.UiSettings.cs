@@ -137,7 +137,7 @@ public partial struct EditorPlugin
     }
 
     private static void ShowUiSetting(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref float value,
         float defaultValue,
         in EditorUiNumberScrubberOptions options)
@@ -188,7 +188,7 @@ public partial struct EditorPlugin
     }
 
     private static void ShowUiColor(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref Vector4 color,
         Vector4 defaultColor)
     {

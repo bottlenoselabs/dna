@@ -21,7 +21,7 @@ public static partial class EditorUi
 
     private static float TabButtonRight => Sizes.Space1;
 
-    private static ReadOnlySpan<byte> SplitterName => "#splitter"u8;
+    private static StringSpan SplitterName => "#splitter"u8;
 
     public static void BeginDock(EditorUiDock dock, ref float size)
     {
@@ -85,7 +85,7 @@ public static partial class EditorUi
     }
 
     public static bool Tab(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref bool isOpen,
         ref EditorUiDock dock,
         in EditorUiTabOptions options)
@@ -260,7 +260,7 @@ public static partial class EditorUi
 
     private static void DrawTab(
         in UiRectangle tab,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         float textRight,
         bool isActive,
         bool isHovered)
@@ -478,7 +478,7 @@ public static partial class EditorUi
         }
     }
 
-    private static ReadOnlySpan<byte> GetDockName(EditorUiDock dock)
+    private static StringSpan GetDockName(EditorUiDock dock)
     {
         return dock switch
         {

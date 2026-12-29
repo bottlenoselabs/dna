@@ -113,7 +113,7 @@ public partial struct EditorPlugin
             Maximum = GetPlotMaximum(Math.Max(slowest, budget * PlotHeadroom)),
             Size = FramePlotSize,
             HasColumnPerValue = true,
-            Overlay = State.Label.AsUtf8(),
+            Overlay = State.Label,
             Threshold = budget,
             ThresholdLabel = budget > 0 ? "Budget"u8 : default
         };
@@ -177,7 +177,7 @@ public partial struct EditorPlugin
 
             _ = State.Label.AppendFormat("{0}"u8, block.Name);
             EditorUi.TableRow();
-            EditorUi.TableCell(State.Label.AsUtf8());
+            EditorUi.TableCell(State.Label);
             ShowNumber(block.SecondsPerFrame * MillisecondsPerSecond);
             EditorUi.TableCell("{0}"u8, block.RanFrameCount);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
@@ -334,7 +334,7 @@ public partial struct EditorPlugin
                 "{0:F1}%  {1:F2} ms"u8,
                 block.BudgetShare * PercentPerShare,
                 budgetMilliseconds);
-            EditorUi.TableCell(State.Label.AsUtf8());
+            EditorUi.TableCell(State.Label);
         }
         else if (block.BudgetShare > 0)
         {

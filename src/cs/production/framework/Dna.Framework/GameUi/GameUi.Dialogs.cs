@@ -15,9 +15,9 @@ public static partial class GameUi
     private const float DialogBorderWidth = 2;
 
     public static bool Dialog(
-        ReadOnlySpan<byte> title,
-        ReadOnlySpan<byte> text,
-        ReadOnlySpan<byte> confirm,
+        StringSpan title,
+        StringSpan text,
+        StringSpan confirm,
         ref bool isOpen)
     {
         return Dialog(
@@ -29,9 +29,9 @@ public static partial class GameUi
     }
 
     public static bool Dialog(
-        ReadOnlySpan<byte> title,
-        ReadOnlySpan<byte> text,
-        ReadOnlySpan<byte> confirm,
+        StringSpan title,
+        StringSpan text,
+        StringSpan confirm,
         ref bool isOpen,
         in GameUiDialogOptions options)
     {
@@ -154,7 +154,7 @@ public static partial class GameUi
 
     private static bool DialogButton(
         in UiRectangle rectangle,
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         bool isConfirm,
         Vector4 color)
     {

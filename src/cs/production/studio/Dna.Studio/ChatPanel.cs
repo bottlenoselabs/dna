@@ -12,7 +12,7 @@ internal static class ChatPanel
         ShowButtons(ref chat);
         if (!chat.Problem.IsEmpty)
         {
-            EditorUi.TextWrapped(chat.Problem.AsUtf8());
+            EditorUi.TextWrapped(chat.Problem);
         }
 
         for (var i = chat.Messages.Count - 2; i >= 0; i -= 2)
@@ -81,7 +81,7 @@ internal static class ChatPanel
         }
     }
 
-    private static ReadOnlySpan<byte> GetStatusText(AnswerStatus status)
+    private static StringSpan GetStatusText(AnswerStatus status)
     {
         return status switch
         {

@@ -12,5 +12,5 @@ public readonly ref struct EditorUiMenuItemOptions
 
     public bool IsChecked { get; init; }
 
-    public ReadOnlySpan<byte> Shortcut { get; init; }
+    public StringSpan Shortcut { get; init; }
 }

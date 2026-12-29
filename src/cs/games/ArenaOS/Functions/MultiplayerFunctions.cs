@@ -113,7 +113,7 @@ internal static class MultiplayerFunctions
         world.Get<LocalPlayer>().Index = 0;
     }
 
-    public static ReadOnlySpan<byte> GetMessage(MultiplayerEndReason reason)
+    public static StringSpan GetMessage(MultiplayerEndReason reason)
     {
         return reason switch
         {

@@ -19,12 +19,12 @@ public static partial class EditorUi
 
     private static float TreeRowTrailingSpacing => Sizes.Space2;
 
-    public static bool BeginTreeRow(ReadOnlySpan<byte> label)
+    public static bool BeginTreeRow(StringSpan label)
     {
         return BeginTreeRow(label, default);
     }
 
-    public static bool BeginTreeRow(ReadOnlySpan<byte> label, in EditorUiTreeRowOptions options)
+    public static bool BeginTreeRow(StringSpan label, in EditorUiTreeRowOptions options)
     {
         if (!TryPlaceTreeRow(label, options, out var row))
         {
@@ -86,12 +86,12 @@ public static partial class EditorUi
         layout.Cursor = new Vector2(layout.ContentTopLeft.X + layout.Indent, layout.Cursor.Y);
     }
 
-    public static bool TreeRow(ReadOnlySpan<byte> label)
+    public static bool TreeRow(StringSpan label)
     {
         return TreeRow(label, default);
     }
 
-    public static bool TreeRow(ReadOnlySpan<byte> label, in EditorUiTreeRowOptions options)
+    public static bool TreeRow(StringSpan label, in EditorUiTreeRowOptions options)
     {
         if (!TryPlaceTreeRow(label, options, out var row))
         {
@@ -115,7 +115,7 @@ public static partial class EditorUi
     }
 
     private static bool TryPlaceTreeRow(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         in EditorUiTreeRowOptions options,
         out UiRectangle row)
     {
@@ -135,7 +135,7 @@ public static partial class EditorUi
 
     private static void ShowTreeRow(
         in UiRectangle row,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         in EditorUiTreeRowOptions options,
         bool isHovered,
         bool isFocused)

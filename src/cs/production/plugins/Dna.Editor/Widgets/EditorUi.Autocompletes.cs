@@ -9,7 +9,7 @@ public static partial class EditorUi
 
     private static float SuggestionDetailGap => Sizes.Space4;
 
-    public static bool BeginAutocomplete(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
+    public static bool BeginAutocomplete(StringSpan label, StringSpan value)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -67,12 +67,12 @@ public static partial class EditorUi
         return true;
     }
 
-    public static bool AutocompleteOption(ReadOnlySpan<byte> label)
+    public static bool AutocompleteOption(StringSpan label)
     {
         return AutocompleteOption(label, default);
     }
 
-    public static bool AutocompleteOption(ReadOnlySpan<byte> label, ReadOnlySpan<byte> detail)
+    public static bool AutocompleteOption(StringSpan label, StringSpan detail)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -84,7 +84,7 @@ public static partial class EditorUi
 
         var text = Ui.GetLabel(label);
         var typed = state.AutocompleteText.AsUtf8();
-        var isMatch = Utf8.ContainsIgnoringCase(text, typed) || Utf8.ContainsIgnoringCase(detail, typed);
+        var isMatch = Utf8.ContainsIgnoringCase(text.AsUtf8(), typed) || Utf8.ContainsIgnoringCase(detail.AsUtf8(), typed);
         if (!isMatch || state.SuggestionCount == MostSuggestions)
         {
             return false;
@@ -153,7 +153,7 @@ public static partial class EditorUi
         ref EditorUiState state,
         uint id,
         in UiRectangle field,
-        ReadOnlySpan<byte> value)
+        StringSpan value)
     {
         ref var ui = ref Ui.State;
         if (state.AutocompleteId == id)
@@ -210,8 +210,8 @@ public static partial class EditorUi
 
     private static void DrawSuggestion(
         in UiRectangle item,
-        ReadOnlySpan<byte> text,
-        ReadOnlySpan<byte> detail,
+        StringSpan text,
+        StringSpan detail,
         bool isLit)
     {
         if (isLit)

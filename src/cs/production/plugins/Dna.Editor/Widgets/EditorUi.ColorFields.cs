@@ -22,7 +22,7 @@ public static partial class EditorUi
 
     private static float SwatchValueLeft => SwatchLeft + Sizes.Icon + Sizes.Space2;
 
-    public static bool ColorField(ReadOnlySpan<byte> label, ref Vector4 color)
+    public static bool ColorField(StringSpan label, ref Vector4 color)
     {
         return ColorField(
             label,
@@ -31,7 +31,7 @@ public static partial class EditorUi
     }
 
     public static bool ColorField(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref Vector4 color,
         in EditorUiColorFieldOptions options)
     {
@@ -243,7 +243,7 @@ public static partial class EditorUi
 
         if (isTyped)
         {
-            _ = EditorUiColorFunctions.TryReadHex(state.NumberText.AsUtf8(), options.HasOpacity, ref color);
+            _ = EditorUiColorFunctions.TryReadHex(state.NumberText, options.HasOpacity, ref color);
         }
 
         if (!isFocused)
@@ -322,7 +322,7 @@ public static partial class EditorUi
         var top = (Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2;
         Ui.AddText(
             button.Position + new Vector2(SwatchValueLeft, top),
-            state.ShownText.AsUtf8(),
+            state.ShownText,
             UiTextStyle.Value,
             Ui.Colors.Text);
     }

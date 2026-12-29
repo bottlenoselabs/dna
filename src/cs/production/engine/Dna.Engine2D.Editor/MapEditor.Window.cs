@@ -81,7 +81,7 @@ public static partial class MapEditor
         CollisionEditor.AddPolygon(corners[..3], color);
     }
 
-    private static ReadOnlySpan<byte> GetHelp(in MapEditing editing)
+    private static StringSpan GetHelp(in MapEditing editing)
     {
         if (!editing.IsEditing)
         {
@@ -140,7 +140,7 @@ public static partial class MapEditor
     }
 
     private static void ShowSlope(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         in Map map,
         ref MapEditing editing,
         MapTool tool)

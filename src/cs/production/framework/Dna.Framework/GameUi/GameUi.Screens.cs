@@ -15,12 +15,12 @@ public static partial class GameUi
     private const float LargeRadius = 8;
     private const float DimSeconds = 0.2f;
 
-    public static void BeginScreen(ReadOnlySpan<byte> title)
+    public static void BeginScreen(StringSpan title)
     {
         BeginScreen(title, default);
     }
 
-    public static void BeginScreen(ReadOnlySpan<byte> title, in GameUiScreenOptions options)
+    public static void BeginScreen(StringSpan title, in GameUiScreenOptions options)
     {
         ref var state = ref Ui.State;
         if (Ui.IsInLayer)
@@ -207,7 +207,7 @@ public static partial class GameUi
 
     private static void AddLine(
         Vector2 lineTopLeft,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         Vector4 color)
     {
@@ -221,7 +221,7 @@ public static partial class GameUi
 
     private static void AddLine(
         Vector2 lineTopLeft,
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         float scale,
         Vector4 color)

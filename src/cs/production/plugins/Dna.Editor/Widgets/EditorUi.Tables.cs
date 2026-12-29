@@ -61,17 +61,17 @@ public static partial class EditorUi
         layout.LastItem = default;
     }
 
-    public static void TableColumn(ReadOnlySpan<byte> label)
+    public static void TableColumn(StringSpan label)
     {
         AddTableColumn(label, 0, false);
     }
 
-    public static void TableColumn(ReadOnlySpan<byte> label, float width)
+    public static void TableColumn(StringSpan label, float width)
     {
         AddTableColumn(label, width, false);
     }
 
-    public static void TableColumnNumber(ReadOnlySpan<byte> label, float width)
+    public static void TableColumnNumber(StringSpan label, float width)
     {
         AddTableColumn(label, width, true);
     }
@@ -81,7 +81,7 @@ public static partial class EditorUi
         _ = TryAddTableRow();
     }
 
-    public static void TableRow(ReadOnlySpan<byte> label, ref bool isOpen)
+    public static void TableRow(StringSpan label, ref bool isOpen)
     {
         if (!TryAddTableRow())
         {
@@ -160,12 +160,12 @@ public static partial class EditorUi
         layout.LastItem = default;
     }
 
-    public static void TableCell(ReadOnlySpan<byte> text)
+    public static void TableCell(StringSpan text)
     {
         TableCell(text, UiIcon.None);
     }
 
-    public static void TableCell(ReadOnlySpan<byte> text, UiIcon icon)
+    public static void TableCell(StringSpan text, UiIcon icon)
     {
         ref var state = ref State;
         ref var table = ref state.Table;
@@ -245,7 +245,7 @@ public static partial class EditorUi
             out var startWidth);
         Ui.AddText(
             leftOfText,
-            text[..startLength],
+            text.AsUtf8()[..startLength],
             style,
             Ui.Colors.Text);
         Ui.AddText(
@@ -261,12 +261,12 @@ public static partial class EditorUi
             false);
     }
 
-    public static void TableCell(ReadOnlySpan<byte> template, in StringFormatValue value0)
+    public static void TableCell(StringSpan template, in StringFormatValue value0)
     {
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0);
-        TableCell(state.Text.AsUtf8());
+        TableCell(state.Text);
     }
 
     public static void EndTable()
@@ -363,7 +363,7 @@ public static partial class EditorUi
     }
 
     private static void AddTableColumn(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         float width,
         bool isNumber)
     {

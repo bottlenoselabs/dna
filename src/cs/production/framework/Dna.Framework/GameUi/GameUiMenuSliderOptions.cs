@@ -12,7 +12,7 @@ public readonly ref struct GameUiMenuSliderOptions
 
     public float Step { get; init; }
 
-    public ReadOnlySpan<byte> Unit { get; init; }
+    public StringSpan Unit { get; init; }
 
-    public ReadOnlySpan<byte> Hint { get; init; }
+    public StringSpan Hint { get; init; }
 }

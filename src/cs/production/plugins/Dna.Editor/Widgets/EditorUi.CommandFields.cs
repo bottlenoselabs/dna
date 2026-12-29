@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Editor.Widgets;
 public static partial class EditorUi
 {
     public static EditorUiCommandKey CommandField(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         [EndsRef] ref StringBounded text,
         in EditorUiTextFieldOptions options)
     {
