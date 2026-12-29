@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuTimelineState
+internal partial struct GpuTimelineState
 {
-    public nint SharedEvent;
+    public ulong Semaphore;
 }

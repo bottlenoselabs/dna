@@ -59,7 +59,7 @@ fi
 
 build=$(tr -d '\r\n' < "$plugins/Game.txt")
 library=$(ls "$plugins/Game.$build".*)
-"$game" --no-window --frame-time 0.25 --frame-count 100000000 > "$log" 2>&1 &
+"$game" "${@:3}" --no-window --frame-time 0.25 --frame-count 100000000 > "$log" 2>&1 &
 pid=$!
 trap clean_up EXIT
 

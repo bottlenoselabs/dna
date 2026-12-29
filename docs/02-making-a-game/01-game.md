@@ -126,7 +126,7 @@ A test or a tool can run a game without a window, with `HasWindow = false` in it
 - There's no thread for the game: its `Run` is called on the thread that calls `App.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.
 - `Display.Window` isn't alive, and `App.IsRunningWhileHidden` does nothing.
-- It still needs a GPU, unless the game is [built without one](08-gpu.md#where-it-runs).
+- It still needs a GPU, unless it runs [without one](08-gpu.md#where-it-runs).
 
 ## Runs that repeat
 
@@ -159,6 +159,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 ```
 
 - `--no-window` runs the game [without a window](#without-a-window).
+- `--gpu-api None` runs the game [without a GPU](08-gpu.md#where-it-runs).
 - `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.
@@ -190,7 +191,7 @@ A game without a window can write images of its frames, for a person, a test or 
 - `--image-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--image-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets an image.
 - `AppOptions.Automation.ImageFolder` and `ImageInterval` do the same.
 - Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`.
-- Images are only written by a game without a window that has a GPU. With a window, or [built without a GPU](08-gpu.md#where-it-runs), the options do nothing.
+- Images are only written by a game without a window that has a GPU. With a window, or [without a GPU](08-gpu.md#where-it-runs), the options do nothing.
 - If an image can't be written, the [log](07-logging.md) says why, and the game goes on without images.
 
 ## Stopping with Ctrl+C

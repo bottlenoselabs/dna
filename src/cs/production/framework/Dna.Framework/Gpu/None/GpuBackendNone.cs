@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GpuBackend
+internal static class GpuBackendNone
 {
     public const GpuApi Api = GpuApi.None;
 
@@ -119,8 +119,6 @@ internal static class GpuBackend
         out GpuComputePipelineState state)
     {
         state = default;
-        state.GroupWidth = options.GroupWidth;
-        state.GroupHeight = groupHeight;
         return Result.Success;
     }
 

@@ -317,7 +317,7 @@ image.Store(position, color);
 
 ## Where it runs
 
-The graphics API is chosen when the game is built, not while it runs. `-p:GpuApi=` on the command line names it, and `GpuDevice.Api` says which one a game was built with:
+The graphics API is chosen when the game is built. `-p:GpuApi=` on the command line names it, and `GpuDevice.Api` says which one a game uses:
 
 - **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
@@ -325,13 +325,13 @@ The graphics API is chosen when the game is built, not while it runs. `-p:GpuApi
   - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb` or `Depth32Float`.
   - A shader can read one depth texture: the last one that was kept with `IsDepthKept`.
   - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
-- **`None`** is a game without a GPU, for tests, CI and AI tools. It's never the default. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
+- **`None`** is a game without a GPU, for tests, CI and AI tools. Any game that's built runs without a GPU when it's started with `--gpu-api None`, once its assets are cooked for `None`. A published game has only the assets of its own API, so publish it with `-p:GpuApi=None`. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
 The default is for the computer that builds the game, or for another platform named with `ZeroTarget`, such as `-p:ZeroTarget=linux-x64`. With .NET's `RuntimeIdentifier`, name the API too.
 
 - **A build for another API** than the computer's own, from `-p:GpuApi=` or `-p:ZeroTarget=`, goes to a folder of its own, such as `artifacts/none`.
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
-- **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined.
+- **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined for the API that the game is built for. With `--gpu-api None`, only `GpuDevice.Api` says that there's no GPU.
 - **On a Mac, Vulkan is only for developing and testing DNA.** Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, not Homebrew's Vulkan packages. A game for the Mac uses Metal.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.
 
@@ -354,7 +354,7 @@ shader.Destroy();
 
 - **slangc,** Slang's compiler, has to be on the `PATH` to [cook shaders](09-assets.md#when-it-cooks) for a GPU, or to publish a game with one. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
 - **`GpuShader.FromBytes`** makes a shader from bytes the game already has, such as a shader in its code.
-- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `GpuApi` `None`, the pipeline is made anyway, and the logged error is how you find out.
+- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `None`, the pipeline is made anyway, and the logged error is how you find out.
 - **Making a pipeline** returns `ErrorCode.NotParsed` for a shader that the graphics API doesn't take, and `ErrorCode.NotFound` for a name that isn't in the shader. For Vulkan, a fragment function has to return on every path, also after `discard`.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
 - **A game that's built** [reloads its shaders](09-assets.md#watching-while-a-game-runs) when they're cooked again.

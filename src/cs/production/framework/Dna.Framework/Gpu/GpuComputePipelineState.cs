@@ -3,7 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuTimelineState
-{
-    public int Timeline;
-}
+[StructLayout(LayoutKind.Auto)]
+internal partial struct GpuComputePipelineState;

@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuTimelineState
+[StructLayout(LayoutKind.Auto)]
+internal partial struct GpuTimelineState
 {
     public ulong Value;
 }

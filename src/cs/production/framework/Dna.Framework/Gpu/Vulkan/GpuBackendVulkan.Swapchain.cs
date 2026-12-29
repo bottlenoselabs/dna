@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class GpuBackend
+internal static partial class GpuBackendVulkan
 {
     private const int MaximumSwapchainImageCount = 16;
     private const int AcquireSemaphoreCount = MaximumSwapchainImageCount + 1;

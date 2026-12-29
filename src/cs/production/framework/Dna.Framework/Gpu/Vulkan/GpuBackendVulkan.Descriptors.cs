@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class GpuBackend
+internal static partial class GpuBackendVulkan
 {
     private const int ArgumentsSize = sizeof(ulong);
     private const uint SamplerBinding = 0;

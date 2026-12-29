@@ -101,7 +101,8 @@ public static class Modules
         var gpuOptions = new GpuOptions
         {
             Window = Display.Window,
-            SwapchainFormat = options.SwapchainFormat
+            SwapchainFormat = options.SwapchainFormat,
+            Api = options.GpuApi
         };
         return GpuDevice.Initialize(gpuOptions);
     }

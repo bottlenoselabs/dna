@@ -20,6 +20,22 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.IsSafeMode);
         Assert.False(commandLine.IsCrashed);
         Assert.False(commandLine.IsStartedByStudio);
+        Assert.Equal(GpuApi.Default, commandLine.GpuApi);
+    }
+
+    [Theory]
+    [InlineData("--gpu-api None --no-window", GpuApi.None)]
+    [InlineData("--no-window --gpu-api=None", GpuApi.None)]
+    [InlineData("--gpu-api Metal --no-window", GpuApi.Metal)]
+    [InlineData("--gpu-api Vulkan --no-window", GpuApi.Vulkan)]
+    [InlineData("--gpu-api WebGpu --no-window", GpuApi.WebGpu)]
+    public void WhenTheCommandLineChoosesAGraphicsApi_ThenItHasItAndTheOtherOptions(string arguments, GpuApi api)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal(api, commandLine.GpuApi);
+        Assert.True(commandLine.IsWithoutWindow);
     }
 
     [Fact]
@@ -184,6 +200,9 @@ public sealed class AppCommandLineTests
     [InlineData("--network-delay", "-1")]
     [InlineData("--network-delay", "401")]
     [InlineData("--network-delay", "0.1")]
+    [InlineData("--gpu-api")]
+    [InlineData("--gpu-api", "Default")]
+    [InlineData("--gpu-api", "none")]
     public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = AppCommandLine.Read(ToArguments(arguments), out _);

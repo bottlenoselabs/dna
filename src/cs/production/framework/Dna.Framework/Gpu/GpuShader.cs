@@ -113,7 +113,7 @@ public readonly struct GpuShader
 
     private static int WriteCookedPath(StringSpan path, Span<byte> destination)
     {
-        var apiName = GetApiName();
+        var apiName = GpuApiFunctions.GetName(GpuDevice.Api).AsUtf8();
         var length = path.Length + apiName.Length + 1;
         if (length > destination.Length)
         {
@@ -142,7 +142,7 @@ public readonly struct GpuShader
                 path,
                 cookedDirectory,
                 projectDirectory,
-                GetApiName());
+                GpuApiFunctions.GetName(GpuDevice.Api));
             return;
         }
 
@@ -154,16 +154,5 @@ public readonly struct GpuShader
         var trimmed = directory.TrimEnd("/\\"u8);
         var end = trimmed.LastIndexOfAny((byte)'/', (byte)'\\');
         return end < 0 ? directory : trimmed[..end];
-    }
-
-    private static ReadOnlySpan<byte> GetApiName()
-    {
-        return GpuDevice.Api switch
-        {
-            GpuApi.Metal => "Metal"u8,
-            GpuApi.Vulkan => "Vulkan"u8,
-            GpuApi.WebGpu => "WebGpu"u8,
-            _ => "None"u8
-        };
     }
 }

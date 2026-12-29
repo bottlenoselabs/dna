@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class GpuBackend
+internal static partial class GpuBackendWeb
 {
     private const int MaximumTextureCount = 15;
     private const int MaximumSamplerCount = 4;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class GpuBackend
+internal static partial class GpuBackendVulkan
 {
     private const uint StorageBufferUsage = 0x20;
     private const uint IndexBufferUsage = 0x40;

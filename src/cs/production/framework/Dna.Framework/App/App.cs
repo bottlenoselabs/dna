@@ -479,7 +479,8 @@ public static class App
                 Width = options.Width,
                 Height = options.Height
             },
-            SwapchainFormat = options.SwapchainFormat
+            SwapchainFormat = options.SwapchainFormat,
+            GpuApi = commandLine.GpuApi
         };
         var result = Modules.Initialize(modulesOptions);
         if (result.IsError)

@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public enum GpuApi
 {
+    Default,
     None,
     Metal,
     Vulkan,
