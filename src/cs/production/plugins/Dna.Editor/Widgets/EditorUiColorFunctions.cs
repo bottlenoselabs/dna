@@ -46,7 +46,7 @@ internal static class EditorUiColorFunctions
     }
 
     public static void WriteHex(
-        ref StringFixed text,
+        ref StringBounded text,
         Vector4 color,
         bool hasOpacity)
     {

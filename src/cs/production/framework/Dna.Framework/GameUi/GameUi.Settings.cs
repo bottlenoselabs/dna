@@ -221,7 +221,7 @@ public static partial class GameUi
 
     internal static void WriteNumber(ReadOnlySpan<byte> path, int number)
     {
-        var text = StringFixed.Create(Memory.Allocator, MaximumNumberLength);
+        var text = Memory.LocalStack.CreateStringBounded(MaximumNumberLength);
         _ = text.AppendFormat("{0}"u8, number);
         var replaced = Files.Replace(FileFolder.PlayerData, path, text.AsUtf8());
         text.Destroy();

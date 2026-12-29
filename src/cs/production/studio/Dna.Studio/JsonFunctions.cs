@@ -55,7 +55,7 @@ internal static class JsonFunctions
         return default;
     }
 
-    public static bool AppendUnescaped(StringFixed text, ReadOnlySpan<byte> escapedText)
+    public static bool AppendUnescaped(StringBounded text, ReadOnlySpan<byte> escapedText)
     {
         var rest = escapedText;
         Span<byte> character = stackalloc byte[4];
@@ -84,7 +84,7 @@ internal static class JsonFunctions
         return true;
     }
 
-    private static bool TryAppend(StringFixed text, ReadOnlySpan<byte> utf8)
+    private static bool TryAppend(StringBounded text, ReadOnlySpan<byte> utf8)
     {
         var room = text.Capacity - text.Length;
         if (utf8.Length <= room)

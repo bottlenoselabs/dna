@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
+    private const int CopiedDetailsBytes = 32;
     private const float TimeColumnWidth = 124;
     private const float LevelColumnWidth = 96;
     private const float CountColumnWidth = 64;
@@ -174,7 +175,7 @@ public partial struct EditorPlugin
         EditorUi.TextWrapped(message);
         if (EditorUi.Button("Copy"u8))
         {
-            var line = StringDynamic.Create(Memory.Allocator);
+            var line = Memory.LocalStack.CreateStringBounded(CopiedDetailsBytes + time.Length + message.Length + source.Length);
             _ = line.AppendFormat("{0} Error: {1}"u8, time, message);
             if (!source.IsEmpty)
             {
@@ -242,7 +243,7 @@ public partial struct EditorPlugin
 
     private static void CopyLogEntry(in LogEntry entry, ReadOnlySpan<byte> message)
     {
-        var line = StringDynamic.Create(Memory.Allocator);
+        var line = Memory.LocalStack.CreateStringBounded(CopiedDetailsBytes + message.Length + LabelCapacity);
         _ = line.AppendFormat("{0:HH:mm:ss.fff} {1}: {2}"u8, entry.Time, GetLevelName(entry.Level), message);
         if (entry.CallSite.IsKnown)
         {

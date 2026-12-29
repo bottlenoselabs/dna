@@ -7,9 +7,9 @@ internal partial struct EditorUiShared : IPluginState
 {
     public MemoryBlock State;
     public ulong StateLayoutHash;
-    public StringFixed Text;
-    public StringFixed NumberText;
-    public StringFixed ShownText;
-    public StringFixed AutocompleteText;
-    public StringFixed TableLabels;
+    public StringBounded Text;
+    public StringBounded NumberText;
+    public StringBounded ShownText;
+    public StringBounded AutocompleteText;
+    public StringBounded TableLabels;
 }

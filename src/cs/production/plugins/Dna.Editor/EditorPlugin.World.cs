@@ -716,7 +716,7 @@ public partial struct EditorPlugin
     }
 
     private static void AppendName(
-        StringFixed text,
+        StringBounded text,
         ReadOnlySpan<byte> name,
         int number)
     {

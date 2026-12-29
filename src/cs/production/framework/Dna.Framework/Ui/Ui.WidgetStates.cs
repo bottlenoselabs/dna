@@ -29,14 +29,14 @@ public static partial class Ui
     {
         ref var state = ref State;
         state.WidgetStates = HashMapBounded.Create<HashKey<uint>, Vector2>(Memory.Allocator, maximumStateCount);
-        state.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        state.TypedSoon = StringFixed.Create(Memory.Allocator, TypedCapacity);
-        state.Typed = StringFixed.Create(Memory.Allocator, TypedCapacity);
+        state.Text = StringBounded.Create(Memory.Allocator, TextCapacity);
+        state.TypedSoon = StringBounded.Create(Memory.Allocator, TypedCapacity);
+        state.Typed = StringBounded.Create(Memory.Allocator, TypedCapacity);
         state.TextFieldId = 0;
         state.IsTypingCancelled = false;
         state.IsMotionReduced = false;
         state.SafeAreaPercent = GameUi.DefaultSafeAreaPercent;
-        state.GameScreen = new GameUiScreen { Hint = StringFixed.Create(Memory.Allocator, GameUi.HintCapacity) };
+        state.GameScreen = new GameUiScreen { Hint = StringBounded.Create(Memory.Allocator, GameUi.HintCapacity) };
     }
 
     private static void ShutdownWidgetStates()

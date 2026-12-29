@@ -27,11 +27,11 @@ public static partial class EditorUi
         Shutdown();
         ref var shared = ref Shared;
         shared.State = Memory.Allocator.Allocate<EditorUiState>(1);
-        shared.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        shared.NumberText = StringFixed.Create(Memory.Allocator, NumberTextCapacity);
-        shared.ShownText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
-        shared.AutocompleteText = StringFixed.Create(Memory.Allocator, ShownTextCapacity);
-        shared.TableLabels = StringFixed.Create(Memory.Allocator, TableLabelsCapacity);
+        shared.Text = StringBounded.Create(Memory.Allocator, TextCapacity);
+        shared.NumberText = StringBounded.Create(Memory.Allocator, NumberTextCapacity);
+        shared.ShownText = StringBounded.Create(Memory.Allocator, ShownTextCapacity);
+        shared.AutocompleteText = StringBounded.Create(Memory.Allocator, ShownTextCapacity);
+        shared.TableLabels = StringBounded.Create(Memory.Allocator, TableLabelsCapacity);
         if (shared.State.IsEmpty || !shared.Text.IsAlive || !shared.NumberText.IsAlive || !shared.ShownText.IsAlive || !shared.AutocompleteText.IsAlive || !shared.TableLabels.IsAlive)
         {
             Shutdown();

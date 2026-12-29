@@ -4,84 +4,56 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public readonly struct StringFixed : IEquatable<StringFixed>
+[AllowCopy]
+public readonly struct StringBounded : IEquatable<StringBounded>
 {
-    private readonly MemoryAllocator _allocator;
-    private readonly StringFixedState* _state;
+    private readonly ArrayBounded<byte> _bytes;
 
-    private StringFixed(MemoryAllocator allocator, StringFixedState* state)
+    internal StringBounded(ArrayBounded<byte> bytes)
     {
-        _allocator = allocator;
-        _state = state;
+        _bytes = bytes;
     }
 
-    public int Capacity => State.Block.Length - sizeof(StringFixedState);
+    public int Capacity => _bytes.Capacity;
 
-    public int Length => State.Length;
+    public int Length => _bytes.Count;
 
     public bool IsEmpty => Length == 0;
 
-    public bool IsAlive => _state != null && _allocator.IsAlive;
+    public bool IsAlive => _bytes.IsAlive;
 
-    private ref StringFixedState State
-    {
-        get
-        {
-            if (Checks.IsEnabled && _state == null)
-            {
-                Checks.Fail("A StringFixed was used before it was made, or after making it failed."u8);
-            }
-
-            unsafe
-            {
-                return ref *_state;
-            }
-        }
-    }
-
-    private Span<byte> Bytes => State.Block.Bytes[sizeof(StringFixedState)..];
-
-    public static implicit operator StringFormatValue(StringFixed value)
+    public static implicit operator StringFormatValue(StringBounded value)
     {
         return value.ToStringFormatValue();
     }
 
-    public static bool operator ==(in StringFixed left, in StringFixed right)
+    public static bool operator ==(in StringBounded left, in StringBounded right)
     {
         return left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static bool operator !=(in StringFixed left, in StringFixed right)
+    public static bool operator !=(in StringBounded left, in StringBounded right)
     {
         return !left.AsUtf8().SequenceEqual(right.AsUtf8());
     }
 
-    public static StringFixed Create(
+    public static StringBounded Create(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
     {
-        if (capacity < 0 || capacity > int.MaxValue - sizeof(StringFixedState))
-        {
-            Checks.Fail("A StringFixed was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
-            return default;
-        }
-
-        var block = allocator.Allocate(capacity + sizeof(StringFixedState), MemoryAllocator.DefaultAlignment, callSite);
-        if (block.IsEmpty)
+        if (!CheckCapacity(capacity, callSite))
         {
             return default;
         }
 
-        ref var state = ref block.GetRef<StringFixedState>(0);
-        state.Block = block;
-        state.Length = 0;
-        return new StringFixed(allocator, (StringFixedState*)block.Address);
+        var bytes = ArrayBounded.Create<byte>(allocator, capacity, callSite);
+        return bytes.IsAlive ? new StringBounded(bytes) : default;
     }
 
     public ReadOnlySpan<byte> AsUtf8()
     {
-        return Bytes[..State.Length];
+        return _bytes.CheckUsable() ? _bytes.GetMemory()[.._bytes.Count] : default;
     }
 
     public StringFormatValue ToStringFormatValue()
@@ -92,17 +64,27 @@ public readonly struct StringFixed : IEquatable<StringFixed>
     [EndsRef]
     public void Clear()
     {
-        State.Length = 0;
+        _bytes.Clear();
     }
 
     public bool Append(ReadOnlySpan<byte> utf8)
     {
+        if (!_bytes.CheckUsable())
+        {
+            return false;
+        }
+
         var length = Utf8.Write(utf8, GetFree(), out var isWhole);
         return Advance(length, isWhole);
     }
 
     public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
     {
+        if (!_bytes.CheckUsable())
+        {
+            return false;
+        }
+
         var length = value.Write(GetFree(), format, out var isWhole);
         return Advance(length, isWhole);
     }
@@ -144,42 +126,52 @@ public readonly struct StringFixed : IEquatable<StringFixed>
     [EndsRef]
     public bool Insert(int index, ReadOnlySpan<byte> utf8)
     {
-        ref var state = ref State;
-        if (index < 0 || index > state.Length)
+        if (!_bytes.CheckUsable())
         {
-            Checks.Fail("A StringFixed of {0} bytes was asked to insert at byte {1}."u8, state.Length, index);
             return false;
         }
 
-        if (utf8.Length > Capacity - state.Length)
+        var before = _bytes.Count;
+        if (index < 0 || index > before)
         {
-            Checks.Fail("A StringFixed of {0} bytes is full, so what was inserted into it is left out."u8, Capacity);
+            Checks.Fail("A StringBounded of {0} bytes was asked to insert at byte {1}."u8, before, index);
             return false;
         }
 
-        var bytes = Bytes;
-        bytes[index..state.Length].CopyTo(bytes[(index + utf8.Length)..]);
+        if (utf8.Length > Capacity - before)
+        {
+            Checks.Fail("A StringBounded of {0} bytes is full, so what was inserted into it is left out."u8, Capacity);
+            return false;
+        }
+
+        var bytes = _bytes.GetMemory();
+        bytes[index..before].CopyTo(bytes[(index + utf8.Length)..]);
         utf8.CopyTo(bytes[index..]);
-        state.Length += utf8.Length;
+        _bytes.SetCount(before + utf8.Length);
         return true;
     }
 
     [EndsRef]
     public void Remove(int index, int length)
     {
-        ref var state = ref State;
-        if (index < 0 || length < 0 || index + length > state.Length)
+        if (!_bytes.CheckUsable())
         {
-            Checks.Fail("A StringFixed of {0} bytes was asked to remove {1} bytes at byte {2}."u8, state.Length, length, index);
             return;
         }
 
-        var bytes = Bytes;
-        bytes[(index + length)..state.Length].CopyTo(bytes[index..]);
-        state.Length -= length;
+        var before = _bytes.Count;
+        if (index < 0 || length < 0 || index + length > before)
+        {
+            Checks.Fail("A StringBounded of {0} bytes was asked to remove {1} bytes at byte {2}."u8, before, length, index);
+            return;
+        }
+
+        var bytes = _bytes.GetMemory();
+        bytes[(index + length)..before].CopyTo(bytes[index..]);
+        _bytes.SetCount(before - length);
     }
 
-    public bool Equals(StringFixed other)
+    public bool Equals(StringBounded other)
     {
         return AsUtf8().SequenceEqual(other.AsUtf8());
     }
@@ -187,11 +179,18 @@ public readonly struct StringFixed : IEquatable<StringFixed>
     [EndsRef]
     public void Destroy()
     {
-        if (IsAlive)
+        _bytes.Destroy();
+    }
+
+    internal static bool CheckCapacity(int capacity, MemoryCallSite callSite)
+    {
+        if (ArrayFunctions.IsCapacityValid<byte>(capacity))
         {
-            var block = State.Block;
-            _allocator.Free(block);
+            return true;
         }
+
+        Checks.Fail("A StringBounded was asked for a capacity of {0} bytes at {1}."u8, capacity, callSite);
+        return false;
     }
 
     private bool AppendFormat(
@@ -202,21 +201,26 @@ public readonly struct StringFixed : IEquatable<StringFixed>
         in StringFormatValue value2,
         in StringFormatValue value3)
     {
+        if (!_bytes.CheckUsable())
+        {
+            return false;
+        }
+
         var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 
     private Span<byte> GetFree()
     {
-        return Bytes[State.Length..];
+        return _bytes.GetMemory()[_bytes.Count..];
     }
 
     private bool Advance(int length, bool isWhole)
     {
-        State.Length += length;
+        _bytes.SetCount(_bytes.Count + length);
         if (!isWhole && Checks.IsEnabled)
         {
-            Checks.Fail("A StringFixed of {0} bytes is full, so the end of what was added to it is left out."u8, Capacity);
+            Checks.Fail("A StringBounded of {0} bytes is full, so the end of what was added to it is left out."u8, Capacity);
         }
 
         return isWhole;

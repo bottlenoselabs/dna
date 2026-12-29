@@ -31,7 +31,7 @@ internal struct GameUiScreen
     public TimeSpan FocusTime;
     public TimeSpan DimTime;
     public bool IsFocusedRowChangeable;
-    public StringFixed Hint;
+    public StringBounded Hint;
     public uint DialogId;
     public long DialogFrame;
     public bool IsConfirmFocused;

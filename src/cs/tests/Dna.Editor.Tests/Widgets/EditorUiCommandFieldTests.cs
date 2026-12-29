@@ -14,7 +14,7 @@ public sealed class EditorUiCommandFieldTests : IDisposable
         Size = new Vector2(300, 300)
     };
 
-    private StringFixed _text;
+    private StringBounded _text;
     private UiRectangle _field;
     private EditorUiCommandKey _key;
     private bool _isAfterPressed;
@@ -191,6 +191,6 @@ public sealed class EditorUiCommandFieldTests : IDisposable
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         Assert.False(EditorUi.Initialize().IsError);
-        _text = StringFixed.Create(Memory.Allocator, 16);
+        _text = StringBounded.Create(Memory.Allocator, 16);
     }
 }

@@ -7,14 +7,14 @@ public static partial class EditorUi
 {
     public static EditorUiCommandKey CommandField(
         ReadOnlySpan<byte> label,
-        [EndsRef] ref StringFixed text,
+        [EndsRef] ref StringBounded text,
         in EditorUiTextFieldOptions options)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
         if (!text.IsAlive)
         {
-            Checks.Fail("EditorUi.CommandField was given a StringFixed that isn't alive."u8);
+            Checks.Fail("EditorUi.CommandField was given a StringBounded that isn't alive."u8);
             return EditorUiCommandKey.None;
         }
 

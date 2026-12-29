@@ -12,7 +12,7 @@ public sealed class EntityInspectTests : IDisposable
     private const int NoComponent = -1;
 
     private readonly World _world;
-    private readonly StringFixed _text;
+    private readonly StringBounded _text;
     private int _component = NoComponent;
     private int _system = NoComponent;
     private EntityTable _table;
@@ -23,7 +23,7 @@ public sealed class EntityInspectTests : IDisposable
         LogMessages.Capture();
         TestFieldEditor.Clear();
         _world = World.Create("Test"u8);
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        _text = StringBounded.Create(Memory.Allocator, TextCapacity);
     }
 
     public void Dispose()

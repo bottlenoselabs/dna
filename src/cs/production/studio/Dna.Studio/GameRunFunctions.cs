@@ -7,6 +7,8 @@ internal static class GameRunFunctions
 {
     private const int ReadBytes = 256;
 
+    private static ReadOnlySpan<byte> LineEnd => "\n"u8;
+
     private static ReadOnlySpan<byte> WithoutWindowOptions => "\n--no-window\n--frame-count\n600\n--frame-time\n0.0166667"u8;
 
     public static void Start(
@@ -69,7 +71,9 @@ internal static class GameRunFunctions
 
     private static void StartStep(ref GameRun run, GameRunStep step)
     {
-        var arguments = StringDynamic.Create(Memory.Allocator);
+        var commandBytes = run.BuildAssetyardCommand.Length + run.CookCommand.Length + run.BuildCommand.Length;
+        var pathBytes = run.Project.Length + run.ProgramPath.Length;
+        var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + WithoutWindowOptions.Length);
         WriteArguments(run, step, arguments);
         var options = new ChildProgramOptions { IsOutputRead = step == GameRunStep.Building };
         var started = ChildProgram.Create(arguments.AsUtf8(), options);
@@ -88,7 +92,7 @@ internal static class GameRunFunctions
     private static void WriteArguments(
         in GameRun run,
         GameRunStep step,
-        StringDynamic arguments)
+        StringBounded arguments)
     {
         switch (step)
         {
@@ -97,12 +101,12 @@ internal static class GameRunFunctions
                 break;
             case GameRunStep.Cooking:
                 _ = arguments.Append(run.CookCommand.Bytes);
-                _ = arguments.Append("\n"u8);
+                _ = arguments.Append(LineEnd);
                 _ = arguments.Append(GameListFunctions.GetFolder(run.Project.AsUtf8()));
                 break;
             case GameRunStep.Building:
                 _ = arguments.Append(run.BuildCommand.Bytes);
-                _ = arguments.Append("\n"u8);
+                _ = arguments.Append(LineEnd);
                 _ = arguments.Append(run.Project.AsUtf8());
                 break;
             default:

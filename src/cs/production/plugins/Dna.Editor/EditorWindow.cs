@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Editor;
 
 internal struct EditorWindow
 {
-    public StringFixed Title;
+    public StringBounded Title;
     public Vector2 Position;
     public EditorUiDock Dock;
     public bool IsOpen;

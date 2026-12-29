@@ -35,9 +35,11 @@ internal static class AnimationClipRawFile
             return Result.Success;
         }
 
-        var path = StringDynamic.Create(Memory.Allocator);
-        var isWhole = path.Append(clips.GetPath(clip)) && path.Append(".json"u8);
-        var result = isWhole ? SaveTo(path.AsUtf8(), clips, clip, isReplacingChanges) : CreateMemoryError();
+        var cookedPath = clips.GetPath(clip);
+        var extension = ".json"u8;
+        var path = Memory.LocalStack.CreateStringBounded(cookedPath.Length + extension.Length);
+        _ = path.Append(cookedPath) && path.Append(extension);
+        var result = SaveTo(path.AsUtf8(), clips, clip, isReplacingChanges);
         path.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }

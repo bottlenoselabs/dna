@@ -8,8 +8,8 @@ internal static class AnswerFunctions
     public static void Read(
         ref AnswerReader reader,
         ReadOnlySpan<byte> received,
-        StringFixed answer,
-        StringFixed problem)
+        StringBounded answer,
+        StringBounded problem)
     {
         var rest = received;
         while (!rest.IsEmpty)
@@ -33,8 +33,8 @@ internal static class AnswerFunctions
 
     private static void EndLine(
         ref AnswerReader reader,
-        StringFixed answer,
-        StringFixed problem)
+        StringBounded answer,
+        StringBounded problem)
     {
         var line = reader.Line.AsUtf8();
         if (reader.Session.IsEmpty)
@@ -62,7 +62,7 @@ internal static class AnswerFunctions
     private static void ReadEvent(
         ref AnswerReader reader,
         ReadOnlySpan<byte> line,
-        StringFixed answer)
+        StringBounded answer)
     {
         var block = JsonFunctions.FindText(line, "content_block"u8, "type"u8);
         if (block.SequenceEqual("thinking"u8))
@@ -78,7 +78,7 @@ internal static class AnswerFunctions
     private static void ReadRetry(
         ref AnswerReader reader,
         ReadOnlySpan<byte> line,
-        StringFixed problem)
+        StringBounded problem)
     {
         if (!JsonFunctions.FindText(line, default, "subtype"u8).SequenceEqual("api_retry"u8))
         {
@@ -96,7 +96,7 @@ internal static class AnswerFunctions
     private static void ReadResult(
         ref AnswerReader reader,
         ReadOnlySpan<byte> line,
-        StringFixed problem)
+        StringBounded problem)
     {
         reader.IsDone = true;
         var isError = line.IndexOf("\"is_error\":true"u8) >= 0;

@@ -106,7 +106,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static void WriteNewReloads(ref StringFixed label)
+    private static void WriteNewReloads(ref StringBounded label)
     {
         var count = State.ReloadCount - State.FirstNewReload + 1;
         if (count > 1)

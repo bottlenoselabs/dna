@@ -7,8 +7,9 @@ internal static class RawFile
 {
     public static bool HasChanged(ReadOnlySpan<byte> cookedPath, ulong hash)
     {
-        var path = StringDynamic.Create(Memory.Allocator);
-        _ = path.Append(cookedPath) && path.Append(".json"u8);
+        var extension = ".json"u8;
+        var path = Memory.LocalStack.CreateStringBounded(cookedPath.Length + extension.Length);
+        _ = path.Append(cookedPath) && path.Append(extension);
         var file = Assets.OpenRaw(path.AsUtf8());
         path.Destroy();
         var read = file.ReadAll(Memory.Allocator, out var block);

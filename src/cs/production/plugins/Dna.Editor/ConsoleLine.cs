@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Editor;
 
 internal struct ConsoleLine
 {
-    public StringFixed Text;
+    public StringBounded Text;
     public ConsoleLineKind Kind;
 }

@@ -55,7 +55,7 @@ scores.Destroy();
 
 ## Arrays on a stack
 
-An `ArrayBounded` or an `ArrayFrozen` that's only needed for a moment is made fastest on `Memory.LocalStack`, on top of the arrays that are there already:
+An `ArrayBounded`, an `ArrayFrozen` or a `StringBounded` that's only needed for a moment is made fastest on `Memory.LocalStack`, on top of the arrays that are there already:
 
 ```csharp
 var near = Memory.LocalStack.CreateArrayBounded<Enemy>(enemies.Count);

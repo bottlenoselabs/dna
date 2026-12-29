@@ -21,8 +21,8 @@ public partial struct EditorPlugin
 
     private static bool CreateConsole()
     {
-        State.Command = StringFixed.Create(Memory.Allocator, CommandCapacity);
-        State.EnteredCommand = StringFixed.Create(Memory.Allocator, CommandCapacity);
+        State.Command = StringBounded.Create(Memory.Allocator, CommandCapacity);
+        State.EnteredCommand = StringBounded.Create(Memory.Allocator, CommandCapacity);
         State.Commands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
         State.AskedCommands = ArrayBounded.Create<ConsoleCommand>(Memory.Allocator, MaximumCommandCount);
         State.IsCommandEntered = false;
@@ -247,7 +247,7 @@ public partial struct EditorPlugin
 
         var line = new ConsoleLine
         {
-            Text = StringFixed.Create(Memory.Allocator, utf8.Length),
+            Text = StringBounded.Create(Memory.Allocator, utf8.Length),
             Kind = kind
         };
         if (!line.Text.IsAlive)

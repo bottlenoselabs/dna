@@ -17,13 +17,13 @@ internal partial struct EditorState : IPluginState
     public const float RightDockWidth = 320;
     public const float BottomDockHeight = 240;
 
-    public StringFixed Text;
-    public StringFixed Label;
+    public StringBounded Text;
+    public StringBounded Label;
     public bool IsShown;
     public PluginList Plugins;
     public MemoryBlock AssetList;
-    public StringFixed AssetSearch;
-    public StringFixed OpenAsset;
+    public StringBounded AssetSearch;
+    public StringBounded OpenAsset;
     public int FramesUntilAssetRead;
     public int FailedAssetCount;
     public bool IsOnlyFailedAssets;
@@ -33,12 +33,12 @@ internal partial struct EditorState : IPluginState
     public TimeSpan LastReloadTime;
     public ArrayBounded<ConsoleCommand> Commands;
     public ArrayBounded<ConsoleCommand> AskedCommands;
-    public StringFixed EnteredCommand;
+    public StringBounded EnteredCommand;
     public bool IsCommandEntered;
-    public StringFixed Command;
+    public StringBounded Command;
     public QueueBoundedInline<ConsoleLine, EditorConsoleLines> ConsoleLines;
     public int RecalledCommand;
-    public StringFixed LogSearch;
+    public StringBounded LogSearch;
     public long OpenLogEntry;
     public bool IsShowingErrors;
     public bool IsShowingWarnings;
@@ -66,7 +66,7 @@ internal partial struct EditorState : IPluginState
     public MemoryBlock FrameMilliseconds;
     public bool IsOnlyOverBudget;
     public bool IsHidingShort;
-    public StringFixed UiChanges;
+    public StringBounded UiChanges;
     public ArrayBoundedInline<EditorWindow, EditorWindows> Windows;
     public MemoryBlock FirstEntities;
     public MemoryBlock Worlds;
@@ -74,5 +74,5 @@ internal partial struct EditorState : IPluginState
     public int SelectedSystem;
     public int SelectedSingleton;
     public Entity SelectedEntity;
-    public StringFixed EntitySearch;
+    public StringBounded EntitySearch;
 }

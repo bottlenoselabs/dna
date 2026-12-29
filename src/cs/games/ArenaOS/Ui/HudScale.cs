@@ -53,7 +53,7 @@ internal static class HudScale
             return;
         }
 
-        var text = StringFixed.Create(Memory.Allocator, MaximumLength);
+        var text = Memory.LocalStack.CreateStringBounded(MaximumLength);
         _ = text.AppendFormat("{0}"u8, (int)percent);
         var replaced = Files.Replace(FileFolder.PlayerData, Path, text.AsUtf8());
         text.Destroy();
