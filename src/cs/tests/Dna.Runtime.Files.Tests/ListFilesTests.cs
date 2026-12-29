@@ -96,7 +96,7 @@ public sealed class ListFilesTests : IDisposable
             File.WriteAllText(Path.Combine(_folder, $"{i:D2}"), string.Empty);
         }
 
-        File.WriteAllText(Path.Combine(_folder, new string('x', 200)), string.Empty);
+        File.WriteAllText(Path.Combine(_folder, new string('x', 100)), string.Empty);
 
         var listed = Files.ListFiles(FileFolder.System, FolderBytes, new byte[ShortCount * 3]);
 
