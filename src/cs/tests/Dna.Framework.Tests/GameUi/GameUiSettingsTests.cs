@@ -77,23 +77,60 @@ public sealed class GameUiSettingsTests : IDisposable
         Assert.True(Ui.State.GameScreen.List.Position.X < row.Position.X);
     }
 
-    [Fact]
-    public void GivenTheVolumesSlider_WhenItsStartIsClicked_ThenTheGameIsSilentUntilItIsReset()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void GivenAVolumesSlider_WhenItsStartIsClicked_ThenOnlyThatVolumeIsZeroUntilItIsReset(int row)
     {
         InitializeOrSkip();
         Assert.False(Audio.Initialize(false).IsError);
-        Assert.False(ShowVolume());
-        var row = Ui.State.GameScreen.List;
-        var railStart = new Vector2(row.Position.X + row.Size.X - 398, row.Position.Y + 40);
-        Send(InputEventType.MouseMove, railStart);
-        Send(InputEventType.MouseButtonDown, railStart);
 
-        var isChanged = ShowVolume() | ShowVolume();
+        _ = ClickVolumesStart(row);
 
-        Assert.True(isChanged);
-        Assert.Equal(0, Audio.VolumePercent);
-        GameUi.ResetVolume();
-        Assert.Equal(100, Audio.VolumePercent);
+        int[] expected = [100, 100, 100];
+        expected[row] = 0;
+        Assert.Equal(expected, ReadVolumes());
+        ResetVolumes();
+        Assert.Equal([100, 100, 100], ReadVolumes());
+    }
+
+    [Fact]
+    public void GivenTheGamesAndTheEffectsVolumes_WhenTheyAreClicked_ThenTheySayThatTheyChanged()
+    {
+        InitializeOrSkip();
+        Assert.False(Audio.Initialize(false).IsError);
+
+        var isGameChanged = ClickVolumesStart(0);
+        var isEffectsChanged = ClickVolumesStart(2);
+
+        Assert.True(isGameChanged);
+        Assert.True(isEffectsChanged);
+        Assert.False(ShowVolumes());
+    }
+
+    [Fact]
+    public void WhenTheVolumesAreChanged_ThenTheNextGameHasThemToo()
+    {
+        InitializeOrSkip();
+        Assert.False(Audio.Initialize(false).IsError);
+        SetTestGameId();
+        SetDisplay(true, 120);
+        _ = ClickVolumesStart(1);
+        GameUi.WriteNumber("volume.txt"u8, 80);
+        GameUi.WriteNumber("effects-volume.txt"u8, 60);
+        Audio.MusicVolumePercent = 100;
+
+        GameUi.ReadSettings();
+
+        var read = ReadVolumes();
+        ResetVolumes();
+        GameUi.ReadSettings();
+        var reset = ReadVolumes();
+        SetDisplay(false, 0);
+        PlayerDataFolder.Delete();
+        Assert.Equal([80, 0, 60], read);
+        Assert.Equal([100, 100, 100], reset);
     }
 
     [Theory]
@@ -319,15 +356,42 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.EndScreen();
     }
 
-    private static bool ShowVolume()
+    private static bool ShowVolumes()
     {
         UiTestFrame.Begin(1920, 1080, 1);
         GameUi.BeginScreen("Settings"u8);
         GameUi.BeginMenu();
         var isChanged = GameUi.MenuVolume();
+        GameUi.MenuMusicVolume();
+        isChanged |= GameUi.MenuEffectsVolume();
         GameUi.EndMenu();
         GameUi.EndScreen();
         return isChanged;
+    }
+
+    private static bool ClickVolumesStart(int row)
+    {
+        _ = ShowVolumes();
+        _ = ShowVolumes();
+        var list = Ui.State.GameScreen.List;
+        var railStart = new Vector2(list.Position.X + list.Size.X - 398, list.Position.Y + 40 + (64 * row));
+        Send(InputEventType.MouseMove, railStart);
+        Send(InputEventType.MouseButtonDown, railStart);
+        var isChanged = ShowVolumes() | ShowVolumes();
+        Send(InputEventType.MouseButtonUp, railStart);
+        return isChanged | ShowVolumes();
+    }
+
+    private static int[] ReadVolumes()
+    {
+        return [Audio.VolumePercent, Audio.MusicVolumePercent, Audio.EffectsVolumePercent];
+    }
+
+    private static void ResetVolumes()
+    {
+        GameUi.ResetVolume();
+        GameUi.ResetMusicVolume();
+        GameUi.ResetEffectsVolume();
     }
 
     private static void InitializeOrSkip()

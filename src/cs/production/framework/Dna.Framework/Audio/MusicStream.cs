@@ -95,7 +95,7 @@ internal struct MusicStream
         }
     }
 
-    public void AddTo(Span<float> mix)
+    public void AddTo(Span<float> mix, AudioRamp volume)
     {
         if (Step != MusicStep.Playing)
         {
@@ -112,7 +112,7 @@ internal struct MusicStream
             {
                 var fadeIn = (float)_fadedInCount / FadeSampleCount;
                 var fadeOut = 1 - ((float)_fadedOutCount / FadeSampleCount);
-                var scale = fadeIn * fadeOut / AudioVoice.LargestSample;
+                var scale = fadeIn * fadeOut * volume.GetVolume(i, mix.Length) / AudioVoice.LargestSample;
                 var left = (int)(playedCount % CapacitySampleCount) * _file.ChannelCount;
                 var right = left + _file.ChannelCount - 1;
                 mix[i] += samples[left] * scale;

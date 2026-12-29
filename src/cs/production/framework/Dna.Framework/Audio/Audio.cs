@@ -33,12 +33,36 @@ public static partial class Audio
 
     internal static int VolumePercent
     {
-        get => IsInitialized ? Volatile.Read(ref State.VolumePercent) : DefaultVolumePercent;
+        get => IsInitialized ? State.Volume.Percent : DefaultVolumePercent;
         set
         {
             if (IsInitialized)
             {
-                Volatile.Write(ref State.VolumePercent, Math.Clamp(value, 0, 100));
+                State.Volume.Percent = value;
+            }
+        }
+    }
+
+    internal static int MusicVolumePercent
+    {
+        get => IsInitialized ? State.MusicVolume.Percent : DefaultVolumePercent;
+        set
+        {
+            if (IsInitialized)
+            {
+                State.MusicVolume.Percent = value;
+            }
+        }
+    }
+
+    internal static int EffectsVolumePercent
+    {
+        get => IsInitialized ? State.EffectsVolume.Percent : DefaultVolumePercent;
+        set
+        {
+            if (IsInitialized)
+            {
+                State.EffectsVolume.Percent = value;
             }
         }
     }
@@ -84,8 +108,9 @@ public static partial class Audio
 
         ref var state = ref State;
         state.Block = block;
-        VolumePercent = DefaultVolumePercent;
-        state.MixedVolume = GetVolume();
+        state.Volume = new AudioVolume(DefaultVolumePercent);
+        state.MusicVolume = new AudioVolume(DefaultVolumePercent);
+        state.EffectsVolume = new AudioVolume(DefaultVolumePercent);
         state.IsReloading = Assets.HasRaw();
         state.CookedCount = Assets.CookedCount;
         state.Sounds = ObjectPoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
@@ -246,30 +271,11 @@ public static partial class Audio
             }
         }
 
-        state.Mixer.Mix(mix);
-        ApplyVolume(mix);
-    }
-
-    private static float GetVolume()
-    {
-        var share = VolumePercent / 100f;
-        return share * share;
-    }
-
-    private static void ApplyVolume(Span<float> mix)
-    {
-        ref var state = ref State;
-        var start = state.MixedVolume;
-        var end = GetVolume();
-        for (var i = 0; i + 1 < mix.Length; i += AudioMixer.ChannelCount)
-        {
-            var share = (float)(i + AudioMixer.ChannelCount) / mix.Length;
-            var volume = start + ((end - start) * share);
-            mix[i] *= volume;
-            mix[i + 1] *= volume;
-        }
-
-        state.MixedVolume = end;
+        state.Mixer.Mix(
+            mix,
+            state.EffectsVolume.TakeRamp(),
+            state.MusicVolume.TakeRamp());
+        state.Volume.TakeRamp().Apply(mix);
     }
 
     private static void Play(Sound sound, Vector2 volume)

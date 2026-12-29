@@ -12,6 +12,8 @@ public sealed unsafe class AudioMixerTests : IDisposable
     private const int FadeSampleCount = AudioVoice.FadeSampleCount;
     private const int LongSampleCount = 4 * FadeSampleCount;
 
+    private static readonly AudioRamp FullVolume = new(1, 1);
+
     private readonly List<nint> _sounds = [];
     private AudioMixer _mixer;
 
@@ -28,7 +30,10 @@ public sealed unsafe class AudioMixerTests : IDisposable
     {
         var mix = new[] { 0.5f, 0.5f, 0.5f, 0.5f };
 
-        _mixer.Mix(mix);
+        _mixer.Mix(
+            mix,
+            FullVolume,
+            FullVolume);
 
         Assert.Equal([0, 0, 0, 0], mix);
     }
@@ -199,7 +204,10 @@ public sealed unsafe class AudioMixerTests : IDisposable
     private float[] Mix(int sampleCount)
     {
         var mix = new float[sampleCount * AudioMixer.ChannelCount];
-        _mixer.Mix(mix);
+        _mixer.Mix(
+            mix,
+            FullVolume,
+            FullVolume);
         return mix;
     }
 

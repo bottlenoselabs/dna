@@ -17,8 +17,9 @@ internal struct AudioState
     public MusicFile NextMusic;
     public ulong MusicPathHash;
     public ulong ReloadedCount;
-    public int VolumePercent;
-    public float MixedVolume;
+    public AudioVolume Volume;
+    public AudioVolume MusicVolume;
+    public AudioVolume EffectsVolume;
     public int CookedCount;
     public int IsStopping;
     public int MusicSignal;
