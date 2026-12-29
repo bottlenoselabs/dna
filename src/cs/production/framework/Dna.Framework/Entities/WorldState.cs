@@ -16,7 +16,7 @@ internal partial struct WorldState
     private ArrayDynamic<EntityRecord> _records;
     private ArrayDynamic<EntityTableState> _tables;
     private HashMapBounded<EntityTableMove, int> _moves;
-    private ArrayDynamic<EntityQueryState> _queries;
+    private ArrayBounded<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
     private MemoryBlock _describers;
     private ArrayBounded<SystemState> _systems;
@@ -49,7 +49,7 @@ internal partial struct WorldState
         _records = ArrayDynamic.Create<EntityRecord>(_allocator);
         _tables = ArrayDynamic.Create<EntityTableState>(_allocator);
         _moves = HashMapBounded.Create<EntityTableMove, int>(_allocator, MaximumRememberedMoveCount);
-        _queries = ArrayDynamic.Create<EntityQueryState>(_allocator);
+        _queries = ArrayBounded.Create<EntityQueryState>(_allocator, World.MaximumQueryCount);
         _queryTables = ArrayDynamic.Create<int>(_allocator);
         _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
         if (!_describers.IsEmpty)
@@ -1259,13 +1259,20 @@ internal partial struct WorldState
             return -1;
         }
 
+        if (_queries.Count == World.MaximumQueryCount)
+        {
+            Checks.Fail("There can be at most {0} different queries in a world, and one more was made."u8, World.MaximumQueryCount);
+            return -1;
+        }
+
         var query = new EntityQueryState
         {
             Included = included,
             Excluded = excluded
         };
         AddTablesOfQuery(ref query);
-        return _queries.Add(query) ? _queries.Count - 1 : -1;
+        _ = _queries.Add(query);
+        return _queries.Count - 1;
     }
 
     private readonly void AddTablesOfQuery(ref EntityQueryState query)

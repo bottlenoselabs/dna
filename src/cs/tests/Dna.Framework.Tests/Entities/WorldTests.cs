@@ -851,6 +851,22 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenAsManyQueriesAsAWorldCanHave_WhenAnotherIsMade_ThenItIsAProblemAndTheOthersStillWork()
+    {
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        MakeAsManyQueriesAsAWorldCanHave();
+        Assert.Empty(LogMessages.Messages);
+
+        var another = _world.Query<TestRecord>();
+
+        Assert.True(another.IsNone);
+        Assert.Contains("at most 256 different queries", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 }).Set(default(TestRecord));
+        Assert.Equal([1, 2], GetSpeeds(_world.Query<TestSpeed>()));
+        Assert.Single(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenASystemThatChangesEntities_WhenItRuns_ThenTheChangesAreMadeAfterIt()
     {
         _world.Set(default(TestRecord));
@@ -1121,6 +1137,32 @@ public sealed unsafe class WorldTests : IDisposable
         }
 
         return names;
+    }
+
+    private void MakeAsManyQueriesAsAWorldCanHave()
+    {
+        Func<EntityQuery, EntityQuery>[] additions =
+        [
+            static query => query.With<TestGust>(),
+            static query => query.With<TestLikes>(),
+            static query => query.With<TestLooksAt>(),
+            static query => query.With<TestMarker>(),
+            static query => query.With<TestPosition>(),
+            static query => query.With<TestSleeping>(),
+            static query => query.With<TestSpeed>(),
+            static query => query.With<TestWind>()
+        ];
+        Assert.Equal(World.MaximumQueryCount, 1 << additions.Length);
+        for (var combination = 0; combination < World.MaximumQueryCount; combination++)
+        {
+            var query = _world.Query();
+            for (var i = 0; i < additions.Length; i++)
+            {
+                query = (combination & (1 << i)) != 0 ? additions[i](query) : query;
+            }
+
+            Assert.False(query.IsNone);
+        }
     }
 
     private static List<int> GetSpeeds(EntityQuery query)

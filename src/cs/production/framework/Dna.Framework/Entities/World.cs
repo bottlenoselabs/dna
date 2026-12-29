@@ -10,6 +10,8 @@ public readonly struct World
 
     public const int MaximumSystemCount = 64;
 
+    public const int MaximumQueryCount = 256;
+
     private readonly MemoryAllocator _allocator;
     private readonly WorldState* _state;
 
