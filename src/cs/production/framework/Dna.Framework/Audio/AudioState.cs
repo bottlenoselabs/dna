@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct AudioState
 {
     public MemoryBlock Block;
-    public ObjectPool<SoundState> Sounds;
+    public ObjectPoolBounded<SoundState> Sounds;
     public SoundSamples* FirstRetired;
     public AudioCommands Commands;
     public AudioMixer Mixer;

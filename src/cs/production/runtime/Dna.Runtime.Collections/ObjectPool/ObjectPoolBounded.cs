@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public static class ObjectPool
+public static class ObjectPoolBounded
 {
-    public static ObjectPool<T> Create<T>(
+    public static ObjectPoolBounded<T> Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
@@ -14,7 +14,7 @@ public static class ObjectPool
     {
         if (capacity < 1 || IdTable<T>.GetSize((uint)capacity) > int.MaxValue)
         {
-            Checks.Fail("An ObjectPool was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("An ObjectPoolBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
@@ -34,9 +34,10 @@ public static class ObjectPool
         ref var state = ref header.GetRef<ObjectPoolState<T>>(0);
         state.Header = header;
         state.Data = data;
+        state.Generation = MemoryStackFunctions.GetNextBlockGeneration();
         state.Items.Initialize(data.Address, (uint)capacity);
         state.Count = 0;
         state.Capacity = capacity;
-        return new ObjectPool<T>(allocator, (ObjectPoolState<T>*)header.Address);
+        return new ObjectPoolBounded<T>(allocator, (ObjectPoolState<T>*)header.Address);
     }
 }

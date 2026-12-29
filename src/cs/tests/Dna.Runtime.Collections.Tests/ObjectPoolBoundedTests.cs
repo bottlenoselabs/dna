@@ -4,14 +4,14 @@
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
 [Collection(nameof(GC))]
-public sealed class ObjectPoolTests
+public sealed class ObjectPoolBoundedTests
 {
     private const int RepeatCount = 1000;
 
     [Fact]
     public void GivenTwoItems_WhenOneIsChangedByItsId_ThenTheOtherIsNotChanged()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
         var second = pool.Add(2);
 
@@ -26,7 +26,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenTwoItems_WhenOneIsRemoved_ThenOnlyTheOtherIsFound()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
         var second = pool.Add(2);
 
@@ -42,7 +42,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenAnItemThatWasRemoved_WhenAnotherTakesItsPlace_ThenTheOldIdDoesNotFindIt()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
         var old = pool.Add(1);
         Assert.True(pool.Remove(old));
 
@@ -58,8 +58,8 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenAnIdOfABiggerPool_WhenItIsLookedFor_ThenItIsNotFound()
     {
-        var small = ObjectPool.Create<int>(Memory.Allocator, 1);
-        var big = ObjectPool.Create<int>(Memory.Allocator, 100);
+        var small = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var big = ObjectPoolBounded.Create<int>(Memory.Allocator, 100);
         var last = default(Id<int>);
         for (var i = 0; i < 100; i++)
         {
@@ -74,7 +74,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotFound()
     {
-        var small = ObjectPool.Create<int>(Memory.Allocator, 1);
+        var small = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
 
         Assert.False(small.Contains(default));
         small.Destroy();
@@ -83,7 +83,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenAPoolWithARemovedItem_WhenItIsReadWithForeach_ThenItGivesEachItemLeftAndItsId()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 4);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
         var second = pool.Add(2);
         var third = pool.Add(3);
@@ -103,7 +103,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void WhenItemsAreRemovedInAForeach_ThenTheOthersStay()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 10);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 10);
         for (var i = 0; i < 10; i++)
         {
             _ = pool.Add(i);
@@ -131,7 +131,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenAFullPool_WhenItIsCleared_ThenItHasRoomAndOldIdsAreNotFound()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 2);
         var first = pool.Add(1);
         var second = pool.Add(2);
 
@@ -150,7 +150,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenIdsAsKeys_WhenAnItemTakesAnotherOnesPlace_ThenEachIdHasItsOwnValue()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 2);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 2);
         var names = HashMapBounded.Create<Id<int>, int>(Memory.Allocator, 2);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
@@ -170,7 +170,7 @@ public sealed class ObjectPoolTests
     [Fact]
     public void GivenAPoolThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 64);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 64);
         _ = Use(pool);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -185,7 +185,7 @@ public sealed class ObjectPoolTests
         pool.Destroy();
     }
 
-    private static int Use(ObjectPool<int> pool)
+    private static int Use(ObjectPoolBounded<int> pool)
     {
         var sum = 0;
         for (var i = 0; i < 64; i++)

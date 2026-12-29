@@ -8,7 +8,7 @@ internal static unsafe class GamesTexture
     public static void CreateTable()
     {
         var shared = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
-        shared->Textures = ObjectPool.Create<GpuTextureState>(Memory.Allocator, 1);
+        shared->Textures = ObjectPoolBounded.Create<GpuTextureState>(Memory.Allocator, 1);
     }
 
     public static GpuTexture Create(int width, int height)

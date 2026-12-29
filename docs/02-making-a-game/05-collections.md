@@ -17,7 +17,7 @@ The other collections:
 | Collection | In place of .NET's |
 | --- | --- |
 | [`QueueBoundedInline<T, TItems>`](#queues) | `Queue<T>` |
-| `ObjectPool<T>` | A list of objects that other objects refer to |
+| `ObjectPoolBounded<T>` | A list of objects that other objects refer to |
 | [`HashMapBounded<TKey, TValue>`](#maps) | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
 
 A `…Bounded…` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
@@ -129,7 +129,7 @@ var oldest = temperatures.Peek();
 An object pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed, and never the item that takes its place:
 
 ```csharp
-var enemies = ObjectPool.Create<Enemy>(Memory.Allocator, 256);
+var enemies = ObjectPoolBounded.Create<Enemy>(Memory.Allocator, 256);
 
 var target = enemies.Add(new Enemy { Health = 100 });
 
