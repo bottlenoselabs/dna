@@ -43,6 +43,29 @@ public sealed class FilesPlayerDataTests : IDisposable
     }
 
     [Fact]
+    public void WhenAFilesSystemPathIsWritten_ThenItIsWhereTheFileIs()
+    {
+        Assert.False(Files.Replace(FileFolder.PlayerData, "frame.png"u8, "A frame"u8).IsError);
+        var path = new byte[Files.MaximumPathLength];
+
+        var written = Files.WriteSystemPath("frame.png"u8, path);
+
+        Assert.Equal("A frame", File.ReadAllText(Encoding.UTF8.GetString(path, 0, written.Value)));
+        Assert.True(Files.Exists(FileFolder.System, path.AsSpan(0, written.Value)));
+    }
+
+    [Fact]
+    public void GivenTooLittleRoom_WhenAFilesSystemPathIsWritten_ThenItIsAProblem()
+    {
+        var path = new byte[Files.MaximumPathLength];
+        var length = Files.WriteSystemPath("frame.png"u8, path).Value;
+
+        var written = Files.WriteSystemPath("frame.png"u8, path.AsSpan(0, length - 1));
+
+        Assert.Equal(ErrorCode.OutOfRange, written.Error.Code);
+    }
+
+    [Fact]
     public void WhenAFolderIsCreatedInOneThatIsNotThere_ThenBothAreThere()
     {
         Assert.False(Files.CreateFolder(FileFolder.PlayerData, "Saves/First"u8).IsError);

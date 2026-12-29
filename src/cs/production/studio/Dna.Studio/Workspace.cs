@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Studio;
 internal struct Workspace
 {
     public GameRun GameRun;
+    public FrameCapture Capture;
     public Chat Chat;
     public SoundDraft Sound;
     public SoundPlayer Player;
@@ -13,7 +14,7 @@ internal struct Workspace
     public PanelPlaces Panels;
     public bool IsQuitting;
 
-    public readonly bool IsAlive => GameRun.IsAlive && Chat.IsAlive && Sound.IsAlive && Recordings.IsAlive;
+    public readonly bool IsAlive => GameRun.IsAlive && Capture.IsAlive && Chat.IsAlive && Sound.IsAlive && Recordings.IsAlive;
 
     public readonly bool IsProgramRunning => GameRun.IsRunning || Chat.Program.IsAlive || Sound.IsBeingMade;
 
@@ -24,6 +25,7 @@ internal struct Workspace
         return new Workspace
         {
             GameRun = GameRun.Create(),
+            Capture = FrameCapture.Create(),
             Chat = Chat.Create(),
             Sound = SoundDraft.Create(),
             Player = SoundPlayer.Create(),
@@ -35,6 +37,7 @@ internal struct Workspace
     public void Update()
     {
         GameRunFunctions.Update(ref GameRun);
+        FrameCaptureFunctions.Update(ref Capture, ref GameRun);
         ChatFunctions.ReadAnswer(ref Chat);
         SoundDraftFunctions.Update(ref Sound, !GameRun.IsUsingAssetyard);
         Player.Update(ref Sound);
@@ -65,6 +68,7 @@ internal struct Workspace
         Player.Destroy();
         Sound.Destroy();
         Chat.Destroy();
+        Capture.Destroy();
         GameRun.Destroy();
         this = default;
     }

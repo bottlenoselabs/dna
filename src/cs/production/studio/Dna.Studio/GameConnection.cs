@@ -9,7 +9,9 @@ internal struct GameConnection
 
     public LineBuffer Lines;
     public GameClockState State;
+    public GameFrameAnswer Frame;
     public long StepCount;
+    public long FrameStepCount;
     public TimeSpan Time;
     public bool IsWaiting;
 
@@ -25,6 +27,10 @@ internal struct GameConnection
     public void Destroy()
     {
         Lines.Destroy();
-        this = default;
+        this = new GameConnection
+        {
+            Frame = Frame,
+            FrameStepCount = FrameStepCount
+        };
     }
 }

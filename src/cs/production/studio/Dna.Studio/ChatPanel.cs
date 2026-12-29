@@ -10,7 +10,10 @@ internal static class ChatPanel
     private static readonly EditorUiTextOptions BodyText = new() { Style = UiTextStyle.Body };
     private static readonly EditorUiTextOptions MutedText = new() { Color = EditorUiTextColor.Muted };
 
-    public static void Show(ref Chat chat)
+    public static void Show(
+        ref Chat chat,
+        ref FrameCapture capture,
+        ref GameRun run)
     {
         if (chat.ShownMessageCount != chat.Messages.Count)
         {
@@ -20,7 +23,11 @@ internal static class ChatPanel
 
         ShowMessages(ref chat);
         EditorUi.WindowFooter();
-        ShowComposer(ref chat);
+        FrameCaptureView.Show(ref capture, ref run);
+        ShowComposer(
+            ref chat,
+            ref capture,
+            ref run);
     }
 
     public static void ShowNewChatQuestion(ref Chat chat)
@@ -210,7 +217,10 @@ internal static class ChatPanel
         }
     }
 
-    private static void ShowComposer(ref Chat chat)
+    private static void ShowComposer(
+        ref Chat chat,
+        ref FrameCapture capture,
+        ref GameRun run)
     {
         var fieldOptions = new EditorUiTextFieldOptions
         {
@@ -228,6 +238,12 @@ internal static class ChatPanel
         };
         chat.IsNewChatAsked |= EditorUi.Button("New chat"u8, newChatOptions);
         EditorUi.SameLine();
+        if (!capture.Picture.IsAlive)
+        {
+            FrameCaptureView.ShowCapture(ref capture, ref run);
+            EditorUi.SameLine();
+        }
+
         if (ChatFunctions.HasRoom(chat))
         {
             EditorUi.Text(chat.Program.IsAlive ? "Send the next message when Claude is done"u8 : "Ctrl+Enter sends"u8, MutedText);

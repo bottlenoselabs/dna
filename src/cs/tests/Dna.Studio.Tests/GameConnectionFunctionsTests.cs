@@ -55,7 +55,22 @@ public sealed class GameConnectionFunctionsTests : IDisposable
     }
 
     [Theory]
+    [InlineData("frame saved", (int)GameFrameAnswer.Saved)]
+    [InlineData("frame failed", (int)GameFrameAnswer.Failed)]
+    public void WhenTheGameAnswersAboutItsFrame_ThenItIsKnownAndTheClockIsStillAwaited(string line, int answer)
+    {
+        _connection.IsWaiting = true;
+
+        Assert.True(TryRead(line));
+
+        Assert.Equal((GameFrameAnswer)answer, _connection.Frame);
+        Assert.True(_connection.IsWaiting);
+    }
+
+    [Theory]
     [InlineData("")]
+    [InlineData("frame")]
+    [InlineData("frame saved now")]
     [InlineData("clock")]
     [InlineData("clock playing")]
     [InlineData("clock playing 1")]
@@ -72,6 +87,7 @@ public sealed class GameConnectionFunctionsTests : IDisposable
         Assert.False(TryRead(line));
 
         Assert.Equal(GameClockState.None, _connection.State);
+        Assert.Equal(GameFrameAnswer.None, _connection.Frame);
         Assert.True(_connection.IsWaiting);
     }
 

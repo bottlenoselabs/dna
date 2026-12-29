@@ -42,11 +42,15 @@ internal static class StatusBar
         EditorUi.EndStatusBar();
     }
 
-    private static void ShowPause(in GameConnection connection)
+    public static void ShowPause(in GameConnection connection)
     {
         var text = Memory.LocalStack.CreateStringBounded(MaximumPauseBytes);
         _ = text.AppendFormat("Paused at step {0} · {1:F2} s"u8, connection.StepCount, connection.Time.TotalSeconds);
-        var options = new EditorUiTextOptions { Icon = UiIcon.Pause };
+        var options = new EditorUiTextOptions
+        {
+            Icon = UiIcon.Pause,
+            IsRowTall = true
+        };
         EditorUi.Text(text, options);
         text.Destroy();
     }

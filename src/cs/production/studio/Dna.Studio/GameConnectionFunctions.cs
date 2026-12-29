@@ -11,6 +11,8 @@ internal static class GameConnectionFunctions
 
     public static ReadOnlySpan<byte> StepRequest => "step\n"u8;
 
+    public static ReadOnlySpan<byte> CaptureRequest => "capture "u8;
+
     private static ReadOnlySpan<byte> ClockRequest => "clock\n"u8;
 
     private static ReadOnlySpan<byte> ClockAnswer => "clock "u8;
@@ -32,6 +34,13 @@ internal static class GameConnectionFunctions
 
     public static bool TryReadAnswer(ref GameConnection connection, StringSpan line)
     {
+        if (line == "frame saved"u8 || line == "frame failed"u8)
+        {
+            connection.FrameStepCount = connection.StepCount;
+            connection.Frame = line == "frame saved"u8 ? GameFrameAnswer.Saved : GameFrameAnswer.Failed;
+            return true;
+        }
+
         var rest = line.AsUtf8();
         if (!rest.StartsWith(ClockAnswer))
         {

@@ -16,6 +16,8 @@ Choose one of the games in `src/cs/games`, at the left of the toolbar. Both butt
 
 While a game that you started with Play runs, **Pause** is in Play's place. **Step Forward** pauses it too, after one more [step](03-time.md) of its clock, and the status bar says which step it's at. A game that's being recorded or replayed can't be paused.
 
+**Capture**, under the chat, pauses the game and shows its frame above the message box. Only you see it: it isn't sent to Claude.
+
 A game answers these buttons when it gives DNA Studio its clock on every frame, before the clock's `Advance`:
 
 ```csharp

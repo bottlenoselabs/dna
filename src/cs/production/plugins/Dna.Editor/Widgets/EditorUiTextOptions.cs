@@ -11,4 +11,6 @@ public readonly struct EditorUiTextOptions
     public EditorUiTextColor Color { get; init; }
 
     public UiIcon Icon { get; init; }
+
+    public bool IsRowTall { get; init; }
 }

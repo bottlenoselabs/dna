@@ -88,6 +88,27 @@ public sealed class EditorUiTextTests : IDisposable
     }
 
     [Fact]
+    public void WhenTextIsAsTallAsARow_ThenItAndItsIconAreInTheMiddleOfTheRow()
+    {
+        InitializeOrSkip();
+        var top = BeginWindow();
+        var quadCount = Ui.State.Quads.Count;
+        var options = new EditorUiTextOptions
+        {
+            Icon = UiIcon.Error,
+            IsRowTall = true
+        };
+
+        EditorUi.Text("L"u8, options);
+
+        var height = EditorUi.State.WindowLayout.LastItem.Rectangle.Size.Y;
+        AddExpected(top + new Vector2(0, (UiSizes.RowHeight - UiTextStyles.LabelLineHeight) / 2), EditorUiTextColor.Default);
+        AssertDrawnAsExpected(quadCount);
+        Assert.Equal(UiSizes.RowHeight, height);
+        EditorUi.EndWindow();
+    }
+
+    [Fact]
     public void WhenWrappedTextHasAnIcon_ThenItsLinesAreBesideTheIcon()
     {
         InitializeOrSkip();

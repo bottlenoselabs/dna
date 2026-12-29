@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Editor.Widgets;
 internal struct EditorUiLayout
 {
     public EditorUiItem LastItem;
+    public UiRectangle CapturedFrame;
     public Vector2 ContentTopLeft;
     public Vector2 ContentMax;
     public Vector2 Cursor;

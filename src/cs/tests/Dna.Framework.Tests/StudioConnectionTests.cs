@@ -25,6 +25,9 @@ public sealed class StudioConnectionTests : IDisposable
         StudioConnection.Shutdown();
         SetRecording(false, false);
         Multiplayer.IsClient = false;
+        App.SharedState.ImagePath.Destroy();
+        App.SharedState.ImagePath = default;
+        App.SharedState.ImageStatus = AppImageStatus.None;
     }
 
     [Fact]
@@ -65,6 +68,26 @@ public sealed class StudioConnectionTests : IDisposable
         Assert.True(StudioConnection.TryObey("clock"u8, ref _clock));
 
         Assert.Equal("\nclock playing 3705 61750\n", GetAnswer());
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public void WhenAFrameIsAsked_ThenTheClockIsPausedUnlessItHasToGoOn(
+        bool isRecording,
+        bool isClient,
+        bool isPaused)
+    {
+        TestGpu.SkipUnlessItDraws();
+        SetRecording(isRecording, false);
+        Multiplayer.IsClient = isClient;
+
+        Assert.True(StudioConnection.TryObey("capture /a folder/frame.png"u8, ref _clock));
+
+        Assert.Equal(isPaused, _clock.IsPaused);
+        Assert.Equal(AppImageStatus.Waiting, App.ImageStatus);
+        Assert.Equal("/a folder/frame.png", Utf8Strings.ToString(App.SharedState.ImagePath));
     }
 
     [Theory]
@@ -130,6 +153,95 @@ public sealed class StudioConnectionTests : IDisposable
     }
 
     [Fact(Timeout = MostMilliseconds)]
+    public async Task WhenAFrameIsCaptured_ThenTheGameIsPausedAndTheFrameIsSaved()
+    {
+        TestGpu.SkipUnlessItDraws();
+        SkipWithoutAGpu();
+        var folder = Directory.CreateTempSubdirectory("dna captured-");
+        var path = Path.Combine(folder.FullName, "frame.png");
+        var game = StartGame("--studio");
+        await game.StandardInput.WriteAsync($"resume\ncapture {path}\n");
+
+        Assert.Equal("frame saved", await ReadLineAsync(game, "frame "));
+
+        Assert.True(Png.TryReadSize(await System.IO.File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken), out var width, out var height));
+        Assert.Equal((16, 16), (width, height));
+        await game.StandardInput.WriteAsync("clock\n");
+        Assert.Equal("clock paused 0 0", await ReadAnswerAsync(game));
+        folder.Delete(true);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
+    public async Task WhenAFrameIsCaptured_ThenTheGameSaysSoOnceAfterItsClock()
+    {
+        TestGpu.SkipUnlessItDraws();
+        SkipWithoutAGpu();
+        var folder = Directory.CreateTempSubdirectory("dna captured-");
+        var game = StartGame("--studio");
+
+        var request = $"capture {Path.Combine(folder.FullName, "frame.png")}\n";
+
+        await game.StandardInput.WriteAsync(request.AsMemory(), TestContext.Current.CancellationToken);
+
+        Assert.Equal("clock paused 0 0", await ReadNextLineAsync(game));
+        Assert.Equal("clock paused 0 0", await ReadNextLineAsync(game));
+        Assert.Equal("frame saved", await ReadNextLineAsync(game));
+        for (var i = 0; i < 3; i++)
+        {
+            await game.StandardInput.WriteAsync("clock\n");
+            Assert.Equal("clock paused 0 0", await ReadNextLineAsync(game));
+        }
+
+        folder.Delete(true);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenAGameThatACapturePaused_WhenStudioIsGone_ThenTheGameGoesOn()
+    {
+        TestGpu.SkipUnlessItDraws();
+        SkipWithoutAGpu();
+        var folder = Directory.CreateTempSubdirectory("dna captured-");
+        var game = StartGame("--studio");
+        await game.StandardInput.WriteAsync($"resume\ncapture {Path.Combine(folder.FullName, "frame.png")}\n");
+        Assert.Equal("frame saved", await ReadLineAsync(game, "frame "));
+
+        game.StandardInput.Close();
+        await game.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(StudioGame.ExitCode, game.ExitCode);
+        folder.Delete(true);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenACaptureThatWaits_WhenAnotherIsAsked_ThenTheGameSaysThatItFailed()
+    {
+        TestGpu.SkipUnlessItDraws();
+        SkipWithoutAGpu();
+        var folder = Directory.CreateTempSubdirectory("dna captured-");
+        var game = StartGame("--studio");
+        var request = $"capture {Path.Combine(folder.FullName, "frame.png")}\n";
+
+        await game.StandardInput.WriteAsync($"resume\n{request}{request}");
+
+        Assert.Equal("frame failed", await ReadLineAsync(game, "frame "));
+        game.StandardInput.Close();
+        await game.WaitForExitAsync(TestContext.Current.CancellationToken);
+        folder.Delete(true);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenAFolderThatIsNotThere_WhenAFrameIsCaptured_ThenTheGameSaysThatItFailed()
+    {
+        TestGpu.SkipUnlessItDraws();
+        SkipWithoutAGpu();
+        var game = StartGame("--studio");
+
+        await game.StandardInput.WriteAsync("capture /dna-missing/frame.png\n".AsMemory(), TestContext.Current.CancellationToken);
+
+        Assert.Equal("frame failed", await ReadLineAsync(game, "frame "));
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
     public async Task GivenAGameThatStudioDidNotStart_WhenItsInputHasARequest_ThenItIsNotAnswered()
     {
         SkipWithoutAGpu();
@@ -167,14 +279,31 @@ public sealed class StudioConnectionTests : IDisposable
         return _game;
     }
 
-    private static async Task<string?> ReadAnswerAsync(Process game)
+    private static Task<string?> ReadAnswerAsync(Process game)
+    {
+        return ReadLineAsync(game, "clock ");
+    }
+
+    private static async Task<string?> ReadNextLineAsync(Process game)
     {
         string? line;
         do
         {
             line = await game.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken);
         }
-        while (line != null && !line.StartsWith("clock ", StringComparison.Ordinal));
+        while (line is { Length: 0 });
+
+        return line;
+    }
+
+    private static async Task<string?> ReadLineAsync(Process game, string start)
+    {
+        string? line;
+        do
+        {
+            line = await game.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken);
+        }
+        while (line != null && !line.StartsWith(start, StringComparison.Ordinal));
 
         return line;
     }

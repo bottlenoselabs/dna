@@ -48,7 +48,7 @@ public static partial class EditorUi
 
     public static void Text(StringSpan utf8, in EditorUiTextOptions options)
     {
-        var lineHeight = UiTextStyles.GetLineHeight(options.Style);
+        var lineHeight = GetTextLineHeight(options);
         var spaceInALine = lineHeight - UiTextStyles.GetHeight(options.Style);
         var iconWidth = GetTextIconWidth(options.Icon, utf8);
         var size = Ui.MeasureText(utf8, options.Style) + new Vector2(iconWidth, spaceInALine);
@@ -340,6 +340,12 @@ public static partial class EditorUi
         };
     }
 
+    private static float GetTextLineHeight(in EditorUiTextOptions options)
+    {
+        var lineHeight = UiTextStyles.GetLineHeight(options.Style);
+        return options.IsRowTall ? Math.Max(lineHeight, Sizes.RowHeight) : lineHeight;
+    }
+
     private static void AddTextIcon(
         in UiRectangle item,
         in EditorUiTextOptions options,
@@ -350,7 +356,7 @@ public static partial class EditorUi
             return;
         }
 
-        var top = (UiTextStyles.GetLineHeight(options.Style) - Sizes.Icon) / 2;
+        var top = (GetTextLineHeight(options) - Sizes.Icon) / 2;
         var icon = new UiRectangle
         {
             Position = item.Position + new Vector2(0, top),
@@ -623,6 +629,7 @@ public static partial class EditorUi
         layout.PanelCount = 0;
         layout.TreeDepth = 0;
         layout.LastItem = default;
+        layout.CapturedFrame = default;
     }
 
     private static Vector2 EndLayout()
@@ -646,6 +653,12 @@ public static partial class EditorUi
         {
             Checks.Fail("EditorUi.BeginCard needs an EditorUi.EndCard before EditorUi.EndWindow."u8);
             _ = EndCard();
+        }
+
+        if (layout.CapturedFrame.Size.Y > 0)
+        {
+            Checks.Fail("EditorUi.BeginCapturedFrame needs an EditorUi.EndCapturedFrame before EditorUi.EndWindow."u8);
+            layout.CapturedFrame = default;
         }
 
         if (layout.Indent > 0)

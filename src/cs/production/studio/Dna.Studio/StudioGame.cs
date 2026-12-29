@@ -99,7 +99,10 @@ internal struct StudioGame : IApp
         };
         if (EditorUi.BeginWindow("Assistant"u8, assistantOptions))
         {
-            ChatPanel.Show(ref workspace.Chat);
+            ChatPanel.Show(
+                ref workspace.Chat,
+                ref workspace.Capture,
+                ref workspace.GameRun);
             EditorUi.EndWindow();
         }
 

@@ -10,7 +10,7 @@ internal static class Menus
         EditorUi.BeginMenuBar();
         ShowFile(ref workspace);
         ShowPlayback(ref workspace);
-        ShowAssistant(ref workspace.Chat);
+        ShowAssistant(ref workspace);
         ShowSound(ref workspace);
         ShowWindow(ref workspace.Panels);
         EditorUi.EndMenuBar();
@@ -119,13 +119,14 @@ internal static class Menus
         }
     }
 
-    private static void ShowAssistant(ref Chat chat)
+    private static void ShowAssistant(ref Workspace workspace)
     {
         if (!EditorUi.BeginMenu("Assistant"u8))
         {
             return;
         }
 
+        ref var chat = ref workspace.Chat;
         var sendOptions = new EditorUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
         if (EditorUi.MenuItem("Send Message"u8, sendOptions))
         {
@@ -143,6 +144,17 @@ internal static class Menus
         {
             ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
+
+        EditorUi.Separator();
+        ref var capture = ref workspace.Capture;
+        var captureOptions = new EditorUiMenuItemOptions { IsDisabled = !FrameCaptureFunctions.CanCapture(capture, workspace.GameRun) };
+        if (EditorUi.MenuItem("Capture Frame"u8, captureOptions))
+        {
+            FrameCaptureFunctions.Capture(ref capture, ref workspace.GameRun);
+        }
+
+        var removeOptions = new EditorUiMenuItemOptions { IsDisabled = !capture.Picture.IsAlive || capture.Status == FrameCaptureStatus.Waiting };
+        capture.IsRemoveAsked |= EditorUi.MenuItem("Remove Frame"u8, removeOptions);
 
         EditorUi.Separator();
         var newChatOptions = new EditorUiMenuItemOptions { IsDisabled = chat.Messages.IsEmpty };
