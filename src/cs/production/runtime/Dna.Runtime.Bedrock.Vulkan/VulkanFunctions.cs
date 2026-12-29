@@ -193,6 +193,11 @@ internal static class VulkanFunctions
 
     public static bool LoadGlobal()
     {
+        if (!VulkanLoader.Load())
+        {
+            return false;
+        }
+
         CreateInstance = (delegate* unmanaged<VkInstanceCreateInfo*, void*, nint*, int>)VulkanLoader.GetFunction(0, "vkCreateInstance"u8);
         EnumerateInstanceLayerProperties = (delegate* unmanaged<uint*, VkLayerProperties*, int>)VulkanLoader.GetFunction(0, "vkEnumerateInstanceLayerProperties"u8);
         EnumerateInstanceExtensionProperties = (delegate* unmanaged<byte*, uint*, VkExtensionProperties*, int>)VulkanLoader.GetFunction(0, "vkEnumerateInstanceExtensionProperties"u8);

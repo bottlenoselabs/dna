@@ -7,7 +7,6 @@ DNA isn't a package you install. You clone or fork the repository and build your
 - [Git](https://git-scm.com)
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet), the version in [`global.json`](../../global.json)
 - [Slang](https://github.com/shader-slang/slang/releases)'s `slangc` on the `PATH`, to cook shaders
-- [Vulkan SDK](https://vulkan.lunarg.com), to publish on Windows
 - Hardware:
   - **Windows:** a Vulkan 1.3 driver
   - **macOS:** a Mac with Apple silicon, and macOS 27 or newer

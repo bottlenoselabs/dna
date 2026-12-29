@@ -1,11 +1,40 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.Versioning;
+
 namespace bottlenoselabs.Dna.Runtime;
 
 internal static partial class VulkanLoader
 {
     public const int MaximumNameLength = 127;
+
+    private static delegate* unmanaged<nint, byte*, nint> _getInstanceFunction;
+
+    public static bool Load()
+    {
+        if (_getInstanceFunction != null)
+        {
+            return true;
+        }
+
+        nint function = 0;
+        if (TargetPlatform.IsWindows)
+        {
+            function = FindOnWindows();
+        }
+        else if (TargetPlatform.IsLinux)
+        {
+            function = Find("libvulkan.so.1"u8);
+        }
+        else if (TargetPlatform.IsMacOS)
+        {
+            function = Find("/usr/local/lib/libvulkan.1.dylib"u8);
+        }
+
+        _getInstanceFunction = (delegate* unmanaged<nint, byte*, nint>)function;
+        return _getInstanceFunction != null;
+    }
 
     public static nint GetFunction(nint instance, ReadOnlySpan<byte> name)
     {
@@ -16,24 +45,16 @@ internal static partial class VulkanLoader
         {
             unsafe
             {
-                if (TargetPlatform.IsWindows)
-                {
-                    return GetInstanceFunctionOnWindows(instance, namePointer);
-                }
-
-                return TargetPlatform.IsMacOS
-                    ? GetInstanceFunctionOnMacOS(instance, namePointer)
-                    : GetInstanceFunctionOnLinux(instance, namePointer);
+                return _getInstanceFunction(instance, namePointer);
             }
         }
     }
 
-    [LibraryImport(NativeLibraries.VulkanOnWindows, EntryPoint = "vkGetInstanceProcAddr")]
-    private static unsafe partial nint GetInstanceFunctionOnWindows(nint instance, byte* name);
-
-    [LibraryImport(NativeLibraries.VulkanOnLinux, EntryPoint = "vkGetInstanceProcAddr")]
-    private static unsafe partial nint GetInstanceFunctionOnLinux(nint instance, byte* name);
-
-    [LibraryImport(NativeLibraries.VulkanOnMacOS, EntryPoint = "vkGetInstanceProcAddr")]
-    private static unsafe partial nint GetInstanceFunctionOnMacOS(nint instance, byte* name);
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static nint Find(ReadOnlySpan<byte> path)
+    {
+        var library = Unix.OpenLibrary(path);
+        return library == 0 ? 0 : Unix.FindFunction(library, "vkGetInstanceProcAddr"u8);
+    }
 }

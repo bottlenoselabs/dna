@@ -163,7 +163,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the build's `GpuApi`. See [Build and CI](04-build-and-ci.md#assets).
 
-- **BUILD-6. Native functions are bound when the game is built.** Each library is named once, in `NativeLibraries.cs`, in `Dna.Runtime.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
+- **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Runtime.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
 - **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 

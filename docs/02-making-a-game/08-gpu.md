@@ -332,7 +332,6 @@ The default is for the computer that builds the game, or for another platform na
 - **A build for another API** than the computer's own, from `-p:GpuApi=` or `-p:ZeroTarget=`, goes to a folder of its own, such as `artifacts/none`.
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
 - **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined.
-- **To build with Zero C# for Vulkan,** Windows needs `vulkan-1.lib` from the [Vulkan SDK](https://vulkan.lunarg.com), with `VULKAN_SDK` set as its installer does. Linux needs the loader installed, such as Ubuntu's `libvulkan1`.
 - **On a Mac, Vulkan is only for developing and testing DNA.** Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, not Homebrew's Vulkan packages. A game for the Mac uses Metal.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.
 
