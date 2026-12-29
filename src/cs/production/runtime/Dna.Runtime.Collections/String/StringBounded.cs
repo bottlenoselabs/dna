@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
@@ -22,7 +24,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
 
     public bool IsAlive => _bytes.IsAlive;
 
-    public static implicit operator StringFormatValue(StringBounded value)
+    public static implicit operator StringFormatValue(in StringBounded value)
     {
         return value.ToStringFormatValue();
     }
@@ -51,11 +53,13 @@ public readonly struct StringBounded : IEquatable<StringBounded>
         return bytes.IsAlive ? new StringBounded(bytes) : default;
     }
 
+    [UnscopedRef]
     public ReadOnlySpan<byte> AsUtf8()
     {
         return _bytes.CheckUsable() ? _bytes.GetMemory()[.._bytes.Count] : default;
     }
 
+    [UnscopedRef]
     public StringFormatValue ToStringFormatValue()
     {
         return new StringFormatValue(AsUtf8());
