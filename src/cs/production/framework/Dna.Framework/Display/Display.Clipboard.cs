@@ -34,23 +34,6 @@ public static partial class Display
         copied.Lock.Exit();
     }
 
-    internal static void WakeToWriteCopied()
-    {
-        if (!Volatile.Read(ref Copied.IsCopied))
-        {
-            return;
-        }
-
-        if (TargetPlatform.IsWindows)
-        {
-            Win32.WakeWindowThread();
-        }
-        else if (TargetPlatform.IsMacOS)
-        {
-            AppKit.WakeMainThread();
-        }
-    }
-
     internal static void WriteCopied()
     {
         ref var copied = ref Copied;

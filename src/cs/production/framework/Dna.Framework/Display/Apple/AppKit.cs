@@ -20,6 +20,9 @@ internal static class AppKit
     private const nint OcclusionStateVisible = 2;
     private const nint ActivityUserInitiatedAllowingIdleSystemSleep = 0x00EFFFFF;
     private const nint ApplicationDefinedEvent = 15;
+    private const nint ControlAndCommandModifiers = 0x140000;
+    private const nint FullScreenPrimary = 1 << 7;
+    private const nint FullScreenNone = 1 << 9;
 
     private static nint _application;
     private static nint _applicationDelegate;
@@ -89,6 +92,7 @@ internal static class AppKit
         }
 
         Display.WriteCopied();
+        Display.ChangeFullScreen();
 
         ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
         ObjectiveC.PopAutoreleasePool(pool);
@@ -110,6 +114,7 @@ internal static class AppKit
             _ = HandleEvent(_distantFuture);
             Display.AddChange();
             Display.WriteCopied();
+            Display.ChangeFullScreen();
             ObjectiveC.SendVoid(_application, Selectors.UpdateWindows);
             ObjectiveC.PopAutoreleasePool(pool);
         }
@@ -134,6 +139,7 @@ internal static class AppKit
         ObjectiveC.SendVoid(window, Selectors.SetTitle, title);
         Objects.Release(title);
         ObjectiveC.SendVoid(window, Selectors.SetTabbingMode, TabbingModeDisallowed);
+        ObjectiveC.SendVoid(window, Selectors.SetCollectionBehavior, FullScreenPrimary);
         ObjectiveC.SendVoid(window, Selectors.SetDelegate, _windowDelegate);
         ObjectiveC.SendVoid(window, Selectors.SetAcceptsMouseMovedEvents, 1);
         var layer = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("CAMetalLayer"u8), Selectors.Layer));
@@ -155,6 +161,17 @@ internal static class AppKit
         UpdateWindow(ref Display.Windows.Get(id));
         ObjectiveC.PopAutoreleasePool(pool);
         return new Window(id);
+    }
+
+    public static void RefuseFullScreen(nint window)
+    {
+        ObjectiveC.SendVoid(window, Selectors.SetCollectionBehavior, FullScreenNone);
+    }
+
+    public static void ToggleFullScreen(ref WindowState state)
+    {
+        Volatile.Write(ref state.IsChangingFullScreen, true);
+        ObjectiveC.SendVoid(state.Window, Selectors.ToggleFullScreen, 0);
     }
 
     public static void SetActivity(bool isActive)
@@ -247,6 +264,31 @@ internal static class AppKit
         Volatile.Write(ref state.DisplayFrameRate, (int)ObjectiveC.Send(screen, Selectors.MaximumFramesPerSecond));
     }
 
+    private static void BeginFullScreenChange(bool isFullScreen)
+    {
+        foreach (var entry in Display.Windows)
+        {
+            ref var state = ref entry.Value;
+            if (!state.IsChangingFullScreen)
+            {
+                Volatile.Write(ref state.IsChangingFullScreen, true);
+                App.IsFullScreen = isFullScreen;
+            }
+        }
+    }
+
+    private static void EndFullScreenChange(bool isFullScreen)
+    {
+        foreach (var entry in Display.Windows)
+        {
+            ref var state = ref entry.Value;
+            Volatile.Write(ref state.IsFullScreen, isFullScreen);
+            Volatile.Write(ref state.IsChangingFullScreen, false);
+        }
+
+        UpdateWindows();
+    }
+
     private static void BeginActivity()
     {
         var pool = ObjectiveC.PushAutoreleasePool();
@@ -271,6 +313,10 @@ internal static class AppKit
         var applicationItem = Objects.New("NSMenuItem"u8);
         ObjectiveC.SendVoid(mainMenu, Selectors.AddItem, applicationItem);
         var applicationMenu = Objects.New("NSMenu"u8);
+        var fullScreenTitle = Objects.CreateString("Enter Full Screen"u8);
+        var fullScreenKey = Objects.CreateString("f"u8);
+        var fullScreenItem = ObjectiveC.Send(applicationMenu, Selectors.AddItemWithTitleActionKeyEquivalent, fullScreenTitle, Selectors.ToggleFullScreen, fullScreenKey);
+        ObjectiveC.SendVoid(fullScreenItem, Selectors.SetKeyEquivalentModifierMask, ControlAndCommandModifiers);
         var quitTitle = Objects.CreateString("Quit"u8);
         var quitKey = Objects.CreateString("q"u8);
         _ = ObjectiveC.Send(applicationMenu, Selectors.AddItemWithTitleActionKeyEquivalent, quitTitle, Selectors.Terminate, quitKey);
@@ -278,6 +324,8 @@ internal static class AppKit
         ObjectiveC.SendVoid(_application, Selectors.SetMainMenu, mainMenu);
         Objects.Release(quitKey);
         Objects.Release(quitTitle);
+        Objects.Release(fullScreenKey);
+        Objects.Release(fullScreenTitle);
         Objects.Release(applicationMenu);
         Objects.Release(applicationItem);
         Objects.Release(mainMenu);
@@ -306,6 +354,12 @@ internal static class AppKit
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResignKey, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResignKey, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidEndLiveResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidEndLiveResize, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowWillEnterFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowWillEnterFullScreen, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidEnterFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidEnterFullScreen, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidFailToEnterFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidFailToChangeFullScreen, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowWillExitFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowWillExitFullScreen, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidExitFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidExitFullScreen, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidFailToExitFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidFailToChangeFullScreen, "v@:@"u8);
             ObjectiveC.RegisterClass(windowDelegateClass);
         }
 
@@ -370,5 +424,55 @@ internal static class AppKit
     {
         Input.ReleaseMouseButtons();
         Display.AddChange();
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowWillEnterFullScreen(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        BeginFullScreenChange(true);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidEnterFullScreen(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        EndFullScreenChange(true);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowWillExitFullScreen(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        BeginFullScreenChange(false);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidExitFullScreen(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        EndFullScreenChange(false);
+    }
+
+    [UnmanagedCallersOnly]
+    private static void WindowDidFailToChangeFullScreen(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        foreach (var entry in Display.Windows)
+        {
+            ref var state = ref entry.Value;
+            App.IsFullScreen = state.IsFullScreen;
+            Volatile.Write(ref state.IsChangingFullScreen, false);
+        }
     }
 }

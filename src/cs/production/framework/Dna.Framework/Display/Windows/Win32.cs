@@ -20,6 +20,12 @@ internal static class Win32
     private const int ScreenHeightMetric = 1;
     private const uint NoZOrderFlag = 0x0004;
     private const uint NoActivateFlag = 0x0010;
+    private const uint NoSizeFlag = 0x0001;
+    private const uint NoMoveFlag = 0x0002;
+    private const uint FrameChangedFlag = 0x0020;
+    private const uint NoOwnerZOrderFlag = 0x0200;
+    private const int StyleIndex = -16;
+    private const uint NearestMonitor = 2;
     private const int MaximumTitleLength = 255;
     private const int MaximumClassNameLength = 15;
     private const int ProcessPowerThrottling = 4;
@@ -36,6 +42,8 @@ internal static class Win32
     private const uint SystemCommandMessage = 0x0112;
     private const uint ExitSizeMoveMessage = 0x0232;
     private const uint DpiChangedMessage = 0x02E0;
+    private const uint DisplayChangedMessage = 0x007E;
+    private const uint SystemKeyDownMessage = 0x0104;
     private const nint KeyMenuCommand = 0xF100;
     private const nint SystemCommandMask = 0xFFF0;
     private const nint ClientArea = 1;
@@ -118,6 +126,7 @@ internal static class Win32
         }
 
         Display.WriteCopied();
+        Display.ChangeFullScreen();
     }
 
     public static bool RunApp(delegate*<void> run)
@@ -145,6 +154,7 @@ internal static class Win32
             }
 
             Display.WriteCopied();
+            Display.ChangeFullScreen();
         }
 
         thread.Value.Join();
@@ -220,6 +230,46 @@ internal static class Win32
         }
 
         _ = User32.DestroyWindow(window);
+    }
+
+    public static void SetFullScreen(ref WindowState state, bool isFullScreen)
+    {
+        var window = state.Window;
+        var style = User32.GetWindowValue(window, StyleIndex);
+        Volatile.Write(ref state.IsFullScreen, isFullScreen);
+        if (isFullScreen)
+        {
+            state.PlacementBeforeFullScreen.SizeBytes = (uint)sizeof(Win32WindowPlacement);
+            fixed (Win32WindowPlacement* placement = &state.PlacementBeforeFullScreen)
+            {
+                unsafe
+                {
+                    _ = User32.GetWindowPlacement(window, placement);
+                }
+            }
+
+            _ = User32.SetWindowValue(window, StyleIndex, style & ~(nint)OverlappedWindowStyle);
+            CoverMonitor(window, 0);
+            return;
+        }
+
+        _ = User32.SetWindowValue(window, StyleIndex, style | (nint)OverlappedWindowStyle);
+        fixed (Win32WindowPlacement* placement = &state.PlacementBeforeFullScreen)
+        {
+            unsafe
+            {
+                _ = User32.SetWindowPlacement(window, placement);
+            }
+        }
+
+        _ = User32.SetWindowPosition(
+            window,
+            0,
+            0,
+            0,
+            0,
+            0,
+            NoMoveFlag | NoSizeFlag | NoZOrderFlag | NoOwnerZOrderFlag | FrameChangedFlag);
     }
 
     public static void SetPowerThrottling(bool isAllowed)
@@ -312,6 +362,33 @@ internal static class Win32
         Volatile.Write(ref state.ChangedDrawableSize, ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1));
     }
 
+    private static void KeepMonitorCovered(in WindowState state)
+    {
+        if (state.IsFullScreen && User32.IsMinimized(state.Window) == 0)
+        {
+            CoverMonitor(state.Window, NoZOrderFlag | NoActivateFlag);
+        }
+    }
+
+    private static void CoverMonitor(nint window, uint flags)
+    {
+        var info = new Win32MonitorInfo { SizeBytes = (uint)sizeof(Win32MonitorInfo) };
+        unsafe
+        {
+            _ = User32.GetMonitorInfo(User32.GetMonitor(window, NearestMonitor), &info);
+        }
+
+        var monitor = info.Monitor;
+        _ = User32.SetWindowPosition(
+            window,
+            0,
+            monitor.Left,
+            monitor.Top,
+            monitor.Right - monitor.Left,
+            monitor.Bottom - monitor.Top,
+            flags | NoOwnerZOrderFlag | FrameChangedFlag);
+    }
+
     private static void MoveToSuggestedRect(nint window, nint suggested)
     {
         Win32Rect rect;
@@ -353,7 +430,18 @@ internal static class Win32
                 Volatile.Write(ref Display.Windows.Get(id).IsCloseRequested, true);
                 return 0;
             case SizeMessage:
+                KeepMonitorCovered(Display.Windows.Get(id));
                 UpdateWindow(ref Display.Windows.Get(id));
+                return 0;
+            case DpiChangedMessage or DisplayChangedMessage when Display.Windows.Get(id).IsFullScreen:
+                KeepMonitorCovered(Display.Windows.Get(id));
+                return 0;
+            case SystemKeyDownMessage when WindowsInput.IsFullScreenShortcut(wParam, lParam):
+                if (!WindowsInput.IsRepeated(lParam) && !App.IsReplaying)
+                {
+                    App.IsFullScreen = !App.IsFullScreen;
+                }
+
                 return 0;
             case DpiChangedMessage:
                 MoveToSuggestedRect(window, lParam);

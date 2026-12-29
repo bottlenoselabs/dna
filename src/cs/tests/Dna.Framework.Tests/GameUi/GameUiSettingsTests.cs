@@ -159,6 +159,77 @@ public sealed class GameUiSettingsTests : IDisposable
         Assert.Equal(0, reset);
     }
 
+    [Fact]
+    public void WhenTheRowTurnsFullScreenOn_ThenTheNextGameHasItToo()
+    {
+        InitializeOrSkip();
+        SetTestGameId();
+        SetDisplay(true, 120);
+        GameUi.ReadSettings();
+        ShowFullScreen();
+        ShowFullScreen();
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = Key.RightArrow
+        };
+        _ = Ui.HandleEvent(inputEvent);
+
+        ShowFullScreen();
+
+        var chosen = App.IsFullScreen;
+        ShowFullScreen();
+        App.IsFullScreen = false;
+        GameUi.ReadSettings();
+        var read = App.IsFullScreen;
+        GameUi.ResetFullScreen();
+        ShowFullScreen();
+        var reset = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        SetDisplay(false, 0);
+        PlayerDataFolder.Delete();
+        Assert.True(chosen);
+        Assert.True(read);
+        Assert.Equal(0, reset);
+    }
+
+    [Fact]
+    public void GivenAGameThatWasFullScreen_WhenItStartsInSafeMode_ThenItHasAWindowAndKeepsTheSetting()
+    {
+        InitializeOrSkip();
+        SetTestGameId();
+        SetDisplay(true, 120);
+        GameUi.WriteNumber("full-screen.txt"u8, 1);
+        SetSafeMode(true);
+
+        GameUi.ReadSettings();
+        ShowFullScreen();
+
+        SetSafeMode(false);
+        var isFullScreen = App.IsFullScreen;
+        var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        SetDisplay(false, 0);
+        PlayerDataFolder.Delete();
+        Assert.False(isFullScreen);
+        Assert.Equal(1, kept);
+    }
+
+    [Fact]
+    public void GivenAGameThatReadNoSettings_WhenItsWindowFillsTheScreen_ThenNothingIsKept()
+    {
+        InitializeOrSkip();
+        SetTestGameId();
+        SetDisplay(true, 120);
+        App.IsFullScreen = true;
+
+        ShowFullScreen();
+
+        var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        App.IsFullScreen = false;
+        SetDisplay(false, 0);
+        PlayerDataFolder.Delete();
+        Assert.Equal(90, kept);
+    }
+
     [Theory]
     [InlineData("85", 85)]
     [InlineData("0", 0)]
@@ -222,12 +293,28 @@ public sealed class GameUiSettingsTests : IDisposable
         state->DisplayFrameRate = frameRate;
     }
 
+    private static unsafe void SetSafeMode(bool isSafeMode)
+    {
+        _ = App.HasWindow;
+        Memory.GetSharedState<AppSharedState>("App"u8, out _)->IsSafeMode = isSafeMode;
+    }
+
     private static void ShowFrameRate()
     {
         UiTestFrame.Begin(1920, 1080, 1);
         GameUi.BeginScreen("Settings"u8);
         GameUi.BeginMenu();
         GameUi.MenuFrameRate();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+    }
+
+    private static void ShowFullScreen()
+    {
+        UiTestFrame.Begin(1920, 1080, 1);
+        GameUi.BeginScreen("Settings"u8);
+        GameUi.BeginMenu();
+        GameUi.MenuFullScreen();
         GameUi.EndMenu();
         GameUi.EndScreen();
     }

@@ -14,7 +14,7 @@ shot.Destroy();
 
 - **`Play(sound, volume)`** has a volume of 1 if left out. A sound that's played several times before `Audio.Play` is heard once, at the loudest volume.
 - **`Play(sound, leftAndRightVolume)`** has a volume for each side. DNA Engine 2D's camera gives it for [a sound that comes from a place](16-engine-2d.md#sounds-from-a-place).
-- **The player's volume** is a [setting](10-ui.md#safe-area-frame-rate-volume-and-reduced-motion) for the game's menu.
+- **The player's volume** is a [setting](10-ui.md#safe-area-full-screen-frame-rate-volume-and-reduced-motion) for the game's menu.
 - **32 sounds** play at once. One more fades out the oldest.
 - **`Destroy`** fades the sound out if it's playing.
 - **The `SoundQueue` isn't part of the game's state,** so sounds don't change a [replay](02-input.md).
