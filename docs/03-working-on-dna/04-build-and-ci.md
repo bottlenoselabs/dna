@@ -32,7 +32,7 @@ Only the `Dna.Runtime.Bedrock` projects declare a game's native functions, and e
 
 ## Assets
 
-Building a project doesn't cook its assets, and publishing it does, for the build's `GpuApi`. See [Assets](../02-making-a-game/09-assets.md#when-it-cooks).
+Building a project doesn't cook its assets, and publishing it does, for the platform's graphics API. See [Assets](../02-making-a-game/09-assets.md#when-it-cooks).
 
 Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds. They and their tests don't get the game settings, DNA Framework or Zero C#. `Dna.Tools` does, because the in-game editor and DNA Studio use it. Assetyard's `Shaders/Dna.slang` is what every [shader](../02-making-a-game/08-gpu.md#shaders) includes.
 
@@ -45,9 +45,9 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Job | What it runs | The same on a Mac |
 | --- | --- | --- |
 | Check the commits | A pull request's commits are signed, have noreply emails and name no AI tool, and its title and commits are conventional commits, as [WORK-4 and WORK-6](02-handbook.md#working-together) say. | |
-| Build and test | Everything, built without a GPU (`GpuApi` `None`), so the GPU's tests check all but what's drawn and computed. | `dotnet test -p:GpuApi=None` |
-| Test with Vulkan | On Linux, the tests of DNA Framework, DNA Engine 2D and their editors with Vulkan, and the Triangle published with Vulkan and played. | `dotnet test --project tests/Dna.Framework.Tests -p:GpuApi=Vulkan`, and the same for `Dna.Editor.Tests`, `Dna.Engine2D.Tests` and `Dna.Engine2D.Editor.Tests`, with the [Vulkan SDK](../02-making-a-game/08-gpu.md#where-it-runs) |
-| Play the games | planetOS, built without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. On Windows, the games are then stopped while they play. | The script [below](#on-a-mac) |
+| Build and test | Everything. The tests run without a GPU, so the GPU's tests check all but what's drawn and computed. | `DNA_TESTS_GPU_API=None dotnet test` |
+| Test with Vulkan | On Linux, the tests of DNA Framework, DNA Engine 2D and their editors with Vulkan, and the Triangle published with Vulkan and played. | |
+| Play the games | planetOS, started without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. On Windows, the games are then stopped while they play. | The script [below](#on-a-mac) |
 | Test with Zero C# | The tests that Zero C# runs, in Debug and Release. | The script [below](#on-a-mac) |
 | Play the games with Zero C# | The same play tests, built with Zero C#. Then planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
 | Compare the games | What planetOS and arenaOS recorded on Windows and on Linux, from the same input, has the same state in each frame. | |

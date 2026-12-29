@@ -27,6 +27,20 @@ public sealed class GpuApiTests : IDisposable
     }
 
     [Fact]
+    public void GivenAGameWithoutAGpu_WhenAShaderIsRead_ThenItsFileIsNotOpened()
+    {
+        _ = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.None });
+        LogMessages.Capture();
+
+        var shader = GpuShader.ReadFromFile("Shaders/Missing.shader"u8);
+        string[] messages = [.. LogMessages.Messages];
+        LogMessages.Release();
+
+        Assert.True(shader.Bytes.IsEmpty);
+        Assert.Empty(messages);
+    }
+
+    [Fact]
     public void GivenAGameWithoutAGpu_WhenTheGpuIsShutDown_ThenTheApiIsTheBuildsAgain()
     {
         _ = GpuDevice.Initialize(default);

@@ -44,7 +44,7 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock.Metal' ">
-    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Metal' " />
+    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(ZeroInstructionSet)' == '' AND $(ZeroTarget.EndsWith('-x64')) ">
@@ -97,7 +97,7 @@
     <PropertyGroup>
       <_DnaWatchCodeProject>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '../../production/tools/WatchCode/WatchCode.csproj'))</_DnaWatchCodeProject>
     </PropertyGroup>
-    <MSBuild Projects="$(_DnaWatchCodeProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;GpuApi;ZeroTarget;IsEnabledChecks;IsEnabledProfiler;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+    <MSBuild Projects="$(_DnaWatchCodeProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;ZeroTarget;IsEnabledChecks;IsEnabledProfiler;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" PropertyName="_DnaWatchCodePath" />
     </MSBuild>
     <PropertyGroup>

@@ -30,9 +30,9 @@
       <_DnaGamesFile>$(IntermediateOutputPath)Games.txt</_DnaGamesFile>
       <_DnaStudioFolderFile>$(IntermediateOutputPath)StudioFolder.txt</_DnaStudioFolderFile>
       <_DnaBuildGameFile>$(IntermediateOutputPath)BuildGame.txt</_DnaBuildGameFile>
-      <_DnaBuildGameCommand>$(_DnaDotnet);build;--configuration;Release;-nodeReuse:false;-t:Build;-getProperty:RunCommand;-p:GpuApi=$(GpuApi)</_DnaBuildGameCommand>
+      <_DnaBuildGameCommand>$(_DnaDotnet);build;--configuration;Release;-nodeReuse:false;-t:Build;-getProperty:RunCommand</_DnaBuildGameCommand>
       <_DnaCookGameFile>$(IntermediateOutputPath)CookGame.txt</_DnaCookGameFile>
-      <_DnaCookGameCommand>$(_DnaDotnet);$(_DnaAssetyardPath);cook;--gpu-api;$(GpuApi)</_DnaCookGameCommand>
+      <_DnaCookGameCommand>$(_DnaDotnet);$(_DnaAssetyardPath);cook;--gpu-api;$(_DnaGpuApi)</_DnaCookGameCommand>
       <_DnaCookGameCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaCookGameCommand);--slangc;$(SlangCompiler)</_DnaCookGameCommand>
     </PropertyGroup>
     <WriteLinesToFile File="$(_DnaGamesFile)" Lines="@(_DnaGame->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />

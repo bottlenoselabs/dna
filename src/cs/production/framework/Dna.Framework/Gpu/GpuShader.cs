@@ -22,6 +22,11 @@ public readonly struct GpuShader
 
     public static GpuShader ReadFromFile(StringSpan path)
     {
+        if (GpuDevice.Api == GpuApi.None)
+        {
+            return default;
+        }
+
         Span<byte> cookedPath = stackalloc byte[Files.MaximumPathLength];
         var cookedPathLength = WriteCookedPath(path, cookedPath);
         if (cookedPathLength < 0)

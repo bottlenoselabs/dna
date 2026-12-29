@@ -6,9 +6,8 @@ using System.Diagnostics;
 
 const string BrowserOption = "--browser";
 const string SafariOption = "--safari";
-const string PublishedArenaOS = "artifacts/zero-cs/webgpu/publish/Games.ArenaOS/release";
-const string PublishedArenaOSWithoutAGpu = "artifacts/zero-cs/none/publish/Games.ArenaOS/release";
-const string PublishedTriangle = "artifacts/zero-cs/webgpu/publish/Examples.Triangle/release";
+const string PublishedArenaOS = "artifacts/zero-cs/wasm/publish/Games.ArenaOS/release";
+const string PublishedTriangle = "artifacts/zero-cs/wasm/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
 const string EditorRecording = ".github/scripts/arenaos-editor-input.txt";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
@@ -66,8 +65,7 @@ bool Build()
 {
     return RunInOrder(
     [
-        new Step("Cook for Metal", "dotnet", ["run", "--project", Assetyard, "--", "cook", "src/cs"]),
-        new Step("Cook without a GPU", "dotnet", ["run", "--project", Assetyard, "--", "cook", "src/cs", "--gpu-api", "None"]),
+        new Step("Cook the assets", "dotnet", ["run", "--project", Assetyard, "--", "cook", "src/cs"]),
         new Step("Build in Debug", "dotnet", ["build", "src/cs"]),
         new Step("Build in Release", "dotnet", ["build", "src/cs", "-c", "Release"])
     ]);
@@ -155,9 +153,8 @@ bool PublishForBrowser()
 {
     return RunInOrder(
     [
-        new Step("Publish Games.ArenaOS for a browser without a GPU", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm", "-p:GpuApi=None"]),
-        new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOSWithoutAGpu]),
         new Step("Publish Games.ArenaOS for a browser", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm"]),
+        new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOS, .. withoutAGpu]),
         new Step("Publish Examples.Triangle for a browser", "dotnet", ["publish", Triangle, "-p:ZeroTarget=wasm"]),
         new Step("Build BrowserPlay", "dotnet", ["build", BrowserPlay])
     ]);

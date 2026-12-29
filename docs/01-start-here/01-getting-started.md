@@ -77,7 +77,7 @@ To try a [prototype](../03-working-on-dna/02-handbook.md#design) in a browser, p
 
 ```bash
 dotnet publish games/MyGame -c Release -p:ZeroTarget=wasm
-python3 -m http.server -d artifacts/zero-cs/webgpu/publish/MyGame/release
+python3 -m http.server -d artifacts/zero-cs/wasm/publish/MyGame/release
 ```
 
 A game in a browser draws with only [a part of the GPU](../02-making-a-game/08-gpu.md#where-it-runs).

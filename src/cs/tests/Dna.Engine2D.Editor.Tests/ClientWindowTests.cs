@@ -186,7 +186,7 @@ public sealed class ClientWindowTests : IDisposable
     {
         File.WriteAllText(LayoutPath, "window floating open 20 100 Map\nwindow floating open 500 100 Animation\nwindow floating open 1200 100 Collision\n");
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "Built without a GPU, so nothing is drawn.");
+        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);

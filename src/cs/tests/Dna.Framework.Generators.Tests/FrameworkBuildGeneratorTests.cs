@@ -39,7 +39,7 @@ public sealed class FrameworkBuildGeneratorTests
     [Fact]
     public void WhenAConstantChanges_ThenTheHashChanges()
     {
-        Assert.NotEqual(Generate([Memory], "DNA_GPU_METAL"), Generate([Memory], "DNA_GPU_NONE"));
+        Assert.NotEqual(Generate([Memory], "DNA_LOG_DEBUG"), Generate([Memory], "DNA_LOG_ERROR"));
     }
 
     [Fact]

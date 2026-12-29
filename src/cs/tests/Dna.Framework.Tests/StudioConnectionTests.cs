@@ -155,7 +155,7 @@ public sealed class StudioConnectionTests : IDisposable
 
     private Process StartGame(params string[] arguments)
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!, arguments)
+        var start = new ProcessStartInfo(Environment.ProcessPath!, [.. arguments, "--gpu-api", GpuDevice.Api.ToString()])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
