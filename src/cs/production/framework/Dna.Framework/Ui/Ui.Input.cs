@@ -7,6 +7,7 @@ public static partial class Ui
 {
     private const long DoubleClickTicks = TimeSpan.TicksPerSecond / 2;
     private const float DoubleClickDistance = 4;
+    private const int MaximumPressesPerFrame = 32;
 
     public static bool HandleEvent(in InputEvent inputEvent)
     {
@@ -31,8 +32,7 @@ public static partial class Ui
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
                     state.IsMouseDown = true;
-                    state.IsPressedSoon = true;
-                    CountPress(ref state);
+                    AddPress(ref state);
                 }
                 else if (inputEvent.MouseButton == MouseButton.Right)
                 {
@@ -81,7 +81,8 @@ public static partial class Ui
         state.MousePosition = state.MousePixels;
         state.MouseMovement = Vector2.Zero;
         state.IsMouseDown = false;
-        state.IsPressedSoon = false;
+        state.PressCountSoon = 0;
+        state.NearPressesSoon = 0;
         state.IsReleasedSoon = false;
         state.IsPressed = false;
         state.IsReleased = false;
@@ -89,7 +90,6 @@ public static partial class Ui
         state.IsRightPressed = false;
         state.Time = TimeSpan.Zero;
         state.IsFirstOfTwoPressed = false;
-        state.IsDoublePressedSoon = false;
         state.IsDoublePressed = false;
         state.WheelSoon = 0;
         state.Wheel = 0;
@@ -103,14 +103,11 @@ public static partial class Ui
         var mousePosition = state.MousePixels / state.Scale;
         state.MouseMovement = mousePosition - state.MousePosition;
         state.MousePosition = mousePosition;
-        state.IsPressed = state.IsPressedSoon;
+        TakePresses(ref state);
         state.IsReleased = state.IsReleasedSoon;
-        state.IsPressedSoon = false;
         state.IsReleasedSoon = false;
         state.IsRightPressed = state.IsRightPressedSoon;
         state.IsRightPressedSoon = false;
-        state.IsDoublePressed = state.IsDoublePressedSoon;
-        state.IsDoublePressedSoon = false;
         state.Wheel = state.WheelSoon;
         state.WheelSoon = 0;
         if (state.HeldId != 0 && !state.IsMouseDown && !state.IsReleased)
@@ -121,15 +118,36 @@ public static partial class Ui
         BeginFocus();
     }
 
-    private static void CountPress(ref UiState state)
+    private static void AddPress(ref UiState state)
     {
-        var sinceLastPress = state.Time - state.LastPressTime;
         var fromLastPress = (state.MousePixels - state.LastPressPixels) / state.Scale;
-        var isSecondOfTwo = state.IsFirstOfTwoPressed && sinceLastPress.Ticks <= DoubleClickTicks && fromLastPress.Length() <= DoubleClickDistance;
-        state.IsDoublePressedSoon |= isSecondOfTwo;
-        state.IsFirstOfTwoPressed = !isSecondOfTwo;
-        state.LastPressTime = state.Time;
+        var isNear = fromLastPress.Length() <= DoubleClickDistance;
         state.LastPressPixels = state.MousePixels;
+        if (state.PressCountSoon == MaximumPressesPerFrame)
+        {
+            return;
+        }
+
+        state.NearPressesSoon |= isNear ? 1U << state.PressCountSoon : 0;
+        state.PressCountSoon++;
+    }
+
+    private static void TakePresses(ref UiState state)
+    {
+        state.IsPressed = state.PressCountSoon > 0;
+        state.IsDoublePressed = false;
+        for (var i = 0; i < state.PressCountSoon; i++)
+        {
+            var isSoon = (state.Time - state.LastPressTime).Ticks <= DoubleClickTicks;
+            var isNear = (state.NearPressesSoon & (1U << i)) != 0;
+            var isSecondOfTwo = state.IsFirstOfTwoPressed && isSoon && isNear;
+            state.IsDoublePressed |= isSecondOfTwo;
+            state.IsFirstOfTwoPressed = !isSecondOfTwo;
+            state.LastPressTime = state.Time;
+        }
+
+        state.PressCountSoon = 0;
+        state.NearPressesSoon = 0;
     }
 
     public static bool IsHovered(in UiRectangle rectangle)

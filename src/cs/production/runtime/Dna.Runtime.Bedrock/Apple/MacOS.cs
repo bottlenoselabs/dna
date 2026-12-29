@@ -94,6 +94,16 @@ internal static partial class MacOS
         uint flags);
 
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wait_on_address_with_timeout")]
+    public static unsafe partial int WaitOnAddressWithTimeout(
+        int* address,
+        ulong value,
+        nuint size,
+        uint flags,
+        uint clock,
+        ulong timeoutNanoseconds);
+
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "os_sync_wake_by_address_any")]
     public static unsafe partial int WakeOneByAddress(
         int* address,

@@ -8,6 +8,31 @@ namespace bottlenoselabs.Dna.Runtime;
 internal static partial class ThreadSignal
 {
     private const uint NoFlags = 0;
+    private const uint AbsoluteTimeClock = 32;
+
+    [SupportedOSPlatform("macos")]
+    public static unsafe void WaitOnMacOS(
+        int* address,
+        int value,
+        TimeSpan longest)
+    {
+        if (longest <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var nanoseconds = (ulong)longest.Ticks * TimeSpan.NanosecondsPerTick;
+        unsafe
+        {
+            _ = MacOS.WaitOnAddressWithTimeout(
+                address,
+                (uint)value,
+                sizeof(int),
+                NoFlags,
+                AbsoluteTimeClock,
+                nanoseconds);
+        }
+    }
 
     [SupportedOSPlatform("macos")]
     private static void WaitOnMacOS(

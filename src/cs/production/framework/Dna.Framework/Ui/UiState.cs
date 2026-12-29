@@ -50,12 +50,12 @@ public struct UiState
     internal GpuViewport FreeArea;
     internal bool IsFullLogged;
     internal bool ConvertsToLinear;
-    internal bool IsPressedSoon;
+    internal int PressCountSoon;
+    internal uint NearPressesSoon;
     internal bool IsReleasedSoon;
     internal bool IsRightPressedSoon;
     internal TimeSpan LastPressTime;
     internal bool IsFirstOfTwoPressed;
-    internal bool IsDoublePressedSoon;
     internal float WheelSoon;
     internal UiWanted Wanted;
     internal Key FocusKey;
