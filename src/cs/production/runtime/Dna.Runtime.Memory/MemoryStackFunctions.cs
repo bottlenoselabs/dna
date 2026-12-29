@@ -66,14 +66,19 @@ internal static class MemoryStackFunctions
         return false;
     }
 
-    public static void Destroy(MemoryStackState* address)
+    public static void Clear(MemoryStackState* address)
     {
         ref var stack = ref Get(address);
         while (stack.Top != null)
         {
             RemoveTop(ref stack);
         }
+    }
 
+    public static void Destroy(MemoryStackState* address)
+    {
+        Clear(address);
+        ref var stack = ref Get(address);
         ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
         MemoryAllocatorFunctions.AddFreed(ref state, stack.CapacityBytes);
         AddCapacity(ref state, -stack.CapacityBytes);

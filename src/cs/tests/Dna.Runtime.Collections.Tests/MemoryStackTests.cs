@@ -391,6 +391,74 @@ public sealed class MemoryStackTests : IDisposable
     }
 
     [Fact]
+    public void GivenAStackWithArrays_WhenItIsCleared_ThenTheyAreNotAliveAndTheNextTakesTheirPlace()
+    {
+        var under = _stack.CreateArrayBounded<int>(2);
+        Fill(under, 1);
+        ref var place = ref under[0];
+        var above = _stack.CreateArrayFrozen<int>(1);
+
+        _stack.Clear();
+
+        Assert.True(_stack.IsAlive);
+        Assert.False(under.IsAlive);
+        Assert.False(above.IsAlive);
+        var items = _stack.CreateArrayBounded<int>(1);
+        Assert.True(items.Add(2));
+        Assert.True(Unsafe.AreSame(ref place, ref items[0]));
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAnArrayWhoseStackWasCleared_WhenItIsUsed_ThenItIsAProblemAndTheOneInItsPlaceStays()
+    {
+        var cleared = _stack.CreateArrayBounded<int>(1);
+        _stack.Clear();
+        var items = _stack.CreateArrayBounded<int>(1);
+        Assert.True(items.Add(2));
+
+        Assert.False(cleared.Add(1));
+        Assert.True(cleared.AsSpan().IsEmpty);
+        cleared.Destroy();
+
+        Assert.Equal([2], items.AsSpan().ToArray());
+        Assert.Equal(3, FailedChecks.Count("after it was destroyed"));
+    }
+
+    [Fact]
+    public void WhenALargeStackIsFilledAndClearedManyTimes_ThenItKeepsTheMemoryOfTheFirstTime()
+    {
+        const int capacity = 100_000;
+        Fill(_stack.CreateArrayBounded<int>(capacity), 1);
+        Fill(_stack.CreateArrayBounded<int>(capacity), 1);
+        var allocatedBytes = _allocator.AllocatedBytes;
+
+        for (var round = 0; round < 100; round++)
+        {
+            _stack.Clear();
+            Assert.Equal(allocatedBytes, _allocator.AllocatedBytes);
+            Fill(_stack.CreateArrayBounded<int>(capacity), round);
+            Fill(_stack.CreateArrayBounded<int>(capacity), round);
+        }
+
+        Assert.Equal(allocatedBytes, _allocator.AllocatedBytes);
+        Assert.Equal(1, _allocator.LiveCount);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void WhenAStackThatIsNotAliveIsCleared_ThenItIsAProblem()
+    {
+        var destroyed = MemoryStack.Create(_allocator);
+        destroyed.Destroy();
+
+        destroyed.Clear();
+        default(MemoryStack).Clear();
+
+        Assert.Equal(2, FailedChecks.Count("A MemoryStack was used before it was made"));
+    }
+
+    [Fact]
     public void GivenAnyNumberOfBytesOnAStack_WhenAVectorIsAddedAboveThem_ThenItIsAligned()
     {
         for (var count = 0; count < 20; count++)
