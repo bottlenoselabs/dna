@@ -11,6 +11,7 @@ internal struct AppFrameState
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
     public GpuTexture RenderTarget;
+    public bool IsSaved;
     public bool IsStateHashed;
     public bool IsStateChecked;
 

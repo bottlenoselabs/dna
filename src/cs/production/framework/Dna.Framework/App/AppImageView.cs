@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct AppReplayView
+internal struct AppImageView
 {
     private const int VertexCount = 3;
     private const long ArgumentsSize = 256;
@@ -16,7 +16,7 @@ internal struct AppReplayView
 
     public readonly bool IsAlive => _heap.IsAlive;
 
-    public static Result Create(GpuFormat colorFormat, out AppReplayView view)
+    public static Result Create(GpuFormat colorFormat, out AppImageView view)
     {
         view = default;
         var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
@@ -26,7 +26,7 @@ internal struct AppReplayView
         }
 
         view._sampler = sampler.Value;
-        var shader = GpuShader.ReadFromFile("Dna/App/AppReplayView.shader"u8);
+        var shader = GpuShader.ReadFromFile("Dna/App/AppImageView.shader"u8);
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
@@ -81,7 +81,7 @@ internal struct AppReplayView
         if (image.IsAlive)
         {
             var offset = frameIndex * ArgumentsSize;
-            _heap.GetSpan<AppReplayViewArguments>(offset, 1)[0] = new AppReplayViewArguments
+            _heap.GetSpan<AppImageViewArguments>(offset, 1)[0] = new AppImageViewArguments
             {
                 Image = image.GpuId,
                 Sampler = _sampler.GpuId

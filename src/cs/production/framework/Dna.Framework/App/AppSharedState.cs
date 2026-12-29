@@ -15,5 +15,8 @@ internal struct AppSharedState
     public bool IsClient;
     public int FrameRateTarget;
     public int DisplayFrameRate;
+    public StringBounded ImagePath;
+    public FileFolder ImageFolder;
+    public AppImageStatus ImageStatus;
     public delegate*<void> AfterCrash;
 }

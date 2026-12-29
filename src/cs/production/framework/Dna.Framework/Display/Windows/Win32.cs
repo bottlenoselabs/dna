@@ -358,7 +358,12 @@ internal static class Win32
         var height = rect.Bottom - rect.Top;
         var isVisible = User32.IsMinimized(state.Window) == 0 && width > 0 && height > 0;
         Volatile.Write(ref state.IsVisible, isVisible);
-        Volatile.Write(ref state.ChangedDrawableSize, ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1));
+        var drawableSize = ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1);
+        Volatile.Write(ref state.ChangedDrawableSize, drawableSize);
+        if (isVisible)
+        {
+            Volatile.Write(ref state.DrawableSize, drawableSize);
+        }
     }
 
     private static void KeepMonitorCovered(in WindowState state)

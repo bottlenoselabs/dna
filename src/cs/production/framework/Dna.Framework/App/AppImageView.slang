@@ -1,6 +1,6 @@
 #include "Dna.slang"
 
-struct AppReplayViewArguments
+struct AppImageViewArguments
 {
     Texture2D<float4>.Handle image;
     SamplerState.Handle sampling;
@@ -12,7 +12,7 @@ struct Rasterized
     float2 textureCoordinate;
 };
 
-DNA_ARGUMENTS(AppReplayViewArguments, view);
+DNA_ARGUMENTS(AppImageViewArguments, view);
 
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)

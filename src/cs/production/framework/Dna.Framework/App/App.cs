@@ -7,7 +7,7 @@ using Process = bottlenoselabs.Dna.Runtime.Process;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class App
+public static partial class App
 {
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
@@ -28,13 +28,14 @@ public static class App
     private static long _frameLimit;
     private static long _firstFrameNumber;
     private static int _exitCode;
+    private static GpuFormat _swapchainFormat;
     private static bool _hasWindow;
     private static bool _isReplayFailed;
     private static bool _isOtherSizeLogged;
     private static bool _areBudgetsHard;
     private static InputRecording _recording;
     private static InputReplay _replay;
-    private static AppReplayView _replayView;
+    private static AppImageView _imageView;
     private static AppImages _images;
     private static AppSharedState* _sharedState;
 
@@ -181,7 +182,7 @@ public static class App
         }
 
         var isRepeatable = _frameLimit > 0 || _fixedFrameTime > TimeSpan.Zero || _replay.IsAlive;
-        if (_hasWindow && !isRepeatable)
+        if (_hasWindow && !isRepeatable && ImageStatus != AppImageStatus.Waiting)
         {
             _changes.WaitForNext(longest);
         }
@@ -301,19 +302,20 @@ public static class App
         var frameIndex = (int)(_submittedCount % GpuDevice.FramesInFlight);
         var commandPool = _commandPools[frameIndex];
         commandPool.Reset();
+        var renderTarget = GetRenderTarget(swapchainFrame, frameIndex);
         _frame = new AppFrameState
         {
             Number = ++_frameCount,
             ElapsedTime = elapsedTime,
             Commands = commandPool.Begin(),
             SwapchainFrame = swapchainFrame,
-            RenderTarget = GetRenderTarget(swapchainFrame, frameIndex),
+            RenderTarget = renderTarget,
+            IsSaved = _image.IsAlive || (_renderTextures.IsAlive && renderTarget.IsAlive && ImageStatus == AppImageStatus.Waiting),
             IsStateChecked = _recording.IsAlive || _replay.IsAlive
         };
         Input.BeginFrame();
         if (_recording.IsAlive)
         {
-            var renderTarget = _frame.RenderTarget;
             var hasImage = renderTarget.IsAlive;
             _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
             Input.Record(_recording);
@@ -332,9 +334,10 @@ public static class App
         }
 
         _frame.Number = 0;
-        if (_replayView.IsAlive && _frame.SwapchainFrame.IsAcquired)
+        var isDrawnToATexture = _renderTextures.IsAlive || _image.IsAlive;
+        if (isDrawnToATexture && _frame.SwapchainFrame.IsAcquired)
         {
-            _replayView.Draw(
+            _imageView.Draw(
                 _frame.Commands,
                 _frame.RenderTarget,
                 _frame.SwapchainFrame.RenderTarget,
@@ -377,6 +380,11 @@ public static class App
         {
             WriteImage(automationFrame);
         }
+
+        if (_frame.IsSaved)
+        {
+            SaveFrame();
+        }
     }
 
     private static bool RunWithWindow<TApp>()
@@ -398,6 +406,16 @@ public static class App
         if (_renderTextures.IsAlive)
         {
             return _replay.IsWithoutImage ? default : _renderTextures[frameIndex];
+        }
+
+        if (ImageStatus == AppImageStatus.Waiting)
+        {
+            CreateImage(swapchainFrame);
+        }
+
+        if (_image.IsAlive)
+        {
+            return _image;
         }
 
         return swapchainFrame.IsAcquired ? swapchainFrame.RenderTarget : default;
@@ -467,6 +485,7 @@ public static class App
 
         _fixedFrameTime = frameTime;
         _frameLimit = frameCount;
+        _swapchainFormat = options.SwapchainFormat;
         _firstFrameNumber = _frameCount + 1;
         var modulesOptions = new ModulesOptions
         {
@@ -568,7 +587,7 @@ public static class App
 
         if (_hasWindow)
         {
-            return AppReplayView.Create(options.SwapchainFormat, out _replayView);
+            return AppImageView.Create(options.SwapchainFormat, out _imageView);
         }
 
         var imageFolder = commandLine.ImageFolder.IsEmpty ? options.Automation.ImageFolder : commandLine.ImageFolder;
@@ -799,6 +818,8 @@ public static class App
         _frame.Number = 0;
         _frame.Commands.Abandon();
         _frame.SwapchainFrame.Release();
+        _image.Destroy();
+        _image = default;
     }
 
     private static void Shutdown()
@@ -806,7 +827,7 @@ public static class App
         GpuDevice.WaitIdle();
         _commandPools.Destroy();
         _renderTextures.Destroy();
-        _replayView.Destroy();
+        _imageView.Destroy();
         _images.Destroy();
         _replay.Destroy();
         Multiplayer.MatchReplay = default;
@@ -817,6 +838,7 @@ public static class App
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
         SharedState.IsMouseKeptInWindow = false;
+        ForgetImage();
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
         StopSignals.Shutdown();

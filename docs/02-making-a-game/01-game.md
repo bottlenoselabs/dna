@@ -191,8 +191,20 @@ A game without a window can write images of its frames, for a person, a test or 
 - `--image-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--image-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets an image.
 - `AppOptions.Automation.ImageFolder` and `ImageInterval` do the same.
 - Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`.
-- Images are only written by a game without a window that has a GPU. With a window, or [without a GPU](08-gpu.md#where-it-runs), the options do nothing.
+- These images are only written by a game without a window that has a GPU. With a window, or [without a GPU](08-gpu.md#where-it-runs), the options do nothing.
 - If an image can't be written, the [log](07-logging.md) says why, and the game goes on without images.
+
+## Saving an image
+
+`App.SaveImage` saves the next frame as a PNG, such as for a photo mode, also while the window is hidden:
+
+```csharp
+var asked = App.SaveImage(FileFolder.PlayerData, "images/photo.png"u8);
+```
+
+- `App.ImageStatus` is `Waiting` until the image is `Saved` or `Failed`. The [log](07-logging.md) says where it is, or why it failed.
+- That frame takes longer, because the game waits for the GPU and writes the file.
+- It returns an error while another image is `Waiting`, in a browser, and in a game [without a GPU](08-gpu.md#where-it-runs).
 
 ## Stopping with Ctrl+C
 
