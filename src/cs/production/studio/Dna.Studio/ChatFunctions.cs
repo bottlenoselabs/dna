@@ -10,7 +10,7 @@ internal static class ChatFunctions
     public static ReadOnlySpan<byte> ProgramName => "claude"u8;
 
     private static ReadOnlySpan<byte> Arguments =>
-        "\n-p\n--bare\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
+        "\n-p\n--safe-mode\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
 
     private static ReadOnlySpan<byte> ResumeArgument => "\n--resume\n"u8;
 

@@ -24,7 +24,7 @@ public sealed class ChatFunctionsTests
         ReadWholeAnswer(ref chat);
 
         Assert.Equal("Say \"hi\" to C:\\dna 🌍", claude.Question);
-        Assert.Contains("--bare", claude.Arguments);
+        Assert.Contains("--safe-mode", claude.Arguments);
         Assert.Contains("--tools=", claude.Arguments);
         Assert.DoesNotContain("--resume", claude.Arguments);
         Assert.Equal(2, chat.Messages.Count);
@@ -204,7 +204,7 @@ public sealed class ChatFunctionsTests
     }
 
     [Fact]
-    public void WhenTheKeyIsNotAccepted_ThenClaudeCodeIsStoppedInsteadOfTryingAgain()
+    public void WhenTheSignInIsNotAccepted_ThenClaudeCodeIsStoppedInsteadOfTryingAgain()
     {
         using var claude = new FakeClaude("echo '{\"type\":\"system\",\"subtype\":\"api_retry\",\"error\":\"authentication_failed\"}'\n" + WaitForever);
         var chat = CreateWithDraft("Hello");
@@ -212,7 +212,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.StartsWith("Anthropic didn't accept the API key", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
+        Assert.StartsWith("Anthropic didn't accept Claude Code's sign-in", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
         Assert.Equal("Hello", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
         chat.Destroy();
     }
