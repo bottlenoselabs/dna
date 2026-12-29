@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-12. Our layer, our names.** Where DNA replaces a part of .NET, the better design wins over .NET's.
 
-- **DESIGN-13. Tools every game needs go in the [in-game editor](../02-making-a-game/13-in-game-editor.md),** not in each game. It works without DNA Studio, so what looks into a running game, such as the profiler, is there. What starts a game, or makes its code and assets with AI, goes in [DNA Studio](../02-making-a-game/18-studio.md).
+- **DESIGN-13. Tools for making a game go in [DNA Studio](../02-making-a-game/18-studio.md),** not in each game. What a person reads or switches on the game's own screen while it runs, such as the profiler or a cheat, goes in the design's `DevMenu` and [the overlays it opens](../../design/tiers/dev/README.md), which don't edit. The [in-game editor](../02-making-a-game/13-in-game-editor.md) gets nothing new: its tools move to these two, and then it's deleted.
 
 - **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 

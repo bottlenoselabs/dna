@@ -10,7 +10,7 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **DNA Framework's audio:** sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
 
-**[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then the game's code and music.
+**[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then the game's code and music. Most of the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s tools move there too, such as its entities, which a click on the screen then selects ([#430](https://github.com/bottlenoselabs/dna/issues/430)), and its map and animation editors last.
 
 **DNA Framework's [multiplayer](../02-making-a-game/19-multiplayer.md):** up to four players in arenaOS ([#432](https://github.com/bottlenoselabs/dna/issues/432)).
 
@@ -26,7 +26,7 @@ The games that use them:
 1. **Music,** after sound effects ([#431](https://github.com/bottlenoselabs/dna/issues/431)).
 2. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
 3. **More input.** Gamepads, a mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
-4. **[Ui](../02-making-a-game/10-ui.md) and [the in-game editor](../02-making-a-game/13-in-game-editor.md).** More of the `Ui`'s components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), selecting an entity on the screen ([#430](https://github.com/bottlenoselabs/dna/issues/430)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
+4. **[Ui](../02-making-a-game/10-ui.md) and the [design's Dev overlays](../../design/tiers/dev/README.md).** A `DevMenu`, stats, the profiler and a console over a running game, more of the `Ui`'s components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
 5. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)).
 
 **DNA Engine,** for one kind of game:
