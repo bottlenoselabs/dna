@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Engine2D.Editor;
 
 internal static class MapRawFile
 {
-    private const int TextCapacity = 4096;
     private const int MostBytesOfASymbol = 3;
 
     public static Result Save(ref Map map)
@@ -52,13 +51,14 @@ internal static class MapRawFile
             return Error.Create(ErrorCode.FileChanged, "The raw map '{0}' changed since the game read it, so it wasn't saved."u8, path);
         }
 
-        var withRows = StringDynamic.Create(Memory.Allocator, TextCapacity);
-        var text = StringDynamic.Create(Memory.Allocator, TextCapacity);
+        var withRows = Memory.LocalStack.CreateStringBuilder();
         var result = WriteRows(
             block.Bytes,
             path,
             map,
             withRows);
+        Memory.Allocator.Free(block);
+        var text = Memory.LocalStack.CreateStringBuilder();
         if (!result.IsError)
         {
             result = WriteEntities(
@@ -68,8 +68,6 @@ internal static class MapRawFile
                 text);
         }
 
-        withRows.Destroy();
-        Memory.Allocator.Free(block);
         if (!result.IsError)
         {
             result = Assets.ReplaceRaw(path, text.AsUtf8());
@@ -81,6 +79,7 @@ internal static class MapRawFile
         }
 
         text.Destroy();
+        withRows.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }
 
@@ -88,7 +87,7 @@ internal static class MapRawFile
         ReadOnlySpan<byte> raw,
         ReadOnlySpan<byte> path,
         in Map map,
-        StringDynamic text)
+        StringBuilder text)
     {
         var isFound = RawJson.TryFindProperty(
             raw,
@@ -118,7 +117,7 @@ internal static class MapRawFile
         ReadOnlySpan<byte> raw,
         ReadOnlySpan<byte> path,
         in Map map,
-        StringDynamic text)
+        StringBuilder text)
     {
         var isFound = RawJson.TryFindProperty(
             raw,
@@ -163,7 +162,7 @@ internal static class MapRawFile
     private static bool WriteEntity(
         in Map map,
         in MapEntity entity,
-        StringDynamic text)
+        StringBuilder text)
     {
         return text.Append("    { \"kind\": "u8)
             && RawJson.WriteText(map.GetKindName(entity.Kind), text)
@@ -177,7 +176,7 @@ internal static class MapRawFile
     private static bool WriteRow(
         in Map map,
         int row,
-        StringDynamic text)
+        StringBuilder text)
     {
         Span<byte> bytes = stackalloc byte[MostBytesOfASymbol];
         var isWhole = true;

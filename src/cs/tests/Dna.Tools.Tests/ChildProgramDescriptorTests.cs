@@ -112,7 +112,7 @@ public sealed class ChildProgramDescriptorTests
     private static string ReadWholeOutput(ref ChildProgram program)
     {
         var start = Stopwatch.GetTimestamp();
-        var output = new StringBuilder();
+        var output = new System.Text.StringBuilder();
         var part = new byte[256];
         bool hasEnded;
         do

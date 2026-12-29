@@ -16,7 +16,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0002` | `object` or `dynamic` |
 | `DnaGame0003` | A C# string: its type, a literal, an interpolated string, `nameof`, or what a method or property from another assembly gives |
 | `DnaGame0004` | An array: its type, `new T[]`, a collection expression that makes one, or a `params` array |
-| `DnaGame0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed. Use [DNA's collections](../02-making-a-game/05-collections.md) |
+| `DnaGame0005` | A class or interface from `System.Collections`, such as `List<T>` or `Dictionary<TKey, TValue>`, a collection from `System.Collections.Immutable`, such as `ImmutableArray<T>`, and `System.Text.StringBuilder`. `EqualityComparer<T>` and `Comparer<T>` are allowed. Use [DNA's collections](../02-making-a-game/05-collections.md) |
 | `DnaGame0006` | LINQ |
 | `DnaGame0007` | A delegate, a lambda, or a method used as a delegate. Function pointers, `delegate*`, are allowed |
 | `DnaGame0008` | Boxing: a struct converted to `object` or an interface |

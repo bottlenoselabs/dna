@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Engine2D.Editor;
 
 internal static class AnimationClipRawFile
 {
-    private const int TextCapacity = 4096;
     private const double DegreesPerRadian = 180 / Math.PI;
     private const double SmallestDegrees = 0.0005;
 
@@ -64,7 +63,7 @@ internal static class AnimationClipRawFile
             return Error.Create(ErrorCode.FileChanged, "The raw animation clip '{0}' changed since the game read it, so it wasn't saved."u8, path);
         }
 
-        var text = StringDynamic.Create(Memory.Allocator, TextCapacity);
+        var text = Memory.LocalStack.CreateStringBuilder();
         var result = Write(
             block.Bytes,
             path,
@@ -91,7 +90,7 @@ internal static class AnimationClipRawFile
         ReadOnlySpan<byte> path,
         in AnimationClips clips,
         AnimationClip clip,
-        StringDynamic text)
+        StringBuilder text)
     {
         var areTracksFound = RawJson.TryFindProperty(
             raw,
@@ -124,7 +123,7 @@ internal static class AnimationClipRawFile
         in AnimationClips clips,
         AnimationClip clip,
         ReadOnlySpan<byte> newLine,
-        StringDynamic text)
+        StringBuilder text)
     {
         var isWhole = text.Append("{"u8);
         var isFirst = true;
@@ -157,7 +156,7 @@ internal static class AnimationClipRawFile
     private static bool WriteKeys(
         ReadOnlySpan<AnimationKey> keys,
         ReadOnlySpan<byte> newLine,
-        StringDynamic text)
+        StringBuilder text)
     {
         var isWhole = true;
         for (var i = 0; i < keys.Length; i++)

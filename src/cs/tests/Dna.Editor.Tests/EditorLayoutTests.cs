@@ -230,6 +230,66 @@ public sealed class EditorLayoutTests : IDisposable
     }
 
     [Fact]
+    public void GivenALayoutThatWasSaved_WhenItIsChangedBack_ThenThatIsSavedToo()
+    {
+        StartOrSkip();
+        Show(2);
+        Click(WindowMenu);
+        Click(MemoryItem);
+        Show(FramesUntilSaved);
+
+        Click(WindowMenu);
+        Click(MemoryItem);
+        Show(FramesUntilSaved);
+
+        Assert.Empty(File.ReadAllText(LayoutPath));
+    }
+
+    [Fact]
+    public void GivenLongTitlesThatAreChosenInTheirDocks_WhenTheLayoutChanges_ThenAllOfThemAreSaved()
+    {
+        var title = new string('x', 1000);
+        var layout = $"""
+            window left open 0 0 A
+            window left open 0 0 {title}1
+            window right open 0 0 B
+            window right open 0 0 {title}2
+            window bottom open 0 0 C
+            window bottom open 0 0 {title}3
+            dock left 300 {title}1
+            dock right 300 {title}2
+            dock bottom 200 {title}3
+
+            """;
+        Write("window floating closed 0 0 Memory\n" + layout);
+        StartOrSkip();
+
+        Click(WindowMenu);
+        Click(MemoryItem);
+        _editor.Destroy();
+
+        Assert.EndsWith("Memory\n" + layout.ReplaceLineEndings("\n"), File.ReadAllText(LayoutPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAsManyWindowsAsThereCanBe_WhenTheLayoutChanges_ThenAllOfThemAreSaved()
+    {
+        string[] shownTitles = ["Entities", "Memory", "Performance", "Diagnostics", "Console", "Assets", "Ui Settings", "Cheats", "Settings"];
+        var otherTitles = Enumerable.Range(1, EditorPlugin.MaximumGameWindowCount - 2).Select(static x => $"{x}");
+        var shownLines = string.Concat(shownTitles.Select(static x => $"window floating closed 0 0 {x}\n"));
+        var otherLines = string.Concat(otherTitles.Select(static x => $"window floating closed -100000000 -100000000 {x}\n"));
+        const string dockLines = "dock left 100000000 \ndock right 100000000 \ndock bottom 100000000 \n";
+        Write(shownLines + otherLines + dockLines);
+        StartOrSkip();
+
+        Click(WindowMenu);
+        Click(MemoryItem);
+        _editor.Destroy();
+
+        Assert.EndsWith("Settings\n" + otherLines + dockLines, File.ReadAllText(LayoutPath), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenALayoutWithAWindow_WhenTheEditorIsShown_ThenNoGarbageIsMade()
     {
         Write("window floating open 500 300 Entities\n");

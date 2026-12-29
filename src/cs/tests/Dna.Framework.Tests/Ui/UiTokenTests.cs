@@ -128,7 +128,7 @@ public sealed class UiTokenTests
 
     private static string GetTokenName(string fieldName)
     {
-        var name = new StringBuilder();
+        var name = new System.Text.StringBuilder();
         foreach (var character in fieldName)
         {
             if (char.IsUpper(character) && name.Length > 0)

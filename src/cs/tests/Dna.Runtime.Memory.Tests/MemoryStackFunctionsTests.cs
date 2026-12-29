@@ -182,6 +182,21 @@ public sealed class MemoryStackFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnArrayUnderAnother_WhenItsRoomIsAsked_ThenItHasNone()
+    {
+        unsafe
+        {
+            var array = AddEmptyArray(sizeof(byte));
+            Assert.True(MemoryStackFunctions.GetRoomBytes(array) > 0);
+            _ = MemoryStackFunctions.AddArray(array->Stack, sizeof(byte), 0, 0);
+
+            Assert.Equal(0, MemoryStackFunctions.GetRoomBytes(array));
+
+            MemoryStackFunctions.Destroy(array->Stack);
+        }
+    }
+
+    [Fact]
     public void GivenAnArrayOfADestroyedStack_WhenItGrows_ThenItStillHasNoRoom()
     {
         unsafe
