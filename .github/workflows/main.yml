@@ -144,9 +144,7 @@ jobs:
           dotnet test --project ./src/cs/tests/Dna.Engine2D.Editor.Tests --no-build -p:GpuApi=Vulkan
 
       - name: "Publish the Triangle"
-        run: |
-          dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
-          ldd artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle | grep libvulkan.so.1
+        run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
 
       - name: "Play the Triangle"
         timeout-minutes: 2

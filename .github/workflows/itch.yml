@@ -71,10 +71,6 @@ jobs:
       - name: "Install Slang"
         run: .github/scripts/install-slang.sh
 
-      - name: "Install the Vulkan SDK"
-        if: runner.os == 'Windows'
-        run: .github/scripts/install-vulkan-sdk.sh
-
       - name: "Publish"
         id: publish
         run: dotnet src/cs/production/tools/Itch/Itch.cs "$GAME" "$PAGE" ${BROWSER_OPTION:+"$BROWSER_OPTION"} --dry-run

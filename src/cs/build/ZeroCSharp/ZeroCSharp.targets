@@ -47,13 +47,6 @@
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Metal' " />
   </ItemGroup>
 
-  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock.Vulkan' ">
-    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libvulkan.tbd" DllImport="/usr/local/lib/libvulkan.1.dylib" ZeroTarget="osx-arm64" Condition=" '$(GpuApi)' == 'Vulkan' " />
-    <ZeroLinkLibrary Include="$(VULKAN_SDK)/Lib/vulkan-1.lib" DllImport="vulkan-1.dll" ZeroTarget="win-x64" Condition=" '$(GpuApi)' == 'Vulkan' " />
-    <ZeroLinkLibrary Include="/usr/lib/x86_64-linux-gnu/libvulkan.so.1" DllImport="libvulkan.so.1" ZeroTarget="linux-x64" Condition=" '$(GpuApi)' == 'Vulkan' " />
-    <ZeroLinkLibrary Include="/usr/lib/aarch64-linux-gnu/libvulkan.so.1" DllImport="libvulkan.so.1" ZeroTarget="linux-arm64" Condition=" '$(GpuApi)' == 'Vulkan' " />
-  </ItemGroup>
-
   <PropertyGroup Condition=" '$(ZeroInstructionSet)' == '' AND $(ZeroTarget.EndsWith('-x64')) ">
     <ZeroInstructionSet>x86-64-v3</ZeroInstructionSet>
   </PropertyGroup>
@@ -70,10 +63,6 @@
     <ZeroLeakReport>true</ZeroLeakReport>
     <ZeroLeakReport Condition=" '$(IsEnabledGameLibrary)' == 'true' ">false</ZeroLeakReport>
   </PropertyGroup>
-
-  <Target Name="_DnaCheckVulkanSdk" BeforeTargets="ZeroNativeCommand" Condition=" '$(_DnaIsGame)' == 'true' AND '$(GpuApi)' == 'Vulkan' AND '$(ZeroTarget)' == 'win-x64' ">
-    <Error Condition=" '$(VULKAN_SDK)' == '' OR !Exists('$(VULKAN_SDK)/Lib/vulkan-1.lib') " Text="Zero C# links vulkan-1.lib from the Vulkan SDK on Windows: install it from https://vulkan.lunarg.com, so that VULKAN_SDK is set" />
-  </Target>
 
   <Target Name="BuildPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND ('@(Plugin)' != '' OR '$(IsEnabledGameLibrary)' == 'true') AND '$(ZeroTarget)' != 'wasm' ">
     <ItemGroup>
