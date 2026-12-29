@@ -323,9 +323,9 @@ public sealed class InputRecordingTests : IDisposable
 
         Assert.Equal(0, App.Run<RecordedGame>(CreateReplayOptions()));
 
-        Assert.Equal(isHosting, App.IsHosting);
-        Assert.Equal(hostPort, App.HostPort);
-        Assert.Equal(portToJoin, App.HostToJoin.Port);
+        Assert.Equal(isHosting, Multiplayer.IsHosting);
+        Assert.Equal(hostPort, Multiplayer.HostPort);
+        Assert.Equal(portToJoin, Multiplayer.HostToJoin.Port);
     }
 
     [Fact]
@@ -337,7 +337,7 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Equal(0, App.Run<MatchReplayGame>(CreateReplayOptions()));
 
         Assert.Equal([1, 3, 3], MatchReplayGame.PacketFrames);
-        Assert.False(App.MatchReplay.IsAlive);
+        Assert.False(Multiplayer.MatchReplay.IsAlive);
     }
 
     [Fact]
