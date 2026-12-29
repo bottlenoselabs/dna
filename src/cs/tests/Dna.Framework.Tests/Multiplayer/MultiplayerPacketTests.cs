@@ -13,6 +13,7 @@ public sealed class MultiplayerPacketTests : IDisposable
     private const int NumberStart = 5;
     private const int WorldIdStart = 13;
     private const int WorldBytesStart = 25;
+    private const int WorldPieceStart = 29;
     private const int ReceivedStepStart = 17;
     private const int PlayedStepStart = 25;
     private const int LoadingWorldIdStart = 33;
@@ -132,6 +133,40 @@ public sealed class MultiplayerPacketTests : IDisposable
         client.Send(_match.Network, _match.Now);
 
         Assert.Equal(firstMissingPiece, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(FirstMissingPieceStart)));
+    }
+
+    [Fact]
+    public void GivenAWorldThatIsLoading_WhenAPieceSaysThatItHasAnotherSize_ThenThePieceIsStillMissing()
+    {
+        var client = JoinAndPlay();
+        var world = CreateNextWorldPacket();
+        client.Receive([world with { Bytes = world.Bytes[..^1] }], _match.Now);
+        BinaryPrimitives.WriteInt32LittleEndian(world.Bytes.AsSpan(WorldBytesStart), MultiplayerTestGame.WorldBytes + 1);
+
+        client.Receive([world], _match.Now);
+        client.Send(_match.Network, _match.Now);
+
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(FirstMissingPieceStart)));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public void WhenAWorldsPiecesArrive_ThenItIsOnlyTakenWithItsLastOne(int missingCount, bool isTaken)
+    {
+        var client = JoinAndPlay();
+        var pieces = _match.Network.Sent
+            .Where(static sent => IsType(sent, MultiplayerPacketType.World))
+            .DistinctBy(static sent => BinaryPrimitives.ReadInt32LittleEndian(sent.Bytes.AsSpan(WorldPieceStart)))
+            .ToArray();
+        foreach (var piece in pieces)
+        {
+            piece.Bytes[WorldIdStart]++;
+        }
+
+        client.Receive(pieces[..^missingCount], _match.Now);
+
+        Assert.Equal(isTaken, client.Client.TryTakeWorld(out _));
     }
 
     [Fact]

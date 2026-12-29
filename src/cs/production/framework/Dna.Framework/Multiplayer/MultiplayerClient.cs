@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct MultiplayerClient
@@ -15,7 +17,7 @@ internal partial struct MultiplayerClient
     private MultiplayerInputs _inputs;
     private MultiplayerBacklog _backlog;
     private MultiplayerStateHash _stateHash;
-    private ArrayDynamic<byte> _world;
+    private ArrayFrozen<byte> _world;
     private TimeSpan _lastHeard;
     private TimeSpan _lastSent;
     private ulong _connection;
@@ -26,6 +28,7 @@ internal partial struct MultiplayerClient
     private long _receivedStep;
     private uint _loadingWorldId;
     private long _loadingStep;
+    private int _loadingBytes;
     private int _firstMissingPiece;
     private ulong _laterPieces;
 
@@ -55,7 +58,7 @@ internal partial struct MultiplayerClient
             _rules = rules,
             _host = host,
             _steps = MultiplayerSteps.Create(rules.StepCapacity),
-            _world = ArrayDynamic.Create<byte>(Memory.Allocator),
+            _world = ArrayFrozen.Create<byte>(Memory.Allocator, MultiplayerRules.MostWorldBytes),
             _nonce = nonce,
             _isSendingDue = true,
             Outbox = MultiplayerOutbox.Create(),
@@ -80,14 +83,16 @@ internal partial struct MultiplayerClient
         return extraStepCount;
     }
 
-    public bool TryTakeWorld(out ArrayDynamic<byte> world)
+    [UnscopedRef]
+    public bool TryTakeWorld(out ReadOnlySpan<byte> world)
     {
-        world = _world;
-        if (Status == MultiplayerStatus.Ended || _loadingWorldId <= _worldId || _firstMissingPiece < GetPieceCount(_world.Count))
+        world = default;
+        if (Status == MultiplayerStatus.Ended || _loadingWorldId <= _worldId || _firstMissingPiece < GetPieceCount(_loadingBytes))
         {
             return false;
         }
 
+        world = _world.AsSpan()[.._loadingBytes];
         _worldId = _loadingWorldId;
         _receivedStep = _loadingStep;
         StepCount = _loadingStep;

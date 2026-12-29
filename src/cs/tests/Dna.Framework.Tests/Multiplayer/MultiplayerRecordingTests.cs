@@ -352,7 +352,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         session.Receive(FrameTime, ref clock);
         if (session.TryTakeWorld(out var received))
         {
-            Assert.False(world.Read(received.AsSpan()).IsError);
+            Assert.False(world.Read(received).IsError);
         }
 
         if (session.IsWorldWanted(world))

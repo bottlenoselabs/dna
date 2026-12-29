@@ -26,7 +26,7 @@ internal partial struct MultiplayerHost
     private MultiplayerStateHashes _stateHashes;
     private MultiplayerSteps _steps;
     private ArrayBounded<MultiplayerHostedClient> _clients;
-    private ArrayDynamic<byte> _world;
+    private ArrayBounded<byte> _world;
     private TimeSpan _worldTime;
     private uint _worldId;
     private uint _changedWorldId;
@@ -59,7 +59,7 @@ internal partial struct MultiplayerHost
             _key = key,
             _steps = MultiplayerSteps.Create(rules.StepCapacity),
             _clients = clients,
-            _world = ArrayDynamic.Create<byte>(Memory.Allocator),
+            _world = ArrayBounded.Create<byte>(Memory.Allocator, MultiplayerRules.MostWorldBytes),
             Outbox = MultiplayerOutbox.Create()
         };
     }

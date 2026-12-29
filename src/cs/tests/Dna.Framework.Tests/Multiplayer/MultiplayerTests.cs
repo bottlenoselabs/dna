@@ -365,6 +365,21 @@ public sealed class MultiplayerTests : IDisposable
         AssertSameStates(client);
     }
 
+    [Fact]
+    public void GivenAClientWithALargerWorld_WhenTheHostSendsASmallerOne_ThenTheClientGetsOnlyItsBytes()
+    {
+        var client = _match.Join(2);
+        _match.Run(2);
+        _match.Host.WorldLength = 5_000;
+        client.WorldLength = _match.Host.WorldLength;
+        _match.Host.State++;
+
+        _match.Run(2);
+
+        Assert.Equal(2, client.WorldCount);
+        AssertSameStates(client);
+    }
+
     [Theory]
     [InlineData(200, false)]
     [InlineData(10, true)]

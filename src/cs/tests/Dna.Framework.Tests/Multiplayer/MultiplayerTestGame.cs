@@ -94,8 +94,8 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
         else if (!_isHost && _client.TryTakeWorld(out var world))
         {
-            State = BitConverter.ToUInt64(world.AsSpan());
-            Assert.True(world.AsSpan()[sizeof(ulong)..].SequenceEqual(CreateWorld().AsSpan(sizeof(ulong))));
+            State = BitConverter.ToUInt64(world);
+            Assert.True(world[sizeof(ulong)..].SequenceEqual(CreateWorld().AsSpan(sizeof(ulong))));
             WorldCount++;
         }
 

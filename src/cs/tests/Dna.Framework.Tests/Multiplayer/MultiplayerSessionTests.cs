@@ -202,7 +202,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         session.Receive(elapsedTime, ref clock);
         if (session.TryTakeWorld(out var received))
         {
-            Assert.False(world.Read(received.AsSpan()).IsError);
+            Assert.False(world.Read(received).IsError);
         }
 
         if (session.IsWorldWanted(world))
