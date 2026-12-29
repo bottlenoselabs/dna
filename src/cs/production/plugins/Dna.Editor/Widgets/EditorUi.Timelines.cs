@@ -61,12 +61,12 @@ public static partial class EditorUi
             Position = box.Position + new Vector2(labelWidth, 0),
             Size = new Vector2(Math.Max(box.Size.X - labelWidth, 0), Sizes.RowHeight)
         };
-        _ = Ui.Press(
+        _ = PressControl(
             id,
             ruler,
             out _,
             out var isHeld);
-        _ = Focus(id, ruler, out var isFocused);
+        _ = FocusControl(id, ruler, out var isFocused);
         if (isHeld && ui.IsMouseDown)
         {
             seconds = GetTimelineSeconds(timeline, ui.MousePosition.X);
@@ -162,7 +162,7 @@ public static partial class EditorUi
             Position = new Vector2(left, lane.Position.Y),
             Size = new Vector2(TimelineKeySize, Sizes.RowHeight)
         };
-        var isClicked = Ui.Press(
+        var isClicked = PressControl(
             id,
             hit,
             out var isHovered,
@@ -207,7 +207,7 @@ public static partial class EditorUi
             return;
         }
 
-        _ = Ui.Press(
+        _ = PressControl(
             timeline.Id,
             timeline.Lane,
             out _,

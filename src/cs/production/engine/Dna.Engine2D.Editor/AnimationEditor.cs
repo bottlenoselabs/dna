@@ -24,7 +24,9 @@ public static class AnimationEditor
 
         ref readonly var clips = ref world.Get<AnimationClips>();
         editing.Seconds = clips.Has(editing.Clip) ? Math.Min(editing.Seconds, clips.GetDurationSeconds(editing.Clip)) : 0;
+        EditorUi.IsReadOnly = false;
         ShowClips(clips, ref editing);
+        EditorUi.IsReadOnly = Multiplayer.IsGuest;
         if (clips.Has(editing.Clip))
         {
             ShowTimeline(

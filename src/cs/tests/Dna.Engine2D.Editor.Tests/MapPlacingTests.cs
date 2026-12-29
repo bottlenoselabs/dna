@@ -60,6 +60,7 @@ public sealed class MapPlacingTests : IDisposable
 
     public void Dispose()
     {
+        Multiplayer.IsGuest = false;
         MapEditor.Destroy(ref _editing);
         Maps.Destroy(_world);
         _world.Destroy();
@@ -250,6 +251,43 @@ public sealed class MapPlacingTests : IDisposable
         AssertEntity(3, "Coin", 5, 3);
     }
 
+    [Fact]
+    public void GivenAnEntityThatWasPlaced_WhenItIsUndoneWithKeys_ThenItIsGone()
+    {
+        Assert.True(Click(MouseButton.Left, 5.1f, 3.7f));
+
+        PressKey(Key.LeftControl);
+        PressKey(Key.Z);
+
+        Assert.True(Edit());
+        Assert.Equal(3, Entities.Length);
+    }
+
+    [Fact]
+    public void GivenAnEntityThatWasPlaced_WhenAGuestUndoesIt_ThenItStaysAlsoWhenThePlayerIsNoLongerAGuest()
+    {
+        Assert.True(Click(MouseButton.Left, 5.1f, 3.7f));
+        Multiplayer.IsGuest = true;
+
+        PressKey(Key.LeftControl);
+        PressKey(Key.Z);
+        Assert.False(Edit());
+        Multiplayer.IsGuest = false;
+
+        Assert.False(Edit());
+        Assert.Equal(4, Entities.Length);
+    }
+
+    [Fact]
+    public void WhenAGuestClicksAnEmptyPlace_ThenNothingIsPlacedThere()
+    {
+        Multiplayer.IsGuest = true;
+
+        Assert.False(Click(MouseButton.Left, 5.1f, 3.7f));
+
+        Assert.Equal(3, Entities.Length);
+    }
+
     private void AssertEntity(
         int index,
         string kind,
@@ -258,6 +296,16 @@ public sealed class MapPlacingTests : IDisposable
     {
         Assert.Equal(kind, Encoding.UTF8.GetString(_world.Get<Map>().GetKindName(Entities[index].Kind)));
         Assert.Equal(new Vector2(x, y), Entities[index].Position);
+    }
+
+    private void PressKey(Key key)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyDown,
+            Key = key
+        };
+        MapEditor.HandleEvent(ref _editing, inputEvent, false);
     }
 
     private bool Click(

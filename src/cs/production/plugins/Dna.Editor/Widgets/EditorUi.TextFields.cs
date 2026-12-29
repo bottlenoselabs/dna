@@ -62,7 +62,7 @@ public static partial class EditorUi
         var cursor = Utf8.FindCharacterStart(text.AsUtf8(), (int)kept.X);
         var anchor = state.SelectionId == id ? Utf8.FindCharacterStart(text.AsUtf8(), state.SelectionAnchor) : cursor;
         var scroll = kept.Y;
-        _ = Ui.Press(
+        _ = PressControl(
             id,
             field,
             out var isHovered,
@@ -100,7 +100,7 @@ public static partial class EditorUi
             anchor = word.Anchor;
         }
 
-        _ = Focus(id, field, out isFocused);
+        _ = FocusControl(id, field, out isFocused);
         var isChanged = false;
         var selection = new EditorUiTextSelection
         {
@@ -548,7 +548,7 @@ public static partial class EditorUi
         };
         if (selected.IsEmpty && !isBreakSelected)
         {
-            Ui.AddText(position, lineText, Ui.Colors.Text);
+            Ui.AddText(position, lineText, ControlTextColor);
         }
         else
         {

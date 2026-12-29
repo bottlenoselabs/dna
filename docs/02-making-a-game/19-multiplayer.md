@@ -64,7 +64,7 @@ session.Send();
 - **Use only `step`'s inputs,** also for the player at this computer, whose number is `session.Player`. `step.IsPlaying` says who's playing. Check each value, because it came from another computer.
 - **The host's steps never wait for a guest.** An input that comes too late is used in the next step.
 - **When the host changes its world between two steps,** such as for a new match, guests get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.
-- **A guest never changes its world itself.** If its state isn't the host's, it's removed from the match.
+- **A guest never changes its world itself.** If its state isn't the host's, it's removed from the match. `Multiplayer.IsGuest` says that this game is a guest, and its [in-game editor](13-in-game-editor.md#in-a-multiplayer-match) is read-only.
 - **`session.Destroy()` leaves the match,** and tells the others. A host that leaves ends it.
 - **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
 - **`session.Status` says how a guest is doing,** and `session.EndReason` why its match ended.

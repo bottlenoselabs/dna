@@ -297,6 +297,7 @@ public static partial class EditorUi
             return;
         }
 
+        state.IsReadOnly = false;
         var contentSize = EndLayout();
         if (window.IsInFooter)
         {

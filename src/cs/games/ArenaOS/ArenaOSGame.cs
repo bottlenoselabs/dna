@@ -198,13 +198,7 @@ internal struct ArenaOSGame : IApp
                 session.ChangeWorld();
             }
 
-            var clockBeforeUpdate = clock;
             plugins.Update(ref clock);
-            if (isGuest)
-            {
-                clock = clockBeforeUpdate;
-            }
-
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
@@ -257,13 +251,7 @@ internal struct ArenaOSGame : IApp
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
-                var clockBefore = clock;
                 gameArea = plugins.Show(ref clock);
-                if (isGuest)
-                {
-                    clock = clockBefore;
-                }
-
                 if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(

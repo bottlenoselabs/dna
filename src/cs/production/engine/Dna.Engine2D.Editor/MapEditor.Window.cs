@@ -14,7 +14,7 @@ public static partial class MapEditor
         World world,
         [EndsRef] ref MapEditing editing)
     {
-        editing.IsEditing = editor.HasInput;
+        editing.IsEditing = editor.HasInput && !Multiplayer.IsGuest;
         editing.IsShown = editor.BeginWindow("Map"u8);
         if (!editing.IsShown)
         {
@@ -83,6 +83,11 @@ public static partial class MapEditor
 
     private static StringSpan GetHelp(in MapEditing editing)
     {
+        if (Multiplayer.IsGuest)
+        {
+            return "Only the host can change the map."u8;
+        }
+
         if (!editing.IsEditing)
         {
             return "Press the key under Escape to change the map."u8;

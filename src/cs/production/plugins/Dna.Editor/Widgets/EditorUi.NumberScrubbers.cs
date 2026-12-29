@@ -57,7 +57,7 @@ public static partial class EditorUi
             ref number,
             options,
             true);
-        value = (int)number;
+        value = isChanged ? (int)number : value;
         return isChanged;
     }
 
@@ -171,7 +171,7 @@ public static partial class EditorUi
         bool isWhole)
     {
         ref var ui = ref Ui.State;
-        _ = Ui.Press(
+        _ = PressControl(
             gripId,
             grip,
             out var isHovered,
@@ -226,6 +226,11 @@ public static partial class EditorUi
     {
         ref var ui = ref Ui.State;
         isNew = false;
+        if (IsReadOnly)
+        {
+            return false;
+        }
+
         if (state.NumberTextId == id)
         {
             state.IsNumberTextShown = true;

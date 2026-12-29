@@ -12,6 +12,7 @@ internal struct AppSharedState
     public bool IsStartedByStudio;
     public bool IsMultiplayer;
     public bool IsFullScreen;
+    public bool IsGuest;
     public int FrameRateTarget;
     public int DisplayFrameRate;
     public delegate*<void> AfterCrash;

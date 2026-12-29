@@ -61,7 +61,7 @@ public static partial class MapEditor
         ReadOnlySpan<Aabb> keptClear)
     {
         var isChanged = UndoOrRedo(ref editing, ref map);
-        if (!editing.IsShown || !editing.IsEditing)
+        if (!editing.IsShown || !editing.IsEditing || Multiplayer.IsGuest)
         {
             editing.Stroke = MapStroke.None;
             editing.IsCommandDown = false;
@@ -183,8 +183,9 @@ public static partial class MapEditor
 
     private static bool UndoOrRedo(ref MapEditing editing, ref Map map)
     {
-        var isUndone = editing.IsUndoAsked && editing.Stroke == MapStroke.None && editing.History.CanUndo;
-        var isRedone = editing.IsRedoAsked && editing.Stroke == MapStroke.None && editing.History.CanRedo;
+        var canChange = editing.Stroke == MapStroke.None && !Multiplayer.IsGuest;
+        var isUndone = editing.IsUndoAsked && canChange && editing.History.CanUndo;
+        var isRedone = editing.IsRedoAsked && canChange && editing.History.CanRedo;
         editing.IsUndoAsked = false;
         editing.IsRedoAsked = false;
         if (isUndone)

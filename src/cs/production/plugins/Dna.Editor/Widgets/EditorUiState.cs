@@ -9,6 +9,7 @@ internal partial struct EditorUiState : IPluginState
     public ArrayBoundedInline<EditorUiWindow, EditorUiWindows> Windows;
     public long FrameCount;
     public int WindowIndex;
+    public bool IsReadOnly;
     public int OuterWindowIndex;
     public EditorUiLayout WindowLayout;
     public EditorUiLayout PopupLayout;

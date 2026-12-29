@@ -236,7 +236,7 @@ public static partial class EditorUi
 
         var isLit = false;
         var isClicked = false;
-        if (!options.IsDisabled)
+        if (!options.IsDisabled && !IsReadOnly)
         {
             var id = Ui.GetId(label);
             isClicked = Ui.Press(
@@ -379,7 +379,7 @@ public static partial class EditorUi
         in EditorUiMenuItemOptions options,
         bool isLit)
     {
-        var color = isLit ? Ui.Colors.OnAccent : options.IsDisabled ? Ui.Colors.TextMuted : Ui.Colors.Text;
+        var color = isLit ? Ui.Colors.OnAccent : options.IsDisabled ? Ui.Colors.TextMuted : ControlTextColor;
         var shortcutColor = isLit ? Ui.Colors.OnAccent : options.IsDisabled ? Ui.Colors.BorderStrong : Ui.Colors.TextMuted;
         if (isLit)
         {

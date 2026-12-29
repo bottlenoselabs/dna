@@ -89,6 +89,7 @@ public readonly struct MultiplayerSession
 
         ref var state = ref session.State;
         state.Role = MultiplayerRole.Guest;
+        Multiplayer.IsGuest = true;
         var hostAddress = state.Socket.HideIp(host);
         state.Guest = MultiplayerGuest.Create(state.Rules, hostAddress, key.First);
         Log.Info("Joining the match of {0}."u8, hostAddress);
@@ -245,6 +246,7 @@ public readonly struct MultiplayerSession
         State.Guest.Destroy();
         State.Socket.Destroy();
         App.IsMultiplayer = false;
+        Multiplayer.IsGuest = false;
         _allocator.Free(State.Block);
         _allocator.Destroy();
     }

@@ -38,6 +38,7 @@ public partial struct EditorPlugin
             EditorUi.Text("and {0} more worlds"u8, hidden);
         }
 
+        EditorUi.IsReadOnly = Multiplayer.IsGuest;
         ShowSelection(worlds[..count]);
     }
 
@@ -575,7 +576,8 @@ public partial struct EditorPlugin
                 0,
                 0,
                 entity);
-            if (EditorUi.MenuItem("Destroy Entity…"u8))
+            var destroyOptions = new EditorUiMenuItemOptions { IsDisabled = Multiplayer.IsGuest };
+            if (EditorUi.MenuItem("Destroy Entity…"u8, destroyOptions))
             {
                 OpenDestroyDialog(entity);
             }

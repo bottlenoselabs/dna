@@ -31,6 +31,7 @@ public sealed class EditorUiColorFieldTests : IDisposable
     private Vector4 _color = Red;
     private bool _hasOpacity;
     private bool _isChanged;
+    private bool _isReadOnly;
     private UiRectangle _button;
 
     public EditorUiColorFieldTests()
@@ -166,6 +167,41 @@ public sealed class EditorUiColorFieldTests : IDisposable
         Show();
 
         Assert.Equal(new Vector4(1, 4 / 255f, 0, 1), _color);
+    }
+
+    [Fact]
+    public void GivenAnOpenPicker_WhenItBecomesReadOnlyAndIsClicked_ThenTheColorStays()
+    {
+        InitializeOrSkip();
+        Open();
+        _isReadOnly = true;
+
+        Click(PickerTopLeft + new Vector2(50, 50));
+        Show();
+        Click(HueLeft + new Vector2(SquareWidth / 2, 0));
+        Show();
+
+        Assert.Equal(Red, _color);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAPickerOpenedWithKeys_WhenItBecomesReadOnlyAndAnArrowIsPressed_ThenTheColorStays(bool isHueFocused)
+    {
+        InitializeOrSkip();
+        OpenWithKeys();
+        if (isHueFocused)
+        {
+            Assert.True(Down(Key.Tab));
+            Show();
+        }
+
+        _isReadOnly = true;
+        _ = Down(isHueFocused ? Key.RightArrow : Key.LeftArrow);
+        Show();
+
+        Assert.Equal(Red, _color);
     }
 
     [Fact]
@@ -487,6 +523,7 @@ public sealed class EditorUiColorFieldTests : IDisposable
     {
         EditorUiTestFrame.Begin(Size, Size, 1);
         Assert.True(EditorUi.BeginWindow("Test"u8, WindowOptions));
+        EditorUi.IsReadOnly = _isReadOnly;
         var options = new EditorUiColorFieldOptions { HasOpacity = _hasOpacity };
         _isChanged = EditorUi.ColorField("Color"u8, ref _color, options);
         _button = EditorUi.State.WindowLayout.LastItem.Rectangle;
