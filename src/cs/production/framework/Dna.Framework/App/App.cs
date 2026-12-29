@@ -77,6 +77,12 @@ public static class App
         set => Volatile.Write(ref SharedState.IsFullScreen, value);
     }
 
+    public static bool IsMouseKeptInWindow
+    {
+        get => Volatile.Read(ref SharedState.IsMouseKeptInWindow);
+        set => Volatile.Write(ref SharedState.IsMouseKeptInWindow, value);
+    }
+
     internal static ref InputRecording Recording => ref _recording;
 
     internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
@@ -811,6 +817,7 @@ public static class App
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
+        SharedState.IsMouseKeptInWindow = false;
         SharedState.IsStartedByStudio = false;
         Log.IsReadByAProgram = false;
         StopSignals.Shutdown();

@@ -145,6 +145,18 @@ internal static partial class User32
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ValidateRect")]
     public static unsafe partial int MarkAsDrawn(nint window, Win32Rect* rect);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "ClipCursor")]
+    public static unsafe partial int KeepPointerInside(Win32Rect* area);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetCursorPos")]
+    public static unsafe partial int GetPointerPosition(Win32Point* position);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "ClientToScreen")]
+    public static unsafe partial int ConvertToScreen(nint window, Win32Point* position);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetFocus")]
+    public static safe partial nint GetWindowWithFocus();
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "SetCapture")]
     public static safe partial nint CaptureMouse(nint window);
 

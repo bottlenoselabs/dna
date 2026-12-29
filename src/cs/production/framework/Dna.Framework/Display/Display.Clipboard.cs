@@ -35,7 +35,7 @@ public static partial class Display
         copied.Lock.Exit();
     }
 
-    internal static void WriteCopied()
+    private static void WriteCopied()
     {
         ref var copied = ref Copied;
         copied.Lock.Enter();

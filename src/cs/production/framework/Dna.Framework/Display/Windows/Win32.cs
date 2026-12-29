@@ -101,6 +101,7 @@ internal static class Win32
 
     public static void Shutdown()
     {
+        WindowsMouse.Release();
         SetPowerThrottling(true);
         unsafe
         {
@@ -125,8 +126,7 @@ internal static class Win32
             }
         }
 
-        Display.WriteCopied();
-        Display.ChangeFullScreen();
+        Display.MakeChanges();
     }
 
     public static bool RunApp(delegate*<void> run)
@@ -153,8 +153,7 @@ internal static class Win32
                 _ = User32.DispatchMessage(&message);
             }
 
-            Display.WriteCopied();
-            Display.ChangeFullScreen();
+            Display.MakeChanges();
         }
 
         thread.Value.Join();
@@ -447,6 +446,7 @@ internal static class Win32
                 MoveToSuggestedRect(window, lParam);
                 return 0;
             case KillFocusMessage:
+                WindowsMouse.Release();
                 Input.ReleaseAll();
                 WindowsInput.ForgetMousePosition();
                 return 0;

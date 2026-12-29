@@ -40,7 +40,7 @@ internal static class AppleInput
     public static bool Handle(nint inputEvent)
     {
         var type = ObjectiveC.Send(inputEvent, Selectors.Type);
-        var window = ObjectiveC.Send(inputEvent, Selectors.Window);
+        var window = AppleMouse.IsKept ? AppleMouse.Window : ObjectiveC.Send(inputEvent, Selectors.Window);
         var isForWindow = window != 0 && ObjectiveC.SendByte(window, Selectors.IsKeyWindow) != 0;
         switch (type)
         {
@@ -196,21 +196,17 @@ internal static class AppleInput
         out bool isInContent)
     {
         var location = ObjectiveC.SendPoint(mouseEvent, Selectors.LocationInWindow);
-        var content = ObjectiveC.SendRectangle(ObjectiveC.Send(window, Selectors.ContentView), Selectors.Frame);
-        var scale = ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
-        var x = location.X - content.X;
-        var y = content.Height - (location.Y - content.Y);
-        isInContent = x >= 0 && x < content.Width && y >= 0 && y < content.Height;
-        return new Vector2((float)(x * scale), (float)(y * scale));
+        var scale = (float)ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
+        return AppleMouse.GetPosition(window, location, out isInContent) * scale;
     }
 
     private static void MoveMouse(nint mouseEvent, nint window)
     {
-        var position = GetMousePosition(mouseEvent, window, out _);
-        var scale = ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
-        var x = ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaX);
-        var y = ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaY);
-        Input.MoveMouse(position, new Vector2((float)(x * scale), (float)(y * scale)));
+        var scale = (float)ObjectiveC.SendDouble(window, Selectors.BackingScaleFactor);
+        var x = (float)ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaX);
+        var y = (float)ObjectiveC.SendDouble(mouseEvent, Selectors.DeltaY);
+        var movement = AppleMouse.Move(mouseEvent, new Vector2(x, y));
+        Input.MoveMouse(GetMousePosition(mouseEvent, window, out _), movement * scale);
     }
 
     private static void TurnMouseWheel(nint mouseEvent)

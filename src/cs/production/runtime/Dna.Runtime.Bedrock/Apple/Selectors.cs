@@ -137,6 +137,10 @@ internal static class Selectors
 
     public static readonly nint ButtonNumber = ObjectiveC.Selector("buttonNumber"u8);
 
+    public static readonly nint MouseLocationOutsideOfEventStream = ObjectiveC.Selector("mouseLocationOutsideOfEventStream"u8);
+
+    public static readonly nint CoreGraphicsEvent = ObjectiveC.Selector("CGEvent"u8);
+
     public static readonly nint LocationInWindow = ObjectiveC.Selector("locationInWindow"u8);
 
     public static readonly nint DeltaX = ObjectiveC.Selector("deltaX"u8);

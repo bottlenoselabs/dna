@@ -12,6 +12,7 @@ internal struct AppSharedState
     public bool IsStartedByStudio;
     public bool IsMultiplayer;
     public bool IsFullScreen;
+    public bool IsMouseKeptInWindow;
     public bool IsClient;
     public int FrameRateTarget;
     public int DisplayFrameRate;
