@@ -26,16 +26,16 @@ var options = new MultiplayerOptions
     InputBytes = 9,
     StepsPerSecond = 60
 };
-var created = MultiplayerSession.CreateFromCommandLine(options, out var session);
+var created = MultiplayerSession.CreateFromCommandLine(options);
 ```
 
-Each frame, the game receives, plays the steps and sends:
+When it isn't an error, `created.Value` is the session. Each frame, the game receives, plays the steps and sends:
 
 ```csharp
 session.Receive(frame.ElapsedTime, ref clock);
 if (session.TryTakeWorld(out var received) && world.Read(received).IsError)
 {
-    session.Leave(MultiplayerEnd.WorldUnreadable);
+    session.Leave(MultiplayerEndReason.WorldUnreadable);
 }
 
 if (session.IsWorldWanted(world))
@@ -66,5 +66,6 @@ session.Send();
 - **When the host changes its world between two steps,** such as for a new match, guests get the world again. A change that [isn't state](02-input.md#checking-that-a-replay-plays-the-same), such as to a map, needs `session.ChangeWorld()`.
 - **A guest never changes its world itself.** If its state isn't the host's, it's removed from the match.
 - **`session.Destroy()` leaves the match,** and tells the others. A host that leaves ends it.
-- **`session.Status` says how a guest is doing,** and `session.End` why its match ended.
+- **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
+- **`session.Status` says how a guest is doing,** and `session.EndReason` why its match ended.
 - **Nothing is encrypted,** and a host can cheat. Join only a host that you trust.

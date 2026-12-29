@@ -139,7 +139,7 @@ public sealed class MultiplayerTests : IDisposable
         _match.Network.CutOff = guest.Address;
         _match.Run(5.5);
 
-        Assert.Equal(MultiplayerEnd.LostConnection, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.LostConnection, guest.Guest.EndReason);
         Assert.Equal(0, _match.Host.Host.GuestCount);
         Assert.False(_match.Host.Steps[^1].IsPlaying(1));
     }
@@ -162,7 +162,7 @@ public sealed class MultiplayerTests : IDisposable
         var guest = _match.Join(2);
         _match.Run(1);
 
-        guest.Guest.Leave(MultiplayerEnd.Left);
+        guest.Guest.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
         var afterLeaving = _match.Host.Steps[^1];
         var again = _match.Join(2);
@@ -181,7 +181,7 @@ public sealed class MultiplayerTests : IDisposable
     {
         var guest = _match.Join(2);
         _match.Run(1);
-        guest.Guest.Leave(MultiplayerEnd.Left);
+        guest.Guest.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
 
         var other = _match.Join(3);
@@ -197,7 +197,7 @@ public sealed class MultiplayerTests : IDisposable
 
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEnd.OtherVersion, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.OtherVersion, guest.Guest.EndReason);
         Assert.Equal(0, _match.Host.Host.GuestCount);
     }
 
@@ -214,7 +214,7 @@ public sealed class MultiplayerTests : IDisposable
         var last = _match.Join(5);
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEnd.HostIsFull, last.Guest.End);
+        Assert.Equal(MultiplayerEndReason.HostIsFull, last.Guest.EndReason);
         Assert.Equal(3, _match.Host.Host.GuestCount);
     }
 
@@ -226,7 +226,7 @@ public sealed class MultiplayerTests : IDisposable
 
         _match.Run(5.5);
 
-        Assert.Equal(MultiplayerEnd.NoAnswer, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.NoAnswer, guest.Guest.EndReason);
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public sealed class MultiplayerTests : IDisposable
         guest.State++;
         _match.Run(1.5);
 
-        Assert.Equal(MultiplayerEnd.Desynced, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.Desynced, guest.Guest.EndReason);
         Assert.Equal(0, _match.Host.Host.GuestCount);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("Player 2 desynced: its state after step 120", StringComparison.Ordinal));
         Assert.Contains(LogMessages.Messages, static message => message.Contains("This game desynced: its state after step 120", StringComparison.Ordinal));
@@ -321,7 +321,7 @@ public sealed class MultiplayerTests : IDisposable
         guest.IsSlow = true;
         _match.Run(12);
 
-        Assert.Equal(MultiplayerEnd.TooSlow, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.TooSlow, guest.Guest.EndReason);
     }
 
     [Fact]
@@ -347,7 +347,7 @@ public sealed class MultiplayerTests : IDisposable
 
         _match.Run(50);
 
-        Assert.Equal(MultiplayerEnd.TooSlow, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.TooSlow, guest.Guest.EndReason);
         Assert.Equal(0, _match.Host.Host.GuestCount);
     }
 
@@ -448,7 +448,7 @@ public sealed class MultiplayerTests : IDisposable
 
         _match.Run(1);
 
-        Assert.Equal(MultiplayerEnd.WorldTooBig, guest.Guest.End);
+        Assert.Equal(MultiplayerEndReason.WorldTooBig, guest.Guest.EndReason);
         Assert.Equal(0, _match.Host.Host.GuestCount);
     }
 

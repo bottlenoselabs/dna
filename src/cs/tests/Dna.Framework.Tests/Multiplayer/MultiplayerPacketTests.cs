@@ -60,7 +60,7 @@ public sealed class MultiplayerPacketTests : IDisposable
     public void GivenAGuestThatCameBack_WhenItsOldLeaveArrives_ThenItStays()
     {
         var guest = JoinAndPlay();
-        guest.Guest.Leave(MultiplayerEnd.Left);
+        guest.Guest.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
         var leave = _match.Network.Sent.Last(sent => sent.From == guest.Address && IsType(sent, MultiplayerPacketType.Leave));
         _ = _match.Guests.Remove(guest);
@@ -76,7 +76,7 @@ public sealed class MultiplayerPacketTests : IDisposable
     public void WhenALeaveHasAnotherConnectionsNumber_ThenTheGuestPlaysOn()
     {
         var guest = JoinAndPlay();
-        _match.Host.Host.RemoveAll(MultiplayerEnd.Left);
+        _match.Host.Host.RemoveAll(MultiplayerEndReason.Left);
         _match.Host.Send(_match.Network, _match.Now);
         var leave = _match.Network.Sent.Last(static sent => IsType(sent, MultiplayerPacketType.Leave));
         leave.Bytes[NumberStart]++;

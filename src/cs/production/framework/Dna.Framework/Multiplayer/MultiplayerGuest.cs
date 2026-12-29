@@ -35,7 +35,7 @@ internal partial struct MultiplayerGuest
 
     public MultiplayerStatus Status { get; private set; }
 
-    public MultiplayerEnd End { get; private set; }
+    public MultiplayerEndReason EndReason { get; private set; }
 
     public int Player { get; private set; }
 
@@ -70,7 +70,7 @@ internal partial struct MultiplayerGuest
             return;
         }
 
-        Leave(Player == 0 ? MultiplayerEnd.NoAnswer : MultiplayerEnd.LostConnection);
+        Leave(Player == 0 ? MultiplayerEndReason.NoAnswer : MultiplayerEndReason.LostConnection);
     }
 
     public int TakeExtraStepCount()
@@ -157,7 +157,7 @@ internal partial struct MultiplayerGuest
         }
     }
 
-    public void Leave(MultiplayerEnd reason)
+    public void Leave(MultiplayerEndReason reason)
     {
         if (Status == MultiplayerStatus.Ended)
         {
@@ -185,11 +185,11 @@ internal partial struct MultiplayerGuest
         return (worldBytes + MultiplayerRules.WorldPieceBytes - 1) / MultiplayerRules.WorldPieceBytes;
     }
 
-    private void Finish(MultiplayerEnd reason)
+    private void Finish(MultiplayerEndReason reason)
     {
         Status = MultiplayerStatus.Ended;
-        End = reason;
-        Log.Info("The match with {0} ended after step {1}: {2}"u8, _host, StepCount, MultiplayerEndFunctions.GetName(reason));
+        EndReason = reason;
+        Log.Info("The match with {0} ended after step {1}: {2}"u8, _host, StepCount, MultiplayerEndReasonFunctions.GetName(reason));
     }
 
     private void SendJoin()

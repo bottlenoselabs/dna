@@ -52,7 +52,7 @@ internal struct MultiplayerOutbox
     public void AddLeave(
         NetworkAddress to,
         ulong connection,
-        MultiplayerEnd reason)
+        MultiplayerEndReason reason)
     {
         const int leaveCount = 3;
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];

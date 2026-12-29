@@ -3,17 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public enum MultiplayerEnd
+internal struct MultiplayerSessionState
 {
-    None,
-    Left,
-    NoAnswer,
-    LostConnection,
-    OtherVersion,
-    HostIsFull,
-    Desynced,
-    TooSlow,
-    WorldTooBig,
-    WorldUnreadable
+    public MemoryBlock Block;
+    public MultiplayerRole Role;
+    public MultiplayerRules Rules;
+    public MultiplayerHost Host;
+    public MultiplayerGuest Guest;
+    public UdpSocket Socket;
 }

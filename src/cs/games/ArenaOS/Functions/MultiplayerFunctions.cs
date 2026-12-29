@@ -18,17 +18,18 @@ internal static class MultiplayerFunctions
             InputBytes = ControlsFunctions.Bytes,
             StepsPerSecond = stepsPerSecond
         };
-        var created = MultiplayerSession.CreateFromCommandLine(options, out session);
-        if (created.IsError)
+        var created = MultiplayerSession.CreateFromCommandLine(options);
+        if (created.TryGetValue(out session))
         {
-            Log.Error("The match couldn't be hosted or joined: {0}"u8, created.Error);
+            return true;
         }
 
-        return !created.IsError;
+        Log.Error("The match couldn't be hosted or joined: {0}"u8, created.Error);
+        return false;
     }
 
     public static void PlayStep(
-        ref MultiplayerSession session,
+        MultiplayerSession session,
         World world,
         in Controls localControls)
     {
@@ -47,7 +48,7 @@ internal static class MultiplayerFunctions
         }
     }
 
-    public static void SendWorld(ref MultiplayerSession session, World world)
+    public static void SendWorld(MultiplayerSession session, World world)
     {
         Span<byte> header = stackalloc byte[HeaderBytes];
         BinaryPrimitives.WriteInt32LittleEndian(header, (int)world.Get<ArenaAssets>().Name);
@@ -112,18 +113,18 @@ internal static class MultiplayerFunctions
         world.Get<LocalPlayer>().Index = 0;
     }
 
-    public static ReadOnlySpan<byte> GetMessage(MultiplayerEnd end)
+    public static ReadOnlySpan<byte> GetMessage(MultiplayerEndReason reason)
     {
-        return end switch
+        return reason switch
         {
-            MultiplayerEnd.Left => "The host ended the match"u8,
-            MultiplayerEnd.NoAnswer => "The host doesn't answer"u8,
-            MultiplayerEnd.LostConnection => "The connection to the host was lost"u8,
-            MultiplayerEnd.OtherVersion => "The host has another version of the game"u8,
-            MultiplayerEnd.HostIsFull => "The match is full"u8,
-            MultiplayerEnd.Desynced => "This game no longer matched the host's"u8,
-            MultiplayerEnd.TooSlow => "This computer is too slow for the match"u8,
-            MultiplayerEnd.WorldTooBig => "The match is too big to send"u8,
+            MultiplayerEndReason.Left => "The host ended the match"u8,
+            MultiplayerEndReason.NoAnswer => "The host doesn't answer"u8,
+            MultiplayerEndReason.LostConnection => "The connection to the host was lost"u8,
+            MultiplayerEndReason.OtherVersion => "The host has another version of the game"u8,
+            MultiplayerEndReason.HostIsFull => "The match is full"u8,
+            MultiplayerEndReason.Desynced => "This game no longer matched the host's"u8,
+            MultiplayerEndReason.TooSlow => "This computer is too slow for the match"u8,
+            MultiplayerEndReason.WorldTooBig => "The match is too big to send"u8,
             _ => "The host's arena couldn't be read"u8
         };
     }

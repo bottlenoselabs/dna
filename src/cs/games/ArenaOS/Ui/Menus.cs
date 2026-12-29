@@ -37,7 +37,7 @@ internal struct Menus
         _menus.Pause();
     }
 
-    public void Update(in Match match, in MultiplayerSession session)
+    public void Update(in Match match, MultiplayerSession session)
     {
         IsSessionShown = session.IsAlive && session.Status != MultiplayerStatus.Playing;
         IsResultShown = match.IsResultShown;
@@ -59,7 +59,7 @@ internal struct Menus
 
     public void Show(
         World world,
-        in MultiplayerSession session,
+        MultiplayerSession session,
         Sound volumeSound,
         ref PlayerInput playerInput,
         ref float hudScale)
@@ -157,12 +157,12 @@ internal struct Menus
         _isRestartWanted = true;
     }
 
-    private void ShowSession(in MultiplayerSession session)
+    private void ShowSession(MultiplayerSession session)
     {
         var isEnded = session.Status == MultiplayerStatus.Ended;
         var screenOptions = new GameUiScreenOptions
         {
-            Kicker = isEnded ? MultiplayerFunctions.GetMessage(session.End) : "Waiting for the host"u8
+            Kicker = isEnded ? MultiplayerFunctions.GetMessage(session.EndReason) : "Waiting for the host"u8
         };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         GameUi.BeginScreen(isEnded ? "Match ended"u8 : "Joining"u8, screenOptions);

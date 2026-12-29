@@ -35,7 +35,7 @@ internal partial struct MultiplayerHost
 
         if (type == MultiplayerPacketType.Leave)
         {
-            Remove(index, MultiplayerEnd.Left);
+            Remove(index, MultiplayerEndReason.Left);
         }
         else if (type == MultiplayerPacketType.Inputs)
         {
@@ -75,7 +75,7 @@ internal partial struct MultiplayerHost
                 Log.Warning("{0} couldn't join, because it has another version of the game."u8, from);
             }
 
-            Refuse(from, MultiplayerEnd.OtherVersion);
+            Refuse(from, MultiplayerEndReason.OtherVersion);
             return;
         }
 
@@ -98,13 +98,13 @@ internal partial struct MultiplayerHost
 
         if (index >= 0)
         {
-            Remove(index, MultiplayerEnd.LostConnection);
+            Remove(index, MultiplayerEndReason.LostConnection);
         }
 
         index = FindPlace(from);
         if (index < 0)
         {
-            Refuse(from, MultiplayerEnd.HostIsFull);
+            Refuse(from, MultiplayerEndReason.HostIsFull);
             return;
         }
 
@@ -150,7 +150,7 @@ internal partial struct MultiplayerHost
         return place;
     }
 
-    private void Refuse(NetworkAddress address, MultiplayerEnd reason)
+    private void Refuse(NetworkAddress address, MultiplayerEndReason reason)
     {
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
         var writer = new MultiplayerPacketWriter(packet, MultiplayerPacketType.Refusal);
@@ -255,7 +255,7 @@ internal partial struct MultiplayerHost
         if (hosts.Step == step && hosts.Hash != hash)
         {
             Log.Error("Player {0} desynced: its state after step {1} isn't the host's."u8, index + 2, step);
-            Remove(index, MultiplayerEnd.Desynced);
+            Remove(index, MultiplayerEndReason.Desynced);
         }
     }
 

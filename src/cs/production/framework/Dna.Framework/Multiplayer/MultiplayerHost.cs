@@ -119,7 +119,7 @@ internal partial struct MultiplayerHost
         if (world.IsEmpty || world.Length > MultiplayerRules.MostWorldBytes)
         {
             Log.Error("The world has {0} bytes, and guests can only get 1 to {1}."u8, world.Length, MultiplayerRules.MostWorldBytes);
-            RemoveAll(MultiplayerEnd.WorldTooBig);
+            RemoveAll(MultiplayerEndReason.WorldTooBig);
             return;
         }
 
@@ -166,16 +166,16 @@ internal partial struct MultiplayerHost
             var isLost = guest.IsWorldLoaded && guest.ReceivedStep <= StepCount - _steps.Capacity;
             if (Now - guest.LastHeard > MultiplayerRules.SilenceTime)
             {
-                Remove(i, MultiplayerEnd.LostConnection);
+                Remove(i, MultiplayerEndReason.LostConnection);
             }
             else if (isLost || Now - guest.LastInTime > (guest.IsWorldLoaded ? BehindTime : LoadingTime))
             {
-                Remove(i, MultiplayerEnd.TooSlow);
+                Remove(i, MultiplayerEndReason.TooSlow);
             }
         }
     }
 
-    public void RemoveAll(MultiplayerEnd reason)
+    public void RemoveAll(MultiplayerEndReason reason)
     {
         for (var i = 0; i < _guests.Count; i++)
         {
@@ -237,11 +237,11 @@ internal partial struct MultiplayerHost
         }
     }
 
-    private void Remove(int index, MultiplayerEnd reason)
+    private void Remove(int index, MultiplayerEndReason reason)
     {
         ref var guest = ref _guests[index];
         Outbox.AddLeave(guest.Address, guest.Connection, reason);
-        Log.Info("Player {0} left the match: {1}"u8, index + 2, MultiplayerEndFunctions.GetName(reason));
+        Log.Info("Player {0} left the match: {1}"u8, index + 2, MultiplayerEndReasonFunctions.GetName(reason));
         guest = new MultiplayerHostedGuest { Address = guest.Address };
         GuestCount--;
         if (GuestCount == 0)

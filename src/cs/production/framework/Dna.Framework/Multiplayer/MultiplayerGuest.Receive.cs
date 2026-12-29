@@ -53,21 +53,21 @@ internal partial struct MultiplayerGuest
         }
     }
 
-    private static bool IsReason(MultiplayerEnd reason)
+    private static bool IsReason(MultiplayerEndReason reason)
     {
-        return reason is > MultiplayerEnd.None and <= MultiplayerEnd.WorldUnreadable;
+        return reason is > MultiplayerEndReason.None and <= MultiplayerEndReason.WorldUnreadable;
     }
 
     private void ReceiveRefusal(scoped BytesReader reader)
     {
-        var reason = (MultiplayerEnd)reader.Read<byte>();
+        var reason = (MultiplayerEndReason)reader.Read<byte>();
         var version = reader.Read(MultiplayerRules.VersionBytes);
         if (Player != 0 || reader.IsPastEnd || !IsReason(reason))
         {
             return;
         }
 
-        if (reason == MultiplayerEnd.OtherVersion)
+        if (reason == MultiplayerEndReason.OtherVersion)
         {
             Log.Error("The host has version {0}, and this game is {1}."u8, version.TrimEnd((byte)0), _rules.Version[..].TrimEnd((byte)0));
         }
@@ -89,13 +89,13 @@ internal partial struct MultiplayerGuest
 
     private void ReceiveLeave(scoped BytesReader reader)
     {
-        var reason = (MultiplayerEnd)reader.Read<byte>();
+        var reason = (MultiplayerEndReason)reader.Read<byte>();
         if (!IsReason(reason))
         {
             return;
         }
 
-        if (reason == MultiplayerEnd.Desynced)
+        if (reason == MultiplayerEndReason.Desynced)
         {
             Log.Error("This game desynced: its state after step {0} isn't the host's."u8, _stateHash.Step);
         }

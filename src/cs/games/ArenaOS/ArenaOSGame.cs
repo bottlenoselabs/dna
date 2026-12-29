@@ -99,7 +99,7 @@ internal struct ArenaOSGame : IGame
         if (!MultiplayerFunctions.TryCreateSession(StepsPerSecond, out var session))
         {
             Destroy(
-                ref session,
+                session,
                 ref world,
                 ref images,
                 ref sounds,
@@ -155,7 +155,7 @@ internal struct ArenaOSGame : IGame
                     clock.StepSeconds);
                 if (!isRead)
                 {
-                    session.Leave(MultiplayerEnd.WorldUnreadable);
+                    session.Leave(MultiplayerEndReason.WorldUnreadable);
                 }
             }
 
@@ -211,7 +211,7 @@ internal struct ArenaOSGame : IGame
 
             if (session.IsWorldWanted(world))
             {
-                MultiplayerFunctions.SendWorld(ref session, world);
+                MultiplayerFunctions.SendWorld(session, world);
             }
 
             while (session.TryStep(ref clock))
@@ -219,7 +219,7 @@ internal struct ArenaOSGame : IGame
                 var controls = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
                 if (session.IsAlive)
                 {
-                    MultiplayerFunctions.PlayStep(ref session, world, controls);
+                    MultiplayerFunctions.PlayStep(session, world, controls);
                 }
                 else
                 {
@@ -333,7 +333,7 @@ internal struct ArenaOSGame : IGame
         }
 
         Destroy(
-            ref session,
+            session,
             ref world,
             ref images,
             ref sounds,
@@ -415,7 +415,7 @@ internal struct ArenaOSGame : IGame
     }
 
     private static void Destroy(
-        ref MultiplayerSession session,
+        MultiplayerSession session,
         ref World world,
         ref Images images,
         ref Sounds sounds,
