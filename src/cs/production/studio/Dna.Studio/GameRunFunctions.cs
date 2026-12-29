@@ -11,28 +11,66 @@ internal static class GameRunFunctions
 
     private static ReadOnlySpan<byte> WithoutWindowOptions => "\n--no-window\n--frame-count\n600\n--frame-time\n0.0166667"u8;
 
+    private static ReadOnlySpan<byte> RecordOption => "\n--record-input\n"u8;
+
+    private static ReadOnlySpan<byte> ReplayOption => "\n--replay-input\n"u8;
+
     public static void Start(
         ref GameRun run,
         ReadOnlySpan<byte> project,
         bool hasWindow)
     {
-        if (run.IsRunning)
+        if (CanStart(ref run))
+        {
+            Start(
+                ref run,
+                project,
+                hasWindow ? GameRunKind.Playing : GameRunKind.PlayingWithoutWindow);
+        }
+    }
+
+    public static void Record(ref GameRun run, ReadOnlySpan<byte> project)
+    {
+        if (!CanStart(ref run))
         {
             return;
         }
 
-        run.Result.Clear();
-        if (App.IsReplaying)
+        run.RecordingPath.Clear();
+        RecordingFiles.AppendFolder(run.RecordingPath, project);
+        var created = Files.CreateFolder(FileFolder.System, run.RecordingPath);
+        if (created.IsError)
         {
-            _ = run.Result.Append("A replay doesn't start games."u8);
+            _ = run.Result.Append(created.Error);
             return;
         }
 
-        run.Project.Clear();
-        _ = run.Project.Append(project);
-        run.ProgramPath.Clear();
-        run.HasWindow = hasWindow;
-        StartStep(ref run, GameRunStep.BuildingAssetyard);
+        _ = run.RecordingPath.AppendFormat("/{0:yyyy-MM-dd_HH-mm-ss}.recording"u8, DateTime.Now);
+        Start(
+            ref run,
+            project,
+            GameRunKind.Recording);
+    }
+
+    public static void Replay(
+        ref GameRun run,
+        ReadOnlySpan<byte> project,
+        ReadOnlySpan<byte> recording)
+    {
+        if (!CanStart(ref run))
+        {
+            return;
+        }
+
+        run.RecordingPath.Clear();
+        RecordingFiles.AppendPath(
+            run.RecordingPath,
+            project,
+            recording);
+        Start(
+            ref run,
+            project,
+            GameRunKind.Replaying);
     }
 
     public static void Update(ref GameRun run)
@@ -69,11 +107,41 @@ internal static class GameRunFunctions
         run.IsStopping = true;
     }
 
+    private static bool CanStart(ref GameRun run)
+    {
+        if (run.IsRunning)
+        {
+            return false;
+        }
+
+        run.Result.Clear();
+        if (App.IsReplaying)
+        {
+            _ = run.Result.Append("A replay doesn't start games."u8);
+            return false;
+        }
+
+        return true;
+    }
+
+    private static void Start(
+        ref GameRun run,
+        ReadOnlySpan<byte> project,
+        GameRunKind kind)
+    {
+        run.Project.Clear();
+        _ = run.Project.Append(project);
+        run.ProgramPath.Clear();
+        run.Kind = kind;
+        StartStep(ref run, GameRunStep.BuildingAssetyard);
+    }
+
     private static void StartStep(ref GameRun run, GameRunStep step)
     {
         var commandBytes = run.BuildAssetyardCommand.Length + run.CookCommand.Length + run.BuildCommand.Length;
-        var pathBytes = run.Project.Length + run.ProgramPath.Length;
-        var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + WithoutWindowOptions.Length);
+        var pathBytes = run.Project.Length + run.ProgramPath.Length + run.RecordingPath.Length;
+        var optionBytes = WithoutWindowOptions.Length + RecordOption.Length + ReplayOption.Length;
+        var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + optionBytes);
         WriteArguments(run, step, arguments);
         var options = new ChildProgramOptions { IsOutputRead = step == GameRunStep.Building };
         var started = ChildProgram.Create(arguments.AsUtf8(), options);
@@ -111,7 +179,27 @@ internal static class GameRunFunctions
                 break;
             default:
                 _ = arguments.Append(run.ProgramPath);
-                _ = arguments.Append(run.HasWindow ? default : WithoutWindowOptions);
+                WritePlayOptions(run, arguments);
+                break;
+        }
+    }
+
+    private static void WritePlayOptions(in GameRun run, StringBounded arguments)
+    {
+        switch (run.Kind)
+        {
+            case GameRunKind.PlayingWithoutWindow:
+                _ = arguments.Append(WithoutWindowOptions);
+                break;
+            case GameRunKind.Recording:
+                _ = arguments.Append(RecordOption);
+                _ = arguments.Append(run.RecordingPath);
+                break;
+            case GameRunKind.Replaying:
+                _ = arguments.Append(ReplayOption);
+                _ = arguments.Append(run.RecordingPath);
+                break;
+            default:
                 break;
         }
     }
@@ -153,11 +241,23 @@ internal static class GameRunFunctions
         {
             _ = run.Result.AppendFormat("{0} couldn't be built. The errors are in DNA Studio's terminal."u8, name);
         }
+        else if (exitCode != 0 && run.Kind == GameRunKind.Replaying)
+        {
+            _ = run.Result.AppendFormat("The replay of {0} stopped early, with the exit code {1}. DNA Studio's terminal says why."u8, name, exitCode);
+        }
         else if (exitCode != 0)
         {
             _ = run.Result.AppendFormat("{0} ended with the exit code {1}. Its messages are in DNA Studio's terminal."u8, name, exitCode);
         }
-        else if (!run.HasWindow)
+        else if (run.Kind == GameRunKind.Recording)
+        {
+            _ = run.Result.AppendFormat("{0} was recorded as {1}."u8, name, RecordingFiles.GetName(run.RecordingPath.AsUtf8()));
+        }
+        else if (run.Kind == GameRunKind.Replaying)
+        {
+            _ = run.Result.AppendFormat("{0} replayed {1}, and ended without an error."u8, name, RecordingFiles.GetName(run.RecordingPath.AsUtf8()));
+        }
+        else if (run.Kind == GameRunKind.PlayingWithoutWindow)
         {
             _ = run.Result.AppendFormat("{0} played 600 frames without a window, and ended without an error."u8, name);
         }

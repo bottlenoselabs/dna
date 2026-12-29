@@ -9,10 +9,11 @@ internal struct Workspace
     public Chat Chat;
     public SoundDraft Sound;
     public SoundPlayer Player;
-    public PanelPlace SoundPlace;
+    public RecordingList Recordings;
+    public PanelPlaces Panels;
     public bool IsQuitting;
 
-    public readonly bool IsAlive => GameRun.IsAlive && Chat.IsAlive && Sound.IsAlive;
+    public readonly bool IsAlive => GameRun.IsAlive && Chat.IsAlive && Sound.IsAlive && Recordings.IsAlive;
 
     public readonly bool IsProgramRunning => GameRun.IsRunning || Chat.Program.IsAlive || Sound.IsBeingMade;
 
@@ -26,7 +27,8 @@ internal struct Workspace
             Chat = Chat.Create(),
             Sound = SoundDraft.Create(),
             Player = SoundPlayer.Create(),
-            SoundPlace = PanelPlace.Create()
+            Recordings = RecordingList.Create(),
+            Panels = PanelPlaces.Create()
         };
     }
 
@@ -36,10 +38,30 @@ internal struct Workspace
         ChatFunctions.ReadAnswer(ref Chat);
         SoundDraftFunctions.Update(ref Sound, !GameRun.IsUsingAssetyard);
         Player.Update(ref Sound);
+        RecordingListFunctions.Update(
+            ref Recordings,
+            GameRun,
+            GameRun.ChosenProject);
+    }
+
+    public void Play()
+    {
+        if (Recordings.IsPlayRecorded)
+        {
+            GameRunFunctions.Record(ref GameRun, GameRun.ChosenProject);
+        }
+        else
+        {
+            GameRunFunctions.Start(
+                ref GameRun,
+                GameRun.ChosenProject,
+                true);
+        }
     }
 
     public void Destroy()
     {
+        Recordings.Destroy();
         Player.Destroy();
         Sound.Destroy();
         Chat.Destroy();

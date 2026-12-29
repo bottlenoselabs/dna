@@ -18,6 +18,15 @@ Choose one of the games in `src/cs/games`, at the left of the toolbar. Both butt
 
 The game's log and errors are in the terminal that DNA Studio was started from.
 
+## Recording and replaying
+
+Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:
+
+- **Replay** plays the chosen recording, and says if the game no longer plays the same, such as after its code changed.
+- **Save as Text** writes a `.txt` of it beside it, to read or change. Replay plays that too.
+
+Recordings are in the game's `recordings` folder, which Git ignores. One made elsewhere is listed when you put it there, if its name ends in `.recording` or `.txt`. **Everything typed in the game is in its recording,** so don't share one with something private in it.
+
 ## Signing in to Claude
 
 Sounds and the chat need [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add. Sign in once, in a terminal:

@@ -22,6 +22,7 @@ if (replaced.IsError)
 - **Whole files:** a `FileReader`'s `ReadAll(allocator, out block)` reads the whole file into a block from a memory allocator, which the game frees.
 - **When a file can't be opened or created,** the [log](07-logging.md) names it, and the reader or writer isn't open: its `IsOpen` is false. Everything done with it returns the error, such as `ErrorCode.FileMissing`, so check the result where the file is used.
 - **A file that may be missing:** `Files.Exists` says whether it's there, without the log's error.
+- **The files in a folder:** `Files.ListFiles(folder, path, names)` writes their names into a span, each ended by a 0 byte, and gives how many bytes it wrote. They're in no particular order, and folders are left out. A browser can't list files.
 - **Closing:** close a reader or writer when it's done. Closing one that isn't open does nothing.
 
 ## The player's folder

@@ -8,6 +8,8 @@
 
 *.writing
 
+/src/cs/games/*/recordings/
+
 .DS_Store
 
 .idea/

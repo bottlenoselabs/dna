@@ -187,6 +187,18 @@ internal static partial class Kernel32
         uint size);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstFileW")]
+    public static unsafe partial nint FindFirstFile(char* path, uint* found);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindNextFileW")]
+    public static unsafe partial int FindNextFile(nint search, uint* found);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindClose")]
+    public static safe partial int CloseSearch(nint search);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FindFirstChangeNotificationW")]
     public static unsafe partial nint StartWatchingDirectory(
         char* path,
