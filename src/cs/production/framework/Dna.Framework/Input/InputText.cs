@@ -7,6 +7,8 @@ internal static partial class InputText
 {
     public const int MaximumLineLength = 160;
 
+    public static Vector2 UnknownMousePosition => new(float.NaN, float.NaN);
+
     private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand"u8;
 
     private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
@@ -22,6 +24,11 @@ internal static partial class InputText
     private static ReadOnlySpan<byte> StateName => "State"u8;
 
     private static ReadOnlySpan<byte> MouseMoveToName => "MouseMoveTo"u8;
+
+    public static bool IsNewMousePosition(Vector2 position, Vector2 lastPosition)
+    {
+        return !float.IsNaN(position.X) && position != lastPosition;
+    }
 
     public static ReadOnlySpan<byte> GetName(InputEventType type)
     {
@@ -76,6 +83,13 @@ internal static partial class InputText
         return length;
     }
 
+    public static int WriteWidgetStart(long frame, Span<byte> destination)
+    {
+        var length = WriteFrame(frame, MouseMoveToName, destination);
+        destination[length++] = (byte)' ';
+        return length;
+    }
+
     public static int WriteEvent(
         long frame,
         in InputEvent inputEvent,
@@ -108,7 +122,7 @@ internal static partial class InputText
                 break;
         }
 
-        if (inputEvent.MousePosition != mousePosition)
+        if (IsNewMousePosition(inputEvent.MousePosition, mousePosition))
         {
             length += WriteVector(inputEvent.MousePosition, destination[length..]);
             mousePosition = inputEvent.MousePosition;

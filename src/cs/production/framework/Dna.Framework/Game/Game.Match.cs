@@ -11,14 +11,6 @@ public static partial class Game
 
     internal static ref MultiplayerReplay MatchReplay => ref _matchReplay;
 
-    internal static void KeepRecording(bool isWritten)
-    {
-        if (!isWritten)
-        {
-            StopRecording();
-        }
-    }
-
     internal static Result ChooseMatch(in GameCommandLine commandLine)
     {
         IsHosting = commandLine.IsHosting;
@@ -39,11 +31,11 @@ public static partial class Game
 
         if (_recording.IsAlive && IsHosting)
         {
-            KeepRecording(_recording.WriteHost(HostPort));
+            _recording.WriteHost(HostPort);
         }
         else if (_recording.IsAlive && !HostToJoin.IsNone)
         {
-            KeepRecording(_recording.WriteJoin(MultiplayerSocket.GetMadeUpAddress(HostToJoin)));
+            _recording.WriteJoin(MultiplayerSocket.GetMadeUpAddress(HostToJoin));
         }
 
         return Result.Success;

@@ -3,21 +3,36 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal partial struct InputRecording
+internal struct InputRecording
 {
-    private const int FrameLength = InputText.MaximumLineLength * (InputQueue.Capacity + 3);
-    private const int BufferLength = FrameLength * 2;
+    public const int MostNamesBytes = 4096;
 
-    private MemoryBlock _buffer;
-    private FileWriter _writer;
-    private int _length;
-    private bool _hasSize;
-    private long _frame;
-    private Vector2 _mousePosition;
-    private int _width;
-    private int _height;
+    private const int BlockBytes = InputRecordingFile.MostBlockBytes;
+    private const int MostEntryBytes = 64;
+    private const int MostFrameBytes = InputQueue.Capacity * 20;
+    private const int MostPosition = 1 << 30;
 
-    public readonly bool IsAlive => !_buffer.IsEmpty;
+    private static readonly TimeSpan MostUnwrittenTime = TimeSpan.FromSeconds(1);
+
+    private InputRecordingState* _state;
+
+    private InputRecording(InputRecordingState* state)
+    {
+        _state = state;
+    }
+
+    public readonly bool IsAlive => _state != null;
+
+    private readonly ref InputRecordingState State
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *_state;
+            }
+        }
+    }
 
     public static Result Create(ReadOnlySpan<byte> path, out InputRecording recording)
     {
@@ -28,57 +43,181 @@ internal partial struct InputRecording
             return created.Error;
         }
 
-        var writer = created.Value;
-
-        var buffer = Memory.Allocator.Allocate(BufferLength);
-        if (buffer.IsEmpty)
+        var block = Memory.Allocator.Allocate<InputRecordingState>(1);
+        ref var state = ref block.GetRef<InputRecordingState>(0);
+        state = default;
+        state.Block = block;
+        state.Writer = created.Value;
+        state.IsText = path.EndsWith(".txt"u8);
+        state.Buffer = Memory.Allocator.Allocate(Lz4.HistoryBytes + BlockBytes);
+        if (state.IsText)
         {
-            writer.Close();
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left to record the input."u8);
+            state.Text = ArrayDynamic.Create<byte>(Memory.Allocator);
+        }
+        else
+        {
+            state.Compressed = Memory.Allocator.Allocate(InputRecordingFile.BlockHeaderBytes + Lz4.GetMostCompressedBytes(BlockBytes));
+            state.Table = Memory.Allocator.Allocate<int>(Lz4.TableLength);
+            state.Table.Bytes.Clear();
+            Span<byte> header = stackalloc byte[InputRecordingFile.HeaderBytes];
+            InputRecordingFile.WriteHeader(header);
+            state.IsFailed = state.Writer.Write(header).IsError;
         }
 
-        recording._writer = writer;
-        recording._buffer = buffer;
+        recording = new InputRecording((InputRecordingState*)block.Address);
         return Result.Success;
     }
 
-    public bool BeginFrame(long frame, TimeSpan elapsedTime)
+    public readonly bool BeginFrame(long frame, TimeSpan elapsedTime)
     {
-        if (BufferLength - _length < FrameLength && !Flush())
+        if (BlockBytes - State.Length < MostFrameBytes)
         {
-            return false;
+            Flush();
         }
 
-        _frame = frame;
-        _length += InputText.WriteTime(frame, elapsedTime, _buffer.Bytes[_length..]);
-        return true;
+        SetFrame(frame);
+        WriteTime(elapsedTime);
+        return !State.IsFailed;
     }
 
-    public void WriteSize(int width, int height)
+    public readonly void SetFrame(long frame)
     {
-        if (_hasSize && width == _width && height == _height)
+        ref var state = ref State;
+        if (frame == state.Frame)
         {
             return;
         }
 
-        _hasSize = true;
-        _width = width;
-        _height = height;
-        _length += InputText.WriteSize(
-            _frame,
-            width,
-            height,
-            _buffer.Bytes[_length..]);
+        if (state.UnwrittenTime >= MostUnwrittenTime)
+        {
+            Flush();
+        }
+
+        var frameCount = frame - state.Frame;
+        state.Frame = frame;
+        var writer = Begin(frameCount == 1 ? InputRecordingEntry.NextFrame : InputRecordingEntry.LaterFrame);
+        if (frameCount != 1)
+        {
+            writer.WriteNumber((ulong)frameCount);
+        }
+
+        State.Length += writer.Length;
     }
 
-    public void WriteEvent(in InputEvent inputEvent)
+    public readonly void WriteTime(TimeSpan elapsedTime)
     {
-        _length += InputText.WriteEvent(_frame, inputEvent, ref _mousePosition, _buffer.Bytes[_length..]);
+        var writer = Begin(InputRecordingEntry.Time);
+        writer.WriteNumber((ulong)elapsedTime.Ticks);
+        State.Length += writer.Length;
+        State.UnwrittenTime += elapsedTime;
     }
 
-    public void WriteState(ulong stateHash)
+    public readonly void WriteSize(int width, int height)
     {
-        _length += InputText.WriteState(_frame, stateHash, _buffer.Bytes[_length..]);
+        ref var state = ref State;
+        if (state.HasSize && width == state.Width && height == state.Height)
+        {
+            return;
+        }
+
+        state.HasSize = true;
+        state.Width = width;
+        state.Height = height;
+        var writer = Begin(InputRecordingEntry.Size);
+        writer.WriteNumber((ulong)width);
+        writer.WriteNumber((ulong)height);
+        state.Length += writer.Length;
+    }
+
+    public readonly void WriteState(ulong stateHash)
+    {
+        var writer = Begin(InputRecordingEntry.State);
+        writer.Write(stateHash);
+        State.Length += writer.Length;
+    }
+
+    public readonly void WriteEvent(in InputEvent inputEvent)
+    {
+        ref var state = ref State;
+        var isMove = inputEvent.Type == InputEventType.MouseMove;
+        var hasPosition = isMove || InputText.IsNewMousePosition(inputEvent.MousePosition, state.MousePosition);
+        var writer = Begin(InputRecordingEntry.Event);
+        writer.Write((byte)inputEvent.Type);
+        writer.Write(hasPosition);
+        if (hasPosition)
+        {
+            state.MousePosition = inputEvent.MousePosition;
+            writer.Write(inputEvent.MousePosition);
+        }
+
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp:
+                writer.Write((byte)inputEvent.Key);
+                break;
+            case InputEventType.MouseButtonDown or InputEventType.MouseButtonUp:
+                writer.Write((byte)inputEvent.MouseButton);
+                break;
+            case InputEventType.MouseMove:
+                writer.Write(inputEvent.MouseMovement);
+                break;
+            case InputEventType.Text:
+                writer.WriteNumber((ulong)inputEvent.Character);
+                break;
+            case InputEventType.TextCommand:
+                writer.Write((byte)inputEvent.TextCommand);
+                break;
+            default:
+                writer.Write(inputEvent.MouseWheel);
+                break;
+        }
+
+        state.Length += writer.Length;
+    }
+
+    public readonly void WriteWidget(ReadOnlySpan<byte> names)
+    {
+        var writer = Begin(InputRecordingEntry.Widget, names.Length);
+        writer.WriteNumber((ulong)names.Length);
+        writer.Write(names);
+        State.Length += writer.Length;
+        State.MousePosition = InputText.UnknownMousePosition;
+    }
+
+    public readonly void WriteHost(ushort port)
+    {
+        SetFirstFrame();
+        var writer = Begin(InputRecordingEntry.Host);
+        writer.Write(port);
+        State.Length += writer.Length;
+    }
+
+    public readonly void WriteJoin(NetworkAddress host)
+    {
+        SetFirstFrame();
+        var writer = Begin(InputRecordingEntry.Join);
+        writer.Write(host.Ip);
+        writer.Write(host.Port);
+        State.Length += writer.Length;
+    }
+
+    public readonly void WriteMatch(ReadOnlySpan<byte> bytes)
+    {
+        SetFirstFrame();
+        var writer = Begin(InputRecordingEntry.Match, bytes.Length);
+        writer.Write(bytes);
+        State.Length += writer.Length;
+    }
+
+    public readonly void WritePacket(NetworkAddress from, ReadOnlySpan<byte> packet)
+    {
+        SetFirstFrame();
+        var writer = Begin(InputRecordingEntry.Packet, packet.Length);
+        writer.Write(from.Ip);
+        writer.Write(from.Port);
+        writer.WriteNumber((ulong)packet.Length);
+        writer.Write(packet);
+        State.Length += writer.Length;
     }
 
     public bool Destroy()
@@ -88,17 +227,83 @@ internal partial struct InputRecording
             return true;
         }
 
-        var isFlushed = Flush();
-        _writer.Close();
-        Memory.Allocator.Free(_buffer);
+        Flush();
+        ref var state = ref State;
+        var isWritten = !state.IsFailed;
+        state.Writer.Close();
+        state.Text.Destroy();
+        Memory.Allocator.Free(state.Table);
+        Memory.Allocator.Free(state.Compressed);
+        Memory.Allocator.Free(state.Buffer);
+        var block = state.Block;
+        Memory.Allocator.Free(block);
         this = default;
-        return isFlushed;
+        return isWritten;
     }
 
-    private bool Flush()
+    private readonly void SetFirstFrame()
     {
-        var isWritten = !_writer.Write(_buffer.Bytes[.._length]).IsError;
-        _length = 0;
-        return isWritten;
+        SetFrame(Math.Max(State.Frame, 1));
+    }
+
+    private readonly InputRecordingWriter Begin(InputRecordingEntry entry, int dataBytes = 0)
+    {
+        if (BlockBytes - State.Length < MostEntryBytes + dataBytes)
+        {
+            Flush();
+        }
+
+        ref var state = ref State;
+        return new InputRecordingWriter(state.Buffer.Bytes[(Lz4.HistoryBytes + state.Length)..], entry);
+    }
+
+    private readonly void Flush()
+    {
+        ref var state = ref State;
+        state.UnwrittenTime = default;
+        if (state.Length == 0)
+        {
+            return;
+        }
+
+        var bytes = state.IsText ? WriteText(ref state) : Compress(ref state);
+        state.IsFailed = state.IsFailed || state.Writer.Write(bytes).IsError;
+        KeepHistory(ref state);
+    }
+
+    private static ReadOnlySpan<byte> WriteText(ref InputRecordingState state)
+    {
+        state.Text.Clear();
+        state.IsFailed |= !state.TextWriter.TryWrite(state.Buffer.Bytes.Slice(Lz4.HistoryBytes, state.Length), state.Text);
+        return state.Text.AsSpan();
+    }
+
+    private static ReadOnlySpan<byte> Compress(ref InputRecordingState state)
+    {
+        if (state.Position > MostPosition)
+        {
+            state.Table.Bytes.Clear();
+            state.Position = state.HistoryLength;
+        }
+
+        var bytes = state.Buffer.Bytes.Slice(Lz4.HistoryBytes - state.HistoryLength, state.HistoryLength + state.Length);
+        var compressed = state.Compressed.Bytes;
+        var length = Lz4.Compress(
+            bytes,
+            state.HistoryLength,
+            state.Position - state.HistoryLength,
+            state.Table.AsSpan<int>(),
+            compressed[InputRecordingFile.BlockHeaderBytes..]);
+        return InputRecordingFile.WriteBlock(bytes[state.HistoryLength..], compressed, length);
+    }
+
+    private static void KeepHistory(ref InputRecordingState state)
+    {
+        var buffer = state.Buffer.Bytes;
+        var historyLength = Math.Min(state.HistoryLength + state.Length, Lz4.HistoryBytes);
+        buffer.Slice(Lz4.HistoryBytes + state.Length - historyLength, historyLength).CopyTo(buffer[(Lz4.HistoryBytes - historyLength)..]);
+        state.HistoryLength = historyLength;
+        state.Position += state.Length;
+        state.Length = 0;
     }
 }

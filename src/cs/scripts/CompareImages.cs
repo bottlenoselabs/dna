@@ -12,7 +12,6 @@ if (args.Length is not (3 or 4) || (args.Length == 4 && !int.TryParse(args[3], C
     return 1;
 }
 
-var recording = Path.GetFullPath(args[1]);
 var imageFolder = Path.GetFullPath(args[2]);
 if (Directory.Exists(imageFolder))
 {
@@ -23,7 +22,13 @@ if (Directory.Exists(imageFolder))
 _ = Directory.CreateDirectory(imageFolder);
 var root = GameBuilds.FindRoot();
 var builds = new GameBuilds(args[0], root);
-var recordingWithoutState = Path.Combine(builds.TempFolder, "recording.txt");
+var recording = Path.Combine(builds.TempFolder, "recording.txt");
+if (!builds.ConvertToText(Path.GetFullPath(args[1]), recording))
+{
+    return 1;
+}
+
+var recordingWithoutState = Path.Combine(builds.TempFolder, "recording-without-state.txt");
 File.WriteAllLines(recordingWithoutState, File.ReadLines(recording).Where(line => line.Split(' ').ElementAtOrDefault(1) != "State"));
 try
 {

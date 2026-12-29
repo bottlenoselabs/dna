@@ -80,10 +80,10 @@ public static class Input
         }
     }
 
-    internal static void Record(ref InputRecording recording)
+    internal static void Record(InputRecording recording)
     {
         _lock.Enter();
-        _queue.Record(ref recording);
+        _queue.Record(recording);
         _lock.Exit();
     }
 
