@@ -248,7 +248,7 @@ internal static class SoundDraftFunctions
     private static void Copy(StringBounded from, StringBounded to)
     {
         to.Clear();
-        _ = to.Append(from.AsUtf8());
+        _ = to.Append(from);
     }
 
     private static void End(ref SoundDraft draft, ReadOnlySpan<byte> result)

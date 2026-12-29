@@ -24,6 +24,11 @@ public readonly struct StringBounded : IEquatable<StringBounded>
 
     public bool IsAlive => _bytes.IsAlive;
 
+    public static implicit operator StringSpan(in StringBounded value)
+    {
+        return value.ToStringSpan();
+    }
+
     public static implicit operator StringFormatValue(in StringBounded value)
     {
         return value.ToStringFormatValue();
@@ -54,6 +59,12 @@ public readonly struct StringBounded : IEquatable<StringBounded>
     }
 
     [UnscopedRef]
+    public StringSpan ToStringSpan()
+    {
+        return new StringSpan(AsUtf8());
+    }
+
+    [UnscopedRef]
     public ReadOnlySpan<byte> AsUtf8()
     {
         return _bytes.CheckUsable() ? _bytes.GetMemory()[.._bytes.Count] : default;
@@ -71,37 +82,37 @@ public readonly struct StringBounded : IEquatable<StringBounded>
         _bytes.Clear();
     }
 
-    public bool Append(ReadOnlySpan<byte> utf8)
+    public bool Append(StringSpan text)
     {
         if (!_bytes.CheckUsable())
         {
             return false;
         }
 
-        var length = Utf8.Write(utf8, GetFree(), out var isWhole);
+        var length = Utf8.Write(text.AsUtf8(), GetFree(), out var isWhole);
         return Advance(length, isWhole);
     }
 
-    public bool Append(in StringFormatValue value, ReadOnlySpan<byte> format = default)
+    public bool Append(in StringFormatValue value, StringSpan format = default)
     {
         if (!_bytes.CheckUsable())
         {
             return false;
         }
 
-        var length = value.Write(GetFree(), format, out var isWhole);
+        var length = value.Write(GetFree(), format.AsUtf8(), out var isWhole);
         return Advance(length, isWhole);
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0)
     {
         return AppendFormat(template, 1, value0, default(StringFormatValue), default(StringFormatValue), default(StringFormatValue));
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1)
     {
@@ -109,7 +120,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2)
@@ -118,7 +129,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
     }
 
     public bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value0,
         in StringFormatValue value1,
         in StringFormatValue value2,
@@ -128,7 +139,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
     }
 
     [EndsRef]
-    public bool Insert(int index, ReadOnlySpan<byte> utf8)
+    public bool Insert(int index, StringSpan text)
     {
         if (!_bytes.CheckUsable())
         {
@@ -142,16 +153,16 @@ public readonly struct StringBounded : IEquatable<StringBounded>
             return false;
         }
 
-        if (utf8.Length > Capacity - before)
+        if (text.Length > Capacity - before)
         {
             Checks.Fail("A StringBounded of {0} bytes is full, so what was inserted into it is left out."u8, Capacity);
             return false;
         }
 
         var bytes = _bytes.GetMemory();
-        bytes[index..before].CopyTo(bytes[(index + utf8.Length)..]);
-        utf8.CopyTo(bytes[index..]);
-        _bytes.SetCount(before + utf8.Length);
+        bytes[index..before].CopyTo(bytes[(index + text.Length)..]);
+        text.AsUtf8().CopyTo(bytes[index..]);
+        _bytes.SetCount(before + text.Length);
         return true;
     }
 
@@ -198,7 +209,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
     }
 
     private bool AppendFormat(
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         int valueCount,
         in StringFormatValue value0,
         in StringFormatValue value1,
@@ -210,7 +221,7 @@ public readonly struct StringBounded : IEquatable<StringBounded>
             return false;
         }
 
-        var length = Strings.Format(GetFree(), template, valueCount, value0, value1, value2, value3, out var isWhole);
+        var length = Strings.Format(GetFree(), template.AsUtf8(), valueCount, value0, value1, value2, value3, out var isWhole);
         return Advance(length, isWhole);
     }
 

@@ -160,7 +160,7 @@ public partial struct EditorPlugin
             {
                 State.RecalledCommand = recalled;
                 State.Command.Clear();
-                _ = State.Command.Append(line.Text.AsUtf8());
+                _ = State.Command.Append(line.Text);
                 return;
             }
         }

@@ -197,7 +197,7 @@ public partial struct EditorPlugin
 
     private static void AppendUsage(in ConsoleCommand command)
     {
-        _ = State.Label.Append(command.Name.AsUtf8());
+        _ = State.Label.Append(command.Name);
         var parameters = new PluginArguments(command.Parameters.AsUtf8());
         for (var i = 0; i < parameters.Count; i++)
         {
