@@ -317,6 +317,7 @@ public static class App
             var hasImage = renderTarget.IsAlive;
             _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
             Input.Record(_recording);
+            _recording.Flush();
         }
 
         frame = new AppFrame(_frameCount);

@@ -21,6 +21,5 @@ internal struct InputRecordingState
     public int Width;
     public int Height;
     public long Frame;
-    public TimeSpan UnwrittenTime;
     public Vector2 MousePosition;
 }

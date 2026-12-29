@@ -32,6 +32,9 @@ internal static class CrashProcess
             case nameof(FailACheckWithALog):
                 FailACheckWithALog();
                 break;
+            case nameof(FailACheckInAGame):
+                FailACheckInAGame();
+                break;
             case nameof(ShareTooLargeAState):
                 ShareTooLargeAState();
                 break;
@@ -70,6 +73,25 @@ internal static class CrashProcess
         LogFiles.Start("0.1.0"u8);
         Log.Error("The last line."u8);
         Checks.Fail("This check fails with a log."u8);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static void FailACheckInAGame()
+    {
+        var automation = new AppAutomationOptions
+        {
+            FrameTime = TimeSpan.FromMilliseconds(10),
+            FrameCount = CrashingGame.LastFrame
+        };
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = automation
+        };
+        _ = App.Run<CrashingGame>(appOptions);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
