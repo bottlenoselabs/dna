@@ -228,7 +228,7 @@ public sealed class GameRunFunctionsTests
             false);
 
         Assert.Equal(game.Project, run.Project.AsUtf8().ToArray());
-        Assert.True(run.HasWindow);
+        Assert.Equal(GameRunKind.Playing, run.Kind);
         GameRunFunctions.Stop(ref run);
         UpdateUntilItEnds(ref run);
         run.Destroy();
@@ -301,6 +301,180 @@ public sealed class GameRunFunctionsTests
         Assert.True(run.CookCommand.Bytes.IndexOf("\ncook"u8) >= 0);
         Assert.True(run.BuildCommand.Bytes.IndexOf("-getProperty:RunCommand"u8) >= 0);
         run.Destroy();
+    }
+
+    [Fact]
+    public void WhenAGameIsRecorded_ThenItPlaysWithANewFileInItsRecordings()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+
+        GameRunFunctions.Record(ref run, game.Project);
+        UpdateUntilItEnds(ref run);
+
+        var arguments = game.GetArguments("play");
+        Assert.Equal(2, arguments.Length);
+        Assert.Equal("--record-input", arguments[0]);
+        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(arguments[1]));
+        Assert.True(Directory.Exists(Path.GetDirectoryName(arguments[1])));
+        var name = Path.GetFileName(arguments[1]);
+        Assert.Matches("^20[0-9]{2}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}[.]recording$", name);
+        Assert.Equal($"Fake was recorded as {name}.", GetResult(run));
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData("", "Fake replayed bug.recording, and ended without an error.")]
+    [InlineData("exit 1", "The replay of Fake stopped early, with the exit code 1. DNA Studio's terminal says why.")]
+    public void WhenAGameIsReplayed_ThenItPlaysTheRecordingAndItsEndIsShown(string play, string result)
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            play);
+        var run = Create(game);
+
+        GameRunFunctions.Replay(
+            ref run,
+            game.Project,
+            "bug.recording"u8);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["--replay-input", Path.Combine(game.FolderPath, "recordings", "bug.recording")], game.GetArguments("play"));
+        Assert.Equal(result, GetResult(run));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAFileInThePlaceOfTheRecordings_WhenAGameIsRecorded_ThenItIsNotStarted()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        File.WriteAllText(Path.Combine(game.FolderPath, "recordings"), string.Empty);
+        var run = Create(game);
+
+        GameRunFunctions.Record(ref run, game.Project);
+
+        Assert.False(run.IsRunning);
+        Assert.Contains("couldn't be created", GetResult(run), StringComparison.Ordinal);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatWasRecorded_WhenItIsRecordedAgain_ThenThePathIsOnlyTheNewOne()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        GameRunFunctions.Record(ref run, game.Project);
+        UpdateUntilItEnds(ref run);
+
+        GameRunFunctions.Record(ref run, game.Project);
+        UpdateUntilItEnds(ref run);
+
+        Assert.StartsWith("Fake was recorded as", GetResult(run), StringComparison.Ordinal);
+        Assert.Equal(Path.Combine(game.FolderPath, "recordings"), Path.GetDirectoryName(game.GetArguments("play")[1]));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAReplayedRecording_WhenAnotherIsReplayed_ThenOnlyItsPathIsGiven()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        GameRunFunctions.Replay(
+            ref run,
+            game.Project,
+            "first.recording"u8);
+        UpdateUntilItEnds(ref run);
+
+        GameRunFunctions.Replay(
+            ref run,
+            game.Project,
+            "second.txt"u8);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["--replay-input", Path.Combine(game.FolderPath, "recordings", "second.txt")], game.GetArguments("play"));
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public unsafe void GivenAReplay_WhenAGameIsRecordedOrReplayed_ThenItIsNotStarted(bool isRecorded)
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        _ = App.IsReplaying;
+        ref var state = ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
+        state.IsReplaying = true;
+
+        if (isRecorded)
+        {
+            GameRunFunctions.Record(ref run, game.Project);
+        }
+        else
+        {
+            GameRunFunctions.Replay(
+                ref run,
+                game.Project,
+                "bug.recording"u8);
+        }
+
+        state.IsReplaying = false;
+
+        Assert.False(run.IsRunning);
+        Assert.False(Directory.Exists(Path.Combine(game.FolderPath, "recordings")));
+        Assert.Equal("A replay doesn't start games.", GetResult(run));
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData(false, (int)GameRunKind.Playing)]
+    [InlineData(true, (int)GameRunKind.Recording)]
+    public void GivenRecordIsOnOrOff_WhenTheChosenGameIsPlayed_ThenItIsRecordedOnlyIfItIsOn(bool isPlayRecorded, int kind)
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var workspace = new Workspace
+        {
+            GameRun = Create(game),
+            Recordings = RecordingList.Create()
+        };
+        SetText(ref workspace.GameRun.Games, game.Project);
+        var isRecordedAtFirst = workspace.Recordings.IsPlayRecorded;
+        workspace.Recordings.IsPlayRecorded = isPlayRecorded;
+
+        workspace.Play();
+
+        Assert.False(isRecordedAtFirst);
+        Assert.True(workspace.GameRun.IsRunning);
+        Assert.Equal((GameRunKind)kind, workspace.GameRun.Kind);
+        UpdateUntilItEnds(ref workspace.GameRun);
+        workspace.Recordings.Destroy();
+        workspace.GameRun.Destroy();
     }
 
     [Fact]

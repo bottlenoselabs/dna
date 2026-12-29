@@ -1,0 +1,65 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using bottlenoselabs.Dna.Editor.Widgets;
+
+namespace bottlenoselabs.Dna.Studio.Tests;
+
+public sealed class PanelPlacesTests
+{
+    [Fact]
+    public void WhenThePlacesAreCreated_ThenEachPanelIsShownInADockOfItsOwn()
+    {
+        var places = PanelPlaces.Create();
+
+        Assert.Equal(Panel.Recordings, places.FindShownPanel(EditorUiDock.Left));
+        Assert.Equal(Panel.Sound, places.FindShownPanel(EditorUiDock.Right));
+        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Bottom));
+    }
+
+    [Theory]
+    [InlineData((int)Panel.None, true, (int)Panel.Sound)]
+    [InlineData((int)Panel.Sound, true, (int)Panel.Sound)]
+    [InlineData((int)Panel.Recordings, true, (int)Panel.Recordings)]
+    [InlineData((int)Panel.Recordings, false, (int)Panel.Sound)]
+    public void GivenTwoPanelsInADock_WhenTheShownOneIsLookedFor_ThenItIsTheActiveOneIfItIsOpen(
+        int active,
+        bool isRecordingsOpen,
+        int shown)
+    {
+        var places = PanelPlaces.Create();
+        places.Recordings.Dock = EditorUiDock.Right;
+        places.Recordings.IsOpen = isRecordingsOpen;
+        places.Right.ActivePanel = (Panel)active;
+
+        Assert.Equal((Panel)shown, places.FindShownPanel(EditorUiDock.Right));
+        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Left));
+    }
+
+    [Fact]
+    public void GivenAClosedPanelInAnothersDock_WhenItIsOpened_ThenItIsTheOneShown()
+    {
+        var places = PanelPlaces.Create();
+        places.Recordings.Dock = EditorUiDock.Right;
+        places.Right.ActivePanel = Panel.Recordings;
+        places.Sound.IsOpen = false;
+
+        places.Open(Panel.Sound);
+
+        Assert.True(places.Sound.IsOpen);
+        Assert.Equal(Panel.Sound, places.FindShownPanel(EditorUiDock.Right));
+    }
+
+    [Fact]
+    public void GivenAClosedPanelThatFloats_WhenItIsOpened_ThenNoDockShowsIt()
+    {
+        var places = PanelPlaces.Create();
+        places.Sound.Dock = EditorUiDock.None;
+        places.Sound.IsOpen = false;
+
+        places.Open(Panel.Sound);
+
+        Assert.True(places.Sound.IsOpen);
+        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Right));
+    }
+}

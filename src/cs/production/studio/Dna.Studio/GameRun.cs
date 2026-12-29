@@ -14,14 +14,15 @@ internal struct GameRun
     public MemoryBlock BuildCommand;
     public StringBounded Project;
     public StringBounded ProgramPath;
+    public StringBounded RecordingPath;
     public StringBounded Result;
     public ChildProgram Program;
     public GameRunStep Step;
+    public GameRunKind Kind;
     public int ChosenGame;
-    public bool HasWindow;
     public bool IsStopping;
 
-    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && Result.IsAlive;
+    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive;
 
     public readonly bool IsRunning => Step != GameRunStep.None;
 
@@ -39,6 +40,7 @@ internal struct GameRun
             BuildCommand = BuildFiles.Read(BuildFiles.BuildCommand),
             Project = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             ProgramPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
+            RecordingPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes)
         };
     }
@@ -48,6 +50,7 @@ internal struct GameRun
         Program.Stop();
         Program.Destroy();
         Result.Destroy();
+        RecordingPath.Destroy();
         ProgramPath.Destroy();
         Project.Destroy();
         Memory.Allocator.Free(BuildCommand);

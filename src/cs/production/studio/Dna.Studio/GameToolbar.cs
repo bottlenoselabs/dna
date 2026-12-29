@@ -18,10 +18,7 @@ internal static class GameToolbar
             UiIcon.Play,
             playOptions))
         {
-            GameRunFunctions.Start(
-                ref run,
-                run.ChosenProject,
-                true);
+            workspace.Play();
         }
 
         var stopOptions = new EditorUiButtonOptions { IsDisabled = !run.IsRunning };
@@ -33,6 +30,8 @@ internal static class GameToolbar
             GameRunFunctions.Stop(ref run);
         }
 
+        _ = EditorUi.ToggleButton("Record"u8, ref workspace.Recordings.IsPlayRecorded);
+        EditorUi.Tooltip("Play also writes down the game's input, to replay it later"u8);
         EditorUi.Separator();
         if (EditorUi.Button("Test"u8, playOptions))
         {

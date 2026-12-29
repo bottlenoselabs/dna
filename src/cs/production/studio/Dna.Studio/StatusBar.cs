@@ -47,7 +47,18 @@ internal static class StatusBar
             GameRunStep.BuildingAssetyard => "Building Assetyard, which cooks the assets of {0}..."u8,
             GameRunStep.Cooking => "Cooking the assets of {0}..."u8,
             GameRunStep.Building => "Building {0}..."u8,
-            _ => run.HasWindow ? "Playing {0}. F1 in the game shows the in-game editor."u8 : "Testing {0} without a window..."u8
+            _ => GetKindText(run.Kind)
+        };
+    }
+
+    private static StringSpan GetKindText(GameRunKind kind)
+    {
+        return kind switch
+        {
+            GameRunKind.PlayingWithoutWindow => "Testing {0} without a window..."u8,
+            GameRunKind.Recording => "Recording {0}, and everything that's typed in it."u8,
+            GameRunKind.Replaying => "Replaying {0}..."u8,
+            _ => "Playing {0}. F1 in the game shows the in-game editor."u8
         };
     }
 }

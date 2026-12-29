@@ -9,8 +9,6 @@ internal struct StudioGame : IApp
     private const long LongestWaitForAProgramTicks = TimeSpan.TicksPerSecond / 10;
     private const long LongestWaitForMotionTicks = TimeSpan.TicksPerSecond / 30;
 
-    private static ReadOnlySpan<byte> SoundTitle => "Sound"u8;
-
     public static int Run()
     {
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
@@ -93,7 +91,7 @@ internal struct StudioGame : IApp
         Menus.Show(ref workspace);
         GameToolbar.Show(ref workspace);
         StatusBar.Show(workspace);
-        workspace.SoundPlace.ShowDock(SoundTitle);
+        workspace.Panels.ShowDocks();
         var assistantOptions = new EditorUiWindowOptions
         {
             IsFilling = true,
@@ -105,12 +103,21 @@ internal struct StudioGame : IApp
             EditorUi.EndWindow();
         }
 
-        if (workspace.SoundPlace.BeginWindow(SoundTitle))
+        if (workspace.Panels.BeginWindow(Panel.Sound))
         {
             SoundPanel.Show(
                 ref workspace.Sound,
                 workspace.Player,
                 workspace.GameRun.ChosenProject);
+            EditorUi.EndWindow();
+        }
+
+        if (workspace.Panels.BeginWindow(Panel.Recordings))
+        {
+            RecordingPanel.Show(
+                ref workspace.Recordings,
+                ref workspace.GameRun,
+                workspace.CanPlay);
             EditorUi.EndWindow();
         }
 

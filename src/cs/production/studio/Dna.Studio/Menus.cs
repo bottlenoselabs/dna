@@ -12,7 +12,7 @@ internal static class Menus
         ShowPlayback(ref workspace);
         ShowAssistant(ref workspace.Chat);
         ShowSound(ref workspace);
-        ShowWindow(ref workspace.SoundPlace);
+        ShowWindow(ref workspace.Panels);
         EditorUi.EndMenuBar();
     }
 
@@ -38,10 +38,7 @@ internal static class Menus
         var playOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
         if (EditorUi.MenuItem("Play"u8, playOptions))
         {
-            GameRunFunctions.Start(
-                ref run,
-                run.ChosenProject,
-                true);
+            workspace.Play();
         }
 
         var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !run.IsRunning };
@@ -56,6 +53,16 @@ internal static class Menus
                 ref run,
                 run.ChosenProject,
                 false);
+        }
+
+        var recordOptions = new EditorUiMenuItemOptions
+        {
+            IsCheckable = true,
+            IsChecked = workspace.Recordings.IsPlayRecorded
+        };
+        if (EditorUi.MenuItem("Record"u8, recordOptions))
+        {
+            workspace.Recordings.IsPlayRecorded = !workspace.Recordings.IsPlayRecorded;
         }
 
         EditorUi.Separator();
@@ -139,36 +146,59 @@ internal static class Menus
         var keepOptions = new EditorUiMenuItemOptions { IsDisabled = !sound.IsCooked || project.IsEmpty };
         if (EditorUi.MenuItem("Keep in Game"u8, keepOptions))
         {
-            workspace.SoundPlace.IsOpen = true;
+            workspace.Panels.Open(Panel.Sound);
             SoundKeeping.Keep(ref sound, project);
         }
 
         EditorUi.EndMenu();
     }
 
-    private static void ShowWindow(ref PanelPlace soundPlace)
+    private static void ShowWindow(ref PanelPlaces panels)
     {
         if (!EditorUi.BeginMenu("Window"u8))
         {
             return;
         }
 
-        var soundOptions = new EditorUiMenuItemOptions
-        {
-            IsCheckable = true,
-            IsChecked = soundPlace.IsOpen
-        };
-        if (EditorUi.MenuItem("Sound"u8, soundOptions))
-        {
-            soundPlace.IsOpen = !soundPlace.IsOpen;
-        }
-
+        ShowPanel(
+            ref panels,
+            Panel.Recordings,
+            ref panels.Recordings.IsOpen);
+        ShowPanel(
+            ref panels,
+            Panel.Sound,
+            ref panels.Sound.IsOpen);
         EditorUi.Separator();
         if (EditorUi.MenuItem("Reset Layout"u8))
         {
-            soundPlace = PanelPlace.Create();
+            panels = PanelPlaces.Create();
         }
 
         EditorUi.EndMenu();
+    }
+
+    private static void ShowPanel(
+        ref PanelPlaces panels,
+        Panel panel,
+        ref bool isOpen)
+    {
+        var options = new EditorUiMenuItemOptions
+        {
+            IsCheckable = true,
+            IsChecked = isOpen
+        };
+        if (!EditorUi.MenuItem(PanelPlaces.GetTitle(panel), options))
+        {
+            return;
+        }
+
+        if (isOpen)
+        {
+            isOpen = false;
+        }
+        else
+        {
+            panels.Open(panel);
+        }
     }
 }
