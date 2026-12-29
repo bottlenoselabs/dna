@@ -47,7 +47,7 @@ internal struct MyGame : IApp
 - `App.Run` initializes DNA Framework: the memory, the [workers](11-workers.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `AppOptions.Memory` has the [memory's budgets](#memory-budgets).
 - When the game's `Run` returns, `App.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
-- `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. `Commands` can still be used, for work that doesn't draw to the window.
+- `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. In a [replay](02-input.md#recording-and-replaying), it's as in the recording. `Commands` can still be used, for work that doesn't draw to the window.
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`.
 

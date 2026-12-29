@@ -48,6 +48,19 @@ public sealed class InputRecordingSizeTests : IDisposable
     }
 
     [Fact]
+    public void GivenARecordingWithSizes_WhenAGameWithAWindowReplaysIt_ThenEachFrameHasTheRecordingsSize()
+    {
+        var isWindowsInCI = OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("CI") == "true";
+        Assert.SkipUnless(isWindowsInCI, "It opens a window, so it runs only in CI, on Windows.");
+        System.IO.File.WriteAllText(ReplayPath, Sizes);
+        var options = CreateOptions() with { HasWindow = true };
+
+        Assert.Equal(0, App.Run<SizedGame>(options));
+
+        Assert.Equal([(32, 24), (32, 24), (0, 0), (20, 40), (20, 40)], SizedGame.Sizes);
+    }
+
+    [Fact]
     public void GivenARecordingWithSizes_WhenItsReplayIsRecorded_ThenTheRecordingHasTheSameSizes()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

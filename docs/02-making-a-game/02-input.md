@@ -160,7 +160,7 @@ A recording that you write can move the mouse to a widget of the [Ui](10-ui.md) 
 While it replays:
 
 - **The game gets the recording's events** in their frames, and nothing else: the player's input and pushed events are ignored.
-- **Each frame has the recording's size** [without a window](01-game.md#without-a-window). A window keeps its own, and the log warns if it differs, because the game can then play differently.
+- **Each frame has the recording's size,** or the game's `Width` by `Height` if the recording has none. A window shows it scaled to fit. In a browser, the game keeps the page's size, and the log warns if it differs, because the game can then play differently.
 - **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
 - **`App.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings. `App.IsReplaying` is `true` only in a replay, which doesn't save maps or clips.
 - **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says why.
