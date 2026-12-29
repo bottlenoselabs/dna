@@ -13,7 +13,7 @@ public partial struct EditorPlugin
     private static void LoadLayout()
     {
         State.FramesSinceSave = 0;
-        State.IsLayoutKept = !Game.IsRecordingOrReplaying;
+        State.IsLayoutKept = !App.IsRecordingOrReplaying;
         if (!State.IsLayoutKept || !Files.Exists(FileFolder.Game, LayoutPath))
         {
             return;

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct ArenaOSGame : IGame
+internal struct ArenaOSGame : IApp
 {
     private const int StepsPerSecond = 60;
 
@@ -109,14 +109,14 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
-        Game.IsRunningWhileHidden = session.IsAlive;
+        App.IsRunningWhileHidden = session.IsAlive;
         var menus = Menus.Create();
         var hudScale = HudScale.Read();
         GameUi.ReadSettings();
         var playerInput = default(PlayerInput);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
@@ -162,7 +162,7 @@ internal struct ArenaOSGame : IGame
             if (menus.TryTakeQuit() && session.IsAlive)
             {
                 session.Destroy();
-                Game.IsRunningWhileHidden = false;
+                App.IsRunningWhileHidden = false;
                 MultiplayerFunctions.PlayAlone(world);
             }
 

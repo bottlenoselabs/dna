@@ -17,6 +17,6 @@ public static class Checks
 
     public static void Fail(ReadOnlySpan<byte> message)
     {
-        App.Crash(message);
+        Process.Crash(message);
     }
 }

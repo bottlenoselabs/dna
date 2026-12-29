@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct BudgetedGame : IGame
+internal struct BudgetedGame : IApp
 {
     public static float FrameTimeBudgetSeconds { get; private set; }
 
@@ -14,7 +14,7 @@ internal struct BudgetedGame : IGame
         FrameTimeBudgetSeconds = 0;
         GivenBudgetShare = 0;
         Profiler.Start();
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             Profiler.Begin("Step"u8, budgetShare: 0.25f);
             Profiler.End();

@@ -5,13 +5,13 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct OverBudgetGame : IGame
+internal struct OverBudgetGame : IApp
 {
     private static readonly TimeSpan SpinTime = TimeSpan.FromMilliseconds(1);
 
     public static int Run()
     {
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             Profiler.Begin("Step"u8);
             Profiler.Begin("Air"u8, budgetShare: 0.25f);

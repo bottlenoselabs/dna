@@ -43,7 +43,7 @@ public sealed class EditorHotReloadTests : IDisposable
     {
         Log.Clear();
         Display.Copied = default;
-        SetGameState(false, false);
+        SetAppState(false, false);
         _editor.Destroy();
         Ui.Shutdown();
         GpuDevice.Shutdown();
@@ -679,11 +679,11 @@ public sealed class EditorHotReloadTests : IDisposable
         return text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
     }
 
-    private static void SetGameState(bool hasWindow, bool isRecordingOrReplaying)
+    private static void SetAppState(bool hasWindow, bool isRecordingOrReplaying)
     {
         unsafe
         {
-            var state = Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+            var state = Memory.GetSharedState<AppSharedState>("App"u8, out _);
             state->HasWindow = hasWindow;
             state->IsRecordingOrReplaying = isRecordingOrReplaying;
         }
@@ -770,7 +770,7 @@ public sealed class EditorHotReloadTests : IDisposable
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        SetGameState(hasWindow, isRecordingOrReplaying);
+        SetAppState(hasWindow, isRecordingOrReplaying);
         if (arguments == null)
         {
             File.Delete(CookedAssetsPath);

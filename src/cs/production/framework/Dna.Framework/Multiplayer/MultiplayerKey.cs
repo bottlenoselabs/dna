@@ -17,7 +17,7 @@ internal struct MultiplayerKey
     {
         key = default;
         Span<byte> bytes = stackalloc byte[2 * sizeof(ulong)];
-        if (!App.TryGetRandom(bytes))
+        if (!Process.TryGetRandom(bytes))
         {
             return false;
         }

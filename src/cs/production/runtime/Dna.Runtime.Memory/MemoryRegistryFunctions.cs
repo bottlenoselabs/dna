@@ -62,7 +62,7 @@ internal static class MemoryRegistryFunctions
 
         if (_sharedRegistry == null)
         {
-            App.Crash("DNA couldn't reserve memory for the shared registry, where its modules share their state with plugins."u8);
+            Process.Crash("DNA couldn't reserve memory for the shared registry, where its modules share their state with plugins."u8);
         }
     }
 
@@ -130,7 +130,7 @@ internal static class MemoryRegistryFunctions
     {
         if (sharedRegistry.StateCount >= MemorySharedStates.MaximumCount)
         {
-            App.Crash("DNA's modules share more states with plugins than the shared registry can keep."u8);
+            Process.Crash("DNA's modules share more states with plugins than the shared registry can keep."u8);
         }
 
         nuint firstByte;
@@ -143,7 +143,7 @@ internal static class MemoryRegistryFunctions
         var end = address + (nuint)sizeBytes;
         if (end > firstByte + MemorySharedStateBytes.SizeBytes)
         {
-            App.Crash("The states that DNA's modules share with plugins need more memory than the shared registry has for them."u8);
+            Process.Crash("The states that DNA's modules share with plugins need more memory than the shared registry has for them."u8);
         }
 
         var index = sharedRegistry.StateCount;
@@ -415,7 +415,7 @@ internal static class MemoryRegistryFunctions
             var records = (byte*)NativeMemory.AllocZeroed(size);
             if (records == null)
             {
-                App.Crash("DNA couldn't reserve memory for its memory module's own records."u8);
+                Process.Crash("DNA couldn't reserve memory for its memory module's own records."u8);
             }
 
             registry.State = (MemoryState*)records;

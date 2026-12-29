@@ -3,7 +3,7 @@
 
 using bottlenoselabs.Dna.Examples.Triangle;
 
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "bottlenoselabs.triangle"u8,
     Version = GameBuild.Version,
@@ -11,4 +11,4 @@ var gameOptions = new GameOptions
     Width = 512,
     Height = 512
 };
-return Game.Run<TriangleGame>(gameOptions);
+return App.Run<TriangleGame>(appOptions);

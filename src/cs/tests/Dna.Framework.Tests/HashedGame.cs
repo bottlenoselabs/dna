@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct HashedGame : IGame
+internal struct HashedGame : IApp
 {
     public static bool IsHashing { get; set; } = true;
 
@@ -19,7 +19,7 @@ internal struct HashedGame : IGame
         Span<int> scores = [1, 2, 3];
         var world = World.Create("Hashed"u8);
         world.Set(default(TestState));
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             FrameCount++;
             scores[0] += (int)FrameCount;

@@ -30,7 +30,7 @@ internal static class AppKit
     private static nint _activity;
     private static bool _isQuitRequested;
     private static bool _isGameDone;
-    private static delegate*<void> _runGame;
+    private static delegate*<void> _runApp;
 
     public static bool IsInitialized => _application != 0;
 
@@ -94,11 +94,11 @@ internal static class AppKit
         ObjectiveC.PopAutoreleasePool(pool);
     }
 
-    public static bool RunGame(delegate*<void> run)
+    public static bool RunApp(delegate*<void> run)
     {
-        _runGame = run;
+        _runApp = run;
         _isGameDone = false;
-        var thread = Thread.Start(&RunGameThread, ThreadWork.Frame);
+        var thread = Thread.Start(&RunAppThread, ThreadWork.Frame);
         if (thread.IsError)
         {
             return false;
@@ -195,11 +195,11 @@ internal static class AppKit
         return true;
     }
 
-    private static void RunGameThread()
+    private static void RunAppThread()
     {
         unsafe
         {
-            _runGame();
+            _runApp();
         }
         Volatile.Write(ref _isGameDone, true);
         WakeMainThread();

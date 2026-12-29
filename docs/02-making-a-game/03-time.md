@@ -9,7 +9,7 @@ Move the game itself in steps that are always the same length, with a `GameClock
 ```csharp
 var clock = new GameClock(stepsPerSecond: 60);
 
-while (Game.BeginFrame(out var frame))
+while (App.BeginFrame(out var frame))
 {
     clock.Advance(frame.ElapsedTime);
     while (clock.TryStep())

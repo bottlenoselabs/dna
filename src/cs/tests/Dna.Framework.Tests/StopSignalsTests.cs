@@ -23,7 +23,7 @@ public sealed class StopSignalsTests : IDisposable
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Only macOS and Windows catch stop signals, and Windows has no signal to send to itself alone.");
         Memory.Shutdown();
         var actionBefore = SignalledGame.GetInterruptAction();
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
@@ -31,7 +31,7 @@ public sealed class StopSignalsTests : IDisposable
             Height = 16
         };
 
-        Assert.Equal(0, Game.Run<SignalledGame>(gameOptions));
+        Assert.Equal(0, App.Run<SignalledGame>(appOptions));
 
         Assert.InRange(SignalledGame.FrameCount, SignalledGame.SignalFrame, SignalledGame.MaximumFrameCount - 1);
         var message = Assert.Single(LogMessages.Messages);

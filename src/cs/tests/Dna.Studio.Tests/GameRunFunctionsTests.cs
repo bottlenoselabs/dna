@@ -7,7 +7,7 @@ using bottlenoselabs.Dna.Runtime.Tests;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
-[Collection(nameof(GameSharedState))]
+[Collection(nameof(AppSharedState))]
 public sealed class GameRunFunctionsTests
 {
     private const string WaitForSignal = "trap ': > stopped; exit 0' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
@@ -312,8 +312,8 @@ public sealed class GameRunFunctionsTests
             string.Empty,
             string.Empty);
         var run = Create(game);
-        _ = Game.IsReplaying;
-        ref var state = ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        _ = App.IsReplaying;
+        ref var state = ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
         state.IsReplaying = true;
 
         GameRunFunctions.Start(

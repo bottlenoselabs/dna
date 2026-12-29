@@ -65,11 +65,18 @@ public sealed class PluginListTests : IDisposable
     public void GivenAListWithAPluginThatIsGone_WhenItsPluginsAreLoaded_ThenItIsAnErrorAndNoMemoryIsKept()
     {
         System.IO.File.WriteAllText(_file, "PluginListTests.Gone\n");
+        UseTheMemoryOnThisThread();
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
 
         var loaded = PluginList.Load(Encoding.UTF8.GetBytes(_host));
 
         Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
         Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
+    }
+
+    private static void UseTheMemoryOnThisThread()
+    {
+        var block = Memory.Allocator.Allocate<byte>(1);
+        Memory.Allocator.Free(block);
     }
 }

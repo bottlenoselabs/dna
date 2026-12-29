@@ -1,0 +1,171 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed class AppCommandLineTests
+{
+    [Fact]
+    public void WhenAnEmptyCommandLineIsRead_ThenNothingIsChanged()
+    {
+        var result = AppCommandLine.Read(default, out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.False(commandLine.IsWithoutWindow);
+        Assert.False(commandLine.HasFrameTime);
+        Assert.False(commandLine.HasFrameCount);
+        Assert.False(commandLine.AreBudgetsHard);
+        Assert.False(commandLine.IsSafeMode);
+        Assert.False(commandLine.IsCrashed);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineAsksForHardBudgets_ThenTheBudgetsAreHard()
+    {
+        var result = AppCommandLine.Read(ToArguments("--no-window", "--hard-budgets"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.AreBudgetsHard);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineAsksForSafeMode_ThenItHasItAndTheOtherOptions()
+    {
+        var result = AppCommandLine.Read(ToArguments("--safe-mode", "--dna-crashed", "--frame-count", "60"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsSafeMode);
+        Assert.True(commandLine.IsCrashed);
+        Assert.Equal(60, commandLine.FrameCount);
+    }
+
+    [Theory]
+    [InlineData("--frame-count 600 --frame-time 0.5 --no-window")]
+    [InlineData("--no-window --frame-time=0.5 --frame-count=600")]
+    [InlineData("--level 3 --frame-count 600 x --frame-time 0.50 --no-window")]
+    public void WhenTheCommandLineChoosesTheFramesAndNoWindow_ThenItHasThem(string arguments)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsWithoutWindow);
+        Assert.True(commandLine.HasFrameCount);
+        Assert.Equal(600, commandLine.FrameCount);
+        Assert.True(commandLine.HasFrameTime);
+        Assert.Equal(TimeSpan.FromSeconds(0.5), commandLine.FrameTime);
+    }
+
+    [Theory]
+    [InlineData("--host", MultiplayerSession.DefaultPort)]
+    [InlineData("--host --no-window", MultiplayerSession.DefaultPort)]
+    [InlineData("--host 4000 --no-window", 4000)]
+    [InlineData("--host=4000 --no-window", 4000)]
+    public void WhenTheCommandLineAsksToHost_ThenItHasThePort(string arguments, int port)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsHosting);
+        Assert.Equal(port, commandLine.HostPort);
+        Assert.Equal(arguments.Contains("--no-window", StringComparison.Ordinal), commandLine.IsWithoutWindow);
+    }
+
+    [Theory]
+    [InlineData("--join 192.168.1.20", MultiplayerSession.DefaultPort)]
+    [InlineData("--join=192.168.1.20:4000", 4000)]
+    public void WhenTheCommandLineAsksToJoin_ThenItHasTheHostsAddress(string arguments, int port)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.False(commandLine.IsHosting);
+        Assert.Equal(port, commandLine.HostToJoin.Port);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineAsksToHostAndToJoin_ThenItIsAnError()
+    {
+        var result = AppCommandLine.Read(ToArguments("--host", "--join", "192.168.1.20"), out _);
+
+        Assert.Equal(ErrorCode.NotSupported, result.Error.Code);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineChoosesFilesToRecordAndReplayInput_ThenItHasThem()
+    {
+        var result = AppCommandLine.Read(ToArguments("--record-input", "out.txt", "--replay-input=in put.txt"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out.txt", Encoding.UTF8.GetString(commandLine.RecordInput));
+        Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput));
+    }
+
+    [Fact]
+    public void WhenTheCommandLineChoosesAFolderAndAnIntervalForImages_ThenItHasThem()
+    {
+        var result = AppCommandLine.Read(ToArguments("--image-folder", "out/images", "--image-interval=60"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out/images", Encoding.UTF8.GetString(commandLine.ImageFolder));
+        Assert.True(commandLine.HasImageInterval);
+        Assert.Equal(60, commandLine.ImageInterval);
+    }
+
+    [Theory]
+    [InlineData("0.0166667", 166667)]
+    [InlineData(".25", 2500000)]
+    [InlineData("2", 20000000)]
+    [InlineData("1.", 10000000)]
+    [InlineData("0", 0)]
+    [InlineData("0.123456789", 1234567)]
+    public void WhenAFrameTimeIsRead_ThenItIsANumberOfSeconds(string value, long ticks)
+    {
+        var result = AppCommandLine.Read(ToArguments("--frame-time", value), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal(ticks, commandLine.FrameTime.Ticks);
+    }
+
+    [Theory]
+    [InlineData("--frame-count")]
+    [InlineData("--frame-count", "")]
+    [InlineData("--frame-count", "-1")]
+    [InlineData("--frame-count", "+1")]
+    [InlineData("--frame-count", "ten")]
+    [InlineData("--frame-count", "1.5")]
+    [InlineData("--frame-count", "99999999999999999999")]
+    [InlineData("--frame-count=")]
+    [InlineData("--frame-time")]
+    [InlineData("--frame-time", ".")]
+    [InlineData("--frame-time", "-0.5")]
+    [InlineData("--frame-time", "1e3")]
+    [InlineData("--frame-time", "1.2.3")]
+    [InlineData("--frame-time", "99999999999999")]
+    [InlineData("--record-input")]
+    [InlineData("--record-input=")]
+    [InlineData("--replay-input", "")]
+    [InlineData("--image-folder")]
+    [InlineData("--image-folder=")]
+    [InlineData("--image-interval", "0")]
+    [InlineData("--image-interval", "-60")]
+    [InlineData("--image-interval", "often")]
+    [InlineData("--host", "0")]
+    [InlineData("--host", "65536")]
+    [InlineData("--host=")]
+    [InlineData("--join")]
+    [InlineData("--join", "computer")]
+    public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments), out _);
+
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.NotParsed, result.Error.Code);
+    }
+
+    private static byte[] ToArguments(params string[] arguments)
+    {
+        return Encoding.UTF8.GetBytes(string.Concat(arguments.Select(static argument => argument + "\0")));
+    }
+}

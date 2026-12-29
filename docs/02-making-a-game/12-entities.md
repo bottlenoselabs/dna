@@ -22,7 +22,7 @@ Worlds don't share entities. Destroying a world destroys its entities with it.
 
 Copying a `World` gives the same world. Using one that was destroyed is a [failed check](07-logging.md#checks).
 
-All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. `Game.Run` initializes the memory and the [workers](11-workers.md) that worlds use. A test that doesn't run a game initializes the memory itself, with `Memory.Initialize`, and can't run parallel systems.
+All worlds share the memory's entities budget, `MemoryOptions.EntitiesBudget`. `App.Run` initializes the memory and the [workers](11-workers.md) that worlds use. A test that doesn't run a game initializes the memory itself, with `Memory.Initialize`, and can't run parallel systems.
 
 ## Components
 

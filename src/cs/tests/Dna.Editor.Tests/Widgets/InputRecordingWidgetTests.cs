@@ -104,18 +104,18 @@ public sealed class InputRecordingWidgetTests : IDisposable
     private int Replay(string text)
     {
         System.IO.File.WriteAllText(_path, text);
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 256,
             Height = 256,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 ReplayInput = Encoding.UTF8.GetBytes(_path),
                 RecordInput = Encoding.UTF8.GetBytes(_recordingPath)
             }
         };
-        return Game.Run<WidgetGame>(gameOptions);
+        return App.Run<WidgetGame>(appOptions);
     }
 }

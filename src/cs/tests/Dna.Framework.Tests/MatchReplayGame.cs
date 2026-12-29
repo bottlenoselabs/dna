@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct MatchReplayGame : IGame
+internal struct MatchReplayGame : IApp
 {
     public static List<int> PacketFrames { get; } = [];
 
@@ -12,10 +12,10 @@ internal struct MatchReplayGame : IGame
         PacketFrames.Clear();
         var frameNumber = 0;
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             frameNumber++;
-            while (Game.MatchReplay.TryReadPacket(packet, out _, out _))
+            while (App.MatchReplay.TryReadPacket(packet, out _, out _))
             {
                 PacketFrames.Add(frameNumber);
             }

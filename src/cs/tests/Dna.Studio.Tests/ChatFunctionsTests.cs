@@ -6,7 +6,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
-[Collection(nameof(GameSharedState))]
+[Collection(nameof(AppSharedState))]
 public sealed class ChatFunctionsTests
 {
     private const string WaitForever = "exec sleep 600\n";
@@ -394,11 +394,11 @@ public sealed class ChatFunctionsTests
     {
         using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
         var chat = CreateWithDraft("Hello");
-        ref var game = ref GetGame();
-        game.IsReplaying = true;
+        ref var state = ref GetAppState();
+        state.IsReplaying = true;
 
         ChatFunctions.Send(ref chat, claude.ProgramPath);
-        game.IsReplaying = false;
+        state.IsReplaying = false;
 
         Assert.False(chat.Program.IsAlive);
         Assert.StartsWith("Claude isn't asked in a replay", Encoding.UTF8.GetString(chat.Problem.AsUtf8()), StringComparison.Ordinal);
@@ -460,10 +460,10 @@ public sealed class ChatFunctionsTests
         chat.Destroy();
     }
 
-    private static unsafe ref GameSharedState GetGame()
+    private static unsafe ref AppSharedState GetAppState()
     {
-        _ = Game.IsReplaying;
-        return ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        _ = App.IsReplaying;
+        return ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
     }
 
     private static Chat CreateWithDraft(string draft)

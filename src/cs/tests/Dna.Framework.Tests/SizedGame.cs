@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct SizedGame : IGame
+internal struct SizedGame : IApp
 {
     public static List<(int Width, int Height)> Sizes { get; } = [];
 
     public static int Run()
     {
         Sizes.Clear();
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             var size = frame.TryGetRenderTarget(out var renderTarget) ? (renderTarget.Width, renderTarget.Height) : (0, 0);
             Sizes.Add(size);

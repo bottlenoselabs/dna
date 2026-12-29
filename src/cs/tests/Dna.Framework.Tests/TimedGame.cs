@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct TimedGame : IGame
+internal struct TimedGame : IApp
 {
     public static List<TimeSpan> ElapsedTimes { get; } = [];
 
     public static int Run()
     {
         ElapsedTimes.Clear();
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             ElapsedTimes.Add(frame.ElapsedTime);
             frame.End();

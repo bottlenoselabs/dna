@@ -22,7 +22,7 @@ internal static class GameRunFunctions
         }
 
         run.Result.Clear();
-        if (Game.IsReplaying)
+        if (App.IsReplaying)
         {
             _ = run.Result.Append("A replay doesn't start games."u8);
             return;

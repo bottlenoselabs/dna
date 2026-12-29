@@ -184,12 +184,12 @@ public sealed unsafe class PluginTests
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         Log.StartFile(gamesFile);
-        App.LogFile = 0;
+        Process.LogFile = 0;
         var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
         Memory.AttachSharedRegistry((nint)library);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var librarysFile = App.LogFile;
+        var librarysFile = Process.LogFile;
         Log.StartFile(0);
         NativeMemory.Free(library);
         plugin.Shutdown();
@@ -202,17 +202,17 @@ public sealed unsafe class PluginTests
     {
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
-        _ = Game.IsSafeMode;
-        ref var game = ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
-        game.AfterCrash = &DoNothing;
-        App.AfterCrash = null;
+        _ = App.IsSafeMode;
+        ref var state = ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
+        state.AfterCrash = &DoNothing;
+        Process.AfterCrash = null;
         var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
         Memory.AttachSharedRegistry((nint)library);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var isShared = (nint)App.AfterCrash == (nint)game.AfterCrash;
-        App.AfterCrash = null;
-        game.AfterCrash = null;
+        var isShared = (nint)Process.AfterCrash == (nint)state.AfterCrash;
+        Process.AfterCrash = null;
+        state.AfterCrash = null;
         NativeMemory.Free(library);
         plugin.Shutdown();
 

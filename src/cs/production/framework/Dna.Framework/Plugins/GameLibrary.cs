@@ -43,7 +43,7 @@ internal static class GameLibrary
 
     public static void SwapWhenBuilt()
     {
-        if (_build.IsEmpty || Game.IsRecordingOrReplaying || --_framesUntilBuildRead > 0)
+        if (_build.IsEmpty || App.IsRecordingOrReplaying || --_framesUntilBuildRead > 0)
         {
             return;
         }

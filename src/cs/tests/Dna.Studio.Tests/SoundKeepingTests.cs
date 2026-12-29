@@ -6,7 +6,7 @@ using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
-[Collection(nameof(GameSharedState))]
+[Collection(nameof(AppSharedState))]
 public sealed class SoundKeepingTests
 {
     [Fact]

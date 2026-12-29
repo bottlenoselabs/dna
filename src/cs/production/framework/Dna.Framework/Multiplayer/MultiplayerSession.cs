@@ -56,12 +56,12 @@ public readonly struct MultiplayerSession
 
     public static Result<MultiplayerSession> CreateFromCommandLine(in MultiplayerOptions options)
     {
-        if (Game.IsHosting)
+        if (App.IsHosting)
         {
-            return CreateHost(options, Game.HostPort);
+            return CreateHost(options, App.HostPort);
         }
 
-        return Game.HostToJoin.IsNone ? default(MultiplayerSession) : CreateGuest(options, Game.HostToJoin);
+        return App.HostToJoin.IsNone ? default(MultiplayerSession) : CreateGuest(options, App.HostToJoin);
     }
 
     public static Result<MultiplayerSession> CreateHost(in MultiplayerOptions options, ushort port)
@@ -244,7 +244,7 @@ public readonly struct MultiplayerSession
         State.Host.Destroy();
         State.Guest.Destroy();
         State.Socket.Destroy();
-        Game.IsMultiplayer = false;
+        App.IsMultiplayer = false;
         _allocator.Free(State.Block);
         _allocator.Destroy();
     }
@@ -261,12 +261,12 @@ public readonly struct MultiplayerSession
             return checkedOptions.Error;
         }
 
-        if (Game.MatchReplay.IsAlive && !MultiplayerRecording.TryReplay(out key, ref rules))
+        if (App.MatchReplay.IsAlive && !MultiplayerRecording.TryReplay(out key, ref rules))
         {
             return new Error(ErrorCode.NotFound, "The recording has no match that starts in this frame."u8);
         }
 
-        if (!Game.MatchReplay.IsAlive && !MultiplayerKey.TryCreate(out key))
+        if (!App.MatchReplay.IsAlive && !MultiplayerKey.TryCreate(out key))
         {
             return new Error(ErrorCode.NativeFunctionFailed, "The operating system gave no random numbers for the match."u8);
         }
@@ -286,7 +286,7 @@ public readonly struct MultiplayerSession
         state.Block = block;
         state.Rules = rules;
         state.Socket = socket;
-        Game.IsMultiplayer = true;
+        App.IsMultiplayer = true;
         return new MultiplayerSession(allocator, (MultiplayerSessionState*)block.Address);
     }
 

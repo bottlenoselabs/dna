@@ -106,7 +106,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         Assert.Equal(MultiplayerRole.None, copy.Role);
         Assert.Equal(MultiplayerStatus.None, copy.Status);
         Assert.Equal(0, copy.Port);
-        Assert.False(Game.IsMultiplayer);
+        Assert.False(App.IsMultiplayer);
     }
 
     [Fact]

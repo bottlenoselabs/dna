@@ -28,7 +28,7 @@ public static partial class Log
         Keep(level, time, message, callSite.Place.Id);
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var length = LogLine.Write(line, level, time, message);
-        if (App.LogFile != 0)
+        if (Process.LogFile != 0)
         {
             WriteFile(line[..length]);
         }
@@ -43,7 +43,7 @@ public static partial class Log
             return;
         }
 
-        App.WriteStandardError(line[..length]);
+        Process.WriteStandardError(line[..length]);
     }
 
     internal static void Write(

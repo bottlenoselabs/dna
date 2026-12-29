@@ -41,7 +41,7 @@ public sealed class InputRecordingSizeTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(ReplayPath, Sizes);
 
-        Assert.Equal(0, Game.Run<SizedGame>(CreateOptions()));
+        Assert.Equal(0, App.Run<SizedGame>(CreateOptions()));
 
         Assert.Equal([(32, 24), (32, 24), (0, 0), (20, 40), (20, 40)], SizedGame.Sizes);
         Assert.Empty(LogMessages.Messages);
@@ -53,7 +53,7 @@ public sealed class InputRecordingSizeTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(ReplayPath, Sizes);
 
-        Assert.Equal(0, Game.Run<SizedGame>(CreateOptions()));
+        Assert.Equal(0, App.Run<SizedGame>(CreateOptions()));
 
         var sizeLines = System.IO.File.ReadLines(RecordingPath).Where(line => line.Contains(" Size ", StringComparison.Ordinal));
         Assert.Equal(["1 Size 32 24", "3 Size 0 0", "4 Size 20 40"], sizeLines);
@@ -65,7 +65,7 @@ public sealed class InputRecordingSizeTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(ReplayPath, "2 Time 0.01\n");
 
-        Assert.Equal(0, Game.Run<SizedGame>(CreateOptions()));
+        Assert.Equal(0, App.Run<SizedGame>(CreateOptions()));
 
         Assert.Equal([(16, 16), (16, 16)], SizedGame.Sizes);
     }
@@ -77,7 +77,7 @@ public sealed class InputRecordingSizeTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         System.IO.File.WriteAllText(ReplayPath, Sizes);
 
-        Assert.Equal(0, Game.Run<SizedGame>(CreateOptions()));
+        Assert.Equal(0, App.Run<SizedGame>(CreateOptions()));
 
         Assert.Equal((32, 24), ReadPngSize("000002.png"));
         Assert.False(System.IO.File.Exists(Path.Combine(_folder, "000003.png")));
@@ -93,21 +93,21 @@ public sealed class InputRecordingSizeTests : IDisposable
         System.IO.File.WriteAllText(ReplayPath, "1 Size 2048 1024\n");
         var options = CreateOptions() with { Memory = new MemoryOptions { GeneralBudget = 8 * MemoryOptions.Megabyte } };
 
-        Assert.Equal(0, Game.Run<SizedGame>(options));
+        Assert.Equal(0, App.Run<SizedGame>(options));
 
         Assert.Equal((2048, 1024), ReadPngSize("000001.png"));
         Assert.Empty(LogMessages.Messages);
     }
 
-    private GameOptions CreateOptions()
+    private AppOptions CreateOptions()
     {
-        return new GameOptions
+        return new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameTime = TimeSpan.FromMilliseconds(10),
                 ReplayInput = Encoding.UTF8.GetBytes(ReplayPath),

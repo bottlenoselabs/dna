@@ -160,10 +160,10 @@ public static partial class Files
         }
 
         var directory = GetDirectory(executable[..executableLength]);
-        Span<byte> arguments = stackalloc byte[App.MaximumArgumentsLength];
+        Span<byte> arguments = stackalloc byte[Process.MaximumArgumentsLength];
         if (IsDotNetHost(executable[..executableLength]))
         {
-            var argumentsLength = App.ReadArguments(arguments);
+            var argumentsLength = Process.ReadArguments(arguments);
             directory = GetDirectory(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
         }
 

@@ -40,13 +40,13 @@ public sealed class InputRecordingTests : IDisposable
     public void WhenAGameIsRecorded_ThenTheRecordingHasEachFramesTimeAndInput()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameTime = TimeSpan.FromTicks(166667),
                 FrameCount = 3,
@@ -54,7 +54,7 @@ public sealed class InputRecordingTests : IDisposable
             }
         };
 
-        Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
+        Assert.Equal(0, App.Run<RecordedGame>(appOptions));
 
         Assert.Equal(Recording.ReplaceLineEndings("\n"), System.IO.File.ReadAllText(_path));
         Assert.Equal(5, RecordedGame.Events.Count);
@@ -65,35 +65,35 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenARecording_WhenItIsReplayed_ThenTheGameGetsTheSameTimeAndInput()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        var recordOptions = new GameOptions
+        var recordOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameTime = TimeSpan.FromTicks(166667),
                 FrameCount = 3,
                 RecordInput = Encoding.UTF8.GetBytes(_path)
             }
         };
-        Assert.Equal(0, Game.Run<RecordedGame>(recordOptions));
+        Assert.Equal(0, App.Run<RecordedGame>(recordOptions));
         var recordedEvents = RecordedGame.Events.ToArray();
         var recordedTimes = RecordedGame.ElapsedTimes.ToArray();
-        var replayOptions = new GameOptions
+        var replayOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 ReplayInput = Encoding.UTF8.GetBytes(_path)
             }
         };
 
-        Assert.Equal(0, Game.Run<RecordedGame>(replayOptions));
+        Assert.Equal(0, App.Run<RecordedGame>(replayOptions));
 
         Assert.Equal(recordedEvents, RecordedGame.Events);
         Assert.Equal(recordedTimes, RecordedGame.ElapsedTimes);
@@ -110,13 +110,13 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "1 KeyDown Space\n");
         var path = Encoding.UTF8.GetBytes(_path);
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameCount = 1,
                 RecordInput = isRecording ? path : default,
@@ -124,12 +124,12 @@ public sealed class InputRecordingTests : IDisposable
             }
         };
 
-        Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
+        Assert.Equal(0, App.Run<RecordedGame>(appOptions));
 
         Assert.Equal(isRecording || isReplaying, RecordedGame.WasRecordingOrReplaying);
         Assert.Equal(isReplaying, RecordedGame.WasReplaying);
-        Assert.False(Game.IsRecordingOrReplaying);
-        Assert.False(Game.IsReplaying);
+        Assert.False(App.IsRecordingOrReplaying);
+        Assert.False(App.IsReplaying);
         Assert.False(RecordedGame.HadWindow);
     }
 
@@ -139,20 +139,20 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "# Press space in the fifth frame.\r\n\r\n5 KeyDown Space\r\n");
         var frameTime = TimeSpan.FromMilliseconds(10);
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameTime = frameTime,
                 ReplayInput = Encoding.UTF8.GetBytes(_path)
             }
         };
 
-        Assert.Equal(0, Game.Run<RecordedGame>(gameOptions));
+        Assert.Equal(0, App.Run<RecordedGame>(appOptions));
 
         Assert.Equal(Enumerable.Repeat(frameTime, 5), RecordedGame.ElapsedTimes);
         var (frame, inputEvent) = Assert.Single(RecordedGame.Events);
@@ -165,7 +165,7 @@ public sealed class InputRecordingTests : IDisposable
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
 
-        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
 
         var lines = System.IO.File.ReadAllLines(_path);
         var states = lines.Where(line => line.Contains(" State ", StringComparison.Ordinal)).ToArray();
@@ -178,9 +178,9 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenARecordingWithStates_WhenTheSameGameReplaysIt_ThenItHasTheSameStates()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
 
-        Assert.Equal(0, Game.Run<HashedGame>(CreateReplayOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateReplayOptions()));
 
         Assert.Equal(5, HashedGame.FrameCount);
         Assert.Empty(LogMessages.Messages);
@@ -191,17 +191,17 @@ public sealed class InputRecordingTests : IDisposable
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         var path = Encoding.UTF8.GetBytes(_path[..^4]);
-        var recording = new GameAutomationOptions
+        var recording = new AppAutomationOptions
         {
             FrameCount = 5,
             RecordInput = path
         };
         var recordOptions = CreateRecordOptions() with { Automation = recording };
-        var replayOptions = CreateReplayOptions() with { Automation = new GameAutomationOptions { ReplayInput = path } };
+        var replayOptions = CreateReplayOptions() with { Automation = new AppAutomationOptions { ReplayInput = path } };
 
-        Assert.Equal(0, Game.Run<HashedGame>(recordOptions));
+        Assert.Equal(0, App.Run<HashedGame>(recordOptions));
         Assert.True(InputRecordingFile.IsBinary(System.IO.File.ReadAllBytes(_path[..^4])));
-        Assert.Equal(0, Game.Run<HashedGame>(replayOptions));
+        Assert.Equal(0, App.Run<HashedGame>(replayOptions));
         System.IO.File.Delete(_path[..^4]);
 
         Assert.Equal(5, HashedGame.FrameCount);
@@ -212,10 +212,10 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenARecordingWithStates_WhenTheGamesStateDiffers_ThenTheReplayStopsThereWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
         HashedGame.DifferentFrame = 3;
 
-        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        var exitCode = App.Run<HashedGame>(CreateReplayOptions());
         HashedGame.DifferentFrame = 0;
 
         Assert.Equal(1, exitCode);
@@ -228,10 +228,10 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenARecordingWithStates_WhenTheGamesWorldDiffers_ThenTheReplayStopsThere()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
         HashedGame.DifferentWorldFrame = 3;
 
-        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        var exitCode = App.Run<HashedGame>(CreateReplayOptions());
         HashedGame.DifferentWorldFrame = 0;
 
         Assert.Equal(1, exitCode);
@@ -242,10 +242,10 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenARecordingWithStates_WhenTheGameHashesNoState_ThenTheReplayStopsWithAnError()
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.Equal(0, Game.Run<HashedGame>(CreateRecordOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
         HashedGame.IsHashing = false;
 
-        var exitCode = Game.Run<HashedGame>(CreateReplayOptions());
+        var exitCode = App.Run<HashedGame>(CreateReplayOptions());
         HashedGame.IsHashing = true;
 
         Assert.Equal(1, exitCode);
@@ -260,7 +260,7 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "5 Time 0.01\n");
 
-        Assert.Equal(0, Game.Run<HashedGame>(CreateReplayOptions()));
+        Assert.Equal(0, App.Run<HashedGame>(CreateReplayOptions()));
 
         Assert.Equal(5, HashedGame.FrameCount);
         Assert.Empty(LogMessages.Messages);
@@ -284,17 +284,17 @@ public sealed class InputRecordingTests : IDisposable
     public void GivenADamagedReplay_WhenAGameStarts_ThenItFails(string text, string reason)
     {
         System.IO.File.WriteAllText(_path, text);
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 ReplayInput = Encoding.UTF8.GetBytes(_path)
             }
         };
 
-        AssertCantStart(gameOptions, reason);
+        AssertCantStart(appOptions, reason);
 
         Assert.False(Memory.IsInitialized);
     }
@@ -321,11 +321,11 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, text);
 
-        Assert.Equal(0, Game.Run<RecordedGame>(CreateReplayOptions()));
+        Assert.Equal(0, App.Run<RecordedGame>(CreateReplayOptions()));
 
-        Assert.Equal(isHosting, Game.IsHosting);
-        Assert.Equal(hostPort, Game.HostPort);
-        Assert.Equal(portToJoin, Game.HostToJoin.Port);
+        Assert.Equal(isHosting, App.IsHosting);
+        Assert.Equal(hostPort, App.HostPort);
+        Assert.Equal(portToJoin, App.HostToJoin.Port);
     }
 
     [Fact]
@@ -334,54 +334,54 @@ public sealed class InputRecordingTests : IDisposable
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         System.IO.File.WriteAllText(_path, "1 Packet 10.0.0.1:1 00\n3 Packet 10.0.0.1:1 01\n3 Packet 10.0.0.1:1 02\n4 Time 0.01\n");
 
-        Assert.Equal(0, Game.Run<MatchReplayGame>(CreateReplayOptions()));
+        Assert.Equal(0, App.Run<MatchReplayGame>(CreateReplayOptions()));
 
         Assert.Equal([1, 3, 3], MatchReplayGame.PacketFrames);
-        Assert.False(Game.MatchReplay.IsAlive);
+        Assert.False(App.MatchReplay.IsAlive);
     }
 
     [Fact]
     public void GivenAMissingReplay_WhenAGameStarts_ThenItFails()
     {
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 ReplayInput = Encoding.UTF8.GetBytes(_path)
             }
         };
 
-        AssertCantStart(gameOptions, "couldn't be opened");
+        AssertCantStart(appOptions, "couldn't be opened");
     }
 
     [Fact]
     public void GivenARecordingThatCannotBeCreated_WhenAGameStarts_ThenItFails()
     {
         var path = Path.Combine(_path, "missing", "input.txt");
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 RecordInput = Encoding.UTF8.GetBytes(path)
             }
         };
 
-        AssertCantStart(gameOptions, "couldn't be created");
+        AssertCantStart(appOptions, "couldn't be created");
     }
 
-    private GameOptions CreateRecordOptions()
+    private AppOptions CreateRecordOptions()
     {
-        return new GameOptions
+        return new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameTime = TimeSpan.FromMilliseconds(10),
                 FrameCount = 5,
@@ -390,15 +390,15 @@ public sealed class InputRecordingTests : IDisposable
         };
     }
 
-    private GameOptions CreateReplayOptions()
+    private AppOptions CreateReplayOptions()
     {
-        return new GameOptions
+        return new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 ReplayInput = Encoding.UTF8.GetBytes(_path)
             }
@@ -414,11 +414,11 @@ public sealed class InputRecordingTests : IDisposable
         return result.IsError ? result.Error.Code : ErrorCode.None;
     }
 
-    private static void AssertCantStart(in GameOptions options, string reason)
+    private static void AssertCantStart(in AppOptions options, string reason)
     {
-        Assert.NotEqual(0, Game.Run<UnusedGame>(options));
+        Assert.NotEqual(0, App.Run<UnusedGame>(options));
 
-        Assert.False(Game.IsRunning);
+        Assert.False(App.IsRunning);
         var message = Assert.Single(LogMessages.Messages);
         Assert.Contains("The game couldn't start", message, StringComparison.Ordinal);
         Assert.Contains(reason, message, StringComparison.Ordinal);

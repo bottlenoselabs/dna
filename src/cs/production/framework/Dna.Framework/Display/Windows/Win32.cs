@@ -46,7 +46,7 @@ internal static class Win32
     private static uint _threadId;
     private static nint _wakeWindow;
     private static bool _isGameDone;
-    private static delegate*<void> _runGame;
+    private static delegate*<void> _runApp;
 
     public static bool IsInitialized => _windowClass != 0;
 
@@ -120,11 +120,11 @@ internal static class Win32
         Display.WriteCopied();
     }
 
-    public static bool RunGame(delegate*<void> run)
+    public static bool RunApp(delegate*<void> run)
     {
-        _runGame = run;
+        _runApp = run;
         _isGameDone = false;
-        var thread = Thread.Start(&RunGameThread, ThreadWork.Frame);
+        var thread = Thread.Start(&RunAppThread, ThreadWork.Frame);
         if (thread.IsError)
         {
             return false;
@@ -267,11 +267,11 @@ internal static class Win32
         destination[length] = '\0';
     }
 
-    private static void RunGameThread()
+    private static void RunAppThread()
     {
         unsafe
         {
-            _runGame();
+            _runApp();
         }
         Volatile.Write(ref _isGameDone, true);
         _ = User32.PostMessage(_wakeWindow, NullMessage, 0, 0);

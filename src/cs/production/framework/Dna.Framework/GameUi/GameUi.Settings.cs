@@ -32,18 +32,18 @@ public static partial class GameUi
 
     private static ReadOnlySpan<byte> VolumePath => "volume.txt"u8;
 
-    private static bool AreSettingsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
+    private static bool AreSettingsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static void ReadSettings()
     {
-        if (!AreSettingsKept || Game.IsSafeMode)
+        if (!AreSettingsKept || App.IsSafeMode)
         {
             return;
         }
 
         SafeAreaPercent = ReadNumber(SafeAreaPath, (int)DefaultSafeAreaPercent);
         IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
-        Game.FrameRateTarget = ReadNumber(FrameRatePath, FrameRates.BestPerformance);
+        App.FrameRateTarget = ReadNumber(FrameRatePath, FrameRates.BestPerformance);
         Audio.VolumePercent = ReadNumber(VolumePath, Audio.DefaultVolumePercent);
     }
 
@@ -96,12 +96,12 @@ public static partial class GameUi
 
     public static void MenuFrameRate()
     {
-        var displayFrameRate = Game.DisplayFrameRate;
+        var displayFrameRate = App.DisplayFrameRate;
         var options = new GameUiMenuRowOptions
         {
             Hint = "Fewer frames a second use less power, but the game feels slower to respond."u8
         };
-        var target = FrameRates.GetOffered(Game.FrameRateTarget, displayFrameRate);
+        var target = FrameRates.GetOffered(App.FrameRateTarget, displayFrameRate);
         var change = MenuChoice("Frame rate"u8, GetFrameRateName(target), options);
         if (change != 0)
         {
@@ -150,7 +150,7 @@ public static partial class GameUi
 
     private static void SetFrameRateTarget(int target)
     {
-        Game.FrameRateTarget = target;
+        App.FrameRateTarget = target;
         if (AreSettingsKept)
         {
             WriteNumber(FrameRatePath, target);

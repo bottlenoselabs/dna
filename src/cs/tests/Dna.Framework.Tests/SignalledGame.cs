@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal partial struct SignalledGame : IGame
+internal partial struct SignalledGame : IApp
 {
     public const int SignalFrame = 3;
     public const int MaximumFrameCount = 5000;
@@ -16,7 +16,7 @@ internal partial struct SignalledGame : IGame
     public static int Run()
     {
         FrameCount = 0;
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             FrameCount++;
             if (FrameCount == SignalFrame)

@@ -25,7 +25,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         helpLinkUri: "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#platform-rules");
 
     private static readonly ImmutableHashSet<string> TypesForEveryone = ImmutableHashSet.Create(
-        "App",
+        "Process",
         "Checks",
         "TargetPlatform",
         "Utf16",

@@ -19,7 +19,7 @@ internal static class MapRawFile
 
     private static Result Save(ref Map map, bool isReplacingChanges)
     {
-        if (Game.IsReplaying)
+        if (App.IsReplaying)
         {
             return Result.Success;
         }

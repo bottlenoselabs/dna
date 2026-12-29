@@ -812,10 +812,10 @@ internal partial struct WorldState
 
     internal readonly ulong GetStateHash()
     {
-        var hash = GameStateHash.Add(GameStateHash.Empty, (ulong)_progressCount);
-        hash = GameStateHash.Add(hash, HashTables());
-        hash = GameStateHash.Add(hash, HashSingletons());
-        return GameStateHash.Add(hash, HashSystems());
+        var hash = AppStateHash.Add(AppStateHash.Empty, (ulong)_progressCount);
+        hash = AppStateHash.Add(hash, HashTables());
+        hash = AppStateHash.Add(hash, HashSingletons());
+        return AppStateHash.Add(hash, HashSystems());
     }
 
     private readonly ulong HashTables()

@@ -14,7 +14,7 @@ internal static class FailedChecks
         Messages.Clear();
         unsafe
         {
-            App.CrashWriter = &Write;
+            Process.CrashWriter = &Write;
         }
     }
 
@@ -22,7 +22,7 @@ internal static class FailedChecks
     {
         unsafe
         {
-            App.CrashWriter = null;
+            Process.CrashWriter = null;
         }
 
         Messages.Clear();

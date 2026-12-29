@@ -5,7 +5,7 @@ using bottlenoselabs.Dna.Tools;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
-[Collection(nameof(GameSharedState))]
+[Collection(nameof(AppSharedState))]
 public sealed class SoundDraftFunctionsTests
 {
     private const string SayNoIdea = "echo '{\"type\":\"stream_event\",\"event\":{\"delta\":{\"text\":\"No idea.\"}}}'\necho '{\"is_error\":false,\"type\":\"result\"}'";
@@ -179,8 +179,8 @@ public sealed class SoundDraftFunctionsTests
     public unsafe void GivenAReplay_WhenASoundIsDescribed_ThenClaudeIsNotAsked()
     {
         using var sound = new FakeSound(FakeClaude.Say(FakeSound.Recipe) + FakeClaude.End());
-        _ = Game.IsReplaying;
-        ref var state = ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        _ = App.IsReplaying;
+        ref var state = ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
         state.IsReplaying = true;
 
         sound.Describe("A laser");

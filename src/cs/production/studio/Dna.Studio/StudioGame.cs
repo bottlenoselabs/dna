@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Studio;
 
-internal struct StudioGame : IGame
+internal struct StudioGame : IApp
 {
     private const float FontPixelsPerScreen = 900;
     private const long LongestWaitForAProgramTicks = TimeSpan.TicksPerSecond / 10;
@@ -53,7 +53,7 @@ internal struct StudioGame : IGame
         ref SoundPlayer player)
     {
         var wasProgramRunning = false;
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
@@ -92,7 +92,7 @@ internal struct StudioGame : IGame
             frame.End();
             var isProgramRunning = gameRun.IsRunning || chat.Program.IsAlive || sound.IsBeingMade;
             var isWaitShort = isProgramRunning || wasProgramRunning;
-            Game.WaitForInput(isWaitShort ? TimeSpan.FromTicks(LongestWaitForAProgramTicks) : TimeSpan.MaxValue);
+            App.WaitForInput(isWaitShort ? TimeSpan.FromTicks(LongestWaitForAProgramTicks) : TimeSpan.MaxValue);
             wasProgramRunning = isProgramRunning;
         }
     }

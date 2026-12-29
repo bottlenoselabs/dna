@@ -139,6 +139,6 @@ State.Plugins.Show(plugin, ref clock);
 - **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
 - **Log:** a plugin's messages and the game's are kept together, and a plugin can [read them](07-logging.md#reading-the-log).
 - **Textures:** a plugin reads a texture's size, but only the game makes one, destroys it or reads its pixels.
-- **How the game runs:** `Game.HasWindow` and `Game.IsRecordingOrReplaying` are the game's.
+- **How the game runs:** `App.HasWindow` and `App.IsRecordingOrReplaying` are the game's.
 
-`Input`, the GPU, a published game's assets and the rest of `Game` aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.
+`Input`, the GPU, a published game's assets and the rest of `App` aren't initialized in a library, so a plugin gets its input from `HandleEvent` and draws with the `Ui`.
