@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
+[AllowCopy]
 public readonly ref struct ObjectPoolEntry<T>
     where T : unmanaged
 {

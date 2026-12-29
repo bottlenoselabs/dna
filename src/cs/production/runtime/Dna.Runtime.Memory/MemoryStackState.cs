@@ -11,7 +11,7 @@ internal struct MemoryStackState
     public uint Generation;
     public uint LastGeneration;
     public int CallSite;
-    public Id<MemoryAllocatorState> Allocator;
+    public IdTableId<MemoryAllocatorState> Allocator;
     public ushort FirstArrayOffset;
     public bool StaysReadable;
     public MemoryStackArray* Top;

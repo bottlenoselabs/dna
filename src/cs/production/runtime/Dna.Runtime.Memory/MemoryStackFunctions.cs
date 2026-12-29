@@ -31,7 +31,7 @@ internal static class MemoryStackFunctions
         stacks.MaximumBytes = maximumBytes;
     }
 
-    public static MemoryStackState* Create(Id<MemoryAllocatorState> allocatorId, int callSite)
+    public static MemoryStackState* Create(IdTableId<MemoryAllocatorState> allocatorId, int callSite)
     {
         var address = TakeFree();
         if (address == null)
@@ -92,7 +92,7 @@ internal static class MemoryStackFunctions
         AddFree(address);
     }
 
-    public static void DestroyAll(Id<MemoryAllocatorState> allocatorId)
+    public static void DestroyAll(IdTableId<MemoryAllocatorState> allocatorId)
     {
         for (var address = GetFirst(); address != null; address = Get(address).Next)
         {

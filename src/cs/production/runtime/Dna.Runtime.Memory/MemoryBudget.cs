@@ -8,9 +8,9 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public readonly struct MemoryBudget : IStringFormattable
 {
-    private readonly Id<MemoryBudgetState> _id;
+    private readonly IdTableId<MemoryBudgetState> _id;
 
-    internal MemoryBudget(Id<MemoryBudgetState> id)
+    internal MemoryBudget(IdTableId<MemoryBudgetState> id)
     {
         _id = id;
     }
@@ -33,7 +33,7 @@ public readonly struct MemoryBudget : IStringFormattable
 
     internal long OverBytes => IsAlive ? Volatile.Read(ref State.OverBytes) : 0;
 
-    internal Id<MemoryBudgetState> Id => _id;
+    internal IdTableId<MemoryBudgetState> Id => _id;
 
     private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
 

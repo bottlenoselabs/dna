@@ -15,9 +15,9 @@ internal static class MemoryAllocatorFunctions
 
     private const nuint OffsetSize = sizeof(uint);
 
-    public static Id<MemoryAllocatorState> Create(
+    public static IdTableId<MemoryAllocatorState> Create(
         MemoryBudget budget,
-        Id<MemoryAllocatorState> sourceId,
+        IdTableId<MemoryAllocatorState> sourceId,
         StringInline name)
     {
         var id = MemoryRegistryFunctions.AddAllocator();
@@ -34,7 +34,7 @@ internal static class MemoryAllocatorFunctions
         return id;
     }
 
-    public static void Destroy(Id<MemoryAllocatorState> id)
+    public static void Destroy(IdTableId<MemoryAllocatorState> id)
     {
         ref var state = ref MemoryRegistryFunctions.GetAllocator(id);
         if (state.Start != null)
@@ -57,7 +57,7 @@ internal static class MemoryAllocatorFunctions
     }
 
     public static byte* AllocateFrom(
-        Id<MemoryAllocatorState> sourceId,
+        IdTableId<MemoryAllocatorState> sourceId,
         nuint size,
         nuint alignment,
         int callSite)
@@ -91,7 +91,7 @@ internal static class MemoryAllocatorFunctions
     }
 
     public static byte* ReallocateFrom(
-        Id<MemoryAllocatorState> sourceId,
+        IdTableId<MemoryAllocatorState> sourceId,
         byte* address,
         nuint oldSize,
         nuint size,
@@ -138,7 +138,7 @@ internal static class MemoryAllocatorFunctions
     }
 
     public static bool FreeFrom(
-        Id<MemoryAllocatorState> sourceId,
+        IdTableId<MemoryAllocatorState> sourceId,
         byte* address,
         nuint size,
         int callSite)
@@ -265,7 +265,7 @@ internal static class MemoryAllocatorFunctions
         return MemoryRegistryFunctions.Untrack(allocatorId, address, size);
     }
 
-    public static void ReportLeaks(Id<MemoryAllocatorState> id)
+    public static void ReportLeaks(IdTableId<MemoryAllocatorState> id)
     {
         if (!Checks.IsEnabled)
         {

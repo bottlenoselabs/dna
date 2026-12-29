@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
+[AllowCopy]
 internal struct MapAssets
 {
     public MapName Name;

@@ -12,7 +12,7 @@ public sealed class IdTableTests
     [Fact]
     public void WhenTheSizeOfAnIdIsRead_ThenItIs8Bytes()
     {
-        Assert.Equal(8, Unsafe.SizeOf<Id<long>>());
+        Assert.Equal(8, Unsafe.SizeOf<IdTableId<long>>());
     }
 
     [Fact]
@@ -20,7 +20,7 @@ public sealed class IdTableTests
     {
         var block = CreateTable(out var table);
 
-        Assert.True(default(Id<long>).IsNone);
+        Assert.True(default(IdTableId<long>).IsNone);
         Assert.False(table.IsAlive(default));
         Assert.False(table.Remove(default));
         Assert.False(table.TryGetId(0, out _));

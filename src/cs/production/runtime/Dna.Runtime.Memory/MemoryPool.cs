@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Runtime;
 [PublicAPI]
 public readonly struct MemoryPool
 {
-    private readonly Id<MemoryAllocatorState> _id;
+    private readonly IdTableId<MemoryAllocatorState> _id;
 
-    internal MemoryPool(Id<MemoryAllocatorState> id)
+    internal MemoryPool(IdTableId<MemoryAllocatorState> id)
     {
         _id = id;
     }

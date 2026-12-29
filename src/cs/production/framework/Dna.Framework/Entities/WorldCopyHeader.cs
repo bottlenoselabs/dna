@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct WorldCopyHeader
 {
-    public Id<MemoryAllocatorState> World;
+    public IdTableId<MemoryAllocatorState> World;
     public long ProgressCount;
     public int FirstFree;
     public int EntityCount;

@@ -52,7 +52,7 @@ internal struct IdTable<T>
         return highest;
     }
 
-    public Id<T> Add(in T state)
+    public IdTableId<T> Add(in T state)
     {
         var slotNumber = TakeSlot();
         if (slotNumber == 0)
@@ -64,10 +64,10 @@ internal struct IdTable<T>
         var generation = (slot.Generation == 0 ? _firstGeneration : slot.Generation) + 1;
         slot.State = state;
         Volatile.Write(ref slot.Generation, generation);
-        return new Id<T>(slotNumber, generation);
+        return new IdTableId<T>(slotNumber, generation);
     }
 
-    public bool Remove(Id<T> id)
+    public bool Remove(IdTableId<T> id)
     {
         if (!IsAlive(id))
         {
@@ -81,7 +81,7 @@ internal struct IdTable<T>
         return true;
     }
 
-    public readonly bool IsAlive(Id<T> id)
+    public readonly bool IsAlive(IdTableId<T> id)
     {
         return !id.IsNone && id.Slot <= _capacity && Volatile.Read(ref GetSlot(id.Slot).Generation) == id.Generation;
     }
@@ -91,11 +91,11 @@ internal struct IdTable<T>
         return ref GetSlot(slot).State;
     }
 
-    public readonly bool TryGetId(uint slot, out Id<T> id)
+    public readonly bool TryGetId(uint slot, out IdTableId<T> id)
     {
         var generation = Volatile.Read(ref GetSlot(slot).Generation);
         var isTaken = IdSlot<T>.IsTaken(generation);
-        id = isTaken ? new Id<T>(slot, generation) : default;
+        id = isTaken ? new IdTableId<T>(slot, generation) : default;
         return isTaken;
     }
 

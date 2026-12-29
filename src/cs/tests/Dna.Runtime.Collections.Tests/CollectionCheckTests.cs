@@ -95,6 +95,21 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnIdOfAnotherPool_WhenThePoolIsAskedForIt_ThenItIsAProblem()
+    {
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var other = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        _ = pool.Add(1);
+        var otherId = other.Add(2);
+
+        _ = Assert.Throws<NullReferenceException>(() => pool.Get(otherId));
+
+        Assert.Contains("from another ObjectPoolBounded", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        pool.Destroy();
+        other.Destroy();
+    }
+
+    [Fact]
     public void WhenAnItemIsRemovedOrInsertedOutsideAnArray_ThenItIsAProblemAndTheCountStays()
     {
         var items = ArrayDynamic.Create<int>(Memory.Allocator);

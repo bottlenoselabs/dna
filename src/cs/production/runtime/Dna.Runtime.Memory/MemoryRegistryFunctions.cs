@@ -183,12 +183,12 @@ internal static class MemoryRegistryFunctions
         return ref SharedRegistry.ThreadAllocations[threadIndex];
     }
 
-    public static ref MemoryBudgetState GetBudget(Id<MemoryBudgetState> id)
+    public static ref MemoryBudgetState GetBudget(IdTableId<MemoryBudgetState> id)
     {
         return ref RegistryState.Budgets.GetState(id.Slot);
     }
 
-    public static ref MemoryAllocatorState GetAllocator(Id<MemoryAllocatorState> id)
+    public static ref MemoryAllocatorState GetAllocator(IdTableId<MemoryAllocatorState> id)
     {
         return ref RegistryState.Allocators.GetState(id.Slot);
     }
@@ -198,7 +198,7 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.Allocators.GetState(id);
     }
 
-    public static bool TryGetAllocatorId(uint slot, out Id<MemoryAllocatorState> id)
+    public static bool TryGetAllocatorId(uint slot, out IdTableId<MemoryAllocatorState> id)
     {
         return RegistryState.Allocators.TryGetId(slot, out id);
     }
@@ -208,12 +208,12 @@ internal static class MemoryRegistryFunctions
         return HasRegistry && Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
     }
 
-    public static bool IsAlive(Id<MemoryBudgetState> id)
+    public static bool IsAlive(IdTableId<MemoryBudgetState> id)
     {
         return HasRegistry && RegistryState.Budgets.IsAlive(id);
     }
 
-    public static bool IsAlive(Id<MemoryAllocatorState> id)
+    public static bool IsAlive(IdTableId<MemoryAllocatorState> id)
     {
         return HasRegistry && RegistryState.Allocators.IsAlive(id);
     }
@@ -241,7 +241,7 @@ internal static class MemoryRegistryFunctions
         registry.Lock.Exit();
     }
 
-    public static Id<MemoryBudgetState> AddBudget()
+    public static IdTableId<MemoryBudgetState> AddBudget()
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
@@ -250,7 +250,7 @@ internal static class MemoryRegistryFunctions
         return id;
     }
 
-    public static void RemoveBudget(Id<MemoryBudgetState> id)
+    public static void RemoveBudget(IdTableId<MemoryBudgetState> id)
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
@@ -258,7 +258,7 @@ internal static class MemoryRegistryFunctions
         registry.Lock.Exit();
     }
 
-    public static Id<MemoryAllocatorState> AddAllocator()
+    public static IdTableId<MemoryAllocatorState> AddAllocator()
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
@@ -267,7 +267,7 @@ internal static class MemoryRegistryFunctions
         return id;
     }
 
-    public static void RemoveAllocator(Id<MemoryAllocatorState> id)
+    public static void RemoveAllocator(IdTableId<MemoryAllocatorState> id)
     {
         MemoryStackFunctions.DestroyAll(id);
         ref var registry = ref RegistryState;
