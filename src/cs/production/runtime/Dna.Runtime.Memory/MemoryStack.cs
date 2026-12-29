@@ -47,6 +47,15 @@ public readonly struct MemoryStack
     }
 
     [EndsRef]
+    public void Clear()
+    {
+        if (CheckUsable())
+        {
+            MemoryStackFunctions.Clear(_state);
+        }
+    }
+
+    [EndsRef]
     public void Destroy()
     {
         if (_state == null || (!Checks.IsEnabled && !IsAlive) || !CheckUsable())

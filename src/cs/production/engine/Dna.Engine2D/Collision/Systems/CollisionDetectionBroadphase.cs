@@ -12,25 +12,22 @@ internal struct CollisionDetectionBroadphase : ISystem
 
     private readonly EntityQuery _entitiesWithBoxes;
     private readonly EntityQuery _points;
-    private MemoryBlock _boxes;
-    private MemoryBlock _entities;
-    private CollisionBoxesBySize _boxesBySize;
-    private CollisionHitsOfPoints _hitsOfPoints;
+    private readonly MemoryStack _stack;
+    private ArrayFrozen<CollisionHit> _hits;
 
     public CollisionDetectionBroadphase(World world, EntityQuery points)
     {
         _entitiesWithBoxes = world.Query<WorldTransform, CollisionBox>();
         _points = points;
+        _stack = MemoryStack.Create(Memory.Allocator);
     }
 
     public void Run(World world)
     {
+        _stack.Clear();
         var mostCount = _entitiesWithBoxes.Count;
-        CollisionMemoryFunctions.Reserve<CollisionShape>(ref _boxes, mostCount);
-        CollisionMemoryFunctions.Reserve<Entity>(ref _entities, mostCount);
-        var boxes = _boxes.AsSpan<CollisionShape>();
-        var entities = _entities.AsSpan<Entity>();
-        var count = 0;
+        var boxes = _stack.CreateArrayBounded<CollisionShape>(mostCount);
+        var entities = _stack.CreateArrayBounded<Entity>(mostCount);
         foreach (var table in _entitiesWithBoxes)
         {
             ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
@@ -47,28 +44,35 @@ internal struct CollisionDetectionBroadphase : ISystem
                     continue;
                 }
 
-                boxes[count] = GetShapeInWorld(boxInEntity, box, worldTransform.Matrix);
-                entities[count] = entitiesOfTable[row];
-                count++;
+                _ = boxes.Add(GetShapeInWorld(boxInEntity, box, worldTransform.Matrix));
+                _ = entities.Add(entitiesOfTable[row]);
             }
         }
 
-        _boxesBySize.Fill(boxes[..count]);
         world.Get<CollisionEntities>().Set(
-            _boxesBySize,
-            _boxes,
-            _entities,
-            count);
-        _hitsOfPoints.Prepare(_points);
-        world.Get<CollisionHitsOfPoints>() = _hitsOfPoints;
+            CollisionBoxesBySize.Create(_stack, boxes.AsSpan()),
+            boxes,
+            entities);
+        ReserveHits(CollisionHitsOfPoints.MostHitsOfAPoint * _points.Count);
+        world.Get<CollisionHitsOfPoints>() = CollisionHitsOfPoints.Create(_stack, _hits, _points);
     }
 
     public void Destroy()
     {
-        _hitsOfPoints.Destroy();
-        _boxesBySize.Destroy();
-        Memory.Allocator.Free(_entities);
-        Memory.Allocator.Free(_boxes);
+        _hits.Destroy();
+        _stack.Destroy();
+    }
+
+    private void ReserveHits(int count)
+    {
+        if (_hits.IsAlive && _hits.Count >= count)
+        {
+            return;
+        }
+
+        var newCount = Math.Max(count, 2 * _hits.Count);
+        _hits.Destroy();
+        _hits = ArrayFrozen.Create<CollisionHit>(Memory.Allocator, newCount);
     }
 
     private static CollisionShape GetShapeInWorld(

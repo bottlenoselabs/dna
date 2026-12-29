@@ -102,6 +102,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("static ArrayDynamic<Enemy> s_enemies; static void F() { ref var first = ref s_enemies[0]; s_enemies.Clear(); first.Health = 1; }")]
     [InlineData("static void F() { var a = Memory.LocalStack.CreateArrayBounded<Enemy>(4); ref var first = ref a[0]; a.Destroy(); first.Health = 1; }")]
     [InlineData("static void F() { var a = Memory.LocalStack.CreateArrayBounded<Enemy>(4); ref var first = ref a[0]; Memory.LocalStack.Destroy(); first.Health = 1; }")]
+    [InlineData("static void F(MemoryStack stack) { var a = stack.CreateArrayBounded<Enemy>(4); ref var first = ref a[0]; stack.Clear(); first.Health = 1; }")]
     [InlineData("static ArrayBounded<int> Make(MemoryStack stack) { Fill(stack, out var made); return made; } static void Fill(MemoryStack stack, out ArrayBounded<int> made) { made = stack.CreateArrayBounded<int>(4); } static void F(MemoryStack stack) { ref var first = ref Make(stack).AsSpan()[0]; stack.Destroy(); first = 1; }")]
     [InlineData("static void F(ArrayDynamic<Enemy> a) { _ = a[0].Loot.Add(RemoveFirst(a)); }")]
     [InlineData("static void F(ArrayDynamic<Enemy> a) { HitAll(a.AsSpan(), RemoveFirst(a)); }")]

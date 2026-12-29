@@ -1,24 +1,28 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
 [NotState]
 public struct CollisionHits
 {
-    private MemoryBlock _hits;
+    private ArrayFrozen<CollisionHit> _hits;
+    private int _count;
 
-    public int Count { get; private set; }
+    public readonly int Count => _hits.IsAlive ? _count : 0;
 
+    [UnscopedRef]
     public readonly ReadOnlySpan<CollisionHit> AsSpan()
     {
-        return _hits.AsSpan<CollisionHit>()[..Count];
+        return _hits.IsAlive ? _hits.AsSpan()[.._count] : default;
     }
 
-    internal void Set(in MemoryBlock hits, int count)
+    internal void Set(ArrayFrozen<CollisionHit> hits, int count)
     {
         _hits = hits;
-        Count = count;
+        _count = count;
     }
 }

@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
@@ -8,12 +10,13 @@ namespace bottlenoselabs.Dna.Engine2D;
 public struct CollisionEntities
 {
     private CollisionBoxesBySize _boxesBySize;
-    private MemoryBlock _boxes;
-    private MemoryBlock _entities;
+    private ArrayBounded<CollisionShape> _boxes;
+    private ArrayBounded<Entity> _entities;
 
-    public int Count { get; private set; }
+    public readonly int Count => Boxes.Length;
 
-    public readonly ReadOnlySpan<CollisionShape> Boxes => _boxes.AsSpan<CollisionShape>()[..Count];
+    [UnscopedRef]
+    public readonly ReadOnlySpan<CollisionShape> Boxes => _boxes.IsAlive ? _boxes.AsSpan() : default;
 
     public readonly bool TryHitSegment(
         Vector2 start,
@@ -22,26 +25,24 @@ public struct CollisionEntities
     {
         hit = default;
         var sweep = CollisionSweep.CreateForSegment(start, displacement);
-        if (!_boxesBySize.TryHit(ref sweep))
+        if (!_boxes.IsAlive || !_boxesBySize.TryHit(ref sweep))
         {
             return false;
         }
 
         var boxIndex = _boxesBySize.GetBoxIndex(sweep.HitIndex);
         hit = sweep.Hit;
-        hit.Entity = _entities.AsSpan<Entity>()[boxIndex];
+        hit.Entity = _entities[boxIndex];
         return true;
     }
 
     internal void Set(
         in CollisionBoxesBySize boxesBySize,
-        in MemoryBlock boxes,
-        in MemoryBlock entities,
-        int count)
+        ArrayBounded<CollisionShape> boxes,
+        ArrayBounded<Entity> entities)
     {
         _boxesBySize = boxesBySize;
         _boxes = boxes;
         _entities = entities;
-        Count = count;
     }
 }
