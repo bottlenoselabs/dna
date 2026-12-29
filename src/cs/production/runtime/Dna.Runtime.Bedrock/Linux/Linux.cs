@@ -44,18 +44,4 @@ internal static partial class Linux
     [SupportedOSPlatform("linux")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpid")]
     public static safe partial int GetProcessId();
-
-    [SupportedOSPlatform("linux")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "read")]
-    public static unsafe partial nint ReadDescriptor(
-        int descriptor,
-        void* buffer,
-        nuint count);
-
-    [SupportedOSPlatform("linux")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "poll")]
-    public static unsafe partial int WaitForDescriptors(
-        PollDescriptor* descriptors,
-        nuint count,
-        int timeout);
 }

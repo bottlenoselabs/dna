@@ -96,7 +96,7 @@ internal static partial class DirectoryWatcher
             {
                 unsafe
                 {
-                    var ready = Linux.WaitForDescriptors(start, 2, WaitForever);
+                    var ready = Unix.WaitForDescriptors(start, 2, WaitForever);
                     isStopped = ready < 0 || start[1].ReturnedEvents != 0;
                     isChanged = start[0].ReturnedEvents != 0;
                 }
@@ -116,7 +116,7 @@ internal static partial class DirectoryWatcher
             {
                 unsafe
                 {
-                    _ = Linux.ReadDescriptor(_changes, buffer, ChangeBufferSize);
+                    _ = Unix.ReadDescriptor(_changes, buffer, ChangeBufferSize);
                 }
             }
 

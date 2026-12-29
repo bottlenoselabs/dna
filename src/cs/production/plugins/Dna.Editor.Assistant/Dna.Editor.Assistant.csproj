@@ -1,0 +1,35 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <AssemblyName>Dna.Editor.Assistant</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Editor.Assistant</RootNamespace>
+    <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
+    <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+    <Using Include="bottlenoselabs.Dna.Tools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Editor.Assistant.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../tools/Dna.Tools/Dna.Tools.csproj" />
+    <ProjectReference Include="../Dna.Editor/Dna.Editor.csproj" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

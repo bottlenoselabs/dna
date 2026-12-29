@@ -240,6 +240,16 @@ internal static partial class Kernel32
         uint size);
 
     [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "PeekNamedPipe")]
+    public static unsafe partial int PeekPipe(
+        nint pipe,
+        byte* buffer,
+        uint bufferSize,
+        uint* read,
+        uint* available,
+        uint* left);
+
+    [SupportedOSPlatform("windows")]
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "SetHandleInformation")]
     public static safe partial int SetHandleFlags(
         nint handle,
