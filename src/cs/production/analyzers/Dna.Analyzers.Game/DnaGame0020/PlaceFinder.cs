@@ -141,6 +141,7 @@ internal sealed class PlaceFinder(Dictionary<ISymbol, RefFunction> functions)
             IArgumentOperation { Parameter: { RefKind: RefKind.Out, Type.IsRefLikeType: true } } argument => GetGivenBack(function, argument),
             IArgumentOperation { Parameter.RefKind: RefKind.None } argument => GetOriginals(function, argument.Value),
             IArgumentOperation argument => Get(function, argument.Value),
+            IConversionOperation { OperatorMethod: not null, Type.IsRefLikeType: true } conversion => GetItemsOf(function, conversion.Operand),
             IConversionOperation conversion => Get(function, conversion.Operand),
             IUtf8StringOperation => [Place.ConstantText],
             ITupleOperation tuple => tuple.Elements.SelectMany(x => Get(function, x)),

@@ -52,6 +52,8 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("ObjectPoolBounded<int>", "ref var item = ref items.Get(default); END; item = 1;", "Clear()|Destroy()")]
     [InlineData("StringBounded", "var text = items.AsUtf8(); END; _ = text[0];", "Insert(0, default)|Remove(0, 1)|Clear()|Destroy()")]
     [InlineData("StringBuilder", "var text = items.AsUtf8(); END; _ = text[0];", "Destroy()")]
+    [InlineData("StringBounded", "StringSpan text = items; END; _ = text.AsUtf8()[0];", "Insert(0, default)|Remove(0, 1)|Clear()|Destroy()")]
+    [InlineData("StringBuilder", "StringSpan text = items; END; _ = text.AsUtf8()[0];", "Destroy()")]
     [InlineData("MemoryStack", "ref var item = ref items.CreateArrayBounded<int>(4)[0]; END; item = 1;", "Destroy()")]
     [InlineData("MemoryStack", "ref var item = ref items.CreateHashMapBounded<HashKey<int>, int>(4).GetValueRefOrNullRef(new(1)); END; item = 1;", "Destroy()")]
     [InlineData("GpuHeap", "var bytes = items.GetSpan<int>(0, 8); END; bytes[0] = 1;", "Destroy()")]
@@ -118,6 +120,8 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("static void F(ref QueueBoundedInline<Weapon, Pockets> q) { q.AsSpans(out var first, out _); _ = q.Dequeue(); first[0].Ammo = 1; }")]
     [InlineData("static void Split(Span<Enemy> all, out Span<Enemy> half) { half = all[1..]; } static void F(ArrayDynamic<Enemy> a) { Split(a.AsSpan(), out var half); a.Clear(); half[0].Health = 1; }")]
     [InlineData("static void F(ArrayDynamic<Backpack> a) { ref var name = ref a[0].Name; a.Clear(); _ = name.Length; }")]
+    [InlineData("static void Show(StringSpan text, int number) { } static int Empty(StringBounded text) { text.Clear(); return 0; } static void F(StringBounded text) { Show(text, Empty(text)); }")]
+    [InlineData("ref struct Options { public StringSpan Hint { get; init; } } static void Show(in Options options) { } static void F(StringBounded text) { var options = new Options { Hint = text }; text.Clear(); Show(options); }")]
     [InlineData("static void F(Entity e) { ref var bag = ref e.Get<Backpack>(); ref var weapon = ref bag.Weapons[0]; bag.Weapons.RemoveAt(0); weapon.Ammo = 1; }")]
     [InlineData("static void F(World world) { ref var level = ref world.Get<Level>(); ref var enemy = ref level.Enemies[0]; Clear(ref level); enemy.Health = 1; }")]
     [InlineData("static ref Level GetLevel(World world) { return ref world.Get<Level>(); } static void F(World world) { ref var enemy = ref GetLevel(world).Enemies[0]; world.Get<Level>().Enemies.Clear(); enemy.Health = 1; }")]
@@ -423,6 +427,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("public static void F([EndsRef] World world, in long health) { var entity = world.CreateEntity(); _ = entity.Set(health); }", "C.F(World, in long)", "health")]
     [InlineData("public static void F([EndsRef] World world, ref readonly long health) { _ = world.CreateEntity(); _ = health; }", "C.F(World, ref readonly long)", "health")]
     [InlineData("public static void F([EndsRef] World world, ReadOnlySpan<long> healths) { _ = world.CreateEntity(); _ = healths[0]; }", "C.F(World, ReadOnlySpan<long>)", "healths")]
+    [InlineData("public static void F([EndsRef] World world, StringSpan name) { _ = world.CreateEntity(); _ = name.AsUtf8()[0]; }", "C.F(World, StringSpan)", "name")]
     public async Task GivenAFunctionThatReadsWhatItWasGivenAfterItEndedRefs_WhenTheCodeIsAnalyzed_ThenItHasAWarning(
         string code,
         string function,
