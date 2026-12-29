@@ -22,7 +22,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Framework.$(GpuApi)Backend" Alias="NativeBackend" />
+    <Using Include="bottlenoselabs.Dna.Framework.GpuBackend$(GpuApi)" Alias="GpuBackendNative" Condition=" '$(GpuApi)' != 'WebGpu' " />
+    <Using Include="bottlenoselabs.Dna.Framework.GpuBackendWeb" Alias="GpuBackendNative" Condition=" '$(GpuApi)' == 'WebGpu' " />
   </ItemGroup>
 
   <ItemGroup>

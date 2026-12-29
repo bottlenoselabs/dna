@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class VulkanBackend
+internal static partial class GpuBackendVulkan
 {
     private const uint VertexShader = 0x1;
     private const uint FragmentShader = 0x10;

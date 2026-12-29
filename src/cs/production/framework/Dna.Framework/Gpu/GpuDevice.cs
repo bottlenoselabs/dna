@@ -23,7 +23,7 @@ public static class GpuDevice
 
     public static bool IsInitialized { get; private set; }
 
-    public static GpuApi Api => State.Api == GpuApi.Default ? NativeBackend.Api : State.Api;
+    public static GpuApi Api => State.Api == GpuApi.Default ? GpuBackendNative.Api : State.Api;
 
     internal static ObjectPoolBounded<GpuHeapState> Heaps { get; private set; }
 
@@ -77,12 +77,12 @@ public static class GpuDevice
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
-        if (options.Api is not (GpuApi.Default or GpuApi.None or NativeBackend.Api))
+        if (options.Api is not (GpuApi.Default or GpuApi.None or GpuBackendNative.Api))
         {
             return Error.Create(
                 ErrorCode.NotSupported,
                 "The game was built for {0}, so it can't use {1}."u8,
-                GpuApiFunctions.GetName(NativeBackend.Api),
+                GpuApiFunctions.GetName(GpuBackendNative.Api),
                 GpuApiFunctions.GetName(options.Api));
         }
 

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class VulkanBackend
+internal static partial class GpuBackendVulkan
 {
     private const uint TimelineSemaphore = 1;
 

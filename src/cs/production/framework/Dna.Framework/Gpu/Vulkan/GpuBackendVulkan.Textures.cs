@@ -5,7 +5,7 @@ using System.Numerics;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class VulkanBackend
+internal static partial class GpuBackendVulkan
 {
     private const uint SampledUsage = 0x4;
     private const uint StorageImageUsage = 0x8;

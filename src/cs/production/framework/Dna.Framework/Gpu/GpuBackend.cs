@@ -10,46 +10,46 @@ internal static class GpuBackend
     public static Result Initialize(in GpuOptions options)
     {
         _isWithoutGpu = options.Api == GpuApi.None;
-        return _isWithoutGpu ? NoneBackend.Initialize(options) : NativeBackend.Initialize(options);
+        return _isWithoutGpu ? GpuBackendNone.Initialize(options) : GpuBackendNative.Initialize(options);
     }
 
     public static void Shutdown()
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.Shutdown();
+            GpuBackendNone.Shutdown();
             _isWithoutGpu = false;
             return;
         }
 
-        NativeBackend.Shutdown();
+        GpuBackendNative.Shutdown();
     }
 
     public static void WaitIdle()
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.WaitIdle();
+            GpuBackendNone.WaitIdle();
             return;
         }
 
-        NativeBackend.WaitIdle();
+        GpuBackendNative.WaitIdle();
     }
 
     public static Result CreateHeap(ref GpuHeapState state)
     {
-        return _isWithoutGpu ? NoneBackend.CreateHeap(ref state) : NativeBackend.CreateHeap(ref state);
+        return _isWithoutGpu ? GpuBackendNone.CreateHeap(ref state) : GpuBackendNative.CreateHeap(ref state);
     }
 
     public static void DestroyHeap(in GpuHeapState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyHeap(state);
+            GpuBackendNone.DestroyHeap(state);
             return;
         }
 
-        NativeBackend.DestroyHeap(state);
+        GpuBackendNative.DestroyHeap(state);
     }
 
     public static Result CreateTexture(
@@ -58,69 +58,69 @@ internal static class GpuBackend
         ref GpuTextureState state)
     {
         return _isWithoutGpu
-            ? NoneBackend.CreateTexture(options, isRenderTarget, ref state)
-            : NativeBackend.CreateTexture(options, isRenderTarget, ref state);
+            ? GpuBackendNone.CreateTexture(options, isRenderTarget, ref state)
+            : GpuBackendNative.CreateTexture(options, isRenderTarget, ref state);
     }
 
     public static void DestroyTexture(in GpuTextureState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyTexture(state);
+            GpuBackendNone.DestroyTexture(state);
             return;
         }
 
-        NativeBackend.DestroyTexture(state);
+        GpuBackendNative.DestroyTexture(state);
     }
 
     public static Result CreateSampler(in GpuSamplerOptions options, out GpuSamplerState state)
     {
-        return _isWithoutGpu ? NoneBackend.CreateSampler(options, out state) : NativeBackend.CreateSampler(options, out state);
+        return _isWithoutGpu ? GpuBackendNone.CreateSampler(options, out state) : GpuBackendNative.CreateSampler(options, out state);
     }
 
     public static void DestroySampler(in GpuSamplerState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroySampler(state);
+            GpuBackendNone.DestroySampler(state);
             return;
         }
 
-        NativeBackend.DestroySampler(state);
+        GpuBackendNative.DestroySampler(state);
     }
 
     public static Result PrepareMipmaps(GpuFormat format)
     {
-        return _isWithoutGpu ? NoneBackend.PrepareMipmaps(format) : NativeBackend.PrepareMipmaps(format);
+        return _isWithoutGpu ? GpuBackendNone.PrepareMipmaps(format) : GpuBackendNative.PrepareMipmaps(format);
     }
 
     public static void ReadPixels(in GpuTextureState state, Span<byte> destination)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.ReadPixels(state, destination);
+            GpuBackendNone.ReadPixels(state, destination);
             return;
         }
 
-        NativeBackend.ReadPixels(state, destination);
+        GpuBackendNative.ReadPixels(state, destination);
     }
 
     public static Result CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, ref GpuRenderPipelineState state)
     {
         return _isWithoutGpu
-            ? NoneBackend.CreateRenderPipeline(options, ref state)
-            : NativeBackend.CreateRenderPipeline(options, ref state);
+            ? GpuBackendNone.CreateRenderPipeline(options, ref state)
+            : GpuBackendNative.CreateRenderPipeline(options, ref state);
     }
 
     public static void DestroyRenderPipeline(in GpuRenderPipelineState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyRenderPipeline(state);
+            GpuBackendNone.DestroyRenderPipeline(state);
             return;
         }
 
-        NativeBackend.DestroyRenderPipeline(state);
+        GpuBackendNative.DestroyRenderPipeline(state);
     }
 
     public static Result CreateComputePipeline(
@@ -129,122 +129,122 @@ internal static class GpuBackend
         out GpuComputePipelineState state)
     {
         return _isWithoutGpu
-            ? NoneBackend.CreateComputePipeline(options, groupHeight, out state)
-            : NativeBackend.CreateComputePipeline(options, groupHeight, out state);
+            ? GpuBackendNone.CreateComputePipeline(options, groupHeight, out state)
+            : GpuBackendNative.CreateComputePipeline(options, groupHeight, out state);
     }
 
     public static void DestroyComputePipeline(in GpuComputePipelineState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyComputePipeline(state);
+            GpuBackendNone.DestroyComputePipeline(state);
             return;
         }
 
-        NativeBackend.DestroyComputePipeline(state);
+        GpuBackendNative.DestroyComputePipeline(state);
     }
 
     public static Result CreateTimeline(out GpuTimelineState state)
     {
-        return _isWithoutGpu ? NoneBackend.CreateTimeline(out state) : NativeBackend.CreateTimeline(out state);
+        return _isWithoutGpu ? GpuBackendNone.CreateTimeline(out state) : GpuBackendNative.CreateTimeline(out state);
     }
 
     public static void DestroyTimeline(in GpuTimelineState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyTimeline(state);
+            GpuBackendNone.DestroyTimeline(state);
             return;
         }
 
-        NativeBackend.DestroyTimeline(state);
+        GpuBackendNative.DestroyTimeline(state);
     }
 
     public static ulong GetCompletedValue(ref GpuTimelineState state)
     {
-        return _isWithoutGpu ? NoneBackend.GetCompletedValue(ref state) : NativeBackend.GetCompletedValue(ref state);
+        return _isWithoutGpu ? GpuBackendNone.GetCompletedValue(ref state) : GpuBackendNative.GetCompletedValue(ref state);
     }
 
     public static void WaitForTimeline(in GpuTimelineState state, ulong value)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.WaitForTimeline(state, value);
+            GpuBackendNone.WaitForTimeline(state, value);
             return;
         }
 
-        NativeBackend.WaitForTimeline(state, value);
+        GpuBackendNative.WaitForTimeline(state, value);
     }
 
     public static Result CreateCommandPool(out GpuCommandPoolState state)
     {
-        return _isWithoutGpu ? NoneBackend.CreateCommandPool(out state) : NativeBackend.CreateCommandPool(out state);
+        return _isWithoutGpu ? GpuBackendNone.CreateCommandPool(out state) : GpuBackendNative.CreateCommandPool(out state);
     }
 
     public static void DestroyCommandPool(in GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DestroyCommandPool(state);
+            GpuBackendNone.DestroyCommandPool(state);
             return;
         }
 
-        NativeBackend.DestroyCommandPool(state);
+        GpuBackendNative.DestroyCommandPool(state);
     }
 
     public static void ResetCommandPool(in GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.ResetCommandPool(state);
+            GpuBackendNone.ResetCommandPool(state);
             return;
         }
 
-        NativeBackend.ResetCommandPool(state);
+        GpuBackendNative.ResetCommandPool(state);
     }
 
     public static void BeginCommands(in GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.BeginCommands(state);
+            GpuBackendNone.BeginCommands(state);
             return;
         }
 
-        NativeBackend.BeginCommands(state);
+        GpuBackendNative.BeginCommands(state);
     }
 
     public static void EndCommands(in GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.EndCommands(state);
+            GpuBackendNone.EndCommands(state);
             return;
         }
 
-        NativeBackend.EndCommands(state);
+        GpuBackendNative.EndCommands(state);
     }
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.BeginRenderPass(ref state, renderPass);
+            GpuBackendNone.BeginRenderPass(ref state, renderPass);
             return;
         }
 
-        NativeBackend.BeginRenderPass(ref state, renderPass);
+        GpuBackendNative.BeginRenderPass(ref state, renderPass);
     }
 
     public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.SetViewport(state, viewport);
+            GpuBackendNone.SetViewport(state, viewport);
             return;
         }
 
-        NativeBackend.SetViewport(state, viewport);
+        GpuBackendNative.SetViewport(state, viewport);
     }
 
     public static void BindRenderPipeline(
@@ -254,11 +254,11 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.BindRenderPipeline(state, pipeline, usesDepth);
+            GpuBackendNone.BindRenderPipeline(state, pipeline, usesDepth);
             return;
         }
 
-        NativeBackend.BindRenderPipeline(state, pipeline, usesDepth);
+        GpuBackendNative.BindRenderPipeline(state, pipeline, usesDepth);
     }
 
     public static void Draw(
@@ -269,11 +269,11 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.Draw(state, arguments, vertexCount, instanceCount);
+            GpuBackendNone.Draw(state, arguments, vertexCount, instanceCount);
             return;
         }
 
-        NativeBackend.Draw(state, arguments, vertexCount, instanceCount);
+        GpuBackendNative.Draw(state, arguments, vertexCount, instanceCount);
     }
 
     public static void DrawIndexed(
@@ -286,22 +286,22 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.DrawIndexed(state, arguments, indices, indexCount, indexFormat, instanceCount);
+            GpuBackendNone.DrawIndexed(state, arguments, indices, indexCount, indexFormat, instanceCount);
             return;
         }
 
-        NativeBackend.DrawIndexed(state, arguments, indices, indexCount, indexFormat, instanceCount);
+        GpuBackendNative.DrawIndexed(state, arguments, indices, indexCount, indexFormat, instanceCount);
     }
 
     public static void EndRenderPass(ref GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.EndRenderPass(ref state);
+            GpuBackendNone.EndRenderPass(ref state);
             return;
         }
 
-        NativeBackend.EndRenderPass(ref state);
+        GpuBackendNative.EndRenderPass(ref state);
     }
 
     public static void Compute(
@@ -313,11 +313,11 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.Compute(state, pipeline, arguments, width, height);
+            GpuBackendNone.Compute(state, pipeline, arguments, width, height);
             return;
         }
 
-        NativeBackend.Compute(state, pipeline, arguments, width, height);
+        GpuBackendNative.Compute(state, pipeline, arguments, width, height);
     }
 
     public static void CopyToTexture(
@@ -328,38 +328,38 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.CopyToTexture(state, heap, offset, texture);
+            GpuBackendNone.CopyToTexture(state, heap, offset, texture);
             return;
         }
 
-        NativeBackend.CopyToTexture(state, heap, offset, texture);
+        GpuBackendNative.CopyToTexture(state, heap, offset, texture);
     }
 
     public static void GenerateMipmaps(in GpuCommandPoolState state, GpuTexture texture)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.GenerateMipmaps(state, texture);
+            GpuBackendNone.GenerateMipmaps(state, texture);
             return;
         }
 
-        NativeBackend.GenerateMipmaps(state, texture);
+        GpuBackendNative.GenerateMipmaps(state, texture);
     }
 
     public static bool Acquire(out GpuTextureState state)
     {
-        return _isWithoutGpu ? NoneBackend.Acquire(out state) : NativeBackend.Acquire(out state);
+        return _isWithoutGpu ? GpuBackendNone.Acquire(out state) : GpuBackendNative.Acquire(out state);
     }
 
     public static void ReleaseFrame(in GpuTextureState state)
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.ReleaseFrame(state);
+            GpuBackendNone.ReleaseFrame(state);
             return;
         }
 
-        NativeBackend.ReleaseFrame(state);
+        GpuBackendNative.ReleaseFrame(state);
     }
 
     public static void Submit(
@@ -369,11 +369,11 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.Submit(commands, ref completion, completionValue);
+            GpuBackendNone.Submit(commands, ref completion, completionValue);
             return;
         }
 
-        NativeBackend.Submit(commands, ref completion, completionValue);
+        GpuBackendNative.Submit(commands, ref completion, completionValue);
     }
 
     public static void SubmitAndPresent(
@@ -385,20 +385,20 @@ internal static class GpuBackend
     {
         if (_isWithoutGpu)
         {
-            NoneBackend.SubmitAndPresent(commands, frame, ref completion, completionValue, minimumFrameTime);
+            GpuBackendNone.SubmitAndPresent(commands, frame, ref completion, completionValue, minimumFrameTime);
             return;
         }
 
-        NativeBackend.SubmitAndPresent(commands, frame, ref completion, completionValue, minimumFrameTime);
+        GpuBackendNative.SubmitAndPresent(commands, frame, ref completion, completionValue, minimumFrameTime);
     }
 
     public static long ReadMemoryBudget(ref GpuMemoryState state)
     {
-        return _isWithoutGpu ? NoneBackend.ReadMemoryBudget(ref state) : NativeBackend.ReadMemoryBudget(ref state);
+        return _isWithoutGpu ? GpuBackendNone.ReadMemoryBudget(ref state) : GpuBackendNative.ReadMemoryBudget(ref state);
     }
 
     public static long GetUsedMemory(in GpuMemoryState state)
     {
-        return _isWithoutGpu ? NoneBackend.GetUsedMemory(state) : NativeBackend.GetUsedMemory(state);
+        return _isWithoutGpu ? GpuBackendNone.GetUsedMemory(state) : GpuBackendNative.GetUsedMemory(state);
     }
 }

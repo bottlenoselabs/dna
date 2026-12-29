@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class WebGpuBackend
+internal static partial class GpuBackendWeb
 {
     private const int HeapAlignment = 256;
     private const int UploadBlockSize = 256;
