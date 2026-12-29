@@ -14,6 +14,7 @@ A match has up to 8 players. It isn't supported in a browser.
 - **The host's port is UDP 36210,** or another one, as in `--host 4000` and `--join 192.168.1.20:4000`. To play over the internet, the host opens it in their router.
 - **Every player needs the same version of the game.** Another one is refused.
 - **A client can join during a match,** and gets the host's [world](12-entities.md#sending-a-world).
+- **To try a slower network on one computer,** add `--network-delay 100` to one of the games. It receives each packet that many milliseconds late, up to 400.
 - **A match can be [recorded and replayed](02-input.md#recording-a-match).** A replay is one player's game alone, with the others from the recording.
 
 ## In a game

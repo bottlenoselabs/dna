@@ -106,6 +106,7 @@ public readonly struct MultiplayerSession
             return;
         }
 
+        State.Socket.Now += elapsedTime;
         State.Host.Now += elapsedTime;
         State.Client.Now += elapsedTime;
         Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];

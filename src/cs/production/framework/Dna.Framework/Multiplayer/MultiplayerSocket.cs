@@ -11,9 +11,12 @@ internal struct MultiplayerSocket
 
     private UdpSocket _socket;
     private ArrayBounded<uint> _ips;
+    private MultiplayerDelayedPackets _delayed;
     private bool _isFullLogged;
 
     public ushort Port { get; private set; }
+
+    public TimeSpan Now { get; set; }
 
     public static Result Create(ushort port, out MultiplayerSocket socket)
     {
@@ -28,6 +31,11 @@ internal struct MultiplayerSocket
             }
 
             socket.Port = socket._socket.Port;
+            if (Multiplayer.NetworkDelay > TimeSpan.Zero)
+            {
+                socket._delayed = MultiplayerDelayedPackets.Create(Multiplayer.NetworkDelay);
+                Log.Info("Packets are received {0} ms late, because of --network-delay."u8, (int)Multiplayer.NetworkDelay.TotalMilliseconds);
+            }
         }
 
         if (Multiplayer.MatchReplay.IsAlive || App.Recording.IsAlive)
@@ -72,7 +80,7 @@ internal struct MultiplayerSocket
         out int packetBytes)
     {
         var isReceived = _socket.IsAlive
-            ? TryReceiveFromSocket(destination, out from, out packetBytes)
+            ? TryReceiveOnTime(destination, out from, out packetBytes)
             : Multiplayer.MatchReplay.TryReadPacket(destination, out from, out packetBytes);
         if (isReceived && _ips.IsAlive && App.Recording.IsAlive)
         {
@@ -97,7 +105,30 @@ internal struct MultiplayerSocket
     {
         _socket.Destroy();
         _ips.Destroy();
+        _delayed.Destroy();
         this = default;
+    }
+
+    private bool TryReceiveOnTime(
+        Span<byte> destination,
+        out NetworkAddress from,
+        out int packetBytes)
+    {
+        if (!_delayed.IsAlive)
+        {
+            return TryReceiveFromSocket(destination, out from, out packetBytes);
+        }
+
+        while (!_delayed.IsFull && TryReceiveFromSocket(destination, out from, out packetBytes))
+        {
+            _delayed.Add(Now, from, destination[..packetBytes]);
+        }
+
+        return _delayed.TryTake(
+            Now,
+            destination,
+            out from,
+            out packetBytes);
     }
 
     private bool TryReceiveFromSocket(

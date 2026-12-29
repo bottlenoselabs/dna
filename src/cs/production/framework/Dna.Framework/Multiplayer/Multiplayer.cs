@@ -20,6 +20,8 @@ public static class Multiplayer
 
     internal static NetworkAddress HostToJoin { get; private set; }
 
+    internal static TimeSpan NetworkDelay { get; private set; }
+
     internal static ref MultiplayerReplay MatchReplay => ref _matchReplay;
 
     internal static Result ChooseMatch(in AppCommandLine commandLine)
@@ -27,6 +29,7 @@ public static class Multiplayer
         IsHosting = commandLine.IsHosting;
         HostPort = commandLine.HostPort;
         HostToJoin = commandLine.HostToJoin;
+        NetworkDelay = commandLine.NetworkDelay;
         if (MatchReplay.IsAlive)
         {
             if (IsHosting || !HostToJoin.IsNone)

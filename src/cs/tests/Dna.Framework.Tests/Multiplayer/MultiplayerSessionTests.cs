@@ -28,6 +28,7 @@ public sealed class MultiplayerSessionTests : IDisposable
 
     public void Dispose()
     {
+        _ = Multiplayer.ChooseMatch(default);
         _host.Destroy();
         _client.Destroy();
         _clientWorld.Destroy();
@@ -57,6 +58,30 @@ public sealed class MultiplayerSessionTests : IDisposable
         Assert.Equal(MultiplayerRole.Client, _client.Role);
         Assert.Equal(1, _client.Player);
         Assert.Equal(5, _clientWorld.Get<TestSpeed>().Value);
+    }
+
+    [Fact]
+    public void GivenANetworkDelay_WhenAClientJoins_ThenItsWorldComesLater()
+    {
+        var delay = TimeSpan.FromMilliseconds(200);
+        var options = CreateOptions();
+        _host = MultiplayerSession.CreateHost(options, 0).Value;
+        Assert.False(Multiplayer.ChooseMatch(new AppCommandLine { NetworkDelay = delay }).IsError);
+        _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
+
+        var clientStepCount = 0;
+        var frameCount = 0;
+        var start = Stopwatch.GetTimestamp();
+        while (clientStepCount == 0 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
+        {
+            _ = Play(_host, ref _hostClock, _hostWorld);
+            clientStepCount += Play(_client, ref _clientClock, _clientWorld);
+            frameCount++;
+        }
+
+        const int repliesBeforeAStep = 3;
+        Assert.InRange(clientStepCount, 1, int.MaxValue);
+        Assert.InRange(frameCount, (int)(repliesBeforeAStep * delay.TotalSeconds * 60), int.MaxValue);
     }
 
     [Fact]
