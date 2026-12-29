@@ -45,14 +45,34 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
         return new StringInline(utf8);
     }
 
-    public static bool operator ==(StringInline left, StringInline right)
+    public static bool operator ==(in StringInline left, in StringInline right)
+    {
+        return left.Equals(right.AsUtf8());
+    }
+
+    public static bool operator !=(in StringInline left, in StringInline right)
+    {
+        return !left.Equals(right.AsUtf8());
+    }
+
+    public static bool operator ==(in StringInline left, ReadOnlySpan<byte> right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(StringInline left, StringInline right)
+    public static bool operator !=(in StringInline left, ReadOnlySpan<byte> right)
     {
         return !left.Equals(right);
+    }
+
+    public static bool operator ==(ReadOnlySpan<byte> left, in StringInline right)
+    {
+        return right.Equals(left);
+    }
+
+    public static bool operator !=(ReadOnlySpan<byte> left, in StringInline right)
+    {
+        return !right.Equals(left);
     }
 
     static bool IHashKey<StringInline>.AreEqual(in StringInline left, in StringInline right)
@@ -136,7 +156,12 @@ public struct StringInline : IEquatable<StringInline>, IHashKey<StringInline>
 
     public readonly bool Equals(StringInline other)
     {
-        return AsUtf8().SequenceEqual(other.AsUtf8());
+        return Equals(other.AsUtf8());
+    }
+
+    public readonly bool Equals(ReadOnlySpan<byte> utf8)
+    {
+        return AsUtf8().SequenceEqual(utf8);
     }
 
     private bool AppendFormat(
