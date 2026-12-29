@@ -51,20 +51,20 @@ public sealed class SavingInAReplayTests : IDisposable
     public void WhenAGameSavesAMapAndAClip_ThenOnlyAReplayLeavesTheRawFilesAsTheyWere(bool isReplaying)
     {
         Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16,
-            Automation = new GameAutomationOptions
+            Automation = new AppAutomationOptions
             {
                 FrameCount = 1,
                 ReplayInput = isReplaying ? Encoding.UTF8.GetBytes(_inputPath) : default
             }
         };
 
-        Assert.Equal(0, Game.Run<SavingGame>(gameOptions));
+        Assert.Equal(0, App.Run<SavingGame>(appOptions));
 
         Assert.True(SavingGame.IsMapSaved);
         Assert.True(SavingGame.IsClipSaved);

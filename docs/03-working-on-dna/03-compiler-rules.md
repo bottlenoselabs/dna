@@ -96,14 +96,14 @@ public static Mesh CreateGrid(
 `DnaReadability0002` and `DnaReadability0003` check `new` and `with`:
 
 ```csharp
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "my-studio.my-game"u8,
     Title = "My game"u8,
     Width = 1280,
     Height = 720
 };
-return Game.Run<MyGame>(gameOptions);
+return App.Run<MyGame>(appOptions);
 ```
 
 An object inside another object can stay there, and so can one where no local variable is possible, such as in a field's value or in `base(...)`. Collections, such as `{ 1, 2, 3 }`, aren't checked.
@@ -124,7 +124,7 @@ These check all of DNA's C#, except generated code. A file whose name ends with 
 | --- | --- |
 | `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
 | `DnaPlatform0002` | A native function, with `[LibraryImport]` or `[DllImport]`, that isn't in a `Dna.Runtime.Bedrock` project. Tests and the scripts in `src/cs/scripts` can have their own |
-| `DnaPlatform0003` | A use of Bedrock's functions, structs or constants for the operating system or a driver, from code that doesn't wrap them. `App`, `Checks`, `TargetPlatform`, `Utf8` and `Utf16` are for everyone |
+| `DnaPlatform0003` | A use of Bedrock's functions, structs or constants for the operating system or a driver, from code that doesn't wrap them. `Process`, `Checks`, `TargetPlatform`, `Utf8` and `Utf16` are for everyone |
 
 Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
 

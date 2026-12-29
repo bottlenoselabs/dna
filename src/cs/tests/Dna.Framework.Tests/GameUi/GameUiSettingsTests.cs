@@ -105,12 +105,12 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
 
-        Game.FrameRateTarget = kept;
+        App.FrameRateTarget = kept;
 
-        var target = Game.FrameRateTarget;
+        var target = App.FrameRateTarget;
         GameUi.ResetFrameRate();
         Assert.Equal(expected, target);
-        Assert.Equal(0, Game.FrameRateTarget);
+        Assert.Equal(0, App.FrameRateTarget);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFrameRate();
 
-        Assert.Equal(0, Game.DisplayFrameRate);
+        Assert.Equal(0, App.DisplayFrameRate);
         Assert.Equal(Ui.State.GameScreen.FocusedRowId, Ui.State.FocusedId);
         Assert.NotEqual(0u, Ui.State.FocusedId);
     }
@@ -144,11 +144,11 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFrameRate();
 
-        var chosen = Game.FrameRateTarget;
+        var chosen = App.FrameRateTarget;
         var volume = GameUi.ReadNumber("volume.txt"u8, 90);
-        Game.FrameRateTarget = 0;
+        App.FrameRateTarget = 0;
         GameUi.ReadSettings();
-        var read = Game.FrameRateTarget;
+        var read = App.FrameRateTarget;
         GameUi.ResetFrameRate();
         var reset = GameUi.ReadNumber("frame-rate.txt"u8, 90);
         SetDisplay(false, 0);
@@ -216,10 +216,10 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static unsafe void SetDisplay(bool hasWindow, int frameRate)
     {
-        _ = Game.HasWindow;
-        var game = Memory.GetSharedState<GameSharedState>("Game"u8, out _);
-        game->HasWindow = hasWindow;
-        game->DisplayFrameRate = frameRate;
+        _ = App.HasWindow;
+        var state = Memory.GetSharedState<AppSharedState>("App"u8, out _);
+        state->HasWindow = hasWindow;
+        state->DisplayFrameRate = frameRate;
     }
 
     private static void ShowFrameRate()

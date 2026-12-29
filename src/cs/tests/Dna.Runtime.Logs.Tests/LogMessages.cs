@@ -27,7 +27,7 @@ internal static class LogMessages
         unsafe
         {
             Log.Writer = &Write;
-            App.CrashWriter = &Add;
+            Process.CrashWriter = &Add;
         }
     }
 
@@ -36,7 +36,7 @@ internal static class LogMessages
         unsafe
         {
             Log.Writer = null;
-            App.CrashWriter = null;
+            Process.CrashWriter = null;
         }
 
         Clear();

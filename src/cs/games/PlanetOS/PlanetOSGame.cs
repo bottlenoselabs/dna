@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
-internal struct PlanetOSGame : IGame
+internal struct PlanetOSGame : IApp
 {
     private const uint Seed = 1;
 
@@ -41,7 +41,7 @@ internal struct PlanetOSGame : IGame
         world.Get<History>().Record(world);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {

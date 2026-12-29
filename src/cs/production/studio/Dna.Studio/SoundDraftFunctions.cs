@@ -28,7 +28,7 @@ internal static class SoundDraftFunctions
         }
 
         draft.Result.Clear();
-        if (Game.IsReplaying)
+        if (App.IsReplaying)
         {
             _ = draft.Result.Append("Claude isn't asked in a replay, because each question costs money."u8);
             return;

@@ -28,7 +28,7 @@ public sealed class BedrockCallAnalyzerTests
 
     [Theory]
     [InlineData("_ = TargetPlatform.IsWindows;")]
-    [InlineData("App.Crash(\"Stop\"u8);")]
+    [InlineData("Process.Crash(\"Stop\"u8);")]
     [InlineData("_ = Checks.IsEnabled;")]
     [InlineData("System.Span<char> text = stackalloc char[4]; _ = Utf16.Write(\"Text\"u8, text, out _);")]
     [InlineData("_ = Utf8.ReadInteger(\"1\"u8, out int _);")]

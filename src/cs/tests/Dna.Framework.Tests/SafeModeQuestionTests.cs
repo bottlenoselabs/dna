@@ -42,7 +42,7 @@ public sealed class SafeModeQuestionTests
     [Fact]
     public void WhenAGamesArgumentsDoNotAutomateIt_ThenAPersonPlaysIt()
     {
-        var options = new GameOptions { Id = "dna.tests"u8 };
+        var options = new AppOptions { Id = "dna.tests"u8 };
 
         Assert.True(IsAsked(options));
         Assert.True(IsAsked(options, "--safe-mode"));
@@ -52,7 +52,7 @@ public sealed class SafeModeQuestionTests
     [Fact]
     public void WhenAGameIsAutomatedOrHasNoWindowOrHasRawAssets_ThenNobodyPlaysIt()
     {
-        var options = new GameOptions { Id = "dna.tests"u8 };
+        var options = new AppOptions { Id = "dna.tests"u8 };
 
         Assert.False(IsAsked(options, "--frame-count=60"));
         Assert.False(IsAsked(options, "--record-input=input.txt"));
@@ -64,27 +64,27 @@ public sealed class SafeModeQuestionTests
     [Fact]
     public void WhenAGamesOptionsAutomateIt_ThenNobodyPlaysIt()
     {
-        var frameCount = new GameAutomationOptions { FrameCount = 60 };
-        var recordInput = new GameAutomationOptions { RecordInput = "input.txt"u8 };
-        var replayInput = new GameAutomationOptions { ReplayInput = "input.txt"u8 };
+        var frameCount = new AppAutomationOptions { FrameCount = 60 };
+        var recordInput = new AppAutomationOptions { RecordInput = "input.txt"u8 };
+        var replayInput = new AppAutomationOptions { ReplayInput = "input.txt"u8 };
 
         Assert.False(IsAsked(CreateOptions(frameCount)));
         Assert.False(IsAsked(CreateOptions(recordInput)));
         Assert.False(IsAsked(CreateOptions(replayInput)));
     }
 
-    private static GameOptions CreateOptions(GameAutomationOptions automation)
+    private static AppOptions CreateOptions(AppAutomationOptions automation)
     {
-        return new GameOptions
+        return new AppOptions
         {
             Id = "dna.tests"u8,
             Automation = automation
         };
     }
 
-    private static bool IsAsked(scoped in GameOptions options, string argument = "")
+    private static bool IsAsked(scoped in AppOptions options, string argument = "")
     {
-        _ = GameCommandLine.Read(Encoding.UTF8.GetBytes(argument), out var commandLine);
+        _ = AppCommandLine.Read(Encoding.UTF8.GetBytes(argument), out var commandLine);
         return SafeModeQuestion.IsPlayedByAPerson(options, commandLine, true, false);
     }
 }

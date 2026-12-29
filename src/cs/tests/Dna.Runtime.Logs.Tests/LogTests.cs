@@ -115,11 +115,11 @@ public sealed class LogTests : IDisposable
     [Fact]
     public void WhenACheckFailsWithATooLongMessage_ThenItEndsWithAnEllipsis()
     {
-        Checks.Fail(Encoding.UTF8.GetBytes("{0} " + new string('é', App.MaximumCrashMessageBytes)), 1);
+        Checks.Fail(Encoding.UTF8.GetBytes("{0} " + new string('é', Process.MaximumCrashMessageBytes)), 1);
 
         var message = Assert.Single(LogMessages.Messages);
         Assert.EndsWith("é…", message, StringComparison.Ordinal);
-        Assert.InRange(Encoding.UTF8.GetByteCount(message), App.MaximumCrashMessageBytes - 4, App.MaximumCrashMessageBytes);
+        Assert.InRange(Encoding.UTF8.GetByteCount(message), Process.MaximumCrashMessageBytes - 4, Process.MaximumCrashMessageBytes);
     }
 
     [Theory]

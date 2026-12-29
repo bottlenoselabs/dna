@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct MemoryWarningGame : IGame
+internal struct MemoryWarningGame : IApp
 {
     public static int WarningCountWhileRunning { get; private set; }
 
     public static int Run()
     {
         WarningCountWhileRunning = 0;
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             WarningCountWhileRunning = LogMessages.Messages.Count(static message => message.Contains("'GPU' went over its", StringComparison.Ordinal));
             Memory.GpuBudget.SetMeasured(Memory.GpuBudget.Limit + 1);

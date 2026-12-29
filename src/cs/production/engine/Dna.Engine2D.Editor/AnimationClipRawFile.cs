@@ -28,7 +28,7 @@ internal static class AnimationClipRawFile
             return new Error(ErrorCode.FileMissing, "An animation clip that wasn't added from a file has no raw file to save to."u8);
         }
 
-        if (Game.IsReplaying)
+        if (App.IsReplaying)
         {
             clips.SetSaved(clip);
             return Result.Success;

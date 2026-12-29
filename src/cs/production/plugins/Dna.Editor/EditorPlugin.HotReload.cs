@@ -17,7 +17,7 @@ public partial struct EditorPlugin
 
     private static void InitializeHotReload()
     {
-        var canStart = Game.HasWindow && !Game.IsRecordingOrReplaying;
+        var canStart = App.HasWindow && !App.IsRecordingOrReplaying;
         State.Assetyard.CanStart = canStart && Files.Exists(FileFolder.Game, WatchAssetsPath);
         State.WatchCode.CanStart = canStart && Files.Exists(FileFolder.Game, WatchCodePath);
         State.CanHotReload = State.Assetyard.CanStart || State.WatchCode.CanStart;

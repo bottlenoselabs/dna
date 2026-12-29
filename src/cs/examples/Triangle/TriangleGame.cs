@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Triangle;
 
-internal struct TriangleGame : IGame
+internal struct TriangleGame : IApp
 {
     private const long HeapSize = 4096;
     private const long VerticesOffset = 256;
@@ -42,7 +42,7 @@ internal struct TriangleGame : IGame
         shader.Destroy();
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
 
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {

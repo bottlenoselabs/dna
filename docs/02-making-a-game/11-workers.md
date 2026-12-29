@@ -42,6 +42,6 @@ filling.Wait();
 - **A signal is for what isn't a job,** such as something that the game loop finds out later. Make it with `Jobs.CreateSignal`, wait for its `Job`, and call `Send` from any thread. The game can't end while a job waits for a signal that isn't sent.
 - **A job doesn't use a world's entities.** That's what [systems](12-entities.md#systems) are for.
 - **When the game ends,** jobs that have started are finished, and the others don't run.
-- **`GameOptions.Jobs`** says how many workers there are, and at most how many fibers, `MaximumFiberCount`. Each worker uses a fiber, and so does each job that waits. With Zero C#, a game that needs more stops, and its log says so.
+- **`AppOptions.Jobs`** says how many workers there are, and at most how many fibers, `MaximumFiberCount`. Each worker uses a fiber, and so does each job that waits. With Zero C#, a game that needs more stops, and its log says so.
 
-`Game.Run` starts the workers and stops them. Their memory, except their stacks, comes from the memory's jobs budget, `MemoryOptions.JobsBudget`.
+`App.Run` starts the workers and stops them. Their memory, except their stacks, comes from the memory's jobs budget, `MemoryOptions.JobsBudget`.

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Editor.Tests.Widgets;
 
-internal struct WidgetGame : IGame
+internal struct WidgetGame : IApp
 {
     private static readonly EditorUiWindowOptions BackOptions = new()
     {
@@ -32,7 +32,7 @@ internal struct WidgetGame : IGame
             return 2;
         }
 
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {

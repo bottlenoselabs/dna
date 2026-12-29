@@ -150,8 +150,8 @@ internal sealed class MultiplayerTestGame : IDisposable
         {
             if (step.IsPlaying(player))
             {
-                State = GameStateHash.Add(State, (ulong)player);
-                State = GameStateHash.Add(State, step.GetInput(player));
+                State = AppStateHash.Add(State, (ulong)player);
+                State = AppStateHash.Add(State, step.GetInput(player));
             }
         }
 

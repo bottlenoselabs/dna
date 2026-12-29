@@ -100,8 +100,8 @@ public static partial class Strings
         in StringFormatValue value4,
         in StringFormatValue value5)
     {
-        Span<byte> message = stackalloc byte[App.MaximumCrashMessageBytes];
+        Span<byte> message = stackalloc byte[Process.MaximumCrashMessageBytes];
         var length = StringMessage.Format(message, template, valueCount, value0, value1, value2, value3, value4, value5);
-        App.Crash(message[..length]);
+        Process.Crash(message[..length]);
     }
 }

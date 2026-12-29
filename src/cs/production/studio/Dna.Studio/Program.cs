@@ -3,7 +3,7 @@
 
 using bottlenoselabs.Dna.Studio;
 
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "bottlenoselabs.dna.studio"u8,
     Version = GameBuild.Version,
@@ -11,4 +11,4 @@ var gameOptions = new GameOptions
     Width = 560,
     Height = 800
 };
-return Game.Run<StudioGame>(gameOptions);
+return App.Run<StudioGame>(appOptions);

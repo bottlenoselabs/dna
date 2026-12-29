@@ -4,7 +4,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct WindowlessGame : IGame
+internal struct WindowlessGame : IApp
 {
     public const int Width = 32;
     public const int Height = 16;
@@ -26,10 +26,10 @@ internal struct WindowlessGame : IGame
         DrawnCount = 0;
         ThreadId = Environment.CurrentManagedThreadId;
         HadWindow = Display.Window.IsAlive;
-        Game.IsRunningWhileHidden = true;
+        App.IsRunningWhileHidden = true;
         GpuTexture lastRenderTarget = default;
         var allocatedBefore = 0L;
-        while (DrawnCount < FrameCount && Game.BeginFrame(out var frame))
+        while (DrawnCount < FrameCount && App.BeginFrame(out var frame))
         {
             if (frame.TryGetRenderTarget(out lastRenderTarget))
             {

@@ -1,0 +1,420 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Text;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(Checks))]
+public sealed class AppTests : IDisposable
+{
+    public AppTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        App.IsRunningWhileHidden = false;
+        LogMessages.Release();
+        TestMemory.InitializeShared();
+    }
+
+    [Fact]
+    public void GivenNoRunningGame_WhenAFrameIsUsed_ThenEachUseIsAProblem()
+    {
+        Assert.False(App.BeginFrame(out var frame));
+        frame.End();
+        _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
+        _ = Assert.Throws<NullReferenceException>(() => frame.TryGetRenderTarget(out _));
+        _ = Assert.Throws<NullReferenceException>(() => frame.ElapsedTime);
+
+        Assert.Equal(5, LogMessages.Messages.Count);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAGameThatDoesNotRunWhileHidden_WhenItAsksTo_ThenItIsSetTo()
+    {
+        Assert.False(App.IsRunningWhileHidden);
+
+        App.IsRunningWhileHidden = true;
+
+        Assert.True(App.IsRunningWhileHidden);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenMemoryThatIsInitialized_WhenAGameStarts_ThenItFailsAndDoesNotTakeItOver()
+    {
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false
+        };
+
+        AssertCantStart(appOptions, "one of them already is");
+
+        Assert.True(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenMemoryThatIsTooSmall_WhenAGameStarts_ThenItFailsAndInitializesNothing()
+    {
+        Memory.Shutdown();
+
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Memory = new MemoryOptions { MinimumSize = long.MaxValue }
+        };
+
+        AssertCantStart(appOptions, "memory");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../arenaos")]
+    public void WhenAGameStartsWithoutAValidId_ThenItFailsAndInitializesNothing(string id)
+    {
+        Memory.Shutdown();
+
+        AssertCantStart(new AppOptions { Id = Encoding.UTF8.GetBytes(id) }, "needs an id");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAMissingReplay_WhenAGameStarts_ThenItFailsAndGivesItsMemoryBack()
+    {
+        Memory.Shutdown();
+        var missingReplay = Path.Combine(Path.GetTempPath(), $"dna-missing-{Guid.NewGuid():N}.txt");
+        var options = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Automation = new AppAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(missingReplay)
+            }
+        };
+
+        AssertCantStart(options, "couldn't be opened");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenNoWindow_WhenAGameRuns_ThenItDrawsEachFrameAndLeavesNothingInitialized()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = WindowlessGame.Width,
+            Height = WindowlessGame.Height
+        };
+
+        for (var i = 0; i < 2; i++)
+        {
+            Array.Clear(WindowlessGame.Pixels);
+
+            Assert.Equal(WindowlessGame.ExitCode, App.Run<WindowlessGame>(appOptions));
+
+            Assert.Equal(WindowlessGame.FrameCount, WindowlessGame.DrawnCount);
+            Assert.Equal(Environment.CurrentManagedThreadId, WindowlessGame.ThreadId);
+            Assert.False(WindowlessGame.HadWindow);
+            Assert.Equal(0, WindowlessGame.AllocatedBytes);
+            if (TestGpu.Draws)
+            {
+                Assert.All(WindowlessGame.Pixels.Chunk(4), static pixel => Assert.Equal([255, 0, 0, 255], pixel));
+            }
+
+            Assert.False(App.IsRunning);
+            Assert.False(Memory.IsInitialized);
+        }
+
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenTooLittleMemory_WhenAGameRuns_ThenItWritesWhatIsWrong()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Memory = new MemoryOptions
+            {
+                Size = 1
+            },
+            Automation = new AppAutomationOptions
+            {
+                FrameCount = 2
+            }
+        };
+
+        Assert.Equal(0, App.Run<MemoryWarningGame>(appOptions));
+
+        Assert.Equal(1, MemoryWarningGame.WarningCountWhileRunning);
+        _ = Assert.Single(LogMessages.Messages, static message => message.Contains("is less than the game needs", StringComparison.Ordinal));
+        _ = Assert.Single(LogMessages.Messages, static message => message.Contains("'GPU' went over its", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenAGameWithoutAWindow_WhenInputIsPushed_ThenTheGameGetsIt()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions
+            {
+                FrameCount = 2
+            }
+        };
+
+        Assert.Equal(0, App.Run<PushedInputGame>(appOptions));
+
+        var keyDown = Assert.Single(PushedInputGame.Events);
+        Assert.Equal(InputEventType.KeyDown, keyDown.Type);
+        Assert.Equal(Key.W, keyDown.Key);
+        Assert.False(Input.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAFixedFrameTimeAndCount_WhenAGameRuns_ThenItRunsThatManyFramesOfThatTime()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var frameTime = TimeSpan.FromSeconds(1.0 / 60);
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions
+            {
+                FrameTime = frameTime,
+                FrameCount = 3
+            }
+        };
+
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(0, App.Run<TimedGame>(appOptions));
+
+            Assert.Equal([frameTime, frameTime, frameTime], TimedGame.ElapsedTimes);
+        }
+    }
+
+    [Fact]
+    public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
+    {
+        Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions
+            {
+                FrameTime = TimeSpan.FromSeconds(1.0 / 60),
+                FrameCount = 2
+            }
+        };
+
+        Assert.Equal(0, App.Run<GpuMeasuredGame>(appOptions));
+
+        Assert.True(GpuMeasuredGame.GpuBytes > 0);
+    }
+
+    [Fact]
+    public void GivenAFrameTimeBudget_WhenAGameRuns_ThenItIsTheBudgetOfTheProfilersFrame()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var automation = new AppAutomationOptions
+        {
+            FrameCount = Profiler.AverageFrameCount + 2
+        };
+        var budgetedOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(16),
+            Automation = automation
+        };
+        var plainOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = automation
+        };
+
+        Assert.Equal(0, App.Run<BudgetedGame>(budgetedOptions));
+        var budgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
+        var givenShare = BudgetedGame.GivenBudgetShare;
+        Assert.Equal(0, App.Run<BudgetedGame>(plainOptions));
+        var plainBudgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
+        var plainGivenShare = BudgetedGame.GivenBudgetShare;
+        Profiler.Stop();
+        Profiler.MarkFrame();
+
+        Assert.Equal(0.016f, budgetSeconds, 0.000001f);
+        Assert.Equal(0.25f, givenShare, 0.000001f);
+        Assert.Equal(0f, plainBudgetSeconds);
+        Assert.Equal(0.25f, plainGivenShare, 0.000001f);
+    }
+
+    [Fact]
+    public void GivenABlockOverItsBudgetOverTheRun_WhenAGameWithHardBudgetsRuns_ThenItFails()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var hardAutomation = new AppAutomationOptions
+        {
+            FrameCount = 10,
+            AreBudgetsHard = true
+        };
+        var softAutomation = new AppAutomationOptions
+        {
+            FrameCount = 10
+        };
+        var hardOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
+            Automation = hardAutomation
+        };
+        var softOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
+            Automation = softAutomation
+        };
+
+        var hardExitCode = App.Run<OverBudgetGame>(hardOptions);
+        var softExitCode = App.Run<OverBudgetGame>(softOptions);
+        Profiler.Stop();
+        Profiler.MarkFrame();
+
+        Assert.NotEqual(0, hardExitCode);
+        Assert.Equal(0, softExitCode);
+    }
+
+    [Fact]
+    public void GivenAFrameTimeBelowZero_WhenAGameStarts_ThenItFailsAndInitializesNothing()
+    {
+        Memory.Shutdown();
+        var automation = new AppAutomationOptions
+        {
+            FrameTime = TimeSpan.FromMilliseconds(-1)
+        };
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Automation = automation
+        };
+
+        AssertCantStart(appOptions, "A frame's time can't be less than 0");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAFrameCountBelowZero_WhenAGameStarts_ThenItFailsAndInitializesNothing()
+    {
+        Memory.Shutdown();
+        var automation = new AppAutomationOptions
+        {
+            FrameCount = -1
+        };
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Automation = automation
+        };
+
+        AssertCantStart(appOptions, "The number of frames to run can't be less than 0");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenNoWindowAndNoWidth_WhenAGameStarts_ThenItFailsAndLeavesNothingInitialized()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 0
+        };
+
+        AssertCantStart(appOptions, "texture");
+
+        Assert.False(Memory.IsInitialized);
+        Assert.False(GpuDevice.IsInitialized);
+    }
+
+    private static ErrorCode InitializeGpuAlone()
+    {
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        var result = GpuDevice.Initialize(default);
+        GpuDevice.Shutdown();
+        Memory.Shutdown();
+        return result.IsError ? result.Error.Code : ErrorCode.None;
+    }
+
+    private static void AssertCantStart(in AppOptions options, string reason)
+    {
+        UnusedGame.RunCount = 0;
+
+        Assert.NotEqual(0, App.Run<UnusedGame>(options));
+
+        Assert.Equal(0, UnusedGame.RunCount);
+        Assert.False(App.IsRunning);
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("The game couldn't start", message, StringComparison.Ordinal);
+        Assert.Contains(reason, message, StringComparison.Ordinal);
+    }
+}

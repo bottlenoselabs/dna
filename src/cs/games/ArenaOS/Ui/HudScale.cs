@@ -14,11 +14,11 @@ internal static class HudScale
 
     private static ReadOnlySpan<byte> Path => "hud-scale.txt"u8;
 
-    private static bool IsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
+    private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static float Read()
     {
-        if (!IsKept || Game.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!IsKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
         {
             return Default;
         }

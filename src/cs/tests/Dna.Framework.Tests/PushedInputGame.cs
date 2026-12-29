@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct PushedInputGame : IGame
+internal struct PushedInputGame : IApp
 {
     public static List<InputEvent> Events { get; } = [];
 
@@ -16,7 +16,7 @@ internal struct PushedInputGame : IGame
             Key = Key.W
         };
         Input.PushEvent(keyDown);
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {

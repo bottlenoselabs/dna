@@ -168,7 +168,7 @@ public static partial class Display
         return TargetPlatform.IsWindows ? Win32.IsOnItsThread : !TargetPlatform.IsMacOS || Thread.IsMain;
     }
 
-    internal static bool RunGame(delegate*<void> run)
+    internal static bool RunApp(delegate*<void> run)
     {
         if (TargetPlatform.IsBrowser)
         {
@@ -180,7 +180,7 @@ public static partial class Display
             return true;
         }
 
-        return TargetPlatform.IsWindows ? Win32.RunGame(run) : TargetPlatform.IsMacOS && AppKit.RunGame(run);
+        return TargetPlatform.IsWindows ? Win32.RunApp(run) : TargetPlatform.IsMacOS && AppKit.RunApp(run);
     }
 
     internal static void SetRunningWhileHidden(bool isRunning)

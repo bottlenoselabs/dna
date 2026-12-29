@@ -18,9 +18,9 @@ public sealed class JobFiberCrashTests
             return;
         }
 
-        Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
-        App.KeepStackForACrash(spareStack);
-        App.CatchCrashes();
+        Span<byte> spareStack = stackalloc byte[Process.SpareStackBytes];
+        Process.KeepStackForACrash(spareStack);
+        Process.CatchCrashes();
         Assert.False(Jobs.Initialize(0).IsError);
         var sum = stackalloc int[1];
         var job = new CrashingJob

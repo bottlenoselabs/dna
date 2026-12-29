@@ -57,7 +57,7 @@ public readonly partial struct Thread
     [UnmanagedCallersOnly]
     private static uint EnterOnWindows(nint start)
     {
-        App.KeepStackForACrash(default);
+        Process.KeepStackForACrash(default);
         Enter(start);
         return 0;
     }

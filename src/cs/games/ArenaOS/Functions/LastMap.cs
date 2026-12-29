@@ -11,11 +11,11 @@ internal static class LastMap
 
     private static ReadOnlySpan<byte> Towers => "Towers"u8;
 
-    private static bool IsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
+    private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static MapName Read()
     {
-        if (!IsKept || Game.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!IsKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
         {
             return MapName.Hills;
         }

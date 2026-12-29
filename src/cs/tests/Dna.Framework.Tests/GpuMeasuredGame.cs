@@ -3,14 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct GpuMeasuredGame : IGame
+internal struct GpuMeasuredGame : IApp
 {
     public static long GpuBytes { get; private set; }
 
     public static int Run()
     {
         GpuBytes = 0;
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             GpuBytes = Memory.GpuBudget.Allocated;
             frame.End();

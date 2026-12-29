@@ -3,7 +3,7 @@
 
 using bottlenoselabs.Dna.Games.PlanetOS;
 
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "bottlenoselabs.planetos"u8,
     Version = GameBuild.Version,
@@ -20,4 +20,4 @@ var gameOptions = new GameOptions
         GpuBudget = 128 * MemoryOptions.Megabyte
     }
 };
-return Game.Run<PlanetOSGame>(gameOptions);
+return App.Run<PlanetOSGame>(appOptions);

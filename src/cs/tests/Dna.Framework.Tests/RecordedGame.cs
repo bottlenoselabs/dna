@@ -4,7 +4,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct RecordedGame : IGame
+internal struct RecordedGame : IApp
 {
     public static List<(long Frame, InputEvent Event)> Events { get; } = [];
 
@@ -18,13 +18,13 @@ internal struct RecordedGame : IGame
 
     public static int Run()
     {
-        WasRecordingOrReplaying = Game.IsRecordingOrReplaying;
-        WasReplaying = Game.IsReplaying;
-        HadWindow = Game.HasWindow;
+        WasRecordingOrReplaying = App.IsRecordingOrReplaying;
+        WasReplaying = App.IsReplaying;
+        HadWindow = App.HasWindow;
         Events.Clear();
         ElapsedTimes.Clear();
         var frameNumber = 0L;
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             frameNumber++;
             ElapsedTimes.Add(frame.ElapsedTime);

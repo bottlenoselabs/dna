@@ -1,9 +1,9 @@
 # Game
 
-`Game.Run` starts what a game needs, runs the game, and stops everything when it's done. In `Program.cs`:
+`App.Run` starts what a game needs, runs the game, and stops everything when it's done. In `Program.cs`:
 
 ```csharp
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "my-studio.my-game"u8,
     Version = GameBuild.Version,
@@ -11,18 +11,18 @@ var gameOptions = new GameOptions
     Width = 1280,
     Height = 720
 };
-return Game.Run<MyGame>(gameOptions);
+return App.Run<MyGame>(appOptions);
 ```
 
-`MyGame` is a struct that implements `IGame`. Its `Run` makes what the game needs, and has the loop that runs its frames:
+`MyGame` is a struct that implements `IApp`. Its `Run` makes what the game needs, and has the loop that runs its frames:
 
 ```csharp
-internal struct MyGame : IGame
+internal struct MyGame : IApp
 {
     public static int Run()
     {
         var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
-        while (Game.BeginFrame(out var frame))
+        while (App.BeginFrame(out var frame))
         {
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
@@ -44,8 +44,8 @@ internal struct MyGame : IGame
 }
 ```
 
-- `Game.Run` initializes DNA Framework: the memory, the [workers](11-workers.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `GameOptions.Memory` has the [memory's budgets](#memory-budgets).
-- When the game's `Run` returns, `Game.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
+- `App.Run` initializes DNA Framework: the memory, the [workers](11-workers.md), the [input](02-input.md), the display, which opens the window, and the GPU. If one of them fails, it [logs](07-logging.md) why, and returns 1. `AppOptions.Memory` has the [memory's budgets](#memory-budgets).
+- When the game's `Run` returns, `App.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. `Commands` can still be used, for work that doesn't draw to the window.
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
@@ -53,7 +53,7 @@ internal struct MyGame : IGame
 
 ## Its id
 
-`GameOptions.Id` names the [player's folder](06-files.md#the-players-folder). Every game needs one:
+`AppOptions.Id` names the [player's folder](06-files.md#the-players-folder). Every game needs one:
 
 - **It's different from every other game's,** so put your own or your studio's name in it, such as `my-studio.my-game`.
 - **It has at most 31 characters:** `a` to `z`, `0` to `9`, and between them `.`, `-` and `_`.
@@ -67,7 +67,7 @@ A game's version is MSBuild's `Version`, in its project file, which you raise by
 <Version>0.1.0</Version>
 ```
 
-When it's built, the commit's date and the start of its hash are added, as `0.1.0+2026.12.19.4cc74ea9`. Without Git, such as from a download of the source, it's `0.1.0`. The game reads it as `GameBuild.Version`, as UTF-8 text. Give it to `GameOptions.Version`, so that the game's [log files](07-logging.md#where-the-log-goes) have it.
+When it's built, the commit's date and the start of its hash are added, as `0.1.0+2026.12.19.4cc74ea9`. Without Git, such as from a download of the source, it's `0.1.0`. The game reads it as `GameBuild.Version`, as UTF-8 text. Give it to `AppOptions.Version`, so that the game's [log files](07-logging.md#where-the-log-goes) have it.
 
 To read it from the command line:
 
@@ -77,7 +77,7 @@ dotnet msbuild games/MyGame -t:GameVersion -getProperty:GameVersion
 
 ## The game's thread
 
-Call `Game.Run` on the thread that the program starts on, the main thread. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window.
+Call `App.Run` on the thread that the program starts on, the main thread. The main thread then handles the window's events, and the game's `Run` gets a thread of its own. So the game goes on while the player moves or resizes the window.
 
 Begin and end frames on the game's thread. The window is `Display.Window`. Any thread can read its `IsVisible` and `IsCloseRequested`.
 
@@ -86,7 +86,7 @@ Begin and end frames on the game's thread. The window is `Display.Window`. Any t
 When the player minimizes the window, or covers it on macOS, the game slows down to about 10 frames each second. macOS or Windows can slow it down further. A game that has to go on, such as while it's connected to other players, can ask for that:
 
 ```csharp
-Game.IsRunningWhileHidden = true;
+App.IsRunningWhileHidden = true;
 ```
 
 Then it runs at about 60 frames each second while hidden. The computer can still go to sleep.
@@ -97,7 +97,7 @@ An app, such as [DNA Studio](18-studio.md), doesn't need 60 frames each second. 
 
 ```csharp
 frame.End();
-Game.WaitForInput(TimeSpan.MaxValue);
+App.WaitForInput(TimeSpan.MaxValue);
 ```
 
 - **It returns** when there's input or the window changes, and at least once a second. An app that has to look at something sooner gives a shorter time.
@@ -105,34 +105,34 @@ Game.WaitForInput(TimeSpan.MaxValue);
 
 ## Without a window
 
-A test or a tool can run a game without a window, with `HasWindow = false` in its `GameOptions`, or [`--no-window`](#runs-that-repeat):
+A test or a tool can run a game without a window, with `HasWindow = false` in its `AppOptions`, or [`--no-window`](#runs-that-repeat):
 
 - The game draws to textures instead, of `Width` by `Height` pixels, or of the [recording's size](02-input.md#recording-and-replaying) in a replay. `TryGetRenderTarget` returns `true`, except in a replay of a frame without an image.
 - To look at an image, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
-- There's no thread for the game: its `Run` is called on the thread that calls `Game.Run`, which can be any thread.
+- There's no thread for the game: its `Run` is called on the thread that calls `App.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.
-- `Display.Window` isn't alive, and `Game.IsRunningWhileHidden` does nothing.
+- `Display.Window` isn't alive, and `App.IsRunningWhileHidden` does nothing.
 - It still needs a GPU, unless the game is [built without one](08-gpu.md#where-it-runs).
 
 ## Runs that repeat
 
-A test or a tool can choose how long each frame takes, and how many frames the game runs, in `GameOptions.Automation`:
+A test or a tool can choose how long each frame takes, and how many frames the game runs, in `AppOptions.Automation`:
 
 ```csharp
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "my-studio.my-game"u8,
     HasWindow = false,
     Width = 1280,
     Height = 720,
-    Automation = new GameAutomationOptions
+    Automation = new AppAutomationOptions
     {
         FrameTime = TimeSpan.FromSeconds(1.0 / 60),
         FrameCount = 600
     }
 };
-return Game.Run<MyGame>(gameOptions);
+return App.Run<MyGame>(appOptions);
 ```
 
 - With `FrameTime`, every frame's `ElapsedTime` is that time, however long the frame really takes. A game that moves with a [`GameClock`](03-time.md) then plays the same each time, given the same [input](02-input.md#fake-input) and random numbers.
@@ -158,7 +158,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 
 When a published game crashes, fails a [check](07-logging.md#checks), can't start, or its `Run` returns something other than 0, a message box says where its [log](07-logging.md#where-the-log-goes) is, and asks whether to start it again in safe mode. It's shown on Windows and macOS, by a game with a window that isn't recorded, replayed or run for a number of frames.
 
-In safe mode, `Game.IsSafeMode` is true. The game does the rest:
+In safe mode, `App.IsSafeMode` is true. The game does the rest:
 
 - **Don't read the player's settings:** start with the defaults, in case one of the player's is the problem.
 - **Save settings only when the player changes one,** as usual. That replaces the bad ones.
@@ -175,7 +175,7 @@ A game without a window can write images of its frames, for a person, a test or 
 ```
 
 - `--image-folder` is the folder, which is made if it isn't there, relative to the folder that the game is started in. `--image-interval` writes every Nth frame, here frames 60, 120 and so on up to 600. Without it, every frame gets an image.
-- `GameOptions.Automation.ImageFolder` and `ImageInterval` do the same.
+- `AppOptions.Automation.ImageFolder` and `ImageInterval` do the same.
 - Each image is a PNG named by its frame, counted from 1, such as `images/000060.png`.
 - Images are only written by a game without a window that has a GPU. With a window, or [built without a GPU](08-gpu.md#where-it-runs), the options do nothing.
 - If an image can't be written, the [log](07-logging.md) says why, and the game goes on without images.
@@ -193,7 +193,7 @@ On macOS and Windows, Ctrl+C in the terminal asks the game to stop. On macOS, so
 A game declares how much memory it may hold, and how much of it each budget gets:
 
 ```csharp
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "my-studio.my-game"u8,
     Memory = new MemoryOptions
@@ -211,11 +211,11 @@ var gameOptions = new GameOptions
 - **`GpuBudget` takes from `Size` only where the GPU shares the computer's memory,** as on a Mac.
 - **On a computer with less memory than `Size`,** each budget gets less, in proportion.
 
-## Without `Game`
+## Without `App`
 
 Tools and tests can initialize DNA Framework without a game:
 
 - **All of it,** with `Modules.Initialize` and `Modules.Shutdown`.
 - **Only what they need,** such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order.
 - **The window's events** are handled with `Display.PumpEvents`, on the main thread.
-- **`Game.Run` fails** if one of them is already initialized.
+- **`App.Run` fails** if one of them is already initialized.

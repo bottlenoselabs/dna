@@ -146,9 +146,9 @@ public sealed class LogFilesTests : IDisposable
 
     private static void CloseLog()
     {
-        if (App.LogFile != 0)
+        if (Process.LogFile != 0)
         {
-            Files.CloseOpened(App.LogFile);
+            Files.CloseOpened(Process.LogFile);
             Log.StartFile(0);
         }
     }

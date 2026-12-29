@@ -19,7 +19,7 @@ internal struct MultiplayerSocket
     {
         socket = default;
         socket.Port = port;
-        if (!Game.MatchReplay.IsAlive)
+        if (!App.MatchReplay.IsAlive)
         {
             var created = UdpSocket.Create(port);
             if (!created.TryGetValue(out socket._socket))
@@ -30,7 +30,7 @@ internal struct MultiplayerSocket
             socket.Port = socket._socket.Port;
         }
 
-        if (Game.MatchReplay.IsAlive || Game.Recording.IsAlive)
+        if (App.MatchReplay.IsAlive || App.Recording.IsAlive)
         {
             socket._ips = ArrayBounded.Create<uint>(Memory.Allocator, MostIps);
         }
@@ -73,10 +73,10 @@ internal struct MultiplayerSocket
     {
         var isReceived = _socket.IsAlive
             ? TryReceiveFromSocket(destination, out from, out packetBytes)
-            : Game.MatchReplay.TryReadPacket(destination, out from, out packetBytes);
-        if (isReceived && _ips.IsAlive && Game.Recording.IsAlive)
+            : App.MatchReplay.TryReadPacket(destination, out from, out packetBytes);
+        if (isReceived && _ips.IsAlive && App.Recording.IsAlive)
         {
-            Game.Recording.WritePacket(from, destination[..packetBytes]);
+            App.Recording.WritePacket(from, destination[..packetBytes]);
         }
 
         return isReceived;

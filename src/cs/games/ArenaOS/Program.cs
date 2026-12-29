@@ -3,7 +3,7 @@
 
 using bottlenoselabs.Dna.Games.ArenaOS;
 
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "bottlenoselabs.arenaos"u8,
     Version = GameBuild.Version,
@@ -20,4 +20,4 @@ var gameOptions = new GameOptions
         GpuBudget = 128 * MemoryOptions.Megabyte
     }
 };
-return Game.Run<ArenaOSGame>(gameOptions);
+return App.Run<ArenaOSGame>(appOptions);

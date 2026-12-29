@@ -46,7 +46,7 @@ public static partial class Jobs
                 return false;
             }
 
-            App.SetFiberStacks((nint)state.FiberStacks, stacksBytes);
+            Process.SetFiberStacks((nint)state.FiberStacks, stacksBytes);
         }
 
         return true;
@@ -61,7 +61,7 @@ public static partial class Jobs
 
         if (state.FiberStacks != null)
         {
-            App.SetFiberStacks(0, 0);
+            Process.SetFiberStacks(0, 0);
             MemoryPages.Release(state.FiberStacks, (nuint)state.MaximumFiberCount * FiberStackBytes);
         }
 
@@ -86,7 +86,7 @@ public static partial class Jobs
         state.Lock.Exit();
         if (number == 0)
         {
-            App.Crash("More fibers are needed than there are, because too many jobs wait at once: raise JobsOptions.MaximumFiberCount."u8);
+            Process.Crash("More fibers are needed than there are, because too many jobs wait at once: raise JobsOptions.MaximumFiberCount."u8);
             return 0;
         }
 
@@ -109,7 +109,7 @@ public static partial class Jobs
     {
         var guardBytes = CpuMemoryInfo.Current.PageSize;
         var stackBytes = FiberStackBytes - guardBytes;
-        var keptBytes = App.KeptStackBytes;
+        var keptBytes = Process.KeptStackBytes;
         unsafe
         {
             var stack = State.FiberStacks + ((nint)(number - 1) * FiberStackBytes) + guardBytes;
@@ -143,7 +143,7 @@ public static partial class Jobs
 
     private static void TouchStackGuard()
     {
-        if (App.KeptStackBytes == 0)
+        if (Process.KeptStackBytes == 0)
         {
             return;
         }

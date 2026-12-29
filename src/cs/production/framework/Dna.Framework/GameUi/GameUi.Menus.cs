@@ -69,7 +69,7 @@ public static partial class GameUi
         }
 
         ShowSettingsButton(ref menus);
-        if (Game.CanQuit && MenuButton("Quit to desktop"u8))
+        if (App.CanQuit && MenuButton("Quit to desktop"u8))
         {
             menus.Choice = GameUiMenusChoice.QuitToDesktop;
         }
@@ -127,13 +127,13 @@ public static partial class GameUi
     {
         var screenOptions = new GameUiScreenOptions { Kicker = options.Name };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
-        BeginScreen(Game.IsMultiplayer ? "Menu"u8 : "Paused"u8, screenOptions);
+        BeginScreen(App.IsMultiplayer ? "Menu"u8 : "Paused"u8, screenOptions);
         AddVersion(options.Version);
         BeginMenu(menuOptions);
         var isResumed = MenuButton("Resume"u8);
         ShowSettingsButton(ref menus);
         var quitOptions = new GameUiMenuRowOptions { IsDanger = true };
-        var isQuitShown = !options.QuitsToDesktop || Game.CanQuit;
+        var isQuitShown = !options.QuitsToDesktop || App.CanQuit;
         var quitLabel = options.QuitsToDesktop ? "Quit to desktop"u8 : "Quit to main menu"u8;
         menus.IsAskingToQuit |= isQuitShown && MenuButton(quitLabel, quitOptions);
         isResumed |= EndMenu("Resume"u8);

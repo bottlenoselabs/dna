@@ -39,7 +39,7 @@ public sealed class CrashTests
     [InlineData(CrashInALibrary)]
     public void WhenAGameCrashes_ThenItsLogSaysSo(string crash)
     {
-        if (!TargetPlatform.IsZeroCSharp || !App.HasMessageBox)
+        if (!TargetPlatform.IsZeroCSharp || !Process.HasMessageBox)
         {
             Assert.Skip("Only a game built with Zero C#, on Windows or macOS, catches its crashes.");
         }
@@ -59,7 +59,7 @@ public sealed class CrashTests
         var program = new byte[Files.MaximumPathLength];
         var length = Files.ReadExecutablePath(program);
 
-        var isStarted = App.StartProgram(
+        var isStarted = Process.StartProgram(
             program.AsSpan(0, length),
             Encoding.UTF8.GetBytes(nameof(GivenACrashToCause_WhenThisProgramRuns_ThenItCrashes) + "\0" + crash + "\0" + id + "\0--no-catch\0"),
             false);
@@ -86,10 +86,10 @@ public sealed class CrashTests
 
         _ = Files.SetGameId(Encoding.UTF8.GetBytes(_arguments[2]));
         LogFiles.Start("0.1.0"u8);
-        App.AfterCrash = &End;
-        App.CatchCrashes();
-        Span<byte> spareStack = stackalloc byte[App.SpareStackBytes];
-        App.KeepStackForACrash(spareStack);
+        Process.AfterCrash = &End;
+        Process.CatchCrashes();
+        Span<byte> spareStack = stackalloc byte[Process.SpareStackBytes];
+        Process.KeepStackForACrash(spareStack);
         if (_arguments[1] == CrashOfAnotherThread)
         {
             var thread = Thread.Start(&Crash, ThreadWork.Frame);
@@ -102,8 +102,8 @@ public sealed class CrashTests
 
     private static string[] ReadArguments()
     {
-        var bytes = new byte[App.MaximumArgumentsLength];
-        var length = App.ReadArguments(bytes);
+        var bytes = new byte[Process.MaximumArgumentsLength];
+        var length = Process.ReadArguments(bytes);
         return Encoding.UTF8.GetString(bytes, 0, Math.Max(length, 0)).Split('\0');
     }
 
@@ -145,7 +145,7 @@ public sealed class CrashTests
                 CrashInWindows();
                 break;
             case FailedCheck:
-                App.Crash("A check"u8);
+                Process.Crash("A check"u8);
                 break;
             case "divide":
                 Console.WriteLine(1 / (crash.Length - 6));
@@ -194,9 +194,9 @@ public sealed class CrashTests
             }
         }
 
-        Files.CloseOpened(App.LogFile);
+        Files.CloseOpened(Process.LogFile);
         _ = Directory.CreateDirectory(PlayerDataFolder.GetPath(EndedFolder));
-        App.EndAtOnce(1);
+        Process.EndAtOnce(1);
     }
 
     private static string WaitForTheCrash()
@@ -215,8 +215,8 @@ public sealed class CrashTests
         nint function,
         int maximumBytes)
     {
-        App.FindProgram();
-        var functionOffset = function - App.ProgramStart;
+        Process.FindProgram();
+        var functionOffset = function - Process.ProgramStart;
         var lines = log.Split('\n');
         var callsLine = lines[^2];
         var callsLineParts = callsLine.Split(" +0x");

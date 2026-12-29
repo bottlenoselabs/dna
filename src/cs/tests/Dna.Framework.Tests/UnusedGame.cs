@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct UnusedGame : IGame
+internal struct UnusedGame : IApp
 {
     public static int RunCount { get; set; }
 

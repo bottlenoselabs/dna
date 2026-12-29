@@ -165,7 +165,7 @@ internal struct MemoryLiveBlockShard
             var entries = (MemoryLiveBlock*)NativeMemory.AllocZeroed((nuint)capacity, (nuint)sizeof(MemoryLiveBlock));
             if (entries == null)
             {
-                App.Crash("DNA couldn't reserve memory for the blocks that its allocators lend."u8);
+                Process.Crash("DNA couldn't reserve memory for the blocks that its allocators lend."u8);
             }
 
             var old = Entries;

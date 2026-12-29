@@ -3,7 +3,7 @@
 The keyboard and the mouse come in as events. Poll them in a loop at the start of each frame:
 
 ```csharp
-while (Game.BeginFrame(out var frame))
+while (App.BeginFrame(out var frame))
 {
     while (Input.PollEvent(out var inputEvent))
     {
@@ -47,7 +47,7 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `Text` | The player types or pastes a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
 | `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
 
-- `Game.BeginFrame` gives the frame the events that came in since the last one.
+- `App.BeginFrame` gives the frame the events that came in since the last one.
 - `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.
 - Up to 1,024 events can wait. After that, new ones are lost, and the [log](07-logging.md) says so.
 
@@ -111,7 +111,7 @@ A game can write down its input and play it again, to find a bug that a player r
 ./MyGame --replay-input input.txt
 ```
 
-`GameOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
+`AppOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
 
 A recording whose name ends in `.txt` is text, so people and AI tools can read and write it too. Any other is binary, which is several times smaller. A game replays both, and this makes one from the other:
 
@@ -162,7 +162,7 @@ While it replays:
 - **The game gets the recording's events** in their frames, and nothing else: the player's input and pushed events are ignored.
 - **Each frame has the recording's size** [without a window](01-game.md#without-a-window). A window keeps its own, and the log warns if it differs, because the game can then play differently.
 - **After the recording's last frame,** `BeginFrame` returns `false`, and the game ends as usual.
-- **`Game.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings. `Game.IsReplaying` is `true` only in a replay, which doesn't save maps or clips.
+- **`App.IsRecordingOrReplaying` is `true`,** as it is while recording, so a game can leave out what differs between computers, such as saved settings. `App.IsReplaying` is `true` only in a replay, which doesn't save maps or clips.
 - **A replay that can't be read** stops the game before it starts, and the [log](07-logging.md) says why.
 
 A replay plays the same as the recording only if the game does the same with the same input and times. Random numbers, for one, have to come from the same seed. A game can also record while it replays, to compare the two files.
@@ -193,7 +193,7 @@ frame.End();
 - A [world](12-entities.md) adds all of its entities, components, tags, singletons and systems' fields, private ones too.
 - What isn't the game's state is marked with `[NotState]`, on a struct or a field: what's only drawn, what's read from a file or never changes, and what a system calculates again each time. A field with a pointer has to be marked ([`DnaEntities0003`](../03-working-on-dna/03-compiler-rules.md#entity-rules)).
 - What's outside of the world is added as a value, or a span of values, of any unmanaged type. Add whole numbers, floats and vectors, not structs with gaps between their fields, whose bytes can differ when their values don't.
-- While the game replays, its hash is compared with the recording's at the end of each frame. If they differ, or if the game added nothing, the [log](07-logging.md) says which frame, and `Game.Run` returns 1, so that a test or a CI job fails.
+- While the game replays, its hash is compared with the recording's at the end of each frame. If they differ, or if the game added nothing, the [log](07-logging.md) says which frame, and `App.Run` returns 1, so that a test or a CI job fails.
 - A recording without `State` lines, such as a written one, isn't checked.
 - When the game isn't recording or replaying, `AddToStateHash` does nothing, so it costs almost nothing to leave in.
 

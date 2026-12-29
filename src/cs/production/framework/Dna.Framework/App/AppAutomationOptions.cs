@@ -1,0 +1,26 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public readonly ref struct AppAutomationOptions
+{
+    public AppAutomationOptions()
+    {
+    }
+
+    public TimeSpan FrameTime { get; init; }
+
+    public long FrameCount { get; init; }
+
+    public ReadOnlySpan<byte> RecordInput { get; init; }
+
+    public ReadOnlySpan<byte> ReplayInput { get; init; }
+
+    public ReadOnlySpan<byte> ImageFolder { get; init; }
+
+    public long ImageInterval { get; init; }
+
+    public bool AreBudgetsHard { get; init; }
+}

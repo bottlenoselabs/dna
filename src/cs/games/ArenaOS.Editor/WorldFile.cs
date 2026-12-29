@@ -11,7 +11,7 @@ internal static class WorldFile
 
     private static ReadOnlySpan<byte> Path => "saved.world"u8;
 
-    private static bool IsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
+    private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
     public static Result Write(World world, in GameClock clock)
     {

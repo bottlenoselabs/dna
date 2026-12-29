@@ -135,7 +135,7 @@ internal static class ConsoleCommands
         World world,
         in PluginArguments arguments)
     {
-        if (Game.IsMultiplayer)
+        if (App.IsMultiplayer)
         {
             editor.CommandError("Players join and leave a multiplayer match by themselves"u8);
             return;
@@ -168,7 +168,7 @@ internal static class ConsoleCommands
         World world,
         in PluginArguments arguments)
     {
-        if (Game.IsMultiplayer)
+        if (App.IsMultiplayer)
         {
             editor.CommandError("Players join and leave a multiplayer match by themselves"u8);
             return;

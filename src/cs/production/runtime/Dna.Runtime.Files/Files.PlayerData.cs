@@ -67,7 +67,7 @@ public static partial class Files
         var id = SharedState.GameId;
         if (id.IsEmpty)
         {
-            error = Error.Create(ErrorCode.NotInitialized, "The player's folder of '{0}' has no name: Game.Run gives it the game's id."u8, path);
+            error = Error.Create(ErrorCode.NotInitialized, "The player's folder of '{0}' has no name: App.Run gives it the game's id."u8, path);
             return -1;
         }
 

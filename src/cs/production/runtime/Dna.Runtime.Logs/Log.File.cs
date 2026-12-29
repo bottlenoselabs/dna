@@ -14,12 +14,12 @@ public static partial class Log
         ref var state = ref State;
         state.File = file;
         state.FileBytes = 0;
-        App.LogFile = file;
+        Process.LogFile = file;
     }
 
     internal static void ShareFile()
     {
-        App.LogFile = State.File;
+        Process.LogFile = State.File;
     }
 
     private static void WriteFile(ReadOnlySpan<byte> line)
@@ -27,11 +27,11 @@ public static partial class Log
         var end = Interlocked.Add(ref State.FileBytes, line.Length);
         if (end <= MaximumFileBytes)
         {
-            App.WriteLogFile(line);
+            Process.WriteLogFile(line);
         }
         else if (end - line.Length <= MaximumFileBytes)
         {
-            App.WriteLogFile("The log is full, so the lines from here on are left out.\n"u8);
+            Process.WriteLogFile("The log is full, so the lines from here on are left out.\n"u8);
         }
     }
 }

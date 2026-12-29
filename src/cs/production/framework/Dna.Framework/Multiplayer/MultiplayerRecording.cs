@@ -13,7 +13,7 @@ internal static class MultiplayerRecording
 
     public static void Record(in MultiplayerKey key, in MultiplayerRules rules)
     {
-        if (!Game.Recording.IsAlive)
+        if (!App.Recording.IsAlive)
         {
             return;
         }
@@ -22,14 +22,14 @@ internal static class MultiplayerRecording
         BinaryPrimitives.WriteUInt64LittleEndian(bytes, key.First);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes[sizeof(ulong)..], key.Second);
         rules.Version[..].CopyTo(bytes[KeyBytes..]);
-        Game.Recording.WriteMatch(bytes);
+        App.Recording.WriteMatch(bytes);
     }
 
     public static bool TryReplay(out MultiplayerKey key, ref MultiplayerRules rules)
     {
         key = default;
         Span<byte> bytes = stackalloc byte[MatchBytes];
-        if (!Game.MatchReplay.TryReadMatch(bytes))
+        if (!App.MatchReplay.TryReadMatch(bytes))
         {
             return false;
         }

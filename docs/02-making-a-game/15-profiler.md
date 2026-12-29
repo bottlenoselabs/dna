@@ -19,7 +19,7 @@ Profiler.End();
 - **Blocks nest.** A block that begins in another is listed under it, so the same name in two blocks is two blocks.
 - **Each `Begin` needs an `End` in the same frame,** also before a `return`. One without the other fails a [check](07-logging.md#checks).
 - **A name** is UTF-8 text of up to 31 bytes. A longer one is cut.
-- **DNA times its own.** `Game.BeginFrame` and `Game.EndFrame` are blocks, and so are a [world](12-entities.md#systems), each of its phases and each of its systems, by their names.
+- **DNA times its own.** `App.BeginFrame` and `App.EndFrame` are blocks, and so are a [world](12-entities.md#systems), each of its phases and each of its systems, by their names.
 - **Only the thread that runs the frames is timed.** On another thread, such as a worker, `Begin` and `End` do nothing.
 - **There's room for 256 blocks, nested 32 deep.** Past either, a block isn't timed, its time counts as that of the block it's in, and the profiler logs a warning the first time.
 
@@ -35,7 +35,7 @@ While the profiler records, each batch of a [parallel system](12-entities.md#sys
 A game declares how long a frame should take, in its options. That's all of the frame, 100%:
 
 ```csharp
-var gameOptions = new GameOptions
+var appOptions = new AppOptions
 {
     Id = "my-studio.my-game"u8,
     FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60)
@@ -65,7 +65,7 @@ public static float BudgetShare => 0.05f;
 
 ### Hard budgets
 
-Budgets are soft: going over one is counted, not stopped. A run made to check them, such as a replay of a recording, makes them hard with `--hard-budgets` or `GameAutomationOptions.AreBudgetsHard`:
+Budgets are soft: going over one is counted, not stopped. A run made to check them, such as a replay of a recording, makes them hard with `--hard-budgets` or `AppAutomationOptions.AreBudgetsHard`:
 
 ```bash
 ./MyGame --no-window --replay-input recording.txt --hard-budgets
@@ -86,7 +86,7 @@ Profiler.Start();
 Profiler.Stop();
 ```
 
-Both wait for the next `Game.BeginFrame`, and `Profiler.IsRecording` says whether this frame is timed. Stopping it keeps what it timed, and starting it again forgets that.
+Both wait for the next `App.BeginFrame`, and `Profiler.IsRecording` says whether this frame is timed. Stopping it keeps what it timed, and starting it again forgets that.
 
 ## What it timed
 

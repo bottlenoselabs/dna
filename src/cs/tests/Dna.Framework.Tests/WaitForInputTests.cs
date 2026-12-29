@@ -117,13 +117,13 @@ public sealed class WaitForInputTests : IDisposable
     private static void RunGame()
     {
         Memory.Shutdown();
-        var gameOptions = new GameOptions
+        var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
             Height = 16
         };
-        Assert.Equal(0, Game.Run<WaitingGame>(gameOptions));
+        Assert.Equal(0, App.Run<WaitingGame>(appOptions));
     }
 }

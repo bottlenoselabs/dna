@@ -21,7 +21,7 @@ internal static class ChatFunctions
         }
 
         chat.Problem.Clear();
-        if (Game.IsReplaying)
+        if (App.IsReplaying)
         {
             _ = chat.Problem.Append("Claude isn't asked in a replay, because each question costs money."u8);
             return;

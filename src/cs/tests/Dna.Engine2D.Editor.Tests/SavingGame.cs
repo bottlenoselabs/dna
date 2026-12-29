@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Engine2D.Editor.Tests;
 
-internal struct SavingGame : IGame
+internal struct SavingGame : IApp
 {
     public static string MapPath { get; set; } = string.Empty;
 

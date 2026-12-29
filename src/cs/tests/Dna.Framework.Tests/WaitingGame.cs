@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal struct WaitingGame : IGame
+internal struct WaitingGame : IApp
 {
     public const int FrameCount = 5;
 
@@ -14,16 +14,16 @@ internal struct WaitingGame : IGame
     public static int Run()
     {
         RunCount = 0;
-        while (RunCount < FrameCount && Game.BeginFrame(out var frame))
+        while (RunCount < FrameCount && App.BeginFrame(out var frame))
         {
             RunCount++;
             if (IsWaitingInAFrame)
             {
-                Game.WaitForInput(TimeSpan.MaxValue);
+                App.WaitForInput(TimeSpan.MaxValue);
             }
 
             frame.End();
-            Game.WaitForInput(TimeSpan.MaxValue);
+            App.WaitForInput(TimeSpan.MaxValue);
         }
 
         return 0;
