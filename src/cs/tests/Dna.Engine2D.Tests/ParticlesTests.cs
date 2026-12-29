@@ -120,6 +120,26 @@ public sealed class ParticlesTests : IDisposable
     }
 
     [Fact]
+    public void WhenTheSameBurstIsEmittedTwice_ThenItsParticlesMoveInOtherDirections()
+    {
+        var burst = CreateBurst(1) with { SpreadRadians = MathF.PI / 2 };
+
+        Particles.Emit(_world, burst);
+        Particles.Emit(_world, burst);
+
+        var seen = new HashSet<Vector2>();
+        foreach (var table in _world.Query<Particle>())
+        {
+            foreach (ref readonly var particle in table.GetSpan<Particle>())
+            {
+                _ = seen.Add(particle.UnitsPerSecond);
+            }
+        }
+
+        Assert.Equal(2, seen.Count);
+    }
+
+    [Fact]
     public void WhenAParticleTurns_ThenItKeepsItsPlaceAndSize()
     {
         var particle = new Particle

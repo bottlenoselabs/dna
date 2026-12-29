@@ -9,6 +9,7 @@ internal struct Hunting : ISystem
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
+    private const uint SeedBeforeTheFirst = 1u << 31;
     private const int NotSearched = -2;
 
     private readonly EntityQuery _grazers;
@@ -43,7 +44,7 @@ internal struct Hunting : ISystem
         _searched = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _searchQueue = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
         _nearestGrazers = ArrayFrozen.Create<int>(Memory.Allocator, Grid.CellCount);
-        _seedCount = 0;
+        _seedCount = SeedBeforeTheFirst;
         _searchCount = 0;
     }
 
@@ -88,7 +89,7 @@ internal struct Hunting : ISystem
 
                 if (hunter.DaysSinceMeal >= Hunters.DaysBetweenMeals)
                 {
-                    Hunt(cells, grazers, herd, ref hunter, ref place, Noise.Mix(hunter.Seed ^ (uint)day.Number));
+                    Hunt(cells, grazers, herd, ref hunter, ref place, RandomGenerator.Create(hunter.Seed, (ulong)day.Number));
                 }
 
                 if (hunter.Carbon >= Hunters.CarbonToHaveYoung)
@@ -192,7 +193,7 @@ internal struct Hunting : ISystem
         Entity herd,
         ref Hunter hunter,
         ref Place place,
-        uint random)
+        RandomGenerator random)
     {
         for (var move = 0; move <= Hunters.MovesPerDay; move++)
         {
@@ -209,7 +210,7 @@ internal struct Hunting : ISystem
                 ref readonly var preyPlace = ref prey.Get<Place>();
                 place.Cell = preyPlace.Cell;
                 place.Direction = preyPlace.Direction;
-                if (Noise.GetFraction(random) < chance)
+                if (random.GetFraction() < chance)
                 {
                     ref var grazer = ref prey.Get<Grazer>();
                     hunter.Carbon += (int)(grazer.Carbon * Hunters.ShareOfPreyKept);
@@ -236,11 +237,11 @@ internal struct Hunting : ISystem
 
             if (next == place.Cell)
             {
-                next = GetLandNear(cells, neighbors, place.Cell, Noise.Mix(random + (uint)move));
+                next = GetLandNear(cells, neighbors, place.Cell, ref random);
             }
 
             place.Cell = next;
-            place.Direction = Grazers.GetDirectionInCell(next, random);
+            place.Direction = Grazers.GetDirectionInCell(next, ref random);
         }
     }
 
@@ -373,9 +374,9 @@ internal struct Hunting : ISystem
         in Cells cells,
         in Neighbors neighbors,
         int cell,
-        uint random)
+        ref RandomGenerator random)
     {
-        var first = (int)(random % 4);
+        var first = random.GetCount(0, 3);
         for (var turn = 0; turn < 4; turn++)
         {
             var near = ((first + turn) % 4) switch
@@ -469,16 +470,16 @@ internal struct Hunting : ISystem
         Entity herd)
     {
         _seedCount++;
-        var seed = Noise.Mix(_seedCount ^ 0x9e3779b9);
+        var random = RandomGenerator.Create(_seedCount);
         var place = new Place
         {
             Cell = cell,
-            Direction = Grazers.GetDirectionInCell(cell, seed)
+            Direction = Grazers.GetDirectionInCell(cell, ref random)
         };
         var hunter = new Hunter
         {
             Carbon = carbon,
-            Seed = seed
+            Seed = _seedCount
         };
         var entity = world.CreateEntity().Set(place).Set(hunter);
         if (!herd.IsNone && herd.IsAlive)

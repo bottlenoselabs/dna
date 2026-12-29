@@ -191,16 +191,16 @@ internal struct Fates : ISystem
         Entity herd)
     {
         _seedCount++;
-        var seed = Noise.Mix(_seedCount);
+        var random = RandomGenerator.Create(_seedCount);
         var place = new Place
         {
             Cell = cell,
-            Direction = Grazers.GetDirectionInCell(cell, seed)
+            Direction = Grazers.GetDirectionInCell(cell, ref random)
         };
         var grazer = new Grazer
         {
             Carbon = carbon,
-            Seed = seed
+            Seed = _seedCount
         };
         _ = world.CreateEntity().Set(place).Set(grazer).Add<ChildOf>(herd);
     }

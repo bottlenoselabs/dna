@@ -8,7 +8,7 @@ public static class Particles
 {
     public static void AddSystems(World world, float stepSeconds)
     {
-        world.Set(ParticleRandom.Create());
+        world.Set(default(ParticleRandom));
         world.AddSystem(new ParticleMoving(world, stepSeconds), SystemPhase.PostUpdate);
     }
 
@@ -31,7 +31,7 @@ public static class Particles
             kind = kind.With<SpriteAnimation>();
         }
 
-        ref var random = ref world.Get<ParticleRandom>();
+        ref var random = ref world.Get<ParticleRandom>().Generator;
         for (var i = 0; i < burst.Count; i++)
         {
             var particle = CreateParticle(burst, ref random);
@@ -49,7 +49,7 @@ public static class Particles
         }
     }
 
-    private static Particle CreateParticle(in ParticleBurst burst, ref ParticleRandom random)
+    private static Particle CreateParticle(in ParticleBurst burst, ref RandomGenerator random)
     {
         var angle = random.GetBetween(-burst.SpreadRadians / 2, burst.SpreadRadians / 2);
         var direction = Vector2.TransformNormal(burst.Direction, Matrix3x2.CreateRotation(angle));
