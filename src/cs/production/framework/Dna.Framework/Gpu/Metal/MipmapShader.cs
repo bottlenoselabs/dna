@@ -28,7 +28,7 @@ internal static class MipmapShader
 
         fragment float4 fragmentMain(Rasterized rasterized [[stage_in]], texture2d<float> image [[texture(0)]])
         {
-            constexpr sampler averaging(filter::linear, address::clamp_to_edge);
+            constexpr sampler averaging(filter::linear, mip_filter::nearest, address::clamp_to_edge);
             return image.sample(averaging, rasterized.textureCoordinate, level(rasterized.sourceLevel));
         }
         """u8;

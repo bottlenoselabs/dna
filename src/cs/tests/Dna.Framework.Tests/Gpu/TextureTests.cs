@@ -71,7 +71,8 @@ public sealed class TextureTests : IDisposable
         var pixels = _heap.GetSpan<uint>(PixelsOffset, PixelCount);
         for (var i = 0; i < PixelCount; i++)
         {
-            pixels[i] = ((i + (i / Size)) & 1) == 0 ? 0xFFFFFFFF : 0xFF000000;
+            var isInTheMiddle = i % Size is 1 or 2 && i / Size is 1 or 2;
+            pixels[i] = isInTheMiddle ? 0xFFFFFFFF : 0xFF000000;
         }
 
         var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: true);
@@ -84,7 +85,7 @@ public sealed class TextureTests : IDisposable
 
         Assert.All(Finish(commands), static pixel =>
         {
-            Assert.InRange(pixel & 0xFF, 127u, 128u);
+            Assert.InRange(pixel & 0xFF, 63u, 64u);
             Assert.Equal(0xFFu, pixel >> 24);
         });
     }
