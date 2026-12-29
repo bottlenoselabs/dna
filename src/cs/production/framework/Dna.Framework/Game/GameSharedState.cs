@@ -9,5 +9,7 @@ internal struct GameSharedState
     public bool IsRecordingOrReplaying;
     public bool IsReplaying;
     public bool IsSafeMode;
+    public int FrameRateTarget;
+    public int DisplayFrameRate;
     public delegate*<void> AfterCrash;
 }

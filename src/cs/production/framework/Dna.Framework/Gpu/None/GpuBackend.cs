@@ -271,7 +271,8 @@ internal static class GpuBackend
         in GpuCommandPoolState commands,
         in GpuTextureState frame,
         ref GpuTimelineState completion,
-        ulong completionValue)
+        ulong completionValue,
+        TimeSpan minimumFrameTime)
     {
         Volatile.Write(ref completion.Value, completionValue);
     }

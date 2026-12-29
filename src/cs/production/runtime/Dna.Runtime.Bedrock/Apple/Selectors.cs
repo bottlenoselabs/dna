@@ -63,6 +63,12 @@ internal static class Selectors
 
     public static readonly nint BackingScaleFactor = ObjectiveC.Selector("backingScaleFactor"u8);
 
+    public static readonly nint Screen = ObjectiveC.Selector("screen"u8);
+
+    public static readonly nint MaximumFramesPerSecond = ObjectiveC.Selector("maximumFramesPerSecond"u8);
+
+    public static readonly nint WindowDidChangeScreen = ObjectiveC.Selector("windowDidChangeScreen:"u8);
+
     public static readonly nint SetContentsScale = ObjectiveC.Selector("setContentsScale:"u8);
 
     public static readonly nint Center = ObjectiveC.Selector("center"u8);
@@ -80,6 +86,8 @@ internal static class Selectors
     public static readonly nint WindowDidResize = ObjectiveC.Selector("windowDidResize:"u8);
 
     public static readonly nint ApplicationShouldTerminate = ObjectiveC.Selector("applicationShouldTerminate:"u8);
+
+    public static readonly nint ApplicationDidChangeScreenParameters = ObjectiveC.Selector("applicationDidChangeScreenParameters:"u8);
 
     public static readonly nint OcclusionState = ObjectiveC.Selector("occlusionState"u8);
 

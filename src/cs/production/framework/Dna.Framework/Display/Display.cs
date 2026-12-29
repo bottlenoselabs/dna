@@ -114,6 +114,19 @@ public static partial class Display
         return !IsQuitRequested;
     }
 
+    internal static void WaitForRefreshes(in FramePacing pacing, long lastFrameTimestamp)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            WindowsRefreshes.Wait(pacing, lastFrameTimestamp);
+        }
+    }
+
+    internal static int ReadFrameRate()
+    {
+        return TargetPlatform.IsWindows ? WindowsRefreshes.ReadFrameRate() : Window.DisplayFrameRate;
+    }
+
     private static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
         if (TargetPlatform.IsWindows)

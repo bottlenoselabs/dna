@@ -125,6 +125,10 @@ internal static class MetalSelectors
 
     public static readonly nint Present = ObjectiveC.Selector("present"u8);
 
+    public static readonly nint PresentAfterMinimumDuration = ObjectiveC.Selector("presentAfterMinimumDuration:"u8);
+
+    public static readonly nint SetMaximumDrawableCount = ObjectiveC.Selector("setMaximumDrawableCount:"u8);
+
     public static readonly nint NextDrawable = ObjectiveC.Selector("nextDrawable"u8);
 
     public static readonly nint Texture = ObjectiveC.Selector("texture"u8);
