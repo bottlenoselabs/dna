@@ -19,7 +19,7 @@ internal static partial class GpuBackendVulkan
     public static Result CreateCommandPool(out GpuCommandPoolState state)
     {
         state = default;
-        if (!CreateCommands(out state.Pool, out state.CommandBuffer))
+        if (!CreateCommands(out state.Pool, out state.VulkanCommandBuffer))
         {
             DestroyCommandPool(state);
             return new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create a command pool."u8);
@@ -46,22 +46,22 @@ internal static partial class GpuBackendVulkan
 
     public static void BeginCommands(in GpuCommandPoolState state)
     {
-        Begin(state.CommandBuffer);
+        Begin(state.VulkanCommandBuffer);
     }
 
     public static void EndCommands(in GpuCommandPoolState state)
     {
-        BarrierToHost(state.CommandBuffer);
+        BarrierToHost(state.VulkanCommandBuffer);
         unsafe
         {
-            _ = VulkanFunctions.EndCommandBuffer(state.CommandBuffer);
+            _ = VulkanFunctions.EndCommandBuffer(state.VulkanCommandBuffer);
         }
     }
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
     {
         ref var size = ref state.HasColor ? ref renderPass.ColorTarget.State : ref renderPass.DepthTarget.State;
-        var commands = state.CommandBuffer;
+        var commands = state.VulkanCommandBuffer;
         Barrier(commands);
         var clearColor = new VkClearValue
         {
@@ -125,7 +125,7 @@ internal static partial class GpuBackendVulkan
         };
         unsafe
         {
-            VulkanCommands.SetViewport(state.CommandBuffer, 0, 1, &vulkanViewport);
+            VulkanCommands.SetViewport(state.VulkanCommandBuffer, 0, 1, &vulkanViewport);
         }
     }
 
@@ -134,10 +134,10 @@ internal static partial class GpuBackendVulkan
         in GpuRenderPipelineState pipeline,
         bool usesDepth)
     {
-        var chosen = state.HasDepth ? pipeline.DepthPipeline : pipeline.Pipeline;
+        var chosen = state.HasDepth ? pipeline.DepthPipeline : pipeline.VulkanPipeline;
         unsafe
         {
-            VulkanCommands.BindPipeline(state.CommandBuffer, GraphicsBindPoint, chosen);
+            VulkanCommands.BindPipeline(state.VulkanCommandBuffer, GraphicsBindPoint, chosen);
         }
     }
 
@@ -147,10 +147,10 @@ internal static partial class GpuBackendVulkan
         int vertexCount,
         int instanceCount)
     {
-        PushArguments(state.CommandBuffer, arguments);
+        PushArguments(state.VulkanCommandBuffer, arguments);
         unsafe
         {
-            VulkanCommands.Draw(state.CommandBuffer, (uint)vertexCount, (uint)instanceCount, 0, 0);
+            VulkanCommands.Draw(state.VulkanCommandBuffer, (uint)vertexCount, (uint)instanceCount, 0, 0);
         }
     }
 
@@ -168,11 +168,11 @@ internal static partial class GpuBackendVulkan
             return;
         }
 
-        PushArguments(state.CommandBuffer, arguments);
+        PushArguments(state.VulkanCommandBuffer, arguments);
         unsafe
         {
-            VulkanCommands.BindIndexBuffer(state.CommandBuffer, buffer, offset, indexFormat == GpuIndexFormat.UInt32 ? IndexUInt32 : IndexUInt16);
-            VulkanCommands.DrawIndexed(state.CommandBuffer, (uint)indexCount, (uint)instanceCount, 0, 0, 0);
+            VulkanCommands.BindIndexBuffer(state.VulkanCommandBuffer, buffer, offset, indexFormat == GpuIndexFormat.UInt32 ? IndexUInt32 : IndexUInt16);
+            VulkanCommands.DrawIndexed(state.VulkanCommandBuffer, (uint)indexCount, (uint)instanceCount, 0, 0, 0);
         }
     }
 
@@ -180,10 +180,10 @@ internal static partial class GpuBackendVulkan
     {
         unsafe
         {
-            VulkanFunctions.CmdEndRendering(state.CommandBuffer);
+            VulkanFunctions.CmdEndRendering(state.VulkanCommandBuffer);
         }
 
-        Barrier(state.CommandBuffer);
+        Barrier(state.VulkanCommandBuffer);
     }
 
     public static void Compute(
@@ -193,13 +193,13 @@ internal static partial class GpuBackendVulkan
         int width,
         int height)
     {
-        var commands = state.CommandBuffer;
+        var commands = state.VulkanCommandBuffer;
         var groupCountX = (uint)((width + pipeline.GroupWidth - 1) / pipeline.GroupWidth);
         var groupCountY = (uint)((height + pipeline.GroupHeight - 1) / pipeline.GroupHeight);
         Barrier(commands);
         unsafe
         {
-            VulkanCommands.BindPipeline(commands, ComputeBindPoint, pipeline.Pipeline);
+            VulkanCommands.BindPipeline(commands, ComputeBindPoint, pipeline.VulkanPipeline);
         }
 
         BindDescriptors(commands, ComputeBindPoint);
@@ -224,19 +224,19 @@ internal static partial class GpuBackendVulkan
             ImageSubresource = ColorLevel(0),
             ImageExtent = ToExtent(texture.Width, texture.Height)
         };
-        Barrier(state.CommandBuffer);
+        Barrier(state.VulkanCommandBuffer);
         unsafe
         {
-            VulkanFunctions.CmdCopyBufferToImage(state.CommandBuffer, heap.Buffer, texture.Image, GeneralLayout, 1, &region);
+            VulkanFunctions.CmdCopyBufferToImage(state.VulkanCommandBuffer, heap.VulkanBuffer, texture.Image, GeneralLayout, 1, &region);
         }
 
-        Barrier(state.CommandBuffer);
+        Barrier(state.VulkanCommandBuffer);
     }
 
     public static void GenerateMipmaps(in GpuCommandPoolState state, GpuTexture texture)
     {
         ref var textureState = ref texture.State;
-        var commands = state.CommandBuffer;
+        var commands = state.VulkanCommandBuffer;
         var width = textureState.Width;
         var height = textureState.Height;
         for (var level = 1; level < textureState.MipmapCount; level++)
@@ -271,7 +271,7 @@ internal static partial class GpuBackendVulkan
         var commandInfo = new VkCommandBufferSubmitInfo
         {
             Type = VkStructureType.CommandBufferSubmitInfo,
-            CommandBuffer = commands.CommandBuffer
+            CommandBuffer = commands.VulkanCommandBuffer
         };
         var signalInfo = new VkSemaphoreSubmitInfo
         {

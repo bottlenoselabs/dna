@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuHeapState
 {
-    public ulong Buffer;
+    public ulong VulkanBuffer;
     public ulong Memory;
 }

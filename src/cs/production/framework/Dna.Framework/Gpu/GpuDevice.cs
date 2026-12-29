@@ -77,7 +77,7 @@ public static class GpuDevice
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
-        if (options.Api is not (GpuApi.Default or GpuApi.None or GpuBackendNative.Api))
+        if (options.Api is not (GpuApi.Default or GpuApi.None) && !GpuBackendNative.Has(options.Api))
         {
             return Error.Create(
                 ErrorCode.NotSupported,
