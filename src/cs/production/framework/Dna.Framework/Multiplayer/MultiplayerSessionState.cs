@@ -10,5 +10,5 @@ internal struct MultiplayerSessionState
     public MultiplayerRules Rules;
     public MultiplayerHost Host;
     public MultiplayerGuest Guest;
-    public UdpSocket Socket;
+    public MultiplayerSocket Socket;
 }

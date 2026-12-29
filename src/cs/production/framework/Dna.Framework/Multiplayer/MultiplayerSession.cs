@@ -89,8 +89,9 @@ public readonly struct MultiplayerSession
 
         ref var state = ref session.State;
         state.Role = MultiplayerRole.Guest;
-        state.Guest = MultiplayerGuest.Create(state.Rules, host, key.First);
-        Log.Info("Joining the match of {0}."u8, host);
+        var hostAddress = state.Socket.HideIp(host);
+        state.Guest = MultiplayerGuest.Create(state.Rules, hostAddress, key.First);
+        Log.Info("Joining the match of {0}."u8, hostAddress);
         return new Result<MultiplayerSession>(session);
     }
 
@@ -260,16 +261,23 @@ public readonly struct MultiplayerSession
             return checkedOptions.Error;
         }
 
-        if (!MultiplayerKey.TryCreate(out key))
+        if (Game.MatchReplay.IsAlive && !MultiplayerRecording.TryReplay(out key, ref rules))
+        {
+            return new Error(ErrorCode.NotFound, "The recording has no match that starts in this frame."u8);
+        }
+
+        if (!Game.MatchReplay.IsAlive && !MultiplayerKey.TryCreate(out key))
         {
             return new Error(ErrorCode.NativeFunctionFailed, "The operating system gave no random numbers for the match."u8);
         }
 
-        var socket = UdpSocket.Create(port);
-        if (socket.IsError)
+        var opened = MultiplayerSocket.Create(port, out var socket);
+        if (opened.IsError)
         {
-            return socket.Error;
+            return opened.Error;
         }
+
+        MultiplayerRecording.Record(key, rules);
 
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, new StringInline("Multiplayer"u8));
         var block = allocator.Allocate<MultiplayerSessionState>(1);
@@ -277,7 +285,7 @@ public readonly struct MultiplayerSession
         state = default;
         state.Block = block;
         state.Rules = rules;
-        state.Socket = socket.Value;
+        state.Socket = socket;
         Game.IsMultiplayer = true;
         return new MultiplayerSession(allocator, (MultiplayerSessionState*)block.Address);
     }
@@ -295,7 +303,7 @@ public readonly struct MultiplayerSession
         for (var i = 0; i < outbox.Count; i++)
         {
             ref readonly var packet = ref outbox.Get(i);
-            _ = State.Socket.Send(packet.To, packet.Bytes[..packet.Length]);
+            State.Socket.Send(packet.To, packet.Bytes[..packet.Length]);
         }
 
         outbox.Clear();

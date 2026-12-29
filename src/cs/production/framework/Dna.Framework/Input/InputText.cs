@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class InputText
+internal static partial class InputText
 {
     public const int MaximumLineLength = 160;
 
@@ -160,6 +160,11 @@ internal static class InputText
             return trimmed.IsEmpty && ReadHash(hash, out stateHash) ? InputTextLine.State : InputTextLine.Damaged;
         }
 
+        if (IsOfMatch(name))
+        {
+            return CheckMatchLine(name, trimmed) ? InputTextLine.Match : InputTextLine.Damaged;
+        }
+
         if (name.SequenceEqual(MouseMoveToName))
         {
             return Ui.TryGetNamedId(trimmed, out _) ? InputTextLine.Widget : InputTextLine.Damaged;
@@ -245,12 +250,7 @@ internal static class InputText
 
         for (var i = 0; i < text.Length; i++)
         {
-            var digit = text[i] switch
-            {
-                >= (byte)'0' and <= (byte)'9' => text[i] - '0',
-                >= (byte)'a' and <= (byte)'f' => text[i] - 'a' + 10,
-                _ => -1
-            };
+            var digit = ReadHexDigit(text[i]);
             if (digit < 0)
             {
                 return false;
@@ -344,7 +344,7 @@ internal static class InputText
         return isRead;
     }
 
-    private static ReadOnlySpan<byte> TakeWord(ref ReadOnlySpan<byte> text)
+    private static ReadOnlySpan<byte> TakeWord(scoped ref ReadOnlySpan<byte> text)
     {
         var end = text.IndexOf((byte)' ');
         var word = end < 0 ? text : text[..end];

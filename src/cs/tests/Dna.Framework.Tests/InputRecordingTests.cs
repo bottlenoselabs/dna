@@ -254,6 +254,11 @@ public sealed class InputRecordingTests : IDisposable
     [InlineData("1 Size 1280 16385\n", "Line 1 ")]
     [InlineData("1 Size 1280 720 1\n", "Line 1 ")]
     [InlineData("2 MouseMoveTo \"A\" > \"B\"\n2 MouseMoveTo \"A\" > \"C\"\n", "Line 2 ")]
+    [InlineData("1 Host 0\n", "Line 1 ")]
+    [InlineData("1 Join 10.0.0.1\n", "Line 1 ")]
+    [InlineData("1 Match 00\n", "Line 1 ")]
+    [InlineData("1 Packet 10.0.0.1:1 0g\n", "Line 1 ")]
+    [InlineData("1 Packet 10.0.0.1:1 000\n", "Line 1 ")]
     public void GivenADamagedReplay_WhenAGameStarts_ThenItFails(string text, string reason)
     {
         System.IO.File.WriteAllText(_path, text);
@@ -270,6 +275,47 @@ public sealed class InputRecordingTests : IDisposable
         AssertCantStart(gameOptions, reason);
 
         Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAPacketThatIsTooBig_WhenAGameStarts_ThenItFails()
+    {
+        var packet = new string('0', 2 * (UdpSocket.MostPacketBytes + 1));
+        System.IO.File.WriteAllText(_path, $"1 Packet 10.0.0.1:1 {packet}\n");
+
+        AssertCantStart(CreateReplayOptions(), "Line 1 ");
+    }
+
+    [Theory]
+    [InlineData("1 Host 4000\n", true, 4000, 0)]
+    [InlineData("1 Join 10.0.0.1:4000\n", false, 0, 4000)]
+    [InlineData("1 Time 0.01\n", false, 0, 0)]
+    public void GivenARecordedMatch_WhenItIsReplayed_ThenTheGameHostsOrJoinsAsItDid(
+        string text,
+        bool isHosting,
+        int hostPort,
+        int portToJoin)
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        System.IO.File.WriteAllText(_path, text);
+
+        Assert.Equal(0, Game.Run<RecordedGame>(CreateReplayOptions()));
+
+        Assert.Equal(isHosting, Game.IsHosting);
+        Assert.Equal(hostPort, Game.HostPort);
+        Assert.Equal(portToJoin, Game.HostToJoin.Port);
+    }
+
+    [Fact]
+    public void GivenARecordedMatch_WhenItIsReplayed_ThenEachPacketIsInItsFrame()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        System.IO.File.WriteAllText(_path, "1 Packet 10.0.0.1:1 00\n3 Packet 10.0.0.1:1 01\n3 Packet 10.0.0.1:1 02\n4 Time 0.01\n");
+
+        Assert.Equal(0, Game.Run<MatchReplayGame>(CreateReplayOptions()));
+
+        Assert.Equal([1, 3, 3], MatchReplayGame.PacketFrames);
+        Assert.False(Game.MatchReplay.IsAlive);
     }
 
     [Fact]

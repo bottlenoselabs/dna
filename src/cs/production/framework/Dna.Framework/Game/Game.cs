@@ -6,7 +6,7 @@ using System.Diagnostics;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Game
+public static partial class Game
 {
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
@@ -249,6 +249,7 @@ public static class Game
         if (_replay.IsAlive)
         {
             var read = _replay.ReadFrame(frameNumber, ref elapsedTime);
+            _matchReplay.BeginFrame(frameNumber);
             if (!read.IsError)
             {
                 read = MatchReplaySize(swapchainFrame);
@@ -470,6 +471,7 @@ public static class Game
                 return result.Error;
             }
 
+            _matchReplay = MultiplayerReplay.Create(_replay.Text);
             Input.BeginReplay();
         }
 
@@ -483,12 +485,10 @@ public static class Game
             }
         }
 
-        IsHosting = commandLine.IsHosting;
-        HostPort = commandLine.HostPort;
-        HostToJoin = commandLine.HostToJoin;
-        if ((IsHosting || !HostToJoin.IsNone) && (_recording.IsAlive || _replay.IsAlive))
+        result = ChooseMatch(commandLine);
+        if (result.IsError)
         {
-            return new Error(ErrorCode.NotSupported, "A multiplayer match can't be recorded or replayed: leave out --host and --join."u8);
+            return result.Error;
         }
 
         SharedState.HasWindow = _hasWindow;
@@ -758,6 +758,7 @@ public static class Game
         _renderTextures.Destroy();
         _images.Destroy();
         _replay.Destroy();
+        _matchReplay = default;
         StopRecording();
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;

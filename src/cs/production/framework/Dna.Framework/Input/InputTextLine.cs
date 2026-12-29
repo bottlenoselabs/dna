@@ -11,5 +11,6 @@ internal enum InputTextLine
     Size,
     State,
     Event,
-    Widget
+    Widget,
+    Match
 }
