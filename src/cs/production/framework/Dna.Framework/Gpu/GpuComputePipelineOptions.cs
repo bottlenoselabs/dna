@@ -8,7 +8,7 @@ public readonly ref struct GpuComputePipelineOptions
 {
     public GpuShader Shader { get; init; }
 
-    public ReadOnlySpan<byte> EntryPoint { get; init; }
+    public StringSpan EntryPoint { get; init; }
 
     public int GroupWidth { get; init; }
 

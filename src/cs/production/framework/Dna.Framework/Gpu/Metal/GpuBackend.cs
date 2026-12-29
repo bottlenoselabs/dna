@@ -820,11 +820,11 @@ internal static class GpuBackend
 
     private static bool HasFunction(
         nint library,
-        ReadOnlySpan<byte> entryPoint,
+        StringSpan entryPoint,
         nint functionType,
         out Error error)
     {
-        var name = Objects.CreateString(entryPoint);
+        var name = Objects.CreateString(entryPoint.AsUtf8());
         var function = ObjectiveC.Send(library, MetalSelectors.NewFunctionWithName, name);
         Objects.Release(name);
         var isFound = function != 0 && ObjectiveC.Send(function, MetalSelectors.FunctionType) == functionType;
@@ -878,9 +878,9 @@ internal static class GpuBackend
 
     private static nint CreateFunctionDescriptor(
         nint library,
-        ReadOnlySpan<byte> entryPoint)
+        StringSpan entryPoint)
     {
-        var name = Objects.CreateString(entryPoint);
+        var name = Objects.CreateString(entryPoint.AsUtf8());
         var descriptor = Objects.New("MTL4LibraryFunctionDescriptor"u8);
         ObjectiveC.SendVoid(descriptor, MetalSelectors.SetName, name);
         ObjectiveC.SendVoid(descriptor, MetalSelectors.SetLibrary, library);

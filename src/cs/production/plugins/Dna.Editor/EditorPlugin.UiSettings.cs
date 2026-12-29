@@ -223,7 +223,7 @@ public partial struct EditorPlugin
         var options = new EditorUiButtonOptions { IsDisabled = State.UiChanges.IsEmpty };
         if (EditorUi.Button("Copy Changes"u8, options))
         {
-            Display.Copy(State.UiChanges.AsUtf8());
+            Display.Copy(State.UiChanges);
         }
 
         EditorUi.SameLine();

@@ -54,7 +54,7 @@ internal struct MultiplayerRules
             InputBytes = options.InputBytes,
             StepsPerSecond = options.StepsPerSecond
         };
-        options.Version.CopyTo(rules.Version[..]);
+        options.Version.AsUtf8().CopyTo(rules.Version[..]);
         return Result.Success;
     }
 }

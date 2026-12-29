@@ -16,7 +16,7 @@ internal static class BrowserPage
             return new Error(ErrorCode.OutOfRange, "There's no room for another window."u8);
         }
 
-        fixed (byte* title = options.Title)
+        fixed (byte* title = options.Title.AsUtf8())
         {
             unsafe
             {

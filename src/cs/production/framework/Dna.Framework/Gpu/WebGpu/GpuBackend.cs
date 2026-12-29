@@ -297,8 +297,8 @@ internal static partial class GpuBackend
     {
         var shader = options.Shader.Bytes;
         fixed (byte* shaderStart = shader)
-        fixed (byte* vertexStart = options.VertexEntryPoint)
-        fixed (byte* fragmentStart = options.FragmentEntryPoint)
+        fixed (byte* vertexStart = options.VertexEntryPoint.AsUtf8())
+        fixed (byte* fragmentStart = options.FragmentEntryPoint.AsUtf8())
         {
             unsafe
             {

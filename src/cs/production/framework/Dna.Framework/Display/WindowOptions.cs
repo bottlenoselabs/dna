@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct WindowOptions
 {
-    public ReadOnlySpan<byte> Title { get; init; }
+    public StringSpan Title { get; init; }
 
     public int Width { get; init; }
 

@@ -87,7 +87,7 @@ internal static class SafeModeQuestion
 
     public static int WriteText(
         Span<byte> destination,
-        ReadOnlySpan<byte> title,
+        StringSpan title,
         ReadOnlySpan<byte> logFolder,
         bool isSafeMode)
     {
@@ -141,7 +141,7 @@ internal static class SafeModeQuestion
         Process.EndAtOnce(CrashedExitCode);
     }
 
-    private static void Ask(ReadOnlySpan<byte> title, bool isSafeMode)
+    private static void Ask(StringSpan title, bool isSafeMode)
     {
         Span<byte> heading = stackalloc byte[MaximumHeadingLength];
         var headingLength = Strings.Format(
