@@ -4,7 +4,7 @@
     "rollForward": "latestFeature"
   },
   "msbuild-sdks": {
-    "ZeroCSharp.Sdk": "0.25.0"
+    "ZeroCSharp.Sdk": "0.28.0"
   },
   "test": {
     "runner": "Microsoft.Testing.Platform"
