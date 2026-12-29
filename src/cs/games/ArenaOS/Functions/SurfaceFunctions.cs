@@ -25,7 +25,7 @@ internal static class SurfaceFunctions
             Links = ArrayBounded.Create<SurfaceLink>(Memory.Allocator, MostLinks),
             Heights = ArrayFrozen.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
             ColumnCount = map.ColumnCount,
-            HalfSizeOfMap = MapFunctions.GetSize(map) / 2
+            HalfMapSize = MapFunctions.GetSize(map) / 2
         };
     }
 
@@ -89,7 +89,7 @@ internal static class SurfaceFunctions
 
     private static int GetColumn(in Routes routes, float x)
     {
-        return (int)MathF.Floor((x + routes.HalfSizeOfMap.X) / Tiles.Size);
+        return (int)MathF.Floor((x + routes.HalfMapSize.X) / Tiles.Size);
     }
 
     private static void AddSurfaces(
@@ -101,7 +101,7 @@ internal static class SurfaceFunctions
         Span<float> heights = stackalloc float[MostHeightsInAColumn];
         for (var column = 0; column < routes.ColumnCount; column++)
         {
-            var left = (column * Tiles.Size) - routes.HalfSizeOfMap.X;
+            var left = (column * Tiles.Size) - routes.HalfMapSize.X;
             var middle = left + (Tiles.Size / 2f);
             var heightCount = GetHeights(
                 blocks,
@@ -160,7 +160,7 @@ internal static class SurfaceFunctions
     {
         var halfSize = new Vector2(1, HalfSizeToFit.Y);
         var center = ground + new Vector2(0, halfSize.Y + LiftToStand);
-        var isInMap = center.Y + halfSize.Y < routes.HalfSizeOfMap.Y;
+        var isInMap = center.Y + halfSize.Y < routes.HalfMapSize.Y;
         return isInMap && !level.OverlapsBox(center, halfSize, Vector2.UnitX);
     }
 

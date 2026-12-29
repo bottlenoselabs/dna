@@ -79,7 +79,7 @@
       <_DnaPluginProject Include="@(Plugin)" />
       <_DnaPluginProject Include="$(MSBuildProjectFullPath)" Condition=" '$(IsEnabledGameLibrary)' == 'true' " />
     </ItemGroup>
-    <MSBuild Projects="@(_DnaPluginProject)" Targets="_DnaBuildPluginLibrary" Properties="IsPluginLibrary=true;Configuration=$(Configuration);IsEnabledProfiler=$(IsEnabledProfiler)">
+    <MSBuild Projects="@(_DnaPluginProject)" Targets="_DnaBuildPluginLibrary" BuildInParallel="true" Properties="IsPluginLibrary=true;Configuration=$(Configuration);IsEnabledProfiler=$(IsEnabledProfiler)">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
     </MSBuild>
     <PropertyGroup>
@@ -161,6 +161,10 @@
     <Copy Condition=" '$(_DnaUncommittedChanges)' == '' " SourceFiles="$(ZeroTraceMap)" DestinationFiles="$(_DnaSymbolsPath)" />
     <Message Condition=" '$(_DnaUncommittedChanges)' == '' " Importance="high" Text="$(MSBuildProjectName) -&gt; $(_DnaSymbolsPath)" />
     <Message Condition=" '$(_DnaUncommittedChanges)' != '' " Importance="high" Text="$(MSBuildProjectName) has uncommitted changes, so the map of its functions isn't kept: $(ZeroTraceMap)" />
+  </Target>
+
+  <Target Name="_DnaRefuseLayouts" AfterTargets="ZeroLayouts" Condition=" '@(_ZeroLayoutUse)' != '' AND '$(_IsTests)' != 'true' ">
+    <Error Text="Zero C# starts a program in every build of a project whose code has SizeOf, OffsetOf or ExtendedLayout, which takes about half a second: use sizeof(T), or another name, in @(_ZeroLayoutUse, ', ')" />
   </Target>
 
   <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">

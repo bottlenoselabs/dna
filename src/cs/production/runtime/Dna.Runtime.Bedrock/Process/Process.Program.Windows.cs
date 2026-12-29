@@ -20,7 +20,7 @@ internal static partial class Process
         commandLine.Slice(length, argumentsLength).Replace('\0', ' ');
         length += argumentsLength;
         commandLine[length] = '\0';
-        var startup = new StartupInformation { Bytes = (uint)Unsafe.SizeOf<StartupInformation>() };
+        var startup = new StartupInformation { Bytes = (uint)sizeof(StartupInformation) };
         ProcessInformation information;
         fixed (char* commandLineStart = commandLine)
         {

@@ -15,7 +15,7 @@ internal struct AssetBundleFile
 
     public readonly bool IsOpen => !_bytes.IsEmpty;
 
-    private static int HeaderBytes => Unsafe.SizeOf<AssetBundleHeader>();
+    private static int HeaderBytes => sizeof(AssetBundleHeader);
 
     private readonly ReadOnlySpan<AssetBundleEntry> Entries
     {
@@ -28,7 +28,7 @@ internal struct AssetBundleFile
         }
     }
 
-    private readonly int PathsStart => HeaderBytes + (_assetCount * Unsafe.SizeOf<AssetBundleEntry>());
+    private readonly int PathsStart => HeaderBytes + (_assetCount * sizeof(AssetBundleEntry));
 
     private readonly ReadOnlySpan<byte> Paths => _bytes.Bytes.Slice(PathsStart, _pathsBytes);
 
@@ -139,7 +139,7 @@ internal struct AssetBundleFile
             return Error.Create(ErrorCode.WrongVersion, "The bundle of assets has version {0}, and this game reads version {1}."u8, header.Version, CurrentVersion);
         }
 
-        var listBytes = HeaderBytes + ((long)header.AssetCount * Unsafe.SizeOf<AssetBundleEntry>()) + header.PathsBytes;
+        var listBytes = HeaderBytes + ((long)header.AssetCount * sizeof(AssetBundleEntry)) + header.PathsBytes;
         if (header.AssetCount < 0 || header.PathsBytes < 0 || listBytes > size.Value || listBytes > int.MaxValue)
         {
             return Damaged();

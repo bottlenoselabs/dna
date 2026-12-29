@@ -236,7 +236,7 @@ internal struct Image
         {
             ColorTarget = renderTarget,
             ClearColor = SpaceColor,
-            DepthTarget = _depthTexture.GetWithSizeOf(renderTarget)
+            DepthTarget = _depthTexture.GetMatching(renderTarget)
         };
         commands.BeginRenderPass(renderPass);
         commands.SetViewport(gameArea);

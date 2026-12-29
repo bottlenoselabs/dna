@@ -10,7 +10,7 @@ internal struct Routes
     public ArrayBounded<SurfaceLink> Links;
     public ArrayFrozen<float> Heights;
     public int ColumnCount;
-    public Vector2 HalfSizeOfMap;
+    public Vector2 HalfMapSize;
 
     public readonly void Destroy()
     {

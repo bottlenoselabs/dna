@@ -354,9 +354,9 @@ public static partial class Jobs
             return default;
         }
 
-        if (Unsafe.SizeOf<TJob>() > MaximumJobSize)
+        if (sizeof(TJob) > MaximumJobSize)
         {
-            Checks.Fail("A job of {0} bytes was scheduled, and jobs can have at most {1}."u8, Unsafe.SizeOf<TJob>(), MaximumJobSize);
+            Checks.Fail("A job of {0} bytes was scheduled, and jobs can have at most {1}."u8, sizeof(TJob), MaximumJobSize);
             return default;
         }
 

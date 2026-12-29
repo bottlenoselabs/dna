@@ -9,7 +9,7 @@ public struct CollisionLevel
 {
     public const int LargestCellCount = 1_048_576;
 
-    private static int LargestShapeInCellCount => int.MaxValue / Unsafe.SizeOf<CollisionShape>();
+    private static int LargestShapeInCellCount => int.MaxValue / sizeof(CollisionShape);
 
     private MemoryBlock _shapes;
     private MemoryBlock _cellStarts;

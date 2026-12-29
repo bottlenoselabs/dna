@@ -38,7 +38,7 @@ internal static partial class Process
     [SupportedOSPlatform("windows")]
     private static void WriteCallsToCrashOnWindows(ThreadRegisters* crashRegisters)
     {
-        Span<byte> memory = stackalloc byte[Unsafe.SizeOf<ThreadRegisters>() + ThreadRegisters.Alignment];
+        Span<byte> memory = stackalloc byte[sizeof(ThreadRegisters) + ThreadRegisters.Alignment];
         Span<nint> calls = stackalloc nint[MaximumCallCount];
         unsafe
         {

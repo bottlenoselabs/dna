@@ -58,8 +58,8 @@ public static class DebugDraw
             return Error.Create(ErrorCode.OutOfRange, "DebugDraw can draw from 1 to {0} lines and as many triangles in a frame, and {1} lines and {2} triangles were asked for."u8, LargestMaximumCount, maximumLineCount, maximumTriangleCount);
         }
 
-        var linesSize = (long)maximumLineCount * Unsafe.SizeOf<DebugDrawLine>();
-        var trianglesSize = (long)maximumTriangleCount * Unsafe.SizeOf<DebugDrawTriangle>();
+        var linesSize = (long)maximumLineCount * sizeof(DebugDrawLine);
+        var trianglesSize = (long)maximumTriangleCount * sizeof(DebugDrawTriangle);
         var heap = GpuDevice.CreateHeap(LinesOffset + (GpuDevice.FramesInFlight * (linesSize + trianglesSize)));
         if (heap.IsError)
         {
@@ -185,8 +185,8 @@ public static class DebugDraw
 
         var slot = state.DrawCount % GpuDevice.FramesInFlight;
         state.DrawCount++;
-        var linesSize = (long)state.Lines.Capacity * Unsafe.SizeOf<DebugDrawLine>();
-        var trianglesSize = (long)state.Triangles.Capacity * Unsafe.SizeOf<DebugDrawTriangle>();
+        var linesSize = (long)state.Lines.Capacity * sizeof(DebugDrawLine);
+        var trianglesSize = (long)state.Triangles.Capacity * sizeof(DebugDrawTriangle);
         var linesOffset = LinesOffset + (slot * (linesSize + trianglesSize));
         var trianglesOffset = linesOffset + linesSize;
         state.Lines.AsSpan().CopyTo(state.Heap.GetSpan<DebugDrawLine>(linesOffset, state.Lines.Count));
