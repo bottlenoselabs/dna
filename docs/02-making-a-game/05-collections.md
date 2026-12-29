@@ -152,7 +152,6 @@ enemies.Destroy();
 
 - A `default` id is no item, and `IsNone` is `true` for it.
 - Asking for an item that was removed, as in `enemies.Get(target)`, ends the game. Check with `Contains` first if the item may be gone.
-- When a pool is full, `Add` fails a check. In a build without checks, it gives an id that's `IsNone`.
 - Only use an id with the pool that gave it. Another pool of the same type can't always tell that it isn't its own.
 
 ## Maps
