@@ -43,6 +43,10 @@
   </PropertyGroup>
 
   <PropertyGroup>
+    <_DnaGpuApiBeforeProjectFile>$(GpuApi)</_DnaGpuApiBeforeProjectFile>
+  </PropertyGroup>
+
+  <PropertyGroup>
     <_IsContinuousIntegration>false</_IsContinuousIntegration>
     <_IsContinuousIntegration Condition=" '$(CI)' == 'true' OR '$(CI)' == '1' OR '$(TF_BUILD)' == 'true' ">true</_IsContinuousIntegration>
   </PropertyGroup>

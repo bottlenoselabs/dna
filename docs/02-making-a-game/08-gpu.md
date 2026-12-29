@@ -317,7 +317,7 @@ image.Store(position, color);
 
 ## Where it runs
 
-The graphics API is chosen when the game is built, not while it runs. `GpuApi` in the project file, or `-p:GpuApi=` on the command line, names it, and `GpuDevice.Api` says which one a game was built with:
+The graphics API is chosen when the game is built, not while it runs. `-p:GpuApi=` on the command line names it, and `GpuDevice.Api` says which one a game was built with:
 
 - **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
