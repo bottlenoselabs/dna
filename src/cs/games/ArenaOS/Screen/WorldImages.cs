@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal struct ArenaImages
+internal struct WorldImages
 {
     public SpriteImage Player;
     public SpriteImage Enemy;

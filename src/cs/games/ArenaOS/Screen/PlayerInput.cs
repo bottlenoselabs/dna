@@ -11,8 +11,8 @@ internal struct PlayerInput
     private PlayerButton _w;
     private PlayerButton _space;
     private PlayerButton _leftMouse;
-    private bool _isArenaChosen;
-    private ArenaName _chosenArena;
+    private bool _isMapChosen;
+    private MapName _chosenMap;
 
     public void Handle(in InputEvent inputEvent, bool isForUi)
     {
@@ -44,17 +44,17 @@ internal struct PlayerInput
         _leftMouse = default;
     }
 
-    public void ChooseArena(ArenaName arena)
+    public void ChooseMap(MapName mapName)
     {
-        _chosenArena = arena;
-        _isArenaChosen = true;
+        _chosenMap = mapName;
+        _isMapChosen = true;
     }
 
-    public bool TryTakeArena(out ArenaName arena)
+    public bool TryTakeMapChoice(out MapName mapName)
     {
-        arena = _chosenArena;
-        var isChosen = _isArenaChosen;
-        _isArenaChosen = false;
+        mapName = _chosenMap;
+        var isChosen = _isMapChosen;
+        _isMapChosen = false;
         return isChosen;
     }
 
@@ -94,10 +94,10 @@ internal struct PlayerInput
                 _space.Set(isHeld);
                 break;
             case Key.Digit1 when isHeld:
-                ChooseArena(ArenaName.Hills);
+                ChooseMap(MapName.Hills);
                 break;
             case Key.Digit2 when isHeld:
-                ChooseArena(ArenaName.Towers);
+                ChooseMap(MapName.Towers);
                 break;
         }
     }

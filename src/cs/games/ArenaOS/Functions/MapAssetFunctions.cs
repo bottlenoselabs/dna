@@ -3,23 +3,23 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class ArenaAssetFunctions
+internal static class MapAssetFunctions
 {
     public static bool TryLoad(
-        ArenaName name,
-        out ArenaAssets assets,
+        MapName name,
+        out MapAssets assets,
         out Map map)
     {
-        assets = new ArenaAssets { Name = name };
+        assets = new MapAssets { Name = name };
         var isLoaded = name switch
         {
-            ArenaName.Towers => TryLoad(
-                "arenas/towers.bundle"u8,
-                "arenas/towers.bundle/tileset.texture"u8,
+            MapName.Towers => TryLoad(
+                "maps/towers.bundle"u8,
+                "maps/towers.bundle/tileset.texture"u8,
                 ref assets),
             _ => TryLoad(
-                "arenas/hills.bundle"u8,
-                "arenas/hills.bundle/tileset.texture"u8,
+                "maps/hills.bundle"u8,
+                "maps/hills.bundle/tileset.texture"u8,
                 ref assets)
         };
         map = default;
@@ -32,13 +32,13 @@ internal static class ArenaAssetFunctions
         return isLoaded;
     }
 
-    public static bool TryReadMap(ArenaName name, out Map map)
+    public static bool TryReadMap(MapName name, out Map map)
     {
-        var path = name == ArenaName.Towers ? "arenas/towers.bundle/arena.map2d"u8 : "arenas/hills.bundle/arena.map2d"u8;
+        var path = name == MapName.Towers ? "maps/towers.bundle/towers.map2d"u8 : "maps/hills.bundle/hills.map2d"u8;
         return MapFunctions.TryRead(path, out map);
     }
 
-    public static void Destroy(in ArenaAssets assets)
+    public static void Destroy(in MapAssets assets)
     {
         assets.TileSet.Destroy();
         assets.Bundle.Destroy();
@@ -47,12 +47,12 @@ internal static class ArenaAssetFunctions
     private static bool TryLoad(
         ReadOnlySpan<byte> bundlePath,
         ReadOnlySpan<byte> tileSetPath,
-        ref ArenaAssets assets)
+        ref MapAssets assets)
     {
         var bundle = Assets.LoadBundle(bundlePath);
         if (!bundle.TryGetValue(out assets.Bundle))
         {
-            Log.Error("The arena '{0}' couldn't be loaded: {1}"u8, bundlePath, bundle.Error);
+            Log.Error("The map '{0}' couldn't be loaded: {1}"u8, bundlePath, bundle.Error);
             return false;
         }
 

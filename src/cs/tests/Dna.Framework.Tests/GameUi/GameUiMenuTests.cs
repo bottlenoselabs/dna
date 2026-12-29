@@ -13,7 +13,7 @@ public sealed class GameUiMenuTests : IDisposable
     private const int RowHeight = 64;
     private const int PlayRow = 1;
     private const int MusicRow = 2;
-    private const int ArenaRow = 3;
+    private const int MapRow = 3;
     private const int VolumeRow = 4;
     private const int QuitRow = 5;
 
@@ -33,7 +33,7 @@ public sealed class GameUiMenuTests : IDisposable
     private bool _isQuitClicked;
     private bool _isBack;
     private bool _isMusicOn;
-    private int _arenaChange;
+    private int _mapChange;
     private float _volume = 50;
     private bool _isDialogOpen;
     private bool _isConfirmed;
@@ -170,11 +170,11 @@ public sealed class GameUiMenuTests : IDisposable
     {
         InitializeOrSkip();
         Show();
-        FocusRow(ArenaRow);
+        FocusRow(MapRow);
 
         Press(key);
 
-        Assert.Equal(change, _arenaChange);
+        Assert.Equal(change, _mapChange);
     }
 
     [Theory]
@@ -185,9 +185,9 @@ public sealed class GameUiMenuTests : IDisposable
         InitializeOrSkip();
         Show();
 
-        Click(GetRowCenter(ArenaRow) with { X = x });
+        Click(GetRowCenter(MapRow) with { X = x });
 
-        Assert.Equal(change, _arenaChange);
+        Assert.Equal(change, _mapChange);
     }
 
     [Theory]
@@ -519,7 +519,7 @@ public sealed class GameUiMenuTests : IDisposable
     {
         InitializeOrSkip();
         Show();
-        FocusRow(ArenaRow);
+        FocusRow(MapRow);
         _isOtherScreenShown = true;
         Show();
         Assert.Equal(0, Ui.State.GameScreen.FocusedRow);
@@ -527,9 +527,9 @@ public sealed class GameUiMenuTests : IDisposable
         _isOtherScreenShown = false;
         Show();
 
-        Assert.Equal(ArenaRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(MapRow, Ui.State.GameScreen.FocusedRow);
         Press(Key.RightArrow);
-        Assert.Equal(1, _arenaChange);
+        Assert.Equal(1, _mapChange);
     }
 
     [Fact]
@@ -912,7 +912,7 @@ public sealed class GameUiMenuTests : IDisposable
         _isContinueClicked = GameUi.MenuButton("Continue"u8, continueOptions);
         _isPlayClicked = GameUi.MenuButton("Play"u8);
         _ = GameUi.MenuToggle("Music"u8, ref _isMusicOn);
-        _arenaChange = GameUi.MenuChoice("Arena"u8, "Hills"u8);
+        _mapChange = GameUi.MenuChoice("Map"u8, "Hills"u8);
         var volumeOptions = new GameUiMenuSliderOptions
         {
             Maximum = 100,

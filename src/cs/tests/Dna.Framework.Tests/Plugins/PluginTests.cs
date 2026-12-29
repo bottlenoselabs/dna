@@ -47,7 +47,7 @@ public sealed unsafe class PluginTests
         var isEscapeHandled = plugin.HandleEvent(escape);
         var gameArea = plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
-        var hasWindowWithAnotherTitle = plugin.BeginWindow("Arena"u8);
+        var hasWindowWithAnotherTitle = plugin.BeginWindow("Map"u8);
         plugin.EndWindow();
         plugin.Destroy();
 

@@ -16,18 +16,18 @@ public static class CameraView
     internal static void ChooseTarget(World world, Entity localPlayer)
     {
         ref var target = ref world.Get<CameraTarget>();
-        if ((target.IsSpectating || !target.Entity.IsAlive) && PlayerFunctions.IsInArena(localPlayer))
+        if ((target.IsSpectating || !target.Entity.IsAlive) && PlayerFunctions.IsInMatch(localPlayer))
         {
             target.Entity = localPlayer;
             target.IsSpectating = false;
         }
 
-        if (PlayerFunctions.IsInArena(target.Entity))
+        if (PlayerFunctions.IsInMatch(target.Entity))
         {
             return;
         }
 
-        var next = PlayerFunctions.FindNextInArena(world, target.Entity);
+        var next = PlayerFunctions.FindNextInMatch(world, target.Entity);
         if (next.IsAlive)
         {
             target.Entity = next;
@@ -48,8 +48,8 @@ public static class CameraView
         }
 
         ref var camera = ref world.Get<Camera>();
-        var arenaSize = MapFunctions.GetSize(world.Get<Map>());
-        var farthestFromMiddle = Vector2.Max(arenaSize - camera.Size, Vector2.Zero) / 2;
+        var mapSize = MapFunctions.GetSize(world.Get<Map>());
+        var farthestFromMiddle = Vector2.Max(mapSize - camera.Size, Vector2.Zero) / 2;
         var targetPosition = target.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation;
         camera.Position = Vector2.Clamp(targetPosition, -farthestFromMiddle, farthestFromMiddle);
     }

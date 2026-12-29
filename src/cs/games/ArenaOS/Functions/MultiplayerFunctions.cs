@@ -51,7 +51,7 @@ internal static class MultiplayerFunctions
     public static void SendWorld(MultiplayerSession session, World world)
     {
         Span<byte> header = stackalloc byte[HeaderBytes];
-        BinaryPrimitives.WriteInt32LittleEndian(header, (int)world.Get<ArenaAssets>().Name);
+        BinaryPrimitives.WriteInt32LittleEndian(header, (int)world.Get<MapAssets>().Name);
         BinaryPrimitives.WriteUInt64LittleEndian(header[sizeof(int)..], world.Get<Map>().GetHash());
         var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
         _ = bytes.AddRange(header);
@@ -62,19 +62,19 @@ internal static class MultiplayerFunctions
 
     public static bool TryReadHeader(
         ReadOnlySpan<byte> bytes,
-        out ArenaName arena,
+        out MapName mapName,
         out ulong mapHash)
     {
-        arena = default;
+        mapName = default;
         mapHash = 0;
         if (bytes.Length <= HeaderBytes)
         {
             return false;
         }
 
-        arena = (ArenaName)BinaryPrimitives.ReadInt32LittleEndian(bytes);
+        mapName = (MapName)BinaryPrimitives.ReadInt32LittleEndian(bytes);
         mapHash = BinaryPrimitives.ReadUInt64LittleEndian(bytes[sizeof(int)..]);
-        return arena is ArenaName.Hills or ArenaName.Towers;
+        return mapName is MapName.Hills or MapName.Towers;
     }
 
     [EndsRef]
@@ -125,7 +125,7 @@ internal static class MultiplayerFunctions
             MultiplayerEndReason.Desynced => "This game no longer matched the host's"u8,
             MultiplayerEndReason.TooSlow => "This computer is too slow for the match"u8,
             MultiplayerEndReason.WorldTooBig => "The match is too big to send"u8,
-            _ => "The host's arena couldn't be read"u8
+            _ => "The host's map couldn't be read"u8
         };
     }
 }

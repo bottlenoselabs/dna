@@ -110,7 +110,7 @@ internal struct Menus
         {
             MultiplayerRole.Host => "The match ends for everyone."u8,
             MultiplayerRole.Guest => "The others play on."u8,
-            _ => "The arena starts over."u8
+            _ => "The match starts over."u8
         };
     }
 
@@ -125,13 +125,13 @@ internal struct Menus
         };
     }
 
-    private static void ShowArenaChoice(ArenaName arena, ref PlayerInput playerInput)
+    private static void ShowMapChoice(MapName mapName, ref PlayerInput playerInput)
     {
         var options = new GameUiMenuRowOptions { Hint = "Where you play."u8 };
-        var name = arena == ArenaName.Towers ? "Towers"u8 : "Hills"u8;
-        if (GameUi.MenuChoice("Arena"u8, name, options) != 0)
+        var name = mapName == MapName.Towers ? "Towers"u8 : "Hills"u8;
+        if (GameUi.MenuChoice("Map"u8, name, options) != 0)
         {
-            playerInput.ChooseArena(arena == ArenaName.Towers ? ArenaName.Hills : ArenaName.Towers);
+            playerInput.ChooseMap(mapName == MapName.Towers ? MapName.Hills : MapName.Towers);
         }
     }
 
@@ -234,7 +234,7 @@ internal struct Menus
         switch (_tab)
         {
             case SettingsTab.Gameplay:
-                ShowArenaChoice(world.Get<ArenaAssets>().Name, ref playerInput);
+                ShowMapChoice(world.Get<MapAssets>().Name, ref playerInput);
                 break;
             case SettingsTab.Display:
                 ShowHudScale(ref hudScale);
@@ -259,7 +259,7 @@ internal struct Menus
         switch (_tab)
         {
             case SettingsTab.Gameplay:
-                playerInput.ChooseArena(ArenaName.Hills);
+                playerInput.ChooseMap(MapName.Hills);
                 break;
             case SettingsTab.Display:
                 hudScale = HudScale.Default;

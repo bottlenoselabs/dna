@@ -20,7 +20,7 @@ internal struct ArenaOSGame : IGame
         var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
         if (uiResult.IsError || rendererResult.IsError)
         {
-            Log.Error("The arena couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
+            Log.Error("The game couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
             plugins.Destroy();
             return 1;
         }
@@ -65,8 +65,8 @@ internal struct ArenaOSGame : IGame
         }
 
         var clock = new GameClock(StepsPerSecond);
-        var isCreated = Arena.TryCreate(
-            LastArena.Read(),
+        var isCreated = MapWorld.TryCreate(
+            LastMap.Read(),
             images,
             sounds,
             clips,
@@ -75,8 +75,8 @@ internal struct ArenaOSGame : IGame
             out var world);
         if (!isCreated)
         {
-            isCreated = Arena.TryCreate(
-                ArenaName.Hills,
+            isCreated = MapWorld.TryCreate(
+                MapName.Hills,
                 images,
                 sounds,
                 clips,
@@ -167,10 +167,10 @@ internal struct ArenaOSGame : IGame
             }
 
             var isGuest = session.Role == MultiplayerRole.Guest;
-            var currentArena = world.Get<ArenaAssets>().Name;
+            var currentMap = world.Get<MapAssets>().Name;
             if (menus.TryTakeRestart() && !isGuest)
             {
-                Arena.Restart(
+                MapWorld.Restart(
                     ref world,
                     images,
                     sounds,
@@ -178,23 +178,23 @@ internal struct ArenaOSGame : IGame
                     clock.StepSeconds);
             }
 
-            if (playerInput.TryTakeArena(out var arena) && arena != currentArena && !isGuest)
+            if (playerInput.TryTakeMapChoice(out var mapName) && mapName != currentMap && !isGuest)
             {
-                Arena.Change(
+                MapWorld.Change(
                     ref world,
-                    arena,
+                    mapName,
                     images,
                     sounds,
                     characterClips.Value,
                     clock.StepSeconds);
-                LastArena.Write(world.Get<ArenaAssets>().Name);
+                LastMap.Write(world.Get<MapAssets>().Name);
             }
 
             Animation.ReloadClips(world);
             var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
             if (isMapChanged)
             {
-                Arena.UpdateMap(world);
+                MapWorld.UpdateMap(world);
                 session.ChangeWorld();
             }
 
@@ -352,16 +352,16 @@ internal struct ArenaOSGame : IGame
         in CharacterClips characterClips,
         float stepSeconds)
     {
-        if (!MultiplayerFunctions.TryReadHeader(bytes, out var arena, out var mapHash))
+        if (!MultiplayerFunctions.TryReadHeader(bytes, out var mapName, out var mapHash))
         {
             return false;
         }
 
-        if (arena != world.Get<ArenaAssets>().Name)
+        if (mapName != world.Get<MapAssets>().Name)
         {
-            Arena.Change(
+            MapWorld.Change(
                 ref world,
-                arena,
+                mapName,
                 images,
                 sounds,
                 characterClips,
@@ -406,7 +406,7 @@ internal struct ArenaOSGame : IGame
         var glowResult = GlowRenderer.Create(GpuFormat.Bgra8Srgb);
         if (glowResult.IsError)
         {
-            Log.Error("The arena couldn't glow: {0}"u8, glowResult.Error);
+            Log.Error("The game couldn't glow: {0}"u8, glowResult.Error);
             return false;
         }
 
@@ -426,7 +426,7 @@ internal struct ArenaOSGame : IGame
         session.Destroy();
         GpuDevice.WaitIdle();
         world.Get<AnimationClips>().Destroy();
-        Arena.Destroy(world);
+        MapWorld.Destroy(world);
         sounds.Destroy();
         images.Destroy();
         glowRenderer.Destroy();

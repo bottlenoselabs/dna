@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class Arena
+internal static class MapWorld
 {
     private const int BackdropColumnAndRowCount = 256;
     private const int PillarColumnCount = 3;
@@ -15,7 +15,7 @@ internal static class Arena
     private const int BorderCount = 4;
 
     public static bool TryCreate(
-        ArenaName name,
+        MapName name,
         in Images images,
         in Sounds sounds,
         in AnimationClips clips,
@@ -24,7 +24,7 @@ internal static class Arena
         out World world)
     {
         world = default;
-        if (!ArenaAssetFunctions.TryLoad(name, out var assets, out var map))
+        if (!MapAssetFunctions.TryLoad(name, out var assets, out var map))
         {
             return false;
         }
@@ -47,8 +47,8 @@ internal static class Arena
         in CharacterClips characterClips,
         float stepSeconds)
     {
-        var assets = world.Get<ArenaAssets>();
-        if (world.Get<Map>().HasUnsavedEdits || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
+        var assets = world.Get<MapAssets>();
+        if (world.Get<Map>().HasUnsavedEdits || !MapAssetFunctions.TryReadMap(assets.Name, out var map))
         {
             world.Set(new Match { IsStarting = true });
             return;
@@ -69,7 +69,7 @@ internal static class Arena
     }
 
     private static World Create(
-        in ArenaAssets assets,
+        in MapAssets assets,
         in Map map,
         in Images images,
         in Sounds sounds,
@@ -77,7 +77,7 @@ internal static class Arena
         in CharacterClips characterClips,
         float stepSeconds)
     {
-        var world = World.Create("Arena"u8);
+        var world = World.Create("Map"u8);
         world.Set(assets);
         var tileSet = assets.TileSet;
         var half = MapFunctions.GetSize(map) / 2;
@@ -134,21 +134,21 @@ internal static class Arena
             }
         }
 
-        var tilesLeftOfArena = (BackdropColumnAndRowCount - map.ColumnCount) / 2;
-        var tilesUnderArena = (BackdropColumnAndRowCount - map.RowCount) / 2;
-        var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfArena, tilesUnderArena) * Tiles.Size);
+        var tilesLeftOfMap = (BackdropColumnAndRowCount - map.ColumnCount) / 2;
+        var tilesUnderMap = (BackdropColumnAndRowCount - map.RowCount) / 2;
+        var bottomLeftOfBackdrop = -half - (new Vector2(tilesLeftOfMap, tilesUnderMap) * Tiles.Size);
         var walls = new Walls
         {
             Tiles = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles)
         };
         world.Set(walls);
-        var behindTheArena = Transform.Create(bottomLeftOfBackdrop);
+        var behindTheMap = Transform.Create(bottomLeftOfBackdrop);
         _ = world.CreateEntity()
-            .Set(behindTheArena with { Depth = Depths.Backdrop })
+            .Set(behindTheMap with { Depth = Depths.Backdrop })
             .Set(new Parallax { CameraShare = BackdropCameraShare })
             .Set(backdrop);
         _ = world.CreateEntity()
-            .Set(behindTheArena with { Depth = Depths.Pillars })
+            .Set(behindTheMap with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
         EnemyFunctions.MatchMap(world);
@@ -159,7 +159,7 @@ internal static class Arena
 
     public static void Change(
         ref World world,
-        ArenaName name,
+        MapName name,
         in Images images,
         in Sounds sounds,
         in CharacterClips characterClips,
@@ -208,7 +208,7 @@ internal static class Arena
         }
 
         CharacterFunctions.MoveOutOfWalls(world);
-        if (MapFunctions.HasWhatTheArenaNeeds(map))
+        if (MapFunctions.HasWhatTheGameNeeds(map))
         {
             CharacterFunctions.MovePlayersToStart(world);
             EnemyFunctions.MatchMap(world);
@@ -219,9 +219,9 @@ internal static class Arena
 
     public static void Destroy(World world)
     {
-        var assets = world.Get<ArenaAssets>();
+        var assets = world.Get<MapAssets>();
         DestroyWorld(world);
-        ArenaAssetFunctions.Destroy(assets);
+        MapAssetFunctions.Destroy(assets);
     }
 
     private static bool HasUnsavedEdits(World world)
@@ -229,7 +229,7 @@ internal static class Arena
         var hasUnsavedEdits = world.Get<Map>().HasUnsavedEdits;
         if (hasUnsavedEdits)
         {
-            Log.Warning("The arena didn't change, because its map has edits that aren't saved. Save or undo them first."u8);
+            Log.Warning("The map didn't change, because it has edits that aren't saved. Save or undo them first."u8);
         }
 
         return hasUnsavedEdits;

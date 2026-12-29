@@ -3,8 +3,12 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal enum ArenaName
+internal struct MapAssets
 {
-    Hills,
-    Towers
+    public MapName Name;
+
+    [NotState]
+    public AssetBundle Bundle;
+
+    public GpuTexture TileSet;
 }

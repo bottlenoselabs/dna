@@ -15,7 +15,7 @@ internal readonly struct BulletHits : ISystem
     private readonly Sound _hitSound;
     private readonly Sound _wallHitSound;
 
-    public BulletHits(in ArenaImages images, in Sounds sounds)
+    public BulletHits(in WorldImages images, in Sounds sounds)
     {
         _sparkImage = images.Spark;
         _chipImage = images.Chip;

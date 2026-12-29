@@ -4,9 +4,9 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 ## What it has today
 
-[Matches](#matches), a main menu, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the main menu, the arena. A recording, a replay and a run without a window start without the main menu.
+[Matches](#matches), a main menu, a pause menu and settings, which are [game menus](../02-making-a-game/10-ui.md#game-menus). The settings change the size of the health bar and, from the main menu, the map. A recording, a replay and a run without a window start without the main menu.
 
-Up to four players' characters and six enemies, in one of two arenas with walls, platforms and hills, and bullets that hit them:
+Up to four players' characters and six enemies, in one of two maps with walls, platforms and hills, and bullets that hit them:
 
 | The player | What happens |
 |---|---|
@@ -14,14 +14,14 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 | W or Space | It jumps, when it's on the ground |
 | The mouse | It aims at where the mouse points, and faces that way |
 | The left mouse button, held | It shoots 10 bullets a second toward where it aims |
-| 1 and 2 | The arena changes, to Hills or Towers. The game starts in it next time |
+| 1 and 2 | The map changes, to Hills or Towers. The game starts in it next time |
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
 | Escape | The game pauses, unless it was started with `--host` or `--join`, or goes back from editing to playing |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
-- **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/arenas`, with its map and its tiles' image. Only the one that's played is loaded.
-- **Its camera follows the entity in the singleton `CameraTarget`,** which is this computer's player. When what it follows is out or gone, it follows the next player who's left, until this computer's player is back. It stops at the arena's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the arena.
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), such as `hills.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
+- **Each map is in a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/maps`, with its tiles' image. Only the one that's played is loaded.
+- **Its camera follows the entity in the singleton `CameraTarget`,** which is this computer's player. When what it follows is out or gone, it follows the next player who's left, until this computer's player is back. It stops at the map's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the map.
 - **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
 - **An enemy shoots at the nearest player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
@@ -33,7 +33,7 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 - **Shots flash and hits spark,** each with a [sprite animation](../02-making-a-game/16-engine-2d.md#sprite-animation). A shot also leaves smoke, and a hit throws debris, which are [particles](../02-making-a-game/16-engine-2d.md#particles).
 - **Bullets, flashes and sparks [glow](../02-making-a-game/16-engine-2d.md#glow).**
 - **Each character has a [`CollisionBox`](../02-making-a-game/16-engine-2d.md#collision), and each bullet a `CollisionPoint`.** The engine lists what the bullets hit in a step, and `BulletHits` ends them in the same step.
-- **Its world is `Arena`,** with these systems:
+- **Its world is made by `MapWorld`,** with these systems:
   - `NpcBehavior` gives the enemies their controls.
   - `Chasing` finds the way to the player for the enemies that chase, and gives them their controls.
   - `MoveCharacters` moves the characters along the ground, stops them at the blocks and slopes, and turns them to lie flush with the ground.
@@ -47,8 +47,8 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
 - **`players 4` in the Console** makes it four players, who start side by side, and `leave 2` takes the second one out. Only the player at this computer can be controlled, and the others stand still.
-- **Others can [play too](../02-making-a-game/19-multiplayer.md#hosting-and-joining),** with `--host` and `--join`. Only the host can start the next match or change the arena, and each arena's map has to be the same on every computer.
-- **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the arena or its map changes. `load` goes back to the last `save` after the game was closed, in the same arena.
+- **Others can [play too](../02-making-a-game/19-multiplayer.md#hosting-and-joining),** with `--host` and `--join`. Only the host can start the next match or change the map, and each map has to be the same on every computer.
+- **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the map changes. `load` goes back to the last `save` after the game was closed, in the same map.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are PNG files,** in `assets/raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
@@ -88,9 +88,9 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
 - **The last eleven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
-- **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Arena window has a cheat for each:
-  - Bullet storm fills the arena with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
-  - Crowd fills the arena with 64 characters, and no [match](#matches) is counted.
+- **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Cheats window has a cheat for each:
+  - Bullet storm fills the map with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
+  - Crowd fills the map with 64 characters, and no [match](#matches) is counted.
 
 Each budget is in the code, where its block or system is defined.
 
@@ -107,7 +107,7 @@ artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 Then:
 
 1. Choose Play, press 1 for Hills, and open the editor with F1.
-2. In Arena, tick Bullet storm and Crowd.
+2. In Cheats, tick Bullet storm and Crowd.
 3. In Performance, press Record.
 4. Leave it for a minute, which is 3,600 frames at 60 frames a second.
 

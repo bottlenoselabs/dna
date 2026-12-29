@@ -7,6 +7,6 @@
 60 MouseMoveTo "#menu bar" > "Window"
 62 MouseButtonDown Left
 64 MouseButtonUp Left
-70 MouseMoveTo "#menu bar" > "Window" > "Arena"
+70 MouseMoveTo "#menu bar" > "Window" > "Cheats"
 72 MouseButtonDown Left
 74 MouseButtonUp Left

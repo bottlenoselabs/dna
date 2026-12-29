@@ -18,7 +18,7 @@ internal readonly struct Shooting : ISystem
 
     public Shooting(
         World world,
-        in ArenaImages images,
+        in WorldImages images,
         Sound sound)
     {
         _characters = world.Query<Controls, Character, Gun>().With<Transform>().Without<Hidden>();

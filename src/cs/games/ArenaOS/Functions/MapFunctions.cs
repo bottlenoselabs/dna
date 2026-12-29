@@ -17,12 +17,12 @@ public static class MapFunctions
         var result = Map.ReadFromFile(path);
         if (result.IsError)
         {
-            Log.Error("The arena's map couldn't be read: {0}"u8, result.Error);
+            Log.Error("The map couldn't be read: {0}"u8, result.Error);
             return false;
         }
 
         map = result.Value;
-        if (HasWhatTheArenaNeeds(map))
+        if (HasWhatTheGameNeeds(map))
         {
             return true;
         }
@@ -60,11 +60,11 @@ public static class MapFunctions
         return feet + new Vector2(0, CharacterFunctions.HalfSize.Y);
     }
 
-    public static bool HasWhatTheArenaNeeds(in Map map)
+    public static bool HasWhatTheGameNeeds(in Map map)
     {
         if (map.TileCount > Tiles.Count)
         {
-            Log.Error("The arena's map has {0} tiles, and its image has {1}."u8, map.TileCount, Tiles.Count);
+            Log.Error("The map has {0} tiles, and its image has {1}."u8, map.TileCount, Tiles.Count);
             return false;
         }
 
@@ -78,14 +78,14 @@ public static class MapFunctions
             }
             else if (!kind.SequenceEqual(Chaser) && !kind.SequenceEqual(Guard))
             {
-                Log.Error("The arena's map has an entity of the kind '{0}', which isn't Player, Chaser or Guard."u8, kind);
+                Log.Error("The map has an entity of the kind '{0}', which isn't Player, Chaser or Guard."u8, kind);
                 return false;
             }
         }
 
         if (playerCount != 1)
         {
-            Log.Error("The arena's map has {0} entities of the kind Player, and needs one."u8, playerCount);
+            Log.Error("The map has {0} entities of the kind Player, and needs one."u8, playerCount);
             return false;
         }
 
