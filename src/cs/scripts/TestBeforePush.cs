@@ -6,8 +6,9 @@ using System.Diagnostics;
 
 const string BrowserOption = "--browser";
 const string SafariOption = "--safari";
-const string PublishedArenaOS = "artifacts/zero-cs/publish/Games.ArenaOS/release";
-const string PublishedTriangle = "artifacts/zero-cs/publish/Examples.Triangle/release";
+const string PublishedArenaOS = "artifacts/zero-cs/webgpu/publish/Games.ArenaOS/release";
+const string PublishedArenaOSWithoutAGpu = "artifacts/zero-cs/none/publish/Games.ArenaOS/release";
+const string PublishedTriangle = "artifacts/zero-cs/webgpu/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
 const string EditorRecording = ".github/scripts/arenaos-editor-input.txt";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
@@ -112,7 +113,7 @@ bool TestWithZeroCSharp()
 bool SwapSystems()
 {
     string[] names = [GetProjectName(PlanetOS), GetProjectName(ArenaOS)];
-    return RunInOrder([.. names.Select(name => new Step($"swap the systems of {name}", SwapTest, [$"artifacts/zero-cs/bin/{name}/release", name]))]);
+    return RunInOrder([.. names.Select(name => new Step($"swap the systems of {name}", SwapTest, [$"artifacts/zero-cs/none/bin/{name}/release", name]))]);
 }
 
 bool BuildStopGame()
@@ -126,11 +127,11 @@ bool Play(string test, string script)
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"{test} {name}", script, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll"]));
-        steps.Add(new Step($"{test} {name} with Zero C#", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}"]));
+        steps.Add(new Step($"{test} {name}", script, [name, "dotnet", $"artifacts/none/bin/{name}/release/{name}.dll"]));
+        steps.Add(new Step($"{test} {name} with Zero C#", script, [name, $"artifacts/zero-cs/none/bin/{name}/release/{name}"]));
     }
 
-    steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle"]));
+    steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/none/bin/Examples.Triangle/debug/Examples.Triangle"]));
     return RunTogether(steps);
 }
 
@@ -139,8 +140,8 @@ bool PressQuickly()
     var name = GetProjectName(ArenaOS);
     return RunTogether(
     [
-        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll"]),
-        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}"])
+        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/none/bin/{name}/release/{name}.dll"]),
+        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/none/bin/{name}/release/{name}"])
     ]);
 }
 
@@ -161,7 +162,7 @@ bool PublishForBrowser()
     return RunInOrder(
     [
         new Step("Publish Games.ArenaOS for a browser without a GPU", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm", "-p:GpuApi=None"]),
-        new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOS]),
+        new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOSWithoutAGpu]),
         new Step("Publish Games.ArenaOS for a browser", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm"]),
         new Step("Publish Examples.Triangle for a browser", "dotnet", ["publish", Triangle, "-p:ZeroTarget=wasm"]),
         new Step("Build BrowserPlay", "dotnet", ["build", BrowserPlay])
