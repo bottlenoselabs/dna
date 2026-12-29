@@ -4,7 +4,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Editor.Assistant.Tests;
+namespace bottlenoselabs.Dna.Studio.Tests;
 
 public sealed class ChatFunctionsTests
 {
@@ -185,7 +185,7 @@ public sealed class ChatFunctionsTests
     }
 
     [Theory]
-    [InlineData("exit 3", "Claude Code ended before its answer did. Its messages are in the game's terminal.")]
+    [InlineData("exit 3", "Claude Code ended before its answer did. Its messages are in DNA Studio's terminal.")]
     [InlineData("echo '{\"is_error\":false,\"type\":\"result\"}'", "Claude gave no answer.")]
     [InlineData("echo '{\"is_error\":true,\"result\":\"Credit balance is too low\",\"type\":\"result\"}'", "Credit balance is too low")]
     public void WhenThereIsNoAnswer_ThenThereIsAProblemAndTheQuestionIsTheDraftAgain(string script, string problem)

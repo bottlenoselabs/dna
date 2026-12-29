@@ -130,7 +130,7 @@ public static partial class EditorUi
 
         ref var window = ref state.Windows[index];
         var wasDocked = window.IsDocked;
-        window.IsDocked = dock != EditorUiDock.None;
+        window.IsDocked = dock != EditorUiDock.None || options.IsFilling;
         var isUnmeasured = window.LastFrame == 0 || wasDocked;
         window.IsHidden = isUnmeasured && options.Size == Vector2.Zero && !window.IsDocked;
         window.IsClosable = isClosable;
@@ -144,7 +144,7 @@ public static partial class EditorUi
         BeginWindowLayer(index, window.IsDocked ? UiLayerLevel.DockedWindow : UiLayerLevel.Window);
         if (window.IsDocked)
         {
-            BeginDockedWindow(ref window, dock);
+            BeginDockedWindow(ref window, options.IsFilling ? GetFreeArea() : GetDockBody(ref state, dock));
         }
         else if (!BeginFloatingWindow(
             ref window,

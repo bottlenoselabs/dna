@@ -3,7 +3,7 @@
 
 using System.Text;
 
-namespace bottlenoselabs.Dna.Editor.Assistant.Tests;
+namespace bottlenoselabs.Dna.Studio.Tests;
 
 public sealed class AnswerFunctionsTests
 {
@@ -49,9 +49,9 @@ public sealed class AnswerFunctionsTests
     }
 
     [Theory]
-    [InlineData("\"api_error\":\"no_credential\",\"result\":\"Not logged in\"", "Claude needs an API key. Set ANTHROPIC_API_KEY in a terminal, then start the game from there.")]
+    [InlineData("\"api_error\":\"no_credential\",\"result\":\"Not logged in\"", "Claude needs an API key. Set ANTHROPIC_API_KEY in a terminal, then start DNA Studio from there.")]
     [InlineData("\"api_error\":null,\"result\":\"Credit balance is too low\"", "Credit balance is too low")]
-    [InlineData("\"subtype\":\"error_during_execution\"", "Claude Code ended with an error. Its messages are in the game's terminal.")]
+    [InlineData("\"subtype\":\"error_during_execution\"", "Claude Code ended with an error. Its messages are in DNA Studio's terminal.")]
     public void WhenTheResultIsAnError_ThenItIsTheProblem(string fields, string problem)
     {
         var result = "{\"is_error\":true," + fields + ",\"type\":\"result\"}\n";
@@ -91,7 +91,7 @@ public sealed class AnswerFunctionsTests
 
     [Theory]
     [InlineData("rate_limit", "")]
-    [InlineData("authentication_failed", "Anthropic didn't accept the API key in ANTHROPIC_API_KEY. Change it, then start the game again.")]
+    [InlineData("authentication_failed", "Anthropic didn't accept the API key in ANTHROPIC_API_KEY. Change it, then start DNA Studio again.")]
     public void WhenClaudeCodeTriesAgain_ThenOnlyAKeyThatIsNotAcceptedIsAProblem(string error, string problem)
     {
         var retry = "{\"type\":\"system\",\"subtype\":\"api_retry\",\"error\":\"" + error + "\"}\n";

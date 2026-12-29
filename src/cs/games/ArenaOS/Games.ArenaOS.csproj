@@ -17,7 +17,6 @@
     <ProjectReference Include="../../production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
     <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
     <Plugin Include="../ArenaOS.Editor/ArenaOS.Editor.csproj" Host="bottlenoselabs.Dna.Editor" />
-    <Plugin Include="../../production/plugins/Dna.Editor.Assistant/Dna.Editor.Assistant.csproj" Host="bottlenoselabs.Dna.Editor" />
   </ItemGroup>
 
   <Import Project="../../build/Game/Sdk.targets" />

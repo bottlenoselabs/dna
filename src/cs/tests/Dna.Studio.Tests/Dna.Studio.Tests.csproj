@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <RootNamespace>bottlenoselabs.Dna.Editor.Assistant.Tests</RootNamespace>
+    <RootNamespace>bottlenoselabs.Dna.Studio.Tests</RootNamespace>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -16,7 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/plugins/Dna.Editor.Assistant/Dna.Editor.Assistant.csproj" />
+    <ProjectReference Include="../../production/tools/Dna.Studio/Dna.Studio.csproj" />
   </ItemGroup>
 
 </Project>

@@ -34,7 +34,7 @@ Only the `Dna.Runtime.Bedrock` projects declare a game's native functions, and e
 
 Building a project doesn't cook its assets, and publishing it does, for the build's `GpuApi`. See [Assets](../02-making-a-game/09-assets.md#when-it-cooks).
 
-Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds. They and their tests don't get the game settings, DNA Framework or Zero C#. `Dna.Tools` does, because the in-game editor uses it. Assetyard's `Shaders/Dna.slang` is what every [shader](../02-making-a-game/08-gpu.md#shaders) includes.
+Tools, the projects in `src/cs/production/tools` such as Assetyard, are .NET programs that run on the computer that builds. They and their tests don't get the game settings, DNA Framework or Zero C#. `Dna.Tools` does, because the in-game editor uses it, and so does [DNA Studio](../02-making-a-game/18-studio.md), which is made like a game. Assetyard's `Shaders/Dna.slang` is what every [shader](../02-making-a-game/08-gpu.md#shaders) includes.
 
 ## CI
 

@@ -9,4 +9,6 @@ public readonly struct EditorUiWindowOptions
     public Vector2 Position { get; init; }
 
     public Vector2 Size { get; init; }
+
+    public bool IsFilling { get; init; }
 }

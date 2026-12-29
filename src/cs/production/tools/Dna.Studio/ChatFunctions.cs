@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Editor.Assistant;
+namespace bottlenoselabs.Dna.Studio;
 
 internal static class ChatFunctions
 {
@@ -13,7 +13,7 @@ internal static class ChatFunctions
         "\n-p\n--bare\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
 
     private static ReadOnlySpan<byte> SystemPrompt =>
-        "You are Claude, in the Assistant window of the in-game editor of DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window is narrow and shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
+        "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window is narrow and shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
 
     public static void Send(ref Chat chat, ReadOnlySpan<byte> programName)
     {
@@ -54,7 +54,7 @@ internal static class ChatFunctions
         if (started.IsError)
         {
             _ = chat.Problem.Append(started.Error);
-            _ = chat.Problem.Append(" The Assistant needs the claude command, which Claude Code's VS Code extension and desktop app don't add. Install Claude Code for the terminal, then start the game from a new one."u8);
+            _ = chat.Problem.Append(" The chat needs the claude command, which Claude Code's VS Code extension and desktop app don't add. Install Claude Code for the terminal, then start DNA Studio from a new one."u8);
             return;
         }
 
@@ -167,7 +167,7 @@ internal static class ChatFunctions
 
         if (!chat.Reader.IsDone)
         {
-            _ = chat.Problem.Append("Claude Code ended before its answer did. Its messages are in the game's terminal."u8);
+            _ = chat.Problem.Append("Claude Code ended before its answer did. Its messages are in DNA Studio's terminal."u8);
         }
         else if (chat.Messages[^1].Length == 0)
         {

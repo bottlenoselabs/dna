@@ -1,0 +1,56 @@
+<Project>
+
+  <PropertyGroup>
+    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <Company>bottlenoselabs</Company>
+    <Authors>bottlenoselabs</Authors>
+  </PropertyGroup>
+
+  <Import Project="../../../build/Game/Sdk.props" />
+
+  <PropertyGroup>
+    <RootNamespace>bottlenoselabs.Dna.Studio</RootNamespace>
+    <GameDisplayName>DNA Studio</GameDisplayName>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+    <Using Include="bottlenoselabs.Dna.Tools" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Studio.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../plugins/Dna.Editor/Dna.Editor.csproj" />
+    <ProjectReference Include="../Dna.Tools/Dna.Tools.csproj" />
+  </ItemGroup>
+
+  <Target Name="_DnaListGames" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <_DnaGame Include="../../../games/*/Games.*.csproj" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_DnaGamesFile>$(IntermediateOutputPath)Games.txt</_DnaGamesFile>
+      <_DnaBuildGameFile>$(IntermediateOutputPath)BuildGame.txt</_DnaBuildGameFile>
+      <_DnaBuildGameCommand>$(_DnaDotnet);build;--configuration;Release;-t:Build;-getProperty:RunCommand</_DnaBuildGameCommand>
+      <_DnaCookGameFile>$(IntermediateOutputPath)CookGame.txt</_DnaCookGameFile>
+      <_DnaCookGameCommand>$(_DnaDotnet);run;--project;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--;cook</_DnaCookGameCommand>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_DnaGamesFile)" Lines="@(_DnaGame->'%(FullPath)')" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DnaBuildGameFile)" Lines="$(_DnaBuildGameCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <WriteLinesToFile File="$(_DnaCookGameFile)" Lines="$(_DnaCookGameCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_DnaGamesFile);$(_DnaBuildGameFile);$(_DnaCookGameFile)" />
+      <None Include="$(_DnaGamesFile)" Link="Games.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+      <None Include="$(_DnaBuildGameFile)" Link="BuildGame.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+      <None Include="$(_DnaCookGameFile)" Link="CookGame.txt" CopyToOutputDirectory="IfDifferent" CopyToPublishDirectory="Never" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="../../../build/Game/Sdk.targets" />
+
+</Project>

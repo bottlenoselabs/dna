@@ -1,11 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Editor.Assistant;
+namespace bottlenoselabs.Dna.Studio;
 
-internal enum AnswerStatus
+internal struct ChatMessage
 {
-    Waiting,
-    Thinking,
-    Retrying
+    public ChatRole Role;
+    public int Start;
+    public int Length;
+    public EditorUiWrappedSize Size;
 }
