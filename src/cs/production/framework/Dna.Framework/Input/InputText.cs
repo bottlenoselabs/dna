@@ -83,10 +83,16 @@ internal static partial class InputText
         return length;
     }
 
-    public static int WriteWidgetStart(long frame, Span<byte> destination)
+    public static int WriteWidget(
+        long frame,
+        ReadOnlySpan<byte> names,
+        Span<byte> destination)
     {
         var length = WriteFrame(frame, MouseMoveToName, destination);
         destination[length++] = (byte)' ';
+        names.CopyTo(destination[length..]);
+        length += names.Length;
+        destination[length++] = (byte)'\n';
         return length;
     }
 

@@ -240,9 +240,23 @@ public sealed class InputRecordingFileTests : IDisposable
     }
 
     [Fact]
+    public void GivenAWholeBlockWithADamagedEntry_WhenItIsConverted_ThenItIsAnError()
+    {
+        byte[] entries = [(byte)InputRecordingEntry.NextFrame, (byte)InputRecordingEntry.Time, 0, 255];
+        var file = new byte[HeaderBytes + InputRecordingFile.BlockHeaderBytes + entries.Length];
+        InputRecordingFile.WriteHeader(file);
+        _ = InputRecordingFile.WriteBlock(entries, file.AsSpan(HeaderBytes), entries.Length);
+        System.IO.File.WriteAllBytes(BinaryPath, file);
+
+        var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(BinaryPath), Encoding.UTF8.GetBytes(NewTextPath));
+
+        Assert.Equal(ErrorCode.FileDamaged, converted.Error.Code);
+        Assert.False(System.IO.File.Exists(NewTextPath));
+    }
+
+    [Fact]
     public void WhenEntriesAreDamaged_ThenTheyAreReadWithoutACrash()
     {
-        var text = ArrayDynamic.Create<byte>(Memory.Allocator);
         var entries = new byte[40];
         var number = 1u;
         for (var i = 0; i < 20_000; i++)
@@ -253,12 +267,8 @@ public sealed class InputRecordingFileTests : IDisposable
                 entries[j] = (byte)((number >> 24) % (j % 2 == 0 ? 13 : 256));
             }
 
-            var writer = default(InputRecordingText);
-            text.Clear();
-            _ = writer.TryWrite(entries, text);
+            _ = IsRead(entries);
         }
-
-        text.Destroy();
     }
 
     [Fact]
@@ -275,6 +285,35 @@ public sealed class InputRecordingFileTests : IDisposable
 
         Convert(Path.Combine(_folder, "crashed.recording"), NewTextPath);
         Assert.Equal("1 Time 0.6\n2 Time 0.6\n", System.IO.File.ReadAllText(NewTextPath));
+    }
+
+    [Fact]
+    public void GivenARecordingAsText_WhenItsTextIsLongerThanABlock_ThenAllOfItIsWrittenInOrder()
+    {
+        Assert.False(InputRecording.Create(Encoding.UTF8.GetBytes(NewTextPath), out var recording).IsError);
+        var expected = new System.Text.StringBuilder();
+        for (var frame = 1; frame <= 10_000; frame++)
+        {
+            recording.SetFrame(frame);
+            recording.WriteTime(TimeSpan.Zero);
+            _ = expected.Append(null, $"{frame} Time 0\n");
+        }
+
+        Assert.True(recording.Destroy());
+
+        Assert.InRange(expected.Length, InputRecordingFile.MostBlockBytes + 1, int.MaxValue);
+        Assert.Equal(expected.ToString(), System.IO.File.ReadAllText(NewTextPath));
+    }
+
+    [Fact]
+    public void WhenAWidgetsEntryIsLongerThanItCanBe_ThenTheEntriesAreDamaged()
+    {
+        var entries = new byte[InputRecording.MostNamesBytes + 64];
+        var writer = new InputRecordingWriter(entries, InputRecordingEntry.Widget);
+        writer.WriteNumber(InputRecording.MostNamesBytes + 1);
+        writer.Write(new byte[InputRecording.MostNamesBytes + 1]);
+
+        Assert.False(IsRead(entries.AsSpan(0, writer.Length)));
     }
 
     [Fact]
@@ -302,10 +341,15 @@ public sealed class InputRecordingFileTests : IDisposable
 
     private static bool IsRead(ReadOnlySpan<byte> entries)
     {
-        var text = ArrayDynamic.Create<byte>(Memory.Allocator);
+        Span<byte> line = stackalloc byte[InputRecordingText.MostLineBytes];
         var writer = default(InputRecordingText);
-        var isRead = writer.TryWrite(entries, text);
-        text.Destroy();
+        var reader = new BytesReader(entries);
+        var isRead = true;
+        while (isRead && !reader.Rest.IsEmpty)
+        {
+            isRead = writer.TryWriteNext(ref reader, line, out _);
+        }
+
         return isRead;
     }
 
