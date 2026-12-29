@@ -16,8 +16,8 @@ internal readonly struct NpcSpawn : ISystem
 
     public void Run(World world)
     {
-        var isCounted = RoundFunctions.IsCounted(world);
-        var isStarting = isCounted && world.Get<Round>().IsStarting;
+        var isCounted = MatchFunctions.IsCounted(world);
+        var isStarting = isCounted && world.Get<Match>().IsStarting;
         if (isCounted && !isStarting)
         {
             return;

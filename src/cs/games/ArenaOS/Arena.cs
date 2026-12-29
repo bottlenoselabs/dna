@@ -50,7 +50,7 @@ internal static class Arena
         var assets = world.Get<ArenaAssets>();
         if (world.Get<Map>().HasUnsavedEdits || !ArenaAssetFunctions.TryReadMap(assets.Name, out var map))
         {
-            world.Set(new Round { IsStarting = true });
+            world.Set(new Match { IsStarting = true });
             return;
         }
 
@@ -95,7 +95,7 @@ internal static class Arena
         };
         world.Set(players);
         world.Set(default(CameraTarget));
-        world.Set(default(Round));
+        world.Set(default(Match));
         world.Set(default(SoundQueue));
         world.AddSystem(new NpcBehavior(world), SystemPhase.OnUpdate);
         world.AddSystem(new Chasing(world), SystemPhase.OnUpdate);
@@ -110,7 +110,7 @@ internal static class Arena
         world.AddSystem(new Effects(world), SystemPhase.OnUpdate);
         Collision.AddSystems(world);
         world.AddSystem(new BulletHits(spriteImages, sounds), SystemPhase.PostUpdate);
-        world.AddSystem(new Rounds(world), SystemPhase.PostUpdate);
+        world.AddSystem(new Matches(world), SystemPhase.PostUpdate);
         Animation.AddSystems(
             world,
             clips,

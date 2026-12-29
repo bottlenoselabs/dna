@@ -3,10 +3,10 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal static class RoundFunctions
+internal static class MatchFunctions
 {
     public static bool IsCounted(World world)
     {
-        return !world.Get<Round>().IsEditing && !world.Get<Crowd>().IsOn;
+        return !world.Get<Match>().IsEditing && !world.Get<Crowd>().IsOn;
     }
 }

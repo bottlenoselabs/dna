@@ -34,9 +34,9 @@ internal struct Menus
         _menus.Pause();
     }
 
-    public void UpdateResult(in Round round)
+    public void UpdateResult(in Match match)
     {
-        IsResultShown = round.IsResultShown;
+        IsResultShown = match.IsResultShown;
     }
 
     public bool TryTakeRestart()
@@ -74,7 +74,7 @@ internal struct Menus
         _isRestartWanted |= _menus.Choice == GameUiMenusChoice.QuitToMainMenu;
         if (IsResultShown && !IsPaused)
         {
-            ShowResult(world.Get<Round>(), world.Get<StepTime>().Seconds);
+            ShowResult(world.Get<Match>(), world.Get<StepTime>().Seconds);
         }
     }
 
@@ -115,9 +115,9 @@ internal struct Menus
         }
     }
 
-    private void ShowResult(in Round round, float stepSeconds)
+    private void ShowResult(in Match match, float stepSeconds)
     {
-        var tenths = (int)(round.StepCount * stepSeconds * TenthsPerSecond);
+        var tenths = (int)(match.StepCount * stepSeconds * TenthsPerSecond);
         var time = default(StringInline);
         _ = time.AppendFormat(
             "Time {0}:{1:00}.{2}"u8,
@@ -130,9 +130,9 @@ internal struct Menus
             IsTitleLarge = true
         };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
-        GameUi.BeginScreen(round.Result == RoundResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
+        GameUi.BeginScreen(match.Result == MatchResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
-        _isRestartWanted |= GameUi.MenuButton("Play again"u8) && round.CanPlayAgain;
+        _isRestartWanted |= GameUi.MenuButton("Play again"u8) && match.CanPlayAgain;
         if (GameUi.MenuButton("Quit to main menu"u8))
         {
             _menus.QuitToMainMenu();

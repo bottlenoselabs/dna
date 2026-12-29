@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
-internal enum RoundResult
+internal enum MatchResult
 {
     None,
     Won,

@@ -166,7 +166,7 @@ internal struct ArenaOSGame : IGame
             }
 
             world.Get<StepTime>().Seconds = clock.StepSeconds;
-            world.Get<Round>().IsEditing = plugins.HasInput;
+            world.Get<Match>().IsEditing = plugins.HasInput;
             while (clock.TryStep())
             {
                 player.Get<Controls>() = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
@@ -175,7 +175,7 @@ internal struct ArenaOSGame : IGame
 
             Audio.Play(world);
 
-            menus.UpdateResult(world.Get<Round>());
+            menus.UpdateResult(world.Get<Match>());
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
             CameraView.ChooseTarget(world, player);
             CameraView.Follow(world, stepFraction);
@@ -200,7 +200,7 @@ internal struct ArenaOSGame : IGame
 
                 if (!menus.IsShown)
                 {
-                    Hud.ShowEnemies(renderTarget, gameArea, world.Get<Round>().EnemyCount);
+                    Hud.ShowEnemies(renderTarget, gameArea, world.Get<Match>().EnemyCount);
                 }
 
                 if (!menus.IsShown && !plugins.HasInput)
