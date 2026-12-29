@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Editor.Assistant;
+namespace bottlenoselabs.Dna.Studio;
 
 internal static class AnswerFunctions
 {
@@ -89,7 +89,7 @@ internal static class AnswerFunctions
         if (JsonFunctions.FindText(line, default, "error"u8).SequenceEqual("authentication_failed"u8))
         {
             problem.Clear();
-            _ = problem.Append("Anthropic didn't accept the API key in ANTHROPIC_API_KEY. Change it, then start the game again."u8);
+            _ = problem.Append("Anthropic didn't accept the API key in ANTHROPIC_API_KEY. Change it, then start DNA Studio again."u8);
         }
     }
 
@@ -108,14 +108,14 @@ internal static class AnswerFunctions
         problem.Clear();
         if (JsonFunctions.FindText(line, default, "api_error"u8).SequenceEqual("no_credential"u8))
         {
-            _ = problem.Append("Claude needs an API key. Set ANTHROPIC_API_KEY in a terminal, then start the game from there."u8);
+            _ = problem.Append("Claude needs an API key. Set ANTHROPIC_API_KEY in a terminal, then start DNA Studio from there."u8);
             return;
         }
 
         _ = JsonFunctions.AppendUnescaped(problem, JsonFunctions.FindText(line, default, "result"u8));
         if (isError && problem.IsEmpty)
         {
-            _ = problem.Append("Claude Code ended with an error. Its messages are in the game's terminal."u8);
+            _ = problem.Append("Claude Code ended with an error. Its messages are in DNA Studio's terminal."u8);
         }
     }
 }

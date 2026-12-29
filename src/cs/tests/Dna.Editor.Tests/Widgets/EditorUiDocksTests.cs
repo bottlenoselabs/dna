@@ -105,6 +105,27 @@ public sealed class EditorUiDocksTests : IDisposable
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void GivenDocks_WhenAWindowIsFilling_ThenItIsWhatTheyLeaveWithoutATitle(int scale)
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Width * scale, Height * scale, scale);
+        ShowEveryDock();
+        var options = new EditorUiWindowOptions { IsFilling = true };
+
+        Assert.True(EditorUi.BeginWindow("Filling"u8, options));
+        EditorUi.EndWindow();
+
+        ref var window = ref EditorUi.State.Windows[^1];
+        Assert.Equal(new Vector2(LeftSize, 0), window.Position);
+        Assert.Equal(new Vector2(Width - LeftSize - RightSize, Height - BottomSize), window.Size);
+        Assert.True(window.IsDocked);
+        Assert.False(window.IsHidden);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
     [InlineData(300, 200)]
     [InlineData(100, 60)]
     [InlineData(3, 1)]

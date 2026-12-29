@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-12. Our layer, our names.** Where DNA replaces a part of .NET, the better design wins over .NET's.
 
-- **DESIGN-13. Tools every game needs go in the [in-game editor](../02-making-a-game/13-in-game-editor.md),** not in each game.
+- **DESIGN-13. Tools every game needs go in the [in-game editor](../02-making-a-game/13-in-game-editor.md),** not in each game. It works without DNA Studio, so what looks into a running game, such as the profiler, is there. What starts a game, or makes its code and assets with AI, goes in [DNA Studio](../02-making-a-game/18-studio.md).
 
 - **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 
@@ -147,7 +147,8 @@ How people and AI tools work on DNA.
   - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
-  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts them from the in-game editor.
+  - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game. It uses DNA Framework and the in-game editor's widgets.
+  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts programs from the in-game editor and DNA Studio.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, its arrays and entities, and its jobs.

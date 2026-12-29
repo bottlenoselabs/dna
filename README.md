@@ -32,6 +32,7 @@ A modern C# game development SDK: framework, engine and tools, built from the gr
 - [Profiler](docs/02-making-a-game/15-profiler.md)
 - [DNA Engine 2D](docs/02-making-a-game/16-engine-2d.md)
 - [Sounds](docs/02-making-a-game/17-sounds.md)
+- [DNA Studio](docs/02-making-a-game/18-studio.md)
 
 **Working on DNA**
 

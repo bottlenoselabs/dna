@@ -3,7 +3,7 @@
 
 using System.Text;
 
-namespace bottlenoselabs.Dna.Editor.Assistant.Tests;
+namespace bottlenoselabs.Dna.Studio.Tests;
 
 internal sealed class ReadAnswer : IDisposable
 {

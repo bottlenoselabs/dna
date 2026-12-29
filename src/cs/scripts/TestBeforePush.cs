@@ -22,6 +22,7 @@ const string TestRunner = "src/cs/tests/Dna.Testing.Runner";
 const string Triangle = "src/cs/examples/Triangle";
 const string ArenaOS = "src/cs/games/ArenaOS";
 const string PlanetOS = "src/cs/games/PlanetOS";
+const string Studio = "src/cs/production/studio/Dna.Studio";
 const int MostLinesOfAFailure = 40;
 
 if (args.Length > 1 || args.Except([BrowserOption, SafariOption]).Any())
@@ -42,7 +43,7 @@ Environment.SetEnvironmentVariable("CI", "true");
 
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
-string[] games = [Triangle, PlanetOS, ArenaOS];
+string[] games = [Triangle, PlanetOS, ArenaOS, Studio];
 var isPassed = args.Length == 0 || PublishForBrowser();
 if (isPassed && args.Contains(SafariOption))
 {

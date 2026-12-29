@@ -290,10 +290,17 @@ public static partial class EditorUi
         Ui.PopClip();
     }
 
-    private static void BeginDockedWindow(ref EditorUiWindow window, EditorUiDock dock)
+    private static UiRectangle GetFreeArea()
     {
-        ref var state = ref State;
-        var body = GetDockBody(ref state, dock);
+        return new UiRectangle
+        {
+            Position = Ui.FreeArea.Position / Ui.Scale,
+            Size = Ui.FreeArea.Size / Ui.Scale
+        };
+    }
+
+    private static void BeginDockedWindow(ref EditorUiWindow window, in UiRectangle body)
+    {
         window.IsFitted = false;
         window.Position = body.Position;
         window.Size = body.Size;

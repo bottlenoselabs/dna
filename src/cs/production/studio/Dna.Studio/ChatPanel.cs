@@ -1,9 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Editor.Assistant;
+namespace bottlenoselabs.Dna.Studio;
 
-internal static class ChatWindow
+internal static class ChatPanel
 {
     public static void Show(ref Chat chat)
     {
@@ -44,7 +44,7 @@ internal static class ChatWindow
     private static void ShowButtons(ref Chat chat)
     {
         var stopOptions = new EditorUiButtonOptions { IsDisabled = !chat.IsAnswering };
-        if (EditorUi.Button("Stop"u8, stopOptions))
+        if (EditorUi.Button("Stop##Chat"u8, stopOptions))
         {
             ChatFunctions.Stop(ref chat);
         }

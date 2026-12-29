@@ -14,6 +14,8 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **DNA Framework's audio:** sound effects, first in arenaOS ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
 
+**[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then the game's code and music.
+
 The games that use them:
 
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for.

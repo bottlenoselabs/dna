@@ -281,7 +281,7 @@
           "bottlenoselabs.Dna.Framework": "[1.0.0, )"
         }
       },
-      "dna.editor.assistant": {
+      "dna.studio": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Editor": "[1.0.0, )",

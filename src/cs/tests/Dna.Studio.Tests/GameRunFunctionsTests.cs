@@ -1,0 +1,384 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics;
+using System.Text;
+using bottlenoselabs.Dna.Runtime.Tests;
+
+namespace bottlenoselabs.Dna.Studio.Tests;
+
+[Collection(nameof(GameSharedState))]
+public sealed class GameRunFunctionsTests
+{
+    private const string WaitForSignal = "trap ': > stopped; exit 0' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
+
+    private const string WaitForSecondSignal = "trap 'if [ -e stopping ]; then : > stopped; exit 130; fi; : > stopping' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
+
+    private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
+
+    [Fact]
+    public void WhenAGameIsStarted_ThenItsAssetsAreCookedAndItIsBuiltAndPlayed()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal([string.Empty], game.GetArguments("assetyard"));
+        Assert.Equal([game.FolderPath], game.GetArguments("cook"));
+        Assert.Equal([Encoding.UTF8.GetString(game.Project)], game.GetArguments("build"));
+        Assert.Equal([string.Empty], game.GetArguments("play"));
+        Assert.True(run.Result.IsEmpty);
+        Assert.False(run.Program.IsAlive);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void WhenAGameIsStartedWithoutAWindow_ThenItPlaysSomeFramesAndItsEndIsShown()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            false);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["--no-window", "--frame-count", "600", "--frame-time", "0.0166667"], game.GetArguments("play"));
+        Assert.Equal("Fake played 600 frames without a window, and ended without an error.", GetResult(run));
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData("exit 1", "", "", "", "cook", "Assetyard, which cooks a game's assets, couldn't be built. The errors are in DNA Studio's terminal.")]
+    [InlineData("", "exit 1", "", "", "build", "Fake's assets couldn't be cooked. The errors are in DNA Studio's terminal.")]
+    [InlineData("", "", "echo; exit 1", "", "play", "Fake couldn't be built. The errors are in DNA Studio's terminal.")]
+    [InlineData("", "", "", "exit 3", "", "Fake ended with the exit code 3. Its messages are in DNA Studio's terminal.")]
+    public void WhenAStepFails_ThenTheNextIsNotStartedAndTheProblemIsShown(
+        string assetyard,
+        string cook,
+        string build,
+        string play,
+        string next,
+        string problem)
+    {
+        using var game = new FakeGame(
+            assetyard,
+            cook,
+            build,
+            play);
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.False(game.HasStarted(next));
+        Assert.Equal(problem, GetResult(run));
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData("assetyard", "cook")]
+    [InlineData("cook", "build")]
+    [InlineData("build", "play")]
+    [InlineData("play", "")]
+    public void GivenAStepIsRunning_WhenTheGameIsStopped_ThenItEndsAndTheNextIsNotStarted(string step, string next)
+    {
+        using var game = new FakeGame(
+            step == "assetyard" ? WaitForSignal : string.Empty,
+            step == "cook" ? WaitForSignal : string.Empty,
+            step == "build" ? WaitForSignal : string.Empty,
+            step == "play" ? WaitForSignal : string.Empty);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilFile(
+            ref run,
+            game,
+            "waiting");
+
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilItEnds(ref run);
+
+        Assert.True(game.HasFile("stopped"));
+        Assert.False(game.HasStarted(next));
+        Assert.Equal("Fake was stopped.", GetResult(run));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatIgnoredStop_WhenItIsStoppedAgain_ThenItEnds()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            WaitForSecondSignal);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilFile(
+            ref run,
+            game,
+            "waiting");
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilFile(
+            ref run,
+            game,
+            "stopping");
+
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilItEnds(ref run);
+
+        Assert.True(game.HasFile("stopped"));
+        Assert.Equal("Fake was stopped.", GetResult(run));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameIsRunning_WhenItsRunIsDestroyed_ThenTheProgramIsStopped()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            WaitForSignal);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilFile(
+            ref run,
+            game,
+            "waiting");
+
+        run.Destroy();
+
+        UpdateUntilFile(
+            ref run,
+            game,
+            "stopped");
+    }
+
+    [Fact]
+    public void GivenAGameThatWasStopped_WhenItIsStartedAgain_ThenItPlays()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilItEnds(ref run);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.True(game.HasStarted("play"));
+        Assert.True(run.Result.IsEmpty);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameIsRunning_WhenAnotherIsStarted_ThenTheFirstGoesOn()
+    {
+        using var game = new FakeGame(
+            WaitForSignal,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+
+        GameRunFunctions.Start(
+            ref run,
+            "/other/Games.Other.csproj"u8,
+            false);
+
+        Assert.Equal(game.Project, run.Project.AsUtf8().ToArray());
+        Assert.True(run.HasWindow);
+        GameRunFunctions.Stop(ref run);
+        UpdateUntilItEnds(ref run);
+        run.Destroy();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAProgramThatIsNotThere_WhenAGameIsStarted_ThenTheRunEndsAndTheProblemIsShown(bool isFirstStep)
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        SetText(ref isFirstStep ? ref run.BuildAssetyardCommand : ref run.CookCommand, "dna-no-such-program"u8);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Contains("dna-no-such-program", GetResult(run), StringComparison.Ordinal);
+        run.Destroy();
+    }
+
+    [Fact]
+    public void GivenAGameThatPlayed_WhenAnotherIsStarted_ThenOnlyTheOtherIsCookedAndPlayed()
+    {
+        using var first = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        using var second = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(first);
+        GameRunFunctions.Start(
+            ref run,
+            first.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+        SetCommands(ref run, second);
+
+        GameRunFunctions.Start(
+            ref run,
+            second.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal([second.FolderPath], second.GetArguments("cook"));
+        Assert.Equal([string.Empty], second.GetArguments("play"));
+        run.Destroy();
+    }
+
+    [Fact]
+    public void WhenARunIsCreated_ThenItHasTheCommandsThatTheBuildWrote()
+    {
+        TestMemory.InitializeShared();
+
+        var run = GameRun.Create();
+
+        Assert.True(run.Games.Bytes.IndexOf("Games.ArenaOS.csproj"u8) >= 0);
+        Assert.True(run.BuildAssetyardCommand.Bytes.IndexOf("Assetyard.csproj"u8) >= 0);
+        Assert.True(run.CookCommand.Bytes.IndexOf("\ncook"u8) >= 0);
+        Assert.True(run.BuildCommand.Bytes.IndexOf("-getProperty:RunCommand"u8) >= 0);
+        run.Destroy();
+    }
+
+    [Fact]
+    public unsafe void GivenAReplay_WhenAGameIsStarted_ThenItIsNot()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        _ = Game.IsReplaying;
+        ref var state = ref *Memory.GetSharedState<GameSharedState>("Game"u8, out _);
+        state.IsReplaying = true;
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        state.IsReplaying = false;
+
+        Assert.False(run.IsRunning);
+        Assert.Equal("A replay doesn't start games.", GetResult(run));
+        run.Destroy();
+    }
+
+    private static GameRun Create(FakeGame game)
+    {
+        TestMemory.InitializeShared();
+        var run = GameRun.Create();
+        SetCommands(ref run, game);
+        return run;
+    }
+
+    private static void SetCommands(ref GameRun run, FakeGame game)
+    {
+        SetText(ref run.BuildAssetyardCommand, game.BuildAssetyardCommand);
+        SetText(ref run.CookCommand, game.CookCommand);
+        SetText(ref run.BuildCommand, game.BuildCommand);
+    }
+
+    private static void SetText(ref MemoryBlock block, ReadOnlySpan<byte> text)
+    {
+        Memory.Allocator.Free(block);
+        block = Memory.Allocator.Allocate<byte>(text.Length);
+        text.CopyTo(block.Bytes);
+    }
+
+    private static string GetResult(in GameRun run)
+    {
+        return Encoding.UTF8.GetString(run.Result.AsUtf8());
+    }
+
+    private static void UpdateUntilFile(
+        ref GameRun run,
+        FakeGame game,
+        string name)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (!game.HasFile(name))
+        {
+            Update(ref run, start);
+        }
+    }
+
+    private static void UpdateUntilItEnds(ref GameRun run)
+    {
+        var start = Stopwatch.GetTimestamp();
+        while (run.IsRunning)
+        {
+            Update(ref run, start);
+        }
+    }
+
+    private static void Update(ref GameRun run, long start)
+    {
+        Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
+        GameRunFunctions.Update(ref run);
+        System.Threading.Thread.Sleep(1);
+    }
+}

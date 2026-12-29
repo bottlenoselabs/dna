@@ -32,7 +32,6 @@
     <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
   </Folder>
   <Folder Name="/production/plugins/">
-    <Project Path="production/plugins/Dna.Editor.Assistant/Dna.Editor.Assistant.csproj" />
     <Project Path="production/plugins/Dna.Editor/Dna.Editor.csproj" />
   </Folder>
   <Folder Name="/production/runtime/">
@@ -53,6 +52,9 @@
     <Project Path="production/runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
   </Folder>
+  <Folder Name="/production/studio/">
+    <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
+  </Folder>
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
     <Project Path="production/tools/Dna.Tools/Dna.Tools.csproj" />
@@ -61,7 +63,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
-    <Project Path="tests/Dna.Editor.Assistant.Tests/Dna.Editor.Assistant.Tests.csproj" />
     <Project Path="tests/Dna.Editor.Tests/Dna.Editor.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Editor.Tests/Dna.Engine2D.Editor.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
@@ -79,6 +80,7 @@
     <Project Path="tests/Dna.Runtime.Profiler.Tests/Dna.Runtime.Profiler.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
+    <Project Path="tests/Dna.Studio.Tests/Dna.Studio.Tests.csproj" />
     <Project Path="tests/Dna.Testing.Generators/Dna.Testing.Generators.csproj" />
     <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
     <Project Path="tests/WatchCode.Tests/WatchCode.Tests.csproj" />
