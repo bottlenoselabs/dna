@@ -11,13 +11,13 @@ public sealed class EntityTypeTests : IDisposable
     private const int TextCapacity = 256;
 
     private readonly World _world;
-    private readonly StringFixed _text;
+    private readonly StringBounded _text;
 
     public EntityTypeTests()
     {
         LogMessages.Capture();
         _world = World.Create("Test"u8);
-        _text = StringFixed.Create(Memory.Allocator, TextCapacity);
+        _text = StringBounded.Create(Memory.Allocator, TextCapacity);
     }
 
     public void Dispose()

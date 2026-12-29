@@ -11,9 +11,9 @@ internal readonly struct Numbers
     private const int MinutesPerHour = 60;
     private const int MinutesPerDay = Calendar.HoursPerDay * MinutesPerHour;
 
-    private readonly StringFixed _text;
+    private readonly StringBounded _text;
 
-    private Numbers(StringFixed text)
+    private Numbers(StringBounded text)
     {
         _text = text;
     }
@@ -22,7 +22,7 @@ internal readonly struct Numbers
 
     public static Numbers Create()
     {
-        return new Numbers(StringFixed.Create(Memory.Allocator, TextCapacity));
+        return new Numbers(StringBounded.Create(Memory.Allocator, TextCapacity));
     }
 
     public void Write(

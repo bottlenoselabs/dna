@@ -50,7 +50,7 @@ public readonly struct ArrayBounded<T>
 
     public bool IsEmpty => Count == 0;
 
-    public bool IsAlive => IsOnStack ? ArrayFunctions.IsAlive(_array, _generation) : _allocator.IsAlive;
+    public bool IsAlive => (IsOnStack || _allocator.IsAlive) && ArrayFunctions.IsAlive(_array, _generation);
 
     private bool IsOnStack => _allocator.Id.IsNone;
 
@@ -179,16 +179,8 @@ public readonly struct ArrayBounded<T>
         }
     }
 
-    private void DestroyOnStack()
-    {
-        if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
-        {
-            Checks.Fail("An ArrayBounded was destroyed before the array above it on its MemoryStack."u8);
-        }
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool CheckUsable()
+    internal bool CheckUsable()
     {
         unsafe
         {
@@ -203,8 +195,32 @@ public readonly struct ArrayBounded<T>
         return false;
     }
 
+    internal Span<T> GetMemory()
+    {
+        unsafe
+        {
+            return new Span<T>(_array + 1, _capacity);
+        }
+    }
+
+    internal void SetCount(int count)
+    {
+        unsafe
+        {
+            _array->Count = count;
+        }
+    }
+
+    private void DestroyOnStack()
+    {
+        if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
+        {
+            Checks.Fail("An ArrayBounded or a StringBounded was destroyed before the array above it on its MemoryStack."u8);
+        }
+    }
+
     private static void FailUse()
     {
-        Checks.Fail("An ArrayBounded was used before it was made, after making it failed, or after it was destroyed."u8);
+        Checks.Fail("An ArrayBounded or a StringBounded was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }

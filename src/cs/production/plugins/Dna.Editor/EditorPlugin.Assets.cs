@@ -20,8 +20,8 @@ public partial struct EditorPlugin
 
     private static bool CreateAssets()
     {
-        State.AssetSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        State.OpenAsset = StringFixed.Create(Memory.Allocator, AssetPathCapacity);
+        State.AssetSearch = StringBounded.Create(Memory.Allocator, SearchCapacity);
+        State.OpenAsset = StringBounded.Create(Memory.Allocator, AssetPathCapacity);
         State.FramesUntilAssetRead = 0;
         State.FailedAssetCount = 0;
         State.IsOnlyFailedAssets = false;

@@ -34,7 +34,7 @@ public readonly struct ArrayFrozen<T>
 
     public bool IsEmpty => _count == 0;
 
-    public bool IsAlive => IsOnStack ? ArrayFunctions.IsAlive(_array, _generation) : _allocator.IsAlive;
+    public bool IsAlive => (IsOnStack || _allocator.IsAlive) && ArrayFunctions.IsAlive(_array, _generation);
 
     private bool IsOnStack => _allocator.Id.IsNone;
 

@@ -12,9 +12,9 @@ internal struct GameRun
     public MemoryBlock BuildAssetyardCommand;
     public MemoryBlock CookCommand;
     public MemoryBlock BuildCommand;
-    public StringFixed Project;
-    public StringFixed ProgramPath;
-    public StringFixed Result;
+    public StringBounded Project;
+    public StringBounded ProgramPath;
+    public StringBounded Result;
     public ChildProgram Program;
     public GameRunStep Step;
     public int ChosenGame;
@@ -41,9 +41,9 @@ internal struct GameRun
             BuildAssetyardCommand = Read(BuildAssetyardCommandPath),
             CookCommand = Read(CookCommandPath),
             BuildCommand = Read(BuildCommandPath),
-            Project = StringFixed.Create(Memory.Allocator, MaximumPathBytes),
-            ProgramPath = StringFixed.Create(Memory.Allocator, MaximumPathBytes),
-            Result = StringFixed.Create(Memory.Allocator, MaximumProblemBytes)
+            Project = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
+            ProgramPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
+            Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes)
         };
     }
 

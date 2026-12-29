@@ -44,6 +44,7 @@ internal static class ArrayFunctions
     {
         unsafe
         {
+            array->Generation = 0;
             allocator.Free(new MemoryBlock((byte*)array, GetSizeBytes<T>(array->Capacity), allocator.Id.Slot));
         }
     }

@@ -66,7 +66,7 @@ public sealed class JsonFunctionsTests
     [InlineData("\\", "\uFFFD")]
     public void WhenTextIsUnescaped_ThenItIsWhatWasWritten(string escaped, string expected)
     {
-        var text = StringFixed.Create(Memory.Allocator, 64);
+        var text = StringBounded.Create(Memory.Allocator, 64);
 
         var isWhole = JsonFunctions.AppendUnescaped(text, Encoding.UTF8.GetBytes(escaped));
 
@@ -78,7 +78,7 @@ public sealed class JsonFunctionsTests
     [Fact]
     public void WhenTheTextIsFull_ThenTheRestIsLeftOut()
     {
-        var text = StringFixed.Create(Memory.Allocator, 32);
+        var text = StringBounded.Create(Memory.Allocator, 32);
         var escaped = Encoding.UTF8.GetBytes(new string('a', text.Capacity) + "\\n");
 
         var isWhole = JsonFunctions.AppendUnescaped(text, escaped);
@@ -91,7 +91,7 @@ public sealed class JsonFunctionsTests
     [Fact]
     public void GivenRoomForPartOfACharacter_WhenTextIsUnescaped_ThenTheCharacterIsLeftOut()
     {
-        var text = StringFixed.Create(Memory.Allocator, 32);
+        var text = StringBounded.Create(Memory.Allocator, 32);
         var plain = new string('a', text.Capacity - 2);
 
         var isWhole = JsonFunctions.AppendUnescaped(text, Encoding.UTF8.GetBytes(plain + "€"));

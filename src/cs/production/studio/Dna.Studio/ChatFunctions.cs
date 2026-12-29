@@ -12,6 +12,8 @@ internal static class ChatFunctions
     private static ReadOnlySpan<byte> Arguments =>
         "\n-p\n--bare\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
 
+    private static ReadOnlySpan<byte> ResumeArgument => "\n--resume\n"u8;
+
     private static ReadOnlySpan<byte> SystemPrompt =>
         "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window is narrow and shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
 
@@ -42,7 +44,8 @@ internal static class ChatFunctions
             return;
         }
 
-        var arguments = StringDynamic.Create(Memory.Allocator);
+        var argumentsCapacity = programName.Length + Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
+        var arguments = Memory.LocalStack.CreateStringBounded(argumentsCapacity);
         WriteArguments(chat, programName, arguments);
         var options = new ChildProgramOptions
         {
@@ -125,14 +128,14 @@ internal static class ChatFunctions
     private static void WriteArguments(
         in Chat chat,
         ReadOnlySpan<byte> programName,
-        StringDynamic arguments)
+        StringBounded arguments)
     {
         _ = arguments.Append(programName);
         _ = arguments.Append(Arguments);
         _ = arguments.Append(SystemPrompt);
         if (!chat.Session.IsEmpty)
         {
-            _ = arguments.Append("\n--resume\n"u8);
+            _ = arguments.Append(ResumeArgument);
             _ = arguments.Append(chat.Session.AsUtf8());
         }
     }

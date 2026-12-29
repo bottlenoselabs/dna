@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Editor.Widgets;
 
 internal partial struct EditorUiState : IPluginState
 {
-    public StringFixed Text;
+    public StringBounded Text;
     public ArrayBoundedInline<EditorUiWindow, EditorUiWindows> Windows;
     public long FrameCount;
     public int WindowIndex;
@@ -20,11 +20,11 @@ internal partial struct EditorUiState : IPluginState
     public bool IsWordSelected;
     public uint NumberTextId;
     public bool IsNumberTextShown;
-    public StringFixed NumberText;
-    public StringFixed ShownText;
+    public StringBounded NumberText;
+    public StringBounded ShownText;
     public float ScrubbedValue;
     public uint AutocompleteId;
-    public StringFixed AutocompleteText;
+    public StringBounded AutocompleteText;
     public int SuggestionCount;
     public EditorUiDockSizes DockSizes;
     public EditorUiDockSizes LastDockSizes;
@@ -63,6 +63,6 @@ internal partial struct EditorUiState : IPluginState
     public float LastDialogButtonsWidth;
     public EditorUiTable Table;
     public ArrayBoundedInline<EditorUiTableColumn, EditorUiTableColumns> TableColumns;
-    public StringFixed TableLabels;
+    public StringBounded TableLabels;
     public ArrayBoundedInline<EditorUiPanel, EditorUiPanels> Panels;
 }

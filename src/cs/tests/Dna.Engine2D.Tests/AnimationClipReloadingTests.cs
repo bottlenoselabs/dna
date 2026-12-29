@@ -25,6 +25,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public AnimationClipReloadingTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
+        Assert.True(Memory.LocalStack.IsAlive);
         _clips = AnimationClips.Create(MaximumClipCount);
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);

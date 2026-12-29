@@ -21,6 +21,20 @@ public static class MemoryStackCollections
         return array == null ? default : new ArrayBounded<T>(default, array, capacity);
     }
 
+    public static StringBounded CreateStringBounded(
+        this MemoryStack stack,
+        int capacity,
+        MemoryCallSite callSite = default)
+    {
+        if (!StringBounded.CheckCapacity(capacity, callSite))
+        {
+            return default;
+        }
+
+        var bytes = stack.CreateArrayBounded<byte>(capacity, callSite);
+        return bytes.IsAlive ? new StringBounded(bytes) : default;
+    }
+
     public static ArrayFrozen<T> CreateArrayFrozen<T>(
         this MemoryStack stack,
         int count,

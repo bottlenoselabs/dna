@@ -46,11 +46,11 @@ public partial struct EditorPlugin : IPlugin
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the in-game editor."u8);
         }
 
-        State.Text = StringFixed.Create(Memory.Allocator, TextCapacity);
-        State.Label = StringFixed.Create(Memory.Allocator, LabelCapacity);
-        State.EntitySearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        State.LogSearch = StringFixed.Create(Memory.Allocator, SearchCapacity);
-        State.UiChanges = StringFixed.Create(Memory.Allocator, UiChangesCapacity);
+        State.Text = StringBounded.Create(Memory.Allocator, TextCapacity);
+        State.Label = StringBounded.Create(Memory.Allocator, LabelCapacity);
+        State.EntitySearch = StringBounded.Create(Memory.Allocator, SearchCapacity);
+        State.LogSearch = StringBounded.Create(Memory.Allocator, SearchCapacity);
+        State.UiChanges = StringBounded.Create(Memory.Allocator, UiChangesCapacity);
         State.Allocators = Memory.Allocator.Allocate<MemoryAllocatorStatistics>(MaximumAllocatorCount);
         State.Worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
         State.FirstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);

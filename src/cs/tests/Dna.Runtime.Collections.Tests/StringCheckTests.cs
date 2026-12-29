@@ -23,7 +23,7 @@ public sealed class StringCheckTests : IDisposable
     public void GivenAMemoryStringWithTooLittleRoom_WhenTextIsAppended_ThenItKeepsOnlyWholeCharacters()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 4);
+        var text = StringBounded.Create(Memory.Allocator, 4);
 
         var isWhole = text.Append("abcé"u8);
 
@@ -37,7 +37,7 @@ public sealed class StringCheckTests : IDisposable
     public void GivenAMemoryStringWithTooLittleRoom_WhenTextIsInserted_ThenItIsAProblemAndItStaysAsItWas()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 4);
+        var text = StringBounded.Create(Memory.Allocator, 4);
         _ = text.Append("abc"u8);
 
         var isInserted = text.Insert(1, "é"u8);
@@ -56,7 +56,7 @@ public sealed class StringCheckTests : IDisposable
     public void WhenTextIsInsertedOrRemovedOutsideAMemoryString_ThenItIsAProblemAndItStaysAsItWas(int index, int length)
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 8);
+        var text = StringBounded.Create(Memory.Allocator, 8);
         _ = text.Append("abc"u8);
 
         if (length == 0)
@@ -76,7 +76,8 @@ public sealed class StringCheckTests : IDisposable
     [Fact]
     public void WhenAStringThatWasNeverMadeIsUsed_ThenItIsAProblem()
     {
-        _ = Assert.Throws<NullReferenceException>(static () => default(StringFixed).Append("a"u8));
+        Assert.False(default(StringBounded).Append("a"u8));
+        Assert.True(default(StringBounded).AsUtf8().IsEmpty);
         _ = Assert.Throws<NullReferenceException>(static () => default(StringDynamic).Append("a"u8));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
@@ -86,13 +87,63 @@ public sealed class StringCheckTests : IDisposable
     [Fact]
     public void WhenAStringThatWasNeverMadeIsDestroyed_ThenItIsNotAProblem()
     {
-        Assert.False(default(StringFixed).IsAlive);
+        Assert.False(default(StringBounded).IsAlive);
         Assert.False(default(StringDynamic).IsAlive);
 
-        default(StringFixed).Destroy();
+        default(StringBounded).Destroy();
         default(StringDynamic).Destroy();
 
         Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenADestroyedString_WhenItIsUsed_ThenItIsAProblem()
+    {
+        using var memory = CreateMemory();
+        var text = StringBounded.Create(Memory.Allocator, 8);
+        _ = text.Append("abc"u8);
+        text.Destroy();
+
+        Assert.False(text.IsAlive);
+        Assert.False(text.Append("a"u8));
+        Assert.False(text.Append(1));
+        Assert.False(text.AppendFormat("{0}"u8, 1));
+        Assert.False(text.Insert(0, "a"u8));
+        Assert.True(text.AsUtf8().IsEmpty);
+        Assert.Equal(0, text.Length);
+        text.Remove(0, 0);
+        text.Clear();
+
+        Assert.Equal(8, FailedChecks.Count("after it was destroyed"));
+        Assert.Equal(8, FailedChecks.Messages.Count);
+    }
+
+    [Fact]
+    public void GivenADestroyedString_WhenItIsDestroyedAgain_ThenItIsAProblem()
+    {
+        using var memory = CreateMemory();
+        var text = StringBounded.Create(Memory.Allocator, 8);
+        text.Destroy();
+
+        text.Destroy();
+
+        Assert.Contains("after it was destroyed", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(int.MaxValue)]
+    public void WhenAStringIsMadeWithACapacityThatItCannotHave_ThenItIsAProblemAndItIsNotAlive(int capacity)
+    {
+        using var memory = CreateMemory();
+        var stack = MemoryStack.Create(Memory.Allocator);
+
+        Assert.False(StringBounded.Create(Memory.Allocator, capacity).IsAlive);
+        Assert.False(stack.CreateStringBounded(capacity).IsAlive);
+
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("A StringBounded was asked for a capacity", message, StringComparison.Ordinal));
+        Assert.Equal(2, FailedChecks.Messages.Count);
+        stack.Destroy();
     }
 
     private static TestMemory CreateMemory()

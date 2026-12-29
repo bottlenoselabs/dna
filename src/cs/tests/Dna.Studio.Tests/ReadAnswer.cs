@@ -11,8 +11,8 @@ internal sealed class ReadAnswer : IDisposable
 
     public AnswerReader Reader = AnswerReader.Create();
 
-    private readonly StringFixed _answer = StringFixed.Create(Memory.Allocator, TextCapacity);
-    private readonly StringFixed _problem = StringFixed.Create(Memory.Allocator, TextCapacity);
+    private readonly StringBounded _answer = StringBounded.Create(Memory.Allocator, TextCapacity);
+    private readonly StringBounded _problem = StringBounded.Create(Memory.Allocator, TextCapacity);
 
     public ReadAnswer(byte[] received, int partLength)
     {

@@ -300,7 +300,7 @@ public static partial class EditorUi
     }
 
     private static void WriteNumber(
-        ref StringFixed text,
+        ref StringBounded text,
         float value,
         in EditorUiNumberScrubberOptions options,
         bool isWhole)

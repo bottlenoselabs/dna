@@ -36,7 +36,7 @@ public struct UiState
     public uint CommandFieldId;
     public bool HasCommandText;
     public bool IsTypingCancelled;
-    public StringFixed Typed;
+    public StringBounded Typed;
 
     internal GpuHeap Heap;
     internal GpuRenderPipeline Pipeline;
@@ -62,7 +62,7 @@ public struct UiState
     internal bool IsFocusMovedSoon;
     internal UiKeys KeysSoon;
     internal uint ContextMenuKeyIdSoon;
-    internal StringFixed TypedSoon;
+    internal StringBounded TypedSoon;
     internal bool IsLeftControlDown;
     internal bool IsRightControlDown;
     internal ArrayBoundedInline<uint, UiIds> Ids;
@@ -76,7 +76,7 @@ public struct UiState
     internal bool IsMotionReduced;
     internal float SafeAreaPercent;
     internal HashMapBounded<HashKey<uint>, Vector2> WidgetStates;
-    internal StringFixed Text;
+    internal StringBounded Text;
     internal UiFontState Font;
     internal UiIconAtlasState Icons;
     internal GpuSampler AtlasSampler;

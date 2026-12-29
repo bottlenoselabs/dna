@@ -9,8 +9,8 @@ internal struct AnswerReader
 
     private const int MaximumLineBytes = 64 * 1024;
 
-    public StringFixed Line;
-    public StringFixed Session;
+    public StringBounded Line;
+    public StringBounded Session;
     public AnswerStatus Status;
     public bool HasText;
     public bool IsFull;
@@ -22,8 +22,8 @@ internal struct AnswerReader
     {
         return new AnswerReader
         {
-            Line = StringFixed.Create(Memory.Allocator, MaximumLineBytes),
-            Session = StringFixed.Create(Memory.Allocator, MaximumSessionBytes)
+            Line = StringBounded.Create(Memory.Allocator, MaximumLineBytes),
+            Session = StringBounded.Create(Memory.Allocator, MaximumSessionBytes)
         };
     }
 

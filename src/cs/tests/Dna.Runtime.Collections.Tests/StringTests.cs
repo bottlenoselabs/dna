@@ -14,7 +14,7 @@ public sealed class StringTests
     public void WhenTextAndNumbersAreAppendedToAMemoryString_ThenItHasThemAsUtf8()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 64);
+        var text = StringBounded.Create(Memory.Allocator, 64);
 
         Assert.True(text.Append("Héllo"u8));
         Assert.True(text.Append(", "u8));
@@ -30,10 +30,23 @@ public sealed class StringTests
     }
 
     [Fact]
+    public void GivenAMemoryString_WhenTextThatJustFitsIsInserted_ThenItIsFull()
+    {
+        using var memory = CreateMemory();
+        var text = StringBounded.Create(Memory.Allocator, 4);
+        _ = text.Append("ad"u8);
+
+        Assert.True(text.Insert(1, "bc"u8));
+
+        Assert.Equal("abcd", Utf8Strings.ToString(text));
+        text.Destroy();
+    }
+
+    [Fact]
     public void GivenAMemoryString_WhenTextIsInsertedAndRemovedAnywhere_ThenTheRestStays()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 16);
+        var text = StringBounded.Create(Memory.Allocator, 16);
         _ = text.Append("Hllo"u8);
 
         Assert.True(text.Insert(1, "é"u8));
@@ -53,7 +66,7 @@ public sealed class StringTests
     public void GivenAMemoryStringThatWasUsed_WhenNumbersAreFormatted_ThenNoGarbageIsMade()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 128);
+        var text = StringBounded.Create(Memory.Allocator, 128);
         var frame = 0L;
         var milliseconds = 1.25;
         Format(text, frame, milliseconds);
@@ -76,14 +89,45 @@ public sealed class StringTests
     public void GivenMemoryStringsWithTheSameText_WhenTheyAreCompared_ThenTheyAreEqual()
     {
         using var memory = CreateMemory();
-        var first = StringFixed.Create(Memory.Allocator, 16);
-        var second = StringFixed.Create(Memory.Allocator, 32);
+        var first = StringBounded.Create(Memory.Allocator, 16);
+        var second = StringBounded.Create(Memory.Allocator, 32);
         _ = first.Append("Level 1"u8);
         _ = second.AppendFormat("Level {0}"u8, 1);
 
         Assert.Equal(first, second);
         second.Destroy();
         first.Destroy();
+    }
+
+    [Fact]
+    public void GivenTwoStringsOnAStack_WhenEachIsFilled_ThenEachHasItsOwnText()
+    {
+        using var memory = CreateMemory();
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var first = stack.CreateStringBounded(5);
+        var second = stack.CreateStringBounded(5);
+
+        Assert.True(first.Append("first"u8));
+        Assert.True(second.Append("other"u8));
+
+        Assert.Equal("first", Utf8Strings.ToString(first));
+        Assert.Equal("other", Utf8Strings.ToString(second));
+        second.Destroy();
+        first.Destroy();
+        stack.Destroy();
+    }
+
+    [Fact]
+    public void GivenAStringOnAStack_WhenItIsDestroyed_ThenItIsNotAlive()
+    {
+        using var memory = CreateMemory();
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var text = stack.CreateStringBounded(5);
+
+        text.Destroy();
+
+        Assert.False(text.IsAlive);
+        stack.Destroy();
     }
 
     [Fact]
@@ -131,7 +175,7 @@ public sealed class StringTests
     public void WhenATemplateHasItsValuesInAnyOrder_ThenTheyAreWrittenThereWithTheirFormats()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 64);
+        var text = StringBounded.Create(Memory.Allocator, 64);
 
         Assert.True(text.AppendFormat("{3}-{2}-{1:0.0}-{0:X2} {{x}}"u8, 255, 1.25, new StringInline("ship"u8), 'z'));
 
@@ -204,7 +248,7 @@ public sealed class StringTests
     public void GivenACopyOfAString_WhenTextIsAppendedToIt_ThenTheStringHasItToo()
     {
         using var memory = CreateMemory();
-        var text = StringFixed.Create(Memory.Allocator, 8);
+        var text = StringBounded.Create(Memory.Allocator, 8);
         var copy = text;
 
         Assert.True(copy.Append("12345678"u8));
@@ -227,7 +271,7 @@ public sealed class StringTests
     }
 
     private static void Format(
-        StringFixed text,
+        StringBounded text,
         long frame,
         double milliseconds)
     {

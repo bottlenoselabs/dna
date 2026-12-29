@@ -24,7 +24,7 @@ public sealed class EditorUiTextFieldTests : IDisposable
     private GpuTexture _color;
     private ulong _completionValue;
 
-    private StringFixed _text;
+    private StringBounded _text;
     private UiRectangle _field;
     private UiRectangle _after;
     private bool _isChanged;
@@ -556,7 +556,7 @@ public sealed class EditorUiTextFieldTests : IDisposable
     public void GivenATextThatIsNotAlive_WhenItsFieldIsShown_ThenItIsAProblem()
     {
         InitializeOrSkip(16);
-        var text = default(StringFixed);
+        var text = default(StringBounded);
         EditorUiTestFrame.Begin(Size, Size, 1);
         Assert.True(EditorUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -755,7 +755,7 @@ public sealed class EditorUiTextFieldTests : IDisposable
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         Assert.False(EditorUi.Initialize().IsError);
-        _text = StringFixed.Create(Memory.Allocator, capacity);
+        _text = StringBounded.Create(Memory.Allocator, capacity);
     }
 
     private uint[] DrawAndRead()

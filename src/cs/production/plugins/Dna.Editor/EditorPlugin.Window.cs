@@ -276,9 +276,9 @@ public partial struct EditorPlugin
         return true;
     }
 
-    private static bool TryCreateTitle(ReadOnlySpan<byte> title, out StringFixed created)
+    private static bool TryCreateTitle(ReadOnlySpan<byte> title, out StringBounded created)
     {
-        created = StringFixed.Create(Memory.Allocator, title.Length);
+        created = StringBounded.Create(Memory.Allocator, title.Length);
         return created.IsAlive && created.Append(title);
     }
 

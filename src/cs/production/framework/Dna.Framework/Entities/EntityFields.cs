@@ -7,16 +7,16 @@ namespace bottlenoselabs.Dna.Framework;
 [AllowCopy]
 public readonly struct EntityFields
 {
-    private readonly StringFixed _text;
+    private readonly StringBounded _text;
     private readonly delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> _call;
 
-    private EntityFields(StringFixed text, delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> call)
+    private EntityFields(StringBounded text, delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> call)
     {
         _text = text;
         _call = call;
     }
 
-    public static EntityFields Create<TEditor>(StringFixed text)
+    public static EntityFields Create<TEditor>(StringBounded text)
         where TEditor : unmanaged, IEntityFieldEditor
     {
         unsafe
@@ -150,7 +150,7 @@ public readonly struct EntityFields
     }
 
     public static void Write(
-        StringFixed text,
+        StringBounded text,
         Entity entity)
     {
         if (entity.IsNone)

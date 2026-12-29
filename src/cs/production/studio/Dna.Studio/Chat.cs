@@ -9,10 +9,10 @@ internal struct Chat
     private const int MaximumTextBytes = 128 * 1024;
     private const int MaximumProblemBytes = 4 * 1024;
 
-    public StringFixed Draft;
-    public StringFixed Text;
-    public StringFixed Problem;
-    public StringFixed Session;
+    public StringBounded Draft;
+    public StringBounded Text;
+    public StringBounded Problem;
+    public StringBounded Session;
     public ArrayBounded<ChatMessage> Messages;
     public ChildProgram Program;
     public AnswerReader Reader;
@@ -26,10 +26,10 @@ internal struct Chat
     {
         return new Chat
         {
-            Draft = StringFixed.Create(Memory.Allocator, ChildProgram.MaximumInputBytes),
-            Text = StringFixed.Create(Memory.Allocator, MaximumTextBytes),
-            Problem = StringFixed.Create(Memory.Allocator, MaximumProblemBytes),
-            Session = StringFixed.Create(Memory.Allocator, AnswerReader.MaximumSessionBytes),
+            Draft = StringBounded.Create(Memory.Allocator, ChildProgram.MaximumInputBytes),
+            Text = StringBounded.Create(Memory.Allocator, MaximumTextBytes),
+            Problem = StringBounded.Create(Memory.Allocator, MaximumProblemBytes),
+            Session = StringBounded.Create(Memory.Allocator, AnswerReader.MaximumSessionBytes),
             Messages = ArrayBounded.Create<ChatMessage>(Memory.Allocator, MaximumMessageCount),
             Reader = AnswerReader.Create()
         };

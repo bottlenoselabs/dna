@@ -14,7 +14,7 @@ public static partial class EditorUi
 
     private static float IconTop => (Sizes.RowHeight - Sizes.Icon) / 2;
 
-    public static bool TextField(ReadOnlySpan<byte> label, [EndsRef] ref StringFixed text)
+    public static bool TextField(ReadOnlySpan<byte> label, [EndsRef] ref StringBounded text)
     {
         return TextField(
             label,
@@ -24,13 +24,13 @@ public static partial class EditorUi
 
     public static bool TextField(
         ReadOnlySpan<byte> label,
-        [EndsRef] ref StringFixed text,
+        [EndsRef] ref StringBounded text,
         in EditorUiTextFieldOptions options)
     {
         ref var state = ref State;
         if (!text.IsAlive)
         {
-            Checks.Fail("EditorUi.TextField was given a StringFixed that isn't alive."u8);
+            Checks.Fail("EditorUi.TextField was given a StringBounded that isn't alive."u8);
             return false;
         }
 
@@ -52,7 +52,7 @@ public static partial class EditorUi
         uint id,
         in UiRectangle field,
         in UiRectangle textArea,
-        ref StringFixed text,
+        ref StringBounded text,
         in EditorUiTextFieldOptions options,
         out bool isFocused)
     {
@@ -179,7 +179,7 @@ public static partial class EditorUi
     private static bool EditText(
         ref EditorUiState state,
         uint id,
-        ref StringFixed text,
+        ref StringBounded text,
         ref EditorUiTextSelection selection)
     {
         ref var ui = ref Ui.State;
@@ -214,7 +214,7 @@ public static partial class EditorUi
     }
 
     private static bool UseKeys(
-        ref StringFixed text,
+        ref StringBounded text,
         ref EditorUiTextSelection selection,
         in UiKeys keys)
     {
@@ -241,7 +241,7 @@ public static partial class EditorUi
         return isChanged;
     }
 
-    private static bool DeleteSelected(ref StringFixed text, ref EditorUiTextSelection selection)
+    private static bool DeleteSelected(ref StringBounded text, ref EditorUiTextSelection selection)
     {
         if (selection.IsEmpty)
         {
@@ -256,7 +256,7 @@ public static partial class EditorUi
     }
 
     private static bool DeleteCharacters(
-        ref StringFixed text,
+        ref StringBounded text,
         ref EditorUiTextSelection selection,
         in UiKeys keys)
     {

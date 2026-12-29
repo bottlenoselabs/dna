@@ -286,6 +286,8 @@ public sealed class CollectionCheckTests : IDisposable
         frozen.Destroy();
         bounded.Destroy();
 
+        Assert.False(frozen.IsAlive);
+        Assert.False(bounded.IsAlive);
         Assert.True(frozen.AsSpan().IsEmpty);
         _ = Assert.Throws<IndexOutOfRangeException>(() => frozen[0]);
         Assert.True(bounded.AsSpan().IsEmpty);

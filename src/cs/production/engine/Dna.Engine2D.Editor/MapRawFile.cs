@@ -25,9 +25,10 @@ internal static class MapRawFile
             return Result.Success;
         }
 
-        var path = StringDynamic.Create(Memory.Allocator);
-        var isWhole = path.Append(map.Path) && path.Append(".json"u8);
-        var result = isWhole ? SaveTo(path.AsUtf8(), ref map, isReplacingChanges) : CreateMemoryError();
+        var extension = ".json"u8;
+        var path = Memory.LocalStack.CreateStringBounded(map.Path.Length + extension.Length);
+        _ = path.Append(map.Path) && path.Append(extension);
+        var result = SaveTo(path.AsUtf8(), ref map, isReplacingChanges);
         path.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }
