@@ -4,10 +4,9 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public readonly struct HashMapBounded<TKey, TValue, THashKey>
-    where TKey : unmanaged
+public readonly struct HashMapBounded<TKey, TValue>
+    where TKey : unmanaged, IHashKey<TKey>
     where TValue : unmanaged
-    where THashKey : unmanaged, IHashKey<TKey>
 {
     private readonly MemoryAllocator _allocator;
     private readonly HashMapState* _state;
@@ -49,8 +48,8 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
         in TValue value)
     {
         ref var state = ref State;
-        var hash = Hashing.Mix(THashKey.GetHash(key));
-        if (HashMapFunctions.Find<TKey, TValue, THashKey>(
+        var hash = Hashing.Mix(TKey.GetHash(key));
+        if (HashMapFunctions.Find<TKey, TValue>(
             ref state,
             key,
             hash,
@@ -73,8 +72,8 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
         in TValue value)
     {
         ref var state = ref State;
-        var hash = Hashing.Mix(THashKey.GetHash(key));
-        var isFound = HashMapFunctions.Find<TKey, TValue, THashKey>(
+        var hash = Hashing.Mix(TKey.GetHash(key));
+        var isFound = HashMapFunctions.Find<TKey, TValue>(
             ref state,
             key,
             hash,
@@ -92,10 +91,10 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
         out TValue value)
     {
         ref var state = ref State;
-        if (HashMapFunctions.Find<TKey, TValue, THashKey>(
+        if (HashMapFunctions.Find<TKey, TValue>(
             ref state,
             key,
-            Hashing.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(TKey.GetHash(key)),
             out var slot))
         {
             value = HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -109,10 +108,10 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
     public ref TValue GetValueRefOrNullRef(in TKey key)
     {
         ref var state = ref State;
-        if (HashMapFunctions.Find<TKey, TValue, THashKey>(
+        if (HashMapFunctions.Find<TKey, TValue>(
             ref state,
             key,
-            Hashing.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(TKey.GetHash(key)),
             out var slot))
         {
             return ref HashMapFunctions.GetEntry<TKey, TValue>(ref state, slot).Value;
@@ -123,10 +122,10 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
 
     public bool ContainsKey(in TKey key)
     {
-        return HashMapFunctions.Find<TKey, TValue, THashKey>(
+        return HashMapFunctions.Find<TKey, TValue>(
             ref State,
             key,
-            Hashing.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(TKey.GetHash(key)),
             out _);
     }
 
@@ -134,10 +133,10 @@ public readonly struct HashMapBounded<TKey, TValue, THashKey>
     public bool Remove(in TKey key)
     {
         ref var state = ref State;
-        if (!HashMapFunctions.Find<TKey, TValue, THashKey>(
+        if (!HashMapFunctions.Find<TKey, TValue>(
             ref state,
             key,
-            Hashing.Mix(THashKey.GetHash(key)),
+            Hashing.Mix(TKey.GetHash(key)),
             out var slot))
         {
             return false;
