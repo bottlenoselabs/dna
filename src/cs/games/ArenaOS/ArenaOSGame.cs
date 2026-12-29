@@ -96,6 +96,20 @@ internal struct ArenaOSGame : IGame
             return 1;
         }
 
+        if (!MultiplayerFunctions.TryCreateSession(StepsPerSecond, out var session))
+        {
+            Destroy(
+                ref session,
+                ref world,
+                ref images,
+                ref sounds,
+                ref renderer,
+                ref glowRenderer,
+                ref plugins);
+            return 1;
+        }
+
+        Game.IsRunningWhileHidden = session.IsAlive;
         var menus = Menus.Create();
         var hudScale = HudScale.Read();
         GameUi.ReadSettings();
@@ -128,8 +142,33 @@ internal struct ArenaOSGame : IGame
                 playerInput.LetGo();
             }
 
+            session.Receive(frame.ElapsedTime, ref clock);
+            if (session.TryTakeWorld(out var worldBytes))
+            {
+                var isRead = TryReadWorld(
+                    ref world,
+                    worldBytes.AsSpan(),
+                    session.Player,
+                    images,
+                    sounds,
+                    characterClips.Value,
+                    clock.StepSeconds);
+                if (!isRead)
+                {
+                    session.Leave(MultiplayerEnd.WorldUnreadable);
+                }
+            }
+
+            if (menus.TryTakeQuit() && session.IsAlive)
+            {
+                session.Destroy();
+                Game.IsRunningWhileHidden = false;
+                MultiplayerFunctions.PlayAlone(world);
+            }
+
+            var isGuest = session.Role == MultiplayerRole.Guest;
             var currentArena = world.Get<ArenaAssets>().Name;
-            if (menus.TryTakeRestart())
+            if (menus.TryTakeRestart() && !isGuest)
             {
                 Arena.Restart(
                     ref world,
@@ -139,7 +178,7 @@ internal struct ArenaOSGame : IGame
                     clock.StepSeconds);
             }
 
-            if (playerInput.TryTakeArena(out var arena) && arena != currentArena)
+            if (playerInput.TryTakeArena(out var arena) && arena != currentArena && !isGuest)
             {
                 Arena.Change(
                     ref world,
@@ -156,30 +195,49 @@ internal struct ArenaOSGame : IGame
             if (isMapChanged)
             {
                 Arena.UpdateMap(world);
+                session.ChangeWorld();
             }
 
-            if (!menus.IsPaused || clock.StepCount == 0)
+            if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
             }
 
             world.Get<StepTime>().Seconds = clock.StepSeconds;
-            world.Get<Match>().IsEditing = plugins.HasInput;
-            while (clock.TryStep())
+            if (!isGuest)
+            {
+                world.Get<Match>().IsEditing = plugins.HasInput;
+            }
+
+            if (session.IsWorldWanted(world))
+            {
+                MultiplayerFunctions.SendWorld(ref session, world);
+            }
+
+            while (session.TryStep(ref clock))
             {
                 var controls = playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea);
-                var controlled = PlayerFunctions.FindLocal(world);
-                if (controlled.IsAlive)
+                if (session.IsAlive)
                 {
-                    controlled.Get<Controls>() = controls;
+                    MultiplayerFunctions.PlayStep(ref session, world, controls);
+                }
+                else
+                {
+                    PlayerFunctions.ControlLocal(world, controls);
                 }
 
                 world.Progress();
+                if (session.IsStateHashWanted)
+                {
+                    session.SetStateHash(world);
+                }
             }
+
+            session.Send();
 
             Audio.Play(world);
 
-            menus.UpdateResult(world.Get<Match>());
+            menus.Update(world.Get<Match>(), session);
             var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
             var player = PlayerFunctions.FindLocal(world);
             CameraView.ChooseTarget(world, player);
@@ -192,7 +250,13 @@ internal struct ArenaOSGame : IGame
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
+                var clockBefore = clock;
                 gameArea = plugins.Show(ref clock);
+                if (isGuest)
+                {
+                    clock = clockBefore;
+                }
+
                 if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(
@@ -215,6 +279,7 @@ internal struct ArenaOSGame : IGame
 
                 menus.Show(
                     world,
+                    session,
                     sounds.Shot,
                     ref playerInput,
                     ref hudScale);
@@ -268,6 +333,7 @@ internal struct ArenaOSGame : IGame
         }
 
         Destroy(
+            ref session,
             ref world,
             ref images,
             ref sounds,
@@ -275,6 +341,38 @@ internal struct ArenaOSGame : IGame
             ref glowRenderer,
             ref plugins);
         return 0;
+    }
+
+    private static bool TryReadWorld(
+        ref World world,
+        ReadOnlySpan<byte> bytes,
+        int localPlayer,
+        in Images images,
+        in Sounds sounds,
+        in CharacterClips characterClips,
+        float stepSeconds)
+    {
+        if (!MultiplayerFunctions.TryReadHeader(bytes, out var arena, out var mapHash))
+        {
+            return false;
+        }
+
+        if (arena != world.Get<ArenaAssets>().Name)
+        {
+            Arena.Change(
+                ref world,
+                arena,
+                images,
+                sounds,
+                characterClips,
+                stepSeconds);
+        }
+
+        return MultiplayerFunctions.TryReadWorld(
+            world,
+            bytes,
+            mapHash,
+            localPlayer);
     }
 
     private static bool TryLoadPlugins(out PluginList plugins)
@@ -317,6 +415,7 @@ internal struct ArenaOSGame : IGame
     }
 
     private static void Destroy(
+        ref MultiplayerSession session,
         ref World world,
         ref Images images,
         ref Sounds sounds,
@@ -324,6 +423,7 @@ internal struct ArenaOSGame : IGame
         ref GlowRenderer glowRenderer,
         ref PluginList plugins)
     {
+        session.Destroy();
         GpuDevice.WaitIdle();
         world.Get<AnimationClips>().Destroy();
         Arena.Destroy(world);

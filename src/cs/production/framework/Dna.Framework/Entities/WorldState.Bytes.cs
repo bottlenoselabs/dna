@@ -72,7 +72,7 @@ internal partial struct WorldState
             return new Error(ErrorCode.NotSupported, "A world can't be read while its systems or a job run."u8);
         }
 
-        var reader = new WorldBytesReader(bytes);
+        var reader = new BytesReader(bytes);
         var header = reader.Read<WorldBytesHeader>();
         if (reader.IsPastEnd || header.Format != WorldBytesHeader.DnaWorld)
         {
@@ -230,7 +230,7 @@ internal partial struct WorldState
         }
     }
 
-    private readonly Result ReadTypes(ref WorldBytesReader reader, scoped Span<int> components)
+    private readonly Result ReadTypes(ref BytesReader reader, scoped Span<int> components)
     {
         for (var type = 0; type < components.Length; type++)
         {
@@ -258,7 +258,7 @@ internal partial struct WorldState
         return Result.Success;
     }
 
-    private readonly Result ReadSystemTypes(ref WorldBytesReader reader, int count)
+    private readonly Result ReadSystemTypes(ref BytesReader reader, int count)
     {
         var isSame = count == _systems.Count;
         foreach (ref readonly var system in _systems.AsSpan())
@@ -271,7 +271,7 @@ internal partial struct WorldState
     }
 
     private readonly bool TryReadSingletonTypes(
-        ref WorldBytesReader reader,
+        ref BytesReader reader,
         scoped ReadOnlySpan<int> components,
         scoped Span<int> singletons)
     {
@@ -316,7 +316,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private bool TryReadEntities(
-        ref WorldBytesReader reader,
+        ref BytesReader reader,
         in WorldBytesHeader header,
         scoped ReadOnlySpan<int> components,
         in WorldTables before)
@@ -348,7 +348,7 @@ internal partial struct WorldState
         return isEachSlotUsed && TryCountSources() && TryReadFree(ref reader, header.FreeCount);
     }
 
-    private readonly bool TryReadRecords(ref WorldBytesReader reader, int count)
+    private readonly bool TryReadRecords(ref BytesReader reader, int count)
     {
         var generations = ReadNumbers<uint>(ref reader, count);
         if (generations.IsEmpty || !_records.Add(default))
@@ -375,7 +375,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private bool TryReadTable(
-        ref WorldBytesReader reader,
+        ref BytesReader reader,
         int table,
         scoped ReadOnlySpan<int> components,
         in WorldTables before)
@@ -385,7 +385,7 @@ internal partial struct WorldState
 
     [EndsRef]
     private bool TryAddTable(
-        WorldBytesReader reader,
+        BytesReader reader,
         int table,
         scoped ReadOnlySpan<int> components)
     {
@@ -411,7 +411,7 @@ internal partial struct WorldState
     }
 
     private readonly bool TryFillTable(
-        ref WorldBytesReader reader,
+        ref BytesReader reader,
         int table,
         scoped ReadOnlySpan<int> components,
         in WorldTables before)
@@ -436,7 +436,7 @@ internal partial struct WorldState
         return true;
     }
 
-    private static ReadOnlySpan<T> ReadNumbers<T>(ref WorldBytesReader reader, int count)
+    private static ReadOnlySpan<T> ReadNumbers<T>(ref BytesReader reader, int count)
         where T : unmanaged
     {
         unsafe
@@ -486,7 +486,7 @@ internal partial struct WorldState
     }
 
     private readonly bool TryReadColumn(
-        ref WorldBytesReader reader,
+        ref BytesReader reader,
         in EntityTableState table,
         int component,
         in WorldTables before)
@@ -549,7 +549,7 @@ internal partial struct WorldState
         }
     }
 
-    private readonly bool TryReadTargets(ref WorldBytesReader reader, Span<Entity> targets)
+    private readonly bool TryReadTargets(ref BytesReader reader, Span<Entity> targets)
     {
         for (var row = 0; row < targets.Length; row++)
         {
@@ -595,7 +595,7 @@ internal partial struct WorldState
         return true;
     }
 
-    private bool TryReadFree(ref WorldBytesReader reader, int count)
+    private bool TryReadFree(ref BytesReader reader, int count)
     {
         var slots = ReadNumbers<int>(ref reader, count);
         if (reader.IsPastEnd)
@@ -633,7 +633,7 @@ internal partial struct WorldState
         }
     }
 
-    private void ReadSingletons(ref WorldBytesReader reader, scoped ReadOnlySpan<int> singletons)
+    private void ReadSingletons(ref BytesReader reader, scoped ReadOnlySpan<int> singletons)
     {
         foreach (var component in singletons)
         {

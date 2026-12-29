@@ -135,6 +135,12 @@ internal static class ConsoleCommands
         World world,
         in PluginArguments arguments)
     {
+        if (Game.IsMultiplayer)
+        {
+            editor.CommandError("Players join and leave a multiplayer match by themselves"u8);
+            return;
+        }
+
         if (!arguments.TryGetInteger(0, out var count) || count < 1 || count > PlayerFunctions.MostPlayers)
         {
             editor.CommandError("Type how many players, from 1 to {0}"u8, PlayerFunctions.MostPlayers);
@@ -162,9 +168,21 @@ internal static class ConsoleCommands
         World world,
         in PluginArguments arguments)
     {
-        if (!arguments.TryGetInteger(0, out var player) || player < 2 || player > PlayerFunctions.MostPlayers)
+        if (Game.IsMultiplayer)
         {
-            editor.CommandError("Type which player leaves, from 2 to {0}"u8, PlayerFunctions.MostPlayers);
+            editor.CommandError("Players join and leave a multiplayer match by themselves"u8);
+            return;
+        }
+
+        if (!arguments.TryGetInteger(0, out var player) || player < 1 || player > PlayerFunctions.MostPlayers)
+        {
+            editor.CommandError("Type which player leaves, from 1 to {0}"u8, PlayerFunctions.MostPlayers);
+            return;
+        }
+
+        if (player == world.Get<LocalPlayer>().Index + 1)
+        {
+            editor.CommandError("Player {0} is the one at this computer"u8, player);
             return;
         }
 

@@ -29,6 +29,25 @@ public sealed class AppTests
         Assert.Equal(Environment.GetCommandLineArgs()[1..], ToStrings(arguments.AsSpan(0, length)));
     }
 
+    [Fact]
+    public void WhenRandomBytesAreAskedForTwice_ThenTheyDiffer()
+    {
+        Span<byte> first = stackalloc byte[32];
+        Span<byte> second = stackalloc byte[32];
+
+        var isFirstFilled = App.TryGetRandom(first);
+        var isSecondFilled = App.TryGetRandom(second);
+
+        Assert.True(isFirstFilled && isSecondFilled);
+        Assert.False(first.SequenceEqual(second));
+    }
+
+    [Fact]
+    public void WhenMoreRandomBytesAreAskedForThanTheOperatingSystemGives_ThenNoneAreGiven()
+    {
+        Assert.False(App.TryGetRandom(new byte[257]));
+    }
+
     [Theory]
     [InlineData("game.exe --frames 600", new[] { "--frames", "600" })]
     [InlineData("\"C:\\Program Files\\game.exe\" --no-window", new[] { "--no-window" })]

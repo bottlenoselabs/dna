@@ -127,7 +127,7 @@ public static partial class GameUi
     {
         var screenOptions = new GameUiScreenOptions { Kicker = options.Name };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
-        BeginScreen("Paused"u8, screenOptions);
+        BeginScreen(Game.IsMultiplayer ? "Menu"u8 : "Paused"u8, screenOptions);
         AddVersion(options.Version);
         BeginMenu(menuOptions);
         var isResumed = MenuButton("Resume"u8);

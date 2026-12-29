@@ -11,12 +11,15 @@ internal struct Menus
     private GameUiMenus _menus;
     private SettingsTab _tab;
     private bool _isRestartWanted;
+    private bool _isQuitWanted;
 
     public bool IsResultShown { readonly get; private set; }
 
+    public bool IsSessionShown { readonly get; private set; }
+
     public readonly bool IsPaused => _menus.IsShown;
 
-    public readonly bool IsShown => IsPaused || IsResultShown;
+    public readonly bool IsShown => IsPaused || IsResultShown || IsSessionShown;
 
     public readonly bool IsHudShown => !IsShown || IsHudPreviewed;
 
@@ -34,9 +37,17 @@ internal struct Menus
         _menus.Pause();
     }
 
-    public void UpdateResult(in Match match)
+    public void Update(in Match match, in MultiplayerSession session)
     {
+        IsSessionShown = session.IsAlive && session.Status != MultiplayerStatus.Playing;
         IsResultShown = match.IsResultShown;
+    }
+
+    public bool TryTakeQuit()
+    {
+        var isWanted = _isQuitWanted;
+        _isQuitWanted = false;
+        return isWanted;
     }
 
     public bool TryTakeRestart()
@@ -48,6 +59,7 @@ internal struct Menus
 
     public void Show(
         World world,
+        in MultiplayerSession session,
         Sound volumeSound,
         ref PlayerInput playerInput,
         ref float hudScale)
@@ -56,7 +68,7 @@ internal struct Menus
         {
             Name = "arenaOS"u8,
             Version = GameBuild.Version,
-            QuitText = "The arena starts over."u8
+            QuitText = GetQuitText(session.Role)
         };
         if (GameUi.BeginMenus(ref _menus, options))
         {
@@ -71,11 +83,35 @@ internal struct Menus
             }
         }
 
-        _isRestartWanted |= _menus.Choice == GameUiMenusChoice.QuitToMainMenu;
-        if (IsResultShown && !IsPaused)
+        if (_menus.Choice == GameUiMenusChoice.QuitToMainMenu)
         {
-            ShowResult(world.Get<Match>(), world.Get<StepTime>().Seconds);
+            Quit();
         }
+
+        if (IsPaused)
+        {
+            return;
+        }
+
+        if (IsSessionShown)
+        {
+            ShowSession(session);
+        }
+        else if (IsResultShown)
+        {
+            var isGuest = session.Role == MultiplayerRole.Guest;
+            ShowResult(world.Get<Match>(), world.Get<StepTime>().Seconds, isGuest);
+        }
+    }
+
+    private static ReadOnlySpan<byte> GetQuitText(MultiplayerRole role)
+    {
+        return role switch
+        {
+            MultiplayerRole.Host => "The match ends for everyone."u8,
+            MultiplayerRole.Guest => "The others play on."u8,
+            _ => "The arena starts over."u8
+        };
     }
 
     private static ReadOnlySpan<byte> GetResetLabel(SettingsTab tab)
@@ -115,7 +151,40 @@ internal struct Menus
         }
     }
 
-    private void ShowResult(in Match match, float stepSeconds)
+    private void Quit()
+    {
+        _isQuitWanted = true;
+        _isRestartWanted = true;
+    }
+
+    private void ShowSession(in MultiplayerSession session)
+    {
+        var isEnded = session.Status == MultiplayerStatus.Ended;
+        var screenOptions = new GameUiScreenOptions
+        {
+            Kicker = isEnded ? MultiplayerFunctions.GetMessage(session.End) : "Waiting for the host"u8
+        };
+        var menuOptions = new GameUiMenuOptions { IsNarrow = true };
+        GameUi.BeginScreen(isEnded ? "Match ended"u8 : "Joining"u8, screenOptions);
+        GameUi.BeginMenu(menuOptions);
+        ShowQuitButton();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+    }
+
+    private void ShowQuitButton()
+    {
+        if (GameUi.MenuButton("Quit to main menu"u8))
+        {
+            _menus.QuitToMainMenu();
+            Quit();
+        }
+    }
+
+    private void ShowResult(
+        in Match match,
+        float stepSeconds,
+        bool isGuest)
     {
         var tenths = (int)(match.StepCount * stepSeconds * TenthsPerSecond);
         var time = default(StringInline);
@@ -132,13 +201,10 @@ internal struct Menus
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         GameUi.BeginScreen(match.Result == MatchResult.Won ? "You won"u8 : "You lost"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
-        _isRestartWanted |= GameUi.MenuButton("Play again"u8) && match.CanPlayAgain;
-        if (GameUi.MenuButton("Quit to main menu"u8))
-        {
-            _menus.QuitToMainMenu();
-            _isRestartWanted = true;
-        }
-
+        var playOptions = new GameUiMenuRowOptions { IsDisabled = isGuest };
+        var playLabel = isGuest ? "Waiting for the host"u8 : "Play again"u8;
+        _isRestartWanted |= GameUi.MenuButton(playLabel, playOptions) && match.CanPlayAgain;
+        ShowQuitButton();
         GameUi.EndMenu();
         GameUi.EndScreen();
     }

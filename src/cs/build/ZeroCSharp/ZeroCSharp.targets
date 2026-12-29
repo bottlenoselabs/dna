@@ -58,7 +58,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(ZeroTarget)' == 'win-x64' ">
-    <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;ntdll.dll;ws2_32.dll</ZeroDllImports>
+    <ZeroDllImports>$(ZeroDllImports);kernel32.dll;user32.dll;ntdll.dll;ws2_32.dll;bcrypt.dll</ZeroDllImports>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(_DnaIsGame)' == 'true' AND '$(_IsPublishing)' == 'true' AND ($(ZeroTarget.StartsWith('osx-')) OR $(ZeroTarget.StartsWith('win-'))) ">

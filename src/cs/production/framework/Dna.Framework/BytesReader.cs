@@ -4,11 +4,11 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [AllowCopy]
-internal ref struct WorldBytesReader
+internal ref struct BytesReader
 {
     private ReadOnlySpan<byte> _bytes;
 
-    public WorldBytesReader(ReadOnlySpan<byte> bytes)
+    public BytesReader(ReadOnlySpan<byte> bytes)
     {
         _bytes = bytes;
     }

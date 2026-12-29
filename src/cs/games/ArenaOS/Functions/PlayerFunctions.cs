@@ -11,15 +11,21 @@ public static class PlayerFunctions
 
     internal static void JoinAndLeave(World world)
     {
-        ref readonly var players = ref world.Get<Players>();
+        ref var players = ref world.Get<Players>();
+        if (world.Get<Match>().IsStarting || !MatchFunctions.IsCounted(world))
+        {
+            players.IsOut = default;
+        }
+
         for (var index = 0; index < MostPlayers; index++)
         {
             var player = Find(world, index);
             if (!players.IsPlaying[index])
             {
+                players.IsOut[index] |= player.IsAlive && !IsInArena(player);
                 player.Destroy();
             }
-            else if (!player.IsAlive)
+            else if (!player.IsAlive && !players.IsOut[index])
             {
                 _ = CharacterFunctions.CreatePlayer(
                     world,
@@ -33,6 +39,15 @@ public static class PlayerFunctions
     internal static Entity FindLocal(World world)
     {
         return Find(world, world.Get<LocalPlayer>().Index);
+    }
+
+    internal static void ControlLocal(World world, in Controls controls)
+    {
+        var player = FindLocal(world);
+        if (player.IsAlive)
+        {
+            player.Get<Controls>() = controls;
+        }
     }
 
     internal static Entity Find(World world, int index)

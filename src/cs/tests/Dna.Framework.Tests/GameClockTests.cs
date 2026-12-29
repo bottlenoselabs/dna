@@ -17,6 +17,19 @@ public sealed class GameClockTests : IDisposable
     }
 
     [Fact]
+    public void WhenLateStepsAreDropped_ThenOneIsStillTaken()
+    {
+        var clock = new GameClock(60);
+        clock.Advance(TimeSpan.FromMilliseconds(200));
+
+        clock.DropLateSteps();
+
+        Assert.Equal(1, clock.StepFraction);
+        Assert.True(clock.TryStep());
+        Assert.False(clock.TryStep());
+    }
+
+    [Fact]
     public void WhenClocksAdvanceAtDifferentFrameRates_ThenTheyTakeTheSameSteps()
     {
         foreach (var framesPerSecond in new[] { 7, 30, 59, 60, 120, 144, 1000 })

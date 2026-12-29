@@ -27,6 +27,7 @@ public sealed class NativeLibraryTests
         NativeLibraries.User32,
         NativeLibraries.Ntdll,
         NativeLibraries.Winsock,
+        NativeLibraries.Bcrypt,
     ];
 
     private static readonly string[] _librariesInBrowser =

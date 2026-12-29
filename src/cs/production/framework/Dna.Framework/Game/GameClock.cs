@@ -61,6 +61,11 @@ public struct GameClock
         _waiting += StepLength;
     }
 
+    public void DropLateSteps()
+    {
+        _waiting = Math.Min(_waiting, StepLength);
+    }
+
     public void GoTo(long stepCount)
     {
         StepCount = stepCount;
