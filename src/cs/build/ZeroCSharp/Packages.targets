@@ -1,11 +1,11 @@
 <Project>
 
   <ItemGroup>
-    <KnownPackage Include="ZeroCSharp.Sdk" ContentHash="zM5OSH6lfb/p1HhVTEWNreSRM+YXorXzvvhzcF9iN//1dVixcVkjL2QYoJQDMSS30nzFKHqw0fp9Bzpf9d7Ggg==" />
-    <KnownPackage Include="ZeroCSharp.Bflat.linux-arm64" ContentHash="SPaUUpd9ZB49bOR1Cw3u0TTOiGIdYiN++XhO9HlxV2zjR4txIAseEPumr/pc2SlkSJApiLaOTDWxm3ZclMRs+A==" />
-    <KnownPackage Include="ZeroCSharp.Bflat.linux-x64" ContentHash="ls38xvLB9W3ASPs9TLd0bNpsnoccw6filuEi9EOE+Ip+3bwzCJkpP6j3N65NMlIi4Fn+XRa13C/Efbv7H+DnRw==" />
-    <KnownPackage Include="ZeroCSharp.Bflat.osx-arm64" ContentHash="zV9ixgA3kcAzlPniNhC9fvJgHri3b/cRtCWb3HqDBYyiMAB2hWec0SiWoB4ggdssn6knTuD1DbFQSt8+OZtBYw==" />
-    <KnownPackage Include="ZeroCSharp.Bflat.win-x64" ContentHash="KBdMLbrlYOKT77UnWJlLS4RMSBZkF+9PMqGu2pVi/OKfkj27y3nFIIK7G6TJXPolwFYY21g5U9wXzvdMe7KpYg==" />
+    <KnownPackage Include="ZeroCSharp.Sdk" ContentHash="AsrfnCLJG8RJIy94rgveNoBId9vuXj+qwKlzQ8VyT8Db4h0xnErjiQoUW95y6R8yjvsuIFIk7hiPlw4WU+MCLw==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.linux-arm64" ContentHash="5V8vIEMowMYx9nakt1KyDirv0PnxdwboIq61CUFNmbZ9m9VtKnjg39AO4fU81gtnOSSUdZEpXkbGDMjFHwmAyA==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.linux-x64" ContentHash="XiRDm6pg/mWj0xd4/usLhXOGqFO3LuWBRy1X2WJhMU7othyY6o4DeLkAe5XItwwl7tWPBs8bU2XoiIpEeOKX8A==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.osx-arm64" ContentHash="FZm1p8eJtJj4F/0jhZ8E+rFgx05be4zyDCctCnOQ+O0R0LuEqjwQhPZABk311Iba+z2SYZDhdReIN/5BZN/PvQ==" />
+    <KnownPackage Include="ZeroCSharp.Bflat.win-x64" ContentHash="CRgk7fFoPmuWd/Eakd/dxxzmwBqJUqAfIkWfTvyB5EK0kvo3R2zp1tnQbQ14CboyzVBDXECCkEUFWmqT2LcVsg==" />
     <KnownPackage Include="Microsoft.Net.Compilers.Toolset" ContentHash="RvkxbbfCGmTqCxZlSLOS6RzBmubF7ozABi7+PsVv9kx31IFT4r1C4aU+yuu9DpS5QXIreCs83q+KAyEXyOVPmA==" />
   </ItemGroup>
 

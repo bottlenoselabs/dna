@@ -51,6 +51,7 @@
     <AppendRuntimeIdentifierToOutputPath>true</AppendRuntimeIdentifierToOutputPath>
     <MSBuildTreatWarningsAsErrors>$(_IsContinuousIntegration)</MSBuildTreatWarningsAsErrors>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ZeroExceptionHandling>false</ZeroExceptionHandling>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 

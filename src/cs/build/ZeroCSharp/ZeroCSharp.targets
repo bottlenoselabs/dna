@@ -163,11 +163,28 @@
     <Message Condition=" '$(_DnaUncommittedChanges)' != '' " Importance="high" Text="$(MSBuildProjectName) has uncommitted changes, so the map of its functions isn't kept: $(ZeroTraceMap)" />
   </Target>
 
-  <Target Name="_DnaRefuseLayouts" AfterTargets="ZeroLayouts" Condition=" '@(_ZeroLayoutUse)' != '' AND '$(_IsTests)' != 'true' ">
-    <Error Text="Zero C# starts a program in every build of a project whose code has SizeOf, OffsetOf or ExtendedLayout, which takes about half a second: use sizeof(T), or another name, in @(_ZeroLayoutUse, ', ')" />
+  <Target Name="_DnaRefuseLayouts" BeforeTargets="ZeroLayouts">
+    <PropertyGroup>
+      <_DnaLayoutPattern>ExtendedLayout|SizeOf|OffsetOf|\bstatic\s+(abstract|virtual)\s[^;{=(]*\w&lt;[^;{=(]*&gt;\s*\(|\bCreate(Checked|Saturating|Truncating)\b|\bConvertToInteger(Native)?\b</_DnaLayoutPattern>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DnaLayoutUse Include="@(Compile)" Condition=" Exists('%(FullPath)') AND $([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('%(FullPath)')), $(_DnaLayoutPattern))) " />
+    </ItemGroup>
+    <Error Condition=" '@(_DnaLayoutUse)' != '' AND '$(_IsTests)' != 'true' " Text="Zero C# starts a program in every build of a project whose code has SizeOf, OffsetOf, ExtendedLayout or a generic method that's static abstract or static virtual, such as .NET's CreateChecked, which takes about half a second: use sizeof(T), another name, or a method that isn't generic, in @(_DnaLayoutUse, ', ')" />
+    <ItemGroup Condition=" '@(_DnaLayoutUse)' == '' ">
+      <_DnaCompile Include="@(Compile)" />
+      <Compile Remove="@(Compile)" />
+    </ItemGroup>
   </Target>
 
-  <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand">
+  <Target Name="_DnaKeepCompile" AfterTargets="ZeroLayouts">
+    <ItemGroup>
+      <Compile Include="@(_DnaCompile)" />
+      <_DnaCompile Remove="@(_DnaCompile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_DnaZeroCSharpFeatures" BeforeTargets="ZeroNativeCommand" DependsOnTargets="ZeroNativeSources">
     <ItemGroup>
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks=$(IsEnabledChecks)" Condition=" '$(IsEnabledChecks)' != '' " />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsEnabledProfiler=$(IsEnabledProfiler)" Condition=" '$(IsEnabledProfiler)' != '' " />
@@ -176,10 +193,10 @@
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsMacOS=$(ZeroTarget.StartsWith('osx-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsWindows=$(ZeroTarget.StartsWith('win-').ToString().ToLowerInvariant())" />
       <_DnaZeroFeature Include="bottlenoselabs.Dna.Runtime.IsZeroCSharp=true" />
-      <_ZeroArg Include="@(_DnaZeroFeature->'--feature %(Identity)')" Condition=" '$(ZeroTarget)' != 'wasm' " />
     </ItemGroup>
-    <PropertyGroup Condition=" '$(ZeroTarget)' == 'wasm' ">
-      <_ZeroIlcFeatures>$(_ZeroIlcFeatures) @(_DnaZeroFeature->'--feature:%(Identity)', ' ')</_ZeroIlcFeatures>
+    <PropertyGroup>
+      <_ZeroBflatNativeFeatures>$(_ZeroBflatNativeFeatures) @(_DnaZeroFeature->'--feature %(Identity)', ' ')</_ZeroBflatNativeFeatures>
+      <_ZeroIlcFeatures Condition=" '$(ZeroTarget)' == 'wasm' ">$(_ZeroIlcFeatures) @(_DnaZeroFeature->'--feature:%(Identity)', ' ')</_ZeroIlcFeatures>
     </PropertyGroup>
   </Target>
 
