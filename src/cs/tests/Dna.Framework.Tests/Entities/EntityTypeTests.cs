@@ -111,7 +111,7 @@ public sealed class EntityTypeTests : IDisposable
     private string GetName<T>()
         where T : unmanaged
     {
-        return Encoding.UTF8.GetString(_world.GetComponentName(EntityComponentIndex<T>.Value));
+        return Encoding.UTF8.GetString(_world.GetComponentName(EntityComponentIndex<T>.Value).AsUtf8());
     }
 
     private EntityTable FindTable(int component)

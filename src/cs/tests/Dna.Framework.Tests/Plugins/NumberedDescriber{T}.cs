@@ -10,7 +10,7 @@ internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
 
     public static ulong Key { get; set; }
 
-    public ReadOnlySpan<byte> Name => "Numbered"u8;
+    public StringSpan Name => "Numbered"u8;
 
     public ulong NameHash => Number;
 

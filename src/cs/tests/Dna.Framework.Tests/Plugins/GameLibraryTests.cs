@@ -411,7 +411,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     {
         for (var i = 0; i < layouts.Count; i++)
         {
-            if (Encoding.UTF8.GetString(layouts[i].Describer.GetName()) == name)
+            if (Encoding.UTF8.GetString(layouts[i].Describer.GetName().AsUtf8()) == name)
             {
                 return i;
             }

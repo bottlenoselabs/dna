@@ -104,7 +104,7 @@ public sealed class ParallelSystemTests : IDisposable
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition>());
 
         Assert.Equal(1, _world.SystemCount);
-        Assert.Equal("MovingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0)));
+        Assert.Equal("MovingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0).AsUtf8()));
     }
 
     [Fact]

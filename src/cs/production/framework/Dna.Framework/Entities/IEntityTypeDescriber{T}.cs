@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public interface IEntityTypeDescriber<T>
     where T : unmanaged
 {
-    ReadOnlySpan<byte> Name { get; }
+    StringSpan Name { get; }
 
     ulong NameHash { get; }
 

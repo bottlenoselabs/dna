@@ -144,7 +144,7 @@ internal static class EntityStateFunctions
     private static void CheckEntity(
         ReadOnlySpan<byte> bytes,
         WorldState* world,
-        ReadOnlySpan<byte> name)
+        StringSpan name)
     {
         unsafe
         {

@@ -26,7 +26,7 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         return functions;
     }
 
-    private static ReadOnlySpan<byte> GetName()
+    private static StringSpan GetName()
     {
         return default(TDescriber).Name;
     }

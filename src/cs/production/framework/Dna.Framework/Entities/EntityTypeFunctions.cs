@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [AllowCopy]
 internal struct EntityTypeFunctions
 {
-    public delegate*<ReadOnlySpan<byte>> NameFunction;
+    public delegate*<StringSpan> NameFunction;
     public delegate*<nint, EntityFields, void> InspectFunction;
     public delegate*<nint, int, ulong> HashFunction;
     public delegate*<nint, nint, void> RestoreFunction;
@@ -17,7 +17,7 @@ internal struct EntityTypeFunctions
 
     public readonly bool IsState => HashFunction != null;
 
-    public readonly ReadOnlySpan<byte> GetName()
+    public readonly StringSpan GetName()
     {
         unsafe
         {

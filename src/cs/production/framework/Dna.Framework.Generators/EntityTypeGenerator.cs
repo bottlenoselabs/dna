@@ -20,6 +20,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     private const string FrameworkNamespace = "bottlenoselabs.Dna.Framework";
     private const string RuntimeNamespace = "bottlenoselabs.Dna.Runtime";
     private const string FrameworkPrefix = "global::" + FrameworkNamespace + ".";
+    private const string StringSpanName = "global::" + RuntimeNamespace + ".StringSpan";
     private const string Category = "bottlenoselabs.Dna.Entities";
     private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#entity-rules";
     private const string Indent = "            ";
@@ -335,7 +336,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         var typeName = enumType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         var names = GetEnumMemberNames(enumType);
         _ = source.Append(Indent).Append("{\n")
-            .Append(Indent).Append("    global::System.ReadOnlySpan<byte> current = ").Append(access).Append(" switch\n")
+            .Append(Indent).Append("    ").Append(StringSpanName).Append(" current = ").Append(access).Append(" switch\n")
             .Append(Indent).Append("    {\n");
         foreach (var memberName in names)
         {
@@ -502,7 +503,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             _ = describers.Append('\n')
                 .Append("    file readonly struct ").Append(describer).Append(" : ").Append(FrameworkPrefix).Append("IEntityTypeDescriber<").Append(first.Type).Append(">\n")
                 .Append("    {\n")
-                .Append("        public global::System.ReadOnlySpan<byte> Name => \"").Append(name).Append("\"u8;\n\n")
+                .Append("        public ").Append(StringSpanName).Append(" Name => \"").Append(name).Append("\"u8;\n\n")
                 .Append("        public ulong NameHash => ").Append(nameHash).Append(";\n\n")
                 .Append("        public ulong LayoutKey => ").Append(GetHashLiteral((first.IsOwn ? "own;" : "referenced;") + first.Type)).Append(";\n\n")
                 .Append("        public ulong LayoutHash => ").Append(GetHashLiteral(kind + ";" + first.Layout)).Append(";\n\n")

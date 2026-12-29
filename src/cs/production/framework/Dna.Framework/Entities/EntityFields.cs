@@ -8,9 +8,9 @@ namespace bottlenoselabs.Dna.Framework;
 public readonly struct EntityFields
 {
     private readonly StringBounded _text;
-    private readonly delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> _call;
+    private readonly delegate*<EntityFieldCall, StringSpan, StringSpan, nint, bool> _call;
 
-    private EntityFields(StringBounded text, delegate*<EntityFieldCall, ReadOnlySpan<byte>, ReadOnlySpan<byte>, nint, bool> call)
+    private EntityFields(StringBounded text, delegate*<EntityFieldCall, StringSpan, StringSpan, nint, bool> call)
     {
         _text = text;
         _call = call;
@@ -25,32 +25,32 @@ public readonly struct EntityFields
         }
     }
 
-    public bool Edit(ReadOnlySpan<byte> name, ref float value)
+    public bool Edit(StringSpan name, ref float value)
     {
         return Edit(EntityFieldCall.EditFloat, name, ref value);
     }
 
-    public bool Edit(ReadOnlySpan<byte> name, ref int value)
+    public bool Edit(StringSpan name, ref int value)
     {
         return Edit(EntityFieldCall.EditInteger, name, ref value);
     }
 
-    public bool Edit(ReadOnlySpan<byte> name, ref bool value)
+    public bool Edit(StringSpan name, ref bool value)
     {
         return Edit(EntityFieldCall.EditBoolean, name, ref value);
     }
 
-    public bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
+    public bool Edit(StringSpan name, ref Vector2 value)
     {
         return Edit(EntityFieldCall.EditVector2, name, ref value);
     }
 
-    public bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
+    public bool Edit(StringSpan name, ref Vector3 value)
     {
         return Edit(EntityFieldCall.EditVector3, name, ref value);
     }
 
-    public bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
+    public bool BeginEnum(StringSpan name, StringSpan current)
     {
         unsafe
         {
@@ -58,7 +58,7 @@ public readonly struct EntityFields
         }
     }
 
-    public bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
+    public bool EnumOption(StringSpan name, bool isCurrent)
     {
         unsafe
         {
@@ -75,25 +75,25 @@ public readonly struct EntityFields
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         in StringFormatValue value)
     {
         _text.Clear();
         _ = _text.Append(value);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         Vector2 value)
     {
         _text.Clear();
         _ = _text.AppendFormat("{0:F2}, {1:F2}"u8, value.X, value.Y);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         Vector3 value)
     {
         _text.Clear();
@@ -102,11 +102,11 @@ public readonly struct EntityFields
             value.X,
             value.Y,
             value.Z);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         in Vector4 value)
     {
         _text.Clear();
@@ -116,11 +116,11 @@ public readonly struct EntityFields
             value.Y,
             value.Z,
             value.W);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         in Quaternion value)
     {
         _text.Clear();
@@ -130,21 +130,21 @@ public readonly struct EntityFields
             value.Y,
             value.Z,
             value.W);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void Show(
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         Entity value)
     {
         _text.Clear();
         Write(_text, value);
-        ShowText(name, _text.AsUtf8());
+        ShowText(name, _text);
     }
 
     public void ShowTypeName(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> typeName)
+        StringSpan name,
+        StringSpan typeName)
     {
         ShowText(name, typeName);
     }
@@ -168,7 +168,7 @@ public readonly struct EntityFields
 
     private bool Edit<T>(
         EntityFieldCall call,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref T value)
         where T : unmanaged
     {
@@ -181,7 +181,7 @@ public readonly struct EntityFields
         }
     }
 
-    private void ShowText(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value)
+    private void ShowText(StringSpan name, StringSpan value)
     {
         unsafe
         {
@@ -191,8 +191,8 @@ public readonly struct EntityFields
 
     private static bool Call<TEditor>(
         EntityFieldCall call,
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> text,
+        StringSpan name,
+        StringSpan text,
         nint value)
         where TEditor : unmanaged, IEntityFieldEditor
     {

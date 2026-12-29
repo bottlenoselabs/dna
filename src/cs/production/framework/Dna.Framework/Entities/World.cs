@@ -232,7 +232,7 @@ public readonly struct World
         return State.GetSystemPhase(system);
     }
 
-    public ReadOnlySpan<byte> GetSystemName(int system)
+    public StringSpan GetSystemName(int system)
     {
         return State.GetSystemName(system);
     }
@@ -244,7 +244,7 @@ public readonly struct World
         State.InspectSystem(system, fields);
     }
 
-    public ReadOnlySpan<byte> GetComponentName(int component)
+    public StringSpan GetComponentName(int component)
     {
         return State.GetComponentName(component);
     }

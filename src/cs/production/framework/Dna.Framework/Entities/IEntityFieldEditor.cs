@@ -6,21 +6,21 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IEntityFieldEditor
 {
-    static abstract bool Edit(ReadOnlySpan<byte> name, ref float value);
+    static abstract bool Edit(StringSpan name, ref float value);
 
-    static abstract bool Edit(ReadOnlySpan<byte> name, ref int value);
+    static abstract bool Edit(StringSpan name, ref int value);
 
-    static abstract bool Edit(ReadOnlySpan<byte> name, ref bool value);
+    static abstract bool Edit(StringSpan name, ref bool value);
 
-    static abstract bool Edit(ReadOnlySpan<byte> name, ref Vector2 value);
+    static abstract bool Edit(StringSpan name, ref Vector2 value);
 
-    static abstract bool Edit(ReadOnlySpan<byte> name, ref Vector3 value);
+    static abstract bool Edit(StringSpan name, ref Vector3 value);
 
-    static abstract bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current);
+    static abstract bool BeginEnum(StringSpan name, StringSpan current);
 
-    static abstract bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent);
+    static abstract bool EnumOption(StringSpan name, bool isCurrent);
 
     static abstract void EndEnum();
 
-    static abstract void Show(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value);
+    static abstract void Show(StringSpan name, StringSpan value);
 }
