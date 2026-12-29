@@ -8,7 +8,7 @@ var appOptions = new AppOptions
     Id = "bottlenoselabs.dna.studio"u8,
     Version = GameBuild.Version,
     Title = "DNA Studio"u8,
-    Width = 560,
+    Width = 1280,
     Height = 800
 };
 return App.Run<StudioGame>(appOptions);

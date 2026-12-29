@@ -38,11 +38,34 @@ public static partial class EditorUi
         };
         Ui.AddRectangle(GetWindowRectangle(bar), Ui.Colors.BackgroundRaised);
         Ui.AddRectangle(line, Ui.Colors.Divider);
-        var left = Math.Max(MathF.Floor((Ui.Size.X - bar.ContentSize.X) / 2), Sizes.Space1);
-        BeginLayout(
-            bar.Position + new Vector2(left, MathF.Floor(ToolbarItemTop)),
-            Ui.Size.X - left - Sizes.Space1,
-            0);
+        BeginToolbarCenter(bar, Sizes.Space1);
+    }
+
+    public static void BeginToolbarLeading()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex != ToolbarIndex || state.IsInToolbarLeading || GetLayout(ref state).LastItem.IsPlaced)
+        {
+            Checks.Fail("EditorUi.BeginToolbarLeading goes right after EditorUi.BeginToolbar, before the toolbar's other widgets."u8);
+            return;
+        }
+
+        state.IsInToolbarLeading = true;
+        BeginToolbarLayout(state.Windows[ToolbarIndex], Sizes.Space2);
+    }
+
+    public static void EndToolbarLeading()
+    {
+        ref var state = ref State;
+        if (state.WindowIndex != ToolbarIndex || !state.IsInToolbarLeading)
+        {
+            Checks.Fail("EditorUi.EndToolbarLeading was called without an EditorUi.BeginToolbarLeading."u8);
+            return;
+        }
+
+        state.IsInToolbarLeading = false;
+        var leading = EndLayout();
+        BeginToolbarCenter(state.Windows[ToolbarIndex], Sizes.Space2 + leading.X + Sizes.Space4);
     }
 
     public static void EndToolbar()
@@ -54,6 +77,12 @@ public static partial class EditorUi
             return;
         }
 
+        if (state.IsInToolbarLeading)
+        {
+            Checks.Fail("EditorUi.EndToolbar was called before EditorUi.EndToolbarLeading."u8);
+            EndToolbarLeading();
+        }
+
         state.Windows[ToolbarIndex].ContentSize = EndLayout();
         EndWindowLayer();
     }
@@ -62,6 +91,21 @@ public static partial class EditorUi
     {
         var bar = new EditorUiWindow { IsToolbar = true };
         _ = State.Windows.Add(bar);
+        State.IsInToolbarLeading = false;
+    }
+
+    private static void BeginToolbarCenter(in EditorUiWindow bar, float smallestLeft)
+    {
+        var left = MathF.Floor((Ui.Size.X - bar.ContentSize.X) / 2);
+        BeginToolbarLayout(bar, Math.Max(left, smallestLeft));
+    }
+
+    private static void BeginToolbarLayout(in EditorUiWindow bar, float left)
+    {
+        BeginLayout(
+            bar.Position + new Vector2(left, MathF.Floor(ToolbarItemTop)),
+            Ui.Size.X - left - Sizes.Space1,
+            0);
     }
 
     private static void ShowToolbarSeparator()

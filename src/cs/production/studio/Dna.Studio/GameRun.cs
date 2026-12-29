@@ -27,6 +27,8 @@ internal struct GameRun
 
     public readonly bool IsUsingAssetyard => Step is GameRunStep.BuildingAssetyard or GameRunStep.Cooking;
 
+    public readonly ReadOnlySpan<byte> ChosenProject => GameListFunctions.GetProject(Games.Bytes, ChosenGame);
+
     public static GameRun Create()
     {
         return new GameRun

@@ -60,13 +60,13 @@ internal static class SoundPanel
             ref draft.Name,
             nameOptions);
         var keepOptions = new EditorUiButtonOptions { IsDisabled = !draft.IsCooked || project.IsEmpty };
-        if (EditorUi.Button("Keep in the Game"u8, keepOptions))
+        if (EditorUi.Button("Keep in the game"u8, keepOptions))
         {
             SoundKeeping.Keep(ref draft, project);
         }
     }
 
-    private static ReadOnlySpan<byte> GetStepText(in SoundDraft draft)
+    public static ReadOnlySpan<byte> GetStepText(in SoundDraft draft)
     {
         if (draft.IsStopping)
         {

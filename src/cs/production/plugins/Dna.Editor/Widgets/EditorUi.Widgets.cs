@@ -587,6 +587,11 @@ public static partial class EditorUi
         {
             layout.LineTop = position.Y;
             layout.LineBottom = position.Y;
+            if (state.WindowIndex == StatusBarIndex)
+            {
+                layout.LineBottom += Sizes.RowHeight;
+                position.Y += MathF.Floor((Sizes.RowHeight - size.Y) / 2);
+            }
         }
 
         item = new UiRectangle
