@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Runtime.Tests;
 
@@ -68,7 +69,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void GivenAFullPool_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
         var first = pool.Add(1);
 
         Assert.True(pool.Add(2).IsNone);
@@ -82,7 +83,7 @@ public sealed class CollectionCheckTests : IDisposable
     [Fact]
     public void GivenARemovedItem_WhenThePoolIsAskedForIt_ThenItIsAProblem()
     {
-        var pool = ObjectPool.Create<int>(Memory.Allocator, 1);
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
         var removed = pool.Add(1);
         Assert.True(pool.Remove(removed));
         _ = pool.Add(2);
@@ -211,7 +212,7 @@ public sealed class CollectionCheckTests : IDisposable
     {
         Assert.False(ArrayBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(ArrayFrozen.Create<int>(Memory.Allocator, -1).IsAlive);
-        Assert.False(ObjectPool.Create<int>(Memory.Allocator, -1).IsAlive);
+        Assert.False(ObjectPoolBounded.Create<int>(Memory.Allocator, -1).IsAlive);
         Assert.False(HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, -1).IsAlive);
 
         Assert.Equal(4, FailedChecks.Messages.Count);
@@ -257,7 +258,7 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.True(default(ArrayFrozen<int>).AsSpan().IsEmpty);
         Assert.False(default(ArrayDynamic<int>).Add(1));
         Assert.Equal(4, FailedChecks.Messages.Count);
-        _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPool<int>).Add(1));
+        _ = Assert.Throws<NullReferenceException>(static () => default(ObjectPoolBounded<int>).Add(1));
         _ = Assert.Throws<NullReferenceException>(static () => default(HashMapBounded<HashKey<int>, int>).Set(new(1), 1));
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
@@ -270,7 +271,7 @@ public sealed class CollectionCheckTests : IDisposable
         default(ArrayBounded<int>).Destroy();
         default(ArrayDynamic<int>).Destroy();
         default(ArrayFrozen<int>).Destroy();
-        default(ObjectPool<int>).Destroy();
+        default(ObjectPoolBounded<int>).Destroy();
         default(HashMapBounded<HashKey<int>, int>).Destroy();
 
         Assert.Empty(FailedChecks.Messages);
@@ -315,6 +316,67 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void GivenADestroyedPool_WhenItIsUsed_ThenItIsAProblem()
+    {
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 3);
+        var id = pool.Add(1);
+        pool.Destroy();
+
+        Assert.False(pool.IsAlive);
+        _ = Assert.Throws<NullReferenceException>(() => pool.Contains(id));
+        _ = Assert.Throws<NullReferenceException>(() => pool.Add(2));
+        _ = Assert.Throws<NullReferenceException>(() => pool.Count);
+        Assert.Equal(3, FailedChecks.Count("after it was destroyed"));
+    }
+
+    [Fact]
+    public void GivenADestroyedMap_WhenItIsUsed_ThenItIsAProblem()
+    {
+        var map = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 3);
+        Assert.True(map.Add(new(1), 1));
+        map.Destroy();
+
+        Assert.False(map.IsAlive);
+        _ = Assert.Throws<NullReferenceException>(() => map.ContainsKey(new(1)));
+        _ = Assert.Throws<NullReferenceException>(() => map.Set(new(2), 2));
+        _ = Assert.Throws<NullReferenceException>(() => map.Count);
+        Assert.Equal(3, FailedChecks.Count("after it was destroyed"));
+    }
+
+    [Fact]
+    public void GivenADestroyedPoolAndMap_WhenTheyAreDestroyedAgain_ThenItIsAProblem()
+    {
+        var pool = ObjectPoolBounded.Create<int>(Memory.Allocator, 3);
+        var map = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 3);
+        pool.Destroy();
+        map.Destroy();
+
+        pool.Destroy();
+        map.Destroy();
+
+        Assert.All(FailedChecks.Messages, static message => Assert.Contains("after it was destroyed", message, StringComparison.Ordinal));
+        Assert.Equal(2, FailedChecks.Messages.Count);
+    }
+
+    [Fact]
+    public void GivenADestroyedPoolAndMapWhoseAllocatorIsToo_WhenTheyAreDestroyedAgain_ThenItIsNotAProblem()
+    {
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Collections"u8);
+        var pool = ObjectPoolBounded.Create<int>(allocator, 1);
+        var map = HashMapBounded.Create<HashKey<int>, int>(allocator, 1);
+        pool.Destroy();
+        map.Destroy();
+        allocator.Destroy();
+
+        pool.Destroy();
+        map.Destroy();
+
+        Assert.False(pool.IsAlive);
+        Assert.False(map.IsAlive);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
     public void WhenArraysAreMade_ThenEachHasAGenerationOfItsOwn()
     {
         var first = ArrayBounded.Create<int>(Memory.Allocator, 1);
@@ -328,6 +390,23 @@ public sealed class CollectionCheckTests : IDisposable
         Assert.NotEqual(GetGeneration(ref first[0]), GetGeneration(ref second[0]));
         first.Destroy();
         second.Destroy();
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void WhenPoolsAndMapsAreMade_ThenEachHasAGenerationOfItsOwn()
+    {
+        var firstPool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var secondPool = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var firstMap = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 1);
+        var secondMap = HashMapBounded.Create<HashKey<int>, int>(Memory.Allocator, 1);
+
+        Assert.NotEqual(GetHandleGeneration(firstPool), GetHandleGeneration(secondPool));
+        Assert.NotEqual(GetHandleGeneration(firstMap), GetHandleGeneration(secondMap));
+        firstPool.Destroy();
+        secondPool.Destroy();
+        firstMap.Destroy();
+        secondMap.Destroy();
         Assert.Empty(FailedChecks.Messages);
     }
 
@@ -371,7 +450,7 @@ public sealed class CollectionCheckTests : IDisposable
         var array = ArrayDynamic.Create<int>(allocator);
         var frozen = ArrayFrozen.Create<int>(allocator, 100);
         var bounded = ArrayBounded.Create<int>(allocator, 100);
-        var pool = ObjectPool.Create<int>(allocator, 100);
+        var pool = ObjectPoolBounded.Create<int>(allocator, 100);
         var map = HashMapBounded.Create<HashKey<int>, int>(allocator, 100);
         for (var i = 0; i < 100; i++)
         {
@@ -428,6 +507,15 @@ public sealed class CollectionCheckTests : IDisposable
 
         Assert.Contains("was given a type of 3 bytes", FailedChecks.Messages[0], StringComparison.Ordinal);
         map.Destroy();
+    }
+
+    private static uint GetHandleGeneration<T>(T collection)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            return MemoryMarshal.Cast<T, uint>(new ReadOnlySpan<T>(in collection))[^2];
+        }
     }
 
     private static uint GetGeneration(ref int firstItem)

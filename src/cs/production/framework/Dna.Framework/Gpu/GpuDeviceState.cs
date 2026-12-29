@@ -5,5 +5,5 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct GpuDeviceState
 {
-    public ObjectPool<GpuTextureState> Textures;
+    public ObjectPoolBounded<GpuTextureState> Textures;
 }

@@ -14,7 +14,7 @@ public static partial class Display
 
     internal static bool IsQuitRequested => TargetPlatform.IsMacOS && AppKit.IsQuitRequested;
 
-    internal static ObjectPool<WindowState> Windows { get; private set; }
+    internal static ObjectPoolBounded<WindowState> Windows { get; private set; }
 
     public static Result Initialize(scoped in WindowOptions options)
     {
@@ -38,7 +38,7 @@ public static partial class Display
             return CreateNoWindowsError();
         }
 
-        Windows = ObjectPool.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
+        Windows = ObjectPoolBounded.Create<WindowState>(Memory.Allocator, MaximumWindowCount);
         if (!Windows.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of windows."u8);

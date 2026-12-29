@@ -4,17 +4,23 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
+[AllowCopy]
 public readonly struct HashMapBounded<TKey, TValue>
     where TKey : unmanaged, IHashKey<TKey>
     where TValue : unmanaged
 {
     private readonly MemoryAllocator _allocator;
     private readonly HashMapState* _state;
+    private readonly uint _generation;
 
     internal HashMapBounded(MemoryAllocator allocator, HashMapState* state)
     {
         _allocator = allocator;
         _state = state;
+        unsafe
+        {
+            _generation = state->Generation;
+        }
     }
 
     public int Count => State.Count;
@@ -25,20 +31,31 @@ public readonly struct HashMapBounded<TKey, TValue>
 
     public bool IsFull => Count == Capacity;
 
-    public bool IsAlive => _state != null && _allocator.IsAlive;
+    public bool IsAlive
+    {
+        get
+        {
+            unsafe
+            {
+                return _allocator.IsAlive && _state->Generation == _generation;
+            }
+        }
+    }
 
     private ref HashMapState State
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
-            {
-                Checks.Fail("A HashMapBounded was used before it was made, or after making it failed."u8);
-            }
-
             unsafe
             {
-                return ref *_state;
+                var state = _state;
+                if (Checks.IsEnabled && (state == null || state->Generation != _generation))
+                {
+                    FailUse();
+                    return ref Unsafe.NullRef<HashMapState>();
+                }
+
+                return ref *state;
             }
         }
     }
@@ -164,6 +181,10 @@ public readonly struct HashMapBounded<TKey, TValue>
         {
             HashMapFunctions.Destroy(_allocator, ref State);
         }
+        else if (Checks.IsEnabled && _allocator.IsAlive)
+        {
+            FailUse();
+        }
     }
 
     private static bool InsertNew(
@@ -186,5 +207,10 @@ public readonly struct HashMapBounded<TKey, TValue>
             value,
             hash);
         return true;
+    }
+
+    private static void FailUse()
+    {
+        Checks.Fail("A HashMapBounded was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }

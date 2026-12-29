@@ -7,6 +7,7 @@ internal struct HashMapState
 {
     public MemoryBlock Header;
     public MemoryBlock Data;
+    public uint Generation;
     public int Count;
     public int Capacity;
     public int SlotCount;

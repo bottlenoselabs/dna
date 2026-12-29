@@ -4,16 +4,22 @@
 namespace bottlenoselabs.Dna.Runtime;
 
 [PublicAPI]
-public readonly struct ObjectPool<T>
+[AllowCopy]
+public readonly struct ObjectPoolBounded<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
     private readonly ObjectPoolState<T>* _state;
+    private readonly uint _generation;
 
-    internal ObjectPool(MemoryAllocator allocator, ObjectPoolState<T>* state)
+    internal ObjectPoolBounded(MemoryAllocator allocator, ObjectPoolState<T>* state)
     {
         _allocator = allocator;
         _state = state;
+        unsafe
+        {
+            _generation = state->Generation;
+        }
     }
 
     public int Count => State.Count;
@@ -22,20 +28,31 @@ public readonly struct ObjectPool<T>
 
     public bool IsEmpty => Count == 0;
 
-    public bool IsAlive => _state != null && _allocator.IsAlive;
+    public bool IsAlive
+    {
+        get
+        {
+            unsafe
+            {
+                return _allocator.IsAlive && _state->Generation == _generation;
+            }
+        }
+    }
 
     private ref ObjectPoolState<T> State
     {
         get
         {
-            if (Checks.IsEnabled && _state == null)
-            {
-                Checks.Fail("An ObjectPool was used before it was made, or after making it failed."u8);
-            }
-
             unsafe
             {
-                return ref *_state;
+                var state = _state;
+                if (Checks.IsEnabled && (state == null || state->Generation != _generation))
+                {
+                    FailUse();
+                    return ref Unsafe.NullRef<ObjectPoolState<T>>();
+                }
+
+                return ref *state;
             }
         }
     }
@@ -50,7 +67,7 @@ public readonly struct ObjectPool<T>
         ref var items = ref State.Items;
         if (!items.IsAlive(id))
         {
-            Checks.Fail("An ObjectPool was asked for an item that it doesn't have: it was removed, or it's from another ObjectPool."u8);
+            Checks.Fail("An ObjectPoolBounded was asked for an item that it doesn't have: it was removed, or it's from another ObjectPoolBounded."u8);
             return ref Unsafe.NullRef<T>();
         }
 
@@ -63,7 +80,7 @@ public readonly struct ObjectPool<T>
         var id = state.Items.Add(item);
         if (id.IsNone)
         {
-            Checks.Fail("An ObjectPool of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("An ObjectPoolBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return default;
         }
 
@@ -102,9 +119,20 @@ public readonly struct ObjectPool<T>
     {
         if (IsAlive)
         {
-            var header = State.Header;
-            _allocator.Free(State.Data);
+            ref var state = ref State;
+            var header = state.Header;
+            state.Generation = 0;
+            _allocator.Free(state.Data);
             _allocator.Free(header);
         }
+        else if (Checks.IsEnabled && _allocator.IsAlive)
+        {
+            FailUse();
+        }
+    }
+
+    private static void FailUse()
+    {
+        Checks.Fail("An ObjectPoolBounded was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }

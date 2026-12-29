@@ -25,23 +25,23 @@ public static class GpuDevice
 
     public static GpuApi Api => GpuBackend.Api;
 
-    internal static ObjectPool<GpuHeapState> Heaps { get; private set; }
+    internal static ObjectPoolBounded<GpuHeapState> Heaps { get; private set; }
 
-    internal static ObjectPool<GpuTextureState> Textures
+    internal static ObjectPoolBounded<GpuTextureState> Textures
     {
         get => State.Textures;
         private set => State.Textures = value;
     }
 
-    internal static ObjectPool<GpuSamplerState> Samplers { get; private set; }
+    internal static ObjectPoolBounded<GpuSamplerState> Samplers { get; private set; }
 
-    internal static ObjectPool<GpuRenderPipelineState> RenderPipelines { get; private set; }
+    internal static ObjectPoolBounded<GpuRenderPipelineState> RenderPipelines { get; private set; }
 
-    internal static ObjectPool<GpuComputePipelineState> ComputePipelines { get; private set; }
+    internal static ObjectPoolBounded<GpuComputePipelineState> ComputePipelines { get; private set; }
 
-    internal static ObjectPool<GpuTimelineState> Timelines { get; private set; }
+    internal static ObjectPoolBounded<GpuTimelineState> Timelines { get; private set; }
 
-    internal static ObjectPool<GpuCommandPoolState> CommandPools { get; private set; }
+    internal static ObjectPoolBounded<GpuCommandPoolState> CommandPools { get; private set; }
 
     private static ref GpuDeviceState State
     {
@@ -340,7 +340,7 @@ public static class GpuDevice
     }
 
     internal static void Replace<T>(
-        ObjectPool<T> pool,
+        ObjectPoolBounded<T> pool,
         Id<T> id,
         in T state,
         out T old)
@@ -354,7 +354,7 @@ public static class GpuDevice
     }
 
     internal static bool Remove<T>(
-        ObjectPool<T> pool,
+        ObjectPoolBounded<T> pool,
         Id<T> id,
         out T state)
         where T : unmanaged
@@ -410,7 +410,7 @@ public static class GpuDevice
         return new GpuTexture(id);
     }
 
-    private static Id<T> Add<T>(ObjectPool<T> pool, in T state)
+    private static Id<T> Add<T>(ObjectPoolBounded<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();
@@ -432,13 +432,13 @@ public static class GpuDevice
     private static bool CreatePools(out Error error)
     {
         var allocator = Memory.Allocator;
-        Heaps = ObjectPool.Create<GpuHeapState>(allocator, MaximumHeapCount);
-        Textures = ObjectPool.Create<GpuTextureState>(allocator, MaximumTextureCount);
-        Samplers = ObjectPool.Create<GpuSamplerState>(allocator, MaximumSamplerCount);
-        RenderPipelines = ObjectPool.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
-        ComputePipelines = ObjectPool.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
-        Timelines = ObjectPool.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
-        CommandPools = ObjectPool.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
+        Heaps = ObjectPoolBounded.Create<GpuHeapState>(allocator, MaximumHeapCount);
+        Textures = ObjectPoolBounded.Create<GpuTextureState>(allocator, MaximumTextureCount);
+        Samplers = ObjectPoolBounded.Create<GpuSamplerState>(allocator, MaximumSamplerCount);
+        RenderPipelines = ObjectPoolBounded.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
+        ComputePipelines = ObjectPoolBounded.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
+        Timelines = ObjectPoolBounded.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
+        CommandPools = ObjectPoolBounded.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
         var isCreated = Heaps.IsAlive && Textures.IsAlive && Samplers.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;

@@ -88,7 +88,7 @@ public static class Audio
         state.MixedVolume = GetVolume();
         state.IsReloading = Assets.HasRaw();
         state.CookedCount = Assets.CookedCount;
-        state.Sounds = ObjectPool.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
+        state.Sounds = ObjectPoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
         if (!state.Sounds.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the sounds."u8);

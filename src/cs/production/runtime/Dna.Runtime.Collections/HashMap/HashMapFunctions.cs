@@ -40,6 +40,7 @@ internal static class HashMapFunctions
         ref var state = ref header.GetRef<HashMapState>(0);
         state.Header = header;
         state.Data = data;
+        state.Generation = MemoryStackFunctions.GetNextBlockGeneration();
         state.Count = 0;
         state.Capacity = capacity;
         state.SlotCount = slotCount;
@@ -49,6 +50,7 @@ internal static class HashMapFunctions
     public static void Destroy(MemoryAllocator allocator, ref HashMapState state)
     {
         var header = state.Header;
+        state.Generation = 0;
         allocator.Free(state.Data);
         allocator.Free(header);
     }
