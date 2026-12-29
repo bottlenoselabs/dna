@@ -20,7 +20,13 @@ The game's log and errors are in the terminal that DNA Studio was started from.
 
 ## The chat
 
-It needs [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add, and an API key from the [Claude Console](https://platform.claude.com). Set the key in a terminal, as `ANTHROPIC_API_KEY`, and start DNA Studio from there. Each question is billed to the key.
+It needs [Claude Code's `claude` command](https://code.claude.com/docs/en/setup), which its VS Code extension doesn't add. Sign in once, in a terminal:
 
-- **Claude knows only what you type.** It can't see the game, read files or run anything.
-- **What you type goes to Anthropic,** and each chat is kept in Claude Code's folder on your computer.
+```bash
+claude auth login
+```
+
+Questions count towards the limits of your Claude plan. If `ANTHROPIC_API_KEY` is set, Claude Code uses that key instead, and bills them to it.
+
+- **Claude can't see the game,** read files or run anything.
+- **What you type goes to Anthropic,** with the path of the project, your operating system and the date. Each chat is kept in Claude Code's folder on your computer.

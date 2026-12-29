@@ -10,7 +10,7 @@ internal static class ChatFunctions
     public static ReadOnlySpan<byte> ProgramName => "claude"u8;
 
     private static ReadOnlySpan<byte> Arguments =>
-        "\n-p\n--bare\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
+        "\n-p\n--safe-mode\n--tools=\n--strict-mcp-config\n--disable-slash-commands\n--output-format\nstream-json\n--verbose\n--include-partial-messages\n--system-prompt\n"u8;
 
     private static ReadOnlySpan<byte> SystemPrompt =>
         "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window is narrow and shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;

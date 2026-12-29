@@ -89,7 +89,7 @@ internal static class AnswerFunctions
         if (JsonFunctions.FindText(line, default, "error"u8).SequenceEqual("authentication_failed"u8))
         {
             problem.Clear();
-            _ = problem.Append("Anthropic didn't accept the API key in ANTHROPIC_API_KEY. Change it, then start DNA Studio again."u8);
+            _ = problem.Append("Anthropic didn't accept Claude Code's sign-in. Run 'claude auth login' in a terminal, or change ANTHROPIC_API_KEY if you set it."u8);
         }
     }
 
@@ -108,7 +108,7 @@ internal static class AnswerFunctions
         problem.Clear();
         if (JsonFunctions.FindText(line, default, "api_error"u8).SequenceEqual("no_credential"u8))
         {
-            _ = problem.Append("Claude needs an API key. Set ANTHROPIC_API_KEY in a terminal, then start DNA Studio from there."u8);
+            _ = problem.Append("Claude Code isn't signed in. Run 'claude auth login' in a terminal, then ask again."u8);
             return;
         }
 
