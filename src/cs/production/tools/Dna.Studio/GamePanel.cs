@@ -71,7 +71,7 @@ internal static class GamePanel
         }
 
         EditorUi.SameLine();
-        var stopOptions = new EditorUiButtonOptions { IsDisabled = !run.IsRunning || run.IsStopping };
+        var stopOptions = new EditorUiButtonOptions { IsDisabled = !run.IsRunning };
         if (EditorUi.Button("Stop##Game"u8, stopOptions))
         {
             GameRunFunctions.Stop(ref run);
@@ -82,11 +82,12 @@ internal static class GamePanel
     {
         if (run.IsStopping)
         {
-            return "Stopping..."u8;
+            return "Stopping... If it doesn't, press Stop again."u8;
         }
 
         return run.Step switch
         {
+            GameRunStep.BuildingAssetyard => "Building Assetyard, which cooks its assets..."u8,
             GameRunStep.Cooking => "Cooking its assets..."u8,
             GameRunStep.Building => "Building..."u8,
             _ => run.HasWindow ? "Playing. F1 in the game shows the in-game editor."u8 : "Playing without a window..."u8

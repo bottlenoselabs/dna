@@ -30,7 +30,7 @@ internal static class GameRunFunctions
         _ = run.Project.Append(project);
         run.ProgramPath.Clear();
         run.HasWindow = hasWindow;
-        StartStep(ref run, GameRunStep.Cooking);
+        StartStep(ref run, GameRunStep.BuildingAssetyard);
     }
 
     public static void Update(ref GameRun run)
@@ -58,7 +58,7 @@ internal static class GameRunFunctions
 
     public static void Stop(ref GameRun run)
     {
-        if (!run.IsRunning || run.IsStopping)
+        if (!run.IsRunning)
         {
             return;
         }
@@ -92,6 +92,9 @@ internal static class GameRunFunctions
     {
         switch (step)
         {
+            case GameRunStep.BuildingAssetyard:
+                _ = arguments.Append(run.BuildAssetyardCommand.Bytes);
+                break;
             case GameRunStep.Cooking:
                 _ = arguments.Append(run.CookCommand.Bytes);
                 _ = arguments.Append("\n"u8);
@@ -133,6 +136,10 @@ internal static class GameRunFunctions
         if (run.IsStopping)
         {
             _ = run.Result.AppendFormat("{0} was stopped."u8, name);
+        }
+        else if (run.Step == GameRunStep.BuildingAssetyard)
+        {
+            _ = run.Result.Append("Assetyard, which cooks a game's assets, couldn't be built. The errors are in DNA Studio's terminal."u8);
         }
         else if (run.Step == GameRunStep.Cooking)
         {

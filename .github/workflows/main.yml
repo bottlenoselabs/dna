@@ -194,6 +194,13 @@ jobs:
           .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
           .github/scripts/quick-press-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll
 
+      - name: "Build DNA Studio"
+        run: dotnet build ./src/cs/production/tools/Dna.Studio --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+
+      - name: "Start DNA Studio"
+        timeout-minutes: 5
+        run: .github/scripts/play-test.sh "Dna.Studio" dotnet artifacts/bin/Dna.Studio/release/Dna.Studio.dll
+
       - name: "Stop the games while they play"
         if: ${{ runner.os == 'Windows' }}
         timeout-minutes: 5
@@ -286,6 +293,16 @@ jobs:
           .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
           .github/scripts/quick-press-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
           .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.ArenaOS/release" "Games.ArenaOS$extension"
+
+      - name: "Build DNA Studio"
+        run: dotnet build ./src/cs/production/tools/Dna.Studio --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
+
+      - name: "Start DNA Studio"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          .github/scripts/play-test.sh "Dna.Studio" "artifacts/zero-cs/bin/Dna.Studio/release/Dna.Studio$extension"
 
       - name: "Stop the games while they play"
         if: ${{ runner.os == 'Windows' }}

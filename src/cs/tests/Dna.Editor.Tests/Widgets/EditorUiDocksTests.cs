@@ -120,6 +120,7 @@ public sealed class EditorUiDocksTests : IDisposable
         ref var window = ref EditorUi.State.Windows[^1];
         Assert.Equal(new Vector2(LeftSize, 0), window.Position);
         Assert.Equal(new Vector2(Width - LeftSize - RightSize, Height - BottomSize), window.Size);
+        Assert.True(window.IsDocked);
         Assert.False(window.IsHidden);
         Assert.Empty(LogMessages.Messages);
     }

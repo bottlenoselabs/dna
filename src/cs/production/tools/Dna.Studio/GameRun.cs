@@ -9,6 +9,7 @@ internal struct GameRun
     private const int MaximumProblemBytes = 1024;
 
     public MemoryBlock Games;
+    public MemoryBlock BuildAssetyardCommand;
     public MemoryBlock CookCommand;
     public MemoryBlock BuildCommand;
     public StringFixed Project;
@@ -26,6 +27,8 @@ internal struct GameRun
 
     private static ReadOnlySpan<byte> GamesPath => "Games.txt"u8;
 
+    private static ReadOnlySpan<byte> BuildAssetyardCommandPath => "BuildAssetyard.txt"u8;
+
     private static ReadOnlySpan<byte> CookCommandPath => "CookGame.txt"u8;
 
     private static ReadOnlySpan<byte> BuildCommandPath => "BuildGame.txt"u8;
@@ -35,6 +38,7 @@ internal struct GameRun
         return new GameRun
         {
             Games = Read(GamesPath),
+            BuildAssetyardCommand = Read(BuildAssetyardCommandPath),
             CookCommand = Read(CookCommandPath),
             BuildCommand = Read(BuildCommandPath),
             Project = StringFixed.Create(Memory.Allocator, MaximumPathBytes),
@@ -45,12 +49,14 @@ internal struct GameRun
 
     public void Destroy()
     {
+        Program.Stop();
         Program.Destroy();
         Result.Destroy();
         ProgramPath.Destroy();
         Project.Destroy();
         Memory.Allocator.Free(BuildCommand);
         Memory.Allocator.Free(CookCommand);
+        Memory.Allocator.Free(BuildAssetyardCommand);
         Memory.Allocator.Free(Games);
         this = default;
     }

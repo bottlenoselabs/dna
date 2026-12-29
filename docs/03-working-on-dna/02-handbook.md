@@ -147,7 +147,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
-  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, [DNA Studio](../02-making-a-game/18-studio.md), and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts them from the in-game editor.
+  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, [DNA Studio](../02-making-a-game/18-studio.md), and Itch, which pushes a game to itch.io. `Dna.Tools` is the library that starts programs from the in-game editor and DNA Studio.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, its arrays and entities, and its jobs.

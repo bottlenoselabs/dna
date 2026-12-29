@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Studio;
 internal enum GameRunStep
 {
     None,
+    BuildingAssetyard,
     Cooking,
     Building,
     Playing

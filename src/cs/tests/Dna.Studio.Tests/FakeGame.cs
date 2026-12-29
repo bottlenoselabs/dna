@@ -10,18 +10,22 @@ internal sealed class FakeGame : IDisposable
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("fake game-");
 
     public FakeGame(
+        string assetyard,
         string cook,
         string build,
         string play)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         Project = Encoding.UTF8.GetBytes(Path.Combine(_folder.FullName, "Games.Fake.csproj"));
+        BuildAssetyardCommand = WriteScript("assetyard", assetyard);
         CookCommand = WriteScript("cook", cook);
         BuildCommand = WriteScript("build", build + $"\necho '{Path.Combine(_folder.FullName, "play")}'\n");
         _ = WriteScript("play", play);
     }
 
     public byte[] Project { get; }
+
+    public byte[] BuildAssetyardCommand { get; }
 
     public byte[] CookCommand { get; }
 
@@ -36,7 +40,12 @@ internal sealed class FakeGame : IDisposable
 
     public bool HasStarted(string step)
     {
-        return File.Exists(Path.Combine(_folder.FullName, step + ".arguments"));
+        return HasFile(step + ".arguments");
+    }
+
+    public bool HasFile(string name)
+    {
+        return File.Exists(Path.Combine(_folder.FullName, name));
     }
 
     public void Dispose()

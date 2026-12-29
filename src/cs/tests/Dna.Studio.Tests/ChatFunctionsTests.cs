@@ -6,6 +6,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
+[Collection(nameof(GameSharedState))]
 public sealed class ChatFunctionsTests
 {
     private const string WaitForever = "exec sleep 600\n";

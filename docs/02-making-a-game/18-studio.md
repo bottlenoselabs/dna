@@ -14,6 +14,8 @@ Choose one of the games in `src/cs/games`. Both buttons cook its assets and buil
 - **Play** opens the game in a window of its own, with its [in-game editor](13-in-game-editor.md).
 - **Play Without a Window** plays 600 frames and says how the game ended, to test it.
 
+**Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
+
 The game's log and errors are in the terminal that DNA Studio was started from.
 
 ## The chat
