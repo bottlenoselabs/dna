@@ -41,7 +41,7 @@ public partial struct EditorPlugin
         _ = State.Label.Append(" of "u8);
         AppendBytes(Memory.Size);
         _ = State.Label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
-        EditorUi.Text(State.Label.AsUtf8());
+        EditorUi.Text(State.Label);
         ShowMemoryBudget();
         ShowMemoryPlot();
         EditorUi.BeginTable();
@@ -105,7 +105,7 @@ public partial struct EditorPlugin
             Maximum = (float)Math.Max(Memory.Size, Memory.GivenBudgetBytes) * PlotHeadroom / Megabyte,
             Size = MemoryPlotSize,
             HasColumnPerValue = true,
-            Overlay = State.Label.AsUtf8(),
+            Overlay = State.Label,
             Threshold = (float)Memory.Size / Megabyte,
             ThresholdLabel = "Budget"u8
         };
@@ -128,7 +128,7 @@ public partial struct EditorPlugin
         _ = State.Label.Append(" given out, "u8);
         AppendBytes(isOver ? given - size : size - given);
         _ = State.Label.Append(isOver ? " over"u8 : " left"u8);
-        EditorUi.Text(State.Label.AsUtf8());
+        EditorUi.Text(State.Label);
     }
 
     private static void ShowBytesLeft(long bytes, long limit)
@@ -153,7 +153,7 @@ public partial struct EditorPlugin
             _ = State.Label.AppendFormat("{0}%"u8, percent);
         }
 
-        EditorUi.TableCell(State.Label.AsUtf8());
+        EditorUi.TableCell(State.Label);
     }
 
     private static void ShowAllocators()
@@ -197,10 +197,10 @@ public partial struct EditorPlugin
         _ = State.Text.AppendFormat("{0}"u8, allocator.Name);
         State.Label.Clear();
         AppendBytes(allocator.AllocatedBytes);
-        var rowOptions = new EditorUiListBoxRowOptions { Trailing = State.Label.AsUtf8() };
+        var rowOptions = new EditorUiListBoxRowOptions { Trailing = State.Label };
         Ui.PushId((int)allocator.Id);
         var isChosen = EditorUi.ListBoxRow(
-            State.Text.AsUtf8(),
+            State.Text,
             allocator.Id == State.SelectedAllocator,
             rowOptions);
         Ui.PopId();
@@ -218,18 +218,18 @@ public partial struct EditorPlugin
         EditorUi.Field("Frees"u8, "{0}"u8, allocator.FreeCount);
     }
 
-    private static void ShowBytesField(ReadOnlySpan<byte> label, long bytes)
+    private static void ShowBytesField(StringSpan label, long bytes)
     {
         State.Label.Clear();
         AppendBytes(bytes);
-        EditorUi.Field(label, State.Label.AsUtf8());
+        EditorUi.Field(label, State.Label);
     }
 
     private static void ShowBytes(long bytes)
     {
         State.Label.Clear();
         AppendBytes(bytes);
-        EditorUi.TableCell(State.Label.AsUtf8());
+        EditorUi.TableCell(State.Label);
     }
 
     private static void AppendBytes(long bytes)

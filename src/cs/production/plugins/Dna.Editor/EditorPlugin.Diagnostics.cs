@@ -146,7 +146,7 @@ public partial struct EditorPlugin
         var isOpen = wasOpen;
         State.Text.Clear();
         _ = State.Text.AppendFormat("Code {0}"u8, number);
-        EditorUi.TableRow(State.Text.AsUtf8(), ref isOpen);
+        EditorUi.TableRow(State.Text, ref isOpen);
         EditorUi.TableCell(time);
         EditorUi.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
         EditorUi.TableCell(message);
@@ -207,7 +207,7 @@ public partial struct EditorPlugin
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, number);
-        EditorUi.TableRow(State.Text.AsUtf8(), ref isOpen);
+        EditorUi.TableRow(State.Text, ref isOpen);
         EditorUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
         EditorUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
         EditorUi.TableCell(message);
@@ -264,7 +264,7 @@ public partial struct EditorPlugin
         };
     }
 
-    private static ReadOnlySpan<byte> GetLevelName(LogLevel level)
+    private static StringSpan GetLevelName(LogLevel level)
     {
         return level switch
         {

@@ -29,7 +29,7 @@ public partial struct EditorPlugin
         _ = State.Label.Append("Destroy "u8);
         EntityFields.Write(State.Label, State.EntityToDestroy);
         _ = State.Label.Append("?"u8);
-        if (!EditorUi.BeginDialog(State.Label.AsUtf8(), ref State.IsDestroyDialogOpen))
+        if (!EditorUi.BeginDialog(State.Label, ref State.IsDestroyDialogOpen))
         {
             return;
         }

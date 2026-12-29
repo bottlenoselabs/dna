@@ -66,7 +66,7 @@ public static partial class EditorUi
         EndWindowLayer();
     }
 
-    public static bool BeginMenu(ReadOnlySpan<byte> label)
+    public static bool BeginMenu(StringSpan label)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -207,12 +207,12 @@ public static partial class EditorUi
         EndMenuItems(ref state);
     }
 
-    public static bool MenuItem(ReadOnlySpan<byte> label)
+    public static bool MenuItem(StringSpan label)
     {
         return MenuItem(label, default);
     }
 
-    public static bool MenuItem(ReadOnlySpan<byte> label, in EditorUiMenuItemOptions options)
+    public static bool MenuItem(StringSpan label, in EditorUiMenuItemOptions options)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -361,7 +361,7 @@ public static partial class EditorUi
 
     private static void DrawMenuTitle(
         in UiRectangle title,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         bool isLit)
     {
         if (isLit)
@@ -374,7 +374,7 @@ public static partial class EditorUi
 
     private static void DrawMenuItem(
         in UiRectangle item,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         float labelLeft,
         in EditorUiMenuItemOptions options,
         bool isLit)

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct GameUiMenuRowOptions
 {
-    public ReadOnlySpan<byte> Hint { get; init; }
+    public StringSpan Hint { get; init; }
 
     public bool IsDisabled { get; init; }
 

@@ -28,14 +28,14 @@ internal static class StatusBar
         }
         else
         {
-            EditorUi.Text(run.Result.AsUtf8());
+            EditorUi.Text(run.Result);
         }
 
         EditorUi.Unindent();
         EditorUi.EndStatusBar();
     }
 
-    private static ReadOnlySpan<byte> GetStepText(in GameRun run)
+    private static StringSpan GetStepText(in GameRun run)
     {
         if (run.IsStopping)
         {

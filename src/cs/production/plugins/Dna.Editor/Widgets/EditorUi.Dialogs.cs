@@ -14,7 +14,7 @@ public static partial class EditorUi
 
     private static float DialogButtonsSpacing => Sizes.Space4;
 
-    public static bool BeginDialog(ReadOnlySpan<byte> title, ref bool isOpen)
+    public static bool BeginDialog(StringSpan title, ref bool isOpen)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -95,12 +95,12 @@ public static partial class EditorUi
         EndWindowLayer();
     }
 
-    public static bool DialogButton(ReadOnlySpan<byte> label)
+    public static bool DialogButton(StringSpan label)
     {
         return DialogButton(label, default);
     }
 
-    public static bool DialogButton(ReadOnlySpan<byte> label, in EditorUiButtonOptions options)
+    public static bool DialogButton(StringSpan label, in EditorUiButtonOptions options)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -179,7 +179,7 @@ public static partial class EditorUi
         }
     }
 
-    private static void DrawDialog(in EditorUiWindow dialog, ReadOnlySpan<byte> label)
+    private static void DrawDialog(in EditorUiWindow dialog, StringSpan label)
     {
         var screen = new UiRectangle { Size = Ui.Size };
         Ui.AddClip(screen);

@@ -95,7 +95,7 @@ internal static class UiFont
     }
 
     public static float MeasureWidth(
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         out int lineCount)
     {
@@ -110,7 +110,7 @@ internal static class UiFont
         ref readonly var face = ref font.Faces[textStyle.Face];
         var width = 0f;
         var widest = 0f;
-        var remaining = utf8;
+        var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             if (rune.Value == '\n')
@@ -131,7 +131,7 @@ internal static class UiFont
     }
 
     public static int CountBytesThatFit(
-        ReadOnlySpan<byte> utf8,
+        StringSpan utf8,
         UiTextStyle style,
         float width,
         out float fittedWidth)
@@ -141,7 +141,7 @@ internal static class UiFont
         ref readonly var face = ref font.Faces[textStyle.Face];
         var byteCount = 0;
         fittedWidth = 0;
-        var remaining = utf8;
+        var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
         {
             var advance = font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, rune)].Advance;

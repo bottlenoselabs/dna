@@ -14,7 +14,7 @@ public static partial class EditorUi
 
     private static float IconTop => (Sizes.RowHeight - Sizes.Icon) / 2;
 
-    public static bool TextField(ReadOnlySpan<byte> label, [EndsRef] ref StringBounded text)
+    public static bool TextField(StringSpan label, [EndsRef] ref StringBounded text)
     {
         return TextField(
             label,
@@ -23,7 +23,7 @@ public static partial class EditorUi
     }
 
     public static bool TextField(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         [EndsRef] ref StringBounded text,
         in EditorUiTextFieldOptions options)
     {
@@ -138,7 +138,7 @@ public static partial class EditorUi
         Ui.SetWidgetNumbers(id, new Vector2(length, 0));
     }
 
-    private static bool TryPlaceTextField(ReadOnlySpan<byte> label, out UiRectangle field)
+    private static bool TryPlaceTextField(StringSpan label, out UiRectangle field)
     {
         if (GetLayout(ref State).IsInForm)
         {

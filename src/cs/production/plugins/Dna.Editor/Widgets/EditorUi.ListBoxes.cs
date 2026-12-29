@@ -12,12 +12,12 @@ public static partial class EditorUi
 
     private static float ListBoxRowPaddingX => Sizes.Space2;
 
-    public static bool BeginListBox(ReadOnlySpan<byte> label)
+    public static bool BeginListBox(StringSpan label)
     {
         return BeginListBox(label, default);
     }
 
-    public static bool BeginListBox(ReadOnlySpan<byte> label, in EditorUiListBoxOptions options)
+    public static bool BeginListBox(StringSpan label, in EditorUiListBoxOptions options)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -82,7 +82,7 @@ public static partial class EditorUi
         return true;
     }
 
-    public static bool ListBoxRow(ReadOnlySpan<byte> label, bool isSelected)
+    public static bool ListBoxRow(StringSpan label, bool isSelected)
     {
         return ListBoxRow(
             label,
@@ -91,7 +91,7 @@ public static partial class EditorUi
     }
 
     public static bool ListBoxRow(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         bool isSelected,
         in EditorUiListBoxRowOptions options)
     {
@@ -180,7 +180,7 @@ public static partial class EditorUi
     }
 
     private static bool TryPlaceListBox(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         float height,
         out UiRectangle box)
     {
@@ -288,7 +288,7 @@ public static partial class EditorUi
 
     private static void DrawListBoxRow(
         in UiRectangle row,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         in EditorUiListBoxRowOptions options,
         bool isSelected,
         bool isHovered)

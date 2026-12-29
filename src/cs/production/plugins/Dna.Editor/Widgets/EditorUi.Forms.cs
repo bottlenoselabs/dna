@@ -8,7 +8,7 @@ public static partial class EditorUi
     private const float FormLabelWidth = 72;
     private const float FormSmallestControlWidth = 120;
 
-    private static ReadOnlySpan<byte> Ellipsis => "…"u8;
+    private static StringSpan Ellipsis => "…"u8;
 
     public static void BeginForm()
     {
@@ -59,7 +59,7 @@ public static partial class EditorUi
         state.WindowLayout.IsInForm = false;
     }
 
-    public static void Field(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
+    public static void Field(StringSpan label, StringSpan value)
     {
         ref var state = ref State;
         if (!GetLayout(ref state).IsInForm)
@@ -90,14 +90,14 @@ public static partial class EditorUi
     }
 
     public static void Field(
-        ReadOnlySpan<byte> label,
-        ReadOnlySpan<byte> template,
+        StringSpan label,
+        StringSpan template,
         in StringFormatValue value0)
     {
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.AppendFormat(template, value0);
-        Field(label, state.Text.AsUtf8());
+        Field(label, state.Text);
     }
 
     private static float GetControlColumnLeft()
@@ -107,7 +107,7 @@ public static partial class EditorUi
     }
 
     private static bool TryPlaceLabeledControl(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         float controlWidth,
         out UiRectangle control)
     {
@@ -116,7 +116,7 @@ public static partial class EditorUi
     }
 
     private static bool TryPlaceControlBeforeItsLabel(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         float controlWidth,
         out UiRectangle control)
     {
@@ -136,7 +136,7 @@ public static partial class EditorUi
         return true;
     }
 
-    private static bool TryPlaceField(ReadOnlySpan<byte> label, out UiRectangle control)
+    private static bool TryPlaceField(StringSpan label, out UiRectangle control)
     {
         ref var layout = ref GetLayout(ref State);
         var controlLeft = layout.FormLabelWidth + Sizes.LabelGap;
@@ -158,7 +158,7 @@ public static partial class EditorUi
         return true;
     }
 
-    private static void AddFormLabel(Vector2 position, ReadOnlySpan<byte> label)
+    private static void AddFormLabel(Vector2 position, StringSpan label)
     {
         var column = new UiRectangle
         {
@@ -177,7 +177,7 @@ public static partial class EditorUi
             UiTextStyle.Label,
             column.Size.X - Ui.MeasureText(Ellipsis).X,
             out var startWidth);
-        Ui.AddText(textPosition, label[..startLength], Ui.Colors.TextMuted);
+        Ui.AddText(textPosition, label.AsUtf8()[..startLength], Ui.Colors.TextMuted);
         Ui.AddText(textPosition + new Vector2(startWidth, 0), Ellipsis, Ui.Colors.TextMuted);
         ShowTooltip(
             Ui.GetId(label),

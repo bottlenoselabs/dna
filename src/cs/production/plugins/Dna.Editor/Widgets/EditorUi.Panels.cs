@@ -19,12 +19,12 @@ public static partial class EditorUi
 
     private static float PanelTitleLeftAfterArrow => PanelArrowLeft + PanelArrowSize + Sizes.Space2;
 
-    public static bool BeginPanel(ReadOnlySpan<byte> title)
+    public static bool BeginPanel(StringSpan title)
     {
         return BeginPanel(title, default);
     }
 
-    public static bool BeginPanel(ReadOnlySpan<byte> title, in EditorUiPanelOptions options)
+    public static bool BeginPanel(StringSpan title, in EditorUiPanelOptions options)
     {
         ref var state = ref State;
         if (state.Panels.Count >= MaximumPanelDepth)
@@ -112,7 +112,7 @@ public static partial class EditorUi
     }
 
     private static bool TogglePanel(
-        ReadOnlySpan<byte> title,
+        StringSpan title,
         in UiRectangle header,
         in EditorUiPanelOptions options,
         out bool isFocused)
@@ -143,7 +143,7 @@ public static partial class EditorUi
 
     private static void ShowPanelHeader(
         in UiRectangle header,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         float titleLeft,
         float radius,
         bool isOpen,

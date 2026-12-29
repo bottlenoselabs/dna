@@ -7,10 +7,10 @@ public static partial class Ui
 {
     private static ReadOnlySpan<byte> NameSeparator => " > "u8;
 
-    internal static bool TryGetNamedId(ReadOnlySpan<byte> names, out uint id)
+    internal static bool TryGetNamedId(StringSpan names, out uint id)
     {
         id = FirstHash;
-        var remaining = names;
+        var remaining = names.AsUtf8();
         while (TryTakeName(ref remaining, ref id))
         {
             if (remaining.IsEmpty)

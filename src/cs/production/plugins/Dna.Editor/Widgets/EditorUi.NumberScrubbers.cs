@@ -18,7 +18,7 @@ public static partial class EditorUi
 
     private static float GripWidth => Sizes.Space4;
 
-    public static bool NumberScrubber(ReadOnlySpan<byte> label, ref float value)
+    public static bool NumberScrubber(StringSpan label, ref float value)
     {
         return NumberScrubber(
             label,
@@ -27,7 +27,7 @@ public static partial class EditorUi
     }
 
     public static bool NumberScrubber(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float value,
         in EditorUiNumberScrubberOptions options)
     {
@@ -38,7 +38,7 @@ public static partial class EditorUi
             false);
     }
 
-    public static bool NumberScrubber(ReadOnlySpan<byte> label, ref int value)
+    public static bool NumberScrubber(StringSpan label, ref int value)
     {
         return NumberScrubber(
             label,
@@ -47,7 +47,7 @@ public static partial class EditorUi
     }
 
     public static bool NumberScrubber(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref int value,
         in EditorUiNumberScrubberOptions options)
     {
@@ -62,7 +62,7 @@ public static partial class EditorUi
     }
 
     private static bool Scrub(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float value,
         in EditorUiNumberScrubberOptions options,
         bool isWhole)

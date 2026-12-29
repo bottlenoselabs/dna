@@ -19,7 +19,7 @@ internal static class Calendar
         return GetDaysIntoYear(stepCount) + 1;
     }
 
-    public static ReadOnlySpan<byte> GetSeason(long stepCount)
+    public static StringSpan GetSeason(long stepCount)
     {
         return (GetDaysIntoYear(stepCount) / DaysPerSeason) switch
         {

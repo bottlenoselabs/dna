@@ -190,9 +190,11 @@ public sealed class EditorUiWindowTests : IDisposable
     {
         InitializeOrSkip();
         EditorUiTestFrame.Begin(Size, Size, 1);
+        Span<byte> title = stackalloc byte[1];
         for (var i = 0; i < EditorUi.MaximumWindowCount; i++)
         {
-            Assert.True(EditorUi.BeginWindow([(byte)('A' + i)], FixedOptions));
+            title[0] = (byte)('A' + i);
+            Assert.True(EditorUi.BeginWindow(title, FixedOptions));
             EditorUi.EndWindow();
         }
 

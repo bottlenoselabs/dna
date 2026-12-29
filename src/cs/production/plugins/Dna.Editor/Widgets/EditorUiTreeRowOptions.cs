@@ -8,5 +8,5 @@ public readonly ref struct EditorUiTreeRowOptions
 {
     public bool IsSelected { get; init; }
 
-    public ReadOnlySpan<byte> Trailing { get; init; }
+    public StringSpan Trailing { get; init; }
 }

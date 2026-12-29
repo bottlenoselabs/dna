@@ -45,7 +45,7 @@ internal static class Time
         }
     }
 
-    public static ReadOnlySpan<byte> GetSpeedName(in GameClock clock)
+    public static StringSpan GetSpeedName(in GameClock clock)
     {
         return GetSpeedIndex(clock) switch
         {

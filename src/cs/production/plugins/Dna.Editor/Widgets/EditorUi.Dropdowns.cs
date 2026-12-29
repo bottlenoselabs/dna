@@ -19,7 +19,7 @@ public static partial class EditorUi
 
     private static float OptionLabelLeft => OptionPaddingX + Sizes.Icon + Sizes.Space2;
 
-    public static bool BeginDropdown(ReadOnlySpan<byte> label, ReadOnlySpan<byte> value)
+    public static bool BeginDropdown(StringSpan label, StringSpan value)
     {
         ref var state = ref State;
         if (IsInPopup(ref state))
@@ -59,7 +59,7 @@ public static partial class EditorUi
         return true;
     }
 
-    public static bool DropdownOption(ReadOnlySpan<byte> label, bool isCurrent)
+    public static bool DropdownOption(StringSpan label, bool isCurrent)
     {
         ref var state = ref State;
         ref var ui = ref Ui.State;
@@ -210,7 +210,7 @@ public static partial class EditorUi
 
     private static void DrawDropdownButton(
         in UiRectangle button,
-        ReadOnlySpan<byte> value,
+        StringSpan value,
         bool isLit)
     {
         var arrowLeft = button.Size.X - DropdownArrowRight - Sizes.Chevron;

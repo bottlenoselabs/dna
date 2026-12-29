@@ -9,7 +9,7 @@ public static partial class EditorUi
 
     private static float AxisFieldGap => Sizes.Space1;
 
-    public static bool VectorField(ReadOnlySpan<byte> label, ref Vector2 value)
+    public static bool VectorField(StringSpan label, ref Vector2 value)
     {
         return VectorField(
             label,
@@ -18,7 +18,7 @@ public static partial class EditorUi
     }
 
     public static bool VectorField(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref Vector2 value,
         in EditorUiNumberScrubberOptions options)
     {
@@ -49,7 +49,7 @@ public static partial class EditorUi
         return isXChanged || isYChanged;
     }
 
-    public static bool VectorField(ReadOnlySpan<byte> label, ref Vector3 value)
+    public static bool VectorField(StringSpan label, ref Vector3 value)
     {
         return VectorField(
             label,
@@ -58,7 +58,7 @@ public static partial class EditorUi
     }
 
     public static bool VectorField(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref Vector3 value,
         in EditorUiNumberScrubberOptions options)
     {

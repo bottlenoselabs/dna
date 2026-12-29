@@ -19,7 +19,7 @@ public static partial class EditorUi
 
     private static void DragTab(
         ref EditorUiState state,
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref EditorUiDock dock)
     {
         ref var ui = ref Ui.State;
@@ -110,7 +110,7 @@ public static partial class EditorUi
     private static void DrawDrag(
         ref EditorUiState state,
         in UiRectangle area,
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         bool hasPlace,
         EditorUiDock place)
     {
@@ -145,7 +145,7 @@ public static partial class EditorUi
 
     private static void DrawDropTarget(
         in UiRectangle target,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         bool isLit)
     {
         AddRoundRectangle(target, Sizes.RadiusMedium, Ui.Colors.Scrim);
@@ -291,7 +291,7 @@ public static partial class EditorUi
         }
     }
 
-    private static ReadOnlySpan<byte> GetPlaceName(EditorUiDock dock)
+    private static StringSpan GetPlaceName(EditorUiDock dock)
     {
         return dock switch
         {

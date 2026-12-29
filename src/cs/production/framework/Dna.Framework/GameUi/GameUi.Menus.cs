@@ -33,7 +33,7 @@ public static partial class GameUi
         _ = EndMenus(ref menus, default);
     }
 
-    public static bool EndMenus(ref GameUiMenus menus, ReadOnlySpan<byte> resetLabel)
+    public static bool EndMenus(ref GameUiMenus menus, StringSpan resetLabel)
     {
         if (!resetLabel.IsEmpty)
         {
@@ -78,7 +78,7 @@ public static partial class GameUi
         EndScreen();
     }
 
-    private static void ShowVersion(ReadOnlySpan<byte> version)
+    private static void ShowVersion(StringSpan version)
     {
         if (version.IsEmpty)
         {
@@ -102,13 +102,13 @@ public static partial class GameUi
         state.Scale = uiScale;
     }
 
-    private static void AddVersion(ReadOnlySpan<byte> version)
+    private static void AddVersion(StringSpan version)
     {
         ref readonly var screen = ref Ui.State.GameScreen;
         AddVersion(screen.Size - screen.Margin, version);
     }
 
-    private static void AddVersion(Vector2 bottomRight, ReadOnlySpan<byte> version)
+    private static void AddVersion(Vector2 bottomRight, StringSpan version)
     {
         Ui.AddText(
             bottomRight - GetVersionSize(version),
@@ -118,7 +118,7 @@ public static partial class GameUi
             Ui.Colors.TextMuted);
     }
 
-    private static Vector2 GetVersionSize(ReadOnlySpan<byte> version)
+    private static Vector2 GetVersionSize(StringSpan version)
     {
         return Ui.MeasureText(version, UiTextStyle.GameValue) * VersionTextScale;
     }

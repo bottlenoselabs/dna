@@ -36,7 +36,7 @@ public static partial class EditorUi
 
     private static float WindowShiftKeyStep => Sizes.Space2 * 4;
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title, in EditorUiWindowOptions options)
+    public static bool BeginWindow(StringSpan title, in EditorUiWindowOptions options)
     {
         var isOpen = true;
         var dock = EditorUiDock.None;
@@ -50,7 +50,7 @@ public static partial class EditorUi
     }
 
     public static bool BeginWindow(
-        ReadOnlySpan<byte> title,
+        StringSpan title,
         ref bool isOpen,
         in EditorUiWindowOptions options)
     {
@@ -65,7 +65,7 @@ public static partial class EditorUi
     }
 
     public static bool BeginWindow(
-        ReadOnlySpan<byte> title,
+        StringSpan title,
         ref bool isOpen,
         ref EditorUiDock dock,
         in EditorUiWindowOptions options)
@@ -79,7 +79,7 @@ public static partial class EditorUi
             true);
     }
 
-    public static Vector2 GetWindowPosition(ReadOnlySpan<byte> title)
+    public static Vector2 GetWindowPosition(StringSpan title)
     {
         ref var state = ref State;
         var id = Ui.GetWindowId(title);
@@ -95,7 +95,7 @@ public static partial class EditorUi
     }
 
     private static bool BeginWindow(
-        ReadOnlySpan<byte> title,
+        StringSpan title,
         ref bool isOpen,
         ref EditorUiDock dock,
         in EditorUiWindowOptions options,
@@ -186,7 +186,7 @@ public static partial class EditorUi
 
     private static bool BeginFloatingWindow(
         ref EditorUiWindow window,
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref bool isOpen,
         ref EditorUiDock dock,
         in EditorUiWindowOptions options)
@@ -337,7 +337,7 @@ public static partial class EditorUi
     private static Vector2 GetWindowSize(
         ref EditorUiWindow window,
         in EditorUiWindowOptions options,
-        ReadOnlySpan<byte> label)
+        StringSpan label)
     {
         window.TitleWidth = WindowTitleLeft + Ui.MeasureText(label).X + GetTitleRight(window);
         window.IsFitted = options.Size == Vector2.Zero;
@@ -465,7 +465,7 @@ public static partial class EditorUi
 
     private static void DrawTitle(
         in EditorUiWindow window,
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         bool isButtonHovered,
         bool isFocused)
     {

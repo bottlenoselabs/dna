@@ -43,7 +43,7 @@ public partial struct EditorPlugin
         WriteHotReloadStatus(out var icon, out var iconColor);
         if (!EditorUi.BeginPopover(
             "Hot Reload"u8,
-            State.Label.AsUtf8(),
+            State.Label,
             icon,
             iconColor))
         {

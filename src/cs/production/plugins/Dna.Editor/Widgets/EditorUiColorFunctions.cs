@@ -63,11 +63,12 @@ internal static class EditorUiColorFunctions
     }
 
     public static bool TryReadHex(
-        ReadOnlySpan<byte> text,
+        StringSpan text,
         bool hasOpacity,
         ref Vector4 color)
     {
-        var digits = text.StartsWith((byte)'#') ? text[1..] : text;
+        var utf8 = text.AsUtf8();
+        var digits = utf8.StartsWith((byte)'#') ? utf8[1..] : utf8;
         var isWithOpacity = hasOpacity && digits.Length == DigitsWithOpacity;
         if (digits.Length != DigitsOfAColor && !isWithOpacity)
         {

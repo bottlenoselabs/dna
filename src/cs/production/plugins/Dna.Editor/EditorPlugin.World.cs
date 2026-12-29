@@ -45,7 +45,7 @@ public partial struct EditorPlugin
     {
         State.Label.Clear();
         WriteSelectedName(worlds);
-        if (!EditorUi.BeginAutocomplete("Go to"u8, State.Label.AsUtf8()))
+        if (!EditorUi.BeginAutocomplete("Go to"u8, State.Label))
         {
             return;
         }
@@ -102,7 +102,7 @@ public partial struct EditorPlugin
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0} · "u8, world.Name);
         _ = State.Text.Append(kind);
-        return EditorUi.AutocompleteOption(State.Label.AsUtf8(), State.Text.AsUtf8());
+        return EditorUi.AutocompleteOption(State.Label, State.Text);
     }
 
     private static void WriteSelectedName(ReadOnlySpan<World> worlds)
@@ -141,7 +141,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         _ = State.Label.AppendFormat("{0}"u8, world.Name);
-        if (!EditorUi.BeginTreeRow(State.Label.AsUtf8()))
+        if (!EditorUi.BeginTreeRow(State.Label))
         {
             return;
         }
@@ -176,13 +176,13 @@ public partial struct EditorPlugin
         EditorUi.EndTreeRow();
     }
 
-    private static bool BeginCountedTreeRow(ReadOnlySpan<byte> label, int count)
+    private static bool BeginCountedTreeRow(StringSpan label, int count)
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, count);
         var options = new EditorUiTreeRowOptions
         {
-            Trailing = State.Text.AsUtf8()
+            Trailing = State.Text
         };
         return EditorUi.BeginTreeRow(label, options);
     }
@@ -205,7 +205,7 @@ public partial struct EditorPlugin
                 IsSelected = isSelected,
                 Trailing = SystemPhaseFunctions.GetName(world.GetSystemPhase(i))
             };
-            if (EditorUi.TreeRow(State.Label.AsUtf8(), options))
+            if (EditorUi.TreeRow(State.Label, options))
             {
                 Select(
                     worldIndex,
@@ -234,7 +234,7 @@ public partial struct EditorPlugin
             {
                 IsSelected = isSelected
             };
-            if (EditorUi.TreeRow(State.Label.AsUtf8(), options))
+            if (EditorUi.TreeRow(State.Label, options))
             {
                 Select(
                     worldIndex,
@@ -320,7 +320,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         AppendName(State.Label, isSystem ? world.GetSystemName(system) : world.GetComponentName(component), isSystem ? system : component);
-        if (!EditorUi.BeginPanel(State.Label.AsUtf8(), SelectionOptions))
+        if (!EditorUi.BeginPanel(State.Label, SelectionOptions))
         {
             return;
         }
@@ -382,7 +382,7 @@ public partial struct EditorPlugin
             EditorUi.TableRow();
             State.Label.Clear();
             AppendComponentNames(world, table);
-            EditorUi.TableCell(State.Label.AsUtf8());
+            EditorUi.TableCell(State.Label);
             EditorUi.TableCell("{0}"u8, table.Count);
         }
 
@@ -576,9 +576,9 @@ public partial struct EditorPlugin
         var options = new EditorUiTreeRowOptions
         {
             IsSelected = isSelected,
-            Trailing = State.Text.AsUtf8()
+            Trailing = State.Text
         };
-        if (EditorUi.TreeRow(State.Label.AsUtf8(), options))
+        if (EditorUi.TreeRow(State.Label, options))
         {
             Select(
                 worldIndex,
@@ -624,7 +624,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         EntityFields.Write(State.Label, State.SelectedEntity);
-        if (!EditorUi.BeginPanel(State.Label.AsUtf8(), SelectionOptions))
+        if (!EditorUi.BeginPanel(State.Label, SelectionOptions))
         {
             return;
         }
@@ -654,7 +654,7 @@ public partial struct EditorPlugin
         AppendName(State.Label, world.GetComponentName(component), component);
         if (EntityComponents.IsTag(component))
         {
-            if (EditorUi.BeginPanel(State.Label.AsUtf8()))
+            if (EditorUi.BeginPanel(State.Label))
             {
                 EditorUi.EndPanel();
             }
@@ -662,7 +662,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        if (!EditorUi.BeginPanel(State.Label.AsUtf8(), ComponentOptions))
+        if (!EditorUi.BeginPanel(State.Label, ComponentOptions))
         {
             return;
         }
@@ -671,7 +671,7 @@ public partial struct EditorPlugin
         {
             State.Label.Clear();
             EntityFields.Write(State.Label, table.GetTarget(component, row));
-            EditorUi.Text(State.Label.AsUtf8());
+            EditorUi.Text(State.Label);
         }
         else
         {

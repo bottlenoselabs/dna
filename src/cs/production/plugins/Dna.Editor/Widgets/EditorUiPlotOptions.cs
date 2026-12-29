@@ -18,9 +18,9 @@ public readonly ref struct EditorUiPlotOptions
 
     public bool HasColumnPerValue { get; init; }
 
-    public ReadOnlySpan<byte> Overlay { get; init; }
+    public StringSpan Overlay { get; init; }
 
     public float Threshold { get; init; }
 
-    public ReadOnlySpan<byte> ThresholdLabel { get; init; }
+    public StringSpan ThresholdLabel { get; init; }
 }

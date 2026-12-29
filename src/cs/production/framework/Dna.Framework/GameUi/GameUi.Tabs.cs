@@ -26,7 +26,7 @@ public static partial class GameUi
         AddTabKey(ref screen, PreviousKey);
     }
 
-    public static bool Tab(ReadOnlySpan<byte> label, bool isActive)
+    public static bool Tab(StringSpan label, bool isActive)
     {
         ref var state = ref Ui.State;
         ref var screen = ref state.GameScreen;
@@ -111,7 +111,7 @@ public static partial class GameUi
         }
     }
 
-    private static void AddTabKey(ref GameUiScreen screen, ReadOnlySpan<byte> key)
+    private static void AddTabKey(ref GameUiScreen screen, StringSpan key)
     {
         var position = new Vector2(screen.TabLeft, screen.Top + ((TabHeight - KeySize) / 2));
         screen.TabLeft += AddKeyCap(position, key, Ui.Colors.Text) + TabSpacing;

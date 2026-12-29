@@ -7,7 +7,7 @@ public static partial class EditorUi
 {
     private static float PopoverPadding => Sizes.Space3;
 
-    public static bool BeginPopover(ReadOnlySpan<byte> name, UiIcon icon)
+    public static bool BeginPopover(StringSpan name, UiIcon icon)
     {
         ref var state = ref State;
         if (!CanBeginPopover(ref state))
@@ -26,8 +26,8 @@ public static partial class EditorUi
     }
 
     public static bool BeginPopover(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> status,
+        StringSpan name,
+        StringSpan status,
         UiIcon icon,
         Vector4 iconColor)
     {
@@ -71,7 +71,7 @@ public static partial class EditorUi
 
     private static bool ShowStatusButton(
         uint id,
-        ReadOnlySpan<byte> status,
+        StringSpan status,
         UiIcon icon,
         Vector4 iconColor)
     {

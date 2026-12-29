@@ -21,7 +21,7 @@ public static partial class EditorUi
     private static float TimelineTickLabelGap => Sizes.Space4;
 
     public static bool BeginTimeline(
-        ReadOnlySpan<byte> label,
+        StringSpan label,
         ref float seconds,
         in EditorUiTimelineOptions options)
     {
@@ -105,7 +105,7 @@ public static partial class EditorUi
         return true;
     }
 
-    public static void TimelineTrack(ReadOnlySpan<byte> label)
+    public static void TimelineTrack(StringSpan label)
     {
         ref var state = ref State;
         ref var timeline = ref state.Timeline;
@@ -269,7 +269,7 @@ public static partial class EditorUi
         Ui.PushClip(cell);
         Ui.AddText(
             cell.Position + new Vector2(TimelinePaddingX, top),
-            state.Text.AsUtf8(),
+            state.Text,
             UiTextStyle.Value,
             Ui.Colors.Text);
         Ui.PopClip();
@@ -286,7 +286,7 @@ public static partial class EditorUi
         ref var state = ref State;
         state.Text.Clear();
         _ = state.Text.Append(frameCount);
-        var widestLabel = Ui.MeasureText(state.Text.AsUtf8(), UiTextStyle.Value).X + TimelineTickLabelGap;
+        var widestLabel = Ui.MeasureText(state.Text, UiTextStyle.Value).X + TimelineTickLabelGap;
         var framesPerTick = GetFramesPerTick(widestLabel * frameCount / timeline.KeysWidth);
         var right = ruler.Position.X + ruler.Size.X;
         var textTop = ruler.Position.Y + ((Sizes.RowHeight - UiTextStyles.GetHeight(UiTextStyle.Value)) / 2);
@@ -301,7 +301,7 @@ public static partial class EditorUi
             Ui.AddRectangle(tick, Ui.Colors.BorderStrong);
             state.Text.Clear();
             _ = state.Text.Append(frame);
-            var text = state.Text.AsUtf8();
+            var text = state.Text.ToStringSpan();
             var textLeft = x + Sizes.Space1;
             if (textLeft + Ui.MeasureText(text, UiTextStyle.Value).X <= right)
             {

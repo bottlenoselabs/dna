@@ -32,7 +32,7 @@ internal static class SoundPanel
         }
         else if (!draft.Result.IsEmpty)
         {
-            EditorUi.TextWrapped(draft.Result.AsUtf8());
+            EditorUi.TextWrapped(draft.Result);
         }
     }
 
@@ -66,7 +66,7 @@ internal static class SoundPanel
         }
     }
 
-    public static ReadOnlySpan<byte> GetStepText(in SoundDraft draft)
+    public static StringSpan GetStepText(in SoundDraft draft)
     {
         if (draft.IsStopping)
         {

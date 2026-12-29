@@ -41,7 +41,7 @@ internal struct Menus
         }
     }
 
-    private static ReadOnlySpan<byte> GetResetLabel(SettingsTab tab)
+    private static StringSpan GetResetLabel(SettingsTab tab)
     {
         return tab switch
         {
@@ -83,8 +83,8 @@ internal struct Menus
     }
 
     private static void ShowDisplayToggle(
-        ReadOnlySpan<byte> label,
-        ReadOnlySpan<byte> hint,
+        StringSpan label,
+        StringSpan hint,
         ref bool isOn)
     {
         var options = new GameUiMenuRowOptions { Hint = hint };
@@ -130,7 +130,7 @@ internal struct Menus
         }
     }
 
-    private void ShowTab(ReadOnlySpan<byte> label, SettingsTab tab)
+    private void ShowTab(StringSpan label, SettingsTab tab)
     {
         if (GameUi.Tab(label, _tab == tab))
         {
