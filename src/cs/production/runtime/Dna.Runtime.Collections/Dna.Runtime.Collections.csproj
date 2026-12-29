@@ -14,8 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Dna.Runtime.Assertions/Dna.Runtime.Assertions.csproj" />
     <ProjectReference Include="../Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
+    <ProjectReference Include="../Dna.Runtime.Checks/Dna.Runtime.Checks.csproj" />
     <ProjectReference Include="../Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
     <ProjectReference Include="../Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
   </ItemGroup>

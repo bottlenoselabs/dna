@@ -7,7 +7,7 @@
 
   <PropertyGroup>
     <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
-    <AssemblyName>bottlenoselabs.Dna.Runtime.Assertions</AssemblyName>
+    <AssemblyName>bottlenoselabs.Dna.Runtime.Checks</AssemblyName>
     <RootNamespace>bottlenoselabs.Dna.Runtime</RootNamespace>
     <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
     <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>

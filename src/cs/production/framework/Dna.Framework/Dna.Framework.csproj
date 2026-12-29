@@ -23,11 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../runtime/Dna.Runtime.Assertions/Dna.Runtime.Assertions.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
+    <ProjectReference Include="../../runtime/Dna.Runtime.Checks/Dna.Runtime.Checks.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />

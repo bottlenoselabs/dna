@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
-[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Assertions")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.Metal")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Bedrock.WebGpu")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Checks")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Collections")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Runtime.Files")]
