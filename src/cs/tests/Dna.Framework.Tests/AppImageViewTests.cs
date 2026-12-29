@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
-public sealed class AppReplayViewTests : IDisposable
+public sealed class AppImageViewTests : IDisposable
 {
     private const int WindowSize = 16;
     private const int BytesPerPixel = 4;
@@ -35,7 +35,7 @@ public sealed class AppReplayViewTests : IDisposable
         int width,
         int height)
     {
-        var viewport = AppReplayView.Fit(new Vector2(imageWidth, imageHeight), new Vector2(windowWidth, windowHeight));
+        var viewport = AppImageView.Fit(new Vector2(imageWidth, imageHeight), new Vector2(windowWidth, windowHeight));
 
         Assert.Equal(new Vector2(left, top), viewport.Position);
         Assert.Equal(new Vector2(width, height), viewport.Size);
@@ -77,7 +77,7 @@ public sealed class AppReplayViewTests : IDisposable
     private static byte[] Draw(GpuTexture image)
     {
         var window = GpuDevice.CreateRenderTexture(WindowSize, WindowSize, GpuFormat.Rgba8Srgb).Value;
-        Assert.False(AppReplayView.Create(GpuFormat.Rgba8Srgb, out var view).IsError);
+        Assert.False(AppImageView.Create(GpuFormat.Rgba8Srgb, out var view).IsError);
         var completion = GpuDevice.CreateTimeline().Value;
         var commandPool = GpuDevice.CreateCommandPool().Value;
         var commands = commandPool.Begin();

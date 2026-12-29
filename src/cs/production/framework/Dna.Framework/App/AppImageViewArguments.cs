@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct AppReplayViewArguments
+internal struct AppImageViewArguments
 {
     public ulong Image;
     public ulong Sampler;

@@ -50,6 +50,14 @@ public readonly struct Window
         }
     }
 
+    internal bool TryGetDrawableSize(out int width, out int height)
+    {
+        var size = Volatile.Read(ref State.DrawableSize);
+        width = (int)(size >> 32);
+        height = (int)size;
+        return size != 0;
+    }
+
     internal bool TakeChangedDrawableSize(out CGSize size)
     {
         var changed = Interlocked.Exchange(ref State.ChangedDrawableSize, 0);

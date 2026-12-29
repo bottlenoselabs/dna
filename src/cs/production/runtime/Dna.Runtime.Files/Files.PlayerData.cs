@@ -53,6 +53,12 @@ public static partial class Files
         return true;
     }
 
+    public static Result<int> WriteSystemPath(StringSpan playerDataPath, Span<byte> destination)
+    {
+        var length = WritePlayerDataPath(playerDataPath, destination, out var error);
+        return length < 0 ? error : LogFiles.RemoveLongPathPrefix(destination[..length]);
+    }
+
     internal static int WritePlayerDataPath(
         StringSpan path,
         Span<byte> destination,

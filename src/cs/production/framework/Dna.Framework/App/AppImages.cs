@@ -5,22 +5,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct AppImages
 {
-    private MemoryBudget _budget;
-    private MemoryAllocator _allocator;
-    private MemoryBlock _block;
+    private AppImageWriter _writer;
+    private StringBounded _folder;
     private long _interval;
-    private int _folderLength;
-    private int _width;
-    private int _height;
-    private bool _isBgra;
 
-    public readonly bool IsAlive => !_block.IsEmpty;
-
-    private readonly Span<byte> Folder => _block.Bytes[.._folderLength];
-
-    private readonly Span<byte> Pixels => _block.Bytes.Slice(_folderLength, GetPixelsLength(_width, _height));
-
-    private readonly Span<byte> PngBytes => _block.Bytes[(_folderLength + GetPixelsLength(_width, _height))..];
+    public readonly bool IsAlive => _writer.IsAlive;
 
     public static bool IsPossible(bool hasWindow)
     {
@@ -34,27 +23,25 @@ internal struct AppImages
         out AppImages images)
     {
         images = default;
-        var format = renderTarget.Format;
-        if (format is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Unorm or GpuFormat.Rgba8Srgb))
+        var writerCreated = AppImageWriter.Create(renderTarget, out images._writer);
+        if (writerCreated.IsError)
         {
-            return Error.Create(ErrorCode.NotSupported, "Images can only be written of 8-bit colors, and the game's images are {0}."u8, (int)format);
+            return writerCreated.Error;
+        }
+
+        images._interval = Math.Max(interval, 1);
+        images._folder = StringBounded.Create(Memory.Allocator, folder.Length);
+        if (!images._folder.Append(folder))
+        {
+            images.Destroy();
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
         var folderCreated = Files.CreateFolder(FileFolder.System, folder);
         if (folderCreated.IsError)
         {
-            return folderCreated.Error;
-        }
-
-        images._budget = MemoryBudget.Create("Images"u8, long.MaxValue, isMeasured: false);
-        images._allocator = Memory.CreateAllocator(images._budget, "Images"u8);
-        images._interval = Math.Max(interval, 1);
-        images._isBgra = format == GpuFormat.Bgra8Srgb;
-        var allocated = images.Allocate(folder, renderTarget);
-        if (allocated.IsError)
-        {
             images.Destroy();
-            return allocated.Error;
+            return folderCreated.Error;
         }
 
         return Result.Success;
@@ -62,15 +49,7 @@ internal struct AppImages
 
     public Result Resize(GpuTexture renderTarget)
     {
-        var lastBlock = _block;
-        var allocated = Allocate(Folder, renderTarget);
-        if (allocated.IsError)
-        {
-            return allocated.Error;
-        }
-
-        _allocator.Free(lastBlock);
-        return Result.Success;
+        return _writer.Resize(renderTarget);
     }
 
     public readonly bool IsDue(long frame)
@@ -80,14 +59,10 @@ internal struct AppImages
 
     public readonly Result Write(long frame, GpuTexture renderTarget)
     {
-        renderTarget.ReadPixels(Pixels);
-        var pngLength = Png.Write(Pixels, _width, _height, _isBgra, PngBytes);
-
         Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
-        var folder = Folder;
-        var isFolderEnded = folder[^1] is (byte)'/' or (byte)'\\';
+        var isFolderEnded = _folder.AsUtf8()[^1] is (byte)'/' or (byte)'\\';
         var template = isFolderEnded ? "{0}{1:D6}.png"u8 : "{0}/{1:D6}.png"u8;
-        var pathLength = Strings.Format(path, template, 2, folder, frame, default, default, out var isWhole);
+        var pathLength = Strings.Format(path, template, 2, _folder, frame, default, default, out var isWhole);
         if (!isWhole || pathLength > Files.MaximumPathLength)
         {
             return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s image is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
@@ -99,53 +74,16 @@ internal struct AppImages
             return created.Error;
         }
 
-        var writer = created.Value;
-        var written = writer.Write(PngBytes[..pngLength]);
-        writer.Close();
+        var file = created.Value;
+        var written = file.Write(_writer.WritePng(renderTarget));
+        file.Close();
         return written.IsError ? written.Error : Result.Success;
     }
 
     public void Destroy()
     {
-        if (_allocator.IsAlive)
-        {
-            _allocator.Free(_block);
-            _allocator.Destroy();
-        }
-
-        if (_budget.IsAlive)
-        {
-            _budget.Destroy();
-        }
-
+        _writer.Destroy();
+        _folder.Destroy();
         this = default;
-    }
-
-    private Result Allocate(StringSpan folder, GpuTexture renderTarget)
-    {
-        var width = renderTarget.Width;
-        var height = renderTarget.Height;
-        if (width > Png.MaximumSide || height > Png.MaximumSide)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "Images can be at most {0} pixels on a side, and the game's are {1} by {2}."u8, Png.MaximumSide, width, height);
-        }
-
-        var block = _allocator.Allocate(folder.Length + GetPixelsLength(width, height) + (int)Png.GetLength(width, height));
-        if (block.IsEmpty)
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
-        }
-
-        folder.AsUtf8().CopyTo(block.Bytes);
-        _block = block;
-        _folderLength = folder.Length;
-        _width = width;
-        _height = height;
-        return Result.Success;
-    }
-
-    private static int GetPixelsLength(int width, int height)
-    {
-        return width * height * GpuTexture.BytesPerPixel;
     }
 }
