@@ -11,7 +11,7 @@ internal static class UiIconAtlas
 
     public static Result Load(ReadOnlySpan<byte> path)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        var opened = Assets.OpenWithoutLog(path);
         if (opened.IsError)
         {
             return opened.Error;

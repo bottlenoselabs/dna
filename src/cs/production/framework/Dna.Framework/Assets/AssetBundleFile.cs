@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Runtime;
+namespace bottlenoselabs.Dna.Framework;
 
 internal struct AssetBundleFile
 {
@@ -11,8 +11,9 @@ internal struct AssetBundleFile
     private MemoryBlock _bytes;
     private int _assetCount;
     private int _pathsBytes;
+    private int _loadedNumber;
 
-    public readonly bool IsOpen => _file.IsOpen;
+    public readonly bool IsOpen => !_bytes.IsEmpty;
 
     private static int HeaderBytes => Unsafe.SizeOf<AssetBundleHeader>();
 
@@ -53,7 +54,7 @@ internal struct AssetBundleFile
             return read.Error;
         }
 
-        _file = FileReader.CreateInBundle(bundleNumber);
+        _loadedNumber = bundleNumber;
         return Result.Success;
     }
 
@@ -65,7 +66,7 @@ internal struct AssetBundleFile
         return length;
     }
 
-    public readonly bool TryFind(ReadOnlySpan<byte> path, out FileReader asset)
+    public readonly bool TryFind(ReadOnlySpan<byte> path, out AssetReader asset)
     {
         var entries = Entries;
         var paths = Paths;
@@ -78,7 +79,11 @@ internal struct AssetBundleFile
             var order = path.SequenceCompareTo(paths.Slice(entry.PathStart, entry.PathBytes));
             if (order == 0)
             {
-                asset = _file.GetPart(entry.Start, entry.SizeBytes);
+                asset = new AssetReader(
+                    _file,
+                    _loadedNumber,
+                    entry.Start,
+                    entry.SizeBytes);
                 return true;
             }
 

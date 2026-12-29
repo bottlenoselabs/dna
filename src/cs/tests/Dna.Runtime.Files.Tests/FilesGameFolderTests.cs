@@ -55,26 +55,6 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Shaders/Triangle.shader", "shaders/triangle.shader")]
-    [InlineData("textures/GRASS_[Z].png", "textures/grass_[z].png")]
-    [InlineData("É/名前.TXT", "É/名前.txt")]
-    public void WhenAnAssetsNameIsWritten_ThenItsLettersFromAToZAreInLowerCase(string path, string expected)
-    {
-        var destination = new byte[Files.MaximumPathLength];
-
-        var length = Files.WriteAssetName(Encoding.UTF8.GetBytes(path), destination, out _);
-
-        Assert.Equal(expected, Encoding.UTF8.GetString(destination, 0, length));
-    }
-
-    [Fact]
-    public void GivenAPathOutsideTheAssets_WhenItsNameIsWritten_ThenItHasNone()
-    {
-        Assert.Equal(-1, Files.WriteAssetName("../Secret.txt"u8, new byte[Files.MaximumPathLength], out var error));
-        Assert.Equal(ErrorCode.NotParsed, error.Code);
-    }
-
-    [Theory]
     [InlineData("/games/planet/", false, "/games/planet/Shaders/Planet.shader")]
     [InlineData("", false, "Shaders/Planet.shader")]
     [InlineData("C:\\Games\\Planet\\", true, "\\\\?\\C:\\Games\\Planet\\Shaders\\Planet.shader")]

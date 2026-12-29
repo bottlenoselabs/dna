@@ -4,7 +4,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Runtime.Tests;
+namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
 public sealed class AssetsMainBundleTests : IDisposable
@@ -12,11 +12,15 @@ public sealed class AssetsMainBundleTests : IDisposable
     private const int HeaderBytes = TestBundle.HeaderBytes;
     private const int EntryBytes = TestBundle.EntryBytes;
 
+    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
+
+    private readonly string _cookedAssets = File.ReadAllText(CookedAssetsFile);
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
     public AssetsMainBundleTests()
     {
         LogMessages.Capture();
+        File.Delete(CookedAssetsFile);
     }
 
     public void Dispose()
@@ -24,6 +28,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         Assets.CloseMainBundle();
         LogMessages.Release();
         File.Delete(_path);
+        File.WriteAllText(CookedAssetsFile, _cookedAssets);
     }
 
     [Fact]
@@ -68,7 +73,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         WriteBundle(("a.txt", "0123456789"), ("b.txt", "Next"));
         Assert.False(Open().IsError);
-        var asset = Files.Open(FileFolder.Assets, "A.txt"u8);
+        var asset = Assets.Open("A.txt"u8);
         var destination = new byte[8];
 
         Assert.Equal(10, asset.GetSize().Value);
@@ -83,7 +88,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         WriteBundle(("a.txt", "0123456789"), ("b.txt", "Next"));
         Assert.False(Open().IsError);
-        var asset = Files.Open(FileFolder.Assets, "A.txt"u8);
+        var asset = Assets.Open("A.txt"u8);
         var destination = new byte[8];
 
         Assert.Equal(ErrorCode.OutOfRange, asset.Read(destination, -1).Error.Code);
@@ -95,7 +100,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         WriteBundle(("a.txt", "First"), ("b.txt", "Second"));
         Assert.False(Open().IsError);
 
-        Files.Open(FileFolder.Assets, "A.txt"u8).Close();
+        Assets.Open("A.txt"u8).Close();
 
         Assert.Equal("Second", TestBundle.ReadAsset("b.txt"u8));
     }
@@ -106,11 +111,11 @@ public sealed class AssetsMainBundleTests : IDisposable
         WriteBundle(("b.txt", "1"));
         Assert.False(Open().IsError);
 
-        Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
-        Assert.False(Files.Exists(FileFolder.Assets, "B.tx"u8));
-        Assert.False(Files.Exists(FileFolder.Assets, "C.txt"u8));
-        Assert.True(Files.Exists(FileFolder.Assets, "B.txt"u8));
-        Assert.Equal(ErrorCode.FileMissing, Files.Open(FileFolder.Assets, "A.txt"u8).GetSize().Error.Code);
+        Assert.False(Assets.Exists("A.txt"u8));
+        Assert.False(Assets.Exists("B.tx"u8));
+        Assert.False(Assets.Exists("C.txt"u8));
+        Assert.True(Assets.Exists("B.txt"u8));
+        Assert.Equal(ErrorCode.FileMissing, Assets.Open("A.txt"u8).GetSize().Error.Code);
     }
 
     [Fact]
@@ -119,7 +124,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         WriteBundle(("b.txt", "1"));
         Assert.False(Open().IsError);
 
-        Assert.Equal(ErrorCode.NotParsed, Files.Open(FileFolder.Assets, "../B.txt"u8).GetSize().Error.Code);
+        Assert.Equal(ErrorCode.NotParsed, Assets.Open("../B.txt"u8).GetSize().Error.Code);
     }
 
     [Fact]
@@ -127,7 +132,8 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         Assert.False(Open().IsError);
 
-        Assert.Equal(ErrorCode.FileMissing, Files.Open(FileFolder.Assets, "A.txt"u8).GetSize().Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, Assets.Open("A.txt"u8).GetSize().Error.Code);
+        Assert.Contains("assets.bundle, isn't open", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,7 +142,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         WriteBundle(("a.txt", "First"));
         Assert.False(Open().IsError);
         Assets.CloseMainBundle();
-        Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
+        Assert.False(Assets.Exists("A.txt"u8));
 
         Assert.False(Open().IsError);
 
@@ -151,7 +157,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.WrongVersion, Open().Error.Code);
-        Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
+        Assert.False(Assets.Exists("A.txt"u8));
     }
 
     [Theory]
@@ -177,7 +183,7 @@ public sealed class AssetsMainBundleTests : IDisposable
         File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
-        Assert.False(Files.Exists(FileFolder.Assets, "A.txt"u8));
+        Assert.False(Assets.Exists("A.txt"u8));
     }
 
     [Theory]

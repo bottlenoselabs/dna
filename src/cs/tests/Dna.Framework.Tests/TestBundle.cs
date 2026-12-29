@@ -4,7 +4,7 @@
 using System.Buffers.Binary;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Runtime.Tests;
+namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class TestBundle
 {
@@ -13,7 +13,7 @@ internal static class TestBundle
 
     public static string ReadAsset(ReadOnlySpan<byte> path)
     {
-        var asset = Files.Open(FileFolder.Assets, path);
+        var asset = Assets.Open(path);
         var read = asset.ReadAll(Memory.Allocator, out var block);
         asset.Close();
         Assert.False(read.IsError);

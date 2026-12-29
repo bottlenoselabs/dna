@@ -37,7 +37,7 @@ internal static class MapRawFile
         ref Map map,
         bool isReplacingChanges)
     {
-        var file = Files.Open(FileFolder.RawAssets, path);
+        var file = Assets.OpenRaw(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (read.IsError)
@@ -71,7 +71,7 @@ internal static class MapRawFile
         Memory.Allocator.Free(block);
         if (!result.IsError)
         {
-            result = Files.Replace(FileFolder.RawAssets, path, text.AsUtf8());
+            result = Assets.ReplaceRaw(path, text.AsUtf8());
         }
 
         if (!result.IsError)

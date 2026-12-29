@@ -20,7 +20,7 @@ public readonly struct Sound
 
     public static Result<Sound> ReadFromFile(ReadOnlySpan<byte> path)
     {
-        var file = Files.Open(FileFolder.Assets, path);
+        var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (read.IsError)

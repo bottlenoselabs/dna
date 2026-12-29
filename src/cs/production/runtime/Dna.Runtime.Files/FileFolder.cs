@@ -8,7 +8,5 @@ public enum FileFolder
 {
     Game,
     System,
-    Assets,
-    RawAssets,
     PlayerData
 }

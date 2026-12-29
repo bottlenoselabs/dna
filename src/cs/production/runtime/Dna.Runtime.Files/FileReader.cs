@@ -8,37 +8,13 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct FileReader
 {
     private readonly nint _value;
-    private readonly long _partStart;
-    private readonly long _partBytes;
     private readonly ErrorCode _openError;
     private readonly bool _isOpen;
-    private readonly bool _isPart;
-    private readonly bool _isInBundle;
 
     internal FileReader(nint value)
     {
         _value = value;
         _isOpen = true;
-    }
-
-    private FileReader(
-        in FileReader file,
-        long partStart,
-        long partBytes)
-    {
-        _value = file._value;
-        _partStart = partStart;
-        _partBytes = partBytes;
-        _isOpen = true;
-        _isPart = true;
-        _isInBundle = file._isInBundle;
-    }
-
-    private FileReader(int bundleNumber)
-    {
-        _value = bundleNumber;
-        _isOpen = true;
-        _isInBundle = true;
     }
 
     internal FileReader(ErrorCode openError)
@@ -53,11 +29,6 @@ public readonly struct FileReader
         if (!_isOpen)
         {
             return NotOpen("A file's size was asked for, but it isn't open."u8);
-        }
-
-        if (_isPart)
-        {
-            return new Result<long>(_partBytes);
         }
 
         var size = Files.GetOpenedSize(_value);
@@ -81,23 +52,12 @@ public readonly struct FileReader
             return Error.Create(ErrorCode.OutOfRange, "A file can't be read from before its start, at {0}."u8, offset);
         }
 
-        if (_isPart)
-        {
-            var restBytes = Math.Max(_partBytes - offset, 0);
-            destination = destination[..(int)Math.Min(destination.Length, restBytes)];
-        }
-
         if (destination.IsEmpty)
         {
             return new Result<int>(0);
         }
 
-        if (_isInBundle)
-        {
-            return Assets.ReadLoadedBundle((int)_value, destination, _partStart + offset);
-        }
-
-        var length = Files.ReadOpened(_value, destination, _partStart + offset);
+        var length = Files.ReadOpened(_value, destination, offset);
         if (length < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
@@ -144,20 +104,10 @@ public readonly struct FileReader
 
     public void Close()
     {
-        if (_isOpen && !_isPart && !_isInBundle)
+        if (_isOpen)
         {
             Files.CloseOpened(_value);
         }
-    }
-
-    internal static FileReader CreateInBundle(int bundleNumber)
-    {
-        return new FileReader(bundleNumber);
-    }
-
-    internal FileReader GetPart(long start, long sizeBytes)
-    {
-        return new FileReader(this, start, sizeBytes);
     }
 
     private Error NotOpen(ReadOnlySpan<byte> message)

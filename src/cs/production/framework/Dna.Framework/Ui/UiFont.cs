@@ -215,7 +215,7 @@ internal static class UiFont
 
     private static Result ReadFile(ReadOnlySpan<byte> path, ref ArrayBounded<MemoryBlock> files)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, path);
+        var opened = Assets.OpenWithoutLog(path);
         if (opened.IsError)
         {
             return opened.Error;

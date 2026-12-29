@@ -14,7 +14,7 @@ public partial struct AnimationClips
         }
 
         var path = GetPath(clip);
-        var file = Files.Open(FileFolder.Assets, path);
+        var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (read.IsError)

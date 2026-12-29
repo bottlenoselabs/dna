@@ -35,7 +35,7 @@ public readonly struct GpuShader
 
     private static GpuShader ReadFromFile(ReadOnlySpan<byte> path, ReadOnlySpan<byte> cookedPath)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.Assets, cookedPath);
+        var opened = Assets.OpenWithoutLog(cookedPath);
         if (opened.IsError)
         {
             LogNotOpened(path, opened.Error);
@@ -131,7 +131,7 @@ public readonly struct GpuShader
     private static void LogNotOpened(ReadOnlySpan<byte> path, in Error error)
     {
         Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
-        var directoryLength = error.Code == ErrorCode.FileMissing ? Files.ReadCookedAssetsDirectory(directory) : -1;
+        var directoryLength = error.Code == ErrorCode.FileMissing ? Assets.ReadCookedAssetsDirectory(directory) : -1;
         if (directoryLength > 0)
         {
             var cookedDirectory = directory[..directoryLength];
