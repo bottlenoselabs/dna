@@ -47,7 +47,7 @@ scores.Destroy();
 - A copy of a collection that isn't inline is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
-- C# checks that a `ref` or a span doesn't outlive the variable that has the array. To return one from an array that a function is given, take the array by `in`. To return one from an array in your own struct, mark the function `[UnscopedRef]`.
+- C# checks that a `ref` or a span, such as a string's text, doesn't outlive the variable that has the array or string. To return one from an array or string that a function is given, take it by `in`. To return one from an array or string in your own struct, mark the function `[UnscopedRef]`.
 - Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).

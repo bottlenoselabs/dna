@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Numbers
@@ -18,6 +20,7 @@ internal readonly struct Numbers
         _text = text;
     }
 
+    [UnscopedRef]
     public ReadOnlySpan<byte> Text => _text.AsUtf8();
 
     public static Numbers Create()

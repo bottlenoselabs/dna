@@ -35,6 +35,38 @@ public sealed class ArrayRefsTests
     }
 
     [Theory]
+    [InlineData("StringBounded", "ReadOnlySpan<byte>", "text.AsUtf8()")]
+    [InlineData("StringBounded", "StringFormatValue", "text.ToStringFormatValue()")]
+    [InlineData("StringBounded", "StringFormatValue", "text")]
+    [InlineData("StringBuilder", "ReadOnlySpan<byte>", "text.AsUtf8()")]
+    public void GivenAFunctionThatReturnsTheTextOfAString_WhenItIsCompiled_ThenItHasToTakeTheStringByIn(
+        string type,
+        string returned,
+        string expression)
+    {
+        var byValue = $"static {returned} Get({type} text) => {expression};";
+        var byReference = $"static {returned} Get(in {type} text) => {expression};";
+
+        var errorsByValue = GetErrors(byValue);
+        var errorsByReference = GetErrors(byReference);
+
+        Assert.NotEmpty(errorsByValue);
+        Assert.Empty(errorsByReference);
+    }
+
+    [Theory]
+    [InlineData("CreateStringBounded(8)")]
+    [InlineData("CreateStringBuilder()")]
+    public void GivenAFunctionThatReturnsTheTextOfAStringOnItsStack_WhenItIsCompiled_ThenItIsAnError(string create)
+    {
+        var code = $"static ReadOnlySpan<byte> Get() {{ var text = Memory.LocalStack.{create}; _ = text.Append(\"a\"u8); return text.AsUtf8(); }}";
+
+        var errors = GetErrors(code);
+
+        Assert.Equal("CS8168", Assert.Single(errors).Id);
+    }
+
+    [Theory]
     [InlineData("static int Sum() { Span<int> found; { var items = ArrayDynamic.Create<int>(Memory.Allocator); found = items.AsSpan(); } return found.Length; }", "CS8168")]
     [InlineData("struct Bag { private ArrayDynamic<int> _items; public Span<int> Items => _items.AsSpan(); }", "CS8170")]
     public void GivenASpanThatOutlivesTheVariableOfItsArray_WhenItIsCompiled_ThenItIsAnError(string code, string id)
