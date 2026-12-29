@@ -22,7 +22,7 @@ public static class PlayerFunctions
             var player = Find(world, index);
             if (!players.IsPlaying[index])
             {
-                players.IsOut[index] |= player.IsAlive && !IsInArena(player);
+                players.IsOut[index] |= player.IsAlive && !IsInMatch(player);
                 player.Destroy();
             }
             else if (!player.IsAlive && !players.IsOut[index])
@@ -67,13 +67,13 @@ public static class PlayerFunctions
         return default;
     }
 
-    internal static Entity FindNextInArena(World world, Entity entity)
+    internal static Entity FindNextInMatch(World world, Entity entity)
     {
         var lastIndex = entity.IsAlive && entity.Has<Player>() ? entity.Get<Player>().Index : MostPlayers - 1;
         for (var offset = 1; offset <= MostPlayers; offset++)
         {
             var player = Find(world, (lastIndex + offset) % MostPlayers);
-            if (IsInArena(player))
+            if (IsInMatch(player))
             {
                 return player;
             }
@@ -82,7 +82,7 @@ public static class PlayerFunctions
         return default;
     }
 
-    internal static bool IsInArena(Entity entity)
+    internal static bool IsInMatch(Entity entity)
     {
         return entity.IsAlive && (!entity.Has<Character>() || entity.Get<Character>().Health > 0);
     }

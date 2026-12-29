@@ -18,7 +18,7 @@ internal readonly struct Matches : ISystem
     {
         ref var match = ref world.Get<Match>();
         match.IsStarting = false;
-        match.EnemyCount = CountInArena(_enemies);
+        match.EnemyCount = CountInMatch(_enemies);
         if (!MatchFunctions.IsCounted(world))
         {
             match = new Match
@@ -38,7 +38,7 @@ internal readonly struct Matches : ISystem
 
         match.StepCount++;
         match.HadEnemies |= match.EnemyCount > 0;
-        if (CountInArena(_players) == 0)
+        if (CountInMatch(_players) == 0)
         {
             match.Result = MatchResult.Lost;
         }
@@ -52,7 +52,7 @@ internal readonly struct Matches : ISystem
     {
     }
 
-    private static int CountInArena(EntityQuery characters)
+    private static int CountInMatch(EntityQuery characters)
     {
         var count = 0;
         foreach (var table in characters)

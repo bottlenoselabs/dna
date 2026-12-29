@@ -25,7 +25,7 @@ internal static class SurfaceFunctions
             Links = ArrayBounded.Create<SurfaceLink>(Memory.Allocator, MostLinks),
             Heights = ArrayFrozen.Create<float>(Memory.Allocator, MostSurfaces * map.ColumnCount),
             ColumnCount = map.ColumnCount,
-            HalfSizeOfArena = MapFunctions.GetSize(map) / 2
+            HalfSizeOfMap = MapFunctions.GetSize(map) / 2
         };
     }
 
@@ -45,7 +45,7 @@ internal static class SurfaceFunctions
         AddLinks(routes, level);
         if (routes.Surfaces.Count == MostSurfaces || routes.Links.Count > MostLinks - 2)
         {
-            Log.Warning("Enemies know {0} surfaces and {1} links between them at most, and the arena has as many or more, so they may not find every way."u8, MostSurfaces - 1, MostLinks - 1);
+            Log.Warning("Enemies know {0} surfaces and {1} links between them at most, and the map has as many or more, so they may not find every way."u8, MostSurfaces - 1, MostLinks - 1);
         }
     }
 
@@ -89,7 +89,7 @@ internal static class SurfaceFunctions
 
     private static int GetColumn(in Routes routes, float x)
     {
-        return (int)MathF.Floor((x + routes.HalfSizeOfArena.X) / Tiles.Size);
+        return (int)MathF.Floor((x + routes.HalfSizeOfMap.X) / Tiles.Size);
     }
 
     private static void AddSurfaces(
@@ -101,7 +101,7 @@ internal static class SurfaceFunctions
         Span<float> heights = stackalloc float[MostHeightsInAColumn];
         for (var column = 0; column < routes.ColumnCount; column++)
         {
-            var left = (column * Tiles.Size) - routes.HalfSizeOfArena.X;
+            var left = (column * Tiles.Size) - routes.HalfSizeOfMap.X;
             var middle = left + (Tiles.Size / 2f);
             var heightCount = GetHeights(
                 blocks,
@@ -160,8 +160,8 @@ internal static class SurfaceFunctions
     {
         var halfSize = new Vector2(1, HalfSizeToFit.Y);
         var center = ground + new Vector2(0, halfSize.Y + LiftToStand);
-        var isInArena = center.Y + halfSize.Y < routes.HalfSizeOfArena.Y;
-        return isInArena && !level.OverlapsBox(center, halfSize, Vector2.UnitX);
+        var isInMap = center.Y + halfSize.Y < routes.HalfSizeOfMap.Y;
+        return isInMap && !level.OverlapsBox(center, halfSize, Vector2.UnitX);
     }
 
     private static void AddGround(

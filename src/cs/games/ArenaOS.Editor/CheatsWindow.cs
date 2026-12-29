@@ -3,13 +3,13 @@
 
 namespace bottlenoselabs.Dna.Games.ArenaOS.Editor;
 
-internal static class ArenaWindow
+internal static class CheatsWindow
 {
     private const int StormStep = 10;
 
     public static void Show(Plugin editor, World world)
     {
-        if (!editor.BeginWindow("Arena"u8))
+        if (!editor.BeginWindow("Cheats"u8))
         {
             return;
         }
@@ -17,7 +17,7 @@ internal static class ArenaWindow
         EditorUi.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
         ref var storm = ref world.Get<BulletStorm>();
         _ = EditorUi.Checkbox("Bullet storm"u8, ref storm.IsOn);
-        EditorUi.Tooltip("Keeps the arena filled with bullets"u8);
+        EditorUi.Tooltip("Keeps the map filled with bullets"u8);
         var stormOptions = new EditorUiNumberScrubberOptions
         {
             Step = StormStep,
@@ -35,7 +35,7 @@ internal static class ArenaWindow
 
         EditorUi.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
         _ = EditorUi.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
-        EditorUi.Tooltip("Fills the arena with 64 characters"u8);
+        EditorUi.Tooltip("Fills the map with 64 characters"u8);
         editor.EndWindow();
     }
 
@@ -48,6 +48,6 @@ internal static class ArenaWindow
             transform.Matrix.Translation = position;
         }
 
-        EditorUi.Tooltip("Where the player that the camera follows is in the arena"u8);
+        EditorUi.Tooltip("Where the player that the camera follows is in the map"u8);
     }
 }

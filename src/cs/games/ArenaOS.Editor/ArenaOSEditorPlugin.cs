@@ -63,7 +63,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
             MapFunctions.GetArea(world.Get<Map>()),
             Ui.State.ElapsedTime);
         camera = State.Camera.GetCamera(camera);
-        ArenaWindow.Show(host, world);
+        CheatsWindow.Show(host, world);
         ConsoleCommands.Run(
             host,
             world,

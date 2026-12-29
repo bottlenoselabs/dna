@@ -8,7 +8,7 @@ internal static class ConsoleCommands
     public static void Run(
         Plugin editor,
         World world,
-        ref SavedArena saved,
+        ref SavedWorld saved,
         ref GameClock clock)
     {
         if (editor.Command("spawn"u8, "count"u8, out var arguments))
@@ -62,7 +62,7 @@ internal static class ConsoleCommands
     private static void Save(
         Plugin editor,
         World world,
-        ref SavedArena saved,
+        ref SavedWorld saved,
         in GameClock clock)
     {
         if (!saved.Copy.IsAlive)
@@ -75,7 +75,7 @@ internal static class ConsoleCommands
         saved.Clock = clock;
         saved.MapEditCount = map.EditCount;
         saved.MapReloadCount = map.ReloadCount;
-        var written = ArenaFile.Write(world, clock);
+        var written = WorldFile.Write(world, clock);
         if (written.IsError)
         {
             editor.CommandError("Only restore can go back to this step, not load: {0}"u8, written.Error);
@@ -90,7 +90,7 @@ internal static class ConsoleCommands
         World world,
         ref GameClock clock)
     {
-        var read = ArenaFile.Read(world, ref clock);
+        var read = WorldFile.Read(world, ref clock);
         if (read.IsError)
         {
             editor.CommandError("{0}"u8, read.Error);
@@ -104,12 +104,12 @@ internal static class ConsoleCommands
     private static void Restore(
         Plugin editor,
         World world,
-        in SavedArena saved,
+        in SavedWorld saved,
         ref GameClock clock)
     {
         if (!saved.Copy.IsOf(world))
         {
-            editor.CommandError("Nothing was saved in this arena: use save first"u8);
+            editor.CommandError("Nothing was saved in this map: use save first"u8);
             return;
         }
 
@@ -151,7 +151,7 @@ internal static class ConsoleCommands
         var room = CharacterFunctions.CountInACrowd - CharacterFunctions.Query(world).Count;
         if (count - players.Count > room)
         {
-            editor.CommandError("The arena is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
+            editor.CommandError("The map is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
             return;
         }
 
@@ -205,7 +205,7 @@ internal static class ConsoleCommands
         var room = CharacterFunctions.CountInACrowd - CharacterFunctions.Query(world).Count;
         if (room <= 0)
         {
-            editor.CommandError("The arena is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
+            editor.CommandError("The map is full: it holds {0} characters"u8, CharacterFunctions.CountInACrowd);
             return;
         }
 

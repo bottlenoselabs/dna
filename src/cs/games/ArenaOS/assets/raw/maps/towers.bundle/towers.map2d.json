@@ -1,5 +1,5 @@
 {
-  "tileSet": "../arena.tiles.json",
+  "tileSet": "../map.tiles.json",
   "tiles": {
     "#": "Wall",
     "/": "SteepRisingRight",

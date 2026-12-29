@@ -47,9 +47,9 @@ internal struct Images
         return isRead;
     }
 
-    public readonly ArenaImages AddTo(World world)
+    public readonly WorldImages AddTo(World world)
     {
-        return new ArenaImages
+        return new WorldImages
         {
             Player = Sprites.AddImage(world, Player),
             Enemy = Sprites.AddImage(world, Enemy),

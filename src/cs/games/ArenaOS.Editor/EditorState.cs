@@ -10,5 +10,5 @@ internal partial struct EditorState : IPluginState
     public AnimationEditing Animation;
     public CollisionOverlay Collision;
     public EditorCamera Camera;
-    public SavedArena Saved;
+    public SavedWorld Saved;
 }

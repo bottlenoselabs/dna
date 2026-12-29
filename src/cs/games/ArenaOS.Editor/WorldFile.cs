@@ -5,11 +5,11 @@ using System.Buffers.Binary;
 
 namespace bottlenoselabs.Dna.Games.ArenaOS.Editor;
 
-internal static class ArenaFile
+internal static class WorldFile
 {
     private const int HeaderBytes = sizeof(ulong) + sizeof(long);
 
-    private static ReadOnlySpan<byte> Path => "arena.world"u8;
+    private static ReadOnlySpan<byte> Path => "saved.world"u8;
 
     private static bool IsKept => Game.HasWindow && !Game.IsRecordingOrReplaying;
 
@@ -66,12 +66,12 @@ internal static class ArenaFile
         var stepCount = file.Length < HeaderBytes ? -1 : BinaryPrimitives.ReadInt64LittleEndian(file.Bytes[sizeof(ulong)..]);
         if (stepCount < 0)
         {
-            return new Error(ErrorCode.FileDamaged, "The saved arena is damaged"u8);
+            return new Error(ErrorCode.FileDamaged, "The saved world is damaged"u8);
         }
 
         if (BinaryPrimitives.ReadUInt64LittleEndian(file.Bytes) != world.Get<Map>().GetHash())
         {
-            return new Error(ErrorCode.NotSupported, "Another arena was saved, or its map changed since"u8);
+            return new Error(ErrorCode.NotSupported, "Another map was saved, or this one changed since"u8);
         }
 
         var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
