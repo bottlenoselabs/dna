@@ -7,7 +7,7 @@ using Process = bottlenoselabs.Dna.Runtime.Process;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static partial class App
+public static class App
 {
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
@@ -77,11 +77,7 @@ public static partial class App
         set => Volatile.Write(ref SharedState.IsFullScreen, value);
     }
 
-    internal static bool IsHosting { get; private set; }
-
-    internal static ushort HostPort { get; private set; }
-
-    internal static NetworkAddress HostToJoin { get; private set; }
+    internal static ref InputRecording Recording => ref _recording;
 
     internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
 
@@ -277,7 +273,7 @@ public static partial class App
         if (_replay.IsAlive)
         {
             var read = _replay.ReadFrame(frameNumber, ref elapsedTime);
-            _matchReplay.BeginFrame(frameNumber);
+            Multiplayer.MatchReplay.BeginFrame(frameNumber);
             if (!read.IsError)
             {
                 read = MatchReplaySize(swapchainFrame);
@@ -509,7 +505,7 @@ public static partial class App
                 return result.Error;
             }
 
-            _matchReplay = MultiplayerReplay.Create(_replay.Text);
+            Multiplayer.MatchReplay = MultiplayerReplay.Create(_replay.Text);
             Input.BeginReplay();
         }
 
@@ -523,7 +519,7 @@ public static partial class App
             }
         }
 
-        result = ChooseMatch(commandLine);
+        result = Multiplayer.ChooseMatch(commandLine);
         if (result.IsError)
         {
             return result.Error;
@@ -807,7 +803,7 @@ public static partial class App
         _replayView.Destroy();
         _images.Destroy();
         _replay.Destroy();
-        _matchReplay = default;
+        Multiplayer.MatchReplay = default;
         StopRecording();
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;

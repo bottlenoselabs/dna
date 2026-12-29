@@ -15,7 +15,7 @@ internal struct MatchReplayGame : IApp
         while (App.BeginFrame(out var frame))
         {
             frameNumber++;
-            while (App.MatchReplay.TryReadPacket(packet, out _, out _))
+            while (Multiplayer.MatchReplay.TryReadPacket(packet, out _, out _))
             {
                 PacketFrames.Add(frameNumber);
             }

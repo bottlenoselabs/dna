@@ -56,12 +56,12 @@ public readonly struct MultiplayerSession
 
     public static Result<MultiplayerSession> CreateFromCommandLine(in MultiplayerOptions options)
     {
-        if (App.IsHosting)
+        if (Multiplayer.IsHosting)
         {
-            return CreateHost(options, App.HostPort);
+            return CreateHost(options, Multiplayer.HostPort);
         }
 
-        return App.HostToJoin.IsNone ? default(MultiplayerSession) : CreateClient(options, App.HostToJoin);
+        return Multiplayer.HostToJoin.IsNone ? default(MultiplayerSession) : CreateClient(options, Multiplayer.HostToJoin);
     }
 
     public static Result<MultiplayerSession> CreateHost(in MultiplayerOptions options, ushort port)
@@ -263,12 +263,12 @@ public readonly struct MultiplayerSession
             return checkedOptions.Error;
         }
 
-        if (App.MatchReplay.IsAlive && !MultiplayerRecording.TryReplay(out key, ref rules))
+        if (Multiplayer.MatchReplay.IsAlive && !MultiplayerRecording.TryReplay(out key, ref rules))
         {
             return new Error(ErrorCode.NotFound, "The recording has no match that starts in this frame."u8);
         }
 
-        if (!App.MatchReplay.IsAlive && !MultiplayerKey.TryCreate(out key))
+        if (!Multiplayer.MatchReplay.IsAlive && !MultiplayerKey.TryCreate(out key))
         {
             return new Error(ErrorCode.NativeFunctionFailed, "The operating system gave no random numbers for the match."u8);
         }

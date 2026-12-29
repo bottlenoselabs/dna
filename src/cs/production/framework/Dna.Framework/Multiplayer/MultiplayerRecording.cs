@@ -29,7 +29,7 @@ internal static class MultiplayerRecording
     {
         key = default;
         Span<byte> bytes = stackalloc byte[MatchBytes];
-        if (!App.MatchReplay.TryReadMatch(bytes))
+        if (!Multiplayer.MatchReplay.TryReadMatch(bytes))
         {
             return false;
         }

@@ -37,8 +37,8 @@ public sealed class MultiplayerRecordingTests : IDisposable
         _host.Destroy();
         _client.Destroy();
         _ = App.Recording.Destroy();
-        App.MatchReplay = default;
-        _ = App.ChooseMatch(default);
+        Multiplayer.MatchReplay = default;
+        _ = Multiplayer.ChooseMatch(default);
         _replay.Destroy();
         _bytes.Destroy();
         _clientWorld.Destroy();
@@ -103,9 +103,9 @@ public sealed class MultiplayerRecordingTests : IDisposable
     public void WhenAClientIsRecorded_ThenNeitherTheRecordingNorTheLogHasTheHostsRealAddress()
     {
         BeginRecording();
-        Assert.False(App.ChooseMatch(new AppCommandLine { HostToJoin = GetAddress(4000) }).IsError);
+        Assert.False(Multiplayer.ChooseMatch(new AppCommandLine { HostToJoin = GetAddress(4000) }).IsError);
 
-        _client = MultiplayerSession.CreateClient(CreateOptions("1.0"u8), App.HostToJoin).Value;
+        _client = MultiplayerSession.CreateClient(CreateOptions("1.0"u8), Multiplayer.HostToJoin).Value;
         Assert.True(App.Recording.Destroy());
 
         var text = System.IO.File.ReadAllText(_path);
@@ -125,7 +125,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         };
         BeginRecording();
 
-        Assert.False(App.ChooseMatch(commandLine).IsError);
+        Assert.False(Multiplayer.ChooseMatch(commandLine).IsError);
         Assert.True(App.Recording.Destroy());
 
         Assert.Equal("1 Host 4000\n", System.IO.File.ReadAllText(_path));
@@ -144,7 +144,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
             HostToJoin = portToJoin == 0 ? default : GetAddress(portToJoin)
         };
 
-        var chosen = App.ChooseMatch(commandLine);
+        var chosen = Multiplayer.ChooseMatch(commandLine);
 
         Assert.True(chosen.IsError);
     }
@@ -166,7 +166,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         BeginReplay();
         var received = new byte[UdpSocket.MostPacketBytes];
         var receivedCount = 0;
-        while (App.MatchReplay.TryReadPacket(received, out _, out var packetBytes))
+        while (Multiplayer.MatchReplay.TryReadPacket(received, out _, out var packetBytes))
         {
             Assert.Equal(packet, received[..packetBytes]);
             receivedCount++;
@@ -183,12 +183,12 @@ public sealed class MultiplayerRecordingTests : IDisposable
         BeginReplay();
         var bytes = new byte[UdpSocket.MostPacketBytes];
 
-        Assert.True(App.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
-        Assert.True(App.MatchReplay.TryReadPacket(bytes, out _, out _));
+        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
+        Assert.True(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
         Assert.Equal(1, bytes[0]);
-        Assert.False(App.MatchReplay.TryReadPacket(bytes, out _, out _));
-        Assert.True(App.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
-        Assert.True(App.MatchReplay.TryReadPacket(bytes, out _, out _));
+        Assert.False(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
+        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
+        Assert.True(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
         Assert.Equal(2, bytes[0]);
     }
 
@@ -283,7 +283,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         _client.Destroy();
         Assert.True(App.Recording.Destroy());
         Assert.False(InputReplay.Create(Encoding.UTF8.GetBytes(_path), out _replay).IsError);
-        App.MatchReplay = MultiplayerReplay.Create(_replay.Text);
+        Multiplayer.MatchReplay = MultiplayerReplay.Create(_replay.Text);
     }
 
     private List<string> RecordHost()
@@ -339,7 +339,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         var clock = new GameClock(60);
         for (var frame = 1; frame <= _frameCount; frame++)
         {
-            App.MatchReplay.BeginFrame(frame);
+            Multiplayer.MatchReplay.BeginFrame(frame);
             Play(session, ref clock, world, steps);
         }
 
