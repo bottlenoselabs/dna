@@ -27,7 +27,7 @@ internal static partial class GpuBackendVulkan
             (options.FragmentEntryPoint.IsEmpty || VulkanShaders.HasEntryPoint(options.Shader.Bytes, options.FragmentEntryPoint, VulkanShaders.FragmentStage, out error));
         if (hasEntryPoints)
         {
-            state.Pipeline = state.HasColor ? CreateGraphicsPipeline(module, options, state.UsesDepth, false) : 0;
+            state.VulkanPipeline = state.HasColor ? CreateGraphicsPipeline(module, options, state.UsesDepth, false) : 0;
             state.DepthPipeline = CreateGraphicsPipeline(module, options, state.UsesDepth, true);
         }
 
@@ -37,7 +37,7 @@ internal static partial class GpuBackendVulkan
             return Result.FromError(error);
         }
 
-        if ((state.HasColor && state.Pipeline == 0) || state.DepthPipeline == 0)
+        if ((state.HasColor && state.VulkanPipeline == 0) || state.DepthPipeline == 0)
         {
             DestroyRenderPipeline(state);
             return new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the pipeline."u8);
@@ -50,7 +50,7 @@ internal static partial class GpuBackendVulkan
     {
         unsafe
         {
-            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.Pipeline, null);
+            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.VulkanPipeline, null);
             VulkanFunctions.DestroyPipeline(Vulkan.Device, state.DepthPipeline, null);
         }
     }
@@ -77,11 +77,11 @@ internal static partial class GpuBackendVulkan
             return Result.FromError(error);
         }
 
-        state.Pipeline = CreateComputePipeline(module, options.EntryPoint, options.GroupWidth, groupHeight);
+        state.VulkanPipeline = CreateComputePipeline(module, options.EntryPoint, options.GroupWidth, groupHeight);
         state.GroupWidth = options.GroupWidth;
         state.GroupHeight = groupHeight;
         VulkanShaders.DestroyModule(module);
-        return state.Pipeline != 0
+        return state.VulkanPipeline != 0
             ? Result.Success
             : new Error(ErrorCode.NativeFunctionFailed, "Vulkan couldn't create the compute pipeline."u8);
     }
@@ -90,7 +90,7 @@ internal static partial class GpuBackendVulkan
     {
         unsafe
         {
-            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.Pipeline, null);
+            VulkanFunctions.DestroyPipeline(Vulkan.Device, state.VulkanPipeline, null);
         }
     }
 

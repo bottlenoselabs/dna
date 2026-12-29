@@ -18,6 +18,11 @@ internal static class GpuBackendNone
     private static int _drawableHeight;
     private static ulong _lastTextureId;
 
+    public static bool Has(GpuApi api)
+    {
+        return api == Api;
+    }
+
     public static Result Initialize(in GpuOptions options)
     {
         _allocator = Memory.CreateAllocator(Memory.GeneralBudget, "GPU heaps"u8);

@@ -5,5 +5,5 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuSamplerState
 {
-    public ulong Sampler;
+    public ulong VulkanSampler;
 }

@@ -15,14 +15,16 @@
 
   <ItemGroup>
     <Compile Remove="Gpu/Metal/**" Condition=" '$(GpuApi)' != 'Metal' " />
-    <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Vulkan' " />
+    <Compile Remove="Gpu/MacOS/**" Condition=" '$(GpuApi)' != 'Metal' " />
+    <Compile Remove="Gpu/Vulkan/**" Condition=" '$(GpuApi)' != 'Metal' AND '$(GpuApi)' != 'Vulkan' " />
     <Compile Remove="Gpu/WebGpu/**" Condition=" '$(GpuApi)' != 'WebGpu' " />
     <Compile Remove="**/*.DotNet.cs" Condition=" '$(IsZeroCSharp)' == 'true' " />
     <Compile Remove="**/*.ZeroCSharp.cs" Condition=" '$(IsZeroCSharp)' != 'true' " />
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Framework.GpuBackend$(GpuApi)" Alias="GpuBackendNative" Condition=" '$(GpuApi)' != 'WebGpu' " />
+    <Using Include="bottlenoselabs.Dna.Framework.GpuBackendMacOS" Alias="GpuBackendNative" Condition=" '$(GpuApi)' == 'Metal' " />
+    <Using Include="bottlenoselabs.Dna.Framework.GpuBackend$(GpuApi)" Alias="GpuBackendNative" Condition=" '$(GpuApi)' == 'Vulkan' OR '$(GpuApi)' == 'None' " />
     <Using Include="bottlenoselabs.Dna.Framework.GpuBackendWeb" Alias="GpuBackendNative" Condition=" '$(GpuApi)' == 'WebGpu' " />
   </ItemGroup>
 

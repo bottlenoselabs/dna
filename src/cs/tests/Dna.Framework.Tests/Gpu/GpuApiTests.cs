@@ -40,6 +40,29 @@ public sealed class GpuApiTests : IDisposable
     }
 
     [Fact]
+    public void GivenAMac_WhenTheGpuIsInitializedWithVulkan_ThenItDraws()
+    {
+        InitializeWithVulkanOnAMac();
+
+        Assert.Equal(GpuApi.Vulkan, GpuDevice.Api);
+        Assert.All(DrawAndRead(), value => Assert.Equal(byte.MaxValue, value));
+    }
+
+    [Fact]
+    public void GivenVulkanAfterMetal_WhenTheGpusMemoryIsRead_ThenItDoesNotSayHowMuchIsUsed()
+    {
+        _ = GpuDevice.Initialize(default);
+        _ = GpuMemoryInfo.Current.IsKnown;
+        GpuDevice.Shutdown();
+        InitializeWithVulkanOnAMac();
+
+        var gpu = GpuMemoryInfo.Current;
+
+        Assert.True(gpu.IsKnown);
+        Assert.Equal(0, gpu.GetUsed());
+    }
+
+    [Fact]
     public void WhenTheGpuIsInitializedWithAnApiThatTheBuildDoesNotHave_ThenItIsAnError()
     {
         var initialized = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.WebGpu });
@@ -61,6 +84,14 @@ public sealed class GpuApiTests : IDisposable
         Assert.Equal(WithoutGpuGame.WithoutGpu, process.ExitCode);
     }
 
+    private static void InitializeWithVulkanOnAMac()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS() && TestGpu.Draws, "Only a build for macOS has Vulkan beside its own graphics API.");
+        Assert.SkipUnless(VulkanFunctions.LoadGlobal(), "This computer has no Vulkan driver.");
+        var initialized = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.Vulkan });
+        Assert.False(initialized.IsError);
+    }
+
     private static byte[] DrawAndRead()
     {
         var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
@@ -80,7 +111,7 @@ public sealed class GpuApiTests : IDisposable
         completion.Wait(1);
 
         var pixels = new byte[Size * Size * GpuTexture.BytesPerPixel];
-        pixels.AsSpan().Fill(byte.MaxValue);
+        pixels.AsSpan().Fill(1);
         target.ReadPixels(pixels);
         return pixels;
     }
