@@ -12,12 +12,15 @@ internal struct Menus
     private SettingsTab _tab;
     private bool _isRestartWanted;
     private bool _isQuitWanted;
+    private bool _isHostWanted;
+
+    public bool IsHostingFailed { readonly get; set; }
 
     public bool IsResultShown { readonly get; private set; }
 
     public bool IsSessionShown { readonly get; private set; }
 
-    public readonly bool IsPaused => _menus.IsShown;
+    public readonly bool IsPaused => _menus.IsShown || IsHostingFailed;
 
     public readonly bool IsShown => IsPaused || IsResultShown || IsSessionShown;
 
@@ -50,6 +53,13 @@ internal struct Menus
         return isWanted;
     }
 
+    public bool TryTakeHost()
+    {
+        var isWanted = _isHostWanted;
+        _isHostWanted = false;
+        return isWanted;
+    }
+
     public bool TryTakeRestart()
     {
         var isWanted = _isRestartWanted;
@@ -68,7 +78,9 @@ internal struct Menus
         {
             Name = "arenaOS"u8,
             Version = GameBuild.Version,
-            QuitText = GetQuitText(session.Role)
+            QuitText = GetQuitText(session.Role),
+            HasMultiplayer = true,
+            HostPort = session.Role == MultiplayerRole.Host ? session.Port : (ushort)0
         };
         if (GameUi.BeginMenus(ref _menus, options))
         {
@@ -88,12 +100,17 @@ internal struct Menus
             Quit();
         }
 
-        if (IsPaused)
+        _isHostWanted |= _menus.Choice == GameUiMenusChoice.Host;
+        if (_menus.IsShown)
         {
             return;
         }
 
-        if (IsSessionShown)
+        if (IsHostingFailed)
+        {
+            ShowHostingFailed();
+        }
+        else if (IsSessionShown)
         {
             ShowSession(session);
         }
@@ -153,6 +170,7 @@ internal struct Menus
 
     private void Quit()
     {
+        IsHostingFailed = false;
         _isQuitWanted = true;
         _isRestartWanted = true;
     }
@@ -166,6 +184,17 @@ internal struct Menus
         };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         GameUi.BeginScreen(isEnded ? "Match ended"u8 : "Joining"u8, screenOptions);
+        GameUi.BeginMenu(menuOptions);
+        ShowQuitButton();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+    }
+
+    private void ShowHostingFailed()
+    {
+        var screenOptions = new GameUiScreenOptions { Kicker = "Another program may be using its port"u8 };
+        var menuOptions = new GameUiMenuOptions { IsNarrow = true };
+        GameUi.BeginScreen("The match couldn't be hosted"u8, screenOptions);
         GameUi.BeginMenu(menuOptions);
         ShowQuitButton();
         GameUi.EndMenu();

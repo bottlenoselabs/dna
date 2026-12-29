@@ -11,6 +11,8 @@ public sealed class GameUiMenusTests : IDisposable
 
     private GameUiMenus _menus;
     private bool _quitsToDesktop;
+    private bool _hasMultiplayer;
+    private ushort _hostPort;
     private bool _isReset;
 
     public GameUiMenusTests()
@@ -21,6 +23,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void Dispose()
     {
         var messages = LogMessages.Messages.ToArray();
+        App.SharedState.IsRecordingOrReplaying = false;
         Ui.Shutdown();
         GpuDevice.Shutdown();
         LogMessages.Release();
@@ -318,6 +321,64 @@ public sealed class GameUiMenusTests : IDisposable
         Assert.False(menus.IsGameStarted);
     }
 
+    [Fact]
+    public void GivenAGameWithMultiplayer_WhenHostAMatchIsPressed_ThenTheGameStartsAndTheChoiceLastsAFrame()
+    {
+        InitializeOrSkip();
+        _hasMultiplayer = true;
+        ShowMainMenu();
+        Press(Key.DownArrow);
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.Host, _menus.Choice);
+        Assert.False(_menus.IsShown);
+        Assert.True(_menus.IsGameStarted);
+        Show();
+        Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+    }
+
+    [Fact]
+    public void GivenAGameWithMultiplayer_WhenPlayIsPressed_ThenNoMatchIsHosted()
+    {
+        InitializeOrSkip();
+        _hasMultiplayer = true;
+        ShowMainMenu();
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+        Assert.True(_menus.IsGameStarted);
+    }
+
+    [Fact]
+    public void GivenARecording_WhenThePlayerMovesDownFromPlay_ThenHostAMatchIsSkipped()
+    {
+        InitializeOrSkip();
+        _hasMultiplayer = true;
+        App.SharedState.IsRecordingOrReplaying = true;
+        ShowMainMenu();
+        Press(Key.DownArrow);
+
+        Press(Key.Enter);
+
+        Assert.Equal(GameUiMenusScreen.Settings, _menus.Screen);
+        Assert.Equal(GameUiMenusChoice.None, _menus.Choice);
+    }
+
+    [Fact]
+    public void GivenAHost_WhenTheGameIsPaused_ThenThePortIsShown()
+    {
+        InitializeOrSkip();
+        ShowMainMenuOrPause(true);
+        var quadCount = Ui.State.Quads.Count;
+        _hostPort = 36210;
+
+        Show();
+
+        Assert.Equal(quadCount + "Hostingonport36210".Length - "Game".Length, Ui.State.Quads.Count);
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
@@ -405,7 +466,9 @@ public sealed class GameUiMenusTests : IDisposable
             Name = "Game"u8,
             Version = "0.1.0"u8,
             QuitText = "It starts over."u8,
-            QuitsToDesktop = _quitsToDesktop
+            QuitsToDesktop = _quitsToDesktop,
+            HasMultiplayer = _hasMultiplayer,
+            HostPort = _hostPort
         };
         if (!GameUi.BeginMenus(ref _menus, options))
         {

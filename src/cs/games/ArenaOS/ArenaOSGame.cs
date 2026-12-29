@@ -166,6 +166,12 @@ internal struct ArenaOSGame : IApp
                 MultiplayerFunctions.PlayAlone(world);
             }
 
+            if (menus.TryTakeHost())
+            {
+                menus.IsHostingFailed = !MultiplayerFunctions.TryHost(StepsPerSecond, out session);
+                App.IsRunningWhileHidden = session.IsAlive;
+            }
+
             var isClient = session.Role == MultiplayerRole.Client;
             var currentMap = world.Get<MapAssets>().Name;
             if (menus.TryTakeRestart() && !isClient)

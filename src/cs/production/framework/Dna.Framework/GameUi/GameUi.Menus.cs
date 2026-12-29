@@ -64,8 +64,12 @@ public static partial class GameUi
         BeginMenu(menuOptions);
         if (MenuButton("Play"u8))
         {
-            menus.Screen = GameUiMenusScreen.None;
-            menus.IsGameStarted = true;
+            menus.StartGame();
+        }
+
+        if (options.HasMultiplayer && !TargetPlatform.IsBrowser)
+        {
+            ShowHostButton(ref menus);
         }
 
         ShowSettingsButton(ref menus);
@@ -125,7 +129,9 @@ public static partial class GameUi
 
     private static void ShowPause(ref GameUiMenus menus, in GameUiMenusOptions options)
     {
-        var screenOptions = new GameUiScreenOptions { Kicker = options.Name };
+        var hosting = default(StringInline);
+        _ = hosting.AppendFormat("Hosting on port {0}"u8, options.HostPort);
+        var screenOptions = new GameUiScreenOptions { Kicker = options.HostPort == 0 ? options.Name : hosting };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         BeginScreen(App.IsMultiplayer ? "Menu"u8 : "Paused"u8, screenOptions);
         AddVersion(options.Version);
@@ -168,6 +174,16 @@ public static partial class GameUi
 
         menus.Choice = GameUiMenusChoice.QuitToMainMenu;
         menus.QuitToMainMenu();
+    }
+
+    private static void ShowHostButton(ref GameUiMenus menus)
+    {
+        var options = new GameUiMenuRowOptions { IsDisabled = App.IsRecordingOrReplaying };
+        if (MenuButton("Host a match"u8, options))
+        {
+            menus.StartGame();
+            menus.Choice = GameUiMenusChoice.Host;
+        }
     }
 
     private static void ShowSettingsButton(ref GameUiMenus menus)

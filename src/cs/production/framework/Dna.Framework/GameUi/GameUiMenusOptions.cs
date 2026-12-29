@@ -13,4 +13,8 @@ public readonly ref struct GameUiMenusOptions
     public StringSpan QuitText { get; init; }
 
     public bool QuitsToDesktop { get; init; }
+
+    public bool HasMultiplayer { get; init; }
+
+    public ushort HostPort { get; init; }
 }

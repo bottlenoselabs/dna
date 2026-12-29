@@ -44,4 +44,10 @@ public struct GameUiMenus
         Screen = GameUiMenusScreen.MainMenu;
         IsGameStarted = false;
     }
+
+    internal void StartGame()
+    {
+        Screen = GameUiMenusScreen.None;
+        IsGameStarted = true;
+    }
 }

@@ -8,5 +8,6 @@ public enum GameUiMenusChoice
 {
     None,
     QuitToMainMenu,
-    QuitToDesktop
+    QuitToDesktop,
+    Host
 }
