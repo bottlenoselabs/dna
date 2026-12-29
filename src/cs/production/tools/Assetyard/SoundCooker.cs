@@ -8,17 +8,23 @@ namespace bottlenoselabs.Assetyard;
 internal static class SoundCooker
 {
     public const string CookedExtension = ".sound";
+    public const string CookedMusicExtension = ".music";
     public const int HeaderSize = 2 * sizeof(int);
 
     private const string WavExtension = ".wav";
 
     public static bool IsSound(string path)
     {
-        return path.EndsWith(WavExtension, StringComparison.OrdinalIgnoreCase) || IsRecipe(path);
+        return path.EndsWith(WavExtension, StringComparison.OrdinalIgnoreCase) || IsRecipe(path) || IsMusic(path);
     }
 
     public static string GetCookedPath(string path)
     {
+        if (IsMusic(path))
+        {
+            return path[..^MusicRecipe.Extension.Length] + CookedMusicExtension;
+        }
+
         var extension = IsRecipe(path) ? SoundRecipe.Extension : WavExtension;
         return path[..^extension.Length] + CookedExtension;
     }
@@ -45,17 +51,27 @@ internal static class SoundCooker
         return path.EndsWith(SoundRecipe.Extension, StringComparison.OrdinalIgnoreCase);
     }
 
+    private static bool IsMusic(string path)
+    {
+        return path.EndsWith(MusicRecipe.Extension, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool TryRead(
         string rawPath,
         out RawSound sound,
         out string problem)
     {
+        sound = default;
+        if (IsMusic(rawPath))
+        {
+            return MusicRecipe.TryRead(File.ReadAllText(rawPath), out var music, out problem) && MusicMaker.TryMake(music, out sound, out problem);
+        }
+
         if (!IsRecipe(rawPath))
         {
             return WavReader.TryRead(File.ReadAllBytes(rawPath), out sound, out problem);
         }
 
-        sound = default;
         return SoundRecipe.TryRead(File.ReadAllText(rawPath), out var layers, out problem) && SoundMaker.TryMake(layers, out sound, out problem);
     }
 }

@@ -14,6 +14,15 @@ internal static class SoundMaker
         out RawSound sound,
         out string problem)
     {
+        return TryConvert(
+            Mix(layers),
+            "layers",
+            out sound,
+            out problem);
+    }
+
+    public static float[] Mix(List<SoundLayer> layers)
+    {
         var sampleCount = layers.Max(static layer => CountSamples(layer.DelaySeconds) + CountSamples(layer.Seconds));
         var mix = new float[sampleCount];
         for (var index = 0; index < layers.Count; index++)
@@ -21,16 +30,25 @@ internal static class SoundMaker
             Add(layers[index], NoiseSeed + (uint)index, mix);
         }
 
+        return mix;
+    }
+
+    public static bool TryConvert(
+        float[] mix,
+        string parts,
+        out RawSound sound,
+        out string problem)
+    {
         var loudest = mix.Max(MathF.Abs);
         if (loudest > 1)
         {
             sound = default;
-            problem = $"is {loudest:0.00} at its loudest, and 1 is the most: turn its layers' volumes down";
+            problem = $"is {loudest:0.00} at its loudest, and 1 is the most: turn its {parts}' volumes down";
             return false;
         }
 
-        var samples = new byte[sampleCount * WavReader.BytesPerSample];
-        for (var index = 0; index < sampleCount; index++)
+        var samples = new byte[mix.Length * WavReader.BytesPerSample];
+        for (var index = 0; index < mix.Length; index++)
         {
             var sample = (short)MathF.Round(mix[index] * short.MaxValue);
             BinaryPrimitives.WriteInt16LittleEndian(samples.AsSpan(index * WavReader.BytesPerSample), sample);

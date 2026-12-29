@@ -43,3 +43,28 @@ A `.sound.json` file, such as `assets/raw/sounds/jump.sound.json`, makes a sound
 | `fadeInSeconds` | How long it takes to get loud, 0.002 if left out |
 
 Change it [while the game runs](09-assets.md#watching-while-a-game-runs), and the next time the sound plays, it's the new one.
+
+## Describing music
+
+A `.music.json` file, such as `assets/raw/music/cave.music.json`, makes music that loops, from up to 16 tracks. Games can't play it yet.
+
+```json
+{
+  "beatsPerMinute": 120,
+  "beats": 16,
+  "tracks": [
+    {
+      "layers": [{ "wave": "triangle", "startHertz": 262, "seconds": 0.4, "volume": 0.2 }],
+      "beats": 4,
+      "notes": [[0, "C3"], [1.5, "C3"], [3, "G3"]]
+    }
+  ]
+}
+```
+
+| Property | What it is |
+| --- | --- |
+| `beatsPerMinute` | The speed, from 30 to 300 |
+| `beats` | How long the music is, up to 10 minutes. A track with `beats` of its own repeats after that many |
+| `layers` | The track's instrument: a [sound's layers](#describing-a-sound), as they sound at the note `C4`, which is 262 hertz. Other notes shift their pitch |
+| `notes` | Each is a beat, from 0, and a pitch, such as `C4`, `F#3` or `Bb4`. A drum plays `C4` |

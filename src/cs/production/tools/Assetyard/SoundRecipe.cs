@@ -10,11 +10,12 @@ internal static class SoundRecipe
     public const string Extension = ".sound.json";
     public const int MaximumLayerCount = 16;
     public const float LongestSeconds = 10;
+    public const float LowestHertz = 20;
+    public const float HighestHertz = 20_000;
 
-    private const float LowestHertz = 20;
-    private const float HighestHertz = 20_000;
     private const float DefaultFadeInSeconds = 0.002f;
     private const string Example = "such as {\"wave\": \"sine\", \"startHertz\": 440, \"seconds\": 0.2, \"volume\": 0.5}";
+    private const string LayersProblem = $"needs \"layers\", a list of what it's made of, {Example}";
 
     public static bool TryRead(
         string json,
@@ -36,9 +37,9 @@ internal static class SoundRecipe
         using (document)
         {
             var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("layers", out var elements) || elements.ValueKind != JsonValueKind.Array)
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("layers", out var elements))
             {
-                problem = $"needs \"layers\", a list of what it's made of, {Example}";
+                problem = LayersProblem;
                 return false;
             }
 
@@ -51,26 +52,41 @@ internal static class SoundRecipe
                 }
             }
 
-            if (elements.GetArrayLength() is 0 or > MaximumLayerCount)
+            return TryReadLayers(elements, out layers, out problem);
+        }
+    }
+
+    public static bool TryReadLayers(
+        JsonElement elements,
+        out List<SoundLayer> layers,
+        out string problem)
+    {
+        layers = [];
+        if (elements.ValueKind != JsonValueKind.Array)
+        {
+            problem = LayersProblem;
+            return false;
+        }
+
+        if (elements.GetArrayLength() is 0 or > MaximumLayerCount)
+        {
+            problem = $"has {elements.GetArrayLength()} layers, and a sound has from 1 to {MaximumLayerCount}";
+            return false;
+        }
+
+        foreach (var element in elements.EnumerateArray())
+        {
+            if (!TryReadLayer(element, out var layer, out problem))
             {
-                problem = $"has {elements.GetArrayLength()} layers, and a sound has from 1 to {MaximumLayerCount}";
+                problem = $"has a layer {layers.Count + 1} that {problem}";
                 return false;
             }
 
-            foreach (var element in elements.EnumerateArray())
-            {
-                if (!TryReadLayer(element, out var layer, out problem))
-                {
-                    problem = $"has a layer {layers.Count + 1} that {problem}";
-                    return false;
-                }
-
-                layers.Add(layer);
-            }
-
-            problem = string.Empty;
-            return true;
+            layers.Add(layer);
         }
+
+        problem = string.Empty;
+        return true;
     }
 
     private static bool TryReadLayer(

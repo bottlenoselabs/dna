@@ -373,6 +373,22 @@ public sealed class CookerTests : IDisposable
     }
 
     [Fact]
+    public void WhenAMusicRecipeIsCooked_ThenItIsMusic()
+    {
+        var musicFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "music")).FullName;
+        const string Track = "{ \"layers\": [{ \"wave\": \"sine\", \"startHertz\": 262, \"seconds\": 0.01, \"volume\": 0.5 }], \"notes\": [[0, \"A4\"]] }";
+        File.WriteAllText(Path.Combine(musicFolder, "cave.music.json"), $"{{ \"beatsPerMinute\": 300, \"beats\": 1, \"tracks\": [{Track}] }}");
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "music");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["cave.music"], Directory.EnumerateFiles(cookedFolder).Select(Path.GetFileName));
+        var cooked = File.ReadAllBytes(Path.Combine(cookedFolder, "cave.music"));
+        Assert.Equal([1, 0, 0, 0, 128, 37, 0, 0], cooked[..SoundCooker.HeaderSize]);
+        Assert.Equal(SoundCooker.HeaderSize + (9600 * sizeof(short)), cooked.Length);
+    }
+
+    [Fact]
     public void GivenASoundThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
