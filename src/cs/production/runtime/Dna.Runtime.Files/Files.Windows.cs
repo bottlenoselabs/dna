@@ -10,6 +10,7 @@ public static partial class Files
     private const uint GenericRead = 0x80000000;
     private const uint GenericWrite = 0x40000000;
     private const uint ShareRead = 1;
+    private const uint ShareWrite = 2;
     private const uint CreateAlways = 2;
     private const uint OpenExisting = 3;
     private const uint ReplaceExisting = 1;
@@ -21,7 +22,11 @@ public static partial class Files
     [SupportedOSPlatform("windows")]
     private static nint CreateOnWindows(ReadOnlySpan<byte> path)
     {
-        return OpenWindowsFile(path, GenericWrite, CreateAlways);
+        return OpenWindowsFile(
+            path,
+            GenericWrite,
+            ShareRead,
+            CreateAlways);
     }
 
     [SupportedOSPlatform("windows")]
@@ -98,13 +103,18 @@ public static partial class Files
     [SupportedOSPlatform("windows")]
     private static nint OpenOnWindows(ReadOnlySpan<byte> path)
     {
-        return OpenWindowsFile(path, GenericRead, OpenExisting);
+        return OpenWindowsFile(
+            path,
+            GenericRead,
+            ShareRead | ShareWrite,
+            OpenExisting);
     }
 
     [SupportedOSPlatform("windows")]
     private static nint OpenWindowsFile(
         ReadOnlySpan<byte> path,
         uint access,
+        uint share,
         uint disposition)
     {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
@@ -114,7 +124,7 @@ public static partial class Files
         {
             unsafe
             {
-                return Kernel32.CreateFile(start, access, ShareRead, 0, disposition, NormalAttributes, 0);
+                return Kernel32.CreateFile(start, access, share, 0, disposition, NormalAttributes, 0);
             }
         }
     }

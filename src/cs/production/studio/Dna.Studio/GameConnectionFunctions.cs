@@ -15,9 +15,15 @@ internal static class GameConnectionFunctions
 
     private static ReadOnlySpan<byte> ClockAnswer => "clock "u8;
 
-    public static void Update(ref GameConnection connection, ref ChildProgram program)
+    public static void Update(
+        ref GameConnection connection,
+        ref ChildProgram program,
+        in RunLog log)
     {
-        ReadAnswers(ref connection, ref program);
+        ReadAnswers(
+            ref connection,
+            ref program,
+            log);
         if (!connection.IsWaiting)
         {
             connection.IsWaiting = !program.WriteInput(ClockRequest).IsError;
@@ -48,7 +54,10 @@ internal static class GameConnectionFunctions
         return true;
     }
 
-    private static void ReadAnswers(ref GameConnection connection, ref ChildProgram program)
+    private static void ReadAnswers(
+        ref GameConnection connection,
+        ref ChildProgram program,
+        in RunLog log)
     {
         int length;
         do
@@ -59,7 +68,7 @@ internal static class GameConnectionFunctions
             {
                 if (!line.IsEmpty && !TryReadAnswer(ref connection, line))
                 {
-                    Log.Info("{0}"u8, line);
+                    RunLogFunctions.AddOutput(log, line);
                 }
             }
         }

@@ -21,6 +21,7 @@ public sealed class LogFilesTests : IDisposable
     public void Dispose()
     {
         CloseLog();
+        Log.IsReadByAProgram = false;
         LogMessages.Release();
         PlayerDataFolder.Delete();
     }
@@ -84,6 +85,21 @@ public sealed class LogFilesTests : IDisposable
         Assert.Equal("Version 0.1.0+2026.12.19.4cc74ea9", lines[0].Split(',')[0]);
         Assert.Equal(" info: Ada joined", lines[1][TimeLength..]);
         Assert.Equal(" warn: Low on memory", lines[2][TimeLength..]);
+    }
+
+    [Theory]
+    [InlineData(true, " warn (Systems/Storm.cs:41): Low on memory\n  Close a game\n")]
+    [InlineData(false, " warn: Low on memory\n Close a game\n")]
+    public void GivenAProgramReadsTheLogOrNot_WhenAMessageIsLogged_ThenItHasItsCallSiteAndLaterLinesAreIndentedOnlyForAProgram(bool isReadByAProgram, string expected)
+    {
+        TestMemory.InitializeShared();
+        LogFiles.Start("0.1.0"u8);
+        Log.IsReadByAProgram = isReadByAProgram;
+        var id = 0L;
+
+        Log.Write(LogLevel.Warning, "Low on memory\n Close a game"u8, LogCallSite.Get(ref id, "Systems/Storm.cs"u8, 41));
+
+        Assert.Equal(expected, ReadOnlyLog().Split('\n', 2)[1][TimeLength..]);
     }
 
     [Fact]

@@ -447,6 +447,7 @@ public static class App
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
         SharedState.IsStartedByStudio = commandLine.IsStartedByStudio;
+        Log.IsReadByAProgram = commandLine.IsStartedByStudio;
         SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
@@ -811,6 +812,7 @@ public static class App
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
         SharedState.IsStartedByStudio = false;
+        Log.IsReadByAProgram = false;
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

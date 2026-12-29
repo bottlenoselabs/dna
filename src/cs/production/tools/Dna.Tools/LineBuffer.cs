@@ -48,6 +48,14 @@ public struct LineBuffer
         return true;
     }
 
+    public StringSpan TakeRest()
+    {
+        var rest = _bytes.Bytes[_start.._end];
+        _start = 0;
+        _end = 0;
+        return rest;
+    }
+
     public void Destroy()
     {
         Memory.Allocator.Free(_bytes);

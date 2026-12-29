@@ -55,6 +55,19 @@ public sealed class LineBufferTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPartOfALine_WhenTheRestIsTaken_ThenTheBufferIsEmpty()
+    {
+        Add("a\npau");
+        Assert.Equal(["a"], TakeLines());
+
+        var rest = Encoding.UTF8.GetString(_lines.TakeRest().AsUtf8());
+
+        Assert.Equal("pau", rest);
+        Assert.True(_lines.TakeRest().IsEmpty);
+        Assert.Equal(Capacity, _lines.GetFree().Length);
+    }
+
+    [Fact]
     public void GivenTakenLines_WhenThereIsRoomAgain_ThenItIsTheWholeBuffer()
     {
         Add("1234567\n");
@@ -71,6 +84,7 @@ public sealed class LineBufferTests : IDisposable
         Assert.False(lines.IsAlive);
         Assert.True(lines.GetFree().IsEmpty);
         Assert.False(lines.TryTakeLine(out _));
+        Assert.True(lines.TakeRest().IsEmpty);
         lines.Destroy();
     }
 

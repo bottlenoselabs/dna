@@ -67,6 +67,12 @@ internal static class Menus
             workspace.Recordings.IsPlayRecorded = !workspace.Recordings.IsPlayRecorded;
         }
 
+        var clearOptions = new EditorUiMenuItemOptions { IsDisabled = run.Diagnostics.Entries.IsEmpty };
+        if (EditorUi.MenuItem("Clear Diagnostics"u8, clearOptions))
+        {
+            DiagnosticsFunctions.Clear(ref run.Diagnostics);
+        }
+
         EditorUi.Separator();
         ShowGames(ref run);
         EditorUi.EndMenu();
@@ -191,6 +197,10 @@ internal static class Menus
             ref panels,
             Panel.Sound,
             ref panels.Sound.IsOpen);
+        ShowPanel(
+            ref panels,
+            Panel.Diagnostics,
+            ref panels.Diagnostics.IsOpen);
         EditorUi.Separator();
         if (EditorUi.MenuItem("Reset Layout"u8))
         {

@@ -22,4 +22,9 @@ public static class ParentProgram
         var output = TargetPlatform.IsWindows ? Kernel32.GetStandardHandle(StandardOutputNumber) : StandardOutput;
         return Pipe.Write(output, bytes);
     }
+
+    public static void WriteErrors(ReadOnlySpan<byte> bytes)
+    {
+        Process.WriteStandardError(bytes);
+    }
 }

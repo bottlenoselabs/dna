@@ -60,18 +60,24 @@ public partial struct ChildProgram
             return new Error(ErrorCode.NativeFunctionFailed, "A program's pipes couldn't be made or written."u8);
         }
 
+        var errors = options.ErrorFile.IsOpen ? options.ErrorFile.Value : Kernel32.GetStandardHandle(StandardErrorNumber);
         var startup = new StartupInformation
         {
             Bytes = (uint)sizeof(StartupInformation),
             Flags = UseStandardHandlesFlag,
             StandardInput = inputToRead,
-            StandardOutput = options.IsOutputRead ? outputToWrite : Kernel32.GetStandardHandle(StandardErrorNumber),
-            StandardError = Kernel32.GetStandardHandle(StandardErrorNumber)
+            StandardOutput = options.IsOutputRead ? outputToWrite : errors,
+            StandardError = errors
         };
         _ = Kernel32.SetHandleFlags(inputToRead, InheritFlag, InheritFlag);
         if (options.IsOutputRead)
         {
             _ = Kernel32.SetHandleFlags(outputToWrite, InheritFlag, InheritFlag);
+        }
+
+        if (options.ErrorFile.IsOpen)
+        {
+            _ = Kernel32.SetHandleFlags(errors, InheritFlag, InheritFlag);
         }
 
         ProcessInformation information;
@@ -92,6 +98,11 @@ public partial struct ChildProgram
                     &startup,
                     &information);
             }
+        }
+
+        if (options.ErrorFile.IsOpen)
+        {
+            _ = Kernel32.SetHandleFlags(errors, InheritFlag, 0);
         }
 
         CloseHandle(inputToRead);

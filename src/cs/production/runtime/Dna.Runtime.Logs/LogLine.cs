@@ -5,14 +5,28 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal static class LogLine
 {
-    public const int MaximumLength = Log.MaximumMessageBytes + 32;
+    public const int MaximumLength = (2 * Log.MaximumMessageBytes) + MemoryCallSites.MaximumFileLength + 48;
 
     public static int Write(
         Span<byte> destination,
         LogLevel level,
         DateTime time,
-        StringSpan message)
+        StringSpan message,
+        MemoryCallSite callSite)
     {
+        if (callSite.IsKnown)
+        {
+            return Strings.Format(
+                destination,
+                "{0:HH:mm:ss.fff} {1} ({2}): {3}\n"u8,
+                4,
+                time,
+                GetName(level),
+                callSite,
+                message,
+                out _);
+        }
+
         return Strings.Format(
             destination,
             "{0:HH:mm:ss.fff} {1}: {2}\n"u8,
@@ -22,6 +36,25 @@ internal static class LogLine
             message,
             default,
             out _);
+    }
+
+    public static int IndentLaterLines(Span<byte> line, int length)
+    {
+        var laterLineCount = line[..(length - 1)].Count((byte)'\n');
+        var end = length + laterLineCount;
+        line[end - 1] = (byte)'\n';
+        for (var i = length - 2; laterLineCount > 0; i--)
+        {
+            if (line[i] == (byte)'\n')
+            {
+                line[i + laterLineCount] = (byte)' ';
+                laterLineCount--;
+            }
+
+            line[i + laterLineCount] = line[i];
+        }
+
+        return end;
     }
 
     private static StringSpan GetName(LogLevel level)

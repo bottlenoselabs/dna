@@ -80,6 +80,56 @@ public sealed class ChildProgramTests
     }
 
     [Fact]
+    public void GivenAFileForErrors_WhenProgramsWriteOneAfterTheOther_ThenItHasTheirOutputAndErrors()
+    {
+        var folder = Directory.CreateTempSubdirectory("child program-");
+        var path = Path.Combine(folder.FullName, "to sort.txt");
+        File.WriteAllText(path, "second\nfirst\n");
+        var errorPath = Path.Combine(folder.FullName, "errors.txt");
+        var file = Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
+        Assert.False(file.Write("start\n"u8).IsError);
+        var options = new ChildProgramOptions { ErrorFile = file };
+
+        var missing = ChildProgram.Create(Encoding.UTF8.GetBytes($"sort\n{path}.missing"), options).Value;
+        Assert.NotEqual(0, WaitForExitCode(ref missing));
+        var found = ChildProgram.Create(Encoding.UTF8.GetBytes($"sort\n{path}"), options).Value;
+        Assert.Equal(0, WaitForExitCode(ref found));
+        file.Close();
+
+        var text = File.ReadAllText(errorPath).ReplaceLineEndings("\n");
+        Assert.StartsWith("start\n", text, StringComparison.Ordinal);
+        Assert.EndsWith("first\nsecond\n", text, StringComparison.Ordinal);
+        Assert.True(text.Length > "start\nfirst\nsecond\n".Length);
+        missing.Destroy();
+        found.Destroy();
+        folder.Delete(true);
+    }
+
+    [Fact]
+    public void GivenAFileForErrors_WhenTheOutputIsRead_ThenOnlyTheErrorsAreInTheFile()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var folder = Directory.CreateTempSubdirectory("child program-");
+        var errorPath = Path.Combine(folder.FullName, "errors.txt");
+        var file = Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
+        var options = new ChildProgramOptions
+        {
+            IsOutputRead = true,
+            ErrorFile = file
+        };
+        var program = ChildProgram.Create("sh\n-c\necho output; echo error >&2"u8, options).Value;
+
+        var output = ReadWholeOutput(ref program);
+        _ = WaitForExitCode(ref program);
+        file.Close();
+
+        Assert.Equal("output\n", output);
+        Assert.Equal("error\n", File.ReadAllText(errorPath));
+        program.Destroy();
+        folder.Delete(true);
+    }
+
+    [Fact]
     public void WhenAProgramIsKilled_ThenItsExitCodeHasTheSignal()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no signals.");

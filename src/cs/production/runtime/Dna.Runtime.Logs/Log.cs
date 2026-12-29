@@ -14,6 +14,12 @@ public static partial class Log
 
     internal static delegate*<LogLevel, StringSpan, void> Writer { get; set; }
 
+    internal static bool IsReadByAProgram
+    {
+        get => State.IsReadByAProgram;
+        set => State.IsReadByAProgram = value;
+    }
+
     internal static void Write(
         LogLevel level,
         StringSpan message,
@@ -27,7 +33,18 @@ public static partial class Log
         var time = DateTime.Now;
         Keep(level, time, message, callSite.Place.Id);
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        var length = LogLine.Write(line, level, time, message);
+        var isReadByAProgram = IsReadByAProgram;
+        var length = LogLine.Write(
+            line,
+            level,
+            time,
+            message,
+            isReadByAProgram ? callSite.Place : default);
+        if (isReadByAProgram)
+        {
+            length = LogLine.IndentLaterLines(line, length);
+        }
+
         if (Process.LogFile != 0)
         {
             WriteFile(line[..length]);
