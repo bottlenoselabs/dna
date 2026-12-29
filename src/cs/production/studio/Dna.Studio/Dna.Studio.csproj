@@ -1,12 +1,5 @@
 <Project>
 
-  <PropertyGroup>
-    <ImportDirectoryBuildProps>false</ImportDirectoryBuildProps>
-    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
-    <Company>bottlenoselabs</Company>
-    <Authors>bottlenoselabs</Authors>
-  </PropertyGroup>
-
   <Import Project="../../../build/Game/Sdk.props" />
 
   <PropertyGroup>
@@ -26,7 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../plugins/Dna.Editor/Dna.Editor.csproj" />
-    <ProjectReference Include="../Dna.Tools/Dna.Tools.csproj" />
+    <ProjectReference Include="../../tools/Dna.Tools/Dna.Tools.csproj" />
   </ItemGroup>
 
   <Target Name="_DnaListGames" BeforeTargets="AssignTargetPaths" DependsOnTargets="_DnaNameCookedAssets">

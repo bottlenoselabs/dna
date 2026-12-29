@@ -3,8 +3,8 @@
 DNA Studio is an app next to your game. It starts the game, and has a chat with Claude, Anthropic's AI model. Cook its assets once, then start it:
 
 ```bash
-dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/production/tools/Dna.Studio
-dotnet run --project src/cs/production/tools/Dna.Studio
+dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/production/studio/Dna.Studio
+dotnet run --project src/cs/production/studio/Dna.Studio
 ```
 
 ## Starting a game

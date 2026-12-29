@@ -52,9 +52,11 @@
     <Project Path="production/runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
   </Folder>
+  <Folder Name="/production/studio/">
+    <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
+  </Folder>
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
-    <Project Path="production/tools/Dna.Studio/Dna.Studio.csproj" />
     <Project Path="production/tools/Dna.Tools/Dna.Tools.csproj" />
     <Project Path="production/tools/WatchCode/WatchCode.csproj" />
   </Folder>
