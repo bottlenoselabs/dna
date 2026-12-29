@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevGraph · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevGraph</h1><div class="group">Readouts</div><div class="frame"><iframe src="raw/DevGraph.html" title="DevGraph preview" height="170"></iframe></div><a class="open" href="raw/DevGraph.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevGraph draws one number over the last few seconds as bars, with its budget as a dashed line: frame time, memory, network.</p>
+<p>You provide a <code>label</code>, the <code>values</code> (newest last), a <code>budget</code> and a <code>unit</code>.</p>
+<ul>
+<li>Use it when the shape over time matters: spikes, hitches, a slow climb. For the number alone use <code>DevStat</code>.</li>
+<li>Always give a <code>budget</code> when there is one. Bars above it turn <code>warning</code>, and the current value reads "over budget" in words.</li>
+<li>Fix <code>max</code> (twice the budget by default) so the scale does not jump while watching.</li>
+<li>Give <code>samples</code> so new bars arrive from the right at a steady width.</li>
+<li>It redraws every frame; the number in its header updates a few times a second.</li>
+<li>It is passive: it never takes focus.</li>
+<li>One graph per number. Do not overlay two series; put two graphs side by side.</li>
+</ul></div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Generated from the Bottlenose Labs UI/UX design system. Do not edit by hand: change the design system and regenerate.
 namespace Bottlenose.UI;
 
-/// <summary>Design tokens. Colours are 0xRRGGBBAA. Sizes are in pixels at 1x for the editor, and at the 1080p reference for the player tier.</summary>
+/// <summary>Design tokens. Colours are 0xRRGGBBAA. Sizes are pixels: at 1x for Studio and Web, at dev scale 1 for Dev, and at the 1080p reference for Game.</summary>
 public static class Tokens
 {
     public static class Color

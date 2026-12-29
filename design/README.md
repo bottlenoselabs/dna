@@ -1,59 +1,68 @@
-# Bottlenose Labs UI/UX: games
+# Bottlenose Labs UI/UX
 
-This is the games part of the Bottlenose Labs design system: everything needed to build the in-game editor that developers use and the menus that players see, and nothing else.
+Bottlenose Labs UI/UX is the design system for everything Bottlenose Labs draws on a screen: websites and web apps, the interface players see in a game, the developer overlays drawn inside a running game, and Studio, the desktop app the whole team uses to build the game. It is dark and quiet, so the thing being made or played is always the brightest and most colourful thing on screen.
 
-It is generated from the main design system. Make changes there and regenerate; do not edit this package and expect the change to flow back.
+> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798515853-2567`, 2026-12-28). Do not edit it by hand: change the design system, then replace this folder whole.
 
-## Two tiers, never mixed
+## Map
 
-| | Editor (`Editor…`) | Player (`Game…`) |
-|---|---|---|
-| For | Developers, in development builds only | Players of a shipped game |
-| Driven by | Mouse and keyboard | Controller first, then keyboard and mouse |
-| Density | 24px rows on a 4px grid, 12px text | 64px rows and 24px text at 1080p |
-| Motion | None | Short and skippable |
-| Rules | `editor/editor.md` | `game/game.md` |
+```
+design/
+  README.md            this page
+  AGENTS.md            rules for AI coding agents working on UI
+  previews.html        open in a browser: every tier's working previews
+  foundations/         shared by every tier: tokens, fonts, logo, icons, colour meanings, voice
+  tiers/
+    web/               websites and web apps            (Web… components)
+    game/              what players see                 (Game… components)
+    dev/               developer overlays in the game   (Dev… components)
+    studio/            the Studio desktop app           (Studio… components)
+  previews-shared/     what the preview pages load; not design
+```
 
-An editor component is never used in a player menu, and a player component is never used in the editor.
+Every tier folder has the same shape: `README.md` (the rules), `components/` (one file each), `previews/` (working examples), and its code (`reference/`, or `react/` and `blazor/` for web).
 
-## What is here
+## Where to start
 
-| Folder | What it holds |
+| You want to | Read |
 |---|---|
-| `foundations/` | The shared rules, the tokens (C#, JSON, CSS), the fonts (`.ttf`), the logo and the 63 icons |
-| `editor/` | The editor's rules, and one file per `Editor…` component: when to use it, the rules, its props |
-| `game/` | The player tier's rules (HUD, menus, diegetic UI), and one file per `Game…` component |
-| `reference/` | Every component as working React. A reference for behaviour, not code to ship |
-| `previews/` | Every component and three full mockups, working. Open `previews/index.html` |
-| `CLAUDE.md` | Instructions for Claude Code. Copy it to the root of the engine project |
+| Understand the system | This page, then [foundations](foundations/README.md) |
+| Build or change UI in one tier | That tier's `README.md`, then the component's file in its `components/` |
+| See something working | [previews.html](previews.html), or `tiers/<tier>/previews/index.html` |
+| Use a colour, size or font | [foundations](foundations/README.md): `tokens.json`, `BottlenoseTokens.cs`, `tokens.css` |
+| Point an AI agent at this | [AGENTS.md](AGENTS.md) |
 
-## Build order
+## One system, four tiers
 
-Foundations first: tokens as constants, the two fonts in an atlas, the icons, and the drawing primitives (rectangle, text, clip, focus).
+| | Web | Game | Dev | Studio |
+|---|---|---|---|---|
+| For | Anyone visiting a site or using a web app | Players of a shipped game | Programmers and technical artists, inside the running game | Everyone making the game, on the desktop: programmers, designers, artists, product owners, managers. Many are not technical |
+| What it is | Websites and web apps | Menus, HUD and diegetic UI | Overlays on the game: profiler, stats, debug menu, console | A desktop app for building the game with AI help, and for creating and changing assets |
+| Input | Mouse, touch, keyboard | Controller first, then keyboard and mouse | Controller, keyboard or mouse; on a console there may be no mouse or keyboard | Mouse and keyboard |
+| Drawn by | React, or Blazor with MudBlazor in C# only | The engine | The engine, over the game | The engine |
+| Density | 16px text, pages that scroll | 24px text and 48px targets at 1080p | 24px rows and 12px text, times a scale for the screen | 24px rows on a 4px grid |
+| Motion | MudBlazor's defaults | Short and skippable | None; only live data changes | None |
+| Ships to players | Yes | Yes | No. Compiled out of shipping builds | No. A separate app |
+| Prefix | `Web…` | `Game…` | `Dev…` | `Studio…` |
+| Rules | [tiers/web](tiers/web/README.md) | [tiers/game](tiers/game/README.md) | [tiers/dev](tiers/dev/README.md) | [tiers/studio](tiers/studio/README.md) |
 
-Then the 47 editor components, group by group. Later groups use earlier ones.
+All four share the colours and what each colour means, IBM Plex Sans and IBM Plex Mono, and the voice.
 
-1. **Foundations:** `EditorIcon`
-2. **Actions:** `EditorButton`, `EditorSegmentedControl`
-3. **Inputs:** `EditorCheckbox`, `EditorRadioGroup`, `EditorTextField`, `EditorNumberScrubber`, `EditorVectorField`, `EditorSlider`, `EditorDropdown`, `EditorAutocomplete`, `EditorListBox`, `EditorColorField`, `EditorDateField`, `EditorDropZone`
-4. **Layout:** `EditorForm`, `EditorField`, `EditorSeparator`, `EditorToolbar`, `EditorDockLayout`, `EditorPanel`, `EditorWindow`, `EditorTabBar`, `EditorBreadcrumbs`
-5. **Menus:** `EditorMenu`, `EditorMenuBar`, `EditorContextMenu`, `EditorPopover`
-6. **Data:** `EditorTreeRow`, `EditorTable`, `EditorTimeline`, `EditorPlot`, `EditorChip`
-7. **Feedback:** `EditorHotReload`, `EditorProgressBar`, `EditorSpinner`, `EditorBadge`, `EditorNotice`, `EditorTooltip`, `EditorDialog`
-8. **Drag and drop:** `EditorDragSource`, `EditorDropTarget`
-9. **Editor panels:** `EditorConsole`, `EditorDiagnostics`, `EditorAssetBrowser`
-10. **Assistant:** `EditorAssistant`, `EditorAnnotator`
+## Which tier
 
-Then the 6 player components: `GameKey`, `GameMenu`, `GameScreen`, `GameDialog`, then the two finished screens, `GameMainMenu` and `GameSettings`.
+- People who are not developers will see it in a browser: **Web**.
+- Players will see it in the game: **Game**.
+- A programmer or technical artist looks at it while the game runs, on the game's own screen, possibly holding only a controller: **Dev**. It shows and toggles; it does not edit. It may assume technical knowledge.
+- Anyone on the team creates or changes something (an asset, a scene, a level, code through the assistant): **Studio**. It may not assume technical knowledge: a designer, a product owner or a manager must be able to use it.
 
-## The five rules that matter most
+A component belongs to exactly one tier, and one tier's components are never used in another. The Assistant and the Annotator belong to Studio. Dev has no text-heavy or pointer-only tools, because a console devkit may have neither a keyboard nor a mouse.
 
-1. **Tokens only.** Every colour, size and radius comes from `foundations/BottlenoseTokens.cs`. No raw values.
-2. **Blue means "act next".** `accent` is focus, the one primary action, and the highlight under the pointer.
-3. **Grey means "already chosen".** Anything selected or on is neutral `toggle-on`. The one exception is a checked checkbox or radio, which stays blue.
-4. **Status needs words.** `success`, `warning` and `error` never appear without a word or an icon.
-5. **The game is the brightest thing on screen.** The interface is dark, flat and quiet. The logo is the only gradient.
+## Shared rules
 
-## What is not here
+- **Blue is what you can act on next.** `accent` is focus, the one primary action and the highlight under the pointer.
+- **Grey is what is already chosen.** `toggle-on` is anything selected or on. A checked checkbox or radio is the one exception and stays blue, following Apple.
+- **Status needs a word or an icon.** `success`, `warning` and `error` never appear alone.
+- **Numbers are data.** Values are set in mono so digits line up.
+- **The logo is the only gradient.** The Bottlenose Labs dolphin keeps its blue gradient (`#2d388a` to `#00aeef`). Nothing else in any tier uses a gradient, and the logo gradient is not reused for buttons, headings or backgrounds. The Logo card under Brand has the sizes and rules; the files are under Assets.
 
-The web components (`Web…`), the MudBlazor theme and the web layout rules. They belong to the web package.
+The full shared rules, the token tables, the fonts, the logo and the voice are in [foundations](foundations/README.md).

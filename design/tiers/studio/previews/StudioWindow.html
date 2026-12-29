@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioWindow · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioWindow</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioWindow.html" title="StudioWindow preview" height="264"></iframe></div><a class="open" href="raw/StudioWindow.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioWindow is a floating panel over the Studio workspace: a tweak panel, the assistant, a reference image. For a window drawn inside the running game, use <code>DevWindow</code>.</p>
+<p>You provide a <code>title</code>, the content as children, and a positioned ancestor that covers the game view. Give it a <code>width</code>, and a <code>height</code> if its content scrolls.</p>
+<ul>
+<li>Drag the title bar to move it. With the bar focused, arrow keys move it by 8px, Shift by 32px. The chevron or a double-click on the bar collapses it to its title.</li>
+<li><code>resizable</code> adds a grip at the bottom-right corner. Drag it, or focus it and use the arrow keys. A window never shrinks below 160 by 80.</li>
+<li>Give <code>onClose</code> to show a close button. A closed window can always be reopened from the Window or View menu.</li>
+<li>Windows are opaque <code>bg-panel</code> with a <code>border-strong</code> edge and <code>shadow-float</code>, so they stay legible over any frame of the game. Do not make them translucent.</li>
+<li>Titles are one to three words in sentence case and are not uppercased, which tells a window from a docked <code>StudioPanel</code>.</li>
+<li><code>tag</code> shows a short state after the title: "Paused", "Read only".</li>
+<li>Keep windows small and few. Anything used all the time belongs in a docked <code>StudioPanel</code>.</li>
+</ul></div>
+</body>
+</html>

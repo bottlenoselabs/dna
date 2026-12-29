@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevWindow · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevWindow</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevWindow.html" title="DevWindow preview" height="230"></iframe></div><a class="open" href="raw/DevWindow.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevWindow is a small titled window drawn over the running game: the profiler, a log, a list of toggles.</p>
+<p>You provide a <code>title</code> and the content as children.</p>
+<ul>
+<li>Open one on purpose, from the debug menu, and close it when done. Passive readouts (<code>DevStat</code>, <code>DevGraph</code>) do not need a window.</li>
+<li>Place it in a corner of <code>DevOverlay</code>, never over the centre of the screen.</li>
+<li>At most one window has input focus. Set <code>focused</code> on it: it gets the <code>accent</code> outline, and every button goes to it. Unfocused windows keep updating but ignore input.</li>
+<li>On a controller, the <code>next</code> button moves focus to the next window and <code>back</code> returns input to the game. It cannot be dragged; it stays in its corner.</li>
+<li>With a mouse, the close button works. Nothing else needs a pointer.</li>
+<li>Titles are sentence case and name the content: "Profiler", "Log". <code>meta</code> holds a short mono fact such as the frame number.</li>
+<li>It is opaque, with a <code>border-strong</code> edge and no shadow.</li>
+<li>This is a Dev-tier component. For windows in the desktop app use <code>StudioWindow</code>.</li>
+</ul></div>
+</body>
+</html>

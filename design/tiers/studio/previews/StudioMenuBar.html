@@ -1,0 +1,21 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioMenuBar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioMenuBar</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/StudioMenuBar.html" title="StudioMenuBar preview" height="264"></iframe></div><a class="open" href="raw/StudioMenuBar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioMenuBar is the row of menu titles at the top of the Studio window. It holds every command Studio has.</p>
+<p>You provide <code>menus</code> (<code>id</code>, one-word <code>label</code>, <code>items</code> as for <code>StudioMenu</code>) and handle <code>onSelect(id)</code>.</p>
+<ul>
+<li>Every toolbar button and every panel action also appears here; the menu bar is the complete list, the toolbar is the short list.</li>
+<li>Order the menus File, Edit, then Studio's own (Object, View, Playback), then Window and Help.</li>
+<li>A menu stays openable even when every item in it is disabled.</li>
+<li>Click opens a menu; while one is open, moving across the titles switches menus. Left and Right arrows do the same.</li>
+<li>Item rules are in the <code>StudioMenu</code> guidelines.</li>
+</ul></div>
+</body>
+</html>

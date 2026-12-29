@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevOverlay · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevOverlay</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevOverlay.html" title="DevOverlay preview" height="440"></iframe></div><a class="open" href="raw/DevOverlay.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevOverlay is the layer the Dev tier draws on, over the running game. It places things in the corners and sets the dev scale for everything inside it.</p>
+<p>You provide content for <code>topLeft</code>, <code>topRight</code>, <code>bottomLeft</code>, <code>bottomRight</code> and <code>center</code>, and the <code>scale</code>.</p>
+<ul>
+<li>There is one overlay, covering the whole game view. Every other Dev component goes inside it.</li>
+<li><code>scale</code> is the dev scale: 1 on a desk, 1.5 on a handheld, 2 on a television, as starting values. It multiplies every size inside. Never scale one component alone.</li>
+<li>Corners are inset 5% from each edge, inside the safe area. Pass <code>safe={false}</code> only when the game runs in a desktop window.</li>
+<li>Passive readouts go in the top corners. Windows go in the bottom corners. The centre is for <code>DevMenu</code> only.</li>
+<li>It takes no input itself and lets every button through to the game. Only a focused <code>DevMenu</code> or <code>DevWindow</code> takes input.</li>
+<li><code>hints</code> shows button hints along the bottom edge. Show them while a Dev surface has focus.</li>
+<li>Things in one corner stack with a <code>space-1</code> gap and never overlap.</li>
+<li>The whole overlay is compiled out of shipping builds.</li>
+</ul></div>
+</body>
+</html>

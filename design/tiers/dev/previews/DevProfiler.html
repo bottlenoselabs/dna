@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevProfiler · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfiler</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfiler.html" title="DevProfiler preview" height="330"></iframe></div><a class="open" href="raw/DevProfiler.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfiler breaks one frame down into named scopes: how many milliseconds each took and its share of the frame.</p>
+<p>You provide <code>rows</code>, each with an <code>id</code>, a <code>name</code>, <code>ms</code> and a <code>depth</code>, and the frame <code>budget</code>.</p>
+<ul>
+<li>Use it to answer "where did the frame go". For the frame time alone use <code>DevGraph</code>.</li>
+<li>Rows are ordered as the frame ran, and children follow their parent. Do not re-sort every frame; rows that jump cannot be read.</li>
+<li>Up and down move focus. Right opens a scope, left closes it, confirm toggles it. Back returns input to the game.</li>
+<li>The focused row is an <code>accent</code> fill. Bars are neutral; a bar is a share of the frame, not a status.</li>
+<li>The header shows the whole frame against its budget. Over budget it turns <code>warning</code> and says "over budget".</li>
+<li>Numbers update a few times a second and are averaged over those frames, so they can be read.</li>
+<li>Include a row for the Dev overlay itself, so its own cost is visible.</li>
+<li>Put it in a <code>DevWindow</code>. It shows a frame; it does not record or export one. Capturing and comparing frames belongs in Studio.</li>
+</ul></div>
+</body>
+</html>

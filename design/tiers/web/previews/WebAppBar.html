@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebAppBar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Web previews</a></div><h1>WebAppBar</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/WebAppBar.html" title="WebAppBar preview" height="104"></iframe></div><a class="open" href="raw/WebAppBar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>WebAppBar is the bar across the top of every page: the logo and site name, the main links, and one or two actions.</p>
+<p>You provide <code>brand</code>, the <code>logo</code>, <code>links</code> and <code>actions</code>.</p>
+<ul>
+<li>56px tall on <code>bg-panel</code>, with a divider under it and no shadow.</li>
+<li>The link for the current page is marked with <code>current</code>. It gets a neutral <code>bg-raised</code> fill, not blue: it shows where you are, not something to click.</li>
+<li>At most six links. Under 720px wide they are hidden; put them in a menu.</li>
+<li>Actions on the right are <code>WebButton</code>s, <code>text</code> or <code>default</code>. The primary action belongs in the page, not the bar.</li>
+<li>The logo is the Bottlenose Labs mark at 32 to 40px wide, as drawn.</li>
+<li><strong>Blazor:</strong> <code>MudAppBar</code> with <code>Elevation="0"</code>, holding <code>MudButton</code>s or <code>MudNavLink</code>s. The current link needs the CSS override in the Web tier page so it is neutral.</li>
+</ul></div>
+</body>
+</html>

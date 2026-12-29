@@ -1,0 +1,46 @@
+<!-- @dsCard group="Studio: Layout" height=264 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioWindow</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); }
+.game { position: relative; height: 264px; overflow: hidden; }
+.pad { display: flex; flex-direction: column; gap: var(--space-1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+function ic(name, label) { return h(E.StudioIcon, { name: name, label: label }); }
+
+var vals = []; for (var i = 0; i < 60; i++) vals.push(4 + Math.sin(i / 3) * 1.2 + (i % 7 === 0 ? 3 : 0));
+ReactDOM.createRoot(document.getElementById('root')).render(
+  h('div', { className: 'game' },
+    h(E.StudioWindow, { title: 'Stats', icon: ic('terminal'), defaultPosition: { x: 16, y: 16 }, width: 220, padded: true, onClose: function () {} },
+      h('div', { className: 'pad' },
+        h(E.StudioPlot, { label: 'Frame', overlay: '4.2 ms', values: vals, max: 20, threshold: 16.6, thresholdLabel: '16.6' }),
+        h(E.StudioField, { label: 'Draw calls' }, '12'),
+        h(E.StudioField, { label: 'Triangles' }, '1,284'))),
+    h(E.StudioWindow, { title: 'Light', icon: ic('light'), defaultPosition: { x: 260, y: 40 }, width: 280, height: 150, resizable: true, padded: true },
+      h('div', { className: 'pad' },
+        h(E.StudioField, { label: 'Colour' }, h(E.StudioColorField, { label: 'Light colour', defaultValue: '#ffd9a0' })),
+        h(E.StudioField, { label: 'Intensity' }, h(E.StudioSlider, { label: 'Intensity', min: 0, max: 2000, step: 10, defaultValue: 800, unit: 'lm' })),
+        h(E.StudioField, { label: '' }, h(E.StudioCheckbox, { defaultChecked: true }, 'Cast shadows')))),
+    h(E.StudioWindow, { title: 'Console', icon: ic('terminal'), tag: 'Paused', defaultPosition: { x: 580, y: 16 }, width: 180, defaultCollapsed: true }, 'Collapsed')));
+
+})();
+</script>
+</body>
+</html>

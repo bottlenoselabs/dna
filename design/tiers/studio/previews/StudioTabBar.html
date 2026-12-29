@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioTabBar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioTabBar</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioTabBar.html" title="StudioTabBar preview" height="120"></iframe></div><a class="open" href="raw/StudioTabBar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioTabBar switches between documents or views that share one dock area: Scene and Game, Console and Assets, open files.</p>
+<p>You provide <code>tabs</code> (<code>id</code>, <code>label</code>, and optionally <code>dirty</code>, <code>closable</code>, <code>icon</code>), the <code>active</code> id, and <code>onChange</code>. You render the content of the active tab yourself, directly beneath the bar.</p>
+<ul>
+<li>The bar sits on <code>bg-viewport</code>; the active tab is <code>bg-panel</code> with an <code>accent</code> top marker so it joins the panel below it.</li>
+<li>Set <code>dirty</code> on a tab with unsaved changes. Give <code>onClose</code> to show close buttons; set <code>closable: false</code> on tabs that must stay (Scene).</li>
+<li>Use <code>trailing</code> for view options or counts that belong to the whole dock area.</li>
+<li>Inside a <code>StudioDockLayout</code> tabs are draggable, to move a panel to another dock or float it.</li>
+<li>A tab can carry a <code>badge</code> (a <code>StudioBadge</code>) for a count that needs attention, such as errors on Console.</li>
+<li>Left and Right arrow keys move between tabs.</li>
+<li>Keep labels to one or two words. More than about seven tabs needs a different pattern.</li>
+</ul></div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!-- @dsCard group="Game: Menus" height=540 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>GameSettings</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-game.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-game.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); }
+body { padding: var(--space-4); background: var(--bg-panel); }
+.one { max-width: 860px; }
+.cap { color: var(--text-muted); margin-top: var(--space-1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var WORLD = "<svg viewBox=\"0 0 1920 1080\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"1920\" height=\"1080\" fill=\"#2b3040\"/><rect y=\"0\" width=\"1920\" height=\"330\" fill=\"#3a3f52\"/><rect y=\"330\" width=\"1920\" height=\"170\" fill=\"#4b4a58\"/><path d=\"M0 520L260 470 520 505 760 440 1020 500 1300 470 1600 505 1920 480V600H0Z\" fill=\"#33384a\"/><rect y=\"560\" width=\"1920\" height=\"520\" fill=\"#1f2a3a\"/><g fill=\"none\" stroke=\"#2c3b50\" stroke-width=\"6\" stroke-linecap=\"round\"><path d=\"M700 640h220M1040 640h60M1300 700h300M820 760h120M1500 800h260M900 880h380\"/></g><path d=\"M1226 560L1238 330h36l12 230Z\" fill=\"#c9c4b8\"/><rect x=\"1232\" y=\"296\" width=\"48\" height=\"36\" fill=\"#22252c\"/><rect x=\"1240\" y=\"304\" width=\"32\" height=\"20\" fill=\"#f5c04a\"/><path d=\"M1228 296l28-26 28 26Z\" fill=\"#7b3f3f\"/><path d=\"M1160 580q96-40 190 0Z\" fill=\"#262b36\"/><path d=\"M560 1080L880 620h180L1360 1080Z\" fill=\"#4a4136\"/><g stroke=\"#3a332b\" stroke-width=\"4\"><path d=\"M840 680h260M780 770h380M700 880h540M620 1000h700\"/></g><path d=\"M0 250L600 380V900L0 1080Z\" fill=\"#30333b\"/><path d=\"M0 250L600 380\" stroke=\"#454954\" stroke-width=\"6\"/><rect x=\"910\" y=\"700\" width=\"120\" height=\"76\" rx=\"6\" fill=\"#2a2d33\" stroke=\"#6b7280\" stroke-width=\"4\"/><circle cx=\"970\" cy=\"738\" r=\"14\" fill=\"none\" stroke=\"#6b7280\" stroke-width=\"5\"/></svg>";
+function World() { return h('div', { dangerouslySetInnerHTML: { __html: WORLD } }); }
+
+var CATEGORIES = [
+  { id: 'game', label: 'Gameplay', settings: [
+    { id: 'difficulty', label: 'Difficulty', kind: 'option', options: [{ value: 'story', label: 'Story' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }], hint: 'Changes enemy damage and how fast the tide rises. You can change it at any time.' },
+    { id: 'invert', label: 'Invert vertical look', kind: 'toggle', hint: 'Pushing up looks down.' },
+    { id: 'vibration', label: 'Vibration', kind: 'toggle', hint: 'Controller vibration for hits and the tide alarm.' }] },
+  { id: 'display', label: 'Display', settings: [
+    { id: 'mode', label: 'Window mode', kind: 'option', options: ['Fullscreen', 'Borderless', 'Windowed'], hint: 'Borderless switches to other apps fastest.' },
+    { id: 'brightness', label: 'Brightness', kind: 'slider', min: 0, max: 100, step: 5, preview: true, hint: 'Raise it until the buoy in the dark is just visible.' },
+    { id: 'fov', label: 'Field of view', kind: 'slider', min: 70, max: 110, step: 5, unit: '\u00B0', preview: true, hint: 'How wide the camera sees.' },
+    { id: 'safe', label: 'Safe area', kind: 'slider', min: 0, max: 10, step: 1, unit: '%', preview: true, safeGuides: true, hint: 'How far menus and the HUD stay from the screen edge. Raise it until all four corner marks are fully visible.' },
+    { id: 'hudmenu', label: 'HUD', kind: 'submenu', hint: 'Size, visibility and where each part of the HUD sits.' }] },
+  { id: 'graphics', label: 'Graphics', settings: [
+    { id: 'quality', label: 'Quality', kind: 'option', options: ['Low', 'Medium', 'High', 'Ultra', 'Custom'], hint: 'Sets everything below at once. Lower runs faster.' },
+    { id: 'framelimit', label: 'Frame rate limit', kind: 'option', options: ['30', '60', '120', 'Unlimited'], hint: 'A lower limit keeps the machine cooler and quieter.' },
+    { id: 'vsync', label: 'Vertical sync', kind: 'toggle', hint: 'Stops tearing. Can add a little input delay.' },
+    { id: 'shadows', label: 'Shadows', kind: 'option', options: ['Low', 'Medium', 'High'], preview: true, hint: 'Sharper shadows cost the most speed.' },
+    { id: 'blur', label: 'Motion blur', kind: 'toggle', preview: true, hint: 'Blurs the picture when the camera turns quickly.' }] },
+  { id: 'audio', label: 'Audio', settings: [
+    { id: 'master', label: 'Master volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
+    { id: 'music', label: 'Music', kind: 'slider', min: 0, max: 100, step: 5, hint: 'The score only.' },
+    { id: 'sfx', label: 'Effects', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Footsteps, water, machinery and alarms.' },
+    { id: 'subtitles', label: 'Subtitles', kind: 'toggle', hint: 'Shows speech and important sounds as text.' }] },
+  { id: 'access', label: 'Accessibility', settings: [
+    { id: 'subsize', label: 'Subtitle size', kind: 'option', options: ['Small', 'Medium', 'Large'], hint: 'Medium is the smallest size meant to be read from a couch.' },
+    { id: 'motion', label: 'Reduce motion', kind: 'toggle', hint: 'Turns screen transitions into cuts and stops camera shake.' },
+    { id: 'simple', label: 'Simplified interface', kind: 'toggle', hint: 'Shows in-world screens as flat panels.' },
+    { id: 'hold', label: 'Hold to interact', kind: 'toggle', hint: 'Off makes every hold a single press.' },
+    { id: 'hudmenu', label: 'HUD', kind: 'submenu', hint: 'Size, visibility and where each part of the HUD sits. The same screen as under Display.' }] }
+];
+/* The HUD screen, opened from the HUD row. One category, so it shows no tabs. */
+var HUD = [{ id: 'hud', label: 'HUD', settings: [
+  { id: 'hud', label: 'HUD scale', kind: 'slider', min: 80, max: 150, step: 10, unit: '%', preview: true, hint: 'Makes everything on the HUD larger or smaller.' },
+  { id: 'hudopacity', label: 'HUD opacity', kind: 'slider', min: 40, max: 100, step: 10, unit: '%', preview: true, hint: 'How solid the plates behind HUD text are. Lower shows more of the game.' },
+  { id: 'hudfade', label: 'Fade when idle', kind: 'toggle', preview: true, hint: 'Parts of the HUD that have not changed for a while fade back. Off keeps everything fully visible.' },
+  { id: 'minimap', label: 'Minimap position', kind: 'option', options: ['Top right', 'Top left', 'Bottom left', 'Bottom right'], preview: true, hint: 'Whatever is already in that corner moves aside.' },
+  { id: 'objective', label: 'Objective position', kind: 'option', options: ['Top left', 'Top right'], preview: true, hint: 'Where the current objective is shown.' },
+  { id: 'mirror', label: 'Mirror HUD', kind: 'toggle', preview: true, hint: 'Swaps the left and right sides of the whole HUD.' }] }];
+var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, safe: 5, quality: 'High', framelimit: '60', shadows: 'High', blur: true, hudopacity: 100, hudfade: true, minimap: 'Top right', objective: 'Top left', mirror: false, master: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
+
+function Demo() {
+  var v = useState(DEFAULTS), sub = useState(null), from = React.useRef(null);
+  function reset(list) { return function (c) { v[1](function (x) { var n = Object.assign({}, x); list.filter(function (y) { return y.id === c; })[0].settings.forEach(function (st) { if (st.id in DEFAULTS) n[st.id] = DEFAULTS[st.id]; }); return n; }); }; }
+  function change(id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); }
+  return h('div', { className: 'one' },
+    sub[0] ? h(E.GameSettings, { key: 'hud', title: 'HUD', kicker: 'Settings', categories: HUD, values: v[0], safeArea: v[0].safe, autoFocus: true, onChange: change, onReset: reset(HUD), onBack: function () { sub[1](null); } })
+    : h(E.GameSettings, { key: 'main', categories: CATEGORIES, values: v[0], safeArea: v[0].safe, defaultCategory: from.current || 'game', defaultFocus: from.current ? 'hudmenu' : undefined, autoFocus: !!from.current, onBack: function () {},
+      onSelect: function (id, cat) { if (id === 'hudmenu') { from.current = cat; sub[1]('hud'); } },
+      onChange: change, onReset: reset(CATEGORIES) }),
+    h('div', { className: 'cap' }, 'Click the screen, then use the arrow keys. Left and right change a value. Q and E switch category.'));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+
+})();
+</script>
+</body>
+</html>

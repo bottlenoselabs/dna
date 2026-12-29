@@ -1,0 +1,35 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioTooltip · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioTooltip</h1><div class="group">Feedback</div><div class="frame"><iframe src="raw/StudioTooltip.html" title="StudioTooltip preview" height="380"></iframe></div><a class="open" href="raw/StudioTooltip.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioTooltip shows a short name for a control, and its shortcut, after the pointer rests on it or it takes keyboard focus. Given <code>content</code> it becomes a rich tooltip: a short explanation that locks in place after a countdown, so you can move into it and open the tooltips of the terms inside.</p>
+<p>You provide <code>text</code>, optionally <code>shortcut</code>, and wrap exactly one control. For a rich tooltip also provide <code>content</code>, and mark terms inside it with <code>StudioTooltip.Term</code>.</p>
+<p><strong>Label tooltips</strong></p>
+<ul>
+<li>Every icon-only Button gets one. The text is the command's name as it appears in the menu bar: "Move", "Step Forward".</li>
+<li>A brief phrase only: what the control does, never how to use it or why. No full stops.</li>
+<li>Change the text with the control's state: "Hide sidebar" when shown, "Show sidebar" when hidden.</li>
+<li>It appears after half a second on hover and at once on focus. It never locks and never holds anything interactive.</li>
+<li>The control still needs its own <code>aria-label</code>; the tooltip does not replace it.</li>
+</ul>
+<p><strong>Rich tooltips and locking</strong></p>
+<ul>
+<li>Use one when a term or a value needs a sentence or two of explanation: what a setting does, where a number comes from.</li>
+<li>When it opens, a thin bar along its bottom edge fills over <code>lockAfter</code> (1.2 seconds by default). Until the bar is full the tooltip follows the usual rule: move away and it closes at once.</li>
+<li>When the bar is full the tooltip is locked. Its border brightens, it shows "Locked", and it stays open while the pointer is over it or its control. You can now move into it.</li>
+<li>A locked tooltip closes 0.3 seconds after the pointer leaves it, at once on a click elsewhere, and on Escape.</li>
+<li>Inside a locked tooltip, a <code>StudioTooltip.Term</code> is a word with a dotted underline. Rest on it and its own tooltip opens, with its own countdown. Lock that one and you can go a level deeper.</li>
+<li>Escape closes only the innermost tooltip and returns focus to its term.</li>
+<li>With the keyboard: focus the control and the tooltip opens at once and locks after the same countdown. Tab then moves through its terms.</li>
+<li>Keep it to three levels. If an explanation needs more, link to the documentation.</li>
+<li>A rich tooltip explains. It never holds buttons, fields or anything that changes state: that is a Popover.</li>
+<li>The countdown bar is one of the few things in Studio that moves. With reduced motion it is shown full and still, and the tooltip locks after the same time.</li>
+</ul></div>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>WebTable · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Web previews</a></div><h1>WebTable</h1><div class="group">Content</div><div class="frame"><iframe src="raw/WebTable.html" title="WebTable preview" height="260"></iframe></div><a class="open" href="raw/WebTable.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>WebTable shows rows of the same kind of thing so they can be compared.</p>
+<p>You provide <code>columns</code> and <code>rows</code>, and a <code>label</code>.</p>
+<ul>
+<li>A column is <code>{ id, label, align, mono, render }</code>. Numbers, versions and codes are <code>mono</code> and usually right-aligned.</li>
+<li>The first column is the row's name, in full <code>text</code>. Other columns are <code>text-muted</code> unless they render something.</li>
+<li>Status cells use <code>WebStatus</code>.</li>
+<li>No stripes and no shadows. Rows are separated by a <code>divider</code> line.</li>
+<li><code>dense</code> tightens the rows for tools and dashboards. Text is never smaller than 14px on the web.</li>
+<li>It scrolls sideways inside its own frame on narrow screens.</li>
+<li><strong>Blazor:</strong> <code>MudTable</code> or <code>MudSimpleTable</code> with <code>Elevation="0"</code>, <code>Outlined="true"</code>, and <code>Dense="true"</code> for the dense form.</li>
+</ul></div>
+</body>
+</html>

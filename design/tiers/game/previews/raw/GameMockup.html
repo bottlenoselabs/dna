@@ -1,0 +1,175 @@
+<!-- @dsCard page group="Pages" height=720 width=1280 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>GameMockup</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-game.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-game.js"></script>
+
+<meta charset="utf-8">
+<style>
+  /* Everything is specified at the 1080p reference and scaled by --u (one reference pixel). */
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: var(--bg-viewport); color: var(--text); font-family: var(--font-sans, "IBM Plex Sans", system-ui, sans-serif); }
+  .frame { --u: calc(100vw / 1920); position: relative; width: 100vw; height: calc(1080 * var(--u)); overflow: hidden; font-size: calc(24 * var(--u)); line-height: calc(32 * var(--u)); }
+  .frame > svg.world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .mono { font-family: var(--font-mono, "IBM Plex Mono", monospace); font-variant-numeric: tabular-nums; }
+  .label { font-size: calc(20 * var(--u)); line-height: calc(24 * var(--u)); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .muted { color: var(--text-muted); }
+
+  /* Non-diegetic HUD: plates on scrim, inside the safe area (96 / 54). */
+  .hud { position: absolute; inset: calc(54 * var(--u)) calc(96 * var(--u)); pointer-events: none; }
+  .plate { position: absolute; background: var(--scrim); border-radius: calc(4 * var(--u)); padding: calc(16 * var(--u)) calc(24 * var(--u)); }
+  .tl { top: 0; left: 0; } .tr { top: 0; right: 0; } .bl { bottom: 0; left: 0; } .br { bottom: 0; right: 0; text-align: right; }
+  .obj .dist { color: var(--text-muted); }
+  .compass { display: flex; gap: calc(28 * var(--u)); align-items: flex-end; }
+  .compass span { color: var(--text-muted); }
+  .compass b { color: var(--text); font-weight: 600; position: relative; }
+  .compass b::after { content: ""; position: absolute; left: 50%; bottom: calc(-10 * var(--u)); width: calc(4 * var(--u)); height: calc(6 * var(--u)); margin-left: calc(-2 * var(--u)); background: var(--text); }
+  .bars { display: grid; grid-template-columns: auto calc(320 * var(--u)) auto; gap: calc(8 * var(--u)) calc(16 * var(--u)); align-items: center; }
+  .bar { height: calc(12 * var(--u)); background: var(--bg-raised); border-radius: calc(2 * var(--u)); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--text); }
+  .bar.low i { background: var(--error); }
+  .item .n { font-size: calc(40 * var(--u)); line-height: calc(48 * var(--u)); }
+  .center { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(16 * var(--u)); }
+  .center .plate { position: static; }
+  .sub { max-width: calc(960 * var(--u)); text-align: center; }
+  .sub b { font-weight: 600; }
+  .prompt { display: flex; align-items: center; gap: calc(16 * var(--u)); }
+  .key { display: inline-flex; align-items: center; justify-content: center; min-width: calc(40 * var(--u)); height: calc(40 * var(--u)); padding: 0 calc(8 * var(--u)); box-sizing: border-box; border: calc(2 * var(--u)) solid var(--text); border-radius: calc(4 * var(--u)); font-family: var(--font-mono, "IBM Plex Mono", monospace); font-size: calc(20 * var(--u)); line-height: 1; font-weight: 500; }
+
+  /* Spatial: a waypoint over the lighthouse. */
+  .way { position: absolute; left: calc(1256 * var(--u)); top: calc(250 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
+  .way i { width: calc(20 * var(--u)); height: calc(20 * var(--u)); background: var(--text); transform: rotate(45deg); border: calc(3 * var(--u)) solid var(--bg-viewport); box-sizing: border-box; }
+  .way span { background: var(--scrim); border-radius: calc(4 * var(--u)); padding: 0 calc(8 * var(--u)); }
+
+  /* Diegetic: a tide gauge screen on the shed wall. It is a light in the scene. */
+  .gauge { position: absolute; left: calc(196 * var(--u)); top: calc(430 * var(--u)); width: calc(330 * var(--u)); height: calc(196 * var(--u)); transform-origin: 0 50%; transform: perspective(calc(900 * var(--u))) rotateY(24deg); background: var(--bg-viewport); border: calc(4 * var(--u)) solid var(--bg-raised); box-sizing: border-box; padding: calc(16 * var(--u)) calc(20 * var(--u)); color: var(--accent); font-family: var(--font-mono, "IBM Plex Mono", monospace); text-shadow: 0 0 calc(14 * var(--u)) var(--accent); box-shadow: 0 0 calc(48 * var(--u)) rgba(76, 157, 255, 0.25); }
+  .gauge .big { font-size: calc(56 * var(--u)); line-height: calc(64 * var(--u)); font-weight: 500; }
+  .gauge .row { display: flex; justify-content: space-between; }
+  .gauge .warn { color: var(--warning); text-shadow: 0 0 calc(14 * var(--u)) var(--warning); }
+
+  /* Pause: the player-tier menu components, drawn over the frozen game. */
+  #pause { position: absolute; inset: 0; display: none; }
+  .frame.paused #pause { display: block; }
+  .frame.paused .hud, .frame.paused .way { display: none; }
+  .hint { position: absolute; right: calc(96 * var(--u)); top: calc(150 * var(--u)); pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: calc(12 * var(--u)); background: var(--scrim); border: 0; color: var(--text); font: inherit; border-radius: calc(4 * var(--u)); padding: calc(8 * var(--u)) calc(16 * var(--u)); }
+  .hint:focus-visible { outline: calc(4 * var(--u)) solid var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <!-- The game world. Game art is not part of the design system; it only gives the interface something to sit on. -->
+  <svg class="world" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect width="1920" height="1080" fill="#2b3040"/>
+    <rect y="0" width="1920" height="330" fill="#3a3f52"/>
+    <rect y="330" width="1920" height="170" fill="#4b4a58"/>
+    <path d="M0 520L260 470 520 505 760 440 1020 500 1300 470 1600 505 1920 480V600H0Z" fill="#33384a"/>
+    <rect y="560" width="1920" height="520" fill="#1f2a3a"/>
+    <g fill="none" stroke="#2c3b50" stroke-width="6" stroke-linecap="round"><path d="M700 640h220M1040 640h60M1300 700h300M820 760h120M1500 800h260M900 880h380"/></g>
+    <!-- lighthouse -->
+    <path d="M1226 560L1238 330h36l12 230Z" fill="#c9c4b8"/><rect x="1232" y="296" width="48" height="36" fill="#22252c"/><rect x="1240" y="304" width="32" height="20" fill="#f5c04a"/><path d="M1228 296l28-26 28 26Z" fill="#7b3f3f"/>
+    <path d="M1160 580q96-40 190 0Z" fill="#262b36"/>
+    <!-- pier -->
+    <path d="M560 1080L880 620h180L1360 1080Z" fill="#4a4136"/>
+    <g stroke="#3a332b" stroke-width="4"><path d="M840 680h260M780 770h380M700 880h540M620 1000h700"/></g>
+    <!-- shed wall, left -->
+    <path d="M0 250L600 380V900L0 1080Z" fill="#30333b"/>
+    <path d="M0 250L600 380" stroke="#454954" stroke-width="6"/>
+    <!-- hatch on the pier -->
+    <rect x="910" y="700" width="120" height="76" rx="6" fill="#2a2d33" stroke="#6b7280" stroke-width="4"/><circle cx="970" cy="738" r="14" fill="none" stroke="#6b7280" stroke-width="5"/>
+  </svg>
+
+  <div class="gauge" aria-label="Tide gauge screen in the world">
+    <div class="label">Tide gauge 04</div>
+    <div class="big">+1.8 m</div>
+    <div class="row label"><span class="warn">▲ Rising</span><span>High 03:12</span></div>
+  </div>
+
+  <div class="way mono"><i></i><span>140 m</span></div>
+
+  <div class="hud">
+    <div class="plate tl obj">
+      <div class="label muted">Objective</div>
+      <div>Reach the lighthouse before high tide</div>
+    </div>
+    <div class="plate tr compass label"><span>NW</span><span>N</span><b>NE</b><span>E</span><span>SE</span></div>
+    <button class="hint" id="hint" type="button"><span class="key">Esc</span><span class="label">Pause</span></button>
+    <div class="plate bl">
+      <div class="bars">
+        <span class="label">Health</span><div class="bar low" role="img" aria-label="Health 24 percent, low"><i style="width:24%"></i></div><span class="mono">24 <span class="label" style="color:var(--error)">Low</span></span>
+        <span class="label muted">Stamina</span><div class="bar"><i style="width:70%"></i></div><span class="mono muted">70</span>
+      </div>
+    </div>
+    <div class="plate br item">
+      <div class="label muted">Flare gun</div>
+      <div class="mono n">02 <span class="muted">/ 06</span></div>
+    </div>
+    <div class="center">
+      <div class="plate sub"><b>Mara:</b> The tide's coming in. Get to the light.</div>
+      <div class="plate prompt"><span class="key">E</span><span class="label">Open hatch</span></div>
+    </div>
+  </div>
+
+  <div id="pause"></div>
+</div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var frame = document.getElementById('frame');
+var CATEGORIES = [
+  { id: 'game', label: 'Gameplay', settings: [
+    { id: 'difficulty', label: 'Difficulty', kind: 'option', options: [{ value: 'story', label: 'Story' }, { value: 'normal', label: 'Normal' }, { value: 'hard', label: 'Hard' }], hint: 'Changes enemy damage and how fast the tide rises. You can change it at any time.' },
+    { id: 'invert', label: 'Invert vertical look', kind: 'toggle', hint: 'Pushing up looks down.' },
+    { id: 'vibration', label: 'Vibration', kind: 'toggle', hint: 'Controller vibration for hits and the tide alarm.' },
+    { id: 'hud', label: 'HUD scale', kind: 'slider', min: 80, max: 150, step: 10, unit: '%', preview: true, hint: 'Makes everything on the HUD larger or smaller.' }] },
+  { id: 'display', label: 'Display', settings: [
+    { id: 'mode', label: 'Window mode', kind: 'option', options: ['Fullscreen', 'Borderless', 'Windowed'], hint: 'Borderless switches to other apps fastest.' },
+    { id: 'vsync', label: 'Vertical sync', kind: 'toggle', hint: 'Stops tearing. Can add a little input delay.' },
+    { id: 'fov', label: 'Field of view', kind: 'slider', min: 70, max: 110, step: 5, unit: '\u00B0', preview: true, hint: 'How wide the camera sees.' },
+    { id: 'brightness', label: 'Brightness', kind: 'slider', min: 0, max: 100, step: 5, preview: true, hint: 'Raise it until the buoy in the dark is just visible.' }] },
+  { id: 'audio', label: 'Audio', settings: [
+    { id: 'master', label: 'Master volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
+    { id: 'music', label: 'Music', kind: 'slider', min: 0, max: 100, step: 5, hint: 'The score only.' },
+    { id: 'sfx', label: 'Effects', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Footsteps, water, machinery and alarms.' },
+    { id: 'subtitles', label: 'Subtitles', kind: 'toggle', hint: 'Shows speech and important sounds as text.' }] },
+  { id: 'access', label: 'Accessibility', settings: [
+    { id: 'subsize', label: 'Subtitle size', kind: 'option', options: ['Small', 'Medium', 'Large'], hint: 'Medium is the smallest size meant to be read from a couch.' },
+    { id: 'motion', label: 'Reduce motion', kind: 'toggle', hint: 'Turns screen transitions into cuts and stops camera shake.' },
+    { id: 'simple', label: 'Simplified interface', kind: 'toggle', hint: 'Shows in-world screens as flat panels.' },
+    { id: 'hold', label: 'Hold to interact', kind: 'toggle', hint: 'Off makes every hold a single press.' }] }
+];
+var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, master: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
+function Pause(p) {
+  var screen = useState('pause'), v = useState(DEFAULTS), ask = useState(null), at = useState('resume');
+  function set(id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); }
+  var body, props = { dim: true, style: { background: 'none' } };
+  if (screen[0] === 'pause') {
+    props.title = 'Paused'; props.kicker = 'Harbor';
+    body = h(E.GameMenu, { label: 'Pause menu', narrow: true, autoFocus: !ask[0], resetKey: 'pause' + (ask[0] ? '' : '+'), describe: false, backLabel: 'Resume', focus: at[0], onFocus: at[1],
+      items: [{ id: 'resume', label: 'Resume' }, { id: 'settings', label: 'Settings', kind: 'submenu' }, { id: 'checkpoint', label: 'Restart from checkpoint' }, { id: 'title', label: 'Quit to title', danger: true }],
+      onBack: p.onResume,
+      onSelect: function (id) { if (id === 'resume') p.onResume(); else if (id === 'settings') screen[1]('settings'); else ask[1](id); } });
+  }
+  if (ask[0]) {
+    var q = ask[0] === 'title' ? ['Quit to the title screen?', 'Progress since the last checkpoint, 4 minutes ago, will be lost.', 'Quit'] : ['Restart from the checkpoint?', 'You will lose 4 minutes of progress.', 'Restart'];
+    props.overlay = h(E.GameDialog, { title: q[0], confirm: q[2], danger: true, onCancel: function () { ask[1](null); }, onConfirm: function () { ask[1](null); p.onResume(); } }, q[1]);
+  }
+  if (screen[0] === 'settings') return h(E.GameSettings, { categories: CATEGORIES, values: v[0], onChange: set, autoFocus: true, dim: true, style: { background: 'none' }, onBack: function () { screen[1]('pause'); } });
+  return h(E.GameScreen, Object.assign({ key: screen[0] }, props), body);
+}
+var root = ReactDOM.createRoot(document.getElementById('pause')), paused = false;
+function setPaused(on) {
+  paused = on; frame.classList.toggle('paused', on);
+  root.render(on ? h(Pause, { onResume: function () { setPaused(false); } }) : null);
+}
+document.getElementById('hint').addEventListener('click', function () { setPaused(true); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !paused) { e.preventDefault(); setPaused(true); } });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioColorField · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioColorField</h1><div class="group">Inputs</div><div class="frame"><iframe src="raw/StudioColorField.html" title="StudioColorField preview" height="328"></iframe></div><a class="open" href="raw/StudioColorField.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioColorField shows a colour as a swatch with its hex value, and opens a picker to change it.</p>
+<p>You provide the <code>value</code> as a hex string with <code>onChange</code> (or a <code>defaultValue</code>), and a <code>label</code> naming the property.</p>
+<ul>
+<li>The picker has a saturation and brightness square, a hue slider and a hex field. Changes apply live so the result shows in the scene while dragging.</li>
+<li>The swatch always has a <code>border-strong</code> edge so dark colours stay visible on dark surfaces.</li>
+<li>The hex text is part of the control: never show a swatch alone.</li>
+<li>In the square, arrow keys change saturation and brightness; Shift moves faster. Escape closes the picker.</li>
+<li><code>alpha</code> adds an opacity slider and makes the value eight digits (<code>#4c6a8f99</code>). The swatch then shows the solid colour on its left half and the colour at its opacity over a checker on its right.</li>
+<li><code>hdr</code> adds an Intensity field in stops, for colours brighter than the screen's white (emissive surfaces, lights, bloom). Each stop doubles the brightness; the button shows it after the hex, as <code>#FFD9A0 +2.0</code>. Read it with <code>onIntensity</code>. The swatch and picker still show the base colour, since a screen cannot show the brighter one.</li>
+</ul></div>
+</body>
+</html>
