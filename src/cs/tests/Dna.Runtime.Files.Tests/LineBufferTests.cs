@@ -2,9 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Text;
-using bottlenoselabs.Dna.Runtime.Tests;
 
-namespace bottlenoselabs.Dna.Tools.Tests;
+namespace bottlenoselabs.Dna.Runtime.Tests;
 
 public sealed class LineBufferTests : IDisposable
 {
@@ -91,7 +90,7 @@ public sealed class LineBufferTests : IDisposable
     private void Add(string text)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        bytes.CopyTo(_lines.GetFree());
+        bytes.AsSpan().CopyTo(_lines.GetFree());
         _lines.Advance(bytes.Length);
     }
 

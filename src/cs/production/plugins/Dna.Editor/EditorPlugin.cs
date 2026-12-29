@@ -90,7 +90,6 @@ public partial struct EditorPlugin : IPlugin
         LoadLayout();
         InitializeHotReload();
         InitializeReloads();
-        ConnectToStudio();
         return Result.Success;
     }
 
@@ -100,7 +99,6 @@ public partial struct EditorPlugin : IPlugin
         SaveLayout();
         DestroyLayout();
         StopHotReload();
-        DisconnectFromStudio();
         State.Text.Destroy();
         State.Text = default;
         State.Label.Destroy();
@@ -142,7 +140,6 @@ public partial struct EditorPlugin : IPlugin
 
     public static void Update(ref GameClock clock)
     {
-        AnswerStudio(ref clock);
         State.Plugins.Update(ref clock);
     }
 

@@ -71,6 +71,7 @@ internal struct PlanetOSGame : IApp
                 camera.LetGo();
             }
 
+            StudioConnection.Update(ref clock);
             plugins.Update(ref clock);
             if (!menus.IsShown)
             {

@@ -50,8 +50,6 @@ public static class App
 
     public static bool IsSafeMode => SharedState.IsSafeMode;
 
-    public static bool IsStartedByStudio => SharedState.IsStartedByStudio;
-
     public static bool IsRunningWhileHidden
     {
         get;
@@ -452,7 +450,6 @@ public static class App
             Assets.HasRaw());
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
-        SharedState.IsStartedByStudio = commandLine.IsStartedByStudio;
         Log.IsReadByAProgram = commandLine.IsStartedByStudio;
         SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 
@@ -532,6 +529,7 @@ public static class App
             return result.Error;
         }
 
+        StudioConnection.Initialize(commandLine.IsStartedByStudio);
         SharedState.HasWindow = _hasWindow;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         SharedState.IsReplaying = _replay.IsAlive;
@@ -818,8 +816,8 @@ public static class App
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
         SharedState.IsMouseKeptInWindow = false;
-        SharedState.IsStartedByStudio = false;
         Log.IsReadByAProgram = false;
+        StudioConnection.Shutdown();
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;
