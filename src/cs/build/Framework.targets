@@ -41,6 +41,10 @@
     <_DnaBuiltFor Condition=" '$(_DnaBuiltFor)' == '' ">$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)</_DnaBuiltFor>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <_IsGpuApiInProjectFile Condition=" '$(GpuApi)' != '$(_DnaGpuApiBeforeProjectFile)' ">true</_IsGpuApiInProjectFile>
+  </PropertyGroup>
+
   <PropertyGroup Condition=" '$(GpuApi)' == '' ">
     <GpuApi Condition=" $(_DnaBuiltFor.StartsWith('osx')) ">Metal</GpuApi>
     <GpuApi Condition=" '$(_DnaBuiltFor)' == 'wasm' ">WebGpu</GpuApi>
@@ -59,6 +63,7 @@
     <Error Condition=" '$(GpuApi)' == 'Metal' AND !$(_DnaBuiltFor.StartsWith('osx')) AND '$(_DnaBuiltFor)' != 'wasm' " Text="GpuApi is Metal, which is only on macOS, but the game is built for '$(_DnaBuiltFor)': use Vulkan or None" />
     <Error Condition=" '$(GpuApi)' != 'None' AND '$(GpuApi)' != 'WebGpu' AND '$(_DnaBuiltFor)' == 'wasm' " Text="GpuApi is '$(GpuApi)', but in a browser it can only be None or WebGpu" />
     <Error Condition=" '$(GpuApi)' == 'WebGpu' AND '$(_DnaBuiltFor)' != 'wasm' " Text="GpuApi is WebGpu, which is only in a browser, but the game is built for '$(_DnaBuiltFor)': use Metal, Vulkan or None" />
+    <Error Condition=" '$(_IsGpuApiInProjectFile)' == 'true' " Text="GpuApi is set in the project file, but DNA Framework is built without it: use -p:GpuApi=$(GpuApi) on the command line" />
   </Target>
 
   <Import Project="$(MSBuildThisFileDirectory)Assetyard/Assetyard.targets" />
