@@ -16,6 +16,7 @@ public sealed class EditorStudioTests : IDisposable
     public void Dispose()
     {
         SetRecording(false, false);
+        Multiplayer.IsGuest = false;
     }
 
     [Fact]
@@ -86,6 +87,20 @@ public sealed class EditorStudioTests : IDisposable
         Assert.False(_clock.IsPaused);
         Assert.False(_clock.TryStep());
         Assert.Equal($"\nclock {state} 0 0\n", GetAnswer());
+    }
+
+    [Theory]
+    [InlineData("pause")]
+    [InlineData("step")]
+    public void GivenAGuest_WhenAPauseOrAStepIsAsked_ThenTheClockGoesOn(string request)
+    {
+        Multiplayer.IsGuest = true;
+
+        Assert.True(EditorPlugin.TryObey(System.Text.Encoding.UTF8.GetBytes(request).AsSpan(), ref _clock));
+
+        Assert.False(_clock.IsPaused);
+        Assert.False(_clock.TryStep());
+        Assert.Equal("\nclock playing 0 0\n", GetAnswer());
     }
 
     private static unsafe void SetRecording(bool isRecordingOrReplaying, bool isReplaying)

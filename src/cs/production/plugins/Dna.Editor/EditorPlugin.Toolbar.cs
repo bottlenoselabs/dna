@@ -14,15 +14,20 @@ public partial struct EditorPlugin
             UiIcon.Select);
         EditorUi.Separator();
         var isPaused = clock.IsPaused;
+        var clockOptions = new EditorUiButtonOptions { IsDisabled = Multiplayer.IsGuest };
         if (EditorUi.ToggleButton(
             "Pause"u8,
             ref isPaused,
-            UiIcon.Pause))
+            UiIcon.Pause,
+            clockOptions))
         {
             clock.IsPaused = isPaused;
         }
 
-        if (EditorUi.Button("Step Forward"u8, UiIcon.Step))
+        if (EditorUi.Button(
+            "Step Forward"u8,
+            UiIcon.Step,
+            clockOptions))
         {
             StepForward(ref clock);
         }

@@ -110,6 +110,40 @@ public sealed class MultiplayerSessionTests : IDisposable
     }
 
     [Fact]
+    public void WhenAHostIsCreatedAndDestroyed_ThenThisGameIsNeverAGuest()
+    {
+        _host = MultiplayerSession.CreateHost(CreateOptions(), 0).Value;
+        Assert.False(Multiplayer.IsGuest);
+
+        _host.Destroy();
+
+        Assert.False(Multiplayer.IsGuest);
+    }
+
+    [Fact]
+    public void WhenAGuestIsCreated_ThenThisGameIsAGuestUntilItsSessionIsDestroyed()
+    {
+        _guest = MultiplayerSession.CreateGuest(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
+        Assert.True(Multiplayer.IsGuest);
+        Assert.True(App.SharedState.IsGuest);
+
+        _guest.Leave(MultiplayerEndReason.Left);
+        Assert.True(Multiplayer.IsGuest);
+        _guest.Destroy();
+
+        Assert.False(Multiplayer.IsGuest);
+    }
+
+    [Fact]
+    public void WhenAGuestCannotBeCreated_ThenThisGameIsNotAGuest()
+    {
+        var created = MultiplayerSession.CreateGuest(default, GetAddress(MultiplayerSession.DefaultPort));
+
+        Assert.True(created.IsError);
+        Assert.False(Multiplayer.IsGuest);
+    }
+
+    [Fact]
     public void GivenAPortThatIsUsed_WhenAnotherHostIsCreated_ThenItIsAnError()
     {
         _host = MultiplayerSession.CreateHost(CreateOptions(), 0).Value;

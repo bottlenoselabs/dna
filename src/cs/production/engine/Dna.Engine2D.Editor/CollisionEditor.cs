@@ -26,6 +26,7 @@ public static class CollisionEditor
             return;
         }
 
+        EditorUi.IsReadOnly = false;
         _ = EditorUi.Checkbox("Level"u8, ref overlay.IsLevelShown);
         EditorUi.Tooltip("Shows the level's boxes and slopes"u8);
         _ = EditorUi.Checkbox("Boxes"u8, ref overlay.AreBoxesShown);

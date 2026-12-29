@@ -193,12 +193,12 @@ public static partial class EditorUi
             Size = new Vector2(width, Sizes.RowHeight)
         };
         var id = Ui.GetId(label);
-        var isClicked = Ui.Press(
+        var isClicked = PressControl(
             id,
             item,
             out _,
             out _);
-        isClicked |= Focus(id, item, out var isFocused);
+        isClicked |= FocusControl(id, item, out var isFocused);
         if (isClicked)
         {
             value = !value;
@@ -211,12 +211,12 @@ public static partial class EditorUi
         };
         if (value)
         {
-            AddRoundRectangle(box, Sizes.RadiusSmall, Ui.Colors.Accent);
+            AddRoundRectangle(box, Sizes.RadiusSmall, IsReadOnly ? Ui.Colors.BorderStrong : Ui.Colors.Accent);
             Ui.AddCenteredIcon(
                 box,
                 UiIcon.Check,
                 Sizes.Icon,
-                Ui.Colors.OnAccent);
+                IsReadOnly ? Ui.Colors.TextMuted : Ui.Colors.OnAccent);
         }
         else
         {
@@ -227,7 +227,7 @@ public static partial class EditorUi
                 Ui.Colors.BorderStrong);
         }
 
-        Ui.AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, Ui.Colors.Text);
+        Ui.AddText(item.Position + new Vector2(CheckboxSize + CheckboxTextGap, RowTextTop), text, ControlTextColor);
         if (isFocused)
         {
             AddFocusOutline(box, Sizes.RadiusSmall, ControlFocusOffset);
@@ -263,7 +263,7 @@ public static partial class EditorUi
             minimum,
             maximum,
             true);
-        value = (int)MathF.Round(number);
+        value = isChanged ? (int)MathF.Round(number) : value;
         return isChanged;
     }
 
@@ -472,12 +472,12 @@ public static partial class EditorUi
             Size = control.Size - new Vector2(SliderValueGap + SliderValueWidth, 0)
         };
         var id = Ui.GetId(label);
-        _ = Ui.Press(
+        _ = PressControl(
             id,
             track,
             out _,
             out var isHeld);
-        _ = Focus(id, control, out var isFocused);
+        _ = FocusControl(id, control, out var isFocused);
         var range = maximum - minimum;
         var thumbTravel = track.Size.X - SliderThumbSize;
         var newValue = value;
@@ -518,11 +518,11 @@ public static partial class EditorUi
             Size = new Vector2(SliderThumbSize)
         };
         AddRoundRectangle(rail, Sizes.RadiusSmall, Ui.Colors.BorderStrong);
-        AddRoundRectangle(fill, Sizes.RadiusSmall, Ui.Colors.Accent);
+        AddRoundRectangle(fill, Sizes.RadiusSmall, IsReadOnly ? Ui.Colors.TextMuted : Ui.Colors.Accent);
         AddBorderedRectangle(
             thumb,
             SliderThumbSize / 2,
-            Ui.Colors.Text,
+            ControlTextColor,
             Ui.Colors.BackgroundViewport);
         if (isFocused)
         {

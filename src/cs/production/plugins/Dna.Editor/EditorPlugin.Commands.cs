@@ -12,6 +12,24 @@ public partial struct EditorPlugin
         StringSpan parameters,
         out PluginArguments arguments)
     {
+        return TakeCommand(name, parameters, out arguments) && CanChangeGame();
+    }
+
+    private static bool CanChangeGame()
+    {
+        if (Multiplayer.IsGuest)
+        {
+            CommandError("Only the host can change the game"u8);
+        }
+
+        return !Multiplayer.IsGuest;
+    }
+
+    private static bool TakeCommand(
+        StringSpan name,
+        StringSpan parameters,
+        out PluginArguments arguments)
+    {
         arguments = default;
         if (!State.IsShown || !State.AskedCommands.IsAlive)
         {
@@ -54,17 +72,17 @@ public partial struct EditorPlugin
         (State.Commands, State.AskedCommands) = (State.AskedCommands, State.Commands);
         State.AskedCommands.Clear();
         RunPlaybackCommands(ref clock);
-        if (Command("go"u8, "entity"u8, out var arguments))
+        if (TakeCommand("go"u8, "entity"u8, out var arguments))
         {
             GoToEntity(arguments.Text.AsUtf8().Trim((byte)' '));
         }
 
-        if (Command("clear"u8))
+        if (TakeCommand("clear"u8))
         {
             ClearConsole();
         }
 
-        if (Command("help"u8))
+        if (TakeCommand("help"u8))
         {
             ReplyWithCommands();
         }
@@ -79,33 +97,33 @@ public partial struct EditorPlugin
 
     private static void RunPlaybackCommands(ref GameClock clock)
     {
-        if (Command("pause"u8))
+        if (TakeCommand("pause"u8) && CanChangeGame())
         {
             clock.IsPaused = true;
             CommandReply("Paused"u8);
         }
 
-        if (Command("resume"u8))
+        if (TakeCommand("resume"u8) && CanChangeGame())
         {
             clock.IsPaused = false;
             CommandReply("Resumed"u8);
         }
 
-        if (Command("step"u8))
+        if (TakeCommand("step"u8) && CanChangeGame())
         {
             StepForward(ref clock);
             CommandReply("Paused, and stepped forward once"u8);
         }
 
-        if (Command("profile"u8))
+        if (TakeCommand("profile"u8))
         {
             ToggleProfiling();
         }
     }
 
-    private static bool Command(StringSpan name)
+    private static bool TakeCommand(StringSpan name)
     {
-        return Command(
+        return TakeCommand(
             name,
             default,
             out _);

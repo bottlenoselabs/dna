@@ -88,6 +88,14 @@ if (host.Command("spawn"u8, "count"u8, out var arguments))
 - **Its parameters** are their names, with a space between them. A command that takes none is `Command("heal"u8)`.
 - **`arguments`** has the words typed after the name: `GetWord`, `TryGetInteger`, their `Count`, and all of them as `Text`. The Console answers itself when there are more than the command takes.
 
+## In a multiplayer match
+
+Only the [host](19-multiplayer.md) can change the game with the editor. For its guests:
+
+- **The game's windows** are dimmed. One that changes only what its player sees, such as [Collision](16-engine-2d.md#seeing-collision), sets `EditorUi.IsReadOnly = false` after `BeginWindow`.
+- **The game's commands** are refused.
+- **What a plugin changes in another way,** such as in a dialog or with the mouse in the game, isn't stopped, so check `Multiplayer.IsGuest` first.
+
 ## Shapes in the world
 
 `DebugDraw` draws lines and triangles in the world, over the game's image and under its windows, to show what players don't see, such as [collision](16-engine-2d.md#seeing-collision). A game initializes it, as it does the [Ui](10-ui.md), and draws it before the Ui. The game or its plugins add the shapes:

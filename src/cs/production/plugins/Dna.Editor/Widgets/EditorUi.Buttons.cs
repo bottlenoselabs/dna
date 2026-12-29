@@ -120,6 +120,7 @@ public static partial class EditorUi
         bool isOn,
         bool isWide)
     {
+        var isDisabled = options.IsDisabled || IsReadOnly;
         var text = Ui.GetLabel(label);
         var isIconOnly = icon != UiIcon.None;
         var textStyle = options.Kind == EditorUiButtonKind.Primary ? UiTextStyle.LabelStrong : UiTextStyle.Label;
@@ -146,9 +147,13 @@ public static partial class EditorUi
         var isHeld = false;
         var isFocused = false;
         bool isHovered;
-        if (options.IsDisabled)
+        if (isDisabled)
         {
             isHovered = Ui.IsHovered(item) && Ui.State.HeldId == 0;
+            if (IsReadOnly)
+            {
+                _ = FocusControl(id, item, out _);
+            }
         }
         else
         {
@@ -160,11 +165,11 @@ public static partial class EditorUi
             isKeyPressed = Focus(id, item, out isFocused);
         }
 
-        var kind = options.IsDisabled && options.Kind == EditorUiButtonKind.Primary ? EditorUiButtonKind.Default : options.Kind;
-        var isLit = !options.IsDisabled && (isHovered || isHeld);
+        var kind = isDisabled && options.Kind == EditorUiButtonKind.Primary ? EditorUiButtonKind.Default : options.Kind;
+        var isLit = !isDisabled && (isHovered || isHeld);
         var fill = GetButtonFill(kind, isOn, isLit);
         var content = GetButtonContent(kind, isOn);
-        if (options.IsDisabled)
+        if (isDisabled)
         {
             content = isOn ? Ui.Colors.BorderStrong : Ui.Colors.TextMuted;
         }

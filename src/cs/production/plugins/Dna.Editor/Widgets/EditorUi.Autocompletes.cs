@@ -156,6 +156,11 @@ public static partial class EditorUi
         StringSpan value)
     {
         ref var ui = ref Ui.State;
+        if (IsReadOnly)
+        {
+            return false;
+        }
+
         if (state.AutocompleteId == id)
         {
             return true;

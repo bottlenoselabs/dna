@@ -19,7 +19,13 @@ public partial struct EditorPlugin
 
         State.Windows[index].IsBegun = true;
         State.Windows[index].IsUsed = true;
-        return State.IsShown && BeginWindow(index);
+        if (!State.IsShown || !BeginWindow(index))
+        {
+            return false;
+        }
+
+        EditorUi.IsReadOnly = Multiplayer.IsGuest;
+        return true;
     }
 
     public static void EndWindow()

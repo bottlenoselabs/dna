@@ -91,7 +91,7 @@ public static partial class App
         set => SharedState.FrameRateTarget = FrameRates.IsTarget(value) ? value : FrameRates.BestPerformance;
     }
 
-    private static ref AppSharedState SharedState
+    internal static ref AppSharedState SharedState
     {
         get
         {

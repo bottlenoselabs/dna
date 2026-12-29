@@ -103,11 +103,12 @@ public static partial class EditorUi
             return false;
         }
 
+        var isDisabled = options.IsDisabled || IsReadOnly;
         var contentTop = list.RowCount * Sizes.RowHeight;
         list.RowCount++;
         var id = Ui.GetId(label);
         var isChosen = false;
-        if (!options.IsDisabled && list.IsFocused)
+        if (!isDisabled && list.IsFocused)
         {
             Ui.NoteNeighbor(
                 ref state.ListBoxSelected,
@@ -133,7 +134,7 @@ public static partial class EditorUi
             Size = new Vector2(list.Rows.Size.X, Sizes.RowHeight)
         };
         var isHovered = false;
-        if (!options.IsDisabled)
+        if (!isDisabled)
         {
             isChosen |= Ui.Press(
                 id,
@@ -302,7 +303,7 @@ public static partial class EditorUi
             AddRoundRectangle(row, Sizes.RadiusSmall, Ui.Colors.BackgroundRaised);
         }
 
-        var textColor = isSelected ? Ui.Colors.OnToggle : options.IsDisabled ? Ui.Colors.TextMuted : Ui.Colors.Text;
+        var textColor = isSelected ? Ui.Colors.OnToggle : options.IsDisabled ? Ui.Colors.TextMuted : ControlTextColor;
         Ui.AddText(row.Position + new Vector2(ListBoxRowPaddingX, RowTextTop), text, textColor);
         if (options.Trailing.IsEmpty)
         {

@@ -34,12 +34,12 @@ public static partial class EditorUi
         }
 
         var id = Ui.GetId(label);
-        var isClicked = Ui.Press(
+        var isClicked = PressControl(
             id,
             button,
             out var isHovered,
             out var isHeld);
-        var isKeyPressed = Focus(id, button, out var isFocused);
+        var isKeyPressed = FocusControl(id, button, out var isFocused);
         DrawDropdownButton(button, value, isHovered || isHeld);
         if (isFocused)
         {
@@ -77,7 +77,7 @@ public static partial class EditorUi
         }
 
         var id = Ui.GetId(label);
-        var isClicked = Ui.Press(
+        var isClicked = PressControl(
             id,
             item,
             out var isLit,
@@ -230,8 +230,8 @@ public static partial class EditorUi
             isLit ? Ui.Colors.Divider : Ui.Colors.BackgroundRaised,
             Ui.Colors.BorderStrong);
         Ui.PushClip(valueArea);
-        Ui.AddText(button.Position + new Vector2(DropdownValueLeft, RowTextTop), value, Ui.Colors.Text);
+        Ui.AddText(button.Position + new Vector2(DropdownValueLeft, RowTextTop), value, ControlTextColor);
         Ui.PopClip();
-        Ui.AddIcon(arrow, UiIcon.ChevronDown, Ui.Colors.Text);
+        Ui.AddIcon(arrow, UiIcon.ChevronDown, ControlTextColor);
     }
 }

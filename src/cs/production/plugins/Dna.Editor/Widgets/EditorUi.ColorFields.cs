@@ -48,12 +48,12 @@ public static partial class EditorUi
         }
 
         var id = Ui.GetId(label);
-        var isClicked = Ui.Press(
+        var isClicked = PressControl(
             id,
             button,
             out var isHovered,
             out var isHeld);
-        var isKeyPressed = Focus(id, button, out var isFocused);
+        var isKeyPressed = FocusControl(id, button, out var isFocused);
         DrawColorButton(
             button,
             color,
@@ -125,12 +125,12 @@ public static partial class EditorUi
         }
 
         var id = Ui.GetId("Color"u8);
-        _ = Ui.Press(
+        _ = PressControl(
             id,
             square,
             out _,
             out var isHeld);
-        _ = Focus(id, square, out var isFocused);
+        _ = FocusControl(id, square, out var isFocused);
         ref var picked = ref state.PickedColor;
         var old = picked;
         if (isHeld)
@@ -169,12 +169,12 @@ public static partial class EditorUi
             Size = new Vector2(row.Size.X, ColorThumbSize)
         };
         var id = Ui.GetId("Hue"u8);
-        _ = Ui.Press(
+        _ = PressControl(
             id,
             strip,
             out _,
             out var isHeld);
-        _ = Focus(id, strip, out var isFocused);
+        _ = FocusControl(id, strip, out var isFocused);
         ref var hue = ref state.PickedColor.X;
         var old = hue;
         if (isHeld)
@@ -324,7 +324,7 @@ public static partial class EditorUi
             button.Position + new Vector2(SwatchValueLeft, top),
             state.ShownText,
             UiTextStyle.Value,
-            Ui.Colors.Text);
+            ControlTextColor);
     }
 
     private static void DrawOpacity(in UiRectangle swatch, Vector4 color)
