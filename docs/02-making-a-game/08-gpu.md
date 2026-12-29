@@ -327,7 +327,7 @@ The graphics API is chosen when the game is built, not while it runs. `-p:GpuApi
   - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
 - **`None`** is a game without a GPU, for tests, CI and AI tools. It's never the default. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
-The default is for the platform that a game is built for: the computer that builds it, or another one named with `ZeroTarget` or `RuntimeIdentifier`, such as `-p:ZeroTarget=linux-x64`.
+The default is for the computer that builds the game, or for another platform named with `ZeroTarget`, such as `-p:ZeroTarget=linux-x64`. With .NET's `RuntimeIdentifier`, name the API too.
 
 - **A build for another API** than the computer's own, from `-p:GpuApi=` or `-p:ZeroTarget=`, goes to a folder of its own, such as `artifacts/none`.
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
