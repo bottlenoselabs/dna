@@ -46,6 +46,7 @@ internal partial struct EditorUiState : IPluginState
     public uint MenuToOpenId;
     public bool IsMenuOpen;
     public bool IsInMenu;
+    public bool IsInToolbarLeading;
     public bool IsMenuCheckable;
     public float MenuLabelsWidth;
     public UiRectangle ContextMenuAnchor;

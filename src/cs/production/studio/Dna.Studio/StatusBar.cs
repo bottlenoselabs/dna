@@ -1,0 +1,53 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Studio;
+
+internal static class StatusBar
+{
+    public static void Show(in Workspace workspace)
+    {
+        ref readonly var run = ref workspace.GameRun;
+        EditorUi.BeginStatusBar();
+        EditorUi.Indent();
+        if (run.ChosenProject.IsEmpty)
+        {
+            EditorUi.Text("There's no game to start. Build DNA Studio again after you add one."u8);
+        }
+        else if (run.IsRunning)
+        {
+            EditorUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project.AsUtf8()));
+        }
+        else if (workspace.Sound.IsBeingMade)
+        {
+            EditorUi.Text(SoundPanel.GetStepText(workspace.Sound));
+        }
+        else if (run.Result.IsEmpty)
+        {
+            EditorUi.Text("{0} isn't running."u8, GameListFunctions.GetName(run.ChosenProject));
+        }
+        else
+        {
+            EditorUi.Text(run.Result.AsUtf8());
+        }
+
+        EditorUi.Unindent();
+        EditorUi.EndStatusBar();
+    }
+
+    private static ReadOnlySpan<byte> GetStepText(in GameRun run)
+    {
+        if (run.IsStopping)
+        {
+            return "Stopping {0}... If it doesn't stop, press Stop again."u8;
+        }
+
+        return run.Step switch
+        {
+            GameRunStep.BuildingAssetyard => "Building Assetyard, which cooks the assets of {0}..."u8,
+            GameRunStep.Cooking => "Cooking the assets of {0}..."u8,
+            GameRunStep.Building => "Building {0}..."u8,
+            _ => run.HasWindow ? "Playing {0}. F1 in the game shows the in-game editor."u8 : "Testing {0} without a window..."u8
+        };
+    }
+}

@@ -14,6 +14,9 @@ public sealed class EditorUiToolbarTests : IDisposable
     private UiRectangle _first;
     private UiRectangle _second;
     private UiRectangle _third;
+    private UiRectangle _firstLeading;
+    private UiRectangle _lastLeading;
+    private int _leadingCount;
     private bool _isFirstClicked;
     private bool _hasMenuBar = true;
     private bool _hasToolbar = true;
@@ -216,6 +219,28 @@ public sealed class EditorUiToolbarTests : IDisposable
     }
 
     [Fact]
+    public void WhenTextsAndAButtonAreShownInAStatusBar_ThenAllAreInTheMiddleOfItsRow()
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        EditorUi.BeginStatusBar();
+        EditorUi.Text("Ready"u8);
+        var text = GetLastItem();
+        EditorUi.SameLine();
+        EditorUi.Text("Set"u8);
+        var secondText = GetLastItem();
+        EditorUi.SameLine();
+        _ = EditorUi.Button("Show"u8);
+        var button = GetLastItem();
+        EditorUi.EndStatusBar();
+
+        Assert.Equal(Size - UiSizes.RowHeight, button.Position.Y);
+        Assert.Equal(button.Position.Y + (button.Size.Y / 2), text.Position.Y + (text.Size.Y / 2));
+        Assert.Equal(text.Position.Y, secondText.Position.Y);
+        Assert.True(text.Size.Y < button.Size.Y);
+    }
+
+    [Fact]
     public void GivenAWindow_WhenAToolbarBeginsInsideOfIt_ThenItIsAProblem()
     {
         InitializeOrSkip();
@@ -251,6 +276,69 @@ public sealed class EditorUiToolbarTests : IDisposable
         Assert.Single(LogMessages.Messages);
         Assert.Contains(LogMessages.Messages, message => message.Contains("the toolbar ends with EditorUi.EndToolbar", StringComparison.Ordinal));
         EditorUi.EndToolbar();
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(20, 16)]
+    public void GivenALeadingZone_WhenAToolbarIsShown_ThenTheOtherWidgetsAreInTheMiddleOrRightOfIt(int leadingCount, int spaceAfter)
+    {
+        InitializeOrSkip();
+        _leadingCount = leadingCount;
+
+        Show();
+        Show();
+
+        var leadingRight = _lastLeading.Position.X + _lastLeading.Size.X;
+        var leftSpace = _first.Position.X;
+        var rightSpace = Size - _third.Position.X - _third.Size.X;
+        Assert.Equal(UiSizes.Space2, _firstLeading.Position.X);
+        Assert.Equal(_firstLeading.Position.Y, _first.Position.Y);
+        Assert.Equal(spaceAfter == 0, Math.Abs(rightSpace - leftSpace) <= 1);
+        Assert.True(spaceAfter == 0 || _first.Position.X == leadingRight + spaceAfter);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAToolbarWithAWidget_WhenItsLeadingZoneBegins_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        EditorUi.BeginToolbar();
+        _ = EditorUi.Button("First"u8);
+
+        EditorUi.BeginToolbarLeading();
+
+        Assert.Contains("goes right after EditorUi.BeginToolbar", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        EditorUi.EndToolbar();
+    }
+
+    [Fact]
+    public void GivenNoLeadingZone_WhenOneIsEnded_ThenItIsAProblem()
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        EditorUi.BeginToolbar();
+
+        EditorUi.EndToolbarLeading();
+
+        Assert.Single(LogMessages.Messages);
+        EditorUi.EndToolbar();
+    }
+
+    [Fact]
+    public void GivenALeadingZoneThatBegan_WhenTheToolbarIsEnded_ThenItIsAProblemAndTheNextFrameHasNone()
+    {
+        InitializeOrSkip();
+        EditorUiTestFrame.Begin(Size, Size, 1);
+        EditorUi.BeginToolbar();
+        EditorUi.BeginToolbarLeading();
+
+        EditorUi.EndToolbar();
+        _leadingCount = 1;
+        Show();
+
+        Assert.Contains("before EditorUi.EndToolbarLeading", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     private static UiRectangle GetLastItem()
@@ -291,6 +379,7 @@ public sealed class EditorUiToolbarTests : IDisposable
     private void ShowToolbar()
     {
         EditorUi.BeginToolbar();
+        ShowLeading();
         _isFirstClicked = EditorUi.Button("First"u8, UiIcon.Pause);
         _first = GetLastItem();
         _ = EditorUi.Button("Second"u8, UiIcon.Step);
@@ -299,6 +388,26 @@ public sealed class EditorUiToolbarTests : IDisposable
         _ = EditorUi.Button("Third"u8, UiIcon.Record);
         _third = GetLastItem();
         EditorUi.EndToolbar();
+    }
+
+    private void ShowLeading()
+    {
+        if (_leadingCount == 0)
+        {
+            return;
+        }
+
+        EditorUi.BeginToolbarLeading();
+        for (var i = 0; i < _leadingCount; i++)
+        {
+            Ui.PushId(i);
+            _ = EditorUi.Button("Leading"u8, UiIcon.Sidebar);
+            Ui.PopId();
+            _lastLeading = GetLastItem();
+            _firstLeading = i == 0 ? _lastLeading : _firstLeading;
+        }
+
+        EditorUi.EndToolbarLeading();
     }
 
     private void Click(Vector2 position)

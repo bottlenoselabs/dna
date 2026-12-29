@@ -9,10 +9,10 @@ dotnet run --project src/cs/production/studio/Dna.Studio
 
 ## Starting a game
 
-Choose one of the games in `src/cs/games`. Both buttons cook its assets and build it first:
+Choose one of the games in `src/cs/games`, at the left of the toolbar. Both buttons cook its assets and build it first, and the status bar says how far they are:
 
 - **Play** opens the game in a window of its own, with its [in-game editor](13-in-game-editor.md).
-- **Play Without a Window** plays 600 frames and says how the game ended, to test it.
+- **Test** plays 600 frames without a window, and the status bar says how the game ended.
 
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
 
@@ -35,7 +35,7 @@ Questions count towards the limits of your Claude plan. If `ANTHROPIC_API_KEY` i
 
 1. Describe it, such as "a short laser that falls in pitch", and press Enter. Claude writes a [`.sound.json` file](17-sounds.md#describing-a-sound), and you hear it, [on macOS](17-sounds.md).
 2. Describe it again until you like it. **Play** plays the last one again.
-3. Give it a name, such as `laser`, and press **Keep in the Game**. It goes in the chosen game's `assets/raw/sounds`, and the game's code can play it.
+3. Give it a name, such as `laser`, and press **Keep in the game**. It goes in the chosen game's `assets/raw/sounds`, and the game's code can play it.
 
 - **Your game's sounds are locked.** One with the same name is never changed.
 - **`laser.origin.json`,** beside the sound, says how it was made: your description, the model, the date and a hash of the file. Commit it with the sound.

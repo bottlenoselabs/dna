@@ -8,6 +8,8 @@ internal struct StudioGame : IApp
     private const float FontPixelsPerScreen = 900;
     private const long LongestWaitForAProgramTicks = TimeSpan.TicksPerSecond / 10;
 
+    private static ReadOnlySpan<byte> SoundTitle => "Sound"u8;
+
     public static int Run()
     {
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
@@ -19,18 +21,11 @@ internal struct StudioGame : IApp
             return 1;
         }
 
-        var gameRun = GameRun.Create();
-        var chat = Chat.Create();
-        var sound = SoundDraft.Create();
-        var player = SoundPlayer.Create();
-        var isAlive = gameRun.IsAlive && chat.IsAlive && sound.IsAlive;
+        var workspace = Workspace.Create();
+        var isAlive = workspace.IsAlive;
         if (isAlive)
         {
-            Show(
-                ref gameRun,
-                ref chat,
-                ref sound,
-                ref player);
+            Show(ref workspace);
             GpuDevice.WaitIdle();
         }
         else
@@ -38,32 +33,22 @@ internal struct StudioGame : IApp
             Log.Error("There's no memory left for DNA Studio."u8);
         }
 
-        player.Destroy();
-        sound.Destroy();
-        chat.Destroy();
-        gameRun.Destroy();
+        workspace.Destroy();
         EditorUi.Shutdown();
         return isAlive ? 0 : 1;
     }
 
-    private static void Show(
-        ref GameRun gameRun,
-        ref Chat chat,
-        ref SoundDraft sound,
-        ref SoundPlayer player)
+    private static void Show(ref Workspace workspace)
     {
         var wasProgramRunning = false;
-        while (App.BeginFrame(out var frame))
+        while (!workspace.IsQuitting && App.BeginFrame(out var frame))
         {
             while (Input.PollEvent(out var inputEvent))
             {
                 _ = Ui.HandleEvent(inputEvent);
             }
 
-            GameRunFunctions.Update(ref gameRun);
-            ChatFunctions.ReadAnswer(ref chat);
-            SoundDraftFunctions.Update(ref sound, !gameRun.IsUsingAssetyard);
-            player.Update(ref sound);
+            workspace.Update();
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Ui.BeginFrame(
@@ -72,11 +57,7 @@ internal struct StudioGame : IApp
                     (int)MathF.Round(renderTarget.Height / FontPixelsPerScreen),
                     frame.ElapsedTime);
                 EditorUi.BeginFrame();
-                ShowWindow(
-                    ref gameRun,
-                    ref chat,
-                    ref sound,
-                    player);
+                ShowPanels(ref workspace);
 
                 var commands = frame.Commands;
                 var renderPass = new GpuRenderPass
@@ -90,47 +71,33 @@ internal struct StudioGame : IApp
             }
 
             frame.End();
-            var isProgramRunning = gameRun.IsRunning || chat.Program.IsAlive || sound.IsBeingMade;
+            var isProgramRunning = workspace.IsProgramRunning;
             var isWaitShort = isProgramRunning || wasProgramRunning;
             App.WaitForInput(isWaitShort ? TimeSpan.FromTicks(LongestWaitForAProgramTicks) : TimeSpan.MaxValue);
             wasProgramRunning = isProgramRunning;
         }
     }
 
-    private static void ShowWindow(
-        ref GameRun gameRun,
-        ref Chat chat,
-        ref SoundDraft sound,
-        in SoundPlayer player)
+    private static void ShowPanels(ref Workspace workspace)
     {
-        var windowOptions = new EditorUiWindowOptions { IsFilling = true };
-        if (!EditorUi.BeginWindow("DNA Studio"u8, windowOptions))
+        Menus.Show(ref workspace);
+        GameToolbar.Show(ref workspace);
+        StatusBar.Show(workspace);
+        workspace.SoundPlace.ShowDock(SoundTitle);
+        var assistantOptions = new EditorUiWindowOptions { IsFilling = true };
+        if (EditorUi.BeginWindow("Assistant"u8, assistantOptions))
         {
-            return;
+            ChatPanel.Show(ref workspace.Chat);
+            EditorUi.EndWindow();
         }
 
-        var panelOptions = new EditorUiPanelOptions { IsPadded = true };
-        if (EditorUi.BeginPanel("Game"u8, panelOptions))
-        {
-            GamePanel.Show(ref gameRun, !sound.IsUsingAssetyard);
-            EditorUi.EndPanel();
-        }
-
-        if (EditorUi.BeginPanel("Sound"u8, panelOptions))
+        if (workspace.SoundPlace.BeginWindow(SoundTitle))
         {
             SoundPanel.Show(
-                ref sound,
-                player,
-                GameListFunctions.GetProject(gameRun.Games.Bytes, gameRun.ChosenGame));
-            EditorUi.EndPanel();
+                ref workspace.Sound,
+                workspace.Player,
+                workspace.GameRun.ChosenProject);
+            EditorUi.EndWindow();
         }
-
-        if (EditorUi.BeginPanel("Chat"u8, panelOptions))
-        {
-            ChatPanel.Show(ref chat);
-            EditorUi.EndPanel();
-        }
-
-        EditorUi.EndWindow();
     }
 }

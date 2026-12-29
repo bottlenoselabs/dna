@@ -7,6 +7,7 @@ internal static class ChatPanel
 {
     public static void Show(ref Chat chat)
     {
+        EditorUi.Text("Assistant"u8, UiTextStyle.Heading);
         ShowDraft(ref chat);
         ShowButtons(ref chat);
         if (!chat.Problem.IsEmpty)
