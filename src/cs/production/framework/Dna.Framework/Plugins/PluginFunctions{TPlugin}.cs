@@ -104,7 +104,7 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.Show(plugin, host, ref clock);
     }
 
-    private static bool BeginWindow(ReadOnlySpan<byte> title)
+    private static bool BeginWindow(StringSpan title)
     {
         return TPlugin.BeginWindow(title);
     }
@@ -115,8 +115,8 @@ internal static class PluginFunctions<TPlugin>
     }
 
     private static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments)
     {
         return TPlugin.Command(
@@ -125,12 +125,12 @@ internal static class PluginFunctions<TPlugin>
             out arguments);
     }
 
-    private static void CommandReply(ReadOnlySpan<byte> utf8)
+    private static void CommandReply(StringSpan utf8)
     {
         TPlugin.CommandReply(utf8);
     }
 
-    private static void CommandError(ReadOnlySpan<byte> utf8)
+    private static void CommandError(StringSpan utf8)
     {
         TPlugin.CommandError(utf8);
     }

@@ -65,9 +65,9 @@ internal partial struct CountedPlugin : IPlugin
         };
     }
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title)
+    public static bool BeginWindow(StringSpan title)
     {
-        return title.SequenceEqual("Cheats"u8);
+        return title == "Cheats"u8;
     }
 
     public static void EndWindow()
@@ -76,21 +76,21 @@ internal partial struct CountedPlugin : IPlugin
     }
 
     public static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments)
     {
         arguments = new PluginArguments(parameters);
-        return name.SequenceEqual("spawn"u8);
+        return name == "spawn"u8;
     }
 
-    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(StringSpan utf8)
     {
-        Replies += $"{Utf8Strings.ToString(utf8)}.";
+        Replies += $"{Utf8Strings.ToString(utf8.AsUtf8())}.";
     }
 
-    public static void CommandError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(StringSpan utf8)
     {
-        Replies += $"{Utf8Strings.ToString(utf8)}!";
+        Replies += $"{Utf8Strings.ToString(utf8.AsUtf8())}!";
     }
 }

@@ -20,7 +20,7 @@ public sealed class PluginArgumentsTests
         var arguments = new PluginArguments(Encoding.UTF8.GetBytes(text));
 
         Assert.Equal(count, arguments.Count);
-        Assert.Equal(last, Utf8Strings.ToString(arguments.GetWord(Math.Max(count - 1, 0))));
+        Assert.Equal(last, Utf8Strings.ToString(arguments.GetWord(Math.Max(count - 1, 0)).AsUtf8()));
         Assert.True(arguments.GetWord(count).IsEmpty);
     }
 

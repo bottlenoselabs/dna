@@ -409,11 +409,11 @@ public sealed class EndsRefAnalyzerTests
                 public static void Shutdown() { }
                 public static bool HandleEvent(in InputEvent inputEvent, bool isUsed) { return false; }
                 public static GpuViewport Show(Plugin plugin, Plugin host, ref GameClock clock) { _ = s_world.CreateEntity(); return default; }
-                public static bool BeginWindow(ReadOnlySpan<byte> title) { return false; }
+                public static bool BeginWindow(StringSpan title) { return false; }
                 public static void EndWindow() { }
-                public static bool Command(ReadOnlySpan<byte> name, ReadOnlySpan<byte> parameters, out PluginArguments arguments) { arguments = default; return false; }
-                public static void CommandReply(ReadOnlySpan<byte> utf8) { }
-                public static void CommandError(ReadOnlySpan<byte> utf8) { }
+                public static bool Command(StringSpan name, StringSpan parameters, out PluginArguments arguments) { arguments = default; return false; }
+                public static void CommandReply(StringSpan utf8) { }
+                public static void CommandError(StringSpan utf8) { }
                 public static void RegisterEntityTypes() { }
             }
             """;

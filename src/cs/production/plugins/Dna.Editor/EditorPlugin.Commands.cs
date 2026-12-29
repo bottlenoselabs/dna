@@ -8,8 +8,8 @@ public partial struct EditorPlugin
     private const int MaximumCommandCount = 64;
 
     public static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments)
     {
         arguments = default;
@@ -20,8 +20,8 @@ public partial struct EditorPlugin
 
         var command = new ConsoleCommand
         {
-            Name = name,
-            Parameters = parameters
+            Name = new StringInline(name),
+            Parameters = new StringInline(parameters)
         };
         _ = State.AskedCommands.Add(command);
         if (!State.IsCommandEntered)
@@ -56,7 +56,7 @@ public partial struct EditorPlugin
         RunPlaybackCommands(ref clock);
         if (Command("go"u8, "entity"u8, out var arguments))
         {
-            GoToEntity(arguments.Text.Trim((byte)' '));
+            GoToEntity(arguments.Text.AsUtf8().Trim((byte)' '));
         }
 
         if (Command("clear"u8))
@@ -103,7 +103,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static bool Command(ReadOnlySpan<byte> name)
+    private static bool Command(StringSpan name)
     {
         return Command(
             name,
@@ -151,7 +151,7 @@ public partial struct EditorPlugin
             OpenWindow(EditorState.EntitiesWindow);
             State.Text.Clear();
             _ = State.Text.AppendFormat("Selected #{0} in {1}"u8, number, world.Name);
-            CommandReply(State.Text.AsUtf8());
+            CommandReply(State.Text);
             return;
         }
 
@@ -191,22 +191,22 @@ public partial struct EditorPlugin
         {
             State.Label.Clear();
             AppendUsage(State.Commands[i]);
-            CommandReply(State.Label.AsUtf8());
+            CommandReply(State.Label);
         }
     }
 
     private static void AppendUsage(in ConsoleCommand command)
     {
         _ = State.Label.Append(command.Name);
-        var parameters = new PluginArguments(command.Parameters.AsUtf8());
+        var parameters = new PluginArguments(command.Parameters);
         for (var i = 0; i < parameters.Count; i++)
         {
             _ = State.Label.AppendFormat(" <{0}>"u8, parameters.GetWord(i));
         }
     }
 
-    private static bool StartsWithIgnoringCase(ReadOnlySpan<byte> text, ReadOnlySpan<byte> start)
+    private static bool StartsWithIgnoringCase(StringSpan text, StringSpan start)
     {
-        return start.Length <= text.Length && ContainsIgnoringCase(text[..start.Length], start);
+        return start.Length <= text.Length && ContainsIgnoringCase(text.AsUtf8()[..start.Length], start);
     }
 }

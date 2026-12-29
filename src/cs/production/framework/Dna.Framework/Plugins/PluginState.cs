@@ -16,9 +16,9 @@ internal struct PluginState
     public delegate*<bool> HasInput;
     public delegate*<in InputEvent, bool, bool> HandleEvent;
     public delegate*<Plugin, Plugin, ref GameClock, GpuViewport> Show;
-    public delegate*<ReadOnlySpan<byte>, bool> BeginWindow;
+    public delegate*<StringSpan, bool> BeginWindow;
     public delegate*<void> EndWindow;
-    public delegate*<ReadOnlySpan<byte>, ReadOnlySpan<byte>, out PluginArguments, bool> Command;
-    public delegate*<ReadOnlySpan<byte>, void> CommandReply;
-    public delegate*<ReadOnlySpan<byte>, void> CommandError;
+    public delegate*<StringSpan, StringSpan, out PluginArguments, bool> Command;
+    public delegate*<StringSpan, void> CommandReply;
+    public delegate*<StringSpan, void> CommandError;
 }

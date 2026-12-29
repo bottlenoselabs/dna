@@ -9,12 +9,12 @@ public partial struct EditorPlugin
     internal const int MaximumConsoleLineCount = 256;
     private const float CommandColumnWidth = 240;
 
-    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(StringSpan utf8)
     {
         AddConsoleLine(ConsoleLineKind.Result, utf8);
     }
 
-    public static void CommandError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(StringSpan utf8)
     {
         AddConsoleLine(ConsoleLineKind.Error, utf8);
     }
@@ -100,7 +100,7 @@ public partial struct EditorPlugin
     private static void CompleteCommand()
     {
         var typed = SkipSlash(State.Command.AsUtf8());
-        var hasSlash = typed.Length < State.Command.AsUtf8().Length;
+        var hasSlash = typed.Length < State.Command.Length;
         var matchCount = 0;
         var firstMatch = 0;
         var sharedLength = 0;
@@ -173,19 +173,19 @@ public partial struct EditorPlugin
 
     private static void ShowMatchingCommands()
     {
-        var isTyping = !State.Command.AsUtf8().IsEmpty;
+        var isTyping = !State.Command.IsEmpty;
         var typed = SkipSlash(State.Command.AsUtf8());
         var name = TakeUntil((byte)' ', ref typed);
         State.Label.Clear();
         for (var i = 0; i < State.Commands.Count && isTyping; i++)
         {
             ref readonly var command = ref State.Commands[i];
-            if (!StartsWithIgnoringCase(command.Name.AsUtf8(), name))
+            if (!StartsWithIgnoringCase(command.Name, name))
             {
                 continue;
             }
 
-            if (!State.Label.AsUtf8().IsEmpty)
+            if (!State.Label.IsEmpty)
             {
                 _ = State.Label.Append(" · "u8);
             }
@@ -231,14 +231,14 @@ public partial struct EditorPlugin
         }
     }
 
-    private static void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    private static void CommandError(StringSpan template, in StringFormatValue value)
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat(template, value);
-        AddConsoleLine(ConsoleLineKind.Error, State.Text.AsUtf8());
+        AddConsoleLine(ConsoleLineKind.Error, State.Text);
     }
 
-    private static void AddConsoleLine(ConsoleLineKind kind, ReadOnlySpan<byte> utf8)
+    private static void AddConsoleLine(ConsoleLineKind kind, StringSpan utf8)
     {
         if (!State.Command.IsAlive || utf8.IsEmpty)
         {

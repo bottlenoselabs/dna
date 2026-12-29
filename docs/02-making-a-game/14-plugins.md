@@ -84,15 +84,15 @@ public partial struct EditorPlugin : IPlugin
 
     public static GpuViewport Show(Plugin plugin, Plugin host, ref GameClock clock)
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title)
+    public static bool BeginWindow(StringSpan title)
 
     public static void EndWindow()
 
-    public static bool Command(ReadOnlySpan<byte> name, ReadOnlySpan<byte> parameters, out PluginArguments arguments)
+    public static bool Command(StringSpan name, StringSpan parameters, out PluginArguments arguments)
 
-    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(StringSpan utf8)
 
-    public static void CommandError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(StringSpan utf8)
 }
 ```
 

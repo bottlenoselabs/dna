@@ -268,7 +268,7 @@ public partial struct EditorPlugin
         return true;
     }
 
-    private static ReadOnlySpan<byte> GetDockName(EditorUiDock dock)
+    private static StringSpan GetDockName(EditorUiDock dock)
     {
         return dock switch
         {
@@ -279,12 +279,12 @@ public partial struct EditorPlugin
         };
     }
 
-    private static bool TryFindDock(ReadOnlySpan<byte> name, out EditorUiDock dock)
+    private static bool TryFindDock(StringSpan name, out EditorUiDock dock)
     {
         for (var i = 0; i < DockCount; i++)
         {
             dock = (EditorUiDock)i;
-            if (name.SequenceEqual(GetDockName(dock)))
+            if (name == GetDockName(dock))
             {
                 return true;
             }

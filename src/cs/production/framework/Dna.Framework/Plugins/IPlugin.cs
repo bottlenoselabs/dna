@@ -21,18 +21,18 @@ public interface IPlugin
         Plugin host,
         ref GameClock clock);
 
-    static abstract bool BeginWindow(ReadOnlySpan<byte> title);
+    static abstract bool BeginWindow(StringSpan title);
 
     static abstract void EndWindow();
 
     static abstract bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments);
 
-    static abstract void CommandReply(ReadOnlySpan<byte> utf8);
+    static abstract void CommandReply(StringSpan utf8);
 
-    static abstract void CommandError(ReadOnlySpan<byte> utf8);
+    static abstract void CommandError(StringSpan utf8);
 
     static abstract void RegisterEntityTypes();
 }
