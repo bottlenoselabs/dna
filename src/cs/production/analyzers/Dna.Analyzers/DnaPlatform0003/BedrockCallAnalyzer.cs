@@ -26,7 +26,6 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableHashSet<string> TypesForEveryone = ImmutableHashSet.Create(
         "Process",
-        "Checks",
         "TargetPlatform",
         "Utf16",
         "Utf8");

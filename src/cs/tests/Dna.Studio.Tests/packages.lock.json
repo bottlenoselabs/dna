@@ -143,6 +143,7 @@
           "bottlenoselabs.Dna.Runtime.Bedrock.Metal": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock.Vulkan": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock.WebGpu": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.DotNet": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
@@ -178,10 +179,17 @@
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
         }
       },
+      "bottlenoselabs.Dna.Runtime.Checks": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+        }
+      },
       "bottlenoselabs.Dna.Runtime.Collections": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
@@ -193,6 +201,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
       },
@@ -200,7 +209,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
-          "bottlenoselabs.Dna.Runtime.Collections": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
@@ -212,6 +221,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
@@ -231,13 +241,15 @@
       "bottlenoselabs.Dna.Runtime.Maths": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Runtime.Memory": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Threads": "[1.0.0, )"
@@ -247,6 +259,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
@@ -255,6 +268,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )",
@@ -264,13 +278,15 @@
       "bottlenoselabs.Dna.Runtime.Strings": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Runtime.Threads": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
