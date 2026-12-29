@@ -6,19 +6,19 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly ref struct PluginArguments
 {
-    public PluginArguments(ReadOnlySpan<byte> text)
+    public PluginArguments(StringSpan text)
     {
         Text = text;
     }
 
-    public ReadOnlySpan<byte> Text { get; }
+    public StringSpan Text { get; }
 
     public int Count
     {
         get
         {
             var count = 0;
-            var rest = Text;
+            var rest = Text.AsUtf8();
             while (!TakeWord(ref rest).IsEmpty)
             {
                 count++;
@@ -28,9 +28,9 @@ public readonly ref struct PluginArguments
         }
     }
 
-    public ReadOnlySpan<byte> GetWord(int index)
+    public StringSpan GetWord(int index)
     {
-        var rest = Text;
+        var rest = Text.AsUtf8();
         for (var i = 0; i < index; i++)
         {
             _ = TakeWord(ref rest);
@@ -41,7 +41,7 @@ public readonly ref struct PluginArguments
 
     public bool TryGetInteger(int index, out int value)
     {
-        var word = GetWord(index);
+        var word = GetWord(index).AsUtf8();
         var length = Utf8.ReadInteger(word, out value);
         if (length > 0 && length == word.Length)
         {

@@ -78,18 +78,18 @@ public partial struct EditorPlugin
         State.OpenCodeError = 0;
     }
 
-    private static CodeState ParseCodeState(ReadOnlySpan<byte> text)
+    private static CodeState ParseCodeState(StringSpan text)
     {
-        if (text.SequenceEqual("Building"u8))
+        if (text == "Building"u8)
         {
             return CodeState.Building;
         }
 
-        if (text.SequenceEqual("Failed"u8))
+        if (text == "Failed"u8)
         {
             return CodeState.Failed;
         }
 
-        return text.SequenceEqual("Unchanged"u8) ? CodeState.Unchanged : CodeState.Ready;
+        return text == "Unchanged"u8 ? CodeState.Unchanged : CodeState.Ready;
     }
 }

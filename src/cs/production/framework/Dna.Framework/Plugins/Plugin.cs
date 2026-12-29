@@ -143,7 +143,7 @@ public struct Plugin
         }
     }
 
-    public readonly bool BeginWindow(ReadOnlySpan<byte> title)
+    public readonly bool BeginWindow(StringSpan title)
     {
         unsafe
         {
@@ -162,7 +162,7 @@ public struct Plugin
         }
     }
 
-    public readonly bool Command(ReadOnlySpan<byte> name)
+    public readonly bool Command(StringSpan name)
     {
         return Command(
             name,
@@ -171,8 +171,8 @@ public struct Plugin
     }
 
     public readonly bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments)
     {
         unsafe
@@ -187,7 +187,7 @@ public struct Plugin
         }
     }
 
-    public readonly void CommandReply(ReadOnlySpan<byte> utf8)
+    public readonly void CommandReply(StringSpan utf8)
     {
         unsafe
         {
@@ -198,13 +198,13 @@ public struct Plugin
         }
     }
 
-    public readonly void CommandReply(ReadOnlySpan<byte> template, in StringFormatValue value)
+    public readonly void CommandReply(StringSpan template, in StringFormatValue value)
     {
         Span<byte> reply = stackalloc byte[MaximumReplyBytes];
         CommandReply(Format(reply, template, value));
     }
 
-    public readonly void CommandError(ReadOnlySpan<byte> utf8)
+    public readonly void CommandError(StringSpan utf8)
     {
         unsafe
         {
@@ -215,7 +215,7 @@ public struct Plugin
         }
     }
 
-    public readonly void CommandError(ReadOnlySpan<byte> template, in StringFormatValue value)
+    public readonly void CommandError(StringSpan template, in StringFormatValue value)
     {
         Span<byte> reply = stackalloc byte[MaximumReplyBytes];
         CommandError(Format(reply, template, value));
@@ -280,14 +280,14 @@ public struct Plugin
         }
     }
 
-    private static ReadOnlySpan<byte> Format(
+    private static StringSpan Format(
         Span<byte> destination,
-        ReadOnlySpan<byte> template,
+        StringSpan template,
         in StringFormatValue value)
     {
         var length = Strings.Format(
             destination,
-            template,
+            template.AsUtf8(),
             1,
             value,
             default,

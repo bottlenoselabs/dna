@@ -91,9 +91,9 @@ public partial struct EditorPlugin
 
     private static bool GoToOption(
         World world,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         int number,
-        ReadOnlySpan<byte> kind)
+        StringSpan kind)
     {
         State.Label.Clear();
         AppendName(State.Label, name, number);
@@ -422,7 +422,7 @@ public partial struct EditorPlugin
             "##Search"u8,
             ref State.EntitySearch,
             searchOptions);
-        var search = State.EntitySearch.AsUtf8();
+        var search = State.EntitySearch.ToStringSpan();
         var count = search.IsEmpty ? world.Count : CountMatchingEntities(world, search);
         if (count == 0)
         {
@@ -465,7 +465,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static int CountMatchingEntities(World world, ReadOnlySpan<byte> search)
+    private static int CountMatchingEntities(World world, StringSpan search)
     {
         var count = 0;
         for (var i = 0; i < world.TableCount; i++)
@@ -490,7 +490,7 @@ public partial struct EditorPlugin
     private static bool IsTableMatch(
         World world,
         EntityTable table,
-        ReadOnlySpan<byte> search)
+        StringSpan search)
     {
         for (var component = 0; component < EntityComponents.Count; component++)
         {
@@ -503,35 +503,16 @@ public partial struct EditorPlugin
         return false;
     }
 
-    private static bool IsEntityMatch(Entity entity, ReadOnlySpan<byte> search)
+    private static bool IsEntityMatch(Entity entity, StringSpan search)
     {
         State.Label.Clear();
         EntityFields.Write(State.Label, entity);
-        return ContainsIgnoringCase(State.Label.AsUtf8(), search);
+        return ContainsIgnoringCase(State.Label, search);
     }
 
-    private static bool ContainsIgnoringCase(ReadOnlySpan<byte> text, ReadOnlySpan<byte> part)
+    private static bool ContainsIgnoringCase(StringSpan text, StringSpan part)
     {
-        for (var start = 0; start + part.Length <= text.Length; start++)
-        {
-            var isMatch = true;
-            for (var i = 0; i < part.Length && isMatch; i++)
-            {
-                isMatch = ToLowerAscii(text[start + i]) == ToLowerAscii(part[i]);
-            }
-
-            if (isMatch)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static byte ToLowerAscii(byte value)
-    {
-        return value is >= (byte)'A' and <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
+        return Utf8.ContainsIgnoringCase(text.AsUtf8(), part.AsUtf8());
     }
 
     private static void ShowPageButtons(ref int firstEntity, int count)
@@ -717,7 +698,7 @@ public partial struct EditorPlugin
 
     private static void AppendName(
         StringBounded text,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         int number)
     {
         _ = name.IsEmpty ? text.AppendFormat("#{0}"u8, number) : text.Append(name);

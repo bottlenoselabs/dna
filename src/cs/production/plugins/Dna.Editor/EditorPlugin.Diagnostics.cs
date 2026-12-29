@@ -65,7 +65,7 @@ public partial struct EditorPlugin
         EditorUi.TableColumn("MESSAGE"u8);
         EditorUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
         EditorUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
-        var search = State.LogSearch.AsUtf8();
+        var search = State.LogSearch.ToStringSpan();
         if (State.IsShowingErrors)
         {
             ShowCodeErrors(search);
@@ -83,7 +83,7 @@ public partial struct EditorPlugin
             var message = buffer[..entry.MessageBytes];
             message.Replace((byte)'\n', (byte)' ');
             WriteSource(entry.CallSite);
-            var source = State.Label.AsUtf8();
+            var source = State.Label.ToStringSpan();
             if (IsLogEntryFound(message, source, search))
             {
                 var isOpen = number == State.OpenLogEntry;
@@ -109,14 +109,14 @@ public partial struct EditorPlugin
     }
 
     private static bool IsLogEntryFound(
-        ReadOnlySpan<byte> message,
-        ReadOnlySpan<byte> source,
-        ReadOnlySpan<byte> search)
+        StringSpan message,
+        StringSpan source,
+        StringSpan search)
     {
         return search.IsEmpty || ContainsIgnoringCase(message, search) || ContainsIgnoringCase(source, search);
     }
 
-    private static void ShowCodeErrors(ReadOnlySpan<byte> search)
+    private static void ShowCodeErrors(StringSpan search)
     {
         ReadOnlySpan<byte> errors = State.CodeErrors.Bytes;
         _ = TakeUntil((byte)'\n', ref errors);
@@ -138,9 +138,9 @@ public partial struct EditorPlugin
 
     private static void ShowCodeError(
         int number,
-        ReadOnlySpan<byte> time,
-        ReadOnlySpan<byte> message,
-        ReadOnlySpan<byte> source)
+        StringSpan time,
+        StringSpan message,
+        StringSpan source)
     {
         var wasOpen = number == State.OpenCodeError;
         var isOpen = wasOpen;
@@ -167,9 +167,9 @@ public partial struct EditorPlugin
     }
 
     private static void ShowCodeErrorDetail(
-        ReadOnlySpan<byte> time,
-        ReadOnlySpan<byte> message,
-        ReadOnlySpan<byte> source)
+        StringSpan time,
+        StringSpan message,
+        StringSpan source)
     {
         EditorUi.BeginTableDetail();
         EditorUi.TextWrapped(message);
@@ -201,8 +201,8 @@ public partial struct EditorPlugin
     private static void ShowLogEntry(
         long number,
         in LogEntry entry,
-        ReadOnlySpan<byte> message,
-        ReadOnlySpan<byte> source,
+        StringSpan message,
+        StringSpan source,
         ref bool isOpen)
     {
         State.Text.Clear();
@@ -241,7 +241,7 @@ public partial struct EditorPlugin
         EditorUi.EndTableDetail();
     }
 
-    private static void CopyLogEntry(in LogEntry entry, ReadOnlySpan<byte> message)
+    private static void CopyLogEntry(in LogEntry entry, StringSpan message)
     {
         var line = Memory.LocalStack.CreateStringBounded(CopiedDetailsBytes + message.Length + LabelCapacity);
         _ = line.AppendFormat("{0:HH:mm:ss.fff} {1}: {2}"u8, entry.Time, GetLevelName(entry.Level), message);

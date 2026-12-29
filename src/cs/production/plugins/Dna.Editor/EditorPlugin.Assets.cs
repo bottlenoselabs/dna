@@ -136,7 +136,7 @@ public partial struct EditorPlugin
         EditorUi.TableColumnNumber("RAW"u8, BytesColumnWidth);
         EditorUi.TableColumnNumber("COOKED"u8, BytesColumnWidth);
         EditorUi.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
-        var search = State.AssetSearch.AsUtf8();
+        var search = State.AssetSearch.ToStringSpan();
         ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
         {

@@ -57,7 +57,7 @@ public partial struct EditorPlugin
 
     private static void UpdateTool(
         ref HotReloadTool tool,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ReadOnlySpan<byte> buildPath,
         ReadOnlySpan<byte> watchPath)
     {
@@ -107,7 +107,7 @@ public partial struct EditorPlugin
 
     private static void StartTool(
         ref HotReloadTool tool,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ReadOnlySpan<byte> commandPath)
     {
         var file = Files.Open(FileFolder.Game, commandPath);

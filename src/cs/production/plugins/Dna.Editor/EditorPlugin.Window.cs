@@ -9,7 +9,7 @@ public partial struct EditorPlugin
 
     private const float SmallestVisibleSize = 100;
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title)
+    public static bool BeginWindow(StringSpan title)
     {
         var index = FindOrAddGameWindow(title);
         if (index < 0)
@@ -36,7 +36,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static ReadOnlySpan<byte> GetWindowTitle(int index)
+    private static StringSpan GetWindowTitle(int index)
     {
         return index switch
         {
@@ -47,7 +47,7 @@ public partial struct EditorPlugin
             EditorState.ConsoleWindow => "Console"u8,
             EditorState.AssetsWindow => "Assets"u8,
             EditorState.UiSettingsWindow => "Ui Settings"u8,
-            _ => State.Windows[index].Title.AsUtf8()
+            _ => State.Windows[index].Title
         };
     }
 
@@ -207,7 +207,7 @@ public partial struct EditorPlugin
         State.Docks[(int)window.Dock].ActiveWindow = index;
     }
 
-    private static int FindOrAddGameWindow(ReadOnlySpan<byte> title)
+    private static int FindOrAddGameWindow(StringSpan title)
     {
         var index = FindWindow(title, EditorState.WindowCount);
         if (index >= 0)
@@ -238,11 +238,11 @@ public partial struct EditorPlugin
         return index;
     }
 
-    private static int FindWindow(ReadOnlySpan<byte> title, int first)
+    private static int FindWindow(StringSpan title, int first)
     {
         for (var i = first; i < State.Windows.Count; i++)
         {
-            if (GetWindowTitle(i).SequenceEqual(title))
+            if (GetWindowTitle(i) == title)
             {
                 return i;
             }
@@ -264,7 +264,7 @@ public partial struct EditorPlugin
         return -1;
     }
 
-    private static bool AddWindow(ReadOnlySpan<byte> title)
+    private static bool AddWindow(StringSpan title)
     {
         if (!TryCreateTitle(title, out var createdTitle))
         {
@@ -276,7 +276,7 @@ public partial struct EditorPlugin
         return true;
     }
 
-    private static bool TryCreateTitle(ReadOnlySpan<byte> title, out StringBounded created)
+    private static bool TryCreateTitle(StringSpan title, out StringBounded created)
     {
         created = StringBounded.Create(Memory.Allocator, title.Length);
         return created.IsAlive && created.Append(title);

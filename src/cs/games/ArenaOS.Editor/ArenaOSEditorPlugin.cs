@@ -78,7 +78,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
         return gameArea;
     }
 
-    public static bool BeginWindow(ReadOnlySpan<byte> title)
+    public static bool BeginWindow(StringSpan title)
     {
         return false;
     }
@@ -88,19 +88,19 @@ public partial struct ArenaOSEditorPlugin : IPlugin
     }
 
     public static bool Command(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> parameters,
+        StringSpan name,
+        StringSpan parameters,
         out PluginArguments arguments)
     {
         arguments = default;
         return false;
     }
 
-    public static void CommandReply(ReadOnlySpan<byte> utf8)
+    public static void CommandReply(StringSpan utf8)
     {
     }
 
-    public static void CommandError(ReadOnlySpan<byte> utf8)
+    public static void CommandError(StringSpan utf8)
     {
     }
 
