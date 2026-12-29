@@ -7,7 +7,7 @@ using Process = bottlenoselabs.Dna.Runtime.Process;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class App
+public static partial class App
 {
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
@@ -147,6 +147,7 @@ public static class App
             AbandonFrame();
         }
 
+        WarnAboutUnsavedWork();
         var isOverHardBudgets = _areBudgetsHard && Profiler.CountBlocksOverHardBudgets() > 0;
         var exitCode = _isReplayFailed || isOverHardBudgets ? FailedExitCode : _exitCode;
         Shutdown();
@@ -240,7 +241,7 @@ public static class App
 
         _changes.BeginFrame(Display.ChangeCount);
 
-        if (_hasWindow && (Display.IsQuitRequested || Display.Window.IsCloseRequested))
+        if (IsToQuit())
         {
             return false;
         }
@@ -817,6 +818,9 @@ public static class App
         SharedState.IsSafeMode = false;
         SharedState.IsFullScreen = false;
         SharedState.IsMouseKeptInWindow = false;
+        SharedState.HasUnsavedWork = false;
+        SharedState.IsQuitAsked = false;
+        SharedState.IsQuitting = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
         StopSignals.Shutdown();

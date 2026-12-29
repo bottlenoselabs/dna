@@ -39,13 +39,7 @@ public static partial class GameUi
         var id = Ui.GetId(title);
         var isFirst = screen.Id == 0 || screen.LastFrame != state.FrameCount - 1;
         var isNew = isFirst || screen.Id != id;
-        var layerOptions = new UiLayerOptions
-        {
-            Level = UiLayerLevel.GameScreen,
-            IsModal = true,
-            IsCancellable = true
-        };
-        Ui.BeginLayer(id, layerOptions);
+        BeginScreenLayer(id);
         if (isNew)
         {
             TakeInput(ref state);
@@ -60,11 +54,7 @@ public static partial class GameUi
         }
 
         screen.LastFrame = state.FrameCount;
-        screen.UiScale = state.Scale;
-        screen.UiMousePosition = state.MousePosition;
-        state.Scale = GetScale(ref state);
-        state.MousePosition = state.MousePixels / state.Scale;
-        screen.Size = state.ScreenSize / state.Scale;
+        UseScreenScale(ref state);
         if (state.HeldId == 0)
         {
             screen.Margin = GetMargin(ref state, screen.Size);
@@ -123,6 +113,34 @@ public static partial class GameUi
         state.Scale = state.GameScreen.UiScale;
         state.MousePosition = state.GameScreen.UiMousePosition;
         Ui.EndLayer(new UiRectangle { Size = Ui.Size });
+    }
+
+    private static void BeginScreenAgain(ref UiState state)
+    {
+        BeginScreenLayer(state.GameScreen.Id);
+        UseScreenScale(ref state);
+        Ui.AddClip(new UiRectangle { Size = state.GameScreen.Size });
+    }
+
+    private static void BeginScreenLayer(uint id)
+    {
+        var options = new UiLayerOptions
+        {
+            Level = UiLayerLevel.GameScreen,
+            IsModal = true,
+            IsCancellable = true
+        };
+        Ui.BeginLayer(id, options);
+    }
+
+    private static void UseScreenScale(ref UiState state)
+    {
+        ref var screen = ref state.GameScreen;
+        screen.UiScale = state.Scale;
+        screen.UiMousePosition = state.MousePosition;
+        state.Scale = GetScale(ref state);
+        state.MousePosition = state.MousePixels / state.Scale;
+        screen.Size = state.ScreenSize / state.Scale;
     }
 
     private static float GetScale(ref UiState state)

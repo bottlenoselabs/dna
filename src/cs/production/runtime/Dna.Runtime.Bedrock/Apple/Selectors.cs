@@ -91,6 +91,8 @@ internal static class Selectors
 
     public static readonly nint MakeKeyAndOrderFront = ObjectiveC.Selector("makeKeyAndOrderFront:"u8);
 
+    public static readonly nint OrderFrontRegardless = ObjectiveC.Selector("orderFrontRegardless"u8);
+
     public static readonly nint Close = ObjectiveC.Selector("close"u8);
 
     public static readonly nint Frame = ObjectiveC.Selector("frame"u8);

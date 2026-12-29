@@ -43,11 +43,73 @@ public static partial class GameUi
             return false;
         }
 
-        if (!isOpen)
+        var isUnderQuitDialog = screen.IsQuitDialog && IsUnderDialog(ref state);
+        if (!isOpen || isUnderQuitDialog)
         {
             return false;
         }
 
+        screen.IsQuitDialog = false;
+        return ShowDialog(
+            title,
+            text,
+            confirm,
+            ref isOpen,
+            options);
+    }
+
+    public static void QuitDialog(StringSpan text)
+    {
+        ref var state = ref Ui.State;
+        if (Ui.IsInLayer)
+        {
+            Checks.Fail("GameUi.QuitDialog goes outside any window, menu, dropdown or game screen."u8);
+            return;
+        }
+
+        if (!App.IsQuitAsked || Ui.IsUnderModal(ref state, UiLayerLevel.GameScreen))
+        {
+            return;
+        }
+
+        if (IsScreenShown(ref state))
+        {
+            BeginScreenAgain(ref state);
+        }
+        else
+        {
+            BeginScreen("##Quit"u8);
+        }
+
+        state.GameScreen.IsQuitDialog = true;
+        var isOpen = true;
+        var options = new GameUiDialogOptions { IsDanger = true };
+        var isConfirmed = ShowDialog(
+            "Quit without saving?"u8,
+            text,
+            "Quit without saving"u8,
+            ref isOpen,
+            options);
+        EndScreen();
+        if (isConfirmed)
+        {
+            App.QuitWithoutSaving();
+        }
+        else if (!isOpen)
+        {
+            App.CancelQuit();
+        }
+    }
+
+    private static bool ShowDialog(
+        StringSpan title,
+        StringSpan text,
+        StringSpan confirm,
+        ref bool isOpen,
+        in GameUiDialogOptions options)
+    {
+        ref var state = ref Ui.State;
+        ref var screen = ref state.GameScreen;
         var id = Ui.GetId(title);
         var isNew = !IsUnderDialog(ref state) || screen.DialogId != id;
         if (!isNew && IsCancelled(ref state))

@@ -22,7 +22,7 @@ internal struct Menus
 
     public bool IsSessionShown { readonly get; private set; }
 
-    public readonly bool IsPaused => _menus.IsShown || FailedChoice != GameUiMenusChoice.None;
+    public readonly bool IsPaused => _menus.IsShown || FailedChoice != GameUiMenusChoice.None || App.IsQuitAsked;
 
     public readonly bool IsShown => IsPaused || IsResultShown || IsSessionShown;
 

@@ -34,6 +34,7 @@ internal struct GameUiScreen
     public StringBounded Hint;
     public uint DialogId;
     public long DialogFrame;
+    public bool IsQuitDialog;
     public bool IsConfirmFocused;
     public TimeSpan DialogFocusTime;
 }

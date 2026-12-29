@@ -11,4 +11,5 @@ internal partial struct EditorState : IPluginState
     public CollisionOverlay Collision;
     public EditorCamera Camera;
     public SavedWorld Saved;
+    public bool HasRawAssets;
 }

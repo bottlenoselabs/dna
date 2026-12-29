@@ -15,6 +15,8 @@ internal struct SavingGame : IApp
 
     public static bool IsClipSaved { get; private set; }
 
+    public static bool IsClipUnsavedOnlyBefore { get; private set; }
+
     public static int Run()
     {
         var map = Map.ReadFromFile(Encoding.UTF8.GetBytes(MapPath)).Value;
@@ -24,7 +26,9 @@ internal struct SavingGame : IApp
         var clips = AnimationClips.Create(4);
         var clip = clips.AddFromFile(Encoding.UTF8.GetBytes(ClipPath)).Value;
         var isRemoved = !clips.RemoveKey(clip, 1, 0).IsError;
+        var isUnsavedBefore = AnimationEditor.HasUnsavedEdits(clips);
         IsClipSaved = isRemoved && !AnimationClipRawFile.SaveOver(clips, clip).IsError && !clips.IsChanged(clip);
+        IsClipUnsavedOnlyBefore = isUnsavedBefore && !AnimationEditor.HasUnsavedEdits(clips);
         clips.Destroy();
         return 0;
     }

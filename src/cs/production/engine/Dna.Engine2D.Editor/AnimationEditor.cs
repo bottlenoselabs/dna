@@ -48,6 +48,20 @@ public static class AnimationEditor
         editor.EndWindow();
     }
 
+    public static bool HasUnsavedEdits(in AnimationClips clips)
+    {
+        for (var number = 1; number <= clips.Count; number++)
+        {
+            var clip = new AnimationClip(number);
+            if (clips.IsChanged(clip) && !clips.GetPath(clip).IsEmpty)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void ShowClips(in AnimationClips clips, ref AnimationEditing editing)
     {
         Span<byte> buffer = stackalloc byte[LargestNameBytes];
@@ -66,11 +80,10 @@ public static class AnimationEditor
             Ui.PushId(number);
             if (EditorUi.DropdownOption(GetClipName(clips, clip, buffer), clip == editing.Clip))
             {
-                var canSave = !clips.GetPath(clip).IsEmpty && Assets.HasRaw();
                 editing = new AnimationEditing
                 {
                     Clip = clip,
-                    CanSave = canSave
+                    CanSave = !clips.GetPath(clip).IsEmpty && Assets.HasRaw()
                 };
             }
 

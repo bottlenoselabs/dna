@@ -230,7 +230,7 @@ MapEditor.Destroy(ref State.Map);
 - **`keptClear`** is boxes where nothing solid is painted, such as the characters'.
 - **Undo and Redo** take back a whole drag, or one entity. Their keys are Cmd+Z and Cmd+Shift+Z, or with Ctrl.
 - **`Save map`** writes the rows and entities to the map's raw file, and leaves the rest of the file as it is. If the file changed since the game read it, `Save over it` replaces them anyway. A published game has no raw files to save to.
-- **`Map.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level.
+- **`Map.HasUnsavedEdits`** says whether `Maps.Destroy` would lose edits, such as when a game changes its level or [quits](01-game.md#quitting). `AnimationEditor.HasUnsavedEdits` says it for clips.
 - **`Maps.Reload`** reads a map that was [cooked again](09-assets.md#watching-while-a-game-runs). If it has edits that aren't saved, it waits until they're saved or undone. Another size or other tiles need the game to start again.
 - **A tile is in the window** if the map's `tiles` has a character for it.
 

@@ -137,7 +137,7 @@ internal struct ArenaOSGame : IApp
                 playerInput.Handle(inputEvent, isForUi);
             }
 
-            if (plugins.HasInput || menus.IsResultShown)
+            if (plugins.HasInput || menus.IsResultShown || App.IsQuitAsked)
             {
                 playerInput.LetGo();
             }
@@ -289,6 +289,7 @@ internal struct ArenaOSGame : IApp
                     sounds.Shot,
                     ref playerInput,
                     ref hudScale);
+                GameUi.QuitDialog("Changes to a map or a clip will be lost."u8);
 
                 if (!plugins.HasInput)
                 {
@@ -335,7 +336,7 @@ internal struct ArenaOSGame : IApp
             frame.End();
             if (menus.IsQuitChosen)
             {
-                break;
+                App.AskToQuit();
             }
         }
 

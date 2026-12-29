@@ -250,6 +250,19 @@ public sealed class AnimationClipSavingTests : IDisposable
     }
 
     [Fact]
+    public void GivenAClipThatWasAddedInCode_WhenItIsChanged_ThenItHasNoUnsavedEdits()
+    {
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+        Span<AnimationKey> keys = [AnimationKey.Create(0, 0, 0, Vector2.Zero)];
+        var inCode = _clips.Add(options, keys).Value;
+
+        Assert.False(_clips.AddKey(inCode, AnimationKey.Create(0, 0.5f, 1, Vector2.Zero)).IsError);
+
+        Assert.True(_clips.IsChanged(inCode));
+        Assert.False(AnimationEditor.HasUnsavedEdits(_clips));
+    }
+
+    [Fact]
     public void WhenNoClipIsSaved_ThenItsFileIsMissing()
     {
         Assert.Equal(ErrorCode.FileMissing, AnimationClipRawFile.Save(_clips, default).Error.Code);

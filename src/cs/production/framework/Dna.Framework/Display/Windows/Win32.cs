@@ -12,6 +12,7 @@ internal static class Win32
     private const uint AppWindowStyle = 0x00040000;
     private const uint RedrawOnResizeClassStyle = 0x0001 | 0x0002;
     private const int ShowDefault = 10;
+    private const int ShowRestored = 9;
     private const nint ArrowCursor = 32512;
     private const nint PerMonitorAwareV2 = -4;
     private const uint RemoveMessage = 1;
@@ -216,6 +217,16 @@ internal static class Win32
         _ = User32.ShowWindow(window, ShowDefault);
         UpdateWindow(ref Display.Windows.Get(id));
         return new Window(id);
+    }
+
+    public static void ShowWindow(nint window)
+    {
+        if (User32.IsMinimized(window) != 0)
+        {
+            _ = User32.ShowWindow(window, ShowRestored);
+        }
+
+        _ = User32.BringWindowForward(window);
     }
 
     public static void DestroyWindow(Id<WindowState> id)

@@ -68,6 +68,7 @@ public sealed class SavingInAReplayTests : IDisposable
 
         Assert.True(SavingGame.IsMapSaved);
         Assert.True(SavingGame.IsClipSaved);
+        Assert.True(SavingGame.IsClipUnsavedOnlyBefore);
         Assert.Equal(isReplaying, File.ReadAllText(_rawMapPath) == EmptyMap);
         Assert.Equal(isReplaying, File.ReadAllText(_rawClipPath) == EmptyClip);
     }

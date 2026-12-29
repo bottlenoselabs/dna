@@ -15,8 +15,6 @@ public readonly struct Window
 
     public bool IsAlive => Display.Windows.IsAlive && Display.Windows.Contains(_id);
 
-    public bool IsCloseRequested => Volatile.Read(ref State.IsCloseRequested);
-
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
     internal bool IsFullScreenToChange
@@ -48,6 +46,18 @@ public readonly struct Window
 
             return ref Display.Windows.Get(_id);
         }
+    }
+
+    internal bool TakeCloseRequest()
+    {
+        ref var isRequested = ref State.IsCloseRequested;
+        if (!Volatile.Read(ref isRequested))
+        {
+            return false;
+        }
+
+        Volatile.Write(ref isRequested, false);
+        return true;
     }
 
     internal bool TakeChangedDrawableSize(out CGSize size)

@@ -77,6 +77,8 @@ public partial struct ArenaOSEditorPlugin : IPlugin
         AnimationEditor.ShowWindow(host, world, ref State.Animation);
         CollisionEditor.ShowWindow(host, world, ref State.Collision);
         MapEditor.ShowWindow(host, world, ref State.Map);
+        App.HasUnsavedWork = State.HasRawAssets &&
+            (world.Get<Map>().HasUnsavedEdits || AnimationEditor.HasUnsavedEdits(world.Get<AnimationClips>()));
         CollisionEditor.AddOverlay(world, camera, State.Collision);
         MapEditor.AddOverlay(world, State.Map);
         return gameArea;
@@ -134,6 +136,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
     private static void Begin(World world)
     {
         State.World = world;
+        State.HasRawAssets = Assets.HasRaw();
         MapEditor.Destroy(ref State.Map);
         State.Map = MapEditor.Create(MapFunctions.GetArea(world.Get<Map>()).Minimum, Tiles.Size);
         var size = new Vector2(CharacterFunctions.Width, CharacterFunctions.Height);

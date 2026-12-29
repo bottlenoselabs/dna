@@ -142,6 +142,9 @@ internal static partial class User32
     [LibraryImport(NativeLibraries.User32, EntryPoint = "IsIconic")]
     public static safe partial int IsMinimized(nint window);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "SetForegroundWindow")]
+    public static safe partial int BringWindowForward(nint window);
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ValidateRect")]
     public static unsafe partial int MarkAsDrawn(nint window, Win32Rect* rect);
 

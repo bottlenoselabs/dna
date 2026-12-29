@@ -39,6 +39,17 @@ internal static class AppKit
 
     public static bool IsQuitRequested => Volatile.Read(ref _isQuitRequested);
 
+    public static bool TakeQuitRequest()
+    {
+        if (!IsQuitRequested)
+        {
+            return false;
+        }
+
+        Volatile.Write(ref _isQuitRequested, false);
+        return true;
+    }
+
     public static Result Initialize()
     {
         if (TargetPlatform.IsMacOS && !Thread.IsMain)
@@ -160,6 +171,13 @@ internal static class AppKit
         UpdateWindow(ref Display.Windows.Get(id));
         ObjectiveC.PopAutoreleasePool(pool);
         return new Window(id);
+    }
+
+    public static void ShowWindow(nint window)
+    {
+        ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
+        ObjectiveC.SendVoid(window, Selectors.OrderFrontRegardless);
+        ObjectiveC.SendVoid(_application, Selectors.Activate);
     }
 
     public static void RefuseFullScreen(nint window)

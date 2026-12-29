@@ -5,9 +5,19 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Display
 {
+    private static bool _isWindowToShow;
+
+    internal static void AskToShowWindow()
+    {
+        Volatile.Write(ref _isWindowToShow, true);
+    }
+
     internal static void WakeToChange()
     {
-        if (!Volatile.Read(ref Copied.IsCopied) && !IsFullScreenToChange && !IsMouseToChange)
+        if (!Volatile.Read(ref Copied.IsCopied) &&
+            !IsFullScreenToChange &&
+            !IsMouseToChange &&
+            !Volatile.Read(ref _isWindowToShow))
         {
             return;
         }
@@ -27,5 +37,27 @@ public static partial class Display
         WriteCopied();
         ChangeFullScreen();
         KeepMouse();
+        ShowWindow();
+    }
+
+    private static void ShowWindow()
+    {
+        if (!Volatile.Read(ref _isWindowToShow))
+        {
+            return;
+        }
+
+        Volatile.Write(ref _isWindowToShow, false);
+        foreach (var entry in Windows)
+        {
+            if (TargetPlatform.IsWindows)
+            {
+                Win32.ShowWindow(entry.Value.Window);
+            }
+            else if (TargetPlatform.IsMacOS)
+            {
+                AppKit.ShowWindow(entry.Value.Window);
+            }
+        }
     }
 }

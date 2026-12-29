@@ -114,6 +114,13 @@ public static partial class Display
         return !IsQuitRequested;
     }
 
+    internal static bool TakeQuitRequest()
+    {
+        var isWindowClosed = Window.TakeCloseRequest();
+        var isAppQuit = TargetPlatform.IsMacOS && AppKit.TakeQuitRequest();
+        return isWindowClosed || isAppQuit;
+    }
+
     internal static void WaitForRefreshes(in FramePacing pacing, long lastFrameTimestamp)
     {
         if (TargetPlatform.IsWindows)

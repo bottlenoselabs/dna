@@ -209,7 +209,7 @@ public static partial class Ui
         return true;
     }
 
-    private static bool IsUnderModal(ref UiState state, UiLayerLevel level)
+    internal static bool IsUnderModal(ref UiState state, UiLayerLevel level)
     {
         return state.IsModal && level < state.ModalLevel;
     }
