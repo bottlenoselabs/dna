@@ -56,6 +56,7 @@ public sealed class GameCodeRulesTests
     [InlineData("struct S { static bool M() { var b = new System.Text.StringBuilder(); return b.Length > 0; } }", "DnaGame0005 DnaGame0011 DnaGame0005")]
     [InlineData("static class C { static float M(float a) => System.MathF.Sin(a); }", "DnaGame0016")]
     [InlineData("struct S { System.Numerics.Vector3 _position; }", "DnaGame0017")]
+    [InlineData("static class C { static int M() => System.Random.Shared.Next(); }", "DnaGame0023")]
     public async Task GivenCodeThatBreaksARule_WhenTheCodeIsAnalyzed_ThenEachFindingIsReportedOnce(
         string code,
         string ids)

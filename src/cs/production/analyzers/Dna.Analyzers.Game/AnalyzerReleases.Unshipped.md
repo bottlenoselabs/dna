@@ -28,3 +28,4 @@ DnaGame0019 | bottlenoselabs.Dna.Game | Warning | LibraryStaticFieldAnalyzer: a 
 DnaGame0020 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a ref that's used after its item moved or ended
 DnaGame0021 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that ends refs, without its mark
 DnaGame0022 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that reads what it's given after it ended refs
+DnaGame0023 | bottlenoselabs.Dna.Game | Warning | RandomNumberAnalyzer: a random number from .NET
