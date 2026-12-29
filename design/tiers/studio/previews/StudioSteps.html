@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioSteps · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioSteps</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioSteps.html" title="StudioSteps preview" height="110"></iframe></div><a class="open" href="raw/StudioSteps.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioSteps shows where someone is in a short, ordered job: which steps are done, which one they are on, and what comes next.</p>
+<p>You provide the <code>steps</code> in order and the id of the <code>current</code> one.</p>
+<ul>
+<li>Use it for a job with a fixed order and a clear end, such as making an asset with AI: Describe, Listen, Tidy up, Add to game. For places to move between freely use <code>StudioTabBar</code>.</li>
+<li>Three to five steps, each named with one or two plain words that say what the person does there.</li>
+<li>The current step is a state, so it is neutral: a <code>toggle-on</code> number and bold label. It is never blue.</li>
+<li>Finished steps show a check. With <code>onSelect</code> they are buttons, so the person can go back. Steps ahead cannot be clicked: the way forward is the primary button of the current step.</li>
+<li>Going back never throws work away. Takes, edits and the description are still there.</li>
+<li><code>note</code> holds a short fact about a step, such as "4 takes".</li>
+<li>It does not animate when the step changes.</li>
+</ul></div>
+</body>
+</html>

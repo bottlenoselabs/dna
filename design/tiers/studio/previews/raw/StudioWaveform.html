@@ -1,0 +1,77 @@
+<!-- @dsCard group="Studio: Make with AI" height=290 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioWaveform</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-6); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect, useRef = React.useRef;
+/* Stand-in sounds for the demo, made in the page. Studio's real takes come from the AI service. */
+var SR = 22050, AC = null;
+function rnd(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+function synth(kind, seed, dur) {
+  var r = rnd(seed || 1), n = Math.floor(SR * (dur || 0.5)), out = new Float32Array(n), lead = Math.floor(SR * (0.03 + r() * 0.05)), f = 1 + (r() - 0.5) * 0.3, lp = 0, ph = 0;
+  for (var i = lead; i < n; i++) {
+    var t = (i - lead) / SR, v = 0;
+    if (kind === 'tick') v = Math.sin(6.283 * 1200 * f * t) * Math.exp(-t * 90);
+    else if (kind === 'up' || kind === 'down') { var fr = (kind === 'up' ? 520 + 900 * t : 760 - 900 * t) * f; ph += 6.283 * fr / SR; v = Math.sin(ph) * Math.exp(-t * 16) * Math.min(1, t * 200); }
+    else if (kind === 'thud') v = Math.sin(6.283 * 90 * f * t) * Math.exp(-t * 28);
+    else if (kind === 'whoosh') { lp += ((r() * 2 - 1) - lp) * (0.05 + 0.5 * Math.min(1, t * 4)); v = lp * Math.sin(Math.min(1, t / 0.28) * 3.1416) * (t < 0.28 ? 1 : 0); }
+    else if (kind === 'music') { var beat = Math.floor(t * 4), note = [220, 277, 330, 415, 330, 277, 247, 294][beat % 8] * (beat % 16 < 8 ? 1 : 0.89), bt = t * 4 - beat; v = (Math.sin(6.283 * note * t) * 0.6 + Math.sin(6.283 * note * 0.5 * t) * 0.4) * Math.exp(-bt * 3) * Math.min(1, t * 2) * Math.min(1, (n / SR - 0.03 - t) * 2); }
+    out[i] = v * 0.6;
+  }
+  return out;
+}
+function peaksOf(s, n) { var out = [], step = Math.floor(s.length / n) || 1, mx = 0.0001; for (var i = 0; i < n; i++) { var m = 0; for (var j = i * step; j < (i + 1) * step && j < s.length; j++) m = Math.max(m, Math.abs(s[j])); out.push(m); mx = Math.max(mx, m); } return out.map(function (v) { return v / mx; }); }
+/* One sound plays at a time. Returns { id, pos } and play(id, samples, from, to, loop). */
+function usePlayer() {
+  var st = useState({ id: null, pos: 0 }), cur = useRef(null);
+  function stop() { if (cur.current) { try { cur.current.src.stop(); } catch (e) {} cancelAnimationFrame(cur.current.raf); cur.current = null; } st[1](function (x) { return { id: null, pos: x.pos }; }); }
+  function play(id, s, from, to, loop) {
+    if (cur.current) { var same = cur.current.id === id; stop(); if (same) return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return; AC = AC || new C(); if (AC.state === 'suspended') AC.resume();
+    var buf = AC.createBuffer(1, s.length, SR); buf.getChannelData(0).set(s);
+    var src = AC.createBufferSource(); src.buffer = buf; src.connect(AC.destination);
+    from = from || 0; to = to == null ? s.length / SR : to;
+    if (loop) { src.loop = true; src.loopStart = from; src.loopEnd = to; src.start(0, from); } else src.start(0, from, Math.max(0.01, to - from));
+    var t0 = AC.currentTime, me = { id: id, src: src, raf: 0 }; cur.current = me;
+    (function tick() { if (cur.current !== me) return; var e = AC.currentTime - t0, len = to - from; if (!loop && e >= len) { cur.current = null; st[1]({ id: null, pos: from }); return; } st[1]({ id: id, pos: from + (loop ? e % len : e) }); me.raf = requestAnimationFrame(tick); })();
+  }
+  useEffect(function () { return stop; }, []);
+  return { id: st[0].id, pos: st[0].pos, play: play, stop: stop, seek: function (p) { st[1](function (x) { return { id: x.id, pos: p }; }); } };
+}
+
+var SFX = synth('up', 3, 0.5), MUS = synth('music', 1, 8), PS = peaksOf(SFX, 160), PM = peaksOf(MUS, 200);
+function Demo() {
+  var pl = usePlayer(), trim = useState([0.04, 0.3]);
+  return h('div', { className: 'col', style: { width: 620 } },
+    h(E.StudioWaveform, { label: 'Take B', peaks: PS, duration: 0.5, position: pl.id === 's' ? pl.pos : trim[0][0], playing: pl.id === 's', trim: trim[0], onTrim: trim[1],
+      onPlayToggle: function () { pl.play('s', SFX, trim[0][0], trim[0][1]); }, onSeek: function () {},
+      actions: h(E.StudioButton, { onClick: function () { trim[1]([0.04, 0.24]); } }, 'Trim silence') }),
+    h(E.StudioWaveform, { label: 'Harbor, calm', peaks: PM, duration: 8, position: pl.id === 'm' ? pl.pos : 0, playing: pl.id === 'm', loop: [2, 6], markers: [{ at: 0, label: 'Intro' }, { at: 6, label: 'Outro' }], height: 80,
+      onPlayToggle: function () { pl.play('m', MUS, 0, 8); }, onSeek: function () {} }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+})();
+</script>
+</body>
+</html>

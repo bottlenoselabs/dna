@@ -1,0 +1,23 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioProvenance · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioProvenance</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioProvenance.html" title="StudioProvenance preview" height="280"></iframe></div><a class="open" href="raw/StudioProvenance.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioProvenance says how an asset was made: that AI made it, from which description, with which service, by whom, when, what it cost and under what licence.</p>
+<p>You provide the <code>prompt</code> and <code>rows</code> of plain facts.</p>
+<ul>
+<li>Show it for every asset made with AI, while it is being made and for as long as it is in the game. It travels with the asset.</li>
+<li>It is always headed "How this was made" and marked as AI. Nobody should have to guess whether a sound was recorded, bought or generated.</li>
+<li>The description is shown word for word, so anyone can see why it sounds as it does and make another like it.</li>
+<li>Rows are facts in plain words: "Made with", "By", "On", "Cost", "Licence", "Changes" (trimmed, loudness matched). Use <code>mono</code> only for values someone might copy, such as a file name.</li>
+<li><strong>Licence is not optional.</strong> Say what the service's terms allow for a shipped game, or say "Not checked" in <code>warning</code> with a <code>StudioBadge</code>. A product owner reads this row.</li>
+<li>"Use this description again" puts the description back into <code>StudioPrompt</code>. It does not generate by itself.</li>
+<li>It is read-only. To change the asset, go back through the steps.</li>
+</ul></div>
+</body>
+</html>

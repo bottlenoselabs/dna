@@ -2,7 +2,7 @@
 
 StudioAnnotator lets people mark up a captured frame before sending it to the assistant: drag a box around an area, or click to drop a numbered pin.
 
-You provide the frame as children (an image or any element), the `marks` array and `onChange`.
+You provide the frame as children (an image or any element), the `marks` array and `onChange`. Put it inside a `StudioFrame` with `state="captured"`, so the picture is labelled as a capture and says when it was taken.
 
 - Marks are numbered in the order they were made so a note can say "1 slides, 2 clips".
 - Each number is a button that removes its mark. Offer "Clear marks" beside the frame.

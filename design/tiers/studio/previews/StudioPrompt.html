@@ -1,0 +1,27 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioPrompt · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioPrompt</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioPrompt.html" title="StudioPrompt preview" height="368"></iframe></div><a class="open" href="raw/StudioPrompt.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioPrompt is where someone describes, in their own words, what they want AI to make, and starts it.</p>
+<p>You provide the <code>value</code>, the <code>cost</code> in plain words, and <code>onGenerate</code>. Settings for the kind of asset go in <code>settings</code>.</p>
+<ul>
+<li>Use it as the first step of making any asset with AI. To talk to the coding assistant use <code>StudioAssistant</code>.</li>
+<li><strong>Nothing is made, sent or spent until Generate is pressed.</strong> Typing costs nothing.</li>
+<li><strong>Say the cost before, in plain words:</strong> "4 takes, about 40 credits". Never show a price only after the fact.</li>
+<li>It is always marked "Made by AI", with the name of the <code>service</code> when there is one.</li>
+<li>The label says what to describe: "Describe the sound". The placeholder is an example of a good description, not an instruction.</li>
+<li><code>suggestions</code> are short phrases people often need and do not think of, such as "no reverb". One click adds one; a phrase already in the description shows a check.</li>
+<li>Keep <code>settings</code> to the two or three that change the result most (length, how many takes). Put the rest behind a disclosure. Label them in plain words: "Follow the description: loosely to closely", not "prompt influence".</li>
+<li>While <code>generating</code>, the description locks and Generate becomes a progress bar with Cancel. Cancel stops the work and says whether anything was spent.</li>
+<li>An <code>error</code> says what went wrong and what to do: "The service is busy. Nothing was spent. Try again in a minute." No error codes in the first line.</li>
+<li>Generate is the primary button while describing and reviewing. Once a later button becomes the next step, such as "Add to game", pass <code>primary={false}</code> so there is still only one. Ctrl+Enter presses it. It is disabled while the description is empty or too long, and the count says which.</li>
+<li>The description is kept with whatever it makes; see <code>StudioProvenance</code>.</li>
+</ul></div>
+</body>
+</html>

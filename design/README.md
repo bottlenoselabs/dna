@@ -2,7 +2,7 @@
 
 Bottlenose Labs UI/UX is the design system for everything Bottlenose Labs draws on a screen: websites and web apps, the interface players see in a game, the developer overlays drawn inside a running game, and Studio, the desktop app the whole team uses to build the game. It is dark and quiet, so the thing being made or played is always the brightest and most colourful thing on screen.
 
-> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798515853-2567`, 2026-12-28). Do not edit it by hand: change the design system, then replace this folder whole.
+> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798580026-00cd`, 2026-12-29). Do not edit it by hand: change the design system, then replace this folder whole.
 
 ## Map
 

@@ -1,0 +1,24 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioModelView · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioModelView</h1><div class="group">Make with AI</div><div class="frame"><iframe src="raw/StudioModelView.html" title="StudioModelView preview" height="270"></iframe></div><a class="open" href="raw/StudioModelView.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioModelView shows a 3D model so someone can turn it around and judge it.</p>
+<p>You provide the <code>mesh</code>. In Studio the engine draws the model; this component is the frame, the controls and the rules around it.</p>
+<ul>
+<li>Use it wherever a model is looked at: a take, a finished asset. For placing a model in a scene use the game view.</li>
+<li>Drag, or press Left and Right, to turn it. The turn button spins it slowly so both hands are free; it stops when pressed again.</li>
+<li>It turns only around the upright axis, seen from slightly above. That is enough to judge a shape, and it cannot get lost. There is no zoom, pan or free orbit here.</li>
+<li>The model is neutral: flat shading in greys on <code>bg-viewport</code>, so its shape reads before its colour. Show its real materials in the game, with "Try in game".</li>
+<li><code>grounded</code> draws the ground under it, so it is clear where it will stand.</li>
+<li><code>info</code> holds one fact in mono, such as the triangle count. Say what it means for the game near it in plain words.</li>
+<li><code>bare</code> is a small still picture with no controls, for lists such as <code>StudioTakes</code>.</li>
+<li><code>wireframe</code> is for people who want to see the triangles. It is off by default.</li>
+</ul></div>
+</body>
+</html>

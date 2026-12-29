@@ -1,0 +1,29 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioFrame · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioFrame</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioFrame.html" title="StudioFrame preview" height="650"></iframe></div><a class="open" href="raw/StudioFrame.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioFrame shows the picture of a running game or app inside Studio: live, paused on one frame, or captured, with what it is and what state it is in.</p>
+<p>You provide the picture as children (the engine's surface, or an image), the <code>title</code> and the <code>state</code>.</p>
+<ul>
+<li>Use it for every picture of the game or an app in Studio: the game view, a captured frame sent to the assistant, a screenshot in a note. One frame, one look, so people always know what they are looking at.</li>
+<li><strong>The state is always stated in words,</strong> with a small mark beside it: "Live", "Paused", "Captured", "Not running". A captured frame looks like the live game, so the word is what tells them apart.</li>
+<li>Live: the game is running and the picture is changing.</li>
+<li>Paused: stopped on a frame; it can resume.</li>
+<li>Captured: a saved picture of one moment. It will never change. Say when it was taken in <code>stateNote</code>.</li>
+<li>Not running: there is no picture. Say so and offer the way to start it.</li>
+<li>The picture keeps its shape. It is never stretched or cropped; <code>fill</code> fits it inside the space with <code>bg-viewport</code> bars where it does not reach.</li>
+<li><code>meta</code> holds facts in mono for those who want them, such as the size in pixels. Keep it short.</li>
+<li><code>actions</code> are the few things done to this picture: Pause or Resume, Capture. Editing tools belong in a toolbar, not here.</li>
+<li><strong>When keys and the mouse go to the game,</strong> set <code>active</code>. The frame gets the <code>accent</code> outline and a line saying how to give them back to Studio. Nobody should have to guess why a shortcut did not work.</li>
+<li><code>overlay</code> draws over the picture without taking input, such as the player's safe area.</li>
+<li>To mark up a captured frame, put a <code>StudioAnnotator</code> inside it as the picture.</li>
+<li>It does not animate, and it adds nothing over the picture by itself.</li>
+</ul></div>
+</body>
+</html>

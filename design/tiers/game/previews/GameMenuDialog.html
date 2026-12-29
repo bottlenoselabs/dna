@@ -1,0 +1,29 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameMenuDialog · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Game previews</a></div><h1>GameMenuDialog</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/GameMenuDialog.html" title="GameMenuDialog preview" height="360"></iframe></div><a class="open" href="raw/GameMenuDialog.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameMenuDialog is a short menu in a dialog over the game: the pause menu, or a choice among a few options.</p>
+<p>You provide a <code>title</code> and <code>items</code>, the same items a <code>GameMenu</code> takes, and handle <code>onSelect</code>, <code>onChange</code> and <code>onBack</code>.</p>
+<ul>
+<li><strong>Which one to use:</strong></li>
+<li>Two answers to one question, such as "Quit?" with Quit and Cancel: <code>GameDialog</code>.</li>
+<li>Three to six actions or choices, with the game still visible behind: <code>GameMenuDialog</code>.</li>
+<li>A destination with its own title, tabs or many rows, such as the title screen or settings: <code>GameScreen</code> with <code>GameMenu</code>, or <code>GameSettings</code>.</li>
+<li>It is for the pause menu, and for choices with more than two answers: "Keep playing", "Save and leave", "Leave without saving".</li>
+<li><strong>The first row is the safe one and has focus</strong> when it opens: "Resume", "Keep playing". A player who presses confirm by reflex loses nothing.</li>
+<li><strong>Back closes it and does what the safe row does.</strong> <code>backLabel</code> names that in the hints: "Resume".</li>
+<li>Keep it to about six rows. It does not scroll and has no tabs. A row that leads somewhere bigger is a <code>submenu</code> row that opens a screen, such as Settings.</li>
+<li>A row that loses progress is marked <code>danger</code> (its label in <code>error</code>), is never first, and still asks with a <code>GameDialog</code> unless its label already says exactly what is lost.</li>
+<li>A quick setting may sit here as a <code>slider</code> or <code>toggle</code> row (music volume, for one). More than one or two belong in Settings.</li>
+<li>The title says what this is ("Paused") or asks the question ("Leave the harbor?"). One sentence of body text at most.</li>
+<li>The game behind is frozen and dimmed, as for any menu. Pass it to <code>GameScreen</code> as <code>overlay</code>, or draw it over the HUD.</li>
+<li>It uses the player's safe area and button glyphs like every other menu.</li>
+</ul></div>
+</body>
+</html>

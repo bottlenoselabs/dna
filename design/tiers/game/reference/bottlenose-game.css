@@ -44,6 +44,10 @@
 .gm-main__version{font-family:var(--font-mono)}
 .gm-dialog{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;outline:none}
 .gm-dialog__box{width:calc(760*var(--u));max-width:90%;background:var(--bg-panel);border-radius:calc(8*var(--u));padding:calc(40*var(--u));display:flex;flex-direction:column;gap:calc(16*var(--u))}
+.gm-dialog--menu .gm-dialog__box{width:calc(640*var(--u));gap:calc(8*var(--u))}
+.gm-dialog--menu .gm-dialog__body{margin-bottom:calc(8*var(--u))}
+.gm-dialog--menu .gm-menu{margin-top:calc(8*var(--u))}
+.gm-dialog__kicker{font-size:calc(20*var(--u));line-height:calc(24*var(--u));color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em}
 .gm-dialog__title{margin:0;font-size:calc(32*var(--u));line-height:calc(40*var(--u));font-weight:600}
 .gm-dialog__body{color:var(--text-muted)}
 .gm-dialog__btns{display:flex;gap:calc(16*var(--u));margin-top:calc(16*var(--u))}
