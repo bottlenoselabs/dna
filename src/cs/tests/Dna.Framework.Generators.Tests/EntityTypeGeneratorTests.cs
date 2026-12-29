@@ -295,7 +295,7 @@ public sealed class EntityTypeGeneratorTests
     {
         var (_, source) = Generate(Types, Uses);
 
-        Assert.Contains("public global::System.ReadOnlySpan<byte> Name => \"Zebra\"u8;", source, StringComparison.Ordinal);
+        Assert.Contains("public global::bottlenoselabs.Dna.Runtime.StringSpan Name => \"Zebra\"u8;", source, StringComparison.Ordinal);
         Assert.Contains("ref global::Game.Zebra value,", source, StringComparison.Ordinal);
         Assert.Contains("_ = fields.Edit(\"Carbon\"u8, ref value.Carbon);", source, StringComparison.Ordinal);
         Assert.Contains("_ = fields.Edit(\"Speed\"u8, ref value.Speed);", source, StringComparison.Ordinal);

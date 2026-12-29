@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class SystemPhaseFunctions
 {
-    public static ReadOnlySpan<byte> GetName(SystemPhase phase)
+    public static StringSpan GetName(SystemPhase phase)
     {
         return phase switch
         {

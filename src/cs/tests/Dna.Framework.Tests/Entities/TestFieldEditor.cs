@@ -13,6 +13,8 @@ internal readonly struct TestFieldEditor : IEntityFieldEditor
 
     public static string FieldToChange { get; set; } = string.Empty;
 
+    public static string OptionToChoose { get; set; } = string.Empty;
+
     public static int Number { get; set; }
 
     public static void Clear()
@@ -20,58 +22,59 @@ internal readonly struct TestFieldEditor : IEntityFieldEditor
         EditedFields.Clear();
         ShownFields.Clear();
         FieldToChange = string.Empty;
+        OptionToChoose = string.Empty;
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref float value)
+    public static bool Edit(StringSpan name, ref float value)
     {
         return NoteEdit(name);
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref int value)
+    public static bool Edit(StringSpan name, ref int value)
     {
         var isChanged = NoteEdit(name);
         value = isChanged ? Number : value;
         return isChanged;
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref bool value)
+    public static bool Edit(StringSpan name, ref bool value)
     {
         return NoteEdit(name);
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
+    public static bool Edit(StringSpan name, ref Vector2 value)
     {
         return NoteEdit(name);
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
+    public static bool Edit(StringSpan name, ref Vector3 value)
     {
         return NoteEdit(name);
     }
 
-    public static bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
+    public static bool BeginEnum(StringSpan name, StringSpan current)
     {
-        _ = NoteEdit(name);
-        return false;
+        Show(name, current);
+        return NoteEdit(name);
     }
 
-    public static bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
+    public static bool EnumOption(StringSpan name, bool isCurrent)
     {
-        return false;
+        return Encoding.UTF8.GetString(name.AsUtf8()) == OptionToChoose;
     }
 
     public static void EndEnum()
     {
     }
 
-    public static void Show(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value)
+    public static void Show(StringSpan name, StringSpan value)
     {
-        ShownFields.Add($"{Encoding.UTF8.GetString(name)}: {Encoding.UTF8.GetString(value)}");
+        ShownFields.Add($"{Encoding.UTF8.GetString(name.AsUtf8())}: {Encoding.UTF8.GetString(value.AsUtf8())}");
     }
 
-    private static bool NoteEdit(ReadOnlySpan<byte> name)
+    private static bool NoteEdit(StringSpan name)
     {
-        var field = Encoding.UTF8.GetString(name);
+        var field = Encoding.UTF8.GetString(name.AsUtf8());
         EditedFields.Add(field);
         return field == FieldToChange;
     }

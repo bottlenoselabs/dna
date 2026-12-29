@@ -79,6 +79,24 @@ public sealed class EntityInspectTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnEnum_WhenAnotherOptionIsChosen_ThenItsCurrentOneIsShownAndTheOtherIsKept()
+    {
+        var phased = new TestPhased
+        {
+            Phase = SystemPhase.PreUpdate
+        };
+        _world.Set(phased);
+        _component = EntityComponentIndex<TestPhased>.Value;
+        TestFieldEditor.FieldToChange = "Phase";
+        TestFieldEditor.OptionToChoose = "PostUpdate";
+
+        Show();
+
+        Assert.Equal(["Phase: PreUpdate"], TestFieldEditor.ShownFields);
+        Assert.Equal(SystemPhase.PostUpdate, _world.Get<TestPhased>().Phase);
+    }
+
+    [Fact]
     public void GivenASystem_WhenItIsInspected_ThenItHasItsNameAndPhaseAndShowsItsFields()
     {
         var system = new RecordingSystem
@@ -91,7 +109,7 @@ public sealed class EntityInspectTests : IDisposable
         Show();
 
         Assert.Equal(1, _world.SystemCount);
-        Assert.Equal("RecordingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0)));
+        Assert.Equal("RecordingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0).AsUtf8()));
         Assert.Equal(SystemPhase.PostUpdate, _world.GetSystemPhase(0));
         Assert.Empty(TestFieldEditor.EditedFields);
         Assert.Contains("DestroyCount: int*", TestFieldEditor.ShownFields);

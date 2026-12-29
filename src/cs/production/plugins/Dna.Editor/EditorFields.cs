@@ -8,37 +8,37 @@ internal readonly struct EditorFields : IEntityFieldEditor
     private const float FractionStep = 0.1f;
     private const int FractionPrecision = 2;
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref float value)
+    public static bool Edit(StringSpan name, ref float value)
     {
         return EditorUi.NumberScrubber(name, ref value, CreateFractionOptions());
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref int value)
+    public static bool Edit(StringSpan name, ref int value)
     {
         return EditorUi.NumberScrubber(name, ref value);
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref bool value)
+    public static bool Edit(StringSpan name, ref bool value)
     {
         return EditorUi.Checkbox(name, ref value);
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref Vector2 value)
+    public static bool Edit(StringSpan name, ref Vector2 value)
     {
         return EditorUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
-    public static bool Edit(ReadOnlySpan<byte> name, ref Vector3 value)
+    public static bool Edit(StringSpan name, ref Vector3 value)
     {
         return EditorUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
-    public static bool BeginEnum(ReadOnlySpan<byte> name, ReadOnlySpan<byte> current)
+    public static bool BeginEnum(StringSpan name, StringSpan current)
     {
         return EditorUi.BeginDropdown(name, current);
     }
 
-    public static bool EnumOption(ReadOnlySpan<byte> name, bool isCurrent)
+    public static bool EnumOption(StringSpan name, bool isCurrent)
     {
         return EditorUi.DropdownOption(name, isCurrent);
     }
@@ -48,7 +48,7 @@ internal readonly struct EditorFields : IEntityFieldEditor
         EditorUi.EndDropdown();
     }
 
-    public static void Show(ReadOnlySpan<byte> name, ReadOnlySpan<byte> value)
+    public static void Show(StringSpan name, StringSpan value)
     {
         EditorUi.Field(name, value);
     }

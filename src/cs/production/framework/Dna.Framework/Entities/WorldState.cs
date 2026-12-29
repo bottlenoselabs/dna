@@ -676,10 +676,10 @@ internal partial struct WorldState
                 Profiler.End();
             }
 
-            Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
+            Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase).AsUtf8());
         }
 
-        Profiler.Begin(system.Describer.GetName(), system.BudgetShare);
+        Profiler.Begin(system.Describer.GetName().AsUtf8(), system.BudgetShare);
         return phase;
     }
 
@@ -897,7 +897,7 @@ internal partial struct WorldState
         return _systems[system].Phase;
     }
 
-    internal readonly ReadOnlySpan<byte> GetSystemName(int system)
+    internal readonly StringSpan GetSystemName(int system)
     {
         return _systems[system].Describer.GetName();
     }
@@ -910,7 +910,7 @@ internal partial struct WorldState
         found.Describer.Inspect((nint)found.Data.Address, fields);
     }
 
-    internal readonly ReadOnlySpan<byte> GetComponentName(int component)
+    internal readonly StringSpan GetComponentName(int component)
     {
         return component >= 0 && component < World.MaximumComponentCount ? ReadDescriber(component).GetName() : default;
     }
