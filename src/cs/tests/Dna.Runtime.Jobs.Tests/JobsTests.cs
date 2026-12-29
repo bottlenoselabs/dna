@@ -430,6 +430,7 @@ public sealed class JobsTests : IDisposable
     {
         var counts = stackalloc int[64];
         var countingJob = new CountingJob { Counts = counts };
+        JobWorkers.WaitUntilStarted(WorkerCount);
         Jobs.ScheduleBatches(countingJob, 64, 4).Wait();
 
         var before = GC.GetAllocatedBytesForCurrentThread();

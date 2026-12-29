@@ -24,6 +24,8 @@ public static partial class Jobs
 
     public static int DefaultWorkerCount => Math.Clamp(Environment.ProcessorCount - 1, 0, MaximumWorkerCount);
 
+    internal static int StartedWorkerCount => IsInitialized ? Volatile.Read(ref State.StartedWorkerCount) : 0;
+
     internal static int SleepingWorkerCount => IsInitialized ? Volatile.Read(ref State.SleepingCount) : 0;
 
     private static ref JobsState State
