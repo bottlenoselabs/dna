@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../runtime/Dna.Runtime.Assertions/Dna.Runtime.Assertions.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
     <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />

@@ -35,6 +35,7 @@
     <Project Path="production/plugins/Dna.Editor/Dna.Editor.csproj" />
   </Folder>
   <Folder Name="/production/runtime/">
+    <Project Path="production/runtime/Dna.Runtime.Assertions/Dna.Runtime.Assertions.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
     <Project Path="production/runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />

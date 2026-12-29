@@ -129,12 +129,19 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
+      "bottlenoselabs.Dna.Runtime.Assertions": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
+        }
+      },
       "bottlenoselabs.Dna.Runtime.Bedrock": {
         "type": "Project"
       },
       "bottlenoselabs.Dna.Runtime.Errors": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
@@ -142,6 +149,7 @@
       "bottlenoselabs.Dna.Runtime.Network": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
@@ -150,6 +158,7 @@
       "bottlenoselabs.Dna.Runtime.Strings": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
         }
       }

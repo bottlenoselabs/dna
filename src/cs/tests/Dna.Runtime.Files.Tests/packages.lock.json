@@ -129,20 +129,19 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "bottlenoselabs.Dna.Runtime.Bedrock": {
-        "type": "Project"
-      },
-      "bottlenoselabs.Dna.Runtime.Collections": {
+      "bottlenoselabs.Dna.Runtime.Assertions": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
-          "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
-          "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
         }
+      },
+      "bottlenoselabs.Dna.Runtime.Bedrock": {
+        "type": "Project"
       },
       "bottlenoselabs.Dna.Runtime.Errors": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
@@ -150,8 +149,8 @@
       "bottlenoselabs.Dna.Runtime.Files": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
-          "bottlenoselabs.Dna.Runtime.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Memory": "[1.0.0, )",
@@ -170,6 +169,7 @@
       "bottlenoselabs.Dna.Runtime.Memory": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )",
@@ -179,12 +179,14 @@
       "bottlenoselabs.Dna.Runtime.Strings": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Runtime.Threads": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Runtime.Assertions": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
