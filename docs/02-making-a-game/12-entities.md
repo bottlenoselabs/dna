@@ -141,7 +141,12 @@ var hungryGrazers = grazers.With<Hungry>();
 var fedGrazers = grazers.Without<Hungry>();
 ```
 
-`Query` takes up to three types, and `With` and `Without` add more. They give another query, and don't change the one they're asked on. `world.Query()` finds every entity. Asking for a query searches the world's queries, so keep one that's used often.
+`Query` takes up to three types, and `With` and `Without` add more.
+
+- **`With` and `Without` give another query,** and don't change the one they're asked on.
+- **`world.Query()`** finds every entity.
+- **Keep a query that's used often,** because asking for one searches the world's queries.
+- **A world has at most `World.MaximumQueryCount`, 256, different queries.** Each type that's added makes one, so `Query<Place, Grazer>()` makes two. Making more is a failed check.
 
 A `foreach` over a query goes through its tables that have entities. An `EntityTable` has a span for each of its components, and one of its entities, all in the same order:
 
