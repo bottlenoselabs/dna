@@ -13,7 +13,6 @@ public sealed class MultiplayerSessionTests : IDisposable
 
     private readonly World _hostWorld;
     private readonly World _clientWorld;
-    private readonly ArrayDynamic<byte> _bytes;
     private GameClock _hostClock = new(60);
     private GameClock _clientClock = new(60);
     private MultiplayerSession _host;
@@ -25,14 +24,12 @@ public sealed class MultiplayerSessionTests : IDisposable
         Assert.False(Jobs.Initialize(1).IsError);
         _hostWorld = World.Create("Host"u8);
         _clientWorld = World.Create("Client"u8);
-        _bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
     }
 
     public void Dispose()
     {
         _host.Destroy();
         _client.Destroy();
-        _bytes.Destroy();
         _clientWorld.Destroy();
         _hostWorld.Destroy();
         Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("never given back", StringComparison.Ordinal));
@@ -177,16 +174,17 @@ public sealed class MultiplayerSessionTests : IDisposable
     {
         var elapsedTime = TimeSpan.FromSeconds(1.0 / 60);
         session.Receive(elapsedTime, ref clock);
-        if (session.TryTakeWorld(out var bytes))
+        if (session.TryTakeWorld(out var received))
         {
-            Assert.False(world.Read(bytes).IsError);
+            Assert.False(world.Read(received.AsSpan()).IsError);
         }
 
         if (session.IsWorldWanted(world))
         {
-            _bytes.Clear();
-            world.Write(_bytes);
-            session.SendWorld(world, _bytes.AsSpan());
+            var bytes = ArrayBounded.Create<byte>(Memory.Allocator, world.CountBytes());
+            world.Write(bytes);
+            session.SendWorld(world, bytes.AsSpan());
+            bytes.Destroy();
         }
 
         var stepCount = 0;

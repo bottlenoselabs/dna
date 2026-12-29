@@ -9,10 +9,11 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed unsafe class WorldBytesTests : IDisposable
 {
     private const int EntityCount = 20;
+    private const int MostBytes = 256 * 1024;
 
     private readonly World _written;
     private readonly World _read;
-    private readonly ArrayDynamic<byte> _bytes;
+    private readonly ArrayBounded<byte> _bytes;
 
     public WorldBytesTests()
     {
@@ -20,7 +21,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         Assert.False(Jobs.Initialize(3).IsError);
         _written = World.Create("Written"u8);
         _read = World.Create("Read"u8);
-        _bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
+        _bytes = ArrayBounded.Create<byte>(Memory.Allocator, MostBytes);
     }
 
     public void Dispose()
@@ -45,7 +46,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         AddSystems(_read);
         _written.Write(_bytes);
 
-        var read = _read.Read(_bytes);
+        var read = _read.Read(_bytes.AsSpan());
 
         Assert.False(read.IsError);
         Assert.Equal(_written.GetStateHash(), _read.GetStateHash());
@@ -64,13 +65,75 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _ = PlayAndHash(_written, 1);
         AddSystems(_read);
         _written.Write(_bytes);
-        var again = ArrayDynamic.Create<byte>(Memory.Allocator);
+        var again = ArrayBounded.Create<byte>(Memory.Allocator, MostBytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
         _read.Write(again);
 
         Assert.Equal(_bytes.AsSpan().ToArray(), again.AsSpan().ToArray());
         again.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnArrayWithRoomForOneWorld_WhenItIsWritten_ThenItComesAfterWhatWasThereAndFillsTheArray()
+    {
+        Fill(_written);
+        FillWithRelationships();
+        AddMarked(_written, 1);
+        _ = PlayAndHash(_written, 1);
+        var bytes = ArrayBounded.Create<byte>(Memory.Allocator, 3 + _written.CountBytes());
+        _ = bytes.AddRange([1, 2, 3]);
+
+        _written.Write(bytes);
+
+        Assert.Equal(bytes.Capacity, bytes.Count);
+        Assert.Equal([1, 2, 3], bytes.AsSpan()[..3].ToArray());
+        AddSystems(_read);
+        Assert.False(_read.Read(bytes.AsSpan()[3..]).IsError);
+        Assert.Equal(_written.GetStateHash(), _read.GetStateHash());
+        Assert.Empty(LogMessages.Messages);
+        bytes.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnArrayWithTooLittleRoom_WhenAWorldIsWritten_ThenACheckFailsAndNothingIsAdded()
+    {
+        FillWithRelationships();
+        var bytes = ArrayBounded.Create<byte>(Memory.Allocator, _written.CountBytes());
+        _ = bytes.Add(1);
+
+        _written.Write(bytes);
+
+        Assert.Contains("with room for", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Equal([1], bytes.AsSpan().ToArray());
+        bytes.Destroy();
+    }
+
+    [Fact]
+    public void GivenAWorldThatHasTheBytesOfAnother_WhenItReadsThem_ThenItIsTheOtherWorld()
+    {
+        _written.Set(new TestSpeed { Value = 3 });
+        _written.Write(_bytes);
+        _read.Set(default(TestWorldBytes));
+        var bytes = _read.Get<TestWorldBytes>()[.._bytes.Count];
+        _bytes.AsSpan().CopyTo(bytes);
+
+        var read = _read.Read(bytes);
+
+        Assert.False(read.IsError);
+        Assert.Equal(3, _read.Get<TestSpeed>().Value);
+        Assert.Equal(_written.GetStateHash(), _read.GetStateHash());
+    }
+
+    [Fact]
+    public void WhenAWorldThatWasNeverMadeReads_ThenACheckSaysThatTheWorldIsNotAlive()
+    {
+        _written.Write(_bytes);
+
+        var read = default(World).Read(_bytes.AsSpan());
+
+        Assert.True(read.IsError);
+        Assert.Contains("A world was used before it was made", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -84,7 +147,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
             _ = _read.CreateEntity().Set(new TestPosition { X = i + 5 }).Set(new TestSpeed { Value = i });
         }
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         Assert.Equal(1, _read.Count);
         Assert.Equal([1], ReadPositions(query));
@@ -104,7 +167,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         entities[0].Destroy();
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         Assert.Equal(2, _read.Count);
         for (var i = 0; i < entities.Length; i++)
@@ -122,7 +185,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _ = _written.CreateEntity().Add<ChildOf>(parent).Set(new TestSpeed { Value = 1 });
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var child = FindOnly<TestSpeed>(_read);
         var readParent = FindOnly<TestPosition>(_read);
@@ -140,7 +203,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Set(new TestState { Target = target });
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var expected = FindOnly<TestPosition>(_read);
         Assert.Equal(expected, FindOnly<TestTarget>(_read).Get<TestTarget>().Entity);
@@ -155,7 +218,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         AddMarked(_read, 2);
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var entity = FindOnly<TestState>(_read);
         Assert.Equal(1, entity.Get<TestState>().Count);
@@ -174,7 +237,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         AddMarked(_written, 1);
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var entity = FindOnly<TestState>(_read);
         Assert.Equal(1, entity.Get<TestState>().Count);
@@ -189,7 +252,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _read.Set(new TestSpeed { Value = 1 });
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         Assert.Equal(1, _read.Get<TestPosition>().X);
         Assert.False(_read.Has<TestSpeed>());
@@ -210,7 +273,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         SwapNumber(numbersOfSecondTable + sizeof(int));
         Rehash();
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var entity = FindOnly<TestPosition>(_read);
         Assert.Equal(1, entity.Get<TestPosition>().X);
@@ -234,7 +297,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         swapped.CopyTo(_bytes.AsSpan()[^swapped.Length..]);
         Rehash();
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         Assert.Equal(2, _read.Get<TestSpeed>().Value);
         Assert.Equal(1, _read.Get<TestTarget>().Entity.Slot);
@@ -257,7 +320,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Write(_bytes);
         LeaveUsedMemory();
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var markedCount = 0;
         foreach (var table in _read.Query<TestTwelveBytes>())
@@ -313,7 +376,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         AddMarked(_written, 1);
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         Assert.True(FindOnly<TestState>(_read).Get<TestState>().Target.IsNone);
         Assert.True(_read.Get<TestState>().Target.IsNone);
@@ -329,7 +392,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         Assert.Equal(FindOnly<TestState>(_written).Slot, FindOnly<TestState>(_read).Slot);
         _written.Write(_bytes);
 
-        Assert.False(_read.Read(_bytes).IsError);
+        Assert.False(_read.Read(_bytes.AsSpan()).IsError);
 
         var entity = FindOnly<TestState>(_read);
         Assert.Equal(0, entity.Get<TestState>().Shown);
@@ -337,16 +400,17 @@ public sealed unsafe class WorldBytesTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void WhenASystemReadsOrWritesItsWorld_ThenACheckFails(bool isWriting)
+    [InlineData(BytesUse.Read)]
+    [InlineData(BytesUse.Count)]
+    [InlineData(BytesUse.Write)]
+    internal void WhenASystemUsesTheBytesOfItsWorld_ThenACheckFails(BytesUse use)
     {
         _written.Write(_bytes);
         var length = _bytes.Count;
         var system = new BytesSystem
         {
             Bytes = _bytes,
-            IsWriting = isWriting
+            Use = use
         };
         _read.AddSystem(system);
 
@@ -446,7 +510,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
                 MemoryMarshal.Write(_bytes.AsSpan()[offset..], number);
                 Rehash();
                 var hash = _read.GetStateHash();
-                if (_read.Read(_bytes).IsError)
+                if (_read.Read(_bytes.AsSpan()).IsError)
                 {
                     refusedCount++;
                     Assert.Equal(hash, _read.GetStateHash());
@@ -478,7 +542,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
 
         foreach (var table in _read.Query<TestPosition>())
         {
-            Assert.False(_read.Read(_bytes).IsError);
+            Assert.False(_read.Read(_bytes.AsSpan()).IsError);
         }
 
         Assert.Contains("while the loop went through it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
@@ -528,7 +592,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         var hash = _read.GetStateHash();
         var tableCount = _read.TableCount;
 
-        var read = _read.Read(_bytes);
+        var read = _read.Read(_bytes.AsSpan());
 
         Assert.True(read.IsError);
         if (code is not null)

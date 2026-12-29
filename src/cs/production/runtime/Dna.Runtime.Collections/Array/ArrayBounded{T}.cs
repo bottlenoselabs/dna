@@ -111,6 +111,29 @@ public readonly struct ArrayBounded<T>
         return true;
     }
 
+    public bool AddRange(ReadOnlySpan<T> items)
+    {
+        if (!CheckUsable())
+        {
+            return false;
+        }
+
+        unsafe
+        {
+            var array = _array;
+            var count = array->Count;
+            if (items.Length > array->Capacity - count)
+            {
+                return ArrayFunctions.FailAddRange(array->Capacity, count, items.Length);
+            }
+
+            items.CopyTo(new Span<T>((T*)(array + 1) + count, items.Length));
+            array->Count = count + items.Length;
+        }
+
+        return true;
+    }
+
     [EndsRef]
     public bool Insert(
         int index,

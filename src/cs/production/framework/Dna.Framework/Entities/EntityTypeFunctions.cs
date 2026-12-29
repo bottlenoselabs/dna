@@ -10,7 +10,7 @@ internal struct EntityTypeFunctions
     public delegate*<nint, EntityFields, void> InspectFunction;
     public delegate*<nint, int, ulong> HashFunction;
     public delegate*<nint, nint, void> RestoreFunction;
-    public delegate*<nint, int, WorldState*, ArrayDynamic<byte>, void> WriteFunction;
+    public delegate*<nint, int, WorldState*, ArrayBounded<byte>, void> WriteFunction;
     public delegate*<nint, nint, int, WorldState*, void> ReadFunction;
     public ulong StateLayoutHash;
     public int StateBytes;
@@ -65,7 +65,7 @@ internal struct EntityTypeFunctions
         nint rows,
         int count,
         WorldState* world,
-        ArrayDynamic<byte> bytes)
+        ArrayBounded<byte> bytes)
     {
         unsafe
         {

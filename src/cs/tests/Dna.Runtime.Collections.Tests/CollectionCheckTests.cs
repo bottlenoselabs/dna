@@ -33,6 +33,19 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
+    public void GivenABoundedArrayWithTooLittleRoom_WhenManyItemsAreAdded_ThenItIsAProblemAndNoneIsAdded()
+    {
+        var items = ArrayBounded.Create<int>(Memory.Allocator, 3);
+        _ = items.Add(1);
+
+        Assert.False(items.AddRange([2, 3, 4]));
+
+        Assert.Equal([1], items.AsSpan().ToArray());
+        Assert.Contains("no room for 3 more", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        items.Destroy();
+    }
+
+    [Fact]
     public void GivenAFullInlineArray_WhenAnItemIsAdded_ThenItIsAProblemAndNothingIsAdded()
     {
         var owner = new NumbersOwner { After = 5 };

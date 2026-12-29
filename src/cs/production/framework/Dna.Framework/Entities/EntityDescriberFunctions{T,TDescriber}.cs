@@ -67,7 +67,7 @@ internal static class EntityDescriberFunctions<T, TDescriber>
         nint rows,
         int count,
         WorldState* world,
-        ArrayDynamic<byte> bytes)
+        ArrayBounded<byte> bytes)
     {
         unsafe
         {

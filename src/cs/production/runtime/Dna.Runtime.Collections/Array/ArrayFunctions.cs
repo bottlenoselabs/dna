@@ -112,6 +112,15 @@ internal static class ArrayFunctions
         return false;
     }
 
+    public static bool FailAddRange(
+        int capacity,
+        int count,
+        int addedCount)
+    {
+        Checks.Fail("An ArrayBounded of {0} items has {1}, so there's no room for {2} more, and none was added."u8, capacity, count, addedCount);
+        return false;
+    }
+
     public static bool CheckIndex(
         int index,
         int count)

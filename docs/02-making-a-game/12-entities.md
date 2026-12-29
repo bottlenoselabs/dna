@@ -298,10 +298,10 @@ copy.Destroy();
 `Write` adds a world to an array of bytes, which another run of the same game reads, such as one on another computer:
 
 ```csharp
-var bytes = ArrayDynamic.Create<byte>(Memory.Allocator);
+var bytes = ArrayBounded.Create<byte>(Memory.Allocator, world.CountBytes());
 world.Write(bytes);
 
-var read = otherWorld.Read(bytes);
+var read = otherWorld.Read(bytes.AsSpan());
 bytes.Destroy();
 ```
 

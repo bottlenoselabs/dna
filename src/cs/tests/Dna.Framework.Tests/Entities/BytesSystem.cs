@@ -6,19 +6,23 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [NotState]
 internal readonly struct BytesSystem : ISystem
 {
-    public ArrayDynamic<byte> Bytes { get; init; }
+    public ArrayBounded<byte> Bytes { get; init; }
 
-    public bool IsWriting { get; init; }
+    public BytesUse Use { get; init; }
 
     public void Run(World world)
     {
-        if (IsWriting)
+        switch (Use)
         {
-            world.Write(Bytes);
-        }
-        else
-        {
-            Assert.True(world.Read(Bytes).IsError);
+            case BytesUse.Read:
+                Assert.True(world.Read(Bytes.AsSpan()).IsError);
+                break;
+            case BytesUse.Count:
+                Assert.Equal(0, world.CountBytes());
+                break;
+            case BytesUse.Write:
+                world.Write(Bytes);
+                break;
         }
     }
 
