@@ -7,10 +7,10 @@ internal struct AppFrameState
 {
     public long Number;
     public TimeSpan ElapsedTime;
+    public ulong StateHash;
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
     public GpuTexture RenderTarget;
-    public ulong StateHash;
     public bool IsStateHashed;
     public bool IsStateChecked;
 

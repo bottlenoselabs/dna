@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 [StructLayout(LayoutKind.Auto)]
 internal struct SoundPlay
 {

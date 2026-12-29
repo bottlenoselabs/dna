@@ -10,9 +10,9 @@ public readonly struct MemoryHeap
     public const int RegionSize = (int)MemoryHeapFunctions.RegionSize;
     public const int LargestRegionBlockSize = (int)MemoryHeapFunctions.LargestChunkSize;
 
-    private readonly Id<MemoryAllocatorState> _id;
+    private readonly IdTableId<MemoryAllocatorState> _id;
 
-    internal MemoryHeap(Id<MemoryAllocatorState> id)
+    internal MemoryHeap(IdTableId<MemoryAllocatorState> id)
     {
         _id = id;
     }

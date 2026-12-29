@@ -11,6 +11,7 @@ internal sealed class StateLayoutBuilder
 {
     private const string MarkName = "bottlenoselabs.Dna.Framework.NotStateAttribute";
     private const string EntityName = "bottlenoselabs.Dna.Framework.Entity";
+    private const string PoolIdName = "bottlenoselabs.Dna.Runtime.Id<T>";
     private const int SequentialLayoutKind = 0;
 
     private readonly int _pointerBytes;
@@ -170,7 +171,7 @@ internal sealed class StateLayoutBuilder
             }
         }
 
-        if (IsFromDotNet(type) || !IsSequential(type))
+        if (IsFromDotNet(type) || !IsSequential(type) || (isState && IsPoolId(type)))
         {
             _problem ??= path.Length == 0 ? type.Name : path;
         }
@@ -279,6 +280,11 @@ internal sealed class StateLayoutBuilder
     private static bool IsMarked(ISymbol symbol)
     {
         return symbol.GetAttributes().Any(static x => x.AttributeClass?.ToDisplayString() == MarkName);
+    }
+
+    private static bool IsPoolId(INamedTypeSymbol type)
+    {
+        return type.OriginalDefinition.ToDisplayString() == PoolIdName;
     }
 
     private static bool IsFromDotNet(INamedTypeSymbol type)

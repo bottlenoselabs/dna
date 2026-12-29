@@ -8,9 +8,9 @@ public readonly struct MemoryAllocator
 {
     public const int DefaultAlignment = 16;
 
-    private readonly Id<MemoryAllocatorState> _id;
+    private readonly IdTableId<MemoryAllocatorState> _id;
 
-    internal MemoryAllocator(Id<MemoryAllocatorState> id)
+    internal MemoryAllocator(IdTableId<MemoryAllocatorState> id)
     {
         _id = id;
     }
@@ -25,7 +25,7 @@ public readonly struct MemoryAllocator
 
     public long LiveCount => IsAlive ? Volatile.Read(ref State.LiveCount) : 0;
 
-    internal Id<MemoryAllocatorState> Id => _id;
+    internal IdTableId<MemoryAllocatorState> Id => _id;
 
     private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
 

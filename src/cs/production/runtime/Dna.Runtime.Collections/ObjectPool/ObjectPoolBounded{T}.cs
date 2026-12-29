@@ -59,39 +59,40 @@ public readonly struct ObjectPoolBounded<T>
 
     public bool Contains(Id<T> id)
     {
-        return State.Items.IsAlive(id);
+        ref var items = ref State.Items;
+        return id.Pool == _generation && items.IsAlive(id.Item);
     }
 
     public ref T Get(Id<T> id)
     {
         ref var items = ref State.Items;
-        if (!items.IsAlive(id))
+        if (id.Pool != _generation || !items.IsAlive(id.Item))
         {
             Checks.Fail("An ObjectPoolBounded was asked for an item that it doesn't have: it was removed, or it's from another ObjectPoolBounded."u8);
             return ref Unsafe.NullRef<T>();
         }
 
-        return ref items.GetState(id.Slot);
+        return ref items.GetState(id.Item.Slot);
     }
 
     public Id<T> Add(in T item)
     {
         ref var state = ref State;
-        var id = state.Items.Add(item);
-        if (id.IsNone)
+        var added = state.Items.Add(item);
+        if (added.IsNone)
         {
             Checks.Fail("An ObjectPoolBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return default;
         }
 
         state.Count++;
-        return id;
+        return new Id<T>(_generation, added);
     }
 
     public bool Remove(Id<T> id)
     {
         ref var state = ref State;
-        if (!state.Items.Remove(id))
+        if (id.Pool != _generation || !state.Items.Remove(id.Item))
         {
             return false;
         }
@@ -111,7 +112,7 @@ public readonly struct ObjectPoolBounded<T>
 
     public ObjectPoolIterator<T> GetEnumerator()
     {
-        return new ObjectPoolIterator<T>(ref State.Items);
+        return new ObjectPoolIterator<T>(ref State.Items, _generation);
     }
 
     [EndsRef]

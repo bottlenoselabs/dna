@@ -7,17 +7,17 @@ namespace bottlenoselabs.Dna.Runtime;
 public readonly struct Id<T> : IEquatable<Id<T>>, IHashKey<Id<T>>
     where T : unmanaged
 {
-    internal Id(uint slot, uint generation)
+    internal Id(uint pool, IdTableId<T> item)
     {
-        Slot = slot;
-        Generation = generation;
+        Pool = pool;
+        Item = item;
     }
 
-    public bool IsNone => Slot == 0;
+    public bool IsNone => Item.IsNone;
 
-    internal uint Slot { get; }
+    internal uint Pool { get; }
 
-    internal uint Generation { get; }
+    internal IdTableId<T> Item { get; }
 
     public static bool operator ==(Id<T> left, Id<T> right)
     {
@@ -36,11 +36,11 @@ public readonly struct Id<T> : IEquatable<Id<T>>, IHashKey<Id<T>>
 
     static ulong IHashKey<Id<T>>.GetHash(in Id<T> key)
     {
-        return ((ulong)key.Generation << 32) | key.Slot;
+        return ((ulong)key.Item.Generation << 32) | key.Item.Slot;
     }
 
     public bool Equals(Id<T> other)
     {
-        return Slot == other.Slot && Generation == other.Generation;
+        return Pool == other.Pool && Item == other.Item;
     }
 }

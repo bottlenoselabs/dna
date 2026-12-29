@@ -8,24 +8,26 @@ public ref struct ObjectPoolIterator<T>
     where T : unmanaged
 {
     private readonly ref IdTable<T> _items;
-    private Id<T> _id;
+    private readonly uint _pool;
+    private IdTableId<T> _item;
     private uint _slot;
 
-    internal ObjectPoolIterator(ref IdTable<T> items)
+    internal ObjectPoolIterator(ref IdTable<T> items, uint pool)
     {
         _items = ref items;
-        _id = default;
+        _pool = pool;
+        _item = default;
         _slot = 0;
     }
 
-    public readonly ObjectPoolEntry<T> Current => new(_id, ref _items.GetState(_slot));
+    public readonly ObjectPoolEntry<T> Current => new(new Id<T>(_pool, _item), ref _items.GetState(_slot));
 
     public bool MoveNext()
     {
         while (_slot < _items.HighestSlot)
         {
             _slot++;
-            if (_items.TryGetId(_slot, out _id))
+            if (_items.TryGetId(_slot, out _item))
             {
                 return true;
             }

@@ -569,6 +569,32 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
+    public void GivenAMarkedIdOfAPool_WhenTheCodeIsGenerated_ThenItIsNotInTheState()
+    {
+        const string state = """
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public struct Bag
+            {
+                public int Count;
+                [NotState] public bottlenoselabs.Dna.Runtime.Id<int> Item;
+
+                public static void Add(World world)
+                {
+                    world.Set(default(Bag));
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(state);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains("StateRanges => [0, 4];", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenAFixedArrayOfPointersAsAComponent_WhenTheCodeIsGenerated_ThenTheErrorNamesIt()
     {
         const string state = """
@@ -626,6 +652,7 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("public System.DateTime Field;", "Field")]
     [InlineData("public int? Field;", "Field")]
     [InlineData("public bottlenoselabs.Dna.Runtime.ArrayBounded<int> Field;", "Field._array")]
+    [InlineData("public bottlenoselabs.Dna.Runtime.Id<int> Field;", "Field")]
     [InlineData("public Slots Field; [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Slots Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]

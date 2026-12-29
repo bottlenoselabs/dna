@@ -72,6 +72,71 @@ public sealed class ObjectPoolBoundedTests
     }
 
     [Fact]
+    public void GivenAnIdOfAnotherPool_WhenItIsLookedFor_ThenItIsNotFound()
+    {
+        var first = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var second = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var firstId = first.Add(1);
+        var secondId = second.Add(2);
+
+        Assert.False(first.Contains(secondId));
+        Assert.False(second.Contains(firstId));
+        first.Destroy();
+        second.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnIdOfAnotherPool_WhenItIsRemoved_ThenNothingIsRemoved()
+    {
+        var first = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var second = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var firstId = first.Add(1);
+        var secondId = second.Add(2);
+
+        Assert.False(first.Remove(secondId));
+
+        Assert.Equal(1, first.Get(firstId));
+        Assert.Equal(1, first.Count);
+        first.Destroy();
+        second.Destroy();
+    }
+
+    [Fact]
+    public void GivenAnIdOfADestroyedPool_WhenItIsLookedForInANewOne_ThenItIsNotFound()
+    {
+        var old = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var oldId = old.Add(1);
+        old.Destroy();
+        var added = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        _ = added.Add(2);
+
+        Assert.False(added.Contains(oldId));
+        added.Destroy();
+    }
+
+    [Fact]
+    public void GivenIdsOfTwoPoolsAsKeys_WhenTheirValuesAreSet_ThenEachIdHasItsOwnValue()
+    {
+        var first = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var second = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
+        var names = HashMapBounded.Create<Id<int>, int>(Memory.Allocator, 2);
+        var firstId = first.Add(1);
+        var secondId = second.Add(2);
+
+        Assert.True(names.Set(firstId, 10));
+        Assert.True(names.Set(secondId, 20));
+
+        Assert.True(firstId != secondId);
+        Assert.True(names.TryGetValue(firstId, out var firstName));
+        Assert.True(names.TryGetValue(secondId, out var secondName));
+        Assert.Equal(10, firstName);
+        Assert.Equal(20, secondName);
+        names.Destroy();
+        first.Destroy();
+        second.Destroy();
+    }
+
+    [Fact]
     public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotFound()
     {
         var small = ObjectPoolBounded.Create<int>(Memory.Allocator, 1);
