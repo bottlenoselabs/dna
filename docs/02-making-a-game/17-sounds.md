@@ -20,6 +20,20 @@ shot.Destroy();
 - **The `SoundQueue` isn't part of the game's state,** so sounds don't change a [replay](02-input.md).
 - **Sounds are heard only on macOS** for now, and never without a window. Elsewhere, the same code is silent.
 
+## Playing music
+
+```csharp
+var played = Audio.PlayMusic("music/cave.music"u8);   // In the game's loop
+
+Audio.StopMusic();
+```
+
+- **It repeats until other music is played.** The old music fades out for a second, while the new music fades in.
+- **Playing the same music again does nothing,** so a game can call `PlayMusic` in each frame with what should be heard.
+- **A file that's missing or damaged is an error the first time,** and the game goes on without music.
+- **It's read from its file a little at a time,** so it can't be in a [`.bundle` folder](09-assets.md#bundles).
+- **It isn't part of the game's state,** as sounds aren't.
+
 ## Describing a sound
 
 A `.sound.json` file, such as `assets/raw/sounds/jump.sound.json`, makes a sound from up to 16 layers, without a recording:
@@ -46,7 +60,7 @@ Change it [while the game runs](09-assets.md#watching-while-a-game-runs), and th
 
 ## Describing music
 
-A `.music.json` file, such as `assets/raw/music/cave.music.json`, makes music that loops, from up to 16 tracks. Games can't play it yet.
+A `.music.json` file, such as `assets/raw/music/cave.music.json`, makes music that loops, from up to 16 tracks.
 
 ```json
 {

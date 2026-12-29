@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Audio
+public static partial class Audio
 {
     public const int MaximumSoundCount = 256;
 
@@ -133,6 +133,7 @@ public static class Audio
             IsPlaying = false;
         }
 
+        ShutdownMusic();
         if (state.Sounds.IsAlive)
         {
             foreach (var entry in state.Sounds)
@@ -156,6 +157,7 @@ public static class Audio
     {
         ref var state = ref State;
         FreeRetired(false);
+        StartNextMusic();
         if (state.CookedCount != Assets.CookedCount)
         {
             state.CookedCount = Assets.CookedCount;

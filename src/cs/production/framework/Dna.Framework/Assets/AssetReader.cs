@@ -33,6 +33,8 @@ public readonly struct AssetReader
 
     public bool IsOpen => _isInBundle || _file.IsOpen;
 
+    internal bool IsInLoadedBundle => _isInBundle && _loadedBundleNumber != 0;
+
     public Result<long> GetSize()
     {
         return _isInBundle ? new Result<long>(_sizeBytes) : _file.GetSize();

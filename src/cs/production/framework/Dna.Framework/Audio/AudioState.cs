@@ -13,12 +13,18 @@ internal struct AudioState
     public AudioMixer Mixer;
     public AudioOutput Output;
     public Thread Thread;
+    public Thread MusicThread;
+    public MusicFile NextMusic;
+    public ulong MusicPathHash;
     public ulong ReloadedCount;
     public int VolumePercent;
     public float MixedVolume;
     public int CookedCount;
     public int IsStopping;
+    public int MusicSignal;
     public int IsPlaying;
     public bool HasThread;
+    public bool HasMusicThread;
+    public bool HasNextMusic;
     public bool IsReloading;
 }

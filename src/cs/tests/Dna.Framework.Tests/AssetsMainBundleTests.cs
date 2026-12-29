@@ -69,6 +69,22 @@ public sealed class AssetsMainBundleTests : IDisposable
     }
 
     [Fact]
+    public void GivenMusicInTheMainBundle_WhenItIsRead_ThenItsSamplesAreItsOwn()
+    {
+        WriteBundle(("a.txt", "Before"), ("cave.music", "\u0001\0\0\0\u0002\0\0\0abcd"), ("z.txt", "After"));
+        Assert.False(Open().IsError);
+
+        var music = MusicFile.Open("cave.music"u8).Value;
+
+        var samples = new short[1];
+        Assert.Equal(2, music.SampleCount);
+        Assert.True(music.TryRead(1, samples));
+        Assert.Equal((short)(('d' << 8) | 'c'), samples[0]);
+        Assert.False(music.TryRead(2, samples));
+        music.Close();
+    }
+
+    [Fact]
     public void GivenAnOpenAsset_WhenItIsRead_ThenReadingStopsAtItsEnd()
     {
         WriteBundle(("a.txt", "0123456789"), ("b.txt", "Next"));
