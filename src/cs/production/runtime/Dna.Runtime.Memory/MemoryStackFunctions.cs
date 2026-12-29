@@ -166,6 +166,28 @@ internal static class MemoryStackFunctions
         }
     }
 
+    public static bool IsOnTop(MemoryStackArray* array)
+    {
+        unsafe
+        {
+            return Get(array->Stack).Top == array;
+        }
+    }
+
+    public static int GetRoomBytes(MemoryStackArray* bytes)
+    {
+        if (!IsOnTop(bytes))
+        {
+            return 0;
+        }
+
+        unsafe
+        {
+            var stackEnd = (byte*)bytes->Stack + Get(bytes->Stack).CapacityBytes;
+            return (int)Math.Min(stackEnd - bytes->Limit, int.MaxValue - bytes->Count);
+        }
+    }
+
     public static bool RemoveArray(MemoryStackArray* array)
     {
         unsafe

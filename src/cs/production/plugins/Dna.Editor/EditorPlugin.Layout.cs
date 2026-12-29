@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Editor;
 public partial struct EditorPlugin
 {
     private const int FramesBetweenSaves = 60;
+    private const int LayoutLineBytes = 64;
 
     private static ReadOnlySpan<byte> LayoutPath => "Editor.layout"u8;
 
@@ -29,7 +30,9 @@ public partial struct EditorPlugin
 
         ReadLayout(block.Bytes);
         Memory.Allocator.Free(block);
-        _ = WriteLayout(State.SavedLayout);
+        var layout = CreateLayout();
+        SetSavedLayout(layout);
+        layout.Destroy();
     }
 
     private static void SaveLayoutNowAndThen()
@@ -44,12 +47,23 @@ public partial struct EditorPlugin
 
     private static void SaveLayout()
     {
-        if (!State.IsLayoutKept || !WriteLayout(State.Layout) || State.Layout == State.SavedLayout)
+        if (!State.IsLayoutKept)
         {
             return;
         }
 
-        var written = Files.Replace(FileFolder.Game, LayoutPath, State.Layout.AsUtf8());
+        var layout = CreateLayout();
+        if (layout != State.SavedLayout)
+        {
+            ReplaceLayout(layout);
+        }
+
+        layout.Destroy();
+    }
+
+    private static void ReplaceLayout(StringBounded layout)
+    {
+        var written = Files.Replace(FileFolder.Game, LayoutPath, layout.AsUtf8());
         if (written.IsError)
         {
             Log.Error("The in-game editor's layout isn't saved from here on: {0}"u8, written.Error);
@@ -57,8 +71,14 @@ public partial struct EditorPlugin
             return;
         }
 
-        State.SavedLayout.Clear();
-        _ = State.SavedLayout.Append(State.Layout.AsUtf8());
+        SetSavedLayout(layout);
+    }
+
+    private static void SetSavedLayout(StringBounded layout)
+    {
+        State.SavedLayout.Destroy();
+        State.SavedLayout = StringBounded.Create(Memory.Allocator, layout.Length);
+        State.IsLayoutKept = State.SavedLayout.IsAlive && State.SavedLayout.Append(layout.AsUtf8());
     }
 
     private static void ResetLayout()
@@ -78,62 +98,62 @@ public partial struct EditorPlugin
     private static void DestroyLayout()
     {
         State.IsLayoutKept = false;
-        State.Layout.Destroy();
-        State.Layout = default;
         State.SavedLayout.Destroy();
         State.SavedLayout = default;
     }
 
-    private static bool WriteLayout(StringDynamic text)
+    private static StringBounded CreateLayout()
     {
-        text.Clear();
-        var isWhole = true;
+        var titleBytes = 0;
         for (var i = 0; i < State.Windows.Count; i++)
         {
-            isWhole &= WriteWindow(i, text);
+            titleBytes += GetWindowTitle(i).Length;
         }
 
-        return isWhole &&
-            WriteDock(EditorUiDock.Left, text) &&
-            WriteDock(EditorUiDock.Right, text) &&
-            WriteDock(EditorUiDock.Bottom, text);
+        var lineCount = State.Windows.Count + DockCount;
+        var layout = Memory.LocalStack.CreateStringBounded((lineCount * LayoutLineBytes) + (2 * titleBytes));
+        for (var i = 0; i < State.Windows.Count; i++)
+        {
+            WriteWindow(i, layout);
+        }
+
+        WriteDock(EditorUiDock.Left, layout);
+        WriteDock(EditorUiDock.Right, layout);
+        WriteDock(EditorUiDock.Bottom, layout);
+        return layout;
     }
 
-    private static bool WriteWindow(int index, StringDynamic text)
+    private static void WriteWindow(int index, StringBounded layout)
     {
         ref readonly var window = ref State.Windows[index];
         if (window.Dock == GetFirstDock(index) && window.IsOpen == IsOpenAtFirst(index) && window.Position == Vector2.Zero)
         {
-            return true;
+            return;
         }
 
-        return text.AppendFormat(
-                "window {0} {1} {2} {3} "u8,
-                GetDockName(window.Dock),
-                window.IsOpen ? "open"u8 : "closed"u8,
-                (int)window.Position.X,
-                (int)window.Position.Y) &&
-            text.Append(GetWindowTitle(index)) &&
-            text.Append("\n"u8);
+        _ = layout.AppendFormat(
+            "window {0} {1} {2} {3} "u8,
+            GetDockName(window.Dock),
+            window.IsOpen ? "open"u8 : "closed"u8,
+            (int)window.Position.X,
+            (int)window.Position.Y);
+        _ = layout.Append(GetWindowTitle(index));
+        _ = layout.Append("\n"u8);
     }
 
-    private static bool WriteDock(EditorUiDock dock, StringDynamic text)
+    private static void WriteDock(EditorUiDock dock, StringBounded layout)
     {
         ref readonly var written = ref State.Docks[(int)dock];
         var firstWindow = FindOpenWindow(dock, 0);
         var hasChosenWindow = written.ActiveWindow > firstWindow && FindOpenWindow(dock, written.ActiveWindow) == written.ActiveWindow;
         if (written.Size == GetFirstDockSize(dock) && !hasChosenWindow)
         {
-            return true;
+            return;
         }
 
-        var title = hasChosenWindow ? GetWindowTitle(written.ActiveWindow) : default;
-        return text.AppendFormat(
-                "dock {0} {1} "u8,
-                GetDockName(dock),
-                (int)written.Size) &&
-            text.Append(title) &&
-            text.Append("\n"u8);
+        _ = layout.AppendFormat("dock {0} {1} "u8, GetDockName(dock), (int)written.Size);
+        _ = layout.Append(hasChosenWindow ? GetWindowTitle(written.ActiveWindow) : default);
+        _ = layout.Append("\n"u8);
     }
 
     private static int FindOpenWindow(EditorUiDock dock, int first)

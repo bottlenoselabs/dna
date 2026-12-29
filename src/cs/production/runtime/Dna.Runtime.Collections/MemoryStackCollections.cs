@@ -35,6 +35,12 @@ public static class MemoryStackCollections
         return bytes.IsAlive ? new StringBounded(bytes) : default;
     }
 
+    public static StringBuilder CreateStringBuilder(this MemoryStack stack, MemoryCallSite callSite = default)
+    {
+        var bytes = stack.AddArray(sizeof(byte), 0, callSite);
+        return bytes == null ? default : new StringBuilder(bytes);
+    }
+
     public static ArrayFrozen<T> CreateArrayFrozen<T>(
         this MemoryStack stack,
         int count,

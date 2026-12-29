@@ -55,13 +55,12 @@ public partial struct EditorPlugin : IPlugin
         State.Worlds = Memory.Allocator.Allocate<World>(MaximumWorldCount);
         State.FirstEntities = Memory.Allocator.Allocate<int>(MaximumWorldCount);
         State.FrameMilliseconds = Memory.Allocator.Allocate<float>(Profiler.MaximumFrameCount);
-        State.Layout = StringDynamic.Create(Memory.Allocator);
-        State.SavedLayout = StringDynamic.Create(Memory.Allocator);
+        State.SavedLayout = StringBounded.Create(Memory.Allocator, 0);
         CreateDocks();
         CreateWindows();
         var hasConsole = CreateConsole();
         var hasAssets = CreateAssets();
-        if (!State.Text.IsAlive || !State.Label.IsAlive || !State.EntitySearch.IsAlive || !State.LogSearch.IsAlive || !State.UiChanges.IsAlive || State.Allocators.IsEmpty || State.Worlds.IsEmpty || State.FirstEntities.IsEmpty || State.FrameMilliseconds.IsEmpty || !State.Layout.IsAlive || !State.SavedLayout.IsAlive || !hasConsole || !hasAssets)
+        if (!State.Text.IsAlive || !State.Label.IsAlive || !State.EntitySearch.IsAlive || !State.LogSearch.IsAlive || !State.UiChanges.IsAlive || State.Allocators.IsEmpty || State.Worlds.IsEmpty || State.FirstEntities.IsEmpty || State.FrameMilliseconds.IsEmpty || !State.SavedLayout.IsAlive || !hasConsole || !hasAssets)
         {
             Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the in-game editor."u8);

@@ -51,7 +51,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("HashMapBounded<HashKey<int>, int>", "foreach (var item in items) { END; }", "Remove(new(1))|Clear()|Destroy()")]
     [InlineData("ObjectPoolBounded<int>", "ref var item = ref items.Get(default); END; item = 1;", "Clear()|Destroy()")]
     [InlineData("StringBounded", "var text = items.AsUtf8(); END; _ = text[0];", "Insert(0, default)|Remove(0, 1)|Clear()|Destroy()")]
-    [InlineData("StringDynamic", "var text = items.AsUtf8(); END; _ = text[0];", "Append(\"a\"u8)|Append(1)|AppendFormat(\"{0}\"u8, 1)|AppendFormat(\"{0}{1}\"u8, 1, 2)|AppendFormat(\"{0}{1}{2}\"u8, 1, 2, 3)|AppendFormat(\"{0}{1}{2}{3}\"u8, 1, 2, 3, 4)|Clear()|Destroy()")]
+    [InlineData("StringBuilder", "var text = items.AsUtf8(); END; _ = text[0];", "Destroy()")]
     [InlineData("MemoryStack", "ref var item = ref items.CreateArrayBounded<int>(4)[0]; END; item = 1;", "Destroy()")]
     [InlineData("GpuHeap", "var bytes = items.GetSpan<int>(0, 8); END; bytes[0] = 1;", "Destroy()")]
     [InlineData("GpuShader", "var bytes = items.Bytes; END; _ = bytes[0];", "Destroy()")]

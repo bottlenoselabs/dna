@@ -55,8 +55,7 @@ internal partial struct EditorState : IPluginState
     public int CodeErrorCount;
     public int OpenCodeError;
     public int FramesUntilCodeStateRead;
-    public StringDynamic Layout;
-    public StringDynamic SavedLayout;
+    public StringBounded SavedLayout;
     public int FramesSinceSave;
     public bool IsLayoutKept;
     public MemoryBlock Allocators;

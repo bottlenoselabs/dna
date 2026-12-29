@@ -45,12 +45,12 @@ internal static class RawJson
         return false;
     }
 
-    public static bool WriteText(ReadOnlySpan<byte> value, StringDynamic text)
+    public static bool WriteText(ReadOnlySpan<byte> value, StringBuilder text)
     {
         return text.Append("\""u8) && WriteCharacters(value, text) && text.Append("\""u8);
     }
 
-    public static bool WriteCharacters(ReadOnlySpan<byte> characters, StringDynamic text)
+    public static bool WriteCharacters(ReadOnlySpan<byte> characters, StringBuilder text)
     {
         var isWhole = true;
         var rest = characters;

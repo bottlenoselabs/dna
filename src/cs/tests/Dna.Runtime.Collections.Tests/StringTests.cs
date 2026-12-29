@@ -131,47 +131,6 @@ public sealed class StringTests
     }
 
     [Fact]
-    public void GivenAStringDynamicWithLittleRoom_WhenTextIsAppended_ThenItGrowsAndKeepsItsText()
-    {
-        using var memory = CreateMemory();
-        var text = StringDynamic.Create(Memory.Allocator, 4);
-
-        Assert.True(text.Append("Héllo"u8));
-        Assert.True(text.Append(", "u8));
-        Assert.True(text.Append(1234567890L));
-        Assert.True(text.AppendFormat(" and {0:0.00}"u8, 0.5f));
-
-        Assert.Equal("Héllo, 1234567890 and 0.50", Utf8Strings.ToString(text));
-        Assert.InRange(text.Capacity, text.Length, int.MaxValue);
-        text.Clear();
-        Assert.True(text.IsEmpty);
-        Assert.Equal(string.Empty, Utf8Strings.ToString(text));
-        text.Destroy();
-    }
-
-    [Fact]
-    public void GivenAStringDynamicThatWasUsed_WhenItIsUsedAgain_ThenNoGarbageIsMade()
-    {
-        using var memory = CreateMemory();
-        var text = StringDynamic.Create(Memory.Allocator);
-        var frame = 0L;
-        Format(text, frame, 1.25);
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < RepeatCount; i++)
-        {
-            Format(text, ++frame, 1.25);
-        }
-
-        var allocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
-        var formatted = Utf8Strings.ToString(text);
-        text.Destroy();
-
-        Assert.Equal(0, allocatedBytes);
-        Assert.Equal($"Frame {RepeatCount} took 1.250 ms", formatted);
-    }
-
-    [Fact]
     public void WhenATemplateHasItsValuesInAnyOrder_ThenTheyAreWrittenThereWithTheirFormats()
     {
         using var memory = CreateMemory();
@@ -181,67 +140,6 @@ public sealed class StringTests
 
         Assert.Equal("z-ship-1.3-FF {x}", Utf8Strings.ToString(text));
         text.Destroy();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void GivenAnEmptyStringDynamic_WhenAValueLongerThanItsRoomIsAppended_ThenItGrows(bool isTemplate)
-    {
-        using var memory = CreateMemory();
-        var value = "A value that is longer than all of the room that a new string has"u8;
-        var text = StringDynamic.Create(Memory.Allocator);
-        Assert.True(value.Length > text.Capacity);
-
-        Assert.True(isTemplate ? text.AppendFormat("{0}"u8, value) : text.Append(StringFormatValue.FromReadOnlySpan(value)));
-
-        Assert.True(text.AsUtf8().SequenceEqual(value));
-        text.Destroy();
-    }
-
-    [Fact]
-    public void GivenAStringDynamicWithLittleRoom_WhenATemplateIsAppended_ThenItGrows()
-    {
-        using var memory = CreateMemory();
-        var text = StringDynamic.Create(Memory.Allocator, 4);
-
-        Assert.True(text.AppendFormat("Frame {0} of {1}"u8, 123456789, 987654321));
-
-        Assert.Equal("Frame 123456789 of 987654321", Utf8Strings.ToString(text));
-        text.Destroy();
-    }
-
-    [Fact]
-    public void GivenAFullStringDynamic_WhenItIsAppendedToItself_ThenItGrowsAndHasItsTextAgain()
-    {
-        using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
-        var text = StringDynamic.Create(allocator, 4);
-        Assert.True(text.Append("abcd"u8));
-
-        Assert.True(text.Append(text.AsUtf8()));
-        Assert.True(text.Append(text));
-
-        Assert.Equal("abcdabcdabcdabcd", Utf8Strings.ToString(text));
-        text.Destroy();
-        Assert.Equal(0, allocator.LiveCount);
-        allocator.Destroy();
-    }
-
-    [Fact]
-    public void GivenAStringDynamicWithATemplate_WhenItIsItsOwnTemplate_ThenItGrowsAndHasTheFormattedText()
-    {
-        using var memory = CreateMemory();
-        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Text"u8);
-        var text = StringDynamic.Create(allocator, 8);
-        Assert.True(text.Append("{0}-{0}."u8));
-
-        Assert.True(text.AppendFormat(text.AsUtf8(), new StringInline("a name of 31 bytes, the longest"u8)));
-
-        Assert.Equal("{0}-{0}.a name of 31 bytes, the longest-a name of 31 bytes, the longest.", Utf8Strings.ToString(text));
-        text.Destroy();
-        Assert.Equal(0, allocator.LiveCount);
-        allocator.Destroy();
     }
 
     [Fact]
@@ -272,15 +170,6 @@ public sealed class StringTests
 
     private static void Format(
         StringBounded text,
-        long frame,
-        double milliseconds)
-    {
-        text.Clear();
-        _ = text.AppendFormat("Frame {0} took {1:0.000} ms"u8, frame, milliseconds);
-    }
-
-    private static void Format(
-        StringDynamic text,
         long frame,
         double milliseconds)
     {

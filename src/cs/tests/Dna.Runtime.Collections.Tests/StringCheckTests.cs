@@ -78,7 +78,9 @@ public sealed class StringCheckTests : IDisposable
     {
         Assert.False(default(StringBounded).Append("a"u8));
         Assert.True(default(StringBounded).AsUtf8().IsEmpty);
-        _ = Assert.Throws<NullReferenceException>(static () => default(StringDynamic).Append("a"u8));
+        Assert.False(default(StringBuilder).Append("a"u8));
+        Assert.False(default(StringBuilder).Append(1));
+        Assert.True(default(StringBuilder).AsUtf8().IsEmpty);
 
         Assert.All(FailedChecks.Messages, static message => Assert.Contains("was used before it was made", message, StringComparison.Ordinal));
         Assert.NotEmpty(FailedChecks.Messages);
@@ -88,10 +90,10 @@ public sealed class StringCheckTests : IDisposable
     public void WhenAStringThatWasNeverMadeIsDestroyed_ThenItIsNotAProblem()
     {
         Assert.False(default(StringBounded).IsAlive);
-        Assert.False(default(StringDynamic).IsAlive);
+        Assert.False(default(StringBuilder).IsAlive);
 
         default(StringBounded).Destroy();
-        default(StringDynamic).Destroy();
+        default(StringBuilder).Destroy();
 
         Assert.Empty(FailedChecks.Messages);
     }
