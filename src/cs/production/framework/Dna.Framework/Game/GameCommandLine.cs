@@ -18,6 +18,9 @@ internal ref struct GameCommandLine
     public ReadOnlySpan<byte> ImageFolder;
     public bool HasImageInterval;
     public long ImageInterval;
+    public bool IsHosting;
+    public ushort HostPort;
+    public NetworkAddress HostToJoin;
 
     public static ReadOnlySpan<byte> SafeMode => "--safe-mode"u8;
 
@@ -55,18 +58,36 @@ internal ref struct GameCommandLine
                 continue;
             }
 
+            if (name.SequenceEqual("--host"u8))
+            {
+                var hasPort = equals >= 0 || (!arguments.IsEmpty && IsDigits(arguments[..1]));
+                var port = hasPort && equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
+                if (!ReadHost(hasPort, port, ref commandLine))
+                {
+                    return new Error(ErrorCode.NotParsed, "The command line's --host needs a port from 1 to 65535, or nothing, such as --host 36210."u8);
+                }
+
+                continue;
+            }
+
+            var isJoin = name.SequenceEqual("--join"u8);
             var isFrameCount = name.SequenceEqual("--frame-count"u8);
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
             var isRecordInput = name.SequenceEqual("--record-input"u8);
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
             var isImageFolder = name.SequenceEqual("--image-folder"u8);
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
-            if (!isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
+            if (!isJoin && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
                 continue;
             }
 
             var value = equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
+            if (isJoin && !NetworkAddress.TryParse(value, MultiplayerSession.DefaultPort, out commandLine.HostToJoin))
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --join needs the host's address, such as --join 192.168.1.20 or --join 192.168.1.20:36210."u8);
+            }
+
             if ((isRecordInput || isReplayInput) && value.IsEmpty)
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --record-input and --replay-input need a file, such as --record-input input.txt."u8);
@@ -108,6 +129,11 @@ internal ref struct GameCommandLine
             }
         }
 
+        if (commandLine.IsHosting && !commandLine.HostToJoin.IsNone)
+        {
+            return new Error(ErrorCode.NotSupported, "A game can't --host and --join at once."u8);
+        }
+
         return Result.Success;
     }
 
@@ -124,6 +150,27 @@ internal ref struct GameCommandLine
         var argument = arguments[..end];
         arguments = arguments[(end + 1)..];
         return argument;
+    }
+
+    private static bool ReadHost(
+        bool hasPort,
+        ReadOnlySpan<byte> value,
+        ref GameCommandLine commandLine)
+    {
+        commandLine.IsHosting = true;
+        commandLine.HostPort = MultiplayerSession.DefaultPort;
+        if (!hasPort)
+        {
+            return true;
+        }
+
+        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long port) != value.Length || port is < 1 or > ushort.MaxValue)
+        {
+            return false;
+        }
+
+        commandLine.HostPort = (ushort)port;
+        return true;
     }
 
     private static bool ReadFrameCount(ReadOnlySpan<byte> value, ref GameCommandLine commandLine)

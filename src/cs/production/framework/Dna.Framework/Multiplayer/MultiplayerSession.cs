@@ -1,0 +1,303 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[PublicAPI]
+public readonly struct MultiplayerSession
+{
+    public const ushort DefaultPort = 36210;
+
+    private const int MostPacketsAtOnce = 512;
+
+    private readonly MemoryAllocator _allocator;
+    private readonly MultiplayerSessionState* _state;
+
+    private MultiplayerSession(MemoryAllocator allocator, MultiplayerSessionState* state)
+    {
+        _allocator = allocator;
+        _state = state;
+    }
+
+    public bool IsAlive => _state != null && _allocator.IsAlive;
+
+    public MultiplayerRole Role => IsAlive ? State.Role : MultiplayerRole.None;
+
+    public int Player => Role == MultiplayerRole.Guest ? State.Guest.Player : 0;
+
+    public ushort Port => IsAlive ? State.Socket.Port : (ushort)0;
+
+    public MultiplayerEndReason EndReason => Role == MultiplayerRole.Guest ? State.Guest.EndReason : MultiplayerEndReason.None;
+
+    public MultiplayerStatus Status => Role switch
+    {
+        MultiplayerRole.Host => MultiplayerStatus.Playing,
+        MultiplayerRole.Guest => State.Guest.Status,
+        _ => MultiplayerStatus.None
+    };
+
+    public bool IsStateHashWanted => Role switch
+    {
+        MultiplayerRole.Host => State.Host.GuestCount > 0,
+        MultiplayerRole.Guest => State.Guest.IsStateHashWanted,
+        _ => false
+    };
+
+    private ref MultiplayerSessionState State
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *_state;
+            }
+        }
+    }
+
+    public static Result<MultiplayerSession> CreateFromCommandLine(in MultiplayerOptions options)
+    {
+        if (Game.IsHosting)
+        {
+            return CreateHost(options, Game.HostPort);
+        }
+
+        return Game.HostToJoin.IsNone ? default(MultiplayerSession) : CreateGuest(options, Game.HostToJoin);
+    }
+
+    public static Result<MultiplayerSession> CreateHost(in MultiplayerOptions options, ushort port)
+    {
+        var created = Create(options, port, out var key);
+        if (!created.TryGetValue(out var session))
+        {
+            return created.Error;
+        }
+
+        ref var state = ref session.State;
+        state.Role = MultiplayerRole.Host;
+        state.Host = MultiplayerHost.Create(state.Rules, key);
+        Log.Info("Hosting a match on UDP port {0}."u8, state.Socket.Port);
+        return new Result<MultiplayerSession>(session);
+    }
+
+    public static Result<MultiplayerSession> CreateGuest(in MultiplayerOptions options, NetworkAddress host)
+    {
+        var created = Create(options, 0, out var key);
+        if (!created.TryGetValue(out var session))
+        {
+            return created.Error;
+        }
+
+        ref var state = ref session.State;
+        state.Role = MultiplayerRole.Guest;
+        state.Guest = MultiplayerGuest.Create(state.Rules, host, key.First);
+        Log.Info("Joining the match of {0}."u8, host);
+        return new Result<MultiplayerSession>(session);
+    }
+
+    public void Receive(TimeSpan elapsedTime, ref GameClock clock)
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        State.Host.Now += elapsedTime;
+        State.Guest.Now += elapsedTime;
+        Span<byte> packet = stackalloc byte[UdpSocket.MostPacketBytes];
+        for (var i = 0; i < MostPacketsAtOnce && State.Socket.TryReceive(packet, out var from, out var packetBytes); i++)
+        {
+            if (Role == MultiplayerRole.Host)
+            {
+                State.Host.Receive(from, packet[..packetBytes]);
+            }
+            else
+            {
+                State.Guest.Receive(from, packet[..packetBytes]);
+            }
+        }
+
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.RemoveLost();
+            return;
+        }
+
+        State.Guest.LeaveIfLost();
+        for (var extra = State.Guest.TakeExtraStepCount(); extra > 0; extra--)
+        {
+            clock.StepOnce();
+        }
+    }
+
+    public bool TryTakeWorld(out ArrayDynamic<byte> world)
+    {
+        world = default;
+        return Role == MultiplayerRole.Guest && State.Guest.TryTakeWorld(out world);
+    }
+
+    public void ChangeWorld()
+    {
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.ChangeWorld();
+        }
+    }
+
+    public bool IsWorldWanted(World world)
+    {
+        return Role == MultiplayerRole.Host && State.Host.GuestCount > 0 && State.Host.IsWorldWanted(GetStateHash(world));
+    }
+
+    public void SendWorld(World world, ReadOnlySpan<byte> bytes)
+    {
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.SendWorld(bytes, GetStateHash(world));
+        }
+    }
+
+    public bool TryStep(ref GameClock clock)
+    {
+        if (Role != MultiplayerRole.Guest || State.Guest.CanStep)
+        {
+            return clock.TryStep();
+        }
+
+        clock.DropLateSteps();
+        return false;
+    }
+
+    public void PlayStep(ReadOnlySpan<byte> input, out MultiplayerStep step)
+    {
+        step = default;
+        if (!IsAlive)
+        {
+            Checks.Fail("A step was played in a match that wasn't joined, or that was left."u8);
+            return;
+        }
+
+        if (input.Length != State.Rules.InputBytes)
+        {
+            Checks.Fail("A step was played with an input of {0} bytes in a match whose inputs have {1}."u8, input.Length, State.Rules.InputBytes);
+            return;
+        }
+
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.PlayStep(input, out step);
+        }
+        else
+        {
+            State.Guest.PlayStep(input, out step);
+        }
+    }
+
+    public void SetStateHash(World world)
+    {
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.SetStateHash(GetStateHash(world));
+        }
+        else if (Role == MultiplayerRole.Guest)
+        {
+            State.Guest.SetStateHash(GetStateHash(world));
+        }
+    }
+
+    public void Send()
+    {
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.Send();
+            SendPackets(ref State.Host.Outbox);
+        }
+        else if (Role == MultiplayerRole.Guest)
+        {
+            State.Guest.Send();
+            SendPackets(ref State.Guest.Outbox);
+        }
+    }
+
+    public void Leave(MultiplayerEndReason reason)
+    {
+        if (Role == MultiplayerRole.Host)
+        {
+            State.Host.RemoveAll(reason);
+            SendPackets(ref State.Host.Outbox);
+        }
+        else if (Role == MultiplayerRole.Guest)
+        {
+            State.Guest.Leave(reason);
+            SendPackets(ref State.Guest.Outbox);
+        }
+    }
+
+    public void Destroy()
+    {
+        if (!IsAlive)
+        {
+            return;
+        }
+
+        Leave(MultiplayerEndReason.Left);
+        State.Host.Destroy();
+        State.Guest.Destroy();
+        State.Socket.Destroy();
+        Game.IsMultiplayer = false;
+        _allocator.Free(State.Block);
+        _allocator.Destroy();
+    }
+
+    private static Result<MultiplayerSession> Create(
+        in MultiplayerOptions options,
+        ushort port,
+        out MultiplayerKey key)
+    {
+        key = default;
+        var checkedOptions = MultiplayerRules.Create(options, out var rules);
+        if (checkedOptions.IsError)
+        {
+            return checkedOptions.Error;
+        }
+
+        if (!MultiplayerKey.TryCreate(out key))
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "The operating system gave no random numbers for the match."u8);
+        }
+
+        var socket = UdpSocket.Create(port);
+        if (socket.IsError)
+        {
+            return socket.Error;
+        }
+
+        var allocator = Memory.CreateAllocator(Memory.GeneralBudget, new StringInline("Multiplayer"u8));
+        var block = allocator.Allocate<MultiplayerSessionState>(1);
+        ref var state = ref block.GetRef<MultiplayerSessionState>(0);
+        state = default;
+        state.Block = block;
+        state.Rules = rules;
+        state.Socket = socket.Value;
+        Game.IsMultiplayer = true;
+        return new MultiplayerSession(allocator, (MultiplayerSessionState*)block.Address);
+    }
+
+    private static ulong GetStateHash(World world)
+    {
+        Profiler.Begin("State hash"u8);
+        var stateHash = world.GetStateHash();
+        Profiler.End();
+        return stateHash;
+    }
+
+    private void SendPackets(ref MultiplayerOutbox outbox)
+    {
+        for (var i = 0; i < outbox.Count; i++)
+        {
+            ref readonly var packet = ref outbox.Get(i);
+            _ = State.Socket.Send(packet.To, packet.Bytes[..packet.Length]);
+        }
+
+        outbox.Clear();
+    }
+}

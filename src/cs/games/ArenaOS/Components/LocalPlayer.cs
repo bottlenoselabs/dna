@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 [NotState]
-internal struct LocalPlayer
+public struct LocalPlayer
 {
     public int Index;
 }

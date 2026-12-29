@@ -19,7 +19,7 @@ public struct GameUiMenus
 
     public static GameUiMenus Create()
     {
-        var isMainMenuShown = Game.HasWindow && !Game.IsRecordingOrReplaying;
+        var isMainMenuShown = Game.HasWindow && !Game.IsRecordingOrReplaying && !Game.IsMultiplayer;
         return new GameUiMenus
         {
             Screen = isMainMenuShown ? GameUiMenusScreen.MainMenu : GameUiMenusScreen.None,

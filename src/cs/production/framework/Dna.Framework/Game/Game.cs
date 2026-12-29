@@ -60,6 +60,18 @@ public static class Game
         }
     }
 
+    public static bool IsMultiplayer
+    {
+        get => SharedState.IsMultiplayer;
+        internal set => SharedState.IsMultiplayer = value;
+    }
+
+    internal static bool IsHosting { get; private set; }
+
+    internal static ushort HostPort { get; private set; }
+
+    internal static NetworkAddress HostToJoin { get; private set; }
+
     internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
 
     internal static int FrameRateTarget
@@ -469,6 +481,14 @@ public static class Game
             {
                 return result.Error;
             }
+        }
+
+        IsHosting = commandLine.IsHosting;
+        HostPort = commandLine.HostPort;
+        HostToJoin = commandLine.HostToJoin;
+        if ((IsHosting || !HostToJoin.IsNone) && (_recording.IsAlive || _replay.IsAlive))
+        {
+            return new Error(ErrorCode.NotSupported, "A multiplayer match can't be recorded or replayed: leave out --host and --join."u8);
         }
 
         SharedState.HasWindow = _hasWindow;

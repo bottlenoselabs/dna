@@ -155,6 +155,11 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "getentropy")]
+    public static unsafe partial int GetRandom(byte* destination, nuint destinationSize);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "getpagesize")]
     public static safe partial int GetPageSize();
 

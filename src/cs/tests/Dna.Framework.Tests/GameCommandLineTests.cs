@@ -57,6 +57,41 @@ public sealed class GameCommandLineTests
         Assert.Equal(TimeSpan.FromSeconds(0.5), commandLine.FrameTime);
     }
 
+    [Theory]
+    [InlineData("--host", MultiplayerSession.DefaultPort)]
+    [InlineData("--host --no-window", MultiplayerSession.DefaultPort)]
+    [InlineData("--host 4000 --no-window", 4000)]
+    [InlineData("--host=4000 --no-window", 4000)]
+    public void WhenTheCommandLineAsksToHost_ThenItHasThePort(string arguments, int port)
+    {
+        var result = GameCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsHosting);
+        Assert.Equal(port, commandLine.HostPort);
+        Assert.Equal(arguments.Contains("--no-window", StringComparison.Ordinal), commandLine.IsWithoutWindow);
+    }
+
+    [Theory]
+    [InlineData("--join 192.168.1.20", MultiplayerSession.DefaultPort)]
+    [InlineData("--join=192.168.1.20:4000", 4000)]
+    public void WhenTheCommandLineAsksToJoin_ThenItHasTheHostsAddress(string arguments, int port)
+    {
+        var result = GameCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.False(commandLine.IsHosting);
+        Assert.Equal(port, commandLine.HostToJoin.Port);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineAsksToHostAndToJoin_ThenItIsAnError()
+    {
+        var result = GameCommandLine.Read(ToArguments("--host", "--join", "192.168.1.20"), out _);
+
+        Assert.Equal(ErrorCode.NotSupported, result.Error.Code);
+    }
+
     [Fact]
     public void WhenTheCommandLineChoosesFilesToRecordAndReplayInput_ThenItHasThem()
     {
@@ -116,6 +151,11 @@ public sealed class GameCommandLineTests
     [InlineData("--image-interval", "0")]
     [InlineData("--image-interval", "-60")]
     [InlineData("--image-interval", "often")]
+    [InlineData("--host", "0")]
+    [InlineData("--host", "65536")]
+    [InlineData("--host=")]
+    [InlineData("--join")]
+    [InlineData("--join", "computer")]
     public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = GameCommandLine.Read(ToArguments(arguments), out _);

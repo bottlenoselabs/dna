@@ -115,7 +115,6 @@ internal static class Arena
             stepSeconds);
         Particles.AddSystems(world, stepSeconds);
         Transforms.AddSystems(world);
-        EnemyFunctions.MatchMap(world);
 
         var wallTiles = CreateTileMap(tileSet, map.ColumnCount, map.RowCount);
         AddTiles(map, wallTiles);
@@ -152,6 +151,7 @@ internal static class Arena
             .Set(behindTheArena with { Depth = Depths.Pillars })
             .Set(new Parallax { CameraShare = PillarsCameraShare })
             .Set(pillars);
+        EnemyFunctions.MatchMap(world);
         PlayerFunctions.JoinAndLeave(world);
         world.Get<CameraTarget>().Entity = PlayerFunctions.FindLocal(world);
         return world;

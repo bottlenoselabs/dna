@@ -16,6 +16,8 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then the game's code and music.
 
+**DNA Framework's [multiplayer](../02-making-a-game/19-multiplayer.md):** up to four players in arenaOS ([#432](https://github.com/bottlenoselabs/dna/issues/432)).
+
 The games that use them:
 
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for.
@@ -39,7 +41,7 @@ The games that use them:
 
 ## Later
 
-- **Multiplayer.** Up to four players in one arena ([#432](https://github.com/bottlenoselabs/dna/issues/432)), and servers without a window or GPU ([#117](https://github.com/bottlenoselabs/dna/issues/117)).
+- **Servers** without a window or GPU ([#117](https://github.com/bottlenoselabs/dna/issues/117)).
 - **Saved games.** A world that's saved and loaded, such as planetOS's planet ([#408](https://github.com/bottlenoselabs/dna/issues/408)).
 - **Testing games.** Tests and AI tools play a game without a person, as CI does. See [runs that repeat](../02-making-a-game/01-game.md#runs-that-repeat) and [recording and replaying](../02-making-a-game/02-input.md#recording-and-replaying).
 - **Linux.** A window, input and a Vulkan swapchain ([#76](https://github.com/bottlenoselabs/dna/issues/76)).

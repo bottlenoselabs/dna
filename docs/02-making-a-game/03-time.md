@@ -41,6 +41,7 @@ clock.Speed = 0.5;
 - **A paused clock** has no steps.
 - **`Speed`** makes the clock slower or faster than real time.
 - **`StepOnce`** adds one step, also while the clock is paused, such as to look at a bug one step at a time.
+- **`DropLateSteps`** keeps at most one of the steps that are due, such as after waiting for another computer.
 - **`GoTo`** sets the step that the clock is at, such as after a game is loaded.
 - **Frames go on as usual,** so menus and the camera can still move with `frame.ElapsedTime`.
 
@@ -48,14 +49,14 @@ clock.Speed = 0.5;
 
 If a frame takes longer than `MaximumElapsedTime`, a quarter of a second by default, the clock leaves out the rest. So the game doesn't jump ahead after a breakpoint in the debugger.
 
-The clock is then behind real time. A multiplayer game has to expect that, and follow its server's time.
+The clock is then behind real time. A multiplayer game has to expect that, as a guest of a [match](19-multiplayer.md) does.
 
 ## More than one clock
 
-A game can have as many clocks as it needs. For example, the server of a multiplayer game can run in the same loop, with fewer steps:
+A game can have as many clocks as it needs. For example, a simulation that needs fewer steps can run in the same loop:
 
 ```csharp
-var serverClock = new GameClock(stepsPerSecond: 20);
+var weatherClock = new GameClock(stepsPerSecond: 20);
 ```
 
 A test can give a clock any time it wants instead of the frame's.

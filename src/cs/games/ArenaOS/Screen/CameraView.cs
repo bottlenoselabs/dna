@@ -16,7 +16,7 @@ public static class CameraView
     internal static void ChooseTarget(World world, Entity localPlayer)
     {
         ref var target = ref world.Get<CameraTarget>();
-        if (target.IsSpectating && PlayerFunctions.IsInArena(localPlayer))
+        if ((target.IsSpectating || !target.Entity.IsAlive) && PlayerFunctions.IsInArena(localPlayer))
         {
             target.Entity = localPlayer;
             target.IsSpectating = false;

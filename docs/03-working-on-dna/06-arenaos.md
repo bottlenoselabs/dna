@@ -17,7 +17,7 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 | 1 and 2 | The arena changes, to Hills or Towers. The game starts in it next time |
 | F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
 | The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
-| Escape | The game pauses, or goes back from editing to playing |
+| Escape | The game pauses, unless it was started with `--host` or `--join`, or goes back from editing to playing |
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), `arena.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
 - **Each arena is a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/arenas`, with its map and its tiles' image. Only the one that's played is loaded.
@@ -46,7 +46,8 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
 - **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
-- **`players 4` in the Console** makes it four players, who start side by side, and `leave 2` takes the second one out. Until they can play over a network ([#432](https://github.com/bottlenoselabs/dna/issues/432)), only the first one can be controlled, and the others stand still.
+- **`players 4` in the Console** makes it four players, who start side by side, and `leave 2` takes the second one out. Only the player at this computer can be controlled, and the others stand still.
+- **Others can [play too](../02-making-a-game/19-multiplayer.md#hosting-and-joining),** with `--host` and `--join`. Only the host can start the next match or change the arena, and each arena's map has to be the same on every computer.
 - **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the arena or its map changes. `load` goes back to the last `save` after the game was closed, in the same arena.
 - **It also plays in a browser,** without the editor.
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
@@ -55,6 +56,8 @@ Up to four players' characters and six enemies, in one of two arenas with walls,
 ## Matches
 
 The players win together when every enemy is gone, and lose when all of them are out of health. Their bullets hurt each other too. A second later, a screen shows who won, the match's time, and Play again and Quit to main menu.
+
+A player who's out and leaves is still out when they come back, until the next match.
 
 No match is counted while the player [edits](../02-making-a-game/13-in-game-editor.md#playing-and-editing) or Crowd is on. Characters then come back two seconds after they're gone, and a new match starts afterwards, with everyone at full health.
 

@@ -27,7 +27,12 @@ internal static class ArenaWindow
             "Storm size"u8,
             ref storm.Count,
             stormOptions);
-        ShowPlayer(world.Get<CameraTarget>().Entity);
+        var player = world.Get<CameraTarget>().Entity;
+        if (player.IsAlive)
+        {
+            ShowPlayer(player);
+        }
+
         EditorUi.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
         _ = EditorUi.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
         EditorUi.Tooltip("Fills the arena with 64 characters"u8);
