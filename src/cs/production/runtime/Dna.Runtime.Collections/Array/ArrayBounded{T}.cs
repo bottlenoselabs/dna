@@ -215,7 +215,7 @@ public readonly struct ArrayBounded<T>
     {
         if (CheckUsable() && !MemoryStackFunctions.RemoveArray(_array))
         {
-            Checks.Fail("An ArrayBounded or a StringBounded was destroyed before the array above it on its MemoryStack."u8);
+            Checks.Fail("An ArrayBounded or a StringBounded was destroyed before what's above it on its MemoryStack."u8);
         }
     }
 

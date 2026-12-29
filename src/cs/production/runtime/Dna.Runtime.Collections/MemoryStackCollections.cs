@@ -41,6 +41,29 @@ public static class MemoryStackCollections
         return bytes == null ? default : new StringBuilder(bytes);
     }
 
+    public static HashMapBounded<TKey, TValue> CreateHashMapBounded<TKey, TValue>(
+        this MemoryStack stack,
+        int capacity,
+        MemoryCallSite callSite = default)
+        where TKey : unmanaged, IHashKey<TKey>
+        where TValue : unmanaged
+    {
+        var slotCount = HashMapBounded.GetSlotCount<TKey, TValue>(capacity, callSite);
+        if (slotCount == 0)
+        {
+            return default;
+        }
+
+        var array = stack.AddArray(sizeof(HashMapEntry<TKey, TValue>), slotCount, callSite);
+        if (array == null)
+        {
+            return default;
+        }
+
+        HashMapFunctions.Clear<TKey, TValue>(array);
+        return new HashMapBounded<TKey, TValue>(default, array, capacity);
+    }
+
     public static ArrayFrozen<T> CreateArrayFrozen<T>(
         this MemoryStack stack,
         int count,

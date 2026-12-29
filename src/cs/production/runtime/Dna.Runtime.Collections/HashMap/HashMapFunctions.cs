@@ -13,75 +13,42 @@ internal static class HashMapFunctions
     {
         var needed = Math.Max(((long)capacity * 4 + 2) / 3, MinimumSlotCount);
         var slots = (long)BitOperations.RoundUpToPowerOf2((ulong)needed);
-        return slots * entrySize > int.MaxValue ? 0 : (int)slots;
+        return slots * entrySize > int.MaxValue - MemoryStackArray.SizeBytes ? 0 : (int)slots;
     }
 
-    public static HashMapState* Create<TKey, TValue>(
-        MemoryAllocator allocator,
-        int slotCount,
-        int capacity,
-        MemoryCallSite callSite)
+    public static ref HashMapEntry<TKey, TValue> GetEntry<TKey, TValue>(MemoryStackArray* array, int slot)
         where TKey : unmanaged
         where TValue : unmanaged
     {
-        var header = allocator.Allocate(sizeof(HashMapState), MemoryAllocator.DefaultAlignment, callSite);
-        if (header.IsEmpty)
+        unsafe
         {
-            return null;
+            return ref ((HashMapEntry<TKey, TValue>*)(array + 1))[slot];
         }
+    }
 
-        var data = allocator.Allocate(slotCount * sizeof(HashMapEntry<TKey, TValue>), MemoryAllocator.DefaultAlignment, callSite);
-        if (data.IsEmpty)
+    public static Span<HashMapEntry<TKey, TValue>> GetEntries<TKey, TValue>(MemoryStackArray* array)
+        where TKey : unmanaged
+        where TValue : unmanaged
+    {
+        unsafe
         {
-            allocator.Free(header, callSite);
-            return null;
+            return new Span<HashMapEntry<TKey, TValue>>(array + 1, array->Capacity);
         }
-
-        ref var state = ref header.GetRef<HashMapState>(0);
-        state.Header = header;
-        state.Data = data;
-        state.Generation = MemoryStackFunctions.GetNextBlockGeneration();
-        state.Count = 0;
-        state.Capacity = capacity;
-        state.SlotCount = slotCount;
-        return (HashMapState*)header.Address;
-    }
-
-    public static void Destroy(MemoryAllocator allocator, ref HashMapState state)
-    {
-        var header = state.Header;
-        state.Generation = 0;
-        allocator.Free(state.Data);
-        allocator.Free(header);
-    }
-
-    public static ref HashMapEntry<TKey, TValue> GetEntry<TKey, TValue>(ref HashMapState state, int slot)
-        where TKey : unmanaged
-        where TValue : unmanaged
-    {
-        return ref state.Data.GetRef<HashMapEntry<TKey, TValue>>(slot);
-    }
-
-    public static Span<HashMapEntry<TKey, TValue>> GetEntries<TKey, TValue>(ref HashMapState state)
-        where TKey : unmanaged
-        where TValue : unmanaged
-    {
-        return state.Data.AsSpan<HashMapEntry<TKey, TValue>>()[..state.SlotCount];
     }
 
     public static bool Find<TKey, TValue>(
-        ref HashMapState state,
+        MemoryStackArray* array,
         in TKey key,
         uint hash,
         out int slot)
         where TKey : unmanaged, IHashKey<TKey>
         where TValue : unmanaged
     {
-        var mask = state.SlotCount - 1;
+        var mask = GetSlotCount(array) - 1;
         slot = (int)(hash & (uint)mask);
         while (true)
         {
-            ref var entry = ref GetEntry<TKey, TValue>(ref state, slot);
+            ref var entry = ref GetEntry<TKey, TValue>(array, slot);
             if (!entry.IsFull)
             {
                 return false;
@@ -97,7 +64,7 @@ internal static class HashMapFunctions
     }
 
     public static void Insert<TKey, TValue>(
-        ref HashMapState state,
+        MemoryStackArray* array,
         int slot,
         in TKey key,
         in TValue value,
@@ -105,24 +72,24 @@ internal static class HashMapFunctions
         where TKey : unmanaged
         where TValue : unmanaged
     {
-        ref var entry = ref GetEntry<TKey, TValue>(ref state, slot);
+        ref var entry = ref GetEntry<TKey, TValue>(array, slot);
         entry.Key = key;
         entry.Value = value;
         entry.Hash = hash;
         entry.IsFull = true;
-        state.Count++;
+        SetCount(array, GetCount(array) + 1);
     }
 
-    public static void RemoveAt<TKey, TValue>(ref HashMapState state, int slot)
+    public static void RemoveAt<TKey, TValue>(MemoryStackArray* array, int slot)
         where TKey : unmanaged
         where TValue : unmanaged
     {
-        var mask = state.SlotCount - 1;
+        var mask = GetSlotCount(array) - 1;
         var next = slot;
         while (true)
         {
             next = (next + 1) & mask;
-            ref var entry = ref GetEntry<TKey, TValue>(ref state, next);
+            ref var entry = ref GetEntry<TKey, TValue>(array, next);
             if (!entry.IsFull)
             {
                 break;
@@ -132,18 +99,55 @@ internal static class HashMapFunctions
             var isBetween = slot <= next ? slot < home && home <= next : slot < home || home <= next;
             if (!isBetween)
             {
-                GetEntry<TKey, TValue>(ref state, slot) = entry;
+                GetEntry<TKey, TValue>(array, slot) = entry;
                 slot = next;
             }
         }
 
-        GetEntry<TKey, TValue>(ref state, slot) = default;
-        state.Count--;
+        GetEntry<TKey, TValue>(array, slot) = default;
+        SetCount(array, GetCount(array) - 1);
     }
 
-    public static void Clear(ref HashMapState state)
+    public static void Clear<TKey, TValue>(MemoryStackArray* array)
+        where TKey : unmanaged
+        where TValue : unmanaged
     {
-        state.Data.Bytes.Clear();
-        state.Count = 0;
+        GetEntries<TKey, TValue>(array).Clear();
+        SetCount(array, 0);
+    }
+
+    public static bool RemoveFromStack(MemoryStackArray* array)
+    {
+        if (!MemoryStackFunctions.IsOnTop(array))
+        {
+            return false;
+        }
+
+        SetCount(array, GetSlotCount(array));
+        return MemoryStackFunctions.RemoveArray(array);
+    }
+
+    public static int GetCount(MemoryStackArray* array)
+    {
+        unsafe
+        {
+            return array->Count;
+        }
+    }
+
+    private static int GetSlotCount(MemoryStackArray* array)
+    {
+        unsafe
+        {
+            return array->Capacity;
+        }
+    }
+
+    private static void SetCount(MemoryStackArray* array, int count)
+    {
+        unsafe
+        {
+            array->Count = count;
+        }
     }
 }

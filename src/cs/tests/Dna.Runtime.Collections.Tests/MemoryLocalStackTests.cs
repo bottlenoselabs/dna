@@ -30,7 +30,7 @@ public sealed class MemoryLocalStackTests : IDisposable
 
         under.Destroy();
         Assert.True(under.IsAlive);
-        Assert.Contains("before the array above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("before what's above it", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         above.Destroy();
         under.Destroy();
         Assert.False(under.IsAlive);

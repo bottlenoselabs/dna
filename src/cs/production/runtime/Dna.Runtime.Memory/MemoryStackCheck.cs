@@ -29,11 +29,11 @@ internal readonly struct MemoryStackCheck
         var topGeneration = GetGeneration(topArray);
         if (topGeneration > _topGeneration)
         {
-            Checks.Fail("The system '{0}' left an array on Memory.LocalStack, from {1}: destroy each array there before the Run that made it ends."u8, system, MemoryStackFunctions.GetCallSite(topArray));
+            Checks.Fail("The system '{0}' left something on Memory.LocalStack, from {1}: destroy what's made there before the Run that made it ends."u8, system, MemoryStackFunctions.GetCallSite(topArray));
         }
         else if (topGeneration < _topGeneration)
         {
-            Checks.Fail("The system '{0}' destroyed an array on Memory.LocalStack that it didn't make."u8, system);
+            Checks.Fail("The system '{0}' destroyed something on Memory.LocalStack that it didn't make."u8, system);
         }
     }
 
