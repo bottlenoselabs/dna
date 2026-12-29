@@ -34,6 +34,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0020` | A `ref` or a span that's used after its item was removed or moved, or, outside a system, after entities changed |
 | `DnaGame0021` | A public function that ends such a `ref`, and isn't marked `[EndsRef]` |
 | `DnaGame0022` | A public function that reads an `in` parameter or a `ReadOnlySpan<T>` after it changed entities |
+| `DnaGame0023` | A random number from .NET: a call to `Random`, `RandomNumberGenerator`, `Guid.NewGuid` or `Guid.CreateVersion7` |
 
 - **`DnaGame0012`.** A copy is a struct that's already somewhere, such as a local, a parameter or a field. It's copied when it's assigned, passed without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy.
 - **To allow copies of a struct,** mark it `[AllowCopy]`. For a struct from another assembly, add `[assembly: AllowCopy(typeof(TheStruct))]`.
@@ -49,6 +50,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
   - What an interface or a function pointer calls isn't checked.
 - **`DnaGame0021`.** Put `[EndsRef]` on the parameter whose items the function moves or removes, or on the function if they're its struct's own.
 - **`DnaGame0022`.** What's given can be part of an entity, which moves. Copy it first, or take it by value.
+- **`DnaGame0023`.** Use [`RandomGenerator`](../02-making-a-game/04-maths.md#random-numbers), so that a replay gets the same numbers.
 
 Games can't use `unsafe` code: `src/cs/build/Game` turns it off.
 
