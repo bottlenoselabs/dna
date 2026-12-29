@@ -5,15 +5,15 @@ namespace bottlenoselabs.Dna.Editor;
 
 internal readonly ref struct ListedAsset
 {
-    public ReadOnlySpan<byte> RawPath { get; init; }
+    public StringSpan RawPath { get; init; }
 
-    public ReadOnlySpan<byte> CookedPath { get; init; }
+    public StringSpan CookedPath { get; init; }
 
     public int RawBytes { get; init; }
 
     public int CookedBytes { get; init; }
 
-    public ReadOnlySpan<byte> CookedTime { get; init; }
+    public StringSpan CookedTime { get; init; }
 
-    public ReadOnlySpan<byte> Problems { get; init; }
+    public StringSpan Problems { get; init; }
 }

@@ -27,13 +27,13 @@ internal static class MapRawFile
         var extension = ".json"u8;
         var path = Memory.LocalStack.CreateStringBounded(map.Path.Length + extension.Length);
         _ = path.Append(map.Path) && path.Append(extension);
-        var result = SaveTo(path.AsUtf8(), ref map, isReplacingChanges);
+        var result = SaveTo(path, ref map, isReplacingChanges);
         path.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }
 
     private static Result SaveTo(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ref Map map,
         bool isReplacingChanges)
     {
@@ -85,7 +85,7 @@ internal static class MapRawFile
 
     private static Result WriteRows(
         ReadOnlySpan<byte> raw,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         in Map map,
         StringBuilder text)
     {
@@ -115,7 +115,7 @@ internal static class MapRawFile
 
     private static Result WriteEntities(
         ReadOnlySpan<byte> raw,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         in Map map,
         StringBuilder text)
     {

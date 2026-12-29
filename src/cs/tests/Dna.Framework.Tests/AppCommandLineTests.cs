@@ -98,8 +98,8 @@ public sealed class AppCommandLineTests
         var result = AppCommandLine.Read(ToArguments("--record-input", "out.txt", "--replay-input=in put.txt"), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.Equal("out.txt", Encoding.UTF8.GetString(commandLine.RecordInput));
-        Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput));
+        Assert.Equal("out.txt", Encoding.UTF8.GetString(commandLine.RecordInput.AsUtf8()));
+        Assert.Equal("in put.txt", Encoding.UTF8.GetString(commandLine.ReplayInput.AsUtf8()));
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class AppCommandLineTests
         var result = AppCommandLine.Read(ToArguments("--image-folder", "out/images", "--image-interval=60"), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.Equal("out/images", Encoding.UTF8.GetString(commandLine.ImageFolder));
+        Assert.Equal("out/images", Encoding.UTF8.GetString(commandLine.ImageFolder.AsUtf8()));
         Assert.True(commandLine.HasImageInterval);
         Assert.Equal(60, commandLine.ImageInterval);
     }

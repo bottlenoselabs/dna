@@ -18,7 +18,7 @@ public readonly struct Sound
 
     internal Id<SoundState> Id => _id;
 
-    public static Result<Sound> ReadFromFile(ReadOnlySpan<byte> path)
+    public static Result<Sound> ReadFromFile(StringSpan path)
     {
         var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);

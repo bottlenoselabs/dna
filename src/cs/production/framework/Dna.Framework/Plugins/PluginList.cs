@@ -36,7 +36,7 @@ public struct PluginList
         return Load(PluginLibrary.GameName);
     }
 
-    public static Result<PluginList> Load(ReadOnlySpan<byte> hostName)
+    public static Result<PluginList> Load(StringSpan hostName)
     {
         var list = default(PluginList);
         Span<byte> text = stackalloc byte[MaximumFileBytes];

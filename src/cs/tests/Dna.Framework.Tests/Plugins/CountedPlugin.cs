@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal partial struct CountedPlugin : IPlugin
 {
-    public static ReadOnlySpan<byte> LibraryName => "CountedPlugin"u8;
+    public static StringSpan LibraryName => "CountedPlugin"u8;
 
     public static PluginStateType StateType => default;
 

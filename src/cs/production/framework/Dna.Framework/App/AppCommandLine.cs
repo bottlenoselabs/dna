@@ -13,9 +13,9 @@ internal ref struct AppCommandLine
     public TimeSpan FrameTime;
     public bool HasFrameCount;
     public long FrameCount;
-    public ReadOnlySpan<byte> RecordInput;
-    public ReadOnlySpan<byte> ReplayInput;
-    public ReadOnlySpan<byte> ImageFolder;
+    public StringSpan RecordInput;
+    public StringSpan ReplayInput;
+    public StringSpan ImageFolder;
     public bool HasImageInterval;
     public long ImageInterval;
     public bool IsHosting;

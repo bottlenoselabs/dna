@@ -74,7 +74,7 @@ public sealed class UiTokenTests
         var design = styles[name];
         var weight = design["fontWeight"] == "600" ? "SemiBold" : "Regular";
         var letterSpacing = design.GetValueOrDefault("letterSpacing", "0em");
-        var path = Encoding.UTF8.GetString(UiTextStyles.GetPath(UiTextStyles.GetFace(style)));
+        var path = Encoding.UTF8.GetString(UiTextStyles.GetPath(UiTextStyles.GetFace(style)).AsUtf8());
 
         Assert.Equal(UiTextStyles.Count, styles.Count + StylesWithoutATokenCount);
         Assert.Equal(UiTextStyles.Count, Enum.GetValues<UiTextStyle>().Length);

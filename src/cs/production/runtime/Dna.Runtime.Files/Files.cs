@@ -12,7 +12,7 @@ public static partial class Files
 
     private static ReadOnlySpan<byte> WritingExtension => ".writing"u8;
 
-    public static FileWriter Create(FileFolder folder, ReadOnlySpan<byte> path)
+    public static FileWriter Create(FileFolder folder, StringSpan path)
     {
         var created = CreateWithoutLog(folder, path);
         if (created.IsError)
@@ -26,7 +26,7 @@ public static partial class Files
 
     public static Result Replace(
         FileFolder folder,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> bytes)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
@@ -72,7 +72,7 @@ public static partial class Files
         return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be replaced."u8, path);
     }
 
-    public static FileReader Open(FileFolder folder, ReadOnlySpan<byte> path)
+    public static FileReader Open(FileFolder folder, StringSpan path)
     {
         var opened = OpenWithoutLog(folder, path);
         if (opened.IsError)
@@ -84,7 +84,7 @@ public static partial class Files
         return opened.Value;
     }
 
-    public static bool Exists(FileFolder folder, ReadOnlySpan<byte> path)
+    public static bool Exists(FileFolder folder, StringSpan path)
     {
         var opened = OpenWithoutLog(folder, path);
         if (opened.IsError)
@@ -96,7 +96,7 @@ public static partial class Files
         return true;
     }
 
-    internal static Result<FileWriter> CreateWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
+    internal static Result<FileWriter> CreateWithoutLog(FileFolder folder, StringSpan path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
@@ -137,7 +137,7 @@ public static partial class Files
         return new FileWriter(value);
     }
 
-    internal static Result<FileReader> OpenWithoutLog(FileFolder folder, ReadOnlySpan<byte> path)
+    internal static Result<FileReader> OpenWithoutLog(FileFolder folder, StringSpan path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
@@ -173,7 +173,7 @@ public static partial class Files
         return new FileReader(value);
     }
 
-    public static Result CreateFolder(FileFolder folder, ReadOnlySpan<byte> path)
+    public static Result CreateFolder(FileFolder folder, StringSpan path)
     {
         Span<byte> systemPath = stackalloc byte[MaximumPathLength];
         var length = WritePath(
@@ -337,7 +337,7 @@ public static partial class Files
 
     private static int WritePath(
         FileFolder folder,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ErrorCode invalidCode,
         Span<byte> destination,
         out Error error)
@@ -359,13 +359,13 @@ public static partial class Files
             return -1;
         }
 
-        if (path.IsEmpty || path.Length > MaximumPathLength || path.Contains((byte)0))
+        if (path.IsEmpty || path.Length > MaximumPathLength || path.AsUtf8().Contains((byte)0))
         {
             error = Error.Create(invalidCode, "A file's path has to be 1 to {0} bytes, without a 0 byte: '{1}'."u8, MaximumPathLength, path);
             return -1;
         }
 
-        path.CopyTo(destination);
+        path.AsUtf8().CopyTo(destination);
         return path.Length;
     }
 }

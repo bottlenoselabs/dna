@@ -152,13 +152,13 @@ public partial struct EditorPlugin
         }
     }
 
-    internal static ReadOnlySpan<byte> FindReloadedPath(in AssetReload reload)
+    internal static StringSpan FindReloadedPath(in AssetReload reload)
     {
         ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
         {
             var asset = ReadAsset(TakeUntil((byte)'\n', ref list));
-            if (Utf8.GetHashIgnoringCase(asset.CookedPath) == reload.PathHash)
+            if (Utf8.GetHashIgnoringCase(asset.CookedPath.AsUtf8()) == reload.PathHash)
             {
                 return asset.RawPath;
             }
@@ -167,14 +167,14 @@ public partial struct EditorPlugin
         return "an asset"u8;
     }
 
-    private static bool IsNewlyReloaded(ReadOnlySpan<byte> cookedPath)
+    private static bool IsNewlyReloaded(StringSpan cookedPath)
     {
         if (!IsReloadShown)
         {
             return false;
         }
 
-        var hash = Utf8.GetHashIgnoringCase(cookedPath);
+        var hash = Utf8.GetHashIgnoringCase(cookedPath.AsUtf8());
         for (var number = State.ReloadCount; number >= State.FirstNewReload; number--)
         {
             if (Assets.TryGetReload(number, out var reload) && reload.PathHash == hash)

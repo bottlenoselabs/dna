@@ -44,7 +44,7 @@ public readonly struct GpuTexture
         }
     }
 
-    public static Result<GpuTexture> ReadFromFile(ReadOnlySpan<byte> path)
+    public static Result<GpuTexture> ReadFromFile(StringSpan path)
     {
         var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
@@ -91,7 +91,7 @@ public readonly struct GpuTexture
         }
     }
 
-    private static Result<GpuTexture> CreateFromCooked(ReadOnlySpan<byte> path, ReadOnlySpan<byte> bytes)
+    private static Result<GpuTexture> CreateFromCooked(StringSpan path, ReadOnlySpan<byte> bytes)
     {
         if (!CookedTexture.TryRead(bytes, out var cooked))
         {

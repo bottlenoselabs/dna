@@ -149,7 +149,7 @@ internal static class GpuShaderReloads
         }
 
         var texts = Memory.Allocator.Allocate(path.Length + firstEntryPoint.Length + secondEntryPoint.Length);
-        path.CopyTo(texts.Bytes);
+        path.AsUtf8().CopyTo(texts.Bytes);
         firstEntryPoint.CopyTo(texts.Bytes[path.Length..]);
         secondEntryPoint.CopyTo(texts.Bytes[(path.Length + firstEntryPoint.Length)..]);
         reload.Texts = texts;

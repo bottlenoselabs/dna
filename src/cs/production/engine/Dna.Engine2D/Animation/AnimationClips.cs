@@ -55,7 +55,7 @@ public partial struct AnimationClips
         return new AnimationClip(_clips.Count);
     }
 
-    public readonly Result<AnimationClip> AddFromFile(ReadOnlySpan<byte> path)
+    public readonly Result<AnimationClip> AddFromFile(StringSpan path)
     {
         if (_clips.Count == _clips.Capacity)
         {
@@ -248,7 +248,7 @@ public partial struct AnimationClips
     }
 
     [UnscopedRef]
-    public readonly ReadOnlySpan<byte> GetPath(AnimationClip clip)
+    public readonly StringSpan GetPath(AnimationClip clip)
     {
         return _clips[clip.Number - 1].Path.AsSpan();
     }
@@ -362,7 +362,7 @@ public partial struct AnimationClips
     }
 
     private static Result Read(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         ReadOnlySpan<byte> bytes,
         out AnimationClipState clip)
     {
@@ -396,7 +396,7 @@ public partial struct AnimationClips
         clip.Tracks = CreateTracks(keys.AsSpan(), trackCount, names);
         clip.Keys = keys;
         clip.Names = CreateCopy(names);
-        clip.Path = CreateCopy(path);
+        clip.Path = CreateCopy(path.AsUtf8());
         clip.CookedHash = FileHash.Create(bytes);
         clip.RawHash = ReadRawHash(bytes);
         clip.DurationSeconds = options.DurationSeconds;

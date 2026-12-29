@@ -12,7 +12,7 @@ internal static class HudScale
 
     private const int MaximumLength = 3;
 
-    private static ReadOnlySpan<byte> Path => "hud-scale.txt"u8;
+    private static StringSpan Path => "hud-scale.txt"u8;
 
     private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 

@@ -8,7 +8,7 @@ public partial struct EditorPlugin
     private const int FramesBetweenSaves = 60;
     private const int LayoutLineBytes = 64;
 
-    private static ReadOnlySpan<byte> LayoutPath => "Editor.layout"u8;
+    private static StringSpan LayoutPath => "Editor.layout"u8;
 
     private static void LoadLayout()
     {

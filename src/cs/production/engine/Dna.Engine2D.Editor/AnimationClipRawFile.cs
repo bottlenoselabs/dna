@@ -38,13 +38,13 @@ internal static class AnimationClipRawFile
         var extension = ".json"u8;
         var path = Memory.LocalStack.CreateStringBounded(cookedPath.Length + extension.Length);
         _ = path.Append(cookedPath) && path.Append(extension);
-        var result = SaveTo(path.AsUtf8(), clips, clip, isReplacingChanges);
+        var result = SaveTo(path, clips, clip, isReplacingChanges);
         path.Destroy();
         return result.IsError ? result.Error : Result.Success;
     }
 
     private static Result SaveTo(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         in AnimationClips clips,
         AnimationClip clip,
         bool isReplacingChanges)
@@ -87,7 +87,7 @@ internal static class AnimationClipRawFile
 
     private static Result Write(
         ReadOnlySpan<byte> raw,
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         in AnimationClips clips,
         AnimationClip clip,
         StringBuilder text)

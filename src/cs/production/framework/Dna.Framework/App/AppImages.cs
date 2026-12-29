@@ -28,7 +28,7 @@ internal struct AppImages
     }
 
     public static Result Create(
-        ReadOnlySpan<byte> folder,
+        StringSpan folder,
         long interval,
         GpuTexture renderTarget,
         out AppImages images)
@@ -121,7 +121,7 @@ internal struct AppImages
         this = default;
     }
 
-    private Result Allocate(ReadOnlySpan<byte> folder, GpuTexture renderTarget)
+    private Result Allocate(StringSpan folder, GpuTexture renderTarget)
     {
         var width = renderTarget.Width;
         var height = renderTarget.Height;
@@ -136,7 +136,7 @@ internal struct AppImages
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
-        folder.CopyTo(block.Bytes);
+        folder.AsUtf8().CopyTo(block.Bytes);
         _block = block;
         _folderLength = folder.Length;
         _width = width;

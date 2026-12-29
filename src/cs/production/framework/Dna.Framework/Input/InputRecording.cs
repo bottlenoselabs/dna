@@ -34,7 +34,7 @@ internal struct InputRecording
         }
     }
 
-    public static Result Create(ReadOnlySpan<byte> path, out InputRecording recording)
+    public static Result Create(StringSpan path, out InputRecording recording)
     {
         recording = default;
         var created = Files.CreateWithoutLog(FileFolder.System, path);
@@ -48,7 +48,7 @@ internal struct InputRecording
         state = default;
         state.Block = block;
         state.Writer = created.Value;
-        state.IsText = path.EndsWith(".txt"u8);
+        state.IsText = path.AsUtf8().EndsWith(".txt"u8);
         state.Buffer = Memory.Allocator.Allocate(Lz4.HistoryBytes + BlockBytes);
         if (state.IsText)
         {

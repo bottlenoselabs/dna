@@ -52,7 +52,7 @@ public struct Plugin
 
     internal static ReadOnlySpan<byte> EntryPointName => "dna_plugin_load"u8;
 
-    internal static Result<Plugin> Load(ReadOnlySpan<byte> name)
+    internal static Result<Plugin> Load(StringSpan name)
     {
         if (TargetPlatform.IsBrowser)
         {

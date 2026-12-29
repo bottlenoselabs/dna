@@ -43,7 +43,7 @@ internal struct Sounds
         Jump.Destroy();
     }
 
-    private static bool TryRead(ReadOnlySpan<byte> path, out Sound sound)
+    private static bool TryRead(StringSpan path, out Sound sound)
     {
         var read = Sound.ReadFromFile(path);
         if (read.TryGetValue(out sound))

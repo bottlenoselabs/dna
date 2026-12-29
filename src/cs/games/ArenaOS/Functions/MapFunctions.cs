@@ -11,7 +11,7 @@ public static class MapFunctions
 
     public static ReadOnlySpan<byte> Guard => "Guard"u8;
 
-    public static bool TryRead(ReadOnlySpan<byte> path, out Map map)
+    public static bool TryRead(StringSpan path, out Map map)
     {
         map = default;
         var result = Map.ReadFromFile(path);

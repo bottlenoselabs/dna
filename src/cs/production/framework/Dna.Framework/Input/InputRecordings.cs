@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class InputRecordings
 {
-    public static Result Convert(ReadOnlySpan<byte> path, ReadOnlySpan<byte> newPath)
+    public static Result Convert(StringSpan path, StringSpan newPath)
     {
         if (Files.Exists(FileFolder.System, newPath))
         {
@@ -31,7 +31,7 @@ public static class InputRecordings
         Memory.Allocator.Free(text);
         if (!isCopied || !isWritten)
         {
-            Files.Delete(newPath);
+            Files.Delete(newPath.AsUtf8());
         }
 
         if (!isCopied)

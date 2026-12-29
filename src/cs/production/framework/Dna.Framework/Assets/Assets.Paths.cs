@@ -5,12 +5,12 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Assets
 {
-    internal static ReadOnlySpan<byte> CookedAssetsFileName => "CookedAssets.txt"u8;
+    internal static StringSpan CookedAssetsFileName => "CookedAssets.txt"u8;
 
     private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "raw\\"u8 : "raw/"u8;
 
     private static int WriteAssetsPath(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
@@ -37,7 +37,7 @@ public static partial class Assets
     }
 
     internal static int WriteAssetName(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
@@ -46,16 +46,17 @@ public static partial class Assets
             return -1;
         }
 
-        for (var i = 0; i < path.Length; i++)
+        var utf8 = path.AsUtf8();
+        for (var i = 0; i < utf8.Length; i++)
         {
-            destination[i] = Files.ToLowerCase(path[i]);
+            destination[i] = Files.ToLowerCase(utf8[i]);
         }
 
-        return path.Length;
+        return utf8.Length;
     }
 
     private static int WriteRawAssetsPath(
-        ReadOnlySpan<byte> path,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
@@ -83,7 +84,7 @@ public static partial class Assets
             out error);
     }
 
-    private static bool CheckAssetPath(ReadOnlySpan<byte> path, out Error error)
+    private static bool CheckAssetPath(StringSpan path, out Error error)
     {
         error = default;
         if (Files.IsGamePathValid(path))

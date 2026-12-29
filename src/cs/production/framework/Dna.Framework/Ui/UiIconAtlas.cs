@@ -9,7 +9,7 @@ internal static class UiIconAtlas
 {
     private const int HeaderSize = 5 * sizeof(int);
 
-    public static Result Load(ReadOnlySpan<byte> path)
+    public static Result Load(StringSpan path)
     {
         var opened = Assets.OpenWithoutLog(path);
         if (opened.IsError)

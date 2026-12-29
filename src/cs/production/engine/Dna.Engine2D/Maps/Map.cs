@@ -47,7 +47,7 @@ public partial struct Map
     [UnscopedRef]
     public readonly ReadOnlySpan<MapEntity> Entities => IsAlive ? _entities.AsSpan() : default;
 
-    public static Result<Map> ReadFromFile(ReadOnlySpan<byte> path)
+    public static Result<Map> ReadFromFile(StringSpan path)
     {
         var file = Assets.Open(path);
         var read = file.ReadAll(Memory.Allocator, out var block);
@@ -101,7 +101,7 @@ public partial struct Map
         this = default;
     }
 
-    private static Result<Map> CreateFromCooked(ReadOnlySpan<byte> path, MemoryBlock cooked)
+    private static Result<Map> CreateFromCooked(StringSpan path, MemoryBlock cooked)
     {
         ReadOnlySpan<byte> bytes = cooked.Bytes;
         var cookedHash = FileHash.Create(bytes);
@@ -150,7 +150,7 @@ public partial struct Map
         var namesBlock = Memory.Allocator.Allocate<byte>(Math.Max(cookedNames.Length, 1));
         cookedNames.CopyTo(namesBlock.Bytes);
         var pathBlock = Memory.Allocator.Allocate<byte>(path.Length);
-        path.CopyTo(pathBlock.Bytes);
+        path.AsUtf8().CopyTo(pathBlock.Bytes);
         Memory.Allocator.Free(cooked);
         return new Map
         {

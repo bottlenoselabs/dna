@@ -5,11 +5,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class PluginLibrary
 {
-    private static ReadOnlySpan<byte> PathExtension => ".path"u8;
+    private static StringSpan PathExtension => ".path"u8;
 
     private static Result FindEntryPoint(
-        ReadOnlySpan<byte> name,
-        ReadOnlySpan<byte> build,
+        StringSpan name,
+        StringSpan build,
         out nint entryPoint)
     {
         entryPoint = 0;

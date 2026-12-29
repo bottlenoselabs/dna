@@ -22,7 +22,7 @@ internal struct GpuShaderReload
     public int GroupWidth;
     public int GroupHeight;
 
-    public readonly ReadOnlySpan<byte> Path => Texts.Bytes[..PathLength];
+    public readonly StringSpan Path => Texts.Bytes[..PathLength];
 
     public readonly ReadOnlySpan<byte> FirstEntryPoint => Texts.Bytes.Slice(PathLength, FirstEntryPointLength);
 

@@ -59,6 +59,24 @@ public sealed class EditorAssetsTests : IDisposable
     }
 
     [Fact]
+    public void GivenThreeAssets_WhenTheFirstIsClicked_ThenOnlyItIsOpen()
+    {
+        StartOrSkip("A.png\tA.texture\t1\t2\t2026-12-22 15:36\tA1\nB.png\tB.texture\t1\t2\t2026-12-22 15:36\tB1\nC.png\tC.texture\t1\t2\t2026-12-22 15:36\tC1\n");
+        Show(2);
+        var closed = FindSuccessIcons();
+        var rowHeight = closed[1].Y - closed[0].Y;
+
+        Click(closed[0]);
+        Show(2);
+
+        var rows = FindSuccessIcons();
+        Assert.Equal(3, rows.Length);
+        Assert.Equal(closed[0], rows[0]);
+        Assert.True(rows[1].Y - rows[0].Y > rowHeight);
+        Assert.Equal(rowHeight, rows[2].Y - rows[1].Y);
+    }
+
+    [Fact]
     public void GivenAnAssetInTheList_WhenItIsReloadedByAPathWithCapitals_ThenItsRawFileIsFound()
     {
         StartOrSkip("Images/Storm.png\timages/storm.texture\t1\t1\t2026-12-22 15:36\tA1\n");
@@ -67,7 +85,7 @@ public sealed class EditorAssetsTests : IDisposable
         Assets.NoteReload("Images/Storm.texture"u8);
 
         Assert.True(Assets.TryGetReload(Assets.ReloadCount, out var reload));
-        Assert.Equal("Images/Storm.png"u8, EditorPlugin.FindReloadedPath(reload));
+        Assert.Equal("Images/Storm.png"u8, EditorPlugin.FindReloadedPath(reload).AsUtf8());
     }
 
     [Fact]
@@ -93,6 +111,37 @@ public sealed class EditorAssetsTests : IDisposable
 
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
         Assert.Equal(allocatedBytes, Memory.Allocator.AllocatedBytes);
+    }
+
+    private static Vector2[] FindSuccessIcons()
+    {
+        return
+        [
+            .. Ui.State.Quads.AsSpan().ToArray()
+                .Where(static x => x.Kind == UiQuadKind.Icon && x.Index == (uint)UiIcon.Success)
+                .Select(static x => (x.TopLeft + x.BottomRight) / 2)
+        ];
+    }
+
+    private static void Handle(InputEventType type, Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = MouseButton.Left,
+            MousePosition = position
+        };
+        _ = Ui.HandleEvent(inputEvent);
+    }
+
+    private void Click(Vector2 position)
+    {
+        Handle(InputEventType.MouseMove, position);
+        Show(2);
+        Handle(InputEventType.MouseButtonDown, position);
+        Show(1);
+        Handle(InputEventType.MouseButtonUp, position);
+        Show(1);
     }
 
     private void Show(int frameCount)

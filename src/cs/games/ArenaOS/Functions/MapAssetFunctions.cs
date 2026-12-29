@@ -45,8 +45,8 @@ internal static class MapAssetFunctions
     }
 
     private static bool TryLoad(
-        ReadOnlySpan<byte> bundlePath,
-        ReadOnlySpan<byte> tileSetPath,
+        StringSpan bundlePath,
+        StringSpan tileSetPath,
         ref MapAssets assets)
     {
         var bundle = Assets.LoadBundle(bundlePath);

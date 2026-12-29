@@ -11,9 +11,11 @@ public sealed class AssetReloadTests
     {
         var first = Assets.ReloadCount + 1;
 
+        Span<byte> path = stackalloc byte[1];
         for (var i = 0; i <= Assets.MaximumReloadCount; i++)
         {
-            Assets.NoteReload([(byte)('a' + i)]);
+            path[0] = (byte)('a' + i);
+            Assets.NoteReload(path);
         }
 
         var last = first + Assets.MaximumReloadCount;

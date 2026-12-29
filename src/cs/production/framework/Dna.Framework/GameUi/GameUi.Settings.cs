@@ -24,13 +24,13 @@ public static partial class GameUi
         set => Ui.State.IsMotionReduced = value;
     }
 
-    private static ReadOnlySpan<byte> SafeAreaPath => "safe-area.txt"u8;
+    private static StringSpan SafeAreaPath => "safe-area.txt"u8;
 
-    private static ReadOnlySpan<byte> ReduceMotionPath => "reduce-motion.txt"u8;
+    private static StringSpan ReduceMotionPath => "reduce-motion.txt"u8;
 
-    private static ReadOnlySpan<byte> FrameRatePath => "frame-rate.txt"u8;
+    private static StringSpan FrameRatePath => "frame-rate.txt"u8;
 
-    private static ReadOnlySpan<byte> VolumePath => "volume.txt"u8;
+    private static StringSpan VolumePath => "volume.txt"u8;
 
     private static bool AreSettingsKept => App.HasWindow && !App.IsRecordingOrReplaying;
 
@@ -189,7 +189,7 @@ public static partial class GameUi
         return size * ((100 - state.SafeAreaPercent) / 200);
     }
 
-    internal static int ReadNumber(ReadOnlySpan<byte> path, int numberIfNotKept)
+    internal static int ReadNumber(StringSpan path, int numberIfNotKept)
     {
         if (!Files.Exists(FileFolder.PlayerData, path))
         {
@@ -219,7 +219,7 @@ public static partial class GameUi
         return number;
     }
 
-    internal static void WriteNumber(ReadOnlySpan<byte> path, int number)
+    internal static void WriteNumber(StringSpan path, int number)
     {
         var text = Memory.LocalStack.CreateStringBounded(MaximumNumberLength);
         _ = text.AppendFormat("{0}"u8, number);

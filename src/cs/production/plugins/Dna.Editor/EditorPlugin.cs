@@ -29,7 +29,7 @@ public partial struct EditorPlugin : IPlugin
 
     public static PluginStateType StateType => PluginStateType.Create<EditorState>();
 
-    private static ReadOnlySpan<byte> LibraryName => "bottlenoselabs.Dna.Editor"u8;
+    private static StringSpan LibraryName => "bottlenoselabs.Dna.Editor"u8;
 
     private static ref EditorState State => ref Plugin.GetState<EditorState>();
 
