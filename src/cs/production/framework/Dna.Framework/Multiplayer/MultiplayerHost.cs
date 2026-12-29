@@ -77,6 +77,7 @@ internal partial struct MultiplayerHost
             {
                 TakeInput(ref client);
                 step.Add(i + 1, client.LastInput);
+                step.NextInputs[i + 1] = client.Inputs.First;
             }
         }
 

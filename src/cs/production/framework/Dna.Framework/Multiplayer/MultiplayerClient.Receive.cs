@@ -106,7 +106,7 @@ internal partial struct MultiplayerClient
     private void ReceiveSteps(scoped BytesReader reader)
     {
         var player = reader.Read<byte>();
-        var confirmedInput = reader.Read<long>();
+        var receivedInput = reader.Read<long>();
         var worldId = reader.Read<uint>();
         var firstStep = reader.Read<long>();
         var stepCount = reader.Read<byte>();
@@ -123,7 +123,7 @@ internal partial struct MultiplayerClient
             _isSendingDue = true;
         }
 
-        _inputs.RemoveBefore(confirmedInput);
+        _receivedInput = Math.Max(_receivedInput, receivedInput);
         if (worldId == 0 || worldId != _worldId || firstStep < 0)
         {
             return;
@@ -132,6 +132,7 @@ internal partial struct MultiplayerClient
         for (var i = 0; i < stepCount; i++)
         {
             var players = reader.Read<byte>();
+            var nextInput = reader.Read<long>();
             var inputs = reader.Read(_rules.PlayerCount * _rules.InputBytes);
             if (reader.IsPastEnd || _receivedStep - StepCount >= _steps.Capacity)
             {
@@ -140,17 +141,21 @@ internal partial struct MultiplayerClient
 
             if (firstStep + i == _receivedStep + 1)
             {
-                AddStep(players, inputs);
+                AddStep(players, nextInput, inputs);
             }
         }
     }
 
-    private void AddStep(byte players, ReadOnlySpan<byte> inputs)
+    private void AddStep(
+        byte players,
+        long nextInput,
+        ReadOnlySpan<byte> inputs)
     {
         _receivedStep++;
         ref var step = ref _steps.Get(_receivedStep);
         step = default;
         step.Players = players;
+        step.NextInputs[Player] = nextInput;
         for (var player = 0; player < _rules.PlayerCount; player++)
         {
             inputs.Slice(player * _rules.InputBytes, _rules.InputBytes).CopyTo(step.Inputs[player][..]);

@@ -7,25 +7,26 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct MultiplayerClient
 {
-    private const int MostExtraSteps = 10;
-
     private static readonly TimeSpan JoinTime = TimeSpan.FromMilliseconds(250);
 
     private MultiplayerRules _rules;
     private NetworkAddress _host;
     private MultiplayerSteps _steps;
     private MultiplayerInputs _inputs;
-    private MultiplayerBacklog _backlog;
     private MultiplayerStateHash _stateHash;
     private ArrayFrozen<byte> _world;
     private TimeSpan _lastHeard;
     private TimeSpan _lastSent;
     private ulong _connection;
     private ulong _nonce;
-    private int _extraStepCount;
     private bool _isSendingDue;
     private uint _worldId;
     private long _receivedStep;
+    private long _receivedInput;
+    private long _nextInput;
+    private MultiplayerStep _lastStep;
+    private int _confirmedAtOnce;
+    private bool _isSaved;
     private uint _loadingWorldId;
     private long _loadingStep;
     private int _loadingBytes;
@@ -44,9 +45,19 @@ internal partial struct MultiplayerClient
 
     public long StepCount { get; private set; }
 
-    public readonly bool CanStep => Status == MultiplayerStatus.Playing && _receivedStep > StepCount;
+    public MultiplayerStepKind StepKind { get; private set; }
 
-    public readonly bool IsStateHashWanted => Status == MultiplayerStatus.Playing && StepCount % _rules.StepsPerSecond == 0;
+    public readonly bool IsStateHashWanted => StepKind == MultiplayerStepKind.Confirmed && StepCount % _rules.StepsPerSecond == 0;
+
+    public readonly bool IsCatchingUp => StepKind is MultiplayerStepKind.Confirmed or MultiplayerStepKind.Repeated;
+
+    public readonly bool IsRestoreWanted => HasConfirmedStep && _isSaved;
+
+    public readonly bool IsSaveWanted => Status == MultiplayerStatus.Playing && !HasConfirmedStep && !_isSaved;
+
+    private readonly bool HasConfirmedStep => Status == MultiplayerStatus.Playing && _receivedStep > StepCount && _confirmedAtOnce < MultiplayerRules.MostConfirmedStepsAtOnce;
+
+    private readonly bool CanGuess => Status == MultiplayerStatus.Playing && _lastStep.Players != 0;
 
     public static MultiplayerClient Create(
         in MultiplayerRules rules,
@@ -76,13 +87,6 @@ internal partial struct MultiplayerClient
         Leave(Player == 0 ? MultiplayerEndReason.NoAnswer : MultiplayerEndReason.LostConnection);
     }
 
-    public int TakeExtraStepCount()
-    {
-        var extraStepCount = _extraStepCount;
-        _extraStepCount = 0;
-        return extraStepCount;
-    }
-
     [UnscopedRef]
     public bool TryTakeWorld(out ReadOnlySpan<byte> world)
     {
@@ -97,29 +101,56 @@ internal partial struct MultiplayerClient
         _receivedStep = _loadingStep;
         StepCount = _loadingStep;
         _stateHash = default;
-        _backlog = default;
+        _lastStep = default;
+        _isSaved = false;
         _isSendingDue = true;
         Status = MultiplayerStatus.Playing;
         return true;
     }
 
+    public bool TryStep(ref GameClock clock)
+    {
+        _isSaved |= IsSaveWanted;
+        StepKind = ChooseStep(ref clock);
+        switch (StepKind)
+        {
+            case MultiplayerStepKind.Confirmed:
+                TakeConfirmed();
+                break;
+            case MultiplayerStepKind.Repeated:
+                _nextInput++;
+                break;
+            case MultiplayerStepKind.None:
+                clock.DropLateSteps();
+                _confirmedAtOnce = 0;
+                break;
+        }
+
+        return StepKind != MultiplayerStepKind.None;
+    }
+
     public void PlayStep(ReadOnlySpan<byte> input, out MultiplayerStep step)
     {
-        if (!CanStep)
+        step = _lastStep;
+        if (StepKind == MultiplayerStepKind.None)
         {
-            Checks.Fail("A client played a step that the host hasn't sent."u8);
-            step = default;
+            Checks.Fail("A client played a step without a TryStep that returned true."u8);
             return;
         }
 
-        StepCount++;
-        step = _steps.Get(StepCount);
-        if (!_inputs.TryAdd(input))
+        if (StepKind == MultiplayerStepKind.Confirmed)
         {
-            _inputs[_inputs.End - 1][0] |= input[0];
+            return;
         }
 
-        _isSendingDue = true;
+        if (StepKind == MultiplayerStepKind.New)
+        {
+            _ = _inputs.TryAdd(input);
+            _nextInput = _inputs.End;
+            _isSendingDue = true;
+        }
+
+        step.Inputs[Player] = _inputs[_nextInput - 1];
     }
 
     public void SetStateHash(ulong stateHash)
@@ -136,12 +167,6 @@ internal partial struct MultiplayerClient
         if (Status == MultiplayerStatus.Ended)
         {
             return;
-        }
-
-        if (Status == MultiplayerStatus.Playing)
-        {
-            var waitingCount = (int)(_receivedStep - StepCount);
-            _extraStepCount = Math.Min(_backlog.TakeExcess(waitingCount, Now), MostExtraSteps);
         }
 
         var isResendDue = Now >= _lastSent + (Player == 0 ? JoinTime : MultiplayerRules.ResendTime);
@@ -188,6 +213,37 @@ internal partial struct MultiplayerClient
     private static int GetPieceCount(int worldBytes)
     {
         return (worldBytes + MultiplayerRules.WorldPieceBytes - 1) / MultiplayerRules.WorldPieceBytes;
+    }
+
+    private readonly MultiplayerStepKind ChooseStep(ref GameClock clock)
+    {
+        if (HasConfirmedStep)
+        {
+            return MultiplayerStepKind.Confirmed;
+        }
+
+        if (!CanGuess)
+        {
+            return MultiplayerStepKind.None;
+        }
+
+        if (_nextInput < _inputs.End)
+        {
+            return MultiplayerStepKind.Repeated;
+        }
+
+        return _inputs.Count < _rules.MostGuessedSteps && clock.TryStep() ? MultiplayerStepKind.New : MultiplayerStepKind.None;
+    }
+
+    private void TakeConfirmed()
+    {
+        StepCount++;
+        _lastStep = _steps.Get(StepCount);
+        _inputs.RemoveBefore(Math.Min(_lastStep.NextInputs[Player], _receivedInput));
+        _nextInput = _inputs.First;
+        _confirmedAtOnce++;
+        _isSaved = false;
+        _isSendingDue = true;
     }
 
     private void Finish(MultiplayerEndReason reason)

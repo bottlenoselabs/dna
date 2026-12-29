@@ -9,10 +9,14 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public const int WorldBytes = 30_000;
 
+    private static readonly TimeSpan SlowFrameTime = TimeSpan.FromSeconds(1);
+
     private readonly bool _isHost;
     private readonly TimeSpan _start;
     private MultiplayerHost _host;
     private MultiplayerClient _client;
+    private ulong _confirmedState;
+    private TimeSpan _waitingTime;
     private GameClock _clock = new(MultiplayerTestMatch.StepsPerSecond);
 
     public MultiplayerTestGame(NetworkAddress address, in MultiplayerRules rules)
@@ -46,6 +50,12 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public ulong State { get; set; }
 
+    public ulong ConfirmedState
+    {
+        get => _isHost ? State : _confirmedState;
+        set => _confirmedState = value;
+    }
+
     public byte[] Input { get; set; } = new byte[InputBytes];
 
     public bool IsSlow { get; set; }
@@ -59,6 +69,10 @@ internal sealed class MultiplayerTestGame : IDisposable
     public Dictionary<long, ulong> States { get; } = [];
 
     public List<MultiplayerStep> Steps { get; } = [];
+
+    public List<MultiplayerStep> NewSteps { get; } = [];
+
+    public int GuessedCount { get; private set; }
 
     public void Receive(IEnumerable<MultiplayerTestPacket> packets, TimeSpan now)
     {
@@ -88,6 +102,14 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public void Play(TimeSpan elapsedTime)
     {
+        _waitingTime += elapsedTime;
+        if (IsSlow && _waitingTime < SlowFrameTime)
+        {
+            return;
+        }
+
+        elapsedTime = _waitingTime;
+        _waitingTime = TimeSpan.Zero;
         if (_isHost && _host.IsWorldWanted(State))
         {
             SendWorld();
@@ -99,18 +121,11 @@ internal sealed class MultiplayerTestGame : IDisposable
             WorldCount++;
         }
 
-        _clock.Advance(IsSlow ? elapsedTime / 4 : elapsedTime);
-        for (var extra = _isHost || IsSlow ? 0 : _client.TakeExtraStepCount(); extra > 0; extra--)
-        {
-            _clock.StepOnce();
-        }
-
-        while ((_isHost || _client.CanStep) && _clock.TryStep())
+        _clock.Advance(elapsedTime);
+        while (TryStep())
         {
             PlayStep();
         }
-
-        _clock.DropLateSteps();
     }
 
     public void Send(MultiplayerTestNetwork network, TimeSpan now)
@@ -133,6 +148,25 @@ internal sealed class MultiplayerTestGame : IDisposable
         _client.Destroy();
     }
 
+    private bool TryStep()
+    {
+        if (_isHost)
+        {
+            return _clock.TryStep();
+        }
+
+        if (_client.IsRestoreWanted)
+        {
+            State = _confirmedState;
+        }
+        else if (_client.IsSaveWanted)
+        {
+            _confirmedState = State;
+        }
+
+        return _client.TryStep(ref _clock);
+    }
+
     private void PlayStep()
     {
         MultiplayerStep step;
@@ -145,7 +179,6 @@ internal sealed class MultiplayerTestGame : IDisposable
             _client.PlayStep(Input, out step);
         }
 
-        Steps.Add(step);
         for (var player = 0; player < MultiplayerTestMatch.PlayerCount; player++)
         {
             if (step.IsPlaying(player))
@@ -155,7 +188,6 @@ internal sealed class MultiplayerTestGame : IDisposable
             }
         }
 
-        States[StepCount] = State;
         if (_isHost)
         {
             _host.SetStateHash(State);
@@ -163,6 +195,25 @@ internal sealed class MultiplayerTestGame : IDisposable
         else if (_client.IsStateHashWanted)
         {
             _client.SetStateHash(State);
+        }
+
+        KeepStep(step);
+    }
+
+    private void KeepStep(in MultiplayerStep step)
+    {
+        if (_isHost || _client.StepKind == MultiplayerStepKind.Confirmed)
+        {
+            GuessedCount = 0;
+            Steps.Add(step);
+            States[StepCount] = State;
+            return;
+        }
+
+        GuessedCount++;
+        if (_client.StepKind == MultiplayerStepKind.New)
+        {
+            NewSteps.Add(step);
         }
     }
 

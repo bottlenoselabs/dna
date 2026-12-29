@@ -11,6 +11,7 @@ public struct MultiplayerStep
 {
     internal byte Players;
     internal MultiplayerStepInputs Inputs;
+    internal MultiplayerInputNumbers NextInputs;
 
     public readonly bool IsPlaying(int player)
     {
