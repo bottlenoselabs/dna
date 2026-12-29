@@ -141,6 +141,12 @@ internal sealed class GameBuilds
 
     private string GetProgram(string folder)
     {
-        return Path.Combine(folder, "artifacts", "zero-cs", "bin", _name, "release", OperatingSystem.IsWindows() ? _name + ".exe" : _name);
+        var gpuApiFolder = Environment.GetEnvironmentVariable("GpuApi") switch
+        {
+            "None" => "none",
+            "Vulkan" when OperatingSystem.IsMacOS() => "vulkan",
+            _ => string.Empty
+        };
+        return Path.Combine(folder, "artifacts", "zero-cs", gpuApiFolder, "bin", _name, "release", OperatingSystem.IsWindows() ? _name + ".exe" : _name);
     }
 }

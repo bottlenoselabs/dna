@@ -329,6 +329,7 @@ The graphics API is chosen when the game is built, not while it runs. `GpuApi` i
 
 The default is for the platform that a game is built for: the computer that builds it, or another one named with `ZeroTarget` or `RuntimeIdentifier`, such as `-p:ZeroTarget=linux-x64`.
 
+- **A build for another API** than the computer's own, from `-p:GpuApi=` or `-p:ZeroTarget=`, goes to a folder of its own, such as `artifacts/none`.
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
 - **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined.
 - **To build with Zero C# for Vulkan,** Windows needs `vulkan-1.lib` from the [Vulkan SDK](https://vulkan.lunarg.com), with `VULKAN_SDK` set as its installer does. Linux needs the loader installed, such as Ubuntu's `libvulkan1`.
