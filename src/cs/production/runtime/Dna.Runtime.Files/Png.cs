@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Runtime;
 
 internal static class Png
@@ -17,6 +19,11 @@ internal static class Png
     private const int BlockHeaderLength = 5;
     private const uint AdlerModulus = 65521;
     private const int CrcTableLength = 256;
+    private const int BlocksStart = SignatureLength + ChunkOverhead + HeaderLength + 8 + 2;
+
+    private static ReadOnlySpan<byte> StartBeforeSize => [0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10, 0, 0, 0, HeaderLength, (byte)'I', (byte)'H', (byte)'D', (byte)'R'];
+
+    private static ReadOnlySpan<byte> FormatAfterSize => [8, 2, 0, 0, 0];
 
     public static long GetLength(int width, int height)
     {
@@ -81,6 +88,69 @@ internal static class Png
         var endStart = BeginChunk(destination, ref position, 0, "IEND"u8);
         EndChunk(destination, ref position, endStart, crcTable);
         return position;
+    }
+
+    public static bool TryReadSize(
+        ReadOnlySpan<byte> png,
+        out int width,
+        out int height)
+    {
+        width = 0;
+        height = 0;
+        if (png.Length < BlocksStart || !png.StartsWith(StartBeforeSize))
+        {
+            return false;
+        }
+
+        var size = png[StartBeforeSize.Length..];
+        var wantedWidth = BinaryPrimitives.ReadUInt32BigEndian(size);
+        var wantedHeight = BinaryPrimitives.ReadUInt32BigEndian(size[sizeof(uint)..]);
+        if (wantedWidth is 0 or > MaximumSide || wantedHeight is 0 or > MaximumSide || !size[(2 * sizeof(uint))..].StartsWith(FormatAfterSize))
+        {
+            return false;
+        }
+
+        width = (int)wantedWidth;
+        height = (int)wantedHeight;
+        return png.Length == GetLength(width, height);
+    }
+
+    public static void ReadPixels(
+        ReadOnlySpan<byte> png,
+        int width,
+        int height,
+        Span<byte> destination)
+    {
+        var position = BlocksStart + BlockHeaderLength;
+        var blockLeft = StoredBlockLength;
+        var pixel = 0;
+        for (var y = 0; y < height; y++)
+        {
+            _ = Take(png, ref position, ref blockLeft);
+            for (var x = 0; x < width; x++)
+            {
+                destination[pixel] = Take(png, ref position, ref blockLeft);
+                destination[pixel + 1] = Take(png, ref position, ref blockLeft);
+                destination[pixel + 2] = Take(png, ref position, ref blockLeft);
+                destination[pixel + 3] = byte.MaxValue;
+                pixel += TextureBytesPerPixel;
+            }
+        }
+    }
+
+    private static byte Take(
+        ReadOnlySpan<byte> png,
+        ref int position,
+        ref int blockLeft)
+    {
+        if (blockLeft == 0)
+        {
+            position += BlockHeaderLength;
+            blockLeft = StoredBlockLength;
+        }
+
+        blockLeft--;
+        return png[position++];
     }
 
     private static long GetRawLength(int width, int height)

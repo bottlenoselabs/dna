@@ -16,6 +16,11 @@ internal static class GpuTexturePixels
             pixels.CopyTo(heap.GetSpan<byte>(0, pixels.Length));
             var commands = commandPool.Begin();
             commands.CopyToTexture(heap, 0, texture);
+            if (texture.MipmapCount > 1)
+            {
+                commands.GenerateMipmaps(texture);
+            }
+
             commands.End();
             GpuDevice.Submit(commands, completion, 1);
             completion.Wait(1);

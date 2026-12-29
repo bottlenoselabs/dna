@@ -16,7 +16,7 @@ public static partial class Ui
     internal const int MaximumClipDepth = 32;
 
     private const int VerticesPerQuad = 6;
-    private const int QuadSize = 92;
+    private const int QuadSize = 104;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const int LargestMaximumStateCount = 1_000_000;
     private const long ArgumentsSize = 256;
@@ -98,7 +98,12 @@ public static partial class Ui
             return icons.Error;
         }
 
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
+        var samplerOptions = new GpuSamplerOptions
+        {
+            Filter = GpuFilter.Linear,
+            MipmapFilter = GpuMipmapFilter.Linear
+        };
+        var sampler = GpuDevice.CreateSampler(samplerOptions);
         if (sampler.IsError)
         {
             UiIconAtlas.Unload();
@@ -138,7 +143,7 @@ public static partial class Ui
 
         state.Heap = heap.Value;
         state.Pipeline = pipeline.Value;
-        state.AtlasSampler = sampler.Value;
+        state.Sampler = sampler.Value;
         UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount));
 
         state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
@@ -165,13 +170,13 @@ public static partial class Ui
         state.Quads.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
-        state.AtlasSampler.Destroy();
+        state.Sampler.Destroy();
         state.Pipeline.Destroy();
         state.Heap.Destroy();
         state.QuadRuns = default;
         state.Quads = default;
         state.Clips = default;
-        state.AtlasSampler = default;
+        state.Sampler = default;
         state.Pipeline = default;
         state.Heap = default;
     }
@@ -261,6 +266,26 @@ public static partial class Ui
         quad.Color = color;
         quad.Index = (uint)icon;
         quad.Kind = UiQuadKind.Icon;
+    }
+
+    public static void AddImage(in UiRectangle rectangle, GpuTexture image)
+    {
+        ref var state = ref State;
+        var topLeft = rectangle.Position * state.Scale;
+        var size = rectangle.Size * state.Scale;
+        ref var quad = ref AddQuad(
+            ref state,
+            topLeft,
+            topLeft + size,
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        quad.Image = image.GpuId;
+        quad.TexelsPerPixel = Math.Max(image.Width / size.X, image.Height / size.Y);
+        quad.Kind = UiQuadKind.Image;
     }
 
     public static void AddText(
@@ -462,7 +487,7 @@ public static partial class Ui
             GlyphCells = state.Heap.GetGpuSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount),
             Font = state.Font.Texture.GpuId,
             Icons = state.Icons.Texture.GpuId,
-            AtlasSampler = state.AtlasSampler.GpuId,
+            Sampler = state.Sampler.GpuId,
             ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
             FontDistanceRange = state.Font.DistanceRange,
             IconCellSize = state.Icons.CellSize,

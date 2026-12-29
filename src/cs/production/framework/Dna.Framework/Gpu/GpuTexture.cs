@@ -65,6 +65,36 @@ public readonly struct GpuTexture
         return created.IsError ? created.Error : created.Value;
     }
 
+    public static Result<GpuTexture> CreateFromPng(ReadOnlySpan<byte> png)
+    {
+        if (!Png.TryReadSize(png, out var width, out var height))
+        {
+            return new Error(ErrorCode.NotSupported, "A texture can only be made from a PNG that DNA wrote."u8);
+        }
+
+        var pixels = Memory.Allocator.Allocate(width * height * BytesPerPixel);
+        if (pixels.IsEmpty)
+        {
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for a PNG's pixels."u8);
+        }
+
+        Png.ReadPixels(
+            png,
+            width,
+            height,
+            pixels.Bytes);
+        var options = new GpuTextureOptions
+        {
+            Width = width,
+            Height = height,
+            Format = GpuFormat.Rgba8Srgb,
+            HasMipmaps = true
+        };
+        var created = Create(options, pixels.Bytes);
+        Memory.Allocator.Free(pixels);
+        return created.IsError ? created.Error : created.Value;
+    }
+
     public void ReadPixels(Span<byte> destination)
     {
         ref var state = ref State;
@@ -104,13 +134,18 @@ public readonly struct GpuTexture
             Height = cooked.Height,
             Format = GpuFormat.Rgba8Srgb
         };
+        return Create(options, cooked.Pixels);
+    }
+
+    private static Result<GpuTexture> Create(in GpuTextureOptions options, ReadOnlySpan<byte> pixels)
+    {
         var created = GpuDevice.CreateTexture(options);
         if (created.IsError)
         {
             return created.Error;
         }
 
-        var copied = GpuTexturePixels.Copy(cooked.Pixels, created.Value);
+        var copied = GpuTexturePixels.Copy(pixels, created.Value);
         if (copied.IsError)
         {
             created.Value.Destroy();
