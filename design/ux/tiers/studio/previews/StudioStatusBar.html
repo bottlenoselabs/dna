@@ -1,0 +1,26 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioStatusBar · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioStatusBar</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioStatusBar.html" title="StudioStatusBar preview" height="400"></iframe></div><a class="open" href="raw/StudioStatusBar.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioStatusBar is the single line along the bottom of the Studio window. It says what is open, what Studio is doing right now, and whether anything is wrong.</p>
+<p>You provide items for <code>leading</code> (left) and <code>trailing</code> (right), each a <code>StudioStatusBar.Item</code> or a small status component.</p>
+<ul>
+<li>One Studio window has one status bar, always visible, 24px tall.</li>
+<li><strong>Left: what is open and what is happening.</strong> The open scene or document, whether it has unsaved changes, then anything in progress: a <code>StudioProgressBar</code> with <code>inline</code>, the <code>StudioHotReload</code> control, "Recording", "Paused".</li>
+<li><strong>Right: is anything wrong, then the connection, then one live number.</strong> Counts of errors and warnings, "Connected to device", the frame rate. The right side never scrolls away; the left side shrinks first.</li>
+<li><strong>It reports; it does not ask.</strong> Nothing here needs an answer. Anything that does is a <code>StudioNotice</code> or a <code>StudioDialog</code>.</li>
+<li><strong>A status colour always has words and an icon:</strong> "1 error", "2 warnings", "Connected". Set <code>status</code> on the item; never colour the whole bar.</li>
+<li><strong>A count is a button</strong> (<code>onClick</code>) that opens the place with the detail: errors and warnings open Diagnostics. Plain facts are not buttons.</li>
+<li>An item is a few words. Use plain ones: "Unsaved changes", not "Dirty". Numbers that change are <code>mono</code> so they do not jiggle.</li>
+<li>Something that finished does not stay. Progress disappears when done; a failure stays until it is fixed.</li>
+<li>No toasts, and nothing animates except a progress bar. The status bar is where people look to find out, not something that calls for attention.</li>
+<li>It is not a toolbar: no tools, no primary button, no menus beyond the popover a status control opens.</li>
+</ul></div>
+</body>
+</html>

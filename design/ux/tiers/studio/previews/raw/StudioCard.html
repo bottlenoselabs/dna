@@ -1,0 +1,44 @@
+<!-- @dsCard group="Studio: Layout" height=300 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioCard</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+.shell { border: 1px solid var(--divider); border-radius: var(--radius-md); overflow: hidden; }
+.shell__body { height: 56px; background: var(--bg-viewport); }
+.cards { display: grid; grid-template-columns: 300px 300px 260px; gap: var(--space-6); align-items: start; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, I = E.StudioStatusBar.Item;
+function ic(n) { return h(E.StudioIcon, { name: n, size: 12 }); }
+function Pick() { var s = useState('b');
+  return h('div', { className: 'col' }, h('span', { className: 'lab' }, 'As a choice'), [['a', 'Flat colours', 'Fast to make, reads at a distance'], ['b', 'Hand painted', 'Slower, more character']].map(function (x) {
+    return h(E.StudioCard, { key: x[0], title: x[1], selected: s[0] === x[0], onClick: function () { s[1](x[0]); } }, x[2]); })); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'cards' },
+  h('div', { className: 'col' }, h('span', { className: 'lab' }, 'Messages'),
+    h(E.StudioCard, { title: 'Mara', footer: '12:04' }, 'The crane swings too fast when the tide is high.'),
+    h(E.StudioCard, { title: 'Assistant', tag: 'AI', icon: ic('assistant'), footer: 'Changed 2 files', actions: [h(E.StudioButton, { key: 'u', variant: 'ghost', icon: ic('undo'), 'aria-label': 'Undo this change', title: 'Undo this change' }), h(E.StudioButton, { key: 'c', variant: 'ghost', icon: ic('duplicate'), 'aria-label': 'Copy', title: 'Copy' })] }, 'I slowed the crane to half speed above 1.5 m of tide. Try it and say if it should be slower.')),
+  h('div', { className: 'col' }, h('span', { className: 'lab' }, 'A result, and one with a problem'),
+    h(E.StudioCard, { title: 'Harbor: barrel', icon: ic('mesh'), footer: '192 triangles, 1 m tall' }, 'In the game, on the pier.'),
+    h(E.StudioCard, { title: 'Harbor: crane', icon: ic('mesh'), status: 'error', footer: 'Last good version is still in the game' }, 'Could not reload: material slot 2 is empty.')),
+  h(Pick)));
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ StudioHotReload is the one place in Studio that says what hot reload is doing. I
 
 You provide `on` with `onToggle`, the counts `busy`, `waiting` and `failing`, the latest success as `last`, and `events` newest first. Optional: `watching`, `onReloadNow`, and `onShow` for failed events.
 
-- It lives in the status bar, left of the spacer, and nowhere else. One Studio window has one.
+- It lives in the left side of the `StudioStatusBar`, and nowhere else. One Studio window has one.
 - The line shows the most important thing only, in this order: a failure, work in progress, changes waiting, the latest success, then plain "Hot reload on" or "Hot reload off".
 - A success shows for 5 seconds ("Reloaded T_Wood · 0.4 s") and then goes back to "Hot reload on". A failure stays until the asset reloads cleanly.
 - Every state has an icon and words. Colour follows the usual meanings: `success` for on and reloaded, `warning` for waiting, `error` for failed.

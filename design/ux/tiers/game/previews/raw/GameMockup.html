@@ -133,7 +133,7 @@ var CATEGORIES = [
     { id: 'fov', label: 'Field of view', kind: 'slider', min: 70, max: 110, step: 5, unit: '\u00B0', preview: true, hint: 'How wide the camera sees.' },
     { id: 'brightness', label: 'Brightness', kind: 'slider', min: 0, max: 100, step: 5, preview: true, hint: 'Raise it until the buoy in the dark is just visible.' }] },
   { id: 'audio', label: 'Audio', settings: [
-    { id: 'master', label: 'Master volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
+    { id: 'global', label: 'Global volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
     { id: 'music', label: 'Music', kind: 'slider', min: 0, max: 100, step: 5, hint: 'The score only.' },
     { id: 'sfx', label: 'Effects', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Footsteps, water, machinery and alarms.' },
     { id: 'subtitles', label: 'Subtitles', kind: 'toggle', hint: 'Shows speech and important sounds as text.' }] },
@@ -143,7 +143,7 @@ var CATEGORIES = [
     { id: 'simple', label: 'Simplified interface', kind: 'toggle', hint: 'Shows in-world screens as flat panels.' },
     { id: 'hold', label: 'Hold to interact', kind: 'toggle', hint: 'Off makes every hold a single press.' }] }
 ];
-var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, master: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
+var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, global: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
 function Pause(p) {
   var screen = useState('pause'), v = useState(DEFAULTS), ask = useState(null), at = useState('resume');
   function set(id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); }

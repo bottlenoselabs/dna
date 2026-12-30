@@ -18,6 +18,7 @@ You provide `categories` (each with its `settings`), the current `values` by id,
 - Order settings in a category by how often players change them. At most 8 before the list scrolls.
 - `onReset` adds "Reset … to defaults" as the last row of each category. Confirm before resetting.
 - Accessibility settings are also reachable before the game starts, from the title screen.
+- **Audio starts with "Global volume",** the one slider that changes everything the game plays. Never "Master volume". Music, effects and voices follow, each with its own slider.
 - A setting lives in one category. Where players will look in two places, as with the HUD screen under Display and Accessibility, put the same `submenu` row in both.
 - Opened from the pause menu, pass the paused game as `backdrop`. Back returns to wherever the player came from, with focus on Settings.
 

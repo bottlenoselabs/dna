@@ -10,6 +10,7 @@ You provide a `title`, the content as children, and a positioned ancestor that c
 - Windows are opaque `bg-panel` with a `border-strong` edge and `shadow-float`, so they stay legible over any frame of the game. Do not make them translucent.
 - Titles are one to three words in sentence case and are not uppercased, which tells a window from a docked `StudioPanel`.
 - `tag` shows a short state after the title: "Paused", "Read only".
+- `footer` stays at the bottom while the content scrolls. Use it for the box someone types in, or for the window's one row of buttons. In code this is sometimes called a window footer; it is this prop, not a separate component.
 - Keep windows small and few. Anything used all the time belongs in a docked `StudioPanel`.
 
 ## Props
@@ -37,6 +38,8 @@ export interface StudioWindowProps {
   onClose?: () => void;
   /** Inset the body by `space-3`. */
   padded?: boolean;
+  /** Stays at the bottom while the content scrolls: a message box, or the window's buttons. */
+  footer?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;

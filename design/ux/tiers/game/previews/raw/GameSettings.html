@@ -45,7 +45,7 @@ var CATEGORIES = [
     { id: 'shadows', label: 'Shadows', kind: 'option', options: ['Low', 'Medium', 'High'], preview: true, hint: 'Sharper shadows cost the most speed.' },
     { id: 'blur', label: 'Motion blur', kind: 'toggle', preview: true, hint: 'Blurs the picture when the camera turns quickly.' }] },
   { id: 'audio', label: 'Audio', settings: [
-    { id: 'master', label: 'Master volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
+    { id: 'global', label: 'Global volume', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Everything the game plays.' },
     { id: 'music', label: 'Music', kind: 'slider', min: 0, max: 100, step: 5, hint: 'The score only.' },
     { id: 'sfx', label: 'Effects', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Footsteps, water, machinery and alarms.' },
     { id: 'subtitles', label: 'Subtitles', kind: 'toggle', hint: 'Shows speech and important sounds as text.' }] },
@@ -64,7 +64,7 @@ var HUD = [{ id: 'hud', label: 'HUD', settings: [
   { id: 'minimap', label: 'Minimap position', kind: 'option', options: ['Top right', 'Top left', 'Bottom left', 'Bottom right'], preview: true, hint: 'Whatever is already in that corner moves aside.' },
   { id: 'objective', label: 'Objective position', kind: 'option', options: ['Top left', 'Top right'], preview: true, hint: 'Where the current objective is shown.' },
   { id: 'mirror', label: 'Mirror HUD', kind: 'toggle', preview: true, hint: 'Swaps the left and right sides of the whole HUD.' }] }];
-var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, safe: 5, quality: 'High', framelimit: '60', shadows: 'High', blur: true, hudopacity: 100, hudfade: true, minimap: 'Top right', objective: 'Top left', mirror: false, master: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
+var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, safe: 5, quality: 'High', framelimit: '60', shadows: 'High', blur: true, hudopacity: 100, hudfade: true, minimap: 'Top right', objective: 'Top left', mirror: false, global: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
 
 function Demo() {
   var v = useState(DEFAULTS), sub = useState(null), from = React.useRef(null);
