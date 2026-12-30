@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class ProfilerTests : IDisposable
 {
     private static readonly TimeSpan SlowTime = TimeSpan.FromMinutes(30);

@@ -6,7 +6,6 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(DirectoryWatcher))]
 public sealed class DirectoryWatcherTests : IDisposable
 {
     private const int MaximumChangeCount = 25;
