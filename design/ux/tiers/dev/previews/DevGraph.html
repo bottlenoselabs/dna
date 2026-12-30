@@ -12,7 +12,8 @@
 <p>You provide a <code>label</code>, the <code>values</code> (newest last), a <code>budget</code> and a <code>unit</code>.</p>
 <ul>
 <li>Use it when the shape over time matters: spikes, hitches, a slow climb. For the number alone use <code>DevStat</code>.</li>
-<li>Always give a <code>budget</code> when there is one. Bars above it turn <code>warning</code>, and the current value reads "over budget" in words.</li>
+<li>Always give a <code>budget</code> when there is one: for frame time, the target. Bars above it turn <code>warning</code>, and the current value reads "over budget" in words.</li>
+<li>Give <code>limit</code> too when there is a second line that must not be crossed: for frame time, the acceptable frame rate. Bars above it turn <code>error</code> and the value reads "too slow".</li>
 <li>Fix <code>max</code> (twice the budget by default) so the scale does not jump while watching.</li>
 <li>Give <code>samples</code> so new bars arrive from the right at a steady width.</li>
 <li>It redraws every frame; the number in its header updates a few times a second.</li>

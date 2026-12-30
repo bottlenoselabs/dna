@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class UiTextStyles
 {
-    internal const int Count = 12;
+    internal const int Count = 13;
     internal const int FaceCount = 3;
     public const float LabelHeight = 12;
     public const float LabelLineHeight = 16;
@@ -16,7 +16,8 @@ public static class UiTextStyles
         return style switch
         {
             UiTextStyle.Value or UiTextStyle.GameValue => UiFontFace.Mono,
-            UiTextStyle.LabelStrong or UiTextStyle.Heading or UiTextStyle.Display or UiTextStyle.PanelTitle => UiFontFace.SansSemiBold,
+            UiTextStyle.LabelStrong or UiTextStyle.Heading or UiTextStyle.Display => UiFontFace.SansSemiBold,
+            UiTextStyle.PanelTitle or UiTextStyle.BlockLabel => UiFontFace.SansSemiBold,
             UiTextStyle.GameDisplay or UiTextStyle.GameTitle or UiTextStyle.GameLabel => UiFontFace.SansSemiBold,
             _ => UiFontFace.Sans
         };
@@ -30,6 +31,7 @@ public static class UiTextStyles
             UiTextStyle.Heading => 16,
             UiTextStyle.Display => 28,
             UiTextStyle.PanelTitle => 11,
+            UiTextStyle.BlockLabel => 10,
             UiTextStyle.GameDisplay => 64,
             UiTextStyle.GameTitle => 40,
             UiTextStyle.GameBody or UiTextStyle.GameValue => 24,
@@ -45,6 +47,7 @@ public static class UiTextStyles
             UiTextStyle.Body => 20,
             UiTextStyle.Heading => 24,
             UiTextStyle.Display => 32,
+            UiTextStyle.BlockLabel => 12,
             UiTextStyle.GameDisplay => 72,
             UiTextStyle.GameTitle => 48,
             UiTextStyle.GameBody or UiTextStyle.GameValue => 32,

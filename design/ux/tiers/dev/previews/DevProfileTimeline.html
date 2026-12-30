@@ -1,0 +1,34 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevProfileTimeline · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileTimeline</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileTimeline.html" title="DevProfileTimeline preview" height="480"></iframe></div><a class="open" href="raw/DevProfileTimeline.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileTimeline shows one frame, thread by thread: a row for each thread, its work as blocks along time, and the frame's two targets as bands behind them.</p>
+<p>You provide the <code>frame</code> (its rows and blocks), the <code>target</code> and <code>acceptable</code> frame rates, and the <code>categories</code> of work.</p>
+<ul>
+<li>It answers "what ran when, and on which thread". For which scope costs the most use <code>DevProfileStatistics</code>; for memory use <code>DevProfileMemoryBudgets</code>; for frame time over many frames use <code>DevGraph</code>.</li>
+<li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time.</li>
+<li><strong>It may fill the screen.</strong> The profile views are the only Dev surfaces allowed the whole safe area, in <code>DevOverlay</code>'s <code>fill</code> slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.</li>
+<li><strong>A row is a thread.</strong> The game's own thread is first, with the blocks a piece of work is inside stacked above it, outermost on top. Every other thread has one lane. The number at the right is how much of the frame that thread was running a block.</li>
+<li><strong>A gap is time in which that thread ran nothing.</strong></li>
+<li><strong>Two targets, three bands.</strong> <code>target</code> is the frame rate the game aims for; <code>acceptable</code> is the slowest that is still all right. Time inside the target has the <code>frame-target</code> band, between the two <code>frame-acceptable</code>, past it <code>frame-slow</code>. Each band is named in words at its start. A line in <code>text</code> marks where the frame ended.</li>
+<li>The header says the frame's time in words against the targets: "within 60 FPS", "below 60 FPS" in <code>warning</code>, "below 30 FPS" in <code>error</code>.</li>
+<li><strong>Colour is the kind of work, not the block's name.</strong> The kinds are the game's own words, given in <code>categories</code>: any text, such as "Physics" or "Ai". The game declares up to sixteen, in a fixed order; each keeps one of <code>block-1</code> to <code>block-16</code>. Everything else, and a seventeenth kind, is <code>block-other</code>. Use the first six for the kinds that matter most: they are the easiest to tell apart. A legend names them. No block is blue, because blue is the selection.</li>
+<li><strong>Colour is never the only way to tell.</strong> A block wide enough shows its name; the selected block's name, time, thread and kind are written under the plot; "Show this kind" greys out every other name.</li>
+<li><strong>Selection is an <code>accent</code> outline.</strong> Left and right step through a thread's blocks in time order; up and down move to the nearest block in time on the next thread. On the game's row, stepping visits the innermost blocks.</li>
+<li><strong>Zoom has three steps,</strong> on one button: the whole frame; against the targets, from zero to just past the acceptable one, so frames can be compared; close up on the selected block.</li>
+<li><strong>Frames:</strong> previous and next move through the recorded frames, keeping the same thread and time. "Slowest frame" jumps to the worst one recorded.</li>
+<li>A block is never drawn narrower than one pixel. Neighbours with the same name that are closer than a pixel are drawn as one.</li>
+<li>With more threads than fit, rows shrink to 10px, then the plot scrolls to keep the selected thread in view. The time axis and header never scroll away.</li>
+<li>Everything works with a d-pad, confirm, back, the two shoulder buttons and two face buttons. A mouse click selects a block.</li>
+<li>A thread that is not measured says so in its row, as the GPU does until it is timed.</li>
+<li><code>notice</code> is one line under the header, for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."</li>
+<li><code>paused</code> shows "Paused" in the header whenever the game's clock is stopped.</li>
+</ul></div>
+</body>
+</html>

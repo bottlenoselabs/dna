@@ -1,14 +1,15 @@
-<!-- @dsCard group="Dev: Surfaces" height=330 -->
+<!-- @dsCard group="Dev: Surfaces" height=300 -->
 <!doctype html>
 <html data-theme="dark" lang="en">
 <head>
-<title>DevProfiler</title>
+<title>DevProfileMemoryBudgets</title>
 <link rel="stylesheet" href="../../../../previews-shared/fonts.css">
 <link rel="stylesheet" href="../../../../foundations/tokens.css">
 <link rel="stylesheet" href="../../reference/bottlenose-dev.css">
 <script src="../../../../previews-shared/react.production.min.js"></script>
 <script src="../../../../previews-shared/react-dom.production.min.js"></script>
 <script src="../../reference/bottlenose-dev.js"></script>
+
 
 <meta charset="utf-8">
 <style>
@@ -27,12 +28,20 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 <script>
 (function () {
 var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
-var ROWS = [
-  { id: 'update', name: 'Update', ms: 4.21, depth: 0 }, { id: 'physics', name: 'Physics', ms: 2.36, depth: 1 }, { id: 'ai', name: 'AI', ms: 1.12, depth: 1 }, { id: 'anim', name: 'Animation', ms: 0.73, depth: 1 },
-  { id: 'render', name: 'Render', ms: 9.84, depth: 0 }, { id: 'shadows', name: 'Shadows', ms: 3.4, depth: 1 }, { id: 'opaque', name: 'Opaque', ms: 4.1, depth: 1 }, { id: 'post', name: 'Post', ms: 2.34, depth: 1 },
-  { id: 'audio', name: 'Audio', ms: 0.62, depth: 0 }, { id: 'dev', name: 'Dev overlay', ms: 0.18, depth: 0 }
+var MB = 1024 * 1024;
+var MEMORY = [
+  { label: 'Entities', used: 412 * MB, budget: 512 * MB, peak: 431 * MB },
+  { label: 'Frame stack', used: 3.2 * MB, budget: 16 * MB, peak: 9.8 * MB, frame: 3.2 * MB, count: 1840, note: 'Cleared at the end of every frame.' },
+  { label: 'Assets', used: 1180 * MB, budget: 1280 * MB, peak: 1204 * MB },
+  { label: 'Gpu heap', used: 1990 * MB, budget: 2048 * MB, peak: 2040 * MB },
+  { label: 'Audio', used: 70 * MB, budget: 64 * MB, peak: 71 * MB, frame: 2048, count: 2 },
+  { label: 'Dev overlay', used: 6 * MB, budget: 32 * MB, peak: 6 * MB }
 ];
-ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' }, h('div', { style: { width: 380 } }, h(E.DevProfiler, { rows: ROWS, budget: 16.7, autoFocus: true, defaultFocus: 'render' })), h('div', { style: { width: 380 } }, h(E.DevProfiler, { rows: ROWS.map(function (r) { return r.id === 'shadows' ? Object.assign({}, r, { ms: 9.9 }) : r.id === 'render' ? Object.assign({}, r, { ms: 16.34 }) : r; }), budget: 16.7, defaultCollapsed: ['update'] }))));
+function Demo() {
+  var k = useState(0);
+  return h(E.DevProfileMemoryBudgets, { allocators: MEMORY, frame: { number: 903 + k[0] }, position: (k[0] + 1) + ' of 6', onFrame: function (d) { k[1]((k[0] + d + 6) % 6); }, autoFocus: true, device: 'keyboard', onBack: function () {} });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 })();
 </script>
 </body>

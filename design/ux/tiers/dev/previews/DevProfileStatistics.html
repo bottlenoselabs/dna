@@ -1,0 +1,25 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevProfileStatistics · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileStatistics</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileStatistics.html" title="DevProfileStatistics preview" height="400"></iframe></div><a class="open" href="raw/DevProfileStatistics.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileStatistics is a table of scopes: how long each took, its share of the frame and of its parent, its slowest frame, and how often it ran.</p>
+<p>You provide <code>scopes</code>, parents before their children, and a <code>note</code> saying what the numbers cover.</p>
+<ul>
+<li>It answers "which scope costs the most". For when a scope ran, and on which thread, use <code>DevProfileTimeline</code>.</li>
+<li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time. It may fill the screen, in <code>DevOverlay</code>'s <code>fill</code> slot.</li>
+<li>A row is a scope, with its children indented under it. The columns are milliseconds, share of the frame, share of its parent, the slowest frame in the period ("Spike"), and calls in a frame.</li>
+<li>Always say what the numbers cover in <code>note</code>: "Average of the last 30 frames."</li>
+<li>Up and down move. The selected row is an <code>accent</code> fill, and a line under the table repeats it in words.</li>
+<li>Confirm calls <code>onShowInTimeline</code>: open <code>DevProfileTimeline</code> on that scope's longest block.</li>
+<li>A scope has the colour of its kind, with the same <code>categories</code> in the same order as the timeline. A legend names them.</li>
+<li>Numbers are mono and right-aligned, with a fixed number of decimals.</li>
+<li><code>paused</code> shows "Paused" in the header whenever the game's clock is stopped.</li>
+</ul></div>
+</body>
+</html>

@@ -47,6 +47,8 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Display, 2)]
     [InlineData(UiTextStyle.PanelTitle, 1)]
     [InlineData(UiTextStyle.PanelTitle, 2)]
+    [InlineData(UiTextStyle.BlockLabel, 1)]
+    [InlineData(UiTextStyle.BlockLabel, 2)]
     public void WhenTextIsDrawnInAStyle_ThenItIsFromItsFacesCellsAtItsHeight(UiTextStyle style, int scale)
     {
         TestGpu.SkipUnlessItDraws();
@@ -81,6 +83,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, (int)UiFontFace.SansSemiBold, 16, 14, 0)]
     [InlineData(UiTextStyle.Display, (int)UiFontFace.SansSemiBold, 28, 24, 0)]
     [InlineData(UiTextStyle.PanelTitle, (int)UiFontFace.SansSemiBold, 11, 9, 0.06f)]
+    [InlineData(UiTextStyle.BlockLabel, (int)UiFontFace.SansSemiBold, 10, 8, 0)]
     public void GivenAStyle_WhenItsCharactersAreMeasured_ThenTheyHaveItsFaceHeightBaselineAndSpacingInWholePixels(
         UiTextStyle style,
         int face,
@@ -115,6 +118,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, 34, 16, 24)]
     [InlineData(UiTextStyle.Display, 62, 28, 32)]
     [InlineData(UiTextStyle.PanelTitle, 26, 11, 16)]
+    [InlineData(UiTextStyle.BlockLabel, 21, 10, 12)]
     public void WhenTextIsMeasuredInAStyle_ThenItHasThatStylesCharactersAndLines(
         UiTextStyle style,
         float width,
@@ -135,6 +139,7 @@ public sealed class UiTextStyleTests : IDisposable
     [InlineData(UiTextStyle.Heading, 14, 24)]
     [InlineData(UiTextStyle.Display, 24, 32)]
     [InlineData(UiTextStyle.PanelTitle, 9, 16)]
+    [InlineData(UiTextStyle.BlockLabel, 8, 12)]
     public void WhenLinesAreDrawnInAStyle_ThenTheyStandOnItsBaselineAndAreItsLineHeightApart(
         UiTextStyle style,
         int baseline,

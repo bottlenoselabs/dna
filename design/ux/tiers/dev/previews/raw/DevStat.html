@@ -10,6 +10,7 @@
 <script src="../../../../previews-shared/react-dom.production.min.js"></script>
 <script src="../../reference/bottlenose-dev.js"></script>
 
+
 <meta charset="utf-8">
 <style>
 html, body { margin: 0; }
@@ -28,7 +29,7 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 (function () {
 var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
 ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
-  h(E.DevStat.Group, { label: 'Frame' }, h(E.DevStat, { label: 'FPS', value: '60' }), h(E.DevStat, { label: 'Frame', value: '16.4', unit: 'ms' }), h(E.DevStat, { label: 'Draw calls', value: '1,284' }), h(E.DevStat, { label: 'Memory', value: '2.1', unit: 'GB' })),
+  h(E.DevStat.Group, { label: 'Frame' }, h(E.DevStat, { label: 'FPS', value: '60' }), h(E.DevStat, { label: 'Frame', value: '16.4', unit: 'ms' }), h(E.DevStat, { label: 'Draw calls', value: '1,284' }), h(E.DevStat, { label: 'Memory', value: '2.1', of: '4', unit: 'GB' })),
   h(E.DevStat.Group, { label: 'Frame, over budget' }, h(E.DevStat, { label: 'FPS', value: '41', status: 'warning', note: 'below 60' }), h(E.DevStat, { label: 'Frame', value: '24.3', unit: 'ms', status: 'warning' }), h(E.DevStat, { label: 'GPU', value: '38.0', unit: 'ms', status: 'error' })),
   h(E.DevStat.Group, { row: true, label: 'Strip' }, h(E.DevStat, { label: 'FPS', value: '60' }), h(E.DevStat, { label: 'CPU', value: '6.2', unit: 'ms' }), h(E.DevStat, { label: 'GPU', value: '9.8', unit: 'ms' }))));
 })();

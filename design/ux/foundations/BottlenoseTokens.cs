@@ -42,6 +42,46 @@ public static class Tokens
         public const uint Error = 0xF4706AFF;
         /// <summary>Text on a success, warning or error fill. Only a Badge fills with a status colour.</summary>
         public const uint OnStatus = 0x141518FF;
+        /// <summary>Dev timeline: the band of time inside the target frame rate. Always labelled in words.</summary>
+        public const uint FrameTarget = 0x1F3324FF;
+        /// <summary>Dev timeline: the band between the target and the acceptable frame rate. Always labelled in words.</summary>
+        public const uint FrameAcceptable = 0x22284AFF;
+        /// <summary>Dev timeline: the band past the acceptable frame rate. Always labelled in words.</summary>
+        public const uint FrameSlow = 0x3B1F22FF;
+        /// <summary>Dev timeline: blocks of the first kind of work. A kind keeps its colour; colours are never reused for a seventeenth kind.</summary>
+        public const uint Block1 = 0xE76624FF;
+        /// <summary>Dev timeline: blocks of the second kind of work.</summary>
+        public const uint Block2 = 0x00A888FF;
+        /// <summary>Dev timeline: blocks of the third kind of work.</summary>
+        public const uint Block3 = 0xD28E05FF;
+        /// <summary>Dev timeline: blocks of the fourth kind of work.</summary>
+        public const uint Block4 = 0xE24D8BFF;
+        /// <summary>Dev timeline: blocks of the fifth kind of work.</summary>
+        public const uint Block5 = 0x0AAC23FF;
+        /// <summary>Dev timeline: blocks of the sixth kind of work.</summary>
+        public const uint Block6 = 0x9887EFFF;
+        /// <summary>Dev timeline: blocks of the 7th kind of work.</summary>
+        public const uint Block7 = 0x9CA81FFF;
+        /// <summary>Dev timeline: blocks of the 8th kind of work.</summary>
+        public const uint Block8 = 0xB167ABFF;
+        /// <summary>Dev timeline: blocks of the 9th kind of work.</summary>
+        public const uint Block9 = 0xB57133FF;
+        /// <summary>Dev timeline: blocks of the 10th kind of work.</summary>
+        public const uint Block10 = 0x27AFBCFF;
+        /// <summary>Dev timeline: blocks of the 11th kind of work.</summary>
+        public const uint Block11 = 0xDB7F67FF;
+        /// <summary>Dev timeline: blocks of the 12th kind of work.</summary>
+        public const uint Block12 = 0x5A8A3DFF;
+        /// <summary>Dev timeline: blocks of the 13th kind of work.</summary>
+        public const uint Block13 = 0xD472ACFF;
+        /// <summary>Dev timeline: blocks of the 14th kind of work.</summary>
+        public const uint Block14 = 0x059488FF;
+        /// <summary>Dev timeline: blocks of the 15th kind of work.</summary>
+        public const uint Block15 = 0x977E0DFF;
+        /// <summary>Dev timeline: blocks of the 16th kind of work.</summary>
+        public const uint Block16 = 0xC35E74FF;
+        /// <summary>Dev timeline: blocks with no kind, and every kind past the sixteenth.</summary>
+        public const uint BlockOther = 0x8A909CFF;
         /// <summary>The dimming layer behind a modal Dialog. Nothing else.</summary>
         public const uint Scrim = 0x0A0B0D99;
     }
@@ -80,6 +120,7 @@ public static class Tokens
         public static readonly TextStyle Body = new(Font.Sans, 13, 20, 400);
         public static readonly TextStyle Label = new(Font.Sans, 12, 16, 400);
         public static readonly TextStyle PanelTitle = new(Font.Sans, 11, 16, 600, 0.06f);
+        public static readonly TextStyle BlockLabel = new(Font.Sans, 10, 12, 600);
         public static readonly TextStyle Value = new(Font.Mono, 12, 16, 400);
         public static readonly TextStyle GameValue = new(Font.Mono, 24, 32, 400);
         public static readonly TextStyle GameDisplay = new(Font.Sans, 64, 72, 600, -0.02f);
