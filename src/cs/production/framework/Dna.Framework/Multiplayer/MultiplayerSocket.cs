@@ -85,6 +85,7 @@ internal struct MultiplayerSocket
         if (isReceived && _ips.IsAlive && App.Recording.IsAlive)
         {
             App.Recording.WritePacket(from, destination[..packetBytes]);
+            App.Recording.Flush();
         }
 
         return isReceived;

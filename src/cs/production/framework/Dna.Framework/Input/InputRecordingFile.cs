@@ -66,7 +66,7 @@ internal static class InputRecordingFile
 
         if (isCut)
         {
-            Log.Warning("The input recording '{0}' ends in the middle, as after a crash, so its last second may be missing."u8, path);
+            Log.Warning("The input recording '{0}' ends in the middle, as after a crash, so its end may be missing."u8, path);
         }
 
         if (length > MostEntriesBytes)

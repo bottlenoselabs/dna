@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
+using System.Text;
 using Process = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -39,9 +40,33 @@ public sealed class ProcessCrashTests
         Assert.Equal("crit: This check fails with a log.", lines[2]);
     }
 
-    private static async Task<(string Errors, int ProcessId)> CrashAsync(string crash)
+    [Theory]
+    [InlineData("input.txt")]
+    [InlineData("input.recording")]
+    public async Task GivenAGameThatIsRecorded_WhenACheckFails_ThenTheRecordingHasThatFrame(string name)
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!)
+        var folder = Directory.CreateTempSubdirectory("dna-crash-").FullName;
+        var path = Path.Combine(folder, name);
+        var textPath = Path.Combine(folder, "converted.txt");
+
+        var (errors, _) = await CrashAsync(
+            nameof(CrashProcess.FailACheckInAGame),
+            "--gpu-api",
+            "None",
+            "--record-input",
+            path);
+
+        var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(path), Encoding.UTF8.GetBytes(textPath));
+        Assert.False(converted.IsError);
+        var lines = await File.ReadAllLinesAsync(textPath, TestContext.Current.CancellationToken);
+        Directory.Delete(folder, true);
+        Assert.Contains("crit: This game fails a check on purpose.", errors.Split('\n'));
+        Assert.Equal(["3 Time 0.01", "3 MouseWheel 0 1"], lines.Where(static line => line.StartsWith("3 ", StringComparison.Ordinal)));
+    }
+
+    private static async Task<(string Errors, int ProcessId)> CrashAsync(string crash, params string[] arguments)
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!, arguments)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,

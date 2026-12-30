@@ -225,19 +225,39 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Assert.False(sender.Send(GetAddress(socket.Port), [1, 2, 3, 4, 5]).IsError);
         Assert.False(sender.Send(GetAddress(socket.Port), ofMatch).IsError);
 
-        var received = new byte[UdpSocket.MostPacketBytes];
-        var packetBytes = 0;
-        var start = Stopwatch.GetTimestamp();
-        while (packetBytes == 0 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
-        {
-            _ = socket.TryReceive(received, out _, out packetBytes);
-        }
+        var received = WaitForPacket(ref socket);
 
         socket.Destroy();
         sender.Destroy();
         Assert.True(App.Recording.Destroy());
-        Assert.Equal(ofMatch, received[..packetBytes]);
+        Assert.Equal(ofMatch, received);
         Assert.EndsWith(" 444e413105\n", Assert.Single(System.IO.File.ReadAllLines(_path)) + "\n", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenARecordedHostGetsAPacket_ThenTheFileAlreadyHasIt()
+    {
+        BeginRecording();
+        Assert.False(MultiplayerSocket.Create(0, out var socket).IsError);
+        var sender = UdpSocket.Create(0).Value;
+        Assert.False(sender.Send(GetAddress(socket.Port), [0x44, 0x4E, 0x41, 0x31, 5]).IsError);
+
+        _ = WaitForPacket(ref socket);
+
+        var text = ReadWhileRecording();
+        socket.Destroy();
+        sender.Destroy();
+        Assert.EndsWith(" 444e413105\n", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenARecordedGameHosts_ThenTheFileAlreadyHasTheMatch()
+    {
+        BeginRecording();
+
+        _host = MultiplayerSession.CreateHost(CreateOptions("1.0"u8), 0).Value;
+
+        Assert.StartsWith("1 Match ", ReadWhileRecording(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -262,6 +282,19 @@ public sealed class MultiplayerRecordingTests : IDisposable
         };
     }
 
+    private static byte[] WaitForPacket(ref MultiplayerSocket socket)
+    {
+        var received = new byte[UdpSocket.MostPacketBytes];
+        var packetBytes = 0;
+        var start = Stopwatch.GetTimestamp();
+        while (packetBytes == 0 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
+        {
+            _ = socket.TryReceive(received, out _, out packetBytes);
+        }
+
+        return received[..packetBytes];
+    }
+
     private static NetworkAddress GetAddress(ushort port)
     {
         return GetAddress($"127.0.0.1:{port}");
@@ -271,6 +304,15 @@ public sealed class MultiplayerRecordingTests : IDisposable
     {
         Assert.True(NetworkAddress.TryParse(Encoding.UTF8.GetBytes(text), 0, out var address));
         return address;
+    }
+
+    private string ReadWhileRecording()
+    {
+        var copyPath = _path + ".copy";
+        System.IO.File.Copy(_path, copyPath);
+        var text = System.IO.File.ReadAllText(copyPath);
+        System.IO.File.Delete(copyPath);
+        return text;
     }
 
     private void BeginRecording()

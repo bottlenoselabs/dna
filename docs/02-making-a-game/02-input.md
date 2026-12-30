@@ -123,7 +123,7 @@ A game can write down its input and play it again, to find a bug that a player r
 
 `AppOptions.Automation.RecordInput` and `ReplayInput` do the same, and the command line wins over them. The file's path is relative to the folder that the game is started in.
 
-A recording whose name ends in `.txt` is text, so people and AI tools can read and write it too. Any other is binary, which is several times smaller. A game replays both, and this makes one from the other:
+A recording whose name ends in `.txt` is text, so people and AI tools can read and write it too. Any other is binary, which is smaller. A game replays both, and this makes one from the other:
 
 ```bash
 dotnet src/cs/production/tools/Recordings/Recordings.cs input.recording input.txt

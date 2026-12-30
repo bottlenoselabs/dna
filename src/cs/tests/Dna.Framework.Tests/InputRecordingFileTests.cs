@@ -202,7 +202,8 @@ public sealed class InputRecordingFileTests : IDisposable
     [Fact]
     public void GivenARecordingThatWasCut_WhenItIsRead_ThenItHasTheBlocksBeforeAndAWarning()
     {
-        System.IO.File.WriteAllText(TextPath, CreateLongText(200));
+        var longText = CreateLongText(6000);
+        System.IO.File.WriteAllText(TextPath, longText);
         Convert(TextPath, BinaryPath);
         var bytes = System.IO.File.ReadAllBytes(BinaryPath);
         System.IO.File.WriteAllBytes(BinaryPath, bytes[..^3]);
@@ -211,7 +212,7 @@ public sealed class InputRecordingFileTests : IDisposable
 
         var text = System.IO.File.ReadAllText(NewTextPath);
         Assert.NotEmpty(text);
-        Assert.StartsWith(text, CreateLongText(200), StringComparison.Ordinal);
+        Assert.StartsWith(text, longText, StringComparison.Ordinal);
         Assert.Contains("ends in the middle", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -272,19 +273,20 @@ public sealed class InputRecordingFileTests : IDisposable
     }
 
     [Fact]
-    public void WhenAGameRecordsForMoreThanASecond_ThenTheFileAlreadyHasTheFramesBefore()
+    public void WhenARecordingIsFlushed_ThenTheFileAlreadyHasItsFrames()
     {
         Assert.False(InputRecording.Create(Encoding.UTF8.GetBytes(BinaryPath), out var recording).IsError);
         for (var frame = 1; frame <= 3; frame++)
         {
             Assert.True(recording.BeginFrame(frame, TimeSpan.FromSeconds(0.6)));
+            recording.Flush();
         }
 
         System.IO.File.Copy(BinaryPath, Path.Combine(_folder, "crashed.recording"));
         Assert.True(recording.Destroy());
 
         Convert(Path.Combine(_folder, "crashed.recording"), NewTextPath);
-        Assert.Equal("1 Time 0.6\n2 Time 0.6\n", System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal("1 Time 0.6\n2 Time 0.6\n3 Time 0.6\n", System.IO.File.ReadAllText(NewTextPath));
     }
 
     [Fact]

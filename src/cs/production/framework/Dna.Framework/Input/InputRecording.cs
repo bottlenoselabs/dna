@@ -9,10 +9,7 @@ internal struct InputRecording
 
     private const int BlockBytes = InputRecordingFile.MostBlockBytes;
     private const int MostEntryBytes = 64;
-    private const int MostFrameBytes = InputQueue.Capacity * 20;
     private const int MostPosition = 1 << 30;
-
-    private static readonly TimeSpan MostUnwrittenTime = TimeSpan.FromSeconds(1);
 
     private InputRecordingState* _state;
 
@@ -70,11 +67,6 @@ internal struct InputRecording
 
     public readonly bool BeginFrame(long frame, TimeSpan elapsedTime)
     {
-        if (BlockBytes - State.Length < MostFrameBytes)
-        {
-            Flush();
-        }
-
         SetFrame(frame);
         WriteTime(elapsedTime);
         return !State.IsFailed;
@@ -86,11 +78,6 @@ internal struct InputRecording
         if (frame == state.Frame)
         {
             return;
-        }
-
-        if (state.UnwrittenTime >= MostUnwrittenTime)
-        {
-            Flush();
         }
 
         var frameCount = frame - state.Frame;
@@ -109,7 +96,6 @@ internal struct InputRecording
         var writer = Begin(InputRecordingEntry.Time);
         writer.WriteNumber((ulong)elapsedTime.Ticks);
         State.Length += writer.Length;
-        State.UnwrittenTime += elapsedTime;
     }
 
     public readonly void WriteSize(int width, int height)
@@ -220,6 +206,28 @@ internal struct InputRecording
         State.Length += writer.Length;
     }
 
+    public readonly void Flush()
+    {
+        ref var state = ref State;
+        if (state.Length == 0)
+        {
+            return;
+        }
+
+        if (state.IsText)
+        {
+            AddText(ref state);
+            WriteText(ref state);
+        }
+        else
+        {
+            Write(ref state, Compress(ref state));
+            KeepHistory(ref state);
+        }
+
+        state.Length = 0;
+    }
+
     public bool Destroy()
     {
         if (!IsAlive)
@@ -255,28 +263,6 @@ internal struct InputRecording
 
         ref var state = ref State;
         return new InputRecordingWriter(state.Buffer.Bytes[(Lz4.HistoryBytes + state.Length)..], entry);
-    }
-
-    private readonly void Flush()
-    {
-        ref var state = ref State;
-        state.UnwrittenTime = default;
-        if (state.Length == 0)
-        {
-            return;
-        }
-
-        if (state.IsText)
-        {
-            AddText(ref state);
-            WriteText(ref state);
-        }
-        else
-        {
-            Write(ref state, Compress(ref state));
-        }
-
-        KeepHistory(ref state);
     }
 
     private static void AddText(ref InputRecordingState state)
@@ -337,6 +323,5 @@ internal struct InputRecording
         buffer.Slice(Lz4.HistoryBytes + state.Length - historyLength, historyLength).CopyTo(buffer[(Lz4.HistoryBytes - historyLength)..]);
         state.HistoryLength = historyLength;
         state.Position += state.Length;
-        state.Length = 0;
     }
 }
