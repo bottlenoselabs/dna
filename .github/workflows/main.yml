@@ -97,6 +97,21 @@ jobs:
       - name: "Build"
         run: dotnet build ./src/cs --nologo --verbosity minimal --configuration Release
 
+      - name: "Record planetOS and arenaOS"
+        timeout-minutes: 5
+        run: |
+          mkdir -p artifacts/recordings
+          dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input artifacts/recordings/Games.PlanetOS.txt
+          dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input artifacts/recordings/Games.ArenaOS.txt
+
+      - name: "Keep the recordings, to compare them"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: "recordings-net-${{ matrix.os }}"
+          path: "artifacts/recordings"
+          if-no-files-found: error
+          retention-days: 30
+
       - name: "Test without a GPU"
         env:
           DNA_TESTS_NO_GPU: "1"
@@ -290,44 +305,26 @@ jobs:
       - name: "Install Slang"
         run: .github/scripts/install-slang.sh
 
-      - name: "Build and publish planetOS"
+      - name: "Publish planetOS and arenaOS"
         run: |
-          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=false
           dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal
-
-      - name: "Replay planetOS's recording from .NET"
-        timeout-minutes: 5
-        run: |
-          extension=""
-          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
           test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
           test -s artifacts/zero-cs/publish/Games.PlanetOS/release/licenses/IBMPlex/LICENSE.txt
-          mkdir -p artifacts/recordings
-          recording=artifacts/recordings/Games.PlanetOS.txt
-          dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input "$recording"
-          test "$(grep -c " State " "$recording")" = 600
-          "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu --no-window --replay-input "$recording"
 
-      - name: "Build and publish arenaOS"
-        run: |
-          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=false
-          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
-
-      - name: "Replay arenaOS's recording from .NET"
+      - name: "Record planetOS and arenaOS"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           mkdir -p artifacts/recordings
-          recording=artifacts/recordings/Games.ArenaOS.txt
-          dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
-          test "$(grep -c " State " "$recording")" = 600
-          "artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu --no-window --replay-input "$recording"
+          "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input artifacts/recordings/Games.PlanetOS.txt
+          "artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input artifacts/recordings/Games.ArenaOS.txt
 
       - name: "Keep the recordings, to compare them"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "recordings-${{ matrix.os }}"
+          name: "recordings-zero-csharp-${{ matrix.os }}"
           path: "artifacts/recordings"
           if-no-files-found: error
           retention-days: 30
@@ -351,8 +348,8 @@ jobs:
           retention-days: 30
 
   compare-job:
-    name: "Compare the games on Windows and Linux"
-    needs: zero-csharp-replay-job
+    name: "Compare the games"
+    needs: [build-job, zero-csharp-replay-job]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -366,7 +363,12 @@ jobs:
           pattern: "recordings-*"
 
       - name: "Compare each frame's state"
-        run: .github/scripts/compare-recordings.sh recordings-Windows recordings-Linux Games.PlanetOS Games.ArenaOS
+        run: |
+          status=0
+          for other in recordings-net-Linux recordings-zero-csharp-Windows recordings-zero-csharp-Linux; do
+            .github/scripts/compare-recordings.sh recordings-net-Windows "$other" Games.PlanetOS Games.ArenaOS || status=1
+          done
+          exit $status
 
   wasm-job:
     name: "Play in a browser on Linux"
