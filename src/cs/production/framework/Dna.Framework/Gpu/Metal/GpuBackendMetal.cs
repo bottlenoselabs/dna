@@ -262,6 +262,12 @@ internal static class GpuBackendMetal
 
     public static void ReadPixels(in GpuTextureState state, Span<byte> destination)
     {
+        if (ObjectiveC.Send(state.Texture, MetalSelectors.StorageMode) == PrivateStorage)
+        {
+            ReadPrivatePixels(state, destination);
+            return;
+        }
+
         var region = new MTLRegion
         {
             Width = (nuint)state.Width,
@@ -938,6 +944,64 @@ internal static class GpuBackendMetal
         ObjectiveC.SendVoid(_residencySet, MetalSelectors.Commit);
         _lock.Exit();
         Objects.Release(allocation);
+    }
+
+    private static void ReadPrivatePixels(in GpuTextureState texture, Span<byte> destination)
+    {
+        var bytesPerRow = (long)texture.Width * GpuTexture.BytesPerPixel;
+        var heap = new GpuHeapState { Size = bytesPerRow * texture.Height };
+        if (CreateHeap(ref heap).IsError)
+        {
+            destination.Clear();
+            return;
+        }
+
+        if (CreateCommandPool(out var commands).IsError)
+        {
+            DestroyHeap(heap);
+            destination.Clear();
+            return;
+        }
+
+        BeginCommands(commands);
+        CopyToHeap(commands, texture, heap);
+        EndCommands(commands);
+        Commit(commands);
+        WaitIdle();
+        unsafe
+        {
+            new ReadOnlySpan<byte>(heap.CpuAddress, (int)heap.Size).CopyTo(destination);
+        }
+
+        DestroyCommandPool(commands);
+        DestroyHeap(heap);
+    }
+
+    private static void CopyToHeap(
+        in GpuCommandPoolState commands,
+        in GpuTextureState texture,
+        in GpuHeapState heap)
+    {
+        var size = new MTLSize
+        {
+            Width = (nuint)texture.Width,
+            Height = (nuint)texture.Height,
+            Depth = 1
+        };
+        var encoder = BeginComputing(commands, MetalStages.Blit);
+        MetalMessages.SendVoid(
+            encoder,
+            MetalSelectors.CopyFromTextureToBuffer,
+            texture.Texture,
+            0,
+            0,
+            default,
+            size,
+            heap.Buffer,
+            0,
+            (nint)texture.Width * GpuTexture.BytesPerPixel,
+            (nint)heap.Size);
+        EndComputing(encoder, MetalStages.Blit);
     }
 
     private static void Commit(in GpuCommandPoolState commands)
