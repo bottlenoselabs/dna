@@ -17,6 +17,7 @@
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Display/Dna.Framework.Display.csproj" />
+    <ProjectReference Include="../Dna.Framework.Entities/Dna.Framework.Entities.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
     <ProjectReference Include="../Dna.Framework.Files/Dna.Framework.Files.csproj" />
     <ProjectReference Include="../Dna.Framework.Gpu/Dna.Framework.Gpu.csproj" />

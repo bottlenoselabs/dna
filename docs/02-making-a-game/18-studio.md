@@ -45,6 +45,10 @@ The **Performance**, **Memory** and **Snapshots** tabs sit next to **Diagnostics
 - **Memory:** Inspect total memory usage, budget limits and peaks, the memory history plot, and per-allocator statistics.
 - **Snapshots:** See each [memory snapshot](01-game.md#memory-budgets) that the game saves, and tick one to see what's in it. They stay until another run saves its first.
 
+## Entities
+
+The **Entities** tab sits next to **Recordings** at the left of DNA Studio. While it is visible and a game started with **Play** is running, DNA Studio inspects the game's worlds, systems, singletons, tables, and paged entities, and can destroy entities when the game isn't a multiplayer client.
+
 ## Recording and replaying
 
 Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:

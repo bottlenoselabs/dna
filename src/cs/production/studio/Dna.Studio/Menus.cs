@@ -220,6 +220,10 @@ internal static class Menus
             ref panels.Recordings.IsOpen);
         ShowPanel(
             ref panels,
+            Panel.Entities,
+            ref panels.Entities.IsOpen);
+        ShowPanel(
+            ref panels,
             Panel.Sound,
             ref panels.Sound.IsOpen);
         ShowPanel(

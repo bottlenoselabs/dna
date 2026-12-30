@@ -41,6 +41,7 @@ internal static class GameConnectionFunctions
     {
         var metrics = default(GameMetrics);
         var snapshots = default(MemorySnapshotList);
+        var entities = default(GameEntities);
         Update(
             ref connection,
             ref program,
@@ -48,6 +49,7 @@ internal static class GameConnectionFunctions
             ref hotReload,
             ref metrics,
             ref snapshots,
+            ref entities,
             log,
             now);
     }
@@ -59,6 +61,7 @@ internal static class GameConnectionFunctions
         ref HotReload hotReload,
         ref GameMetrics metrics,
         ref MemorySnapshotList snapshots,
+        ref GameEntities entities,
         in RunLog log,
         DateTime now)
     {
@@ -69,6 +72,7 @@ internal static class GameConnectionFunctions
             ref hotReload,
             ref metrics,
             ref snapshots,
+            ref entities,
             log,
             now);
         if (!connection.IsWaiting)
@@ -134,6 +138,7 @@ internal static class GameConnectionFunctions
         ref HotReload hotReload,
         ref GameMetrics metrics,
         ref MemorySnapshotList snapshots,
+        ref GameEntities entities,
         in RunLog log,
         DateTime now)
     {
@@ -149,6 +154,7 @@ internal static class GameConnectionFunctions
                     && !TryReadTyping(ref view, line)
                     && !(metrics.IsAlive && GameMetricsFunctions.TryReadLine(ref metrics, line))
                     && !(snapshots.IsAlive && MemorySnapshotListFunctions.TryReadLine(ref snapshots, line))
+                    && !(entities.IsAlive && GameEntitiesFunctions.TryReadLine(ref entities, line))
                     && !(hotReload.IsAlive && HotReloadFunctions.TryReadReload(ref hotReload, line, now))
                     && !TryReadAnswer(ref connection, line))
                 {

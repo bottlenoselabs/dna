@@ -25,7 +25,7 @@ public readonly struct Entity : IEquatable<Entity>, IHashKey<Entity>
 
     public int Slot { get; }
 
-    internal uint Generation { get; }
+    public uint Generation { get; }
 
     private ref WorldState World
     {

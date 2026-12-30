@@ -11,7 +11,7 @@ public static class StudioConnection
     internal const int SnapshotLineCapacity = ProgramPipe.MaximumWriteBytes;
 
     private const int RequestCapacity = 1024;
-    private const int ClockRequestCapacity = 256;
+    private const int ClockRequestCapacity = 512;
     private const int AnswerCapacity = 128;
 
     private static LineBuffer _requests;
@@ -38,6 +38,7 @@ public static class StudioConnection
         _ = request.Append(line[..length]);
     }
 
+    [EndsRef]
     internal static void Update(ref StepClock clock)
     {
         if (!_requests.IsAlive)
@@ -180,6 +181,11 @@ public static class StudioConnection
         {
             Profiler.Stop();
             _isPerfDue = true;
+            return false;
+        }
+
+        if (StudioEntities.TryHandle(request))
+        {
             return false;
         }
 

@@ -25,13 +25,14 @@ internal struct GameRun
     public HotReload HotReload;
     public GameMetrics Metrics;
     public MemorySnapshotList Snapshots;
+    public GameEntities Entities;
     public GameRunStep Step;
     public GameRunKind Kind;
     public int ChosenGame;
     public bool IsStopping;
     public bool IsShownInStudio;
 
-    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive && HotReload.IsAlive && Metrics.IsAlive && Snapshots.IsAlive;
+    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive && HotReload.IsAlive && Metrics.IsAlive && Snapshots.IsAlive && Entities.IsAlive;
 
     public readonly bool IsRunning => Step != GameRunStep.None;
 
@@ -58,6 +59,7 @@ internal struct GameRun
             HotReload = HotReload.Create(),
             Metrics = GameMetrics.Create(),
             Snapshots = MemorySnapshotList.Create(),
+            Entities = GameEntities.Create(),
             IsShownInStudio = GpuSharedTextures.IsSupported
         };
     }
@@ -75,6 +77,7 @@ internal struct GameRun
         HotReload.Destroy();
         Snapshots.Destroy();
         Metrics.Destroy();
+        Entities.Destroy();
         Diagnostics.Destroy();
         Log.Destroy();
         Result.Destroy();

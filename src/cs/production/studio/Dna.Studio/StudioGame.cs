@@ -166,6 +166,18 @@ internal struct StudioGame : IApp
             StudioUi.EndWindow();
         }
 
+        GameEntitiesFunctions.Update(
+            ref workspace.GameRun.Entities,
+            workspace.GameRun.Program,
+            workspace.GameRun.Step == GameRunStep.Playing && workspace.GameRun.Connection.IsAlive,
+            workspace.Panels.IsVisible(Panel.Entities),
+            DateTime.Now);
+        if (workspace.Panels.BeginWindow(Panel.Entities))
+        {
+            EntitiesPanel.Show(ref workspace.GameRun.Entities, workspace.GameRun);
+            StudioUi.EndWindow();
+        }
+
         ChatPanel.ShowNewChatQuestion(ref workspace.Chat);
     }
 }
