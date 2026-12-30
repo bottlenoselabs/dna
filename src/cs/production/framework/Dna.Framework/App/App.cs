@@ -788,7 +788,8 @@ public static class App
         shared.DisplayFrameRate = Display.ReadFrameRate();
         _pacing = FramePacing.Create(shared.FrameRateTarget, shared.DisplayFrameRate);
         Display.WaitForRefreshes(_pacing, _frameTimestamp);
-        return GpuDevice.Acquire();
+        Display.Window.GetSizeInPixels(out var width, out var height);
+        return GpuDevice.Acquire(width, height);
     }
 
     private static TimeSpan MeasureElapsedTime()

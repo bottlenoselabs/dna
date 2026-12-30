@@ -10,9 +10,7 @@ internal static partial class GpuBackendWeb
     private const int ArgumentsAlignment = 256;
 
     private static MemoryAllocator _allocator;
-    private static Window _window;
-    private static int _drawableWidth;
-    private static int _drawableHeight;
+    private static bool _hasSurface;
     private static ulong _lastFrameId;
 
     public static Result Initialize(in GpuOptions options)
@@ -28,7 +26,7 @@ internal static partial class GpuBackendWeb
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the GPU's heaps."u8);
         }
 
-        _window = options.Window;
+        _hasSurface = !options.Surface.IsNone;
         if (WebGpu.InitializeGpu() == 0)
         {
             return new Error(ErrorCode.NotSupported, "This browser has no WebGPU, or no GPU for it."u8);
@@ -42,12 +40,10 @@ internal static partial class GpuBackendWeb
         WebGpu.ShutdownGpu();
         _allocator.Destroy();
         _allocator = default;
-        _window = default;
+        _hasSurface = false;
         _heapsSize = 0;
         _textureCount = 0;
         _samplerCount = 0;
-        _drawableWidth = 0;
-        _drawableHeight = 0;
     }
 
     public static void WaitIdle()
@@ -232,27 +228,19 @@ internal static partial class GpuBackendWeb
     {
     }
 
-    public static bool Acquire(out GpuTextureState state)
+    public static bool Acquire(
+        int width,
+        int height,
+        out GpuTextureState state)
     {
         state = default;
-        if (!_window.IsAlive)
+        if (!_hasSurface || WebGpu.WaitForFrame() == 0)
         {
             return false;
         }
 
-        if (_window.TakeChangedDrawableSize(out var size))
-        {
-            _drawableWidth = (int)size.Width;
-            _drawableHeight = (int)size.Height;
-        }
-
-        if (_drawableWidth < 1 || _drawableHeight < 1 || WebGpu.WaitForFrame() == 0)
-        {
-            return false;
-        }
-
-        state.Width = _drawableWidth;
-        state.Height = _drawableHeight;
+        state.Width = width;
+        state.Height = height;
         state.MipmapCount = 1;
         state.Format = GpuFormat.Bgra8Srgb;
         state.GpuId = ++_lastFrameId;

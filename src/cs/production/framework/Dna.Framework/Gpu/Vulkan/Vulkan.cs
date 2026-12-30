@@ -63,7 +63,7 @@ internal static class Vulkan
 
     private static ulong Messenger { get; set; }
 
-    public static bool Create(Window window, out Error error)
+    public static bool Create(GpuSurface surface, out Error error)
     {
         error = default;
         if (!VulkanFunctions.LoadGlobal())
@@ -72,8 +72,8 @@ internal static class Vulkan
             return false;
         }
 
-        var hasWindow = window.IsAlive;
-        if (!CreateInstance(hasWindow, out error) || (hasWindow && !CreateSurface(window, out error)))
+        var hasSurface = !surface.IsNone;
+        if (!CreateInstance(hasSurface, out error) || (hasSurface && !CreateSurface(surface, out error)))
         {
             return false;
         }
@@ -89,7 +89,7 @@ internal static class Vulkan
             return false;
         }
 
-        if (hasWindow && !VulkanFunctions.LoadSwapchain(Device))
+        if (hasSurface && !VulkanFunctions.LoadSwapchain(Device))
         {
             error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing the functions of VK_KHR_swapchain."u8);
             return false;
@@ -196,20 +196,20 @@ internal static class Vulkan
         }
     }
 
-    private static bool CreateInstance(bool hasWindow, out Error error)
+    private static bool CreateInstance(bool hasSurface, out Error error)
     {
-        if (hasWindow && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension("VK_KHR_win32_surface"u8)))
+        if (hasSurface && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension("VK_KHR_win32_surface"u8)))
         {
             error = new Error(ErrorCode.NotSupported, "Vulkan can't show images in a window here: its driver has no surfaces for windows."u8);
             return false;
         }
 
         var isValidated = Checks.IsEnabled && HasLayer("VK_LAYER_KHRONOS_validation"u8) && HasInstanceExtension("VK_EXT_debug_utils"u8);
-        var result = CreateInstance(isValidated, hasWindow);
+        var result = CreateInstance(isValidated, hasSurface);
         if (result == LayerNotPresent && isValidated)
         {
             Log.Write(LogLevel.Warning, "Vulkan's validation layer is installed, but it couldn't be turned on: the GPU runs without it."u8);
-            result = CreateInstance(false, hasWindow);
+            result = CreateInstance(false, hasSurface);
         }
 
         if (result != 0)
@@ -228,7 +228,7 @@ internal static class Vulkan
         return true;
     }
 
-    private static int CreateInstance(bool isValidated, bool hasWindow)
+    private static int CreateInstance(bool isValidated, bool hasSurface)
     {
         Span<nint> extensions = stackalloc nint[3];
         var extensionCount = 0;
@@ -248,7 +248,7 @@ internal static class Vulkan
                 layers[layerCount++] = (nint)validation;
             }
 
-            if (hasWindow)
+            if (hasSurface)
             {
                 extensions[extensionCount++] = (nint)surface;
                 extensions[extensionCount++] = (nint)windowsSurface;
@@ -298,7 +298,7 @@ internal static class Vulkan
         return 0;
     }
 
-    private static bool CreateSurface(Window window, out Error error)
+    private static bool CreateSurface(GpuSurface surface, out Error error)
     {
         error = default;
         if (!TargetPlatform.IsWindows || !VulkanFunctions.LoadSurface(Instance))
@@ -307,31 +307,31 @@ internal static class Vulkan
             return false;
         }
 
-        var result = CreateWindowsSurface(window, out var surface);
+        var result = CreateWindowsSurface(surface, out var created);
         if (result != 0)
         {
             error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't make a surface for the window: it failed with {0}."u8, result);
             return false;
         }
 
-        Surface = surface;
+        Surface = created;
         return true;
     }
 
     [SupportedOSPlatform("windows")]
-    private static int CreateWindowsSurface(Window window, out ulong surface)
+    private static int CreateWindowsSurface(GpuSurface surface, out ulong vulkanSurface)
     {
-        var surfaceInfo = new VkWin32SurfaceCreateInfo
-        {
-            Type = VkStructureType.Win32SurfaceCreateInfo,
-            Instance = Win32.ModuleHandle,
-            Window = window.Handle
-        };
-        ulong created = 0;
         unsafe
         {
+            var surfaceInfo = new VkWin32SurfaceCreateInfo
+            {
+                Type = VkStructureType.Win32SurfaceCreateInfo,
+                Instance = Kernel32.GetModuleHandle(null),
+                Window = surface.Handle
+            };
+            ulong created = 0;
             var result = VulkanFunctions.CreateWin32Surface(Instance, &surfaceInfo, null, &created);
-            surface = created;
+            vulkanSurface = created;
             return result;
         }
     }

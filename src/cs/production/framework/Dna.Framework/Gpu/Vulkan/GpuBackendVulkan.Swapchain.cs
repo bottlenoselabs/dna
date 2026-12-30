@@ -19,7 +19,6 @@ internal static partial class GpuBackendVulkan
     private const int SuboptimalResult = 1000001003;
     private const int OutOfDateResult = -1000001004;
 
-    private static Window _window;
     private static GpuFormat _swapchainFormat;
     private static ulong _swapchain;
     private static ulong _swapchainCommandPool;
@@ -34,18 +33,21 @@ internal static partial class GpuBackendVulkan
     private static int _acquiredSemaphore;
     private static bool _isSwapchainOutOfDate;
 
-    public static bool Acquire(out GpuTextureState state)
+    public static bool Acquire(
+        int width,
+        int height,
+        out GpuTextureState state)
     {
         state = default;
-        if (!_window.IsAlive)
+        if (Vulkan.Surface == 0)
         {
             return false;
         }
 
-        if (_window.TakeChangedDrawableSize(out var size))
+        if ((uint)width != _drawableWidth || (uint)height != _drawableHeight)
         {
-            _drawableWidth = (uint)size.Width;
-            _drawableHeight = (uint)size.Height;
+            _drawableWidth = (uint)width;
+            _drawableHeight = (uint)height;
             _isSwapchainOutOfDate |= _drawableWidth != _swapchainWidth || _drawableHeight != _swapchainHeight;
         }
 
@@ -182,13 +184,9 @@ internal static partial class GpuBackendVulkan
         }
     }
 
-    private static bool InitializeSwapchain(
-        Window window,
-        GpuFormat format,
-        out Error error)
+    private static bool InitializeSwapchain(GpuFormat format, out Error error)
     {
         error = default;
-        _window = window;
         _swapchainFormat = format;
         _acquiredImage = NoImage;
         _swapchainImages = ArrayBounded.Create<VulkanSwapchainImage>(Memory.Allocator, MaximumSwapchainImageCount);
@@ -246,7 +244,6 @@ internal static partial class GpuBackendVulkan
 
         _swapchainImages.Destroy();
         _acquireSemaphores.Destroy();
-        _window = default;
         _swapchain = 0;
         _swapchainWidth = 0;
         _swapchainHeight = 0;

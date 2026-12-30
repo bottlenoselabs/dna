@@ -52,7 +52,7 @@ internal static class BrowserPage
         var size = Browser.TakeWindowSize();
         if (size != 0)
         {
-            state.ChangedDrawableSize = size;
+            state.SizeInPixels = size;
         }
 
         state.IsVisible = Browser.IsWindowVisible() != 0;
