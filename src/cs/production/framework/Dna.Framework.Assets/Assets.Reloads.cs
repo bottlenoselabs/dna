@@ -23,7 +23,7 @@ public static partial class Assets
 
     internal static bool IsStudioTold { get; set; }
 
-    private static ReadOnlySpan<byte> ReloadPrefix => "\nreload "u8;
+    private static StringSpan ReloadPrefix => "\nreload "u8;
 
     private static ref AssetsSharedState SharedState
     {

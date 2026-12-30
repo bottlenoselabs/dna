@@ -66,7 +66,7 @@ internal struct AssetBundleFile
         return length;
     }
 
-    public readonly bool TryFind(ReadOnlySpan<byte> path, out AssetReader asset)
+    public readonly bool TryFind(StringSpan path, out AssetReader asset)
     {
         var entries = Entries;
         var paths = Paths;
@@ -76,7 +76,7 @@ internal struct AssetBundleFile
         {
             var middle = first + ((end - first) / 2);
             ref readonly var entry = ref entries[middle];
-            var order = path.SequenceCompareTo(paths.Slice(entry.PathStart, entry.PathBytes));
+            var order = path.AsUtf8().SequenceCompareTo(paths.Slice(entry.PathStart, entry.PathBytes));
             if (order == 0)
             {
                 asset = new AssetReader(

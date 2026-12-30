@@ -13,9 +13,9 @@ public static partial class Assets
 
     internal static StringSpan MainBundleFileName => "assets.bundle"u8;
 
-    internal static ReadOnlySpan<byte> BundlesDirectoryName => "assets/"u8;
+    internal static StringSpan BundlesDirectoryName => "assets/"u8;
 
-    private static ReadOnlySpan<byte> BundleExtension => ".bundle"u8;
+    private static StringSpan BundleExtension => ".bundle"u8;
 
     internal static Result OpenMainBundle()
     {
@@ -65,8 +65,8 @@ public static partial class Assets
             return new Result<AssetBundle>(error);
         }
 
-        ReadOnlySpan<byte> name = nameBytes[..nameLength];
-        if (!name.EndsWith(BundleExtension) || !GetBundlePath(name).IsEmpty)
+        StringSpan name = nameBytes[..nameLength];
+        if (!name.AsUtf8().EndsWith(BundleExtension.AsUtf8()) || !GetBundlePath(name).IsEmpty)
         {
             return Error.Create(ErrorCode.NotParsed, "'{0}' isn't the path of a bundle: its last part has to end with .bundle, and no other part."u8, path);
         }
@@ -89,7 +89,7 @@ public static partial class Assets
         }
 
         bundle.Path = Memory.Allocator.Allocate(name.Length);
-        name.CopyTo(bundle.Path.Bytes);
+        name.AsUtf8().CopyTo(bundle.Path.Bytes);
         if (!_loadedBundles.IsAlive)
         {
             _loadedBundles = ArrayBounded.Create<LoadedAssetBundle>(Memory.Allocator, MaximumLoadedBundleCount);
@@ -139,7 +139,7 @@ public static partial class Assets
 
     private static Result ReadBundle(
         StringSpan path,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         ref LoadedAssetBundle bundle)
     {
         Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
@@ -162,7 +162,7 @@ public static partial class Assets
                 : Error.Create(ErrorCode.FileMissing, "The bundle '{0}' isn't there. It's a folder in assets/raw, which Assetyard cooks."u8, path);
         }
 
-        var pathLength = Files.Join(BundlesDirectoryName, name, isWindows: false, systemPath);
+        var pathLength = Files.Join(BundlesDirectoryName.AsUtf8(), name.AsUtf8(), isWindows: false, systemPath);
         if (pathLength < 0)
         {
             return Error.Create(ErrorCode.OutOfRange, "The path of the bundle '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
@@ -189,7 +189,7 @@ public static partial class Assets
             return true;
         }
 
-        ReadOnlySpan<byte> name = nameBytes[..nameLength];
+        StringSpan name = nameBytes[..nameLength];
         var bundlePath = GetBundlePath(name);
         if (bundlePath.IsEmpty)
         {
@@ -212,7 +212,7 @@ public static partial class Assets
     private static bool Open(
         in AssetBundleFile bundle,
         StringSpan path,
-        ReadOnlySpan<byte> name,
+        StringSpan name,
         out Result<AssetReader> opened)
     {
         opened = bundle.TryFind(name, out var asset)
@@ -221,18 +221,19 @@ public static partial class Assets
         return true;
     }
 
-    private static ReadOnlySpan<byte> GetBundlePath(ReadOnlySpan<byte> name)
+    private static StringSpan GetBundlePath(StringSpan name)
     {
-        var end = name.IndexOf(".bundle/"u8);
-        return end < 0 ? default : name[..(end + BundleExtension.Length)];
+        var utf8 = name.AsUtf8();
+        var end = utf8.IndexOf(".bundle/"u8);
+        return end < 0 ? default : utf8[..(end + BundleExtension.Length)];
     }
 
-    private static int FindLoadedBundle(ReadOnlySpan<byte> name)
+    private static int FindLoadedBundle(StringSpan name)
     {
         var count = _loadedBundles.IsAlive ? _loadedBundles.Count : 0;
         for (var i = 0; i < count; i++)
         {
-            if (_loadedBundles[i].Path.Bytes.SequenceEqual(name))
+            if (name == _loadedBundles[i].Path.Bytes)
             {
                 return i;
             }
