@@ -331,6 +331,7 @@ A build for [another platform](../01-start-here/01-getting-started.md#start-a-ga
 
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.
+- **Metal's validation** is turned on when the game is started with `MTL_DEBUG_LAYER=1`. It stops a game that uses Metal wrongly, and says why.
 
 ## Shaders
 

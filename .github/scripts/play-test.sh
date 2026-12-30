@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-export MTL_DEBUG_LAYER=1
-
 name="$1"
 shift
 
