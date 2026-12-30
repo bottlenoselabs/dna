@@ -57,9 +57,7 @@
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
-    <InternalsVisibleTo Include="Dna.Editor.Tests" />
     <InternalsVisibleTo Include="Dna.Engine2D.Tests" />
-    <InternalsVisibleTo Include="Dna.Engine2D.Editor.Tests" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

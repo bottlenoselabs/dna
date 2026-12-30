@@ -5,7 +5,7 @@ namespace bottlenoselabs.WatchCode.Tests;
 
 public sealed class LibraryBuilderTests
 {
-    private static readonly Dictionary<string, string> Before = new() { ["Dna.Editor"] = "1", ["Game"] = "1" };
+    private static readonly Dictionary<string, string> Before = new() { ["Game"] = "1", ["Sample.Plugin"] = "1" };
 
     [Fact]
     public void WhenABuildChangesALibrary_ThenOnlyThatOneIsNamed()
@@ -24,7 +24,7 @@ public sealed class LibraryBuilderTests
     [Fact]
     public void GivenNoBuildBefore_WhenTheLibrariesAreBuilt_ThenEachIsNamed()
     {
-        Assert.Equal("Built Dna.Editor and Game in 1.0s.", LibraryBuilder.Describe(LibraryBuilder.GetChanged(new Dictionary<string, string>(), Before), TimeSpan.FromSeconds(1)));
+        Assert.Equal("Built Game and Sample.Plugin in 1.0s.", LibraryBuilder.Describe(LibraryBuilder.GetChanged(new Dictionary<string, string>(), Before), TimeSpan.FromSeconds(1)));
     }
 
     [Fact]

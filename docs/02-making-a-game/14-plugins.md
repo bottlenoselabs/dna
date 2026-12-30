@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin is a part that a game can go without, in a project of its own, such as the [in-game editor](13-in-game-editor.md). It's written as a game is: it uses only what a game can of DNA Framework, under the same [compiler rules](../03-working-on-dna/03-compiler-rules.md).
+A plugin is a part that a game can go without, in a project of its own. It's written as a game is: it uses only what a game can of DNA Framework, under the same [compiler rules](../03-working-on-dna/03-compiler-rules.md).
 
 ## Loading them
 
@@ -8,8 +8,8 @@ A game's project file lists its plugins:
 
 ```xml
 <ItemGroup>
-  <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
-  <Plugin Include="../ArenaOS.Editor/ArenaOS.Editor.csproj" Host="bottlenoselabs.Dna.Editor" />
+  <Plugin Include="../MyPlugin/MyPlugin.csproj" />
+  <Plugin Include="../MyPlugin.Addon/MyPlugin.Addon.csproj" Host="MyPlugin" />
 </ItemGroup>
 ```
 
@@ -27,9 +27,9 @@ if (!loaded.TryGetValue(out var plugins))
 | Function | What it does |
 |---|---|
 | `HandleEvent(inputEvent)` | Gives the plugins an [input](02-input.md) event, and returns `true` when one used it |
-| `HasInput` | `true` while a plugin has the input, such as the in-game editor while [editing](13-in-game-editor.md#playing-and-editing) |
+| `HasInput` | `true` while a plugin has the input |
 | `Update(ref clock)` | Lets the plugins change the game's [clock](03-time.md). Call it on every frame, even one without an image, before the clock's `Advance` |
-| `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the [part of the screen](13-in-game-editor.md#the-games-part-of-the-screen) that's left for the game |
+| `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the area that the Ui's bars and docks leave for the game |
 | `Destroy()` | Shuts the plugins down |
 
 The list is empty in two games, and then its functions do nothing, and `Show` returns the whole screen:
@@ -41,9 +41,7 @@ The game's code is the same with .NET and Zero C#. Only a game built with Zero C
 
 ## Changing one while the game runs
 
-A game built with Zero C# swaps a plugin for its new build. With the [in-game editor](13-in-game-editor.md#hot-reload), it builds its libraries itself, each time you save the code of the game, its engine or its plugins, while Hot Reload is on.
-
-For a game without the editor, start WatchCode in a terminal next to it, with the options that the game was built with:
+A game built with Zero C# swaps a plugin for its new build. Start WatchCode in a terminal next to it, with the options that the game was built with:
 
 ```bash
 dotnet run --project src/cs/production/tools/WatchCode -- src/cs/games/ArenaOS -c Release
@@ -55,7 +53,7 @@ To build them once, without watching:
 dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugins
 ```
 
-- **The plugin keeps its state,** so the in-game editor stays open as it was. It starts again when a field or a constant of its [state](#writing-one) changed.
+- **The plugin keeps its state.** It starts again when a field or a constant of its [state](#writing-one) changed.
 - **After a change to what `Initialize` does,** start the game again, because a plugin that keeps its state isn't initialized again.
 - **After a change to a component's fields,** close the game and build it again, because its worlds have the old ones.
 - **After a change to DNA Framework,** close the game and build it again, because the plugin and the game have to be built with the same one. A game that's running refuses the new build and keeps the old one.
@@ -114,7 +112,7 @@ public partial struct EditorPlugin : IPlugin
 
 ## A game's own plugin
 
-A plugin can use a game's code, such as its components, to add tools for that game to the in-game editor. The game never references it. Its project names the game:
+A plugin can use a game's code, such as its components. The game never references it. Its project names the game:
 
 ```xml
 <ItemGroup>
@@ -122,7 +120,7 @@ A plugin can use a game's code, such as its components, to add tools for that ga
 </ItemGroup>
 ```
 
-The plugin uses only the game's `public` types. It finds the game's world with `WorldList.Read`, as [arenaOS](../03-working-on-dna/06-arenaos.md)'s does.
+The plugin uses only the game's `public` types. It finds the game's world with `WorldList.Read`.
 
 ## A plugin's own plugins
 
@@ -140,7 +138,7 @@ State.Plugins.Show(plugin, ref clock);
 
 - **Memory:** `Memory.Allocator` and the budgets are the game's, so what a plugin allocates counts as the game's.
 - **Ui:** a plugin's windows and widgets are drawn with the game's.
-- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it. It can have components of its own, but the in-game editor doesn't show their names or fields.
+- **Entities:** a plugin sees every [world](12-entities.md) that's alive, and what's in it.
 - **Profiler:** a plugin starts and stops the game's [profiler](15-profiler.md), and reads what it timed.
 - **Log:** a plugin's messages and the game's are kept together, and a plugin can [read them](07-logging.md#reading-the-log).
 - **Textures:** a plugin reads a texture's size, but only the game makes one, destroys it or reads its pixels.

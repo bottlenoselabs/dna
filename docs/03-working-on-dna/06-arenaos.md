@@ -15,18 +15,16 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
 | The mouse | It aims at where the mouse points, and faces that way |
 | The left mouse button, held | It shoots 10 bullets a second toward where it aims |
 | 1 and 2 | The map changes, to Hills or Towers. The game starts in it next time |
-| F1 | The [in-game editor](../02-making-a-game/13-in-game-editor.md) shows or hides |
-| The key under Escape | While the editor is shown, switches between [playing and editing](../02-making-a-game/13-in-game-editor.md#playing-and-editing) |
-| Escape | The game pauses, unless it's a multiplayer match, or goes back from editing to playing |
+| Escape | The game pauses, unless it's a multiplayer match |
 
-- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), such as `hills.map2d.json`, which can be [edited](../02-making-a-game/16-engine-2d.md#editing-a-map).
+- **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), such as `hills.map2d.json`.
 - **Each map is in a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/maps`, with its tiles' image. Only the one that's played is loaded.
 - **Its camera follows the entity in the singleton `CameraTarget`,** which is this computer's player. When what it follows is out or gone, it follows the next player who's left, until this computer's player is back. It stops at the map's edges. The backdrop and the pillars in front of it [scroll more slowly](../02-making-a-game/16-engine-2d.md#layers-that-scroll-at-their-own-speed) than the map.
 - **Each hill in Hills has a steep slope and a gentle one,** which a character runs up and down without sliding. On a slope, a character turns to lie flush with it, a little each step, and stands upright again on flat ground and in the air. Its collision box turns with it, so bullets hit what's drawn.
 - **The enemies run back and forth and jump by a fixed rule,** with no input, so a replay plays the same.
 - **An enemy shoots at the nearest player that it sees:** one that's near enough, without a wall between them. It waits a moment first, then shoots in bursts at where the player is, so running helps. Enemies' bullets pass through other enemies.
 - **Four of the enemies chase the player,** by running, jumping and dropping between platforms. One that loses sight of the player goes to where it last saw them, waits a moment, and goes back to where it started. The two highest enemies guard their platforms.
-- **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst. The in-game editor's Entities window changes them while the game runs.
+- **Each enemy has its own values,** in its `Enemy`, `Character` and `Gun` components, and in `Chase` if it chases, such as how far it sees and how many shots are in a burst.
 - **A bullet ends at the first character on its way,** other than the one that shot it. It takes one of the character's five health, and pushes it a little. A character without health is gone until the next match.
 - **The player's health is a bar** at the bottom left, and how many enemies are left is at the top left.
 - **The characters are [animated](../02-making-a-game/16-engine-2d.md#animation).** Each has a body, a head, two legs that bend at the knee, an arm, and an arm with a gun that turns to where it aims. Its clips are idle, run, jump and fall, in `assets/raw/characters`.
@@ -46,11 +44,8 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
   - `AnimateCharacters` chooses each character's clip, and turns its gun arm to where it aims.
   - `Effects` ends the flashes and sparks that have played.
   - `BulletHits` ends the bullets that hit a block or a character, makes a spark and debris there, and hurts the character. It runs in the phase `PostUpdate`, after the engine has tested the bullets' paths.
-- **`spawn 5` in the in-game editor's [Console](../02-making-a-game/13-in-game-editor.md#windows)** adds five enemies that chase the players, up to 64 characters.
-- **`players 4` in the Console** makes it four players, who start side by side, and `leave 2` takes the second one out. Only the player at this computer can be controlled, and the others stand still.
 - **Others can [play too](../02-making-a-game/19-multiplayer.md#hosting-and-joining),** from the main menu, or with `--host` and `--join`. Only the host can start the next match or change the map, and each map has to be the same on every computer.
-- **`save` and `restore` in the Console** [go back](../02-making-a-game/12-entities.md#going-back) to a moment in the match, until the map changes. `load` goes back to the last `save` after the game was closed, in the same map.
-- **It also plays in a browser,** without the editor.
+- **It also plays in a browser.**
 - **It moves in steps of a sixtieth of a second,** with a [`GameClock`](../02-making-a-game/03-time.md).
 - **Its images are PNG files,** in `assets/raw`. The game shows a change while it runs, if Assetyard [is watching](../02-making-a-game/09-assets.md#watching-while-a-game-runs).
 
@@ -60,7 +55,7 @@ The players win together when every enemy is gone, and lose when all of them are
 
 A player who's out and leaves is still out when they come back, until the next match.
 
-No match is counted while the player [edits](../02-making-a-game/13-in-game-editor.md#playing-and-editing) or Crowd is on. Characters then come back two seconds after they're gone, and a new match starts afterwards, with everyone at full health.
+No match is counted while Crowd is on. Characters then come back two seconds after they're gone, and a new match starts afterwards, with everyone at full health.
 
 ## Performance budgets
 
@@ -89,9 +84,6 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
 - **The last eleven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
-- **The player can't shoot 10,000 bullets, and six enemies aren't 63,** so the in-game editor's Cheats window has a cheat for each:
-  - Bullet storm fills the map with 10,000 bullets. They end at a character, don't hurt it, and make no debris.
-  - Crowd fills the map with 64 characters, and no [match](#matches) is counted.
 
 Each budget is in the code, where its block or system is defined.
 
@@ -105,14 +97,7 @@ dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 ```
 
-Then:
-
-1. Choose Play, press 1 for Hills, and open the editor with F1.
-2. In Cheats, tick Bullet storm and Crowd.
-3. In Performance, press Record.
-4. Leave it for a minute, which is 3,600 frames at 60 frames a second.
-
-Each block's share is then beside its budget. To check the budgets, replay a recording with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets), with `--no-window --replay-input recording.txt --hard-budgets`.
+To check the budgets, replay a recording with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets), with `--no-window --replay-input recording.txt --hard-budgets`.
 
 ## What it measured
 

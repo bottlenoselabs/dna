@@ -318,12 +318,9 @@ bytes.Destroy();
 
 ## Inspecting
 
-The [in-game editor](13-in-game-editor.md#windows)'s Entities window shows every world that's alive, with its systems, singletons, tables and entities.
+A tool reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields with an `IEntityFieldEditor`.
 
-It shows a component's fields and properties that the game's code can read, not private ones, and edits the ones it can change:
+It sees a component's fields and properties that the game's code can read, not private ones, and can edit the ones it can change:
 
-- **Edited:** an `int` or a `float` with a [number scrubber](10-ui.md#number-scrubbers), a `bool` with a checkbox, a `Vector2` or a `Vector3` with a vector field, and an enum with a dropdown of its names.
-- **Shown:** other numbers, other vectors, entities by their number, and enums by their names. A field of another type, such as an `ArrayFrozen<float>`, shows its type.
-- **Not changed:** a `readonly` field, and a property without a `set` or with an `init`.
-
-The editor reads a world with functions that a game can call too, such as `WorldList.Read`, `world.GetTable`, `world.TryGetRow`, which finds an entity's table and row, and `world.InspectSingleton`, which shows a singleton's fields with an `IEntityFieldEditor`.
+- **Editable:** an `int`, a `float`, a `bool`, a `Vector2`, a `Vector3` or an enum.
+- **Read-only:** other numbers, other vectors, entities by their number, `readonly` fields, and properties without a `set` or with an `init`.

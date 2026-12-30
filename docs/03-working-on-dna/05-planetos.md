@@ -4,11 +4,11 @@ planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, c
 
 It has a main menu, a pause menu and settings, as [arenaOS](06-arenaos.md#what-it-has-today) does. While playing, T shows the temperature, C hides the clouds, W shows the wind, and G hides the animals.
 
-Zoom out to see the planet's solar system, whose sun, planets and moons are [entities](../02-making-a-game/12-entities.md) too. It's random, from a seed. The in-game editor's Solar system window makes another one around the same planet, whose climate stays as it is.
+Zoom out to see the planet's solar system, whose sun, planets and moons are [entities](../02-making-a-game/12-entities.md) too. It's random, from a seed.
 
 ## Performance budgets
 
-planetOS holds 60 frames a second at its fastest speed: 256 times real time, which the [in-game editor](../02-making-a-game/13-in-game-editor.md)'s Playback menu goes up to. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
+planetOS holds 60 frames a second at its fastest speed: 256 times real time. A frame then has 17 or 18 of the planet's steps, and at most one of its days.
 
 Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets), which planetOS declares as 16.7 milliseconds:
 
@@ -55,12 +55,6 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs
 dotnet build src/cs/games/PlanetOS -c Release -p:IsZeroCSharp=true
 artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS
 ```
-
-Then:
-
-1. Choose Play, and open the editor with F1.
-2. In the Playback menu, choose 256×.
-3. In the Window menu, open Performance, and press Record. Each block's share is beside its budget.
 
 To check the budgets, record a run at 256× with `--record-input`, then replay it with [hard budgets](../02-making-a-game/15-profiler.md#hard-budgets):
 
