@@ -170,6 +170,41 @@ internal static class GpuBackendMetal
         return Result.Success;
     }
 
+    public static Result CreateSharedTexture(
+        in GpuTextureOptions options,
+        nint surface,
+        int plane,
+        ref GpuTextureState state)
+    {
+        var pool = ObjectiveC.PushAutoreleasePool();
+        var descriptor = ObjectiveC.Send(
+            ObjectiveC.Class("MTLTextureDescriptor"u8),
+            MetalSelectors.Texture2DDescriptorWithPixelFormatWidthHeightMipmapped,
+            ToPixelFormat(options.Format),
+            options.Width,
+            options.Height,
+            0);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetUsage, ShaderReadUsage | RenderTargetUsage);
+        ObjectiveC.SendVoid(descriptor, MetalSelectors.SetStorageMode, SharedStorage);
+        var texture = ObjectiveC.Send(
+            _device,
+            MetalSelectors.NewTextureWithDescriptorIOSurfacePlane,
+            descriptor,
+            surface,
+            plane);
+        ObjectiveC.PopAutoreleasePool(pool);
+        if (texture == 0)
+        {
+            return new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't make a texture that's shared between programs."u8);
+        }
+
+        state.Texture = texture;
+        state.MipmapCount = 1;
+        state.GpuId = (ulong)ObjectiveC.Send(texture, MetalSelectors.GpuResourceID);
+        AddAllocation(texture);
+        return Result.Success;
+    }
+
     public static void DestroyTexture(in GpuTextureState state)
     {
         DestroyAllocation(state.Texture);

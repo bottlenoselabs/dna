@@ -45,6 +45,8 @@ internal static class MetalSelectors
 
     public static readonly nint SetStorageMode = ObjectiveC.Selector("setStorageMode:"u8);
 
+    public static readonly nint NewTextureWithDescriptorIOSurfacePlane = ObjectiveC.Selector("newTextureWithDescriptor:iosurface:plane:"u8);
+
     public static readonly nint NewTextureWithDescriptor = ObjectiveC.Selector("newTextureWithDescriptor:"u8);
 
     public static readonly nint GetBytesBytesPerRowFromRegionMipmapLevel = ObjectiveC.Selector("getBytes:bytesPerRow:fromRegion:mipmapLevel:"u8);

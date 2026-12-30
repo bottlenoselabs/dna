@@ -20,6 +20,7 @@ public sealed class NativeLibraryTests
         NativeLibraries.CoreGraphics,
         NativeLibraries.CoreFoundation,
         NativeLibraries.AudioToolbox,
+        NativeLibraries.IOSurface,
     ];
 
     private static readonly string[] _librariesOnWindows =
@@ -128,6 +129,7 @@ public sealed class NativeLibraryTests
             NativeLibraries.CoreGraphics => "CoreGraphics.tbd",
             NativeLibraries.CoreFoundation => "CoreFoundation.tbd",
             NativeLibraries.AudioToolbox => "AudioToolbox.tbd",
+            NativeLibraries.IOSurface => "IOSurface.tbd",
             _ => "libSystem.tbd",
         };
     }

@@ -380,7 +380,32 @@ public static class GpuDevice
         return isRemoved;
     }
 
+    internal static Result<GpuTexture> CreateSharedTexture(
+        in GpuTextureOptions options,
+        nint surface,
+        int plane)
+    {
+        return CreateTexture(
+            options,
+            true,
+            surface,
+            plane);
+    }
+
     private static Result<GpuTexture> CreateTexture(in GpuTextureOptions options, bool isRenderTarget)
+    {
+        return CreateTexture(
+            options,
+            isRenderTarget,
+            0,
+            0);
+    }
+
+    private static Result<GpuTexture> CreateTexture(
+        in GpuTextureOptions options,
+        bool isRenderTarget,
+        nint surface,
+        int plane)
     {
         if (!CheckInGame())
         {
@@ -403,7 +428,13 @@ public static class GpuDevice
             Height = options.Height,
             Format = options.Format
         };
-        var created = GpuBackend.CreateTexture(options, isRenderTarget, ref state);
+        var created = surface == 0
+            ? GpuBackend.CreateTexture(options, isRenderTarget, ref state)
+            : GpuBackend.CreateSharedTexture(
+                options,
+                surface,
+                plane,
+                ref state);
         if (created.IsError)
         {
             return created.Error;
