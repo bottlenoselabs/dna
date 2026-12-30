@@ -8,6 +8,7 @@ DNA isn't a package you install. You clone or fork the repository and build your
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet), the version in [`global.json`](../../global.json)
 - [Slang](https://github.com/shader-slang/slang/releases)'s `slangc` on the `PATH`, to cook shaders
 - Hardware:
+  - **x64:** a CPU with AVX2, from about 2013 for Intel and 2015 for AMD
   - **Windows:** a Vulkan 1.3 driver
   - **macOS:** a Mac with Apple silicon, and macOS 27 or newer
   - **Linux:** a Vulkan 1.3 driver. It renders without a window ([#76](https://github.com/bottlenoselabs/dna/issues/76))
@@ -55,13 +56,13 @@ Copy `src/cs/examples/Triangle` to a folder of its own, such as `games/MyGame` a
 
 `build/Game` references DNA Framework as a project, so a change to DNA's source is in your game's next build. It also turns on the [game code rules](../03-working-on-dna/03-compiler-rules.md#game-code-rules).
 
-To publish a native program, which `dotnet publish` compiles with [Zero C#](https://onurgumus.github.io/zero-csharp/):
+[Zero C#](https://onurgumus.github.io/zero-csharp/) compiles the game to a native program. To publish it:
 
 ```bash
 dotnet publish games/MyGame -c Release
 ```
 
-It's published for the platform that `ZeroTarget` names, such as `-p:ZeroTarget=win-x64`, or for the computer that builds it. On x64, it needs a CPU with AVX2, from about 2013 for Intel and 2015 for AMD.
+It's published for the platform that `ZeroTarget` names, such as `-p:ZeroTarget=win-x64`, or for the computer that builds it.
 
 To make it ready for players, named with its `GameDisplayName`:
 

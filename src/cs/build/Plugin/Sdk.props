@@ -18,4 +18,10 @@
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <ItemDefinitionGroup Condition=" '$(IsZeroCSharp)' == '' AND ('$(SolutionPath)' == '' OR '$(SolutionPath)' == '*Undefined*') ">
+    <ProjectReference>
+      <AdditionalProperties>IsZeroCSharp=false</AdditionalProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+
 </Project>

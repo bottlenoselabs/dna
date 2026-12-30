@@ -15,4 +15,20 @@
 
   <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.targets" Condition=" '$(IsZeroCSharp)' == 'true' " />
 
+  <ItemDefinitionGroup Condition=" '$(_DnaChoosesZeroCSharp)' == 'true' AND '$(IsZeroCSharp)' == 'true' ">
+    <ProjectReference>
+      <AdditionalProperties>IsZeroCSharp=true</AdditionalProperties>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+
+  <ItemGroup Condition=" '$(_DnaChoosesZeroCSharp)' == 'true' AND '$(IsZeroCSharp)' == 'true' ">
+    <ProjectReference Update="@(ProjectReference)">
+      <AdditionalProperties Condition=" '%(OutputItemType)' == 'Analyzer' "></AdditionalProperties>
+    </ProjectReference>
+  </ItemGroup>
+
+  <Target Name="_DnaRestoreForZeroCSharp" AfterTargets="Restore" Condition=" '$(_DnaChoosesZeroCSharp)' == 'true' ">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Restore" Properties="IsZeroCSharp=true;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+  </Target>
+
 </Project>

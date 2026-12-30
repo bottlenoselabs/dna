@@ -76,11 +76,11 @@ bool TestAndBuildGames()
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"Build {name} with Zero C#", "dotnet", ["build", game, "-c", "Release", "-p:IsZeroCSharp=true"]));
-        steps.Add(new Step($"Build {name} with Zero C# in Debug for Windows", "dotnet", ["build", game, "-c", "Debug", "-p:IsZeroCSharp=true", "-p:ZeroTarget=win-x64"]));
+        steps.Add(new Step($"Build {name}", "dotnet", ["build", game, "-c", "Release"]));
+        steps.Add(new Step($"Build {name} in Debug for Windows", "dotnet", ["build", game, "-c", "Debug", "-p:ZeroTarget=win-x64"]));
     }
 
-    steps.Add(new Step("Build Examples.Triangle with Zero C# in Debug", "dotnet", ["build", Triangle, "-c", "Debug", "-p:IsZeroCSharp=true"]));
+    steps.Add(new Step("Build Examples.Triangle in Debug", "dotnet", ["build", Triangle, "-c", "Debug"]));
 
     var areTestsPassed = false;
     var tests = new Thread(() => areTestsPassed = RunTogether(
@@ -124,22 +124,17 @@ bool Play(string test, string script)
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"{test} {name}", script, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll", .. withoutAGpu]));
-        steps.Add(new Step($"{test} {name} with Zero C#", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu]));
+        steps.Add(new Step($"{test} {name}", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu]));
     }
 
-    steps.Add(new Step($"{test} Examples.Triangle with Zero C# in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle", .. withoutAGpu]));
+    steps.Add(new Step($"{test} Examples.Triangle in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle", .. withoutAGpu]));
     return RunTogether(steps);
 }
 
 bool PressQuickly()
 {
     var name = GetProjectName(ArenaOS);
-    return RunTogether(
-    [
-        new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll", .. withoutAGpu]),
-        new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu])
-    ]);
+    return Run(new Step($"press quickly in {name}", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu]));
 }
 
 bool PublishForBrowser()

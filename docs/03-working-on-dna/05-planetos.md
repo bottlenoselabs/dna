@@ -48,11 +48,11 @@ planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budget
 
 ## Measuring it
 
-On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build planetOS with Zero C#, and run it, from the repository's root:
+On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build planetOS and run it, from the repository's root:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs
-dotnet build src/cs/games/PlanetOS -c Release -p:IsZeroCSharp=true
+dotnet build src/cs/games/PlanetOS -c Release
 artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS
 ```
 

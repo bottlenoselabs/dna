@@ -7,7 +7,7 @@
   </ItemDefinitionGroup>
 
   <Target Name="_DnaRestorePlugins" BeforeTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
-    <MSBuild Projects="@(Plugin)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="@(Plugin)" Targets="Restore" Properties="IsZeroCSharp=$(IsZeroCSharp);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
   </Target>
 
   <Target Name="_DnaBuildDotNetPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsZeroCSharp)' != 'true' AND '@(Plugin)' != '' ">

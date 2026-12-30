@@ -57,4 +57,4 @@ Where they differ from `System.Numerics`':
 
 They're laid out as `System.Numerics`' are, so a `Matrix4x4` goes in [GPU arguments](08-gpu.md) as it is.
 
-With Zero C#, which games are published with, they're as fast as `System.Numerics`, or faster. `benchmarks/Maths` times the two. Run it with `dotnet run --project src/cs/benchmarks/Maths -c Release`, and add `-p:IsZeroCSharp=true` for Zero C#.
+With Zero C#, which games are built with, they're as fast as `System.Numerics`, or faster. `benchmarks/Maths` times the two. Run it with `dotnet run --project src/cs/benchmarks/Maths -c Release`, and add `-p:IsZeroCSharp=false` for .NET.

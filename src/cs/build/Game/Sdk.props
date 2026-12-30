@@ -4,6 +4,11 @@
     <_DnaBuildDirectoryPath>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))</_DnaBuildDirectoryPath>
   </PropertyGroup>
 
+  <PropertyGroup Condition=" '$(IsZeroCSharp)' == '' AND '$(_IsPublishing)' != 'true' AND ('$(SolutionPath)' == '' OR '$(SolutionPath)' == '*Undefined*') ">
+    <_DnaChoosesZeroCSharp>true</_DnaChoosesZeroCSharp>
+    <IsZeroCSharp Condition=" '$(MSBuildIsRestoring)' != 'true' ">true</IsZeroCSharp>
+  </PropertyGroup>
+
   <Import Project="$(_DnaBuildDirectoryPath)/ZeroCSharp/ZeroCSharp.props" />
 
   <Import Project="$(_DnaBuildDirectoryPath)/Dna.props" />
