@@ -269,11 +269,8 @@ jobs:
         with:
           global-json-file: "global.json"
 
-      - name: "Install Slang"
-        run: .github/scripts/install-slang.sh
-
       - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build planetOS"
         run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
@@ -315,13 +312,50 @@ jobs:
           dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS.exe --no-gpu
           dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS.exe --no-gpu
 
+      - name: "Keep the maps that name a crash's calls"
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: "maps-${{ matrix.os }}"
+          path: "artifacts/zero-cs/bin/Games.*/*/Games.*.map"
+          retention-days: 30
+
+  zero-csharp-replay-job:
+    name: "Replay the games with Zero C# on ${{ matrix.os }}"
+    needs: changes-job
+    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["Windows", "Linux"]
+    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Get the code"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Install .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
+
+      - name: "Build and publish planetOS"
+        run: |
+          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
+          dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal
+
       - name: "Replay planetOS's recording from .NET"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
-          dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal
           test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
           test -s artifacts/zero-cs/publish/Games.PlanetOS/release/licenses/IBMPlex/LICENSE.txt
           mkdir -p artifacts/recordings
@@ -330,13 +364,16 @@ jobs:
           test "$(grep -c " State " "$recording")" = 600
           "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu --no-window --replay-input "$recording"
 
+      - name: "Build and publish arenaOS"
+        run: |
+          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
+          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
+
       - name: "Replay arenaOS's recording from .NET"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
-          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
           mkdir -p artifacts/recordings
           recording=artifacts/recordings/Games.ArenaOS.txt
           dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
@@ -365,13 +402,13 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: "maps-${{ matrix.os }}"
+          name: "replay-maps-${{ matrix.os }}"
           path: "artifacts/zero-cs/bin/Games.*/*/Games.*.map"
           retention-days: 30
 
   compare-job:
     name: "Compare the games on Windows and Linux"
-    needs: zero-csharp-play-job
+    needs: zero-csharp-replay-job
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -429,7 +466,7 @@ jobs:
 
   ci-job:
     name: "CI"
-    needs: [changes-job, commits-job, build-job, vulkan-job, play-test-job, zero-csharp-test-job, zero-csharp-play-job, compare-job, wasm-job]
+    needs: [changes-job, commits-job, build-job, vulkan-job, play-test-job, zero-csharp-test-job, zero-csharp-play-job, zero-csharp-replay-job, compare-job, wasm-job]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
