@@ -499,7 +499,7 @@ internal partial struct WorldState
         SystemFunctions<T>.CreateState(out var added);
         added.Data = data;
         added.Phase = phase;
-        GameLibrary.Replace(ref added);
+        SystemLibrary.Replace(ref added);
         InsertSystem(added);
     }
 
@@ -535,7 +535,7 @@ internal partial struct WorldState
         ParallelSystemFunctions<T>.CreateState(out var added);
         added.Data = data;
         added.Phase = phase;
-        GameLibrary.Replace(ref added);
+        SystemLibrary.Replace(ref added);
         InsertSystem(added);
     }
 
@@ -543,7 +543,7 @@ internal partial struct WorldState
     {
         foreach (ref var system in _systems.AsSpan())
         {
-            GameLibrary.Replace(ref system);
+            SystemLibrary.Replace(ref system);
         }
     }
 
@@ -812,10 +812,10 @@ internal partial struct WorldState
 
     internal readonly ulong GetStateHash()
     {
-        var hash = AppStateHash.Add(AppStateHash.Empty, (ulong)_progressCount);
-        hash = AppStateHash.Add(hash, HashTables());
-        hash = AppStateHash.Add(hash, HashSingletons());
-        return AppStateHash.Add(hash, HashSystems());
+        var hash = BytesHash.Add(BytesHash.Empty, (ulong)_progressCount);
+        hash = BytesHash.Add(hash, HashTables());
+        hash = BytesHash.Add(hash, HashSingletons());
+        return BytesHash.Add(hash, HashSystems());
     }
 
     private readonly ulong HashTables()

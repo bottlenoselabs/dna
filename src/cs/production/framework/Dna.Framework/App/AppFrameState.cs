@@ -21,7 +21,7 @@ internal struct AppFrameState
             return;
         }
 
-        StateHash = AppStateHash.Add(IsStateHashed ? StateHash : AppStateHash.Empty, bytes);
+        StateHash = BytesHash.Add(IsStateHashed ? StateHash : BytesHash.Empty, bytes);
         IsStateHashed = true;
     }
 }

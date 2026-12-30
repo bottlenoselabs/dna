@@ -57,7 +57,7 @@ public readonly struct PluginLoad
                 return;
             }
 
-            _state->Result = GameLibrary.Register<TLibrary>(_state->GameSystems, _state->GameLayouts);
+            _state->Result = SystemLibrary.Register<TLibrary>(_state->GameSystems, _state->GameLayouts);
         }
     }
 

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class AppStateHash
+internal static class BytesHash
 {
     public const ulong Empty = 0xCBF29CE484222325;
 

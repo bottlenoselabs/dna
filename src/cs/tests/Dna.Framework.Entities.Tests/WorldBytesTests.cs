@@ -633,7 +633,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         }
 
         var header = MemoryMarshal.Read<WorldBytesHeader>(bytes);
-        header.Hash = AppStateHash.Add(AppStateHash.Empty, bytes[sizeof(WorldBytesHeader)..]);
+        header.Hash = BytesHash.Add(BytesHash.Empty, bytes[sizeof(WorldBytesHeader)..]);
         MemoryMarshal.Write(bytes, header);
     }
 

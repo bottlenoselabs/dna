@@ -14,7 +14,7 @@ internal sealed class MultiplayerTestNumbers
 
     public double NextShare()
     {
-        _last = AppStateHash.Add(_last, 1);
+        _last = BytesHash.Add(_last, 1);
         return (_last >> 11) / (double)(1ul << 53);
     }
 }

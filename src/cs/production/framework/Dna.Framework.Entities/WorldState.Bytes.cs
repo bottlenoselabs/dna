@@ -154,7 +154,7 @@ internal partial struct WorldState
             return new Error(ErrorCode.WrongVersion, "The bytes aren't a world, or another version of DNA wrote them."u8);
         }
 
-        if (header.Hash != AppStateHash.Add(AppStateHash.Empty, reader.Rest) || header.TypeCount is < 0 or > World.MaximumComponentCount || header.SingletonCount < 0 || header.SingletonCount > header.TypeCount)
+        if (header.Hash != BytesHash.Add(BytesHash.Empty, reader.Rest) || header.TypeCount is < 0 or > World.MaximumComponentCount || header.SingletonCount < 0 || header.SingletonCount > header.TypeCount)
         {
             return CreateDamagedError();
         }
@@ -233,7 +233,7 @@ internal partial struct WorldState
         unsafe
         {
             var header = MemoryMarshal.Read<WorldBytesHeader>(bytes);
-            header.Hash = AppStateHash.Add(AppStateHash.Empty, bytes[sizeof(WorldBytesHeader)..]);
+            header.Hash = BytesHash.Add(BytesHash.Empty, bytes[sizeof(WorldBytesHeader)..]);
             MemoryMarshal.Write(bytes, header);
         }
     }

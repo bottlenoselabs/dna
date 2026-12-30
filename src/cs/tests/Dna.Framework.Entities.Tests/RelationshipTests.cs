@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(Checks))]
 public sealed unsafe class RelationshipTests : IDisposable
 {
     private readonly World _world;
