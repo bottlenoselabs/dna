@@ -43,7 +43,8 @@ public static class EnemyFunctions
         {
             RunUnitsPerSecond = RunUnitsPerSecond,
             JumpUnitsPerSecond = CharacterFunctions.JumpUnitsPerSecond,
-            FullHealth = CharacterFunctions.FullHealth
+            FullHealth = CharacterFunctions.FullHealth,
+            Health = CharacterFunctions.FullHealth
         };
         return CharacterFunctions.Create(
             world,

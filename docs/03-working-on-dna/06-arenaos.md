@@ -53,7 +53,7 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
 
 The players win together when every enemy is gone, and lose when all of them are out of health. Their bullets hurt each other too. A second later, a screen shows who won, the match's time, and Play again and Quit to main menu.
 
-A player who's out and leaves is still out when they come back, until the next match.
+A player who leaves and comes back has the health they left with, and is still out if they were, until the next match.
 
 No match is counted while Crowd is on. Characters then come back two seconds after they're gone, and a new match starts afterwards, with everyone at full health.
 
