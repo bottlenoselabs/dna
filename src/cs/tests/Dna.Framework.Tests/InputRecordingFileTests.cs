@@ -200,6 +200,25 @@ public sealed class InputRecordingFileTests : IDisposable
     }
 
     [Fact]
+    public void WhenBlocksCannotBeMadeSmaller_ThenEachEntryIsKept()
+    {
+        var text = new System.Text.StringBuilder();
+        var hash = 1ul;
+        for (var i = 0; i < 20_000; i++)
+        {
+            hash = (hash * 6364136223846793005) + 1442695040888963407;
+            _ = text.Append(null, $"1 State {hash ^ (hash >> 32):x16}\n");
+        }
+
+        System.IO.File.WriteAllText(TextPath, text.ToString());
+
+        Convert(TextPath, BinaryPath);
+        Convert(BinaryPath, NewTextPath);
+
+        Assert.Equal(text.ToString(), System.IO.File.ReadAllText(NewTextPath));
+    }
+
+    [Fact]
     public void GivenARecordingThatWasCut_WhenItIsRead_ThenItHasTheBlocksBeforeAndAWarning()
     {
         var longText = CreateLongText(6000);
@@ -287,6 +306,32 @@ public sealed class InputRecordingFileTests : IDisposable
 
         Convert(Path.Combine(_folder, "crashed.recording"), NewTextPath);
         Assert.Equal("1 Time 0.6\n2 Time 0.6\n3 Time 0.6\n", System.IO.File.ReadAllText(NewTextPath));
+    }
+
+    [Fact]
+    public void WhenEachFlushHasTheSamePacket_ThenOnlyTheFirstTakesItsWholeSize()
+    {
+        const int PacketCount = 100;
+        var packet = new byte[256];
+        for (var i = 0; i < packet.Length; i++)
+        {
+            packet[i] = (byte)i;
+        }
+
+        Assert.True(NetworkAddress.TryParse("10.0.0.1:1"u8, 0, out var from));
+        Assert.False(InputRecording.Create(Encoding.UTF8.GetBytes(BinaryPath), out var recording).IsError);
+        for (var i = 0; i < PacketCount; i++)
+        {
+            recording.WritePacket(from, packet);
+            recording.Flush();
+        }
+
+        Assert.True(recording.Destroy());
+
+        Convert(BinaryPath, NewTextPath);
+        var line = $"1 Packet 10.0.0.1:1 {System.Convert.ToHexStringLower(packet)}\n";
+        Assert.Equal(string.Concat(Enumerable.Repeat(line, PacketCount)), System.IO.File.ReadAllText(NewTextPath));
+        Assert.InRange(new System.IO.FileInfo(BinaryPath).Length, 1, PacketCount * packet.Length / 4);
     }
 
     [Fact]
