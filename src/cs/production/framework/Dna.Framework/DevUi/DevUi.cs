@@ -13,13 +13,20 @@ public static partial class DevUi
             return false;
         }
 
-        if (inputEvent.Type != InputEventType.KeyDown || inputEvent.Key != Key.Grave)
+        ref var timeline = ref Ui.State.Timeline;
+        if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Grave)
+        {
+            SwitchTimeline(ref timeline, !timeline.IsShown);
+            return true;
+        }
+
+        var isKey = inputEvent.Type is InputEventType.KeyDown or InputEventType.KeyRepeat;
+        if (!isKey || !timeline.IsFocused)
         {
             return false;
         }
 
-        ref var timeline = ref Ui.State.Timeline;
-        SwitchTimeline(ref timeline, !timeline.IsShown);
+        HandleTimelineKey(ref timeline, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
         return true;
     }
 

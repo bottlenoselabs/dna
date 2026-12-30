@@ -8,10 +8,13 @@ internal struct DevUiTimelineLayout
     public UiRectangle Window;
     public UiRectangle Tracks;
     public float ThreadRowHeight;
+    public float InfoHeight;
     public float LegendHeight;
+    public float HintsHeight;
     public long FrameNumber;
     public long StartTicks;
     public long EndTicks;
+    public double ShownStartTicks;
     public double PixelsPerTick;
     public int WorkerCount;
 }

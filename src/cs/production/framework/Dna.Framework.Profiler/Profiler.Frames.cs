@@ -11,6 +11,8 @@ public static partial class Profiler
     private const int EventsKeptForWriting = EventsPerThread / 8;
     private const int ReadableEventsPerThread = EventsPerThread - EventsKeptForWriting;
 
+    internal static long NewestFrameNumber => IsEnabled ? State.NewestKeptFrame : 0;
+
     internal static int ThreadCount => IsEnabled ? State.WorkerCount + 1 : 0;
 
     private static int KeptThreadCount => TargetPlatform.IsBrowser ? 1 : ProfilerThreads.Length;
@@ -20,6 +22,21 @@ public static partial class Profiler
         if (IsEnabled)
         {
             State.IsWantedByTimeline = isRecorded;
+        }
+    }
+
+    internal static void HoldFrames(bool areHeld)
+    {
+        if (!IsEnabled)
+        {
+            return;
+        }
+
+        ref var state = ref State;
+        state.AreFramesWantedHeld = areHeld;
+        if (areHeld)
+        {
+            state.AreFramesHeld = true;
         }
     }
 
@@ -55,7 +72,8 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        var firstInFrame = GetFrame(ref state, frameNumber - 1).EventCounts[thread];
+        var isFirst = frameNumber == state.FirstKeptFrame;
+        var firstInFrame = isFirst ? state.EventCountsBeforeTheFirst[thread] : GetFrame(ref state, frameNumber - 1).EventCounts[thread];
         var endInFrame = GetFrame(ref state, frameNumber).EventCounts[thread];
         var firstReadable = Volatile.Read(ref state.Threads[thread].EventCount) - ReadableEventsPerThread;
         firstNumber = Math.Min(Math.Max(firstInFrame, firstReadable), endInFrame);
@@ -135,7 +153,7 @@ public static partial class Profiler
         long endTicks,
         int depth)
     {
-        if (state.Events == 0 || thread >= KeptThreadCount)
+        if (state.Events == 0 || state.AreFramesHeld || thread >= KeptThreadCount)
         {
             return;
         }
@@ -149,15 +167,40 @@ public static partial class Profiler
         Volatile.Write(ref eventCount, eventCount + 1);
     }
 
+    private static void KeepFramesAgain(ref ProfilerState state)
+    {
+        state.AreFramesHeld = false;
+        state.IsNextFrameTheFirst = true;
+        ReadEventCounts(ref state, ref state.EventCountsWhenLetGo);
+    }
+
+    private static void ReadEventCounts(ref ProfilerState state, ref ProfilerEventCounts counts)
+    {
+        for (var i = 0; i < ProfilerThreads.Length; i++)
+        {
+            counts[i] = Volatile.Read(ref state.Threads[i].EventCount);
+        }
+    }
+
     private static void KeepFrame(ref ProfilerState state, long endTicks)
     {
+        if (state.AreFramesHeld)
+        {
+            return;
+        }
+
+        if (state.IsNextFrameTheFirst)
+        {
+            state.IsNextFrameTheFirst = false;
+            state.FirstKeptFrame = state.FrameNumber;
+            state.EventCountsWhenLetGo[..].CopyTo(state.EventCountsBeforeTheFirst[..]);
+        }
+
+        state.NewestKeptFrame = state.FrameNumber;
         ref var frame = ref GetFrame(ref state, state.FrameNumber);
         frame.StartTicks = state.FrameStartTicks;
         frame.EndTicks = endTicks;
-        for (var i = 0; i < ProfilerThreads.Length; i++)
-        {
-            frame.EventCounts[i] = Volatile.Read(ref state.Threads[i].EventCount);
-        }
+        ReadEventCounts(ref state, ref frame.EventCounts);
     }
 
     private static void ReserveEvents(ref ProfilerState state)
@@ -194,8 +237,9 @@ public static partial class Profiler
             return false;
         }
 
-        var newest = State.FrameNumber;
-        return frameNumber > 0 && frameNumber <= newest && frameNumber > newest - KeptFrameCount;
+        ref var state = ref State;
+        var oldest = Math.Max(state.FirstKeptFrame, state.NewestKeptFrame - KeptFrameCount + 1);
+        return frameNumber > 0 && frameNumber >= oldest && frameNumber <= state.NewestKeptFrame;
     }
 
     private static ref ProfilerFrame GetFrame(ref ProfilerState state, long number)

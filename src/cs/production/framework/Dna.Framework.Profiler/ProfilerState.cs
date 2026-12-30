@@ -7,6 +7,9 @@ internal struct ProfilerState
 {
     public bool IsWanted;
     public bool IsWantedByTimeline;
+    public bool AreFramesHeld;
+    public bool AreFramesWantedHeld;
+    public bool IsNextFrameTheFirst;
     public bool IsRecording;
     public bool IsFull;
     public bool IsFullOfJobs;
@@ -16,6 +19,8 @@ internal struct ProfilerState
     public MemoryThreadAllocations FrameStartAllocations;
     public nint ThreadAllocations;
     public long FrameNumber;
+    public long FirstKeptFrame;
+    public long NewestKeptFrame;
     public int Window;
     public int NodeCount;
     public int OpenCount;
@@ -39,6 +44,8 @@ internal struct ProfilerState
     public ProfilerWorkers Workers;
     public ProfilerThreads Threads;
     public ProfilerFrames Frames;
+    public ProfilerEventCounts EventCountsBeforeTheFirst;
+    public ProfilerEventCounts EventCountsWhenLetGo;
     public nint Events;
 
     public readonly ref MemoryThreadAllocations GetThreadAllocations()

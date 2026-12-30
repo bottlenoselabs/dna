@@ -321,7 +321,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         var outline = GameUi.GetSafeArea(GameArea);
         Assert.Equal(300, Ui.State.Quads.Count);
-        Assert.True(HasOutline(outline.Size));
+        Assert.True(HasOutline(outline.Size, UiColors.Accent));
         Assert.True(HasColor(DevUiColors.BlockOther));
     }
 
@@ -377,6 +377,7 @@ public sealed class DevUiTimelineTests : IDisposable
                 Assert.Equal(new Vector2(MathF.Round(quad.TopLeft.X), MathF.Round(quad.TopLeft.Y)), quad.TopLeft);
                 Assert.InRange(quad.TopLeft.Y, safeArea.Position.Y - scale, safeArea.Position.Y + safeArea.Size.Y);
                 Assert.InRange(quad.BottomRight.Y, safeArea.Position.Y, safeArea.Position.Y + safeArea.Size.Y + scale);
+                Assert.InRange(quad.BottomRight.X, safeArea.Position.X, safeArea.Position.X + safeArea.Size.X + scale);
             }
         }
     }
@@ -470,6 +471,7 @@ public sealed class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         Profiler.SetWorkerCount(workerCount);
         _ = Down(Key.Grave);
+        _ = Down(Key.Escape);
         RunFrame();
 
         RunFrame();
@@ -537,6 +539,629 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.Contains("DevUi.Show goes outside", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void GivenAnOpenTimeline_WhenKeysArePressed_ThenTheyAreItsUntilEscape()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        RunFrame();
+        var size = GameUi.GetSafeArea(GameArea).Size;
+        var hadFocus = HasOutline(size, UiColors.Accent);
+        var isUsed = Down(Key.W);
+
+        var isEscapeUsed = Down(Key.Escape);
+        RunFrame();
+
+        Assert.True(hadFocus);
+        Assert.True(isUsed);
+        Assert.True(isEscapeUsed);
+        Assert.False(Down(Key.W));
+        Assert.False(Down(Key.LeftArrow));
+        Assert.False(Down(Key.Escape));
+        Assert.True(HasOutline(size, UiColors.BorderStrong));
+        Assert.False(Ui.State.Timeline.IsBlockSelected);
+    }
+
+    [Theory]
+    [InlineData(InputEventType.KeyUp)]
+    [InlineData(InputEventType.MouseButtonDown)]
+    public void GivenAnOpenTimeline_WhenAnotherInputComes_ThenItIsTheGames(InputEventType type)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        var isUsed = Send(type, Key.W);
+
+        Assert.False(isUsed);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftArrow)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.UpArrow)]
+    [InlineData(Key.DownArrow)]
+    public void GivenNoSelectedBlock_WhenAnArrowIsPressed_ThenAnInnermostBlockIsSelectedAndOutlined(Key key)
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        DevUi.SetBlockKind("Wind"u8, "Air"u8);
+
+        _ = Down(key);
+        RunFrame();
+
+        Assert.Equal("Wind", GetSelectedName());
+        AssertOutlined(DevUiColors.Block1);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenLeftOrRightIsPressed_ThenTheNextInnermostBlockOfItsThreadIsSelected()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+
+        var names = new List<string>();
+        foreach (var key in new[] { Key.RightArrow, Key.RightArrow, Key.RightArrow, Key.LeftArrow, Key.LeftArrow, Key.LeftArrow })
+        {
+            _ = Down(key);
+            names.Add(GetSelectedName());
+        }
+
+        Assert.Equal(["Cells", "Draw", "Draw", "Cells", "Wind", "Wind"], names);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenUpOrDownIsPressed_ThenTheNearestBlockOfTheNextThreadWithBlocksIsSelected()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.RightArrow);
+
+        _ = Down(Key.DownArrow);
+        var below = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        _ = Down(Key.DownArrow);
+        var last = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        _ = Down(Key.DownArrow);
+        var afterTheLast = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        _ = Down(Key.UpArrow);
+        _ = Down(Key.UpArrow);
+        var above = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+
+        Assert.Equal((1, "Middle"), below);
+        Assert.Equal((3, "Far"), last);
+        Assert.Equal(last, afterTheLast);
+        Assert.Equal((0, "Draw"), above);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenManyFramesRun_ThenItsFrameStaysUntilEscapeAndThenTheNewestIsShown()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var held = Ui.State.Timeline.FrameNumber;
+        _ = Down(Key.RightArrow);
+
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame();
+        }
+
+        var whileHeld = Ui.State.Timeline.FrameNumber;
+        var name = GetSelectedName();
+        _ = Down(Key.Escape);
+        RunFrame();
+        var isDrawnAtOnce = !Ui.State.Quads.IsEmpty;
+        for (var frame = 0; frame < 20; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.Equal(held, whileHeld);
+        Assert.Equal("Wind", name);
+        Assert.True(isDrawnAtOnce);
+        Assert.True(Ui.State.Timeline.FrameNumber > held + Profiler.KeptFrameCount);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenTheTimelineClosesAndOpens_ThenNothingIsSelectedOrHeld()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var held = Ui.State.Timeline.FrameNumber;
+        _ = Down(Key.RightArrow);
+
+        _ = Down(Key.Grave);
+        RunFrame();
+        _ = Down(Key.Grave);
+        for (var frame = 0; frame < 20; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.False(Ui.State.Timeline.IsBlockSelected);
+        Assert.NotEqual(held, Ui.State.Timeline.FrameNumber);
+        Assert.False(Ui.State.Quads.IsEmpty);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenTheProfilerForgetsItsFrames_ThenTheTimelineGoesOn()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+        Profiler.RecordForTimeline(false);
+        RunFrame();
+        Profiler.RecordForTimeline(true);
+
+        for (var frame = 0; frame < 4; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.False(Ui.State.Timeline.IsBlockSelected);
+        Assert.False(Ui.State.Quads.IsEmpty);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenABlockIsSelected_ThenWhatItIsAndWhereItRanIsWritten()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Cells"u8, "Ground"u8);
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+
+        _ = Down(Key.RightArrow);
+        RunFrame();
+
+        var text = ReadText();
+        Assert.Contains("Cells2.00msfrom3.00msonGameGroundInStep/Air.2withthisnameintheframe,3.00msinall.", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenABlockInAnotherWithItsName_WhenItIsSelected_ThenTheirTimeCountsOnce()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        Profiler.MarkFrame();
+        AddBlock("Cells"u8, 1, 2, 1);
+        AddBlock("Cells"u8, 1, 4, 0);
+        AddBlock("Cells"u8, 5, 6, 1);
+        AddBlock("Step"u8, 5, 7, 0);
+        AddEvent(1, "Cells"u8, 1, 3, 0);
+        RunFrame();
+
+        _ = Down(Key.RightArrow);
+        RunFrame();
+
+        Assert.Contains("4withthisnameintheframe,6.00msinall.", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenABatchInAnotherOfItsWorker_WhenOneIsSelected_ThenTheyAreInTheOrderTheyBeganAndTheirTimeCountsOnce()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        Profiler.MarkFrame();
+        AddEvent(1, "Cells"u8, 1, 2, 0);
+        AddEvent(1, "Cells"u8, 4, 5, 0);
+        AddEvent(1, "Wind"u8, 6, 7, 0);
+        AddEvent(1, "Cells"u8, 3, 8, 0);
+        RunFrame();
+        _ = Down(Key.RightArrow);
+
+        var starts = new List<double>();
+        for (var press = 0; press < 5; press++)
+        {
+            starts.Add(GetSelectedStart());
+            _ = Send(InputEventType.KeyRepeat, Key.RightArrow);
+        }
+
+        _ = Down(Key.LeftArrow);
+        RunFrame();
+
+        Assert.Equal([1, 3, 4, 6, 6], starts);
+        Assert.Equal(4, GetSelectedStart());
+        Assert.Contains("3withthisnameintheframe,6.00msinall.", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAShownFrameThatIsNoLongerKept_WhenAnArrowIsPressed_ThenABlockOfTheNewestIsSelected()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        for (var frame = 0; frame < Profiler.KeptFrameCount; frame++)
+        {
+            Profiler.Begin("Later"u8);
+            Profiler.End();
+            Profiler.MarkFrame();
+        }
+
+        _ = Down(Key.RightArrow);
+
+        Assert.Equal("Later", GetSelectedName());
+        Assert.Equal(Profiler.NewestFrameNumber, Ui.State.Timeline.FrameNumber);
+    }
+
+    [Fact]
+    public void GivenASelectedBlockOfAWorker_WhenItsRowNoLongerFits_ThenItHasNoOutlineAndUpGoesToARowThatDoes()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        for (var press = 0; press < shownWorkerCount + 2; press++)
+        {
+            _ = Down(Key.DownArrow);
+        }
+
+        var selected = Ui.State.Timeline.SelectedThread;
+        ShowInHalf();
+        var outlineCount = FindSelectionOutlines().Length;
+        _ = Down(Key.UpArrow);
+
+        Assert.Equal(shownWorkerCount + 1, selected);
+        Assert.Equal(0, outlineCount);
+        Assert.Equal(shownWorkerCount, Ui.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenMoreWorkersThanFit_WhenDownIsPressed_ThenOnlyShownOnesAreSelected()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        ShowInHalf();
+
+        for (var press = 0; press < shownWorkerCount + 5; press++)
+        {
+            _ = Down(Key.DownArrow);
+        }
+
+        Assert.Equal(shownWorkerCount, Ui.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenABlockAtTheStartOfTheFrame_WhenItIsZoomedCloseUp_ThenTheViewBeginsWithTheFrame()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        RunFrame();
+
+        var outline = Assert.Single(FindSelectionOutlines());
+        Assert.Equal(GetTracksWidth() / 12, outline.TopLeft.X + 2 - GetTracksLeft(), 1f);
+    }
+
+    [Fact]
+    public void GivenEarlierBlocks_WhenALaterOneIsZoomedCloseUp_ThenTheyAreLeftOut()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.RightArrow);
+
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        RunFrame();
+
+        Assert.Equal("Late", GetSelectedName());
+        var blocks = FindWorkerBlocks();
+        Assert.Equal(3, blocks.Length);
+        Assert.All(blocks, static block => Assert.True(block.TopLeft.X > GetTracksLeft()));
+    }
+
+    [Fact]
+    public void GivenABlockBesideTheSelectedOne_WhenTheBlocksAroundItAreWritten_ThenItIsNotOne()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        _ = Down(Key.RightArrow);
+        RunFrame();
+
+        Assert.Contains("InStep/Air.1withthisname", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenABlockIsSelected_ThenTheBlocksThatWereLostBeforeAreCounted()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        {
+            AddEvent(1, "Later"u8, 17, 18, 0);
+        }
+
+        _ = Down(Key.RightArrow);
+
+        Assert.Equal(3, Ui.State.Timeline.LostCount);
+    }
+
+    [Theory]
+    [InlineData(false, "WholeframeEscBacktogame`Close")]
+    [InlineData(true, "AgainstthetargetsEscBacktogame`Close")]
+    public void WhenTheTimelineHasFocus_ThenItsKeysAreWritten(bool isZoomed, string hints)
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        if (isZoomed)
+        {
+            _ = Down(Key.Z);
+        }
+
+        RunFrame();
+        var focused = ReadText();
+        _ = Down(Key.Escape);
+        RunFrame();
+
+        Assert.Contains("ArrowsBlockandthreadZZoom:" + hints, focused, StringComparison.Ordinal);
+        Assert.DoesNotContain("Backtogame", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenDeepBlocksWithLongNames_WhenTheInnermostIsSelected_ThenItIsNoProblem()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        for (var depth = Profiler.MaximumDepth - 1; depth >= 0; depth--)
+        {
+            AddBlock("A block with a name that's long"u8, 1, 2, depth);
+        }
+
+        RunFrame();
+        _ = Down(Key.RightArrow);
+        RunFrame();
+
+        _ = Assert.Single(FindSelectionOutlines());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenZIsPressed_ThenTheZoomGoesRoundAndIsOnlyCloseUpWithASelectedBlock()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        var without = PressZThreeTimes();
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.Z);
+        var with = PressZThreeTimes();
+
+        Assert.Equal([DevUiTimelineZoom.Targets, DevUiTimelineZoom.WholeFrame, DevUiTimelineZoom.Targets], without);
+        Assert.Equal([DevUiTimelineZoom.WholeFrame, DevUiTimelineZoom.Targets, DevUiTimelineZoom.CloseUp], with);
+    }
+
+    [Fact]
+    public void WhenZIsHeldDown_ThenItZoomsOnce()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.Z);
+
+        var isUsed = Send(InputEventType.KeyRepeat, Key.Z);
+
+        Assert.True(isUsed);
+        Assert.Equal(DevUiTimelineZoom.Targets, Ui.State.Timeline.Zoom);
+    }
+
+    [Fact]
+    public void WhenItIsZoomedToTheTargets_ThenAShortFrameHasAllThreeBands()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        _ = Down(Key.Z);
+        RunFrame();
+
+        var target = FindBand();
+        var width = target.BottomRight.X - target.TopLeft.X;
+        var tracksWidth = GetTracksWidth();
+        Assert.Equal(tracksWidth / (2 * 1.15f), width, 1f);
+        Assert.True(HasSurface(DevUiColors.FrameAcceptable));
+        Assert.True(HasSurface(DevUiColors.FrameSlow));
+    }
+
+    [Fact]
+    public void WhenItIsZoomedCloseUp_ThenTheBlockIsATwelfthOfTheWidthAndBlocksOutOfViewAreLeftOut()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        RunFrame();
+
+        var tracksWidth = GetTracksWidth();
+        var block = Assert.Single(FindWorkerBlocks());
+        Assert.Equal("Early", GetSelectedName());
+        Assert.Equal(tracksWidth / 12, block.BottomRight.X - block.TopLeft.X, 2f);
+        Assert.Equal(tracksWidth * 0.35f, block.TopLeft.X - GetTracksLeft(), 1f);
+        AssertOutlined(block.Color);
+        var bandHeight = FindBand().BottomRight.Y - FindBand().TopLeft.Y;
+        var firstMark = FindQuads(UiColors.TextMuted).First(static mark => mark.Kind == UiQuadKind.Rectangle);
+        var shownStart = 2 - (0.1f * 12 * 0.35f);
+        Assert.Equal((1.6f - shownStart) / (0.1f * 12) * tracksWidth, firstMark.TopLeft.X - GetTracksLeft(), 1f);
+        Assert.DoesNotContain(FindQuads(UiColors.Text), line => line.BottomRight.Y - line.TopLeft.Y == bandHeight);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenACloseUp_WhenEscapeIsPressed_ThenTheWholeFrameIsShown()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+
+        _ = Down(Key.Escape);
+        RunFrame();
+
+        Assert.Equal(DevUiTimelineZoom.WholeFrame, Ui.State.Timeline.Zoom);
+        Assert.False(Ui.State.Quads.IsEmpty);
+    }
+
+    private static int ShowMoreWorkersThanFitInHalf()
+    {
+        const int MoreWorkers = 40;
+        Profiler.SetWorkerCount(MoreWorkers);
+        _ = Down(Key.Grave);
+        RunFrame();
+        Profiler.MarkFrame();
+        ShowInHalf();
+        var shownWorkerCount = Ui.State.Timeline.ShownWorkerCount;
+        for (var worker = 1; worker <= MoreWorkers; worker++)
+        {
+            AddEvent(worker, "Cells"u8, 1, 2, 0);
+        }
+
+        Ui.State.Timeline.FrameNumber = 0;
+        RunFrame();
+        Assert.InRange(shownWorkerCount, 1, MoreWorkers - 2);
+        Assert.Equal(MoreWorkers, Ui.State.Timeline.ShownWorkerCount);
+        return shownWorkerCount;
+    }
+
+    private static void ShowInHalf()
+    {
+        UiTestFrame.Begin(Width, Height / 2, 1);
+        DevUi.Show(new GpuViewport { Size = new Vector2(Width, Height / 2) });
+    }
+
+    private static void ShowBlocks()
+    {
+        _ = Down(Key.Grave);
+        RunFrame();
+        Profiler.MarkFrame();
+        AddBlock("Wind"u8, 1, 2, 2);
+        AddBlock("Cells"u8, 3, 5, 2);
+        AddBlock("Air"u8, 1, 6, 1);
+        AddBlock("Step"u8, 0, 7, 0);
+        AddBlock("Draw"u8, 8, 9, 0);
+        AddEvent(1, "Early"u8, 2, 2.1, 0);
+        AddEvent(1, "Middle"u8, 3.5, 4, 0);
+        AddEvent(1, "Late"u8, 10, 11, 0);
+        AddEvent(3, "Far"u8, 12, 13, 0);
+        AddEvent(3, "Cells"u8, 14, 15, 0);
+        RunFrame();
+    }
+
+    private static void AddBlock(
+        ReadOnlySpan<byte> name,
+        double start,
+        double end,
+        int depth)
+    {
+        AddEvent(
+            0,
+            name,
+            start,
+            end,
+            depth);
+    }
+
+    private static unsafe void AddEvent(
+        int thread,
+        ReadOnlySpan<byte> name,
+        double start,
+        double end,
+        int depth)
+    {
+        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
+        var ticksPerMillisecond = Stopwatch.Frequency / 1000.0;
+        var openCount = state->OpenCount;
+        state->OpenCount = depth;
+        Profiler.AddBatchEvent(
+            thread,
+            new StringInline(name),
+            state->FrameStartTicks + (long)(start * ticksPerMillisecond),
+            state->FrameStartTicks + (long)(end * ticksPerMillisecond));
+        state->OpenCount = openCount;
+    }
+
+    private static string GetSelectedName()
+    {
+        ref var timeline = ref Ui.State.Timeline;
+        Assert.True(timeline.IsBlockSelected);
+        return Encoding.UTF8.GetString(Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).Name.AsUtf8());
+    }
+
+    private static double GetSelectedStart()
+    {
+        ref var timeline = ref Ui.State.Timeline;
+        _ = Profiler.TryGetFrame(timeline.FrameNumber, out var frameStart, out _);
+        var startTicks = Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).StartTicks - frameStart;
+        return Math.Round(startTicks * 1000.0 / Stopwatch.Frequency, 3);
+    }
+
+    private static DevUiTimelineZoom[] PressZThreeTimes()
+    {
+        var zooms = new DevUiTimelineZoom[3];
+        for (var press = 0; press < zooms.Length; press++)
+        {
+            _ = Down(Key.Z);
+            zooms[press] = Ui.State.Timeline.Zoom;
+        }
+
+        return zooms;
+    }
+
+    private static UiQuad[] FindSelectionOutlines()
+    {
+        var outlines = new List<UiQuad>();
+        foreach (var quad in Ui.State.Quads.AsSpan())
+        {
+            if (quad.BorderColor == UiColors.Accent && quad.BorderWidth == 2 && quad.CornerRadii == Vector4.Zero)
+            {
+                outlines.Add(quad);
+            }
+        }
+
+        return [.. outlines];
+    }
+
+    private static void AssertOutlined(Vector4 color)
+    {
+        var outline = Assert.Single(FindSelectionOutlines());
+        var border = new Vector2(2);
+        Assert.Contains(FindQuads(color), block => block.TopLeft - border == outline.TopLeft && block.BottomRight + border == outline.BottomRight);
+    }
+
+    private static string ReadText()
+    {
+        var characters = new List<char>();
+        foreach (var quad in Ui.State.Quads.AsSpan())
+        {
+            if (quad.Kind == UiQuadKind.Glyph)
+            {
+                characters.Add((char)Ui.State.Font.CodePoints[(int)quad.Index]);
+            }
+        }
+
+        return new string([.. characters]);
+    }
+
+    private static float GetTracksLeft()
+    {
+        return GameUi.GetSafeArea(GameArea).Position.X + 96;
+    }
+
+    private static float GetTracksWidth()
+    {
+        return GameUi.GetSafeArea(GameArea).Size.X - 96 - 44;
+    }
+
     private static void InitializeOrSkip()
     {
         var initialized = GpuDevice.Initialize(default);
@@ -568,9 +1193,14 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static bool Down(Key key)
     {
+        return Send(InputEventType.KeyDown, key);
+    }
+
+    private static bool Send(InputEventType type, Key key)
+    {
         var inputEvent = new InputEvent
         {
-            Type = InputEventType.KeyDown,
+            Type = type,
             Key = key
         };
         return DevUi.HandleEvent(inputEvent);
@@ -608,11 +1238,11 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static bool HasOutline(Vector2 size)
+    private static bool HasOutline(Vector2 size, Vector4 color)
     {
         foreach (var quad in Ui.State.Quads.AsSpan())
         {
-            if (quad.BorderColor == UiColors.BorderStrong && quad.BottomRight - quad.TopLeft == size)
+            if (quad.BorderColor == color && quad.BottomRight - quad.TopLeft == size)
             {
                 return true;
             }
@@ -640,7 +1270,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var blocks = new List<UiQuad>();
         foreach (var quad in Ui.State.Quads.AsSpan())
         {
-            if (quad.Kind == UiQuadKind.Rectangle && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
+            if (quad.Kind == UiQuadKind.Rectangle && quad.Color.W > 0 && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
             {
                 blocks.Add(quad);
             }

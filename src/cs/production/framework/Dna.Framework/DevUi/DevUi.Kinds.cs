@@ -69,6 +69,19 @@ public static partial class DevUi
         return GetKindColor(number);
     }
 
+    private static bool TryGetKind(in StringInline block, out StringInline kind)
+    {
+        ref var kinds = ref Ui.State.Kinds;
+        kind = default;
+        if (kinds.Names.Count == 0 || !kinds.Numbers.TryGetValue(block, out var number) || number == OtherKind)
+        {
+            return false;
+        }
+
+        kind = kinds.Names[number - 1];
+        return true;
+    }
+
     private static Vector4 GetKindColor(int number)
     {
         return number switch
@@ -120,7 +133,7 @@ public static partial class DevUi
 
         ref var kinds = ref Ui.State.Kinds;
         var bottomRight = layout.Window.Position + layout.Window.Size;
-        var position = new Vector2(layout.Window.Position.X, bottomRight.Y - layout.LegendHeight);
+        var position = new Vector2(layout.Window.Position.X, bottomRight.Y - layout.HintsHeight - layout.LegendHeight);
         AddRowLine(layout, position.Y);
         var topLeft = position + new Vector2(UiSizes.Space2, UiSizes.Space1);
         var cursor = Vector2.Zero;
