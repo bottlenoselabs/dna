@@ -8,13 +8,18 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal struct StudioGame : IApp
 {
     public const string Variable = "DNA_TESTS_STUDIO";
+    public const string SoundLine = "sound";
     public const int ExitCode = 7;
     private const int LastStep = 3;
+    private const int SlowTextureSize = 4096;
+    private const int SlowPassCount = 64;
+
+    public static byte[] PixelColor { get; } = [255, 0, 255, 255];
 
     [ModuleInitializer]
     internal static void RunIfAsked()
     {
-        if (Environment.GetEnvironmentVariable(Variable) == null)
+        if (!Enum.TryParse<GpuFormat>(Environment.GetEnvironmentVariable(Variable), out var format))
         {
             return;
         }
@@ -24,13 +29,21 @@ internal struct StudioGame : IApp
             Id = "dna.tests"u8,
             HasWindow = false,
             Width = 16,
-            Height = 16
+            Height = 16,
+            SwapchainFormat = format
         };
         Environment.Exit(App.Run<StudioGame>(options));
     }
 
     public static int Run()
     {
+        Console.WriteLine(Audio.IsPlaying ? SoundLine : "silence");
+        GpuTexture slowTexture = default;
+        if (App.SharedState.IsShownInStudio)
+        {
+            slowTexture = GpuDevice.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
+        }
+
         var clock = new GameClock(60) { IsPaused = true };
         while (clock.StepCount < LastStep && App.BeginFrame(out var frame))
         {
@@ -40,9 +53,32 @@ internal struct StudioGame : IApp
             {
             }
 
+            if (frame.TryGetRenderTarget(out var renderTarget))
+            {
+                for (var i = 0; i < SlowPassCount && slowTexture.IsAlive; i++)
+                {
+                    Clear(frame.Commands, slowTexture);
+                }
+
+                Clear(frame.Commands, renderTarget);
+            }
+
             frame.End();
         }
 
+        GpuDevice.WaitIdle();
+        slowTexture.Destroy();
         return ExitCode;
+    }
+
+    private static void Clear(GpuCommands commands, GpuTexture texture)
+    {
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = texture,
+            ClearColor = new Vector4(1, 0, 1, 1)
+        };
+        commands.BeginRenderPass(renderPass);
+        commands.EndRenderPass();
     }
 }

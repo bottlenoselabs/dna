@@ -162,7 +162,7 @@ public sealed class StudioConnectionTests : IDisposable
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
-        start.Environment[StudioGame.Variable] = "1";
+        start.Environment[StudioGame.Variable] = GpuSharedTextures.Format.ToString();
         _game = Process.Start(start)!;
         _game.StandardInput.AutoFlush = true;
         return _game;

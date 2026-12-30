@@ -16,6 +16,8 @@ public readonly ref struct ModulesOptions
 
     public bool HasWindow { get; init; }
 
+    public bool HasSound { get; init; }
+
     public WindowOptions Window { get; init; }
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;

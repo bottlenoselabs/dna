@@ -92,7 +92,7 @@ public static class Modules
             }
         }
 
-        result = Audio.Initialize(options.HasWindow);
+        result = Audio.Initialize(options.HasSound);
         if (result.IsError)
         {
             return result.Error;

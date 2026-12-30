@@ -27,6 +27,7 @@ public static class StudioConnection
             _isAnswerDue |= TryObey(request, ref clock);
         }
 
+        StudioView.SendFinished(App.CompletedCount);
         if (_isAnswerDue)
         {
             var answer = Memory.LocalStack.CreateStringBounded(AnswerCapacity);
@@ -38,6 +39,7 @@ public static class StudioConnection
         if (hasEnded)
         {
             clock.IsPaused &= !_isPausedByStudio;
+            StudioView.Abandon();
             Shutdown();
         }
     }
@@ -59,6 +61,12 @@ public static class StudioConnection
 
     internal static bool TryObey(StringSpan request, ref GameClock clock)
     {
+        if (request.AsUtf8().StartsWith("free "u8))
+        {
+            StudioView.GiveBack(request.AsUtf8()["free "u8.Length..]);
+            return false;
+        }
+
         var isPause = request == "pause"u8;
         var isResume = request == "resume"u8;
         var isStep = request == "step"u8;
