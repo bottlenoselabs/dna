@@ -237,7 +237,7 @@ public sealed class JobsProfilerTests : IDisposable
     [Fact]
     public void WhenThereAreAsManyWorkersAsThereCanBe_ThenTheProfilerHasRoomForEach()
     {
-        Assert.True(Jobs.MaximumWorkerCount < ProfilerWorkerNodes.Length);
+        Assert.True(Jobs.MaximumWorkerThreadCount < ProfilerWorkerNodes.Length);
     }
 
     private static void Start()

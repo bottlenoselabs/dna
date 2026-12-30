@@ -487,10 +487,12 @@ public static class App
         _fixedFrameTime = frameTime;
         _frameLimit = frameCount;
         _firstFrameNumber = _frameCount + 1;
+        var jobsOptions = options.Jobs;
+        jobsOptions.WorkerThreadCount = commandLine.WorkerThreadCount ?? jobsOptions.WorkerThreadCount;
         var modulesOptions = new ModulesOptions
         {
             Memory = options.Memory,
-            Jobs = options.Jobs,
+            Jobs = jobsOptions,
             HasWindow = _hasWindow,
             HasSound = _hasWindow || commandLine.IsShownInStudio,
             Window = new WindowOptions

@@ -22,7 +22,7 @@ internal partial struct WorldState
     private ArrayBounded<SystemState> _systems;
     private EntityCommandList _commands;
     private MemoryBlock _jobCommands;
-    private int _usedJobCommandsCount;
+    private int _usedJobCommandCount;
     private MemoryStack _stack;
     private bool _isDeferring;
     private bool _isProgressing;
@@ -59,7 +59,7 @@ internal partial struct WorldState
         _systems = ArrayBounded.Create<SystemState>(_allocator, World.MaximumSystemCount);
         _commands = default;
         _jobCommands = default;
-        _usedJobCommandsCount = 0;
+        _usedJobCommandCount = 0;
         _stack = MemoryStack.Create(_allocator);
         _isDeferring = false;
         _isProgressing = false;
@@ -1150,7 +1150,7 @@ internal partial struct WorldState
             return null;
         }
 
-        if (_usedJobCommandsCount != 0)
+        if (_usedJobCommandCount != 0)
         {
             Checks.Fail("A system scheduled a second job on entities: it can schedule one each time it runs."u8);
             return null;
@@ -1168,7 +1168,7 @@ internal partial struct WorldState
             _jobCommands = grown;
         }
 
-        _usedJobCommandsCount = batchCount;
+        _usedJobCommandCount = batchCount;
         return (EntityCommandList*)_jobCommands.Address;
     }
 
@@ -1176,13 +1176,13 @@ internal partial struct WorldState
     {
         Apply(ref _commands);
         _commands.Length = 0;
-        foreach (ref var commands in _jobCommands.AsSpan<EntityCommandList>()[.._usedJobCommandsCount])
+        foreach (ref var commands in _jobCommands.AsSpan<EntityCommandList>()[.._usedJobCommandCount])
         {
             Apply(ref commands);
             commands.Length = 0;
         }
 
-        _usedJobCommandsCount = 0;
+        _usedJobCommandCount = 0;
     }
 
     private void Apply(ref EntityCommandList commands)
@@ -1235,7 +1235,7 @@ internal partial struct WorldState
 
         _allocator.Free(_jobCommands);
         _jobCommands = default;
-        _usedJobCommandsCount = 0;
+        _usedJobCommandCount = 0;
     }
 
     private void SetBytes(

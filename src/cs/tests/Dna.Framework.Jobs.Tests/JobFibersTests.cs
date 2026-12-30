@@ -302,7 +302,7 @@ public sealed class JobFibersTests : IDisposable
         const int jobCount = 300;
         var options = new JobsOptions
         {
-            WorkerCount = workerCount,
+            WorkerThreadCount = workerCount,
             MaximumFiberCount = 1024
         };
         Assert.False(Jobs.Initialize(options).IsError);
@@ -358,7 +358,7 @@ public sealed class JobFibersTests : IDisposable
 
     private static void SendWhenAThreadSleeps()
     {
-        for (var i = 0; i < 5_000 && Jobs.SleepingWorkerCount == 0; i++)
+        for (var i = 0; i < 5_000 && Jobs.SleepingWorkerThreadCount == 0; i++)
         {
             Thread.Sleep(1);
         }

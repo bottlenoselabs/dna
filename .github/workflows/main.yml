@@ -329,6 +329,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: "Compare planetOS without workers"
+        timeout-minutes: 5
+        run: |
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          mkdir -p artifacts/recordings-without-workers
+          "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --worker-thread-count 0 --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input artifacts/recordings-without-workers/Games.PlanetOS.txt
+          .github/scripts/compare-recordings.sh artifacts/recordings artifacts/recordings-without-workers Games.PlanetOS
+
       - name: "Build planetOS in Debug"
         run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsEnabledGameLibrary=false
 

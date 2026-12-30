@@ -127,8 +127,8 @@ public static partial class Memory
         writer.WriteStartArray("allocators"u8);
         var statisticsScratch = Allocator.Allocate<MemoryAllocatorStatistics>(Math.Max(AllocatorCount, 1));
         var statistics = statisticsScratch.AsSpan<MemoryAllocatorStatistics>();
-        var statisticsCount = GetStatistics(statistics);
-        for (var i = 0; i < statisticsCount; i++)
+        var statisticCount = GetStatistics(statistics);
+        for (var i = 0; i < statisticCount; i++)
         {
             ref readonly var allocator = ref statistics[i];
             writer.WriteStartObject();

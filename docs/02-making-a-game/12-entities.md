@@ -114,7 +114,7 @@ var itsHerd = grazer.GetTarget<ChildOf>();
 
 - **`entity.Add<R>(target)`** adds the relationship, or gives it another target if the entity has it already: an entity has one target for each relationship. A target that was destroyed, is of another world, or is the entity itself, is a failed check.
 - **`entity.GetTarget<R>()`** gives the target, or no entity if it hasn't the relationship. `Has<R>()` and `Remove<R>()` work as they do for tags, and so do `With<R>()` and `Without<R>()` in queries.
-- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query or in a [parallel system](#systems):
+- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query, as here, or in a [parallel system](#systems), which can only read the targets:
 
 ```csharp
 foreach (var table in grazers.With<ChildOf>())

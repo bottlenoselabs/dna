@@ -36,7 +36,7 @@ public sealed class JobsTests : IDisposable
 
         Assert.True(job.IsDone);
         Assert.Equal(1, Read(counts));
-        Assert.Equal(WorkerCount, Jobs.WorkerCount);
+        Assert.Equal(WorkerCount, Jobs.WorkerThreadCount);
     }
 
     [Fact]
@@ -339,7 +339,7 @@ public sealed class JobsTests : IDisposable
 
         Assert.All(counts, static value => Assert.Equal(1, value));
         Assert.All(threadIds, static id => Assert.Equal(Thread.CurrentId, id));
-        Assert.Equal(0, Jobs.WorkerCount);
+        Assert.Equal(0, Jobs.WorkerThreadCount);
     }
 
     [Fact]
@@ -495,7 +495,7 @@ public sealed class JobsTests : IDisposable
     {
         Jobs.Shutdown();
 
-        var result = Jobs.Initialize(Jobs.MaximumWorkerCount + 1);
+        var result = Jobs.Initialize(Jobs.MaximumWorkerThreadCount + 1);
 
         Assert.True(result.IsError);
         Assert.False(Jobs.IsInitialized);
@@ -509,7 +509,7 @@ public sealed class JobsTests : IDisposable
         Jobs.Shutdown();
         var options = new JobsOptions
         {
-            WorkerCount = WorkerCount,
+            WorkerThreadCount = WorkerCount,
             MaximumFiberCount = fiberCount
         };
 
@@ -540,7 +540,7 @@ public sealed class JobsTests : IDisposable
         var asleepInARow = 0;
         for (var look = 0; look < MaximumLookCount && asleepInARow < LooksInARow; look++)
         {
-            asleepInARow = Jobs.SleepingWorkerCount == workerCount ? asleepInARow + 1 : 0;
+            asleepInARow = Jobs.SleepingWorkerThreadCount == workerCount ? asleepInARow + 1 : 0;
             Thread.Sleep(1);
         }
 

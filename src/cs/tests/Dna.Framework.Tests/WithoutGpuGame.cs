@@ -10,6 +10,7 @@ internal struct WithoutGpuGame : IApp
 
     public static int Run()
     {
+        Log.Info("The game has {0} worker threads."u8, Jobs.WorkerThreadCount);
         while (App.BeginFrame(out var frame))
         {
             frame.End();

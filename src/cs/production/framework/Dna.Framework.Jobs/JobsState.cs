@@ -26,6 +26,6 @@ internal struct JobsState
     public int WaitingJobCount;
     public int UnsentSignalCount;
     public int IsStopping;
-    public int StartedWorkerCount;
+    public int StartedWorkerThreadCount;
     public JobQueues Queues;
 }
