@@ -48,7 +48,7 @@ bool Replay(string program, string name)
         return true;
     }
 
-    Console.Error.WriteLine($"The replay for {folder} ended with exit code {exitCode}{(exitCode == 0 ? $", without an image: the recording needs at least {interval} frames, and the game has to be built with a GPU" : string.Empty)}.");
+    Console.Error.WriteLine($"The replay for {folder} ended with exit code {exitCode}{(exitCode == 0 ? $", without an image: the recording needs at least {interval} frames" : string.Empty)}.");
     Console.Error.WriteLine(File.ReadAllText(builds.GetLogPath(name)));
     return false;
 }

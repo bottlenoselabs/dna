@@ -481,7 +481,7 @@ public static class App
                 Height = options.Height
             },
             SwapchainFormat = options.SwapchainFormat,
-            GpuApi = commandLine.GpuApi
+            IsWithoutGpu = commandLine.IsWithoutGpu
         };
         var result = Modules.Initialize(modulesOptions);
         if (result.IsError)

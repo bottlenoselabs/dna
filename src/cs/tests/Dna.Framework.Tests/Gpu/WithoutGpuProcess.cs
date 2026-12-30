@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class WithoutGpuProcess
 {
-    public const string Variable = "DNA_TESTS_WITHOUT_GPU";
+    public const string Variable = "DNA_TESTS_GAME_WITHOUT_GPU";
 
     [ModuleInitializer]
     internal static void PlayIfAsked()

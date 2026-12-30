@@ -102,7 +102,7 @@ public static class Modules
         {
             Window = Display.Window,
             SwapchainFormat = options.SwapchainFormat,
-            Api = options.GpuApi
+            IsWithoutGpu = options.IsWithoutGpu
         };
         return GpuDevice.Initialize(gpuOptions);
     }

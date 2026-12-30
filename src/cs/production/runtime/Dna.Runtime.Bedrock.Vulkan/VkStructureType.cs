@@ -50,7 +50,6 @@ internal enum VkStructureType : uint
     DebugUtilsMessengerCreateInfo = 1000128004,
     DescriptorSetLayoutBindingFlagsCreateInfo = 1000161000,
     PhysicalDeviceMaintenance3Properties = 1000168000,
-    MetalSurfaceCreateInfo = 1000217000,
     DescriptorSetLayoutSupport = 1000168001,
     SemaphoreTypeCreateInfo = 1000207002,
     SemaphoreWaitInfo = 1000207004,

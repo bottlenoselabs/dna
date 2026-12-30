@@ -26,6 +26,6 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Packaging/Packaging.targets" />
 
-  <Import Project="$(MSBuildThisFileDirectory)Browser/Browser.targets" Condition=" '$(GpuApi)' == 'WebGpu' " />
+  <Import Project="$(MSBuildThisFileDirectory)Browser/Browser.targets" Condition=" '$(_DnaBuiltFor)' == 'wasm' " />
 
 </Project>

@@ -20,5 +20,5 @@ public readonly ref struct ModulesOptions
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
 
-    public GpuApi GpuApi { get; init; }
+    public bool IsWithoutGpu { get; init; }
 }

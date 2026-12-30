@@ -12,7 +12,7 @@ internal static partial class GpuBackendVulkan
 
     public static Result CreateHeap(ref GpuHeapState state)
     {
-        if (!CreateBuffer(state.Size, StorageBufferUsage | IndexBufferUsage | TransferSourceUsage | TransferDestinationUsage | DeviceAddressUsage, out state.VulkanBuffer, out state.Memory, out var address))
+        if (!CreateBuffer(state.Size, StorageBufferUsage | IndexBufferUsage | TransferSourceUsage | TransferDestinationUsage | DeviceAddressUsage, out state.Buffer, out state.Memory, out var address))
         {
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a heap of that size."u8);
         }
@@ -21,7 +21,7 @@ internal static partial class GpuBackendVulkan
         var addressInfo = new VkBufferDeviceAddressInfo
         {
             Type = VkStructureType.BufferDeviceAddressInfo,
-            Buffer = state.VulkanBuffer
+            Buffer = state.Buffer
         };
         unsafe
         {
@@ -33,7 +33,7 @@ internal static partial class GpuBackendVulkan
 
     public static void DestroyHeap(in GpuHeapState state)
     {
-        DestroyBuffer(state.VulkanBuffer, state.Memory);
+        DestroyBuffer(state.Buffer, state.Memory);
     }
 
     private static bool CreateBuffer(
@@ -142,7 +142,7 @@ internal static partial class GpuBackendVulkan
             ref var heap = ref entry.Value;
             if (address >= heap.GpuAddress && address < heap.GpuAddress + (ulong)heap.Size)
             {
-                buffer = heap.VulkanBuffer;
+                buffer = heap.Buffer;
                 offset = address - heap.GpuAddress;
                 return true;
             }

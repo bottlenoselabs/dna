@@ -10,7 +10,7 @@
   </PropertyGroup>
 
   <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" PropertyName="_DnaAssetyardPath" />
     </MSBuild>
     <PropertyGroup>
@@ -18,7 +18,7 @@
       <_DnaCookedAssetsFile>$(IntermediateOutputPath)CookedAssets.txt</_DnaCookedAssetsFile>
       <_DnaWatchAssetsFile>$(IntermediateOutputPath)WatchAssets.txt</_DnaWatchAssetsFile>
       <_DnaBuildAssetyardCommand>$(_DnaDotnet);build;$([MSBuild]::NormalizePath('$(_DnaAssetyardProject)'));--configuration;Release;--verbosity;quiet;--nologo;-nodeReuse:false</_DnaBuildAssetyardCommand>
-      <_DnaWatchCommand>$(_DnaDotnet);$(_DnaAssetyardPath);watch;$(MSBuildProjectDirectory);--gpu-api;$(GpuApi);--until-input-ends</_DnaWatchCommand>
+      <_DnaWatchCommand>$(_DnaDotnet);$(_DnaAssetyardPath);watch;$(MSBuildProjectDirectory);--until-input-ends</_DnaWatchCommand>
       <_DnaWatchCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaWatchCommand);--slangc;$(SlangCompiler)</_DnaWatchCommand>
     </PropertyGroup>
     <WriteLinesToFile File="$(_DnaBuildAssetyardFile)" Lines="$(_DnaBuildAssetyardCommand)" Overwrite="true" WriteOnlyWhenDifferent="true" />
@@ -33,15 +33,15 @@
   </Target>
 
   <Target Name="_DnaCookAssetsForPublish" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
-    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;GpuApi;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" RemoveProperties="IsZeroCSharp;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing" />
+    <MSBuild Projects="$(_DnaAssetyardProject)" Targets="Build" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" ItemName="_DnaAssetyardAssembly" />
     </MSBuild>
     <PropertyGroup>
-      <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(GpuApi)</_DnaAssetyardCommand>
+      <_DnaAssetyardCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; cook &quot;$(MSBuildProjectDirectory)&quot; --gpu-api $(_DnaGpuApi)</_DnaAssetyardCommand>
       <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
       <_DnaBundlesFolder>$(IntermediateOutputPath)Bundles</_DnaBundlesFolder>
-      <_DnaPackCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; pack &quot;$(MSBuildProjectDirectory)&quot; --output &quot;$(_DnaBundlesFolder)&quot; --gpu-api $(GpuApi)</_DnaPackCommand>
+      <_DnaPackCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; pack &quot;$(MSBuildProjectDirectory)&quot; --output &quot;$(_DnaBundlesFolder)&quot; --gpu-api $(_DnaGpuApi)</_DnaPackCommand>
       <_DnaPackCommand Condition=" '$(ZeroTarget)' == 'wasm' ">$(_DnaPackCommand) --without-music</_DnaPackCommand>
     </PropertyGroup>
     <Exec Command="$(_DnaAssetyardCommand)" />

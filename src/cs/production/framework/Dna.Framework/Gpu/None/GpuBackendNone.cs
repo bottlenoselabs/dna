@@ -7,8 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuBackendNone
 {
-    public const GpuApi Api = GpuApi.None;
-
     private const int HeapAlignment = 256;
 
     private static MemoryAllocator _allocator;
@@ -17,11 +15,6 @@ internal static class GpuBackendNone
     private static int _drawableWidth;
     private static int _drawableHeight;
     private static ulong _lastTextureId;
-
-    public static bool Has(GpuApi api)
-    {
-        return api == Api;
-    }
 
     public static Result Initialize(in GpuOptions options)
     {

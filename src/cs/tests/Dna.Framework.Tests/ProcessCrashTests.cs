@@ -51,8 +51,7 @@ public sealed class ProcessCrashTests
 
         var (errors, _) = await CrashAsync(
             nameof(CrashProcess.FailACheckInAGame),
-            "--gpu-api",
-            "None",
+            "--no-gpu",
             "--record-input",
             path);
 

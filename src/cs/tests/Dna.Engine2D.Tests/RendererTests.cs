@@ -631,7 +631,7 @@ public sealed partial class RendererTests : IDisposable
 
     private void InitializeOrSkip(RendererOptions options)
     {
-        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "Built without a GPU, so nothing is drawn.");
+        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
         InitializeGpuOrSkip();
         _pixels = GpuDevice.CreateHeap(HeapSize).Value;
         _completion = GpuDevice.CreateTimeline().Value;

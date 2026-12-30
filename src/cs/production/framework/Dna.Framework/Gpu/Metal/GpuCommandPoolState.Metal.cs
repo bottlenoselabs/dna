@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal partial struct GpuCommandPoolState
 {
     public nint Allocator;
-    public nint MetalCommandBuffer;
+    public nint CommandBuffer;
     public nint ArgumentTable;
     public nint Encoder;
     public bool IsDrawingToTexture;

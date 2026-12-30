@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 internal partial struct GpuCommandPoolState
 {
     public ulong Pool;
-    public nint VulkanCommandBuffer;
+    public nint CommandBuffer;
 }

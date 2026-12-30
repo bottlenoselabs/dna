@@ -27,23 +27,10 @@
 
   <PropertyGroup Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' AND !$(MSBuildProjectName.StartsWith('Dna.Runtime.')) AND !$(MSBuildProjectName.StartsWith('Dna.Testing')) ">
     <_IsGpuProject>true</_IsGpuProject>
-    <_DnaOwnGpuApi>Vulkan</_DnaOwnGpuApi>
-    <_DnaOwnGpuApi Condition=" $([MSBuild]::IsOSPlatform('OSX')) ">Metal</_DnaOwnGpuApi>
-    <_DnaGivenGpuApi>$(GpuApi)</_DnaGivenGpuApi>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(_IsGpuProject)' == 'true' AND '$(GpuApi)' == '' AND '$(IsZeroCSharp)' == 'true' AND '$(ZeroTarget)' != '' AND '$(ZeroTarget)' != 'dotnet' ">
-    <_DnaGivenGpuApi>Vulkan</_DnaGivenGpuApi>
-    <_DnaGivenGpuApi Condition=" $(ZeroTarget.StartsWith('osx')) ">Metal</_DnaGivenGpuApi>
-    <_DnaGivenGpuApi Condition=" '$(ZeroTarget)' == 'wasm' ">WebGpu</_DnaGivenGpuApi>
-  </PropertyGroup>
-
-  <PropertyGroup Condition=" '$(_IsGpuProject)' == 'true' ">
-    <ArtifactsPath Condition=" '$(_DnaGivenGpuApi)' != '' AND '$(_DnaGivenGpuApi)' != '$(_DnaOwnGpuApi)' ">$(ArtifactsPath)/$(_DnaGivenGpuApi.ToLowerInvariant())</ArtifactsPath>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <_DnaGpuApiBeforeProjectFile>$(GpuApi)</_DnaGpuApiBeforeProjectFile>
+  <PropertyGroup Condition=" '$(_IsGpuProject)' == 'true' AND '$(IsZeroCSharp)' == 'true' AND '$(ZeroTarget)' != '' AND '$(ZeroTarget)' != 'dotnet' AND '$(ZeroTarget)' != '$([System.Runtime.InteropServices.RuntimeInformation]::RuntimeIdentifier)' ">
+    <ArtifactsPath>$(ArtifactsPath)/$(ZeroTarget)</ArtifactsPath>
   </PropertyGroup>
 
   <PropertyGroup>

@@ -5,5 +5,5 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuHeapState
 {
-    public nint MetalBuffer;
+    public nint Buffer;
 }

@@ -91,16 +91,15 @@ jobs:
         with:
           global-json-file: "global.json"
 
-      - name: "Choose to build without a GPU"
-        run: echo "GpuApi=None" >> "$GITHUB_ENV"
-
       - name: "Cook the assets"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build"
         run: dotnet build ./src/cs --nologo --verbosity minimal --configuration Release
 
-      - name: "Test"
+      - name: "Test without a GPU"
+        env:
+          DNA_TESTS_NO_GPU: "1"
         run: dotnet test ./src/cs --nologo --verbosity minimal --configuration Release --no-build
 
   vulkan-job:
@@ -131,20 +130,20 @@ jobs:
           sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
 
       - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api Vulkan
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs
 
       - name: "Build"
-        run: CI=true dotnet build ./src/cs --nologo --verbosity minimal -p:GpuApi=Vulkan
+        run: CI=true dotnet build ./src/cs --nologo --verbosity minimal
 
       - name: "Test"
         run: |
-          dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build -p:GpuApi=Vulkan
-          dotnet test --project ./src/cs/tests/Dna.Editor.Tests --no-build -p:GpuApi=Vulkan
-          dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build -p:GpuApi=Vulkan
-          dotnet test --project ./src/cs/tests/Dna.Engine2D.Editor.Tests --no-build -p:GpuApi=Vulkan
+          dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build
+          dotnet test --project ./src/cs/tests/Dna.Editor.Tests --no-build
+          dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build
+          dotnet test --project ./src/cs/tests/Dna.Engine2D.Editor.Tests --no-build
 
       - name: "Publish the Triangle"
-        run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:GpuApi=Vulkan
+        run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal
 
       - name: "Play the Triangle"
         timeout-minutes: 2
@@ -177,34 +176,34 @@ jobs:
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
 
       - name: "Play planetOS"
         timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Games.PlanetOS" dotnet artifacts/none/bin/Games.PlanetOS/release/Games.PlanetOS.dll
+        run: .github/scripts/play-test.sh "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu
 
       - name: "Build arenaOS"
-        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
 
       - name: "Play arenaOS"
         timeout-minutes: 5
         run: |
-          .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/none/bin/Games.ArenaOS/release/Games.ArenaOS.dll
-          .github/scripts/quick-press-test.sh "Games.ArenaOS" dotnet artifacts/none/bin/Games.ArenaOS/release/Games.ArenaOS.dll
+          .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
+          .github/scripts/quick-press-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
 
       - name: "Build DNA Studio"
-        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release -p:GpuApi=None
+        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release
 
       - name: "Start DNA Studio"
         timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Dna.Studio" dotnet artifacts/none/bin/Dna.Studio/release/Dna.Studio.dll
+        run: .github/scripts/play-test.sh "Dna.Studio" dotnet artifacts/bin/Dna.Studio/release/Dna.Studio.dll --no-gpu
 
       - name: "Stop the games while they play"
         if: ${{ runner.os == 'Windows' }}
         timeout-minutes: 5
         run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" dotnet artifacts/none/bin/Games.PlanetOS/release/Games.PlanetOS.dll
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" dotnet artifacts/none/bin/Games.ArenaOS/release/Games.ArenaOS.dll
+          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu
+          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
 
   zero-csharp-test-job:
     name: "Test with Zero C# on ${{ matrix.os }}"
@@ -266,76 +265,79 @@ jobs:
         with:
           global-json-file: "global.json"
 
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
+
       - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs
 
       - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
 
       - name: "Play planetOS"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.PlanetOS" "artifacts/zero-cs/none/bin/Games.PlanetOS/release/Games.PlanetOS$extension"
-          .github/scripts/swap-test.sh "artifacts/zero-cs/none/bin/Games.PlanetOS/release" "Games.PlanetOS$extension"
+          .github/scripts/play-test.sh "Games.PlanetOS" "artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu
+          .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.PlanetOS/release" "Games.PlanetOS$extension" --no-gpu
 
       - name: "Build arenaOS"
-        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
 
       - name: "Play arenaOS"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/none/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
-          .github/scripts/quick-press-test.sh "Games.ArenaOS" "artifacts/zero-cs/none/bin/Games.ArenaOS/release/Games.ArenaOS$extension"
-          .github/scripts/swap-test.sh "artifacts/zero-cs/none/bin/Games.ArenaOS/release" "Games.ArenaOS$extension"
+          .github/scripts/play-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu
+          .github/scripts/quick-press-test.sh "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu
+          .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.ArenaOS/release" "Games.ArenaOS$extension" --no-gpu
 
       - name: "Build DNA Studio"
-        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:GpuApi=None -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
 
       - name: "Start DNA Studio"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Dna.Studio" "artifacts/zero-cs/none/bin/Dna.Studio/release/Dna.Studio$extension"
+          .github/scripts/play-test.sh "Dna.Studio" "artifacts/zero-cs/bin/Dna.Studio/release/Dna.Studio$extension" --no-gpu
 
       - name: "Stop the games while they play"
         if: ${{ runner.os == 'Windows' }}
         timeout-minutes: 5
         run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/none/bin/Games.PlanetOS/release/Games.PlanetOS.exe
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/none/bin/Games.ArenaOS/release/Games.ArenaOS.exe
+          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS.exe --no-gpu
+          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS.exe --no-gpu
 
       - name: "Replay planetOS's recording from .NET"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-          dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal -p:GpuApi=None
-          test ! -e artifacts/zero-cs/none/publish/Games.PlanetOS/release/Plugins
-          test -s artifacts/zero-cs/none/publish/Games.PlanetOS/release/licenses/IBMPlex/LICENSE.txt
+          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
+          dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal
+          test ! -e artifacts/zero-cs/publish/Games.PlanetOS/release/Plugins
+          test -s artifacts/zero-cs/publish/Games.PlanetOS/release/licenses/IBMPlex/LICENSE.txt
           mkdir -p artifacts/recordings
           recording=artifacts/recordings/Games.PlanetOS.txt
-          dotnet artifacts/none/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input "$recording"
+          dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input "$recording"
           test "$(grep -c " State " "$recording")" = 600
-          "artifacts/zero-cs/none/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-window --replay-input "$recording"
+          "artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu --no-window --replay-input "$recording"
 
       - name: "Replay arenaOS's recording from .NET"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:GpuApi=None
-          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:GpuApi=None
+          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
+          dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
           mkdir -p artifacts/recordings
           recording=artifacts/recordings/Games.ArenaOS.txt
-          dotnet artifacts/none/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
+          dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input "$recording"
           test "$(grep -c " State " "$recording")" = 600
-          "artifacts/zero-cs/none/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-window --replay-input "$recording"
+          "artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu --no-window --replay-input "$recording"
 
       - name: "Keep the recordings, to compare them"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -346,21 +348,21 @@ jobs:
           retention-days: 30
 
       - name: "Build planetOS in Debug"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:GpuApi=None -p:IsEnabledGameLibrary=false
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:IsEnabledGameLibrary=false
 
       - name: "Play planetOS in Debug, to find memory that's never freed"
         timeout-minutes: 5
         run: |
           extension=""
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
-          .github/scripts/play-test.sh "Games.PlanetOS in Debug" "artifacts/zero-cs/none/bin/Games.PlanetOS/debug/Games.PlanetOS$extension"
+          .github/scripts/play-test.sh "Games.PlanetOS in Debug" "artifacts/zero-cs/bin/Games.PlanetOS/debug/Games.PlanetOS$extension" --no-gpu
 
       - name: "Keep the maps that name a crash's calls"
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: "maps-${{ matrix.os }}"
-          path: "artifacts/zero-cs/none/bin/Games.*/*/Games.*.map"
+          path: "artifacts/zero-cs/bin/Games.*/*/Games.*.map"
           retention-days: 30
 
   compare-job:
@@ -403,26 +405,23 @@ jobs:
       - name: "Install Slang"
         run: .github/scripts/install-slang.sh
 
-      - name: "Publish arenaOS without a GPU"
-        run: dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:ZeroTarget=wasm -p:GpuApi=None
-
-      - name: "Play arenaOS without a browser"
-        timeout-minutes: 2
-        run: .github/scripts/play-wasm-test.sh Games.ArenaOS artifacts/zero-cs/none/publish/Games.ArenaOS/release
-
       - name: "Publish the Triangle and arenaOS"
         run: |
           dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal -p:ZeroTarget=wasm
           dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal -p:ZeroTarget=wasm
-          test -s artifacts/zero-cs/webgpu/publish/Games.ArenaOS/release/licenses/IBMPlex/LICENSE.txt
+          test -s artifacts/zero-cs/wasm/publish/Games.ArenaOS/release/licenses/IBMPlex/LICENSE.txt
+
+      - name: "Play arenaOS without a browser"
+        timeout-minutes: 2
+        run: .github/scripts/play-wasm-test.sh Games.ArenaOS artifacts/zero-cs/wasm/publish/Games.ArenaOS/release --no-gpu
 
       - name: "Play the Triangle and arenaOS in Chrome"
         timeout-minutes: 4
         env:
           CHROME_OPTIONS: "--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader"
         run: |
-          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/webgpu/publish/Examples.Triangle/release triangle.png $CHROME_OPTIONS
-          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/webgpu/publish/Games.ArenaOS/release arenaos.png --hold Enter,Digit2 $CHROME_OPTIONS
+          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/wasm/publish/Examples.Triangle/release triangle.png $CHROME_OPTIONS
+          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/wasm/publish/Games.ArenaOS/release arenaos.png --hold Enter,Digit2 $CHROME_OPTIONS
 
   ci-job:
     name: "CI"

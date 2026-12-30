@@ -58,7 +58,7 @@ dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs/examples/T
 ```
 
 - **`cook [<folder>]`** cooks every `assets/raw` in the folder and the folders in it, or in the working directory.
-- **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, with the same default as the build's [`GpuApi`](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
+- **`--gpu-api Metal|Vulkan|WebGpu|None`** is the graphics API to cook for, by default [the computer's own](08-gpu.md#where-it-runs). `None` doesn't need the Slang compiler.
 - **`--slangc <path>`** is the Slang compiler, `slangc` on the `PATH` if left out. When you publish, give it with `-p:SlangCompiler=`.
 
 ## Opening an asset

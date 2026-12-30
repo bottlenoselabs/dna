@@ -87,13 +87,13 @@ internal static class Mipmaps
         ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLevel, level);
         ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLoadAction, LoadActionDontCare);
         ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionStore);
-        var encoder = ObjectiveC.Send(state.MetalCommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor);
+        var encoder = ObjectiveC.Send(state.CommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor);
         Objects.Release(descriptor);
 
         var sourceLevel = level - 1;
         ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, MetalStages.Fragment, VisibleToGpu);
         ObjectiveC.SendVoid(encoder, MetalSelectors.SetArgumentTableAtStages, state.ArgumentTable, MetalStages.Fragment);
-        ObjectiveC.SendVoid(encoder, MetalSelectors.SetRenderPipelineState, pipeline.State.MetalPipeline);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetRenderPipelineState, pipeline.State.Pipeline);
         MetalMessages.SendVoid(encoder, MetalSelectors.DrawPrimitivesInstanced, PrimitiveTriangle, 0, 3, 1, sourceLevel);
         ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.ShadersAndCopies, VisibleToGpu);
         ObjectiveC.SendVoid(encoder, MetalSelectors.EndEncoding);

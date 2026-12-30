@@ -84,7 +84,7 @@ public sealed class AppImagesTests : IDisposable
     [Fact]
     public void GivenNoGpu_WhenAGameRuns_ThenItWritesNoImages()
     {
-        Assert.SkipWhen(TestGpu.Draws, "Built with a GPU, so images are written.");
+        Assert.SkipWhen(TestGpu.Draws, "The tests run with a GPU, so images are written.");
         var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,

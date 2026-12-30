@@ -161,7 +161,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-4. Zero C# builds from the same project files,** with `-p:IsZeroCSharp=true`, and `dotnet publish` always uses it. What it needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
 
-- **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the build's `GpuApi`. See [Build and CI](04-build-and-ci.md#assets).
+- **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the platform's graphics API. See [Build and CI](04-build-and-ci.md#assets).
 
 - **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Runtime.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
@@ -195,7 +195,7 @@ How people and AI tools work on DNA.
 
 - **TEST-3. Run it, don't reason about it.** Don't guess which platform or configuration a test covers: run it there. Compare the numbers before calling two failures the same.
 
-- **TEST-4. Cook the assets first,** and again after you change a shader, for the `GpuApi` you test with:
+- **TEST-4. Cook the assets first,** and again after you change a shader:
 
   ```bash
   dotnet run --project production/tools/Assetyard -- cook

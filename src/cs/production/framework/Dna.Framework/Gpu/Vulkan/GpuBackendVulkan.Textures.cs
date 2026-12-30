@@ -130,7 +130,7 @@ internal static partial class GpuBackendVulkan
             return new Error(ErrorCode.OutOfMemory, "The GPU has no room left for a sampler."u8);
         }
 
-        state.VulkanSampler = sampler;
+        state.Sampler = sampler;
         state.GpuId = slot;
         WriteSamplerDescriptor(slot, sampler);
         return Result.Success;
@@ -140,7 +140,7 @@ internal static partial class GpuBackendVulkan
     {
         unsafe
         {
-            VulkanFunctions.DestroySampler(Vulkan.Device, state.VulkanSampler, null);
+            VulkanFunctions.DestroySampler(Vulkan.Device, state.Sampler, null);
         }
 
         _samplerSlots.Give((uint)state.GpuId);

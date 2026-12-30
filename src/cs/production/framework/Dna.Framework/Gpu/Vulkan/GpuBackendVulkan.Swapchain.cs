@@ -143,7 +143,7 @@ internal static partial class GpuBackendVulkan
         ref var acquire = ref _acquireSemaphores[_acquiredSemaphore];
         Span<VkCommandBufferSubmitInfo> commandInfos = stackalloc VkCommandBufferSubmitInfo[3];
         commandInfos[0] = ToCommandInfo(image.PrepareCommands);
-        commandInfos[1] = ToCommandInfo(commands.VulkanCommandBuffer);
+        commandInfos[1] = ToCommandInfo(commands.CommandBuffer);
         commandInfos[2] = ToCommandInfo(image.PresentCommands);
         var waitInfo = ToSemaphoreInfo(acquire.Semaphore, 0);
         Span<VkSemaphoreSubmitInfo> signalInfos = stackalloc VkSemaphoreSubmitInfo[2];

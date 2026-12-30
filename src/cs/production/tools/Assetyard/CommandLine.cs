@@ -20,7 +20,7 @@ internal static class CommandLine
           watch        Cooks what changed, then again each time a raw file changes, until Ctrl+C. A game that was built, not published, reloads its shaders when they're cooked.
           pack         Packs the cooked assets of one game into the bundles that a published game reads: assets.bundle, and one in assets for each folder whose name ends with .bundle.
           <folder>     Cooks every assets/raw in this folder and the folders in it, or packs the game whose project folder it is. The working directory if left out.
-          --gpu-api    The GPU API to cook shaders for, or to pack the assets of. The same default as DNA's build: Metal on macOS, Vulkan on Windows, None elsewhere.
+          --gpu-api    The GPU API to cook shaders for, or to pack the assets of. If left out, Metal on macOS and Vulkan elsewhere.
           --slangc     The Slang compiler to cook shaders with. slangc on the PATH if left out.
           --output     The folder to write the bundles into.
           --without-music  Leaves out the music, for a browser, where games have no sound.

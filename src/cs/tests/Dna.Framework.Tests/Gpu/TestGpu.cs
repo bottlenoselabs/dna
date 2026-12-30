@@ -9,6 +9,6 @@ internal static class TestGpu
 
     public static void SkipUnlessItDraws()
     {
-        Assert.SkipUnless(Draws, "Built without a GPU, so nothing is drawn or computed.");
+        Assert.SkipUnless(Draws, "The tests run without a GPU, so nothing is drawn or computed.");
     }
 }

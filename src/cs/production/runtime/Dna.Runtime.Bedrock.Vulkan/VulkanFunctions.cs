@@ -37,8 +37,6 @@ internal static class VulkanFunctions
 
     public static delegate* unmanaged<nint, VkWin32SurfaceCreateInfo*, void*, ulong*, int> CreateWin32Surface;
 
-    public static delegate* unmanaged<nint, VkMetalSurfaceCreateInfo*, void*, ulong*, int> CreateMetalSurface;
-
     public static delegate* unmanaged<nint, VkSwapchainCreateInfo*, void*, ulong*, int> CreateSwapchain;
 
     public static delegate* unmanaged<nint, ulong, void*, void> DestroySwapchain;
@@ -237,9 +235,7 @@ internal static class VulkanFunctions
         GetPhysicalDeviceSurfaceCapabilities = (delegate* unmanaged<nint, ulong, VkSurfaceCapabilities*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceCapabilitiesKHR"u8);
         GetPhysicalDeviceSurfaceFormats = (delegate* unmanaged<nint, ulong, uint*, VkSurfaceFormat*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceSurfaceFormatsKHR"u8);
         CreateWin32Surface = (delegate* unmanaged<nint, VkWin32SurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateWin32SurfaceKHR"u8);
-        CreateMetalSurface = (delegate* unmanaged<nint, VkMetalSurfaceCreateInfo*, void*, ulong*, int>)VulkanLoader.GetFunction(instance, "vkCreateMetalSurfaceEXT"u8);
-        var isPlatformLoaded = TargetPlatform.IsWindows ? CreateWin32Surface != null : CreateMetalSurface != null;
-        return isPlatformLoaded &&
+        return CreateWin32Surface != null &&
             DestroySurface != null &&
             GetPhysicalDeviceSurfaceSupport != null &&
             GetPhysicalDeviceSurfaceCapabilities != null &&

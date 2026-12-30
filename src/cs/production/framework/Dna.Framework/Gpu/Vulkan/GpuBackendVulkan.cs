@@ -42,11 +42,6 @@ internal static partial class GpuBackendVulkan
     private static MemoryLock _queueLock;
     private static MemoryLock _descriptorLock;
 
-    public static bool Has(GpuApi api)
-    {
-        return api == Api;
-    }
-
     public static Result Initialize(in GpuOptions options)
     {
         if (!Vulkan.Create(options.Window, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))

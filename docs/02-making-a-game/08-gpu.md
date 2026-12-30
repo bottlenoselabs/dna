@@ -317,27 +317,24 @@ image.Store(position, color);
 
 ## Where it runs
 
-The graphics API is chosen when the game is built. `-p:GpuApi=` on the command line names it, and `GpuDevice.Api` says which one a game uses:
+A game uses its platform's graphics API, or `None` when it's started with `--no-gpu`. `GpuDevice.Api` says which one it uses:
 
-- **`Metal`** is the default for macOS. Building for another platform with it is an error. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
-- **`Vulkan`** is the default for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
-- **`WebGpu`** is the default for a browser (`-p:ZeroTarget=wasm`), and only there. A shader's arguments have to start at a multiple of 256 bytes.
+- **`Metal`** is for macOS. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
+- **`Vulkan`** is for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
+- **`WebGpu`** is for a browser (`-p:ZeroTarget=wasm`). A shader's arguments have to start at a multiple of 256 bytes.
   - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb` or `Depth32Float`.
   - A shader can read one depth texture: the last one that was kept with `IsDepthKept`.
   - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
-- **`None`** is a game without a GPU, for tests, CI and AI tools. Any game that's built runs without a GPU when it's started with `--gpu-api None`, once its assets are cooked for `None`. A published game has only the assets of its own API, so publish it with `-p:GpuApi=None`. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
+- **`None`** is a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
-The default is for the computer that builds the game, or for another platform named with `ZeroTarget`, such as `-p:ZeroTarget=linux-x64`. With .NET's `RuntimeIdentifier`, name the API too.
+A build for [another platform](../01-start-here/01-getting-started.md#start-a-game) goes to a folder of its own, such as `artifacts/zero-cs/linux-x64`.
 
-- **A build for another API** than the computer's own, from `-p:GpuApi=` or `-p:ZeroTarget=`, goes to a folder of its own, such as `artifacts/none`.
 - **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
-- **For code that has to differ,** `DNA_GPU_METAL`, `DNA_GPU_VULKAN`, `DNA_GPU_WEBGPU` or `DNA_GPU_NONE` is defined for the API that the game is built for. With `--gpu-api`, only `GpuDevice.Api` says which one is used.
-- **On a Mac, Vulkan is only for developing and testing DNA.** A game that's built uses it when it's started with `--gpu-api Vulkan`, once its assets are cooked for `Vulkan`. Install the [Vulkan SDK](https://vulkan.lunarg.com/sdk/home) with its system global installation, not Homebrew's Vulkan packages. A game for the Mac uses Metal.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.
 
 ## Shaders
 
-Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `assets/raw` folder, such as `assets/raw/shaders/cube.slang`. [Assetyard](09-assets.md) cooks each one for the game's graphics API into `shaders/cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
+Shaders are written in [Slang](https://shader-slang.org), in `.slang` files in the game's `assets/raw` folder, such as `assets/raw/shaders/cube.slang`. [Assetyard](09-assets.md) cooks each one into `shaders/cube.shader`, and the game reads it with `GpuShader.ReadFromFile`:
 
 ```csharp
 var shader = GpuShader.ReadFromFile("shaders/cube.shader"u8);
@@ -352,11 +349,11 @@ var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
 shader.Destroy();
 ```
 
-- **slangc,** Slang's compiler, has to be on the `PATH` to [cook shaders](09-assets.md#when-it-cooks) for a GPU, or to publish a game with one. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
+- **slangc,** Slang's compiler, has to be on the `PATH` to [cook shaders](09-assets.md#when-it-cooks), and to publish a game. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
 - **`GpuShader.FromBytes`** makes a shader from bytes the game already has, such as a shader in its code.
-- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `None`, the pipeline is made anyway, and the logged error is how you find out.
+- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `None`, shaders aren't read, and the pipeline is made anyway.
 - **Making a pipeline** returns `ErrorCode.NotParsed` for a shader that the graphics API doesn't take, and `ErrorCode.NotFound` for a name that isn't in the shader. For Vulkan, a fragment function has to return on every path, also after `discard`.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
 - **A game that's built** [reloads its shaders](09-assets.md#watching-while-a-game-runs) when they're cooked again.
-- **`Dna.slang`** is included with `#include "Dna.slang"`. It has `DNA_ARGUMENTS`, and defines `DNA_GPU_METAL` or `DNA_GPU_VULKAN`, as in C#.
+- **`Dna.slang`** is included with `#include "Dna.slang"`. It has `DNA_ARGUMENTS`, and defines `DNA_GPU_METAL` or `DNA_GPU_VULKAN`.
 - **Matrices** are column-major, as in Metal: write `mul(matrix, vector)`, and put a `Matrix4x4` in the arguments as it is.
