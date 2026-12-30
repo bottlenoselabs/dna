@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Text;
-using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -237,28 +236,28 @@ public sealed class AssetBundleTests : IDisposable
     public void GivenACookedAsset_WhenItIsLookedForManyTimes_ThenNoFileStaysOpen()
     {
         WriteAssets(false, ("map.txt", "Cave"));
-        var before = CountOpenFiles();
+        var before = OpenFiles.Count();
 
         for (var i = 0; i < ManyTimes; i++)
         {
             Assert.True(Assets.Exists("map.txt"u8));
         }
 
-        Assert.InRange(CountOpenFiles() - before, int.MinValue, ManyTimes / 2);
+        Assert.InRange(OpenFiles.Count() - before, int.MinValue, ManyTimes / 2);
     }
 
     [Fact]
     public void GivenACookedAsset_WhenItIsOpenedAndClosedManyTimes_ThenNoFileStaysOpen()
     {
         WriteAssets(false, ("map.txt", "Cave"));
-        var before = CountOpenFiles();
+        var before = OpenFiles.Count();
 
         for (var i = 0; i < ManyTimes; i++)
         {
             Assets.Open("map.txt"u8).Close();
         }
 
-        Assert.InRange(CountOpenFiles() - before, int.MinValue, ManyTimes / 2);
+        Assert.InRange(OpenFiles.Count() - before, int.MinValue, ManyTimes / 2);
     }
 
     [Fact]
@@ -280,17 +279,6 @@ public sealed class AssetBundleTests : IDisposable
         bundle.Destroy();
 
         Assert.False(bundle.IsAlive);
-    }
-
-    private static int CountOpenFiles()
-    {
-        if (TargetPlatform.IsWindows)
-        {
-            using var process = SystemProcess.GetCurrentProcess();
-            return process.HandleCount;
-        }
-
-        return Directory.GetFileSystemEntries("/dev/fd").Length;
     }
 
     private static string GetBundlePath(string assetPath)

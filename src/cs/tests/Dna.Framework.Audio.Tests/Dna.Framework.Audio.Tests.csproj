@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Framework.Assets.Tests/OpenFiles.cs" Link="OpenFiles.cs" />
     <Compile Include="../Dna.Framework.Assets.Tests/TestBundle.cs" Link="TestBundle.cs" />
     <Compile Include="../Dna.Framework.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
     <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />

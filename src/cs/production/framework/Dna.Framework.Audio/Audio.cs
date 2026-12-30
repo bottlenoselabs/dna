@@ -12,7 +12,7 @@ public static partial class Audio
 
     private static AudioState* _state;
 
-    internal static bool IsInitialized
+    public static bool IsInitialized
     {
         get
         {
@@ -92,8 +92,19 @@ public static partial class Audio
         }
     }
 
-    internal static Result Initialize(bool hasOutput)
+    public static Result Initialize(bool hasSound)
     {
+        if (IsInitialized)
+        {
+            Checks.Fail("The audio is already initialized: shut it down before initializing it again."u8);
+            return Result.Success;
+        }
+
+        if (!Memory.IsInitialized)
+        {
+            return new Error(ErrorCode.NotInitialized, "Initialize the memory before the audio."u8);
+        }
+
         var block = Memory.Allocator.Allocate<AudioState>(1);
         if (block.IsEmpty)
         {
@@ -116,10 +127,11 @@ public static partial class Audio
         state.Sounds = ObjectPoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
         if (!state.Sounds.IsAlive)
         {
+            Shutdown();
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the sounds."u8);
         }
 
-        if (!hasOutput || !TargetPlatform.IsMacOS)
+        if (!hasSound || !TargetPlatform.IsMacOS)
         {
             return Result.Success;
         }
@@ -133,7 +145,7 @@ public static partial class Audio
 
         if (thread.IsError)
         {
-            IsPlaying = false;
+            Shutdown();
             return thread.Error;
         }
 
@@ -142,7 +154,7 @@ public static partial class Audio
         return Result.Success;
     }
 
-    internal static void Shutdown()
+    public static void Shutdown()
     {
         if (!IsInitialized)
         {
@@ -178,8 +190,13 @@ public static partial class Audio
         Memory.Allocator.Free(block);
     }
 
-    internal static void Poll()
+    public static void Poll()
     {
+        if (!IsInitialized)
+        {
+            return;
+        }
+
         ref var state = ref State;
         FreeRetired(false);
         StartNextMusic();
@@ -207,7 +224,7 @@ public static partial class Audio
     {
         if (!IsInitialized)
         {
-            return new Error(ErrorCode.NotInitialized, "Initialize the modules before a sound is read."u8);
+            return new Error(ErrorCode.NotInitialized, "Initialize the audio before a sound is read."u8);
         }
 
         if (!CookedSound.TryRead(bytes, out var cooked))

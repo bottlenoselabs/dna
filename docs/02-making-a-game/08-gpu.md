@@ -8,7 +8,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## Initializing
 
-[`App.Run`](01-game.md) does this for a game, and `Modules.Initialize` does it without one. Without them, initialize the memory first, then the input, then the display, then the GPU, and shut them down in the opposite order.
+[`App.Run`](01-game.md) does this for a game, and `Modules.Initialize` does it without one. Without them, initialize the memory first, then the input, the display, the audio and the GPU, and shut them down in the opposite order.
 
 `Display.Initialize` opens the window, `Display.Window`. A game that draws without a window doesn't need the display.
 

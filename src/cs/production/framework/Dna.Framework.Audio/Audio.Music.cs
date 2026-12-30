@@ -11,7 +11,7 @@ public static partial class Audio
     {
         if (!IsInitialized)
         {
-            return new Error(ErrorCode.NotInitialized, "Initialize the modules before music is played."u8);
+            return new Error(ErrorCode.NotInitialized, "Initialize the audio before music is played."u8);
         }
 
         if (TargetPlatform.IsBrowser)

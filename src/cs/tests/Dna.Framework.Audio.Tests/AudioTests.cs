@@ -34,6 +34,45 @@ public sealed class AudioTests : IDisposable
     }
 
     [Fact]
+    public void GivenAudioThatIsInitialized_WhenItIsInitializedAgain_ThenItIsAProblemAndItsSoundsStay()
+    {
+        var sound = Read(Cook(1, Quarter)).Value;
+
+        var again = Audio.Initialize(false);
+
+        Assert.False(again.IsError);
+        Assert.Contains("already initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.True(sound.IsAlive);
+    }
+
+    [Fact]
+    public void GivenNoMemory_WhenTheAudioIsInitialized_ThenItIsAnError()
+    {
+        _world.Destroy();
+        Audio.Shutdown();
+        Memory.Shutdown();
+
+        var result = Audio.Initialize(false);
+
+        TestMemory.InitializeShared();
+        Assert.Equal(ErrorCode.NotInitialized, result.Error.Code);
+        Assert.False(Audio.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAudioThatIsNotInitialized_WhenItIsUsed_ThenNothingHappens()
+    {
+        Audio.Shutdown();
+
+        Audio.Poll();
+        Audio.StopMusic();
+        Audio.Shutdown();
+
+        Assert.False(Audio.IsInitialized);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void WhenASoundIsPlayed_ThenItIsHeardAtItsVolume()
     {
         var sound = Read(Cook(1, Quarter)).Value;
