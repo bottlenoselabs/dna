@@ -20,8 +20,8 @@ public sealed class MultiplayerRollbackTests : IDisposable
     private readonly Sound _soundOfMenu = new(new Id<SoundState>(2, default));
     private readonly World _hostWorld;
     private readonly World _clientWorld;
-    private GameClock _hostClock = new(60);
-    private GameClock _clientClock = new(60);
+    private StepClock _hostClock = new(60);
+    private StepClock _clientClock = new(60);
     private readonly MultiplayerSession _host;
     private readonly MultiplayerSession _client;
     private int _newCount;

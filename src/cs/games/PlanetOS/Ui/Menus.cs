@@ -22,7 +22,7 @@ internal struct Menus
         _menus.Pause();
     }
 
-    public void Show(ref View view, ref GameClock clock)
+    public void Show(ref View view, ref StepClock clock)
     {
         var options = new GameUiMenusOptions
         {
@@ -51,7 +51,7 @@ internal struct Menus
         };
     }
 
-    private static void ShowSpeed(ref GameClock clock)
+    private static void ShowSpeed(ref StepClock clock)
     {
         var options = new GameUiMenuRowOptions { Hint = "How fast time passes on the planet."u8 };
         var change = GameUi.MenuChoice("Speed"u8, Time.GetSpeedName(clock), options);
@@ -92,7 +92,7 @@ internal struct Menus
         _ = GameUi.MenuToggle(label, ref isOn, options);
     }
 
-    private readonly void ResetSettings(ref View view, ref GameClock clock)
+    private readonly void ResetSettings(ref View view, ref StepClock clock)
     {
         switch (_tab)
         {
@@ -110,7 +110,7 @@ internal struct Menus
         }
     }
 
-    private void ShowSettings(ref View view, ref GameClock clock)
+    private void ShowSettings(ref View view, ref StepClock clock)
     {
         GameUi.BeginTabs();
         ShowTab("Gameplay"u8, SettingsTab.Gameplay);

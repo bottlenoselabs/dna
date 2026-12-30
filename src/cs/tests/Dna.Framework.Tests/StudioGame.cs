@@ -48,7 +48,7 @@ internal struct StudioGame : IApp
             slowTexture = GpuDevice.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
         }
 
-        var clock = new GameClock(60) { IsPaused = true };
+        var clock = new StepClock(60) { IsPaused = true };
         while (clock.StepCount < LastStep && App.BeginFrame(out var frame))
         {
             var keyCount = 0;

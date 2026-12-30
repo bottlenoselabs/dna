@@ -111,7 +111,7 @@ internal partial struct MultiplayerClient
         return true;
     }
 
-    public bool TryStep(ref GameClock clock)
+    public bool TryStep(ref StepClock clock)
     {
         _isSaved |= IsSaveWanted;
         StepKind = ChooseStep(ref clock);
@@ -218,7 +218,7 @@ internal partial struct MultiplayerClient
         return (worldBytes + MultiplayerRules.WorldPieceBytes - 1) / MultiplayerRules.WorldPieceBytes;
     }
 
-    private readonly MultiplayerStepKind ChooseStep(ref GameClock clock)
+    private readonly MultiplayerStepKind ChooseStep(ref StepClock clock)
     {
         if (HasConfirmedStep)
         {

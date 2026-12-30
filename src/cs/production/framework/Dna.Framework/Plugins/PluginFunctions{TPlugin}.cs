@@ -97,7 +97,7 @@ internal static class PluginFunctions<TPlugin>
         return TPlugin.HandleEvent(inputEvent, isUsed);
     }
 
-    private static void Update(ref GameClock clock)
+    private static void Update(ref StepClock clock)
     {
         TPlugin.Update(ref clock);
     }
@@ -105,7 +105,7 @@ internal static class PluginFunctions<TPlugin>
     private static GpuViewport Show(
         Plugin plugin,
         Plugin host,
-        ref GameClock clock)
+        ref StepClock clock)
     {
         return TPlugin.Show(plugin, host, ref clock);
     }

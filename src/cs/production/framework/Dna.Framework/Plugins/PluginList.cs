@@ -89,7 +89,7 @@ public struct PluginList
         return isUsed;
     }
 
-    public readonly void Update(ref GameClock clock)
+    public readonly void Update(ref StepClock clock)
     {
         for (var i = 0; i < Count; i++)
         {
@@ -97,12 +97,12 @@ public struct PluginList
         }
     }
 
-    public readonly GpuViewport Show(ref GameClock clock)
+    public readonly GpuViewport Show(ref StepClock clock)
     {
         return Show(default, ref clock);
     }
 
-    public readonly GpuViewport Show(Plugin host, ref GameClock clock)
+    public readonly GpuViewport Show(Plugin host, ref StepClock clock)
     {
         for (var i = 0; i < Count; i++)
         {

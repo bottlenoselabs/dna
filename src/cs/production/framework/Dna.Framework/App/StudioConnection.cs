@@ -22,7 +22,7 @@ public static class StudioConnection
 
     private static StringSpan ReloadPrefix => "\nreload "u8;
 
-    public static void Update(ref GameClock clock)
+    public static void Update(ref StepClock clock)
     {
         if (!_requests.IsAlive)
         {
@@ -150,7 +150,7 @@ public static class StudioConnection
         return true;
     }
 
-    internal static bool TryObey(StringSpan request, ref GameClock clock)
+    internal static bool TryObey(StringSpan request, ref StepClock clock)
     {
         if (request == "perf"u8)
         {
@@ -195,7 +195,7 @@ public static class StudioConnection
         return true;
     }
 
-    internal static void WriteAnswer(StringBounded answer, in GameClock clock)
+    internal static void WriteAnswer(StringBounded answer, in StepClock clock)
     {
         _ = answer.AppendFormat(
             "\nclock {0} {1} {2}\n"u8,
@@ -249,7 +249,7 @@ public static class StudioConnection
         }
     }
 
-    private static StringSpan GetClockState(in GameClock clock)
+    private static StringSpan GetClockState(in StepClock clock)
     {
         if (App.IsReplaying)
         {

@@ -30,7 +30,7 @@ internal readonly struct Numbers
 
     public void Write(
         World world,
-        in GameClock clock,
+        in StepClock clock,
         Vector3 lookingAt)
     {
         ref readonly var climate = ref world.Get<Climate>();

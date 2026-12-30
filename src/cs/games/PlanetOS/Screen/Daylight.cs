@@ -15,7 +15,7 @@ internal struct Daylight
 
     public void Update(
         World world,
-        in GameClock clock,
+        in StepClock clock,
         TimeSpan elapsedTime)
     {
         SunDirection = world.Get<Climate>().GetSunDirection(clock.StepFraction);
