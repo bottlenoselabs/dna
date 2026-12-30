@@ -3,12 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[StructLayout(LayoutKind.Sequential)]
-internal struct DebugDrawLine
+[PublicAPI]
+public enum ShapeWidthUnit
 {
-    public Vector3 Start;
-    public float StartPadding;
-    public Vector3 End;
-    public float EndPadding;
-    public Vector4 Color;
+    Pixels,
+    Plane
 }

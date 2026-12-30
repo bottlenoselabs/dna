@@ -8,14 +8,15 @@ internal struct SpaceImage
     private const int FramesInFlight = 2;
     private const int MostBodies = 64;
     private const int VerticesPerBody = 6 * 24 * 24 * 6;
-    private const int VerticesPerOrbit = 192 * 6;
     private const long BodiesOffset = 256;
-    private const long OrbitsOffset = BodiesOffset + (MostBodies * 48);
-    private const long FrameSize = OrbitsOffset + (MostBodies * 16);
+    private const long FrameSize = BodiesOffset + (MostBodies * 48);
+    private const float OrbitWidthOfImageHeight = 0.0027f;
+
+    private static readonly Vector3 OrbitColor = new(0.63f, 0.7f, 0.83f);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _bodiesPipeline;
-    private GpuRenderPipeline _orbitsPipeline;
+    private ShapeList _orbits;
     private long _drawCount;
 
     public static Result<SpaceImage> Create()
@@ -37,37 +38,39 @@ internal struct SpaceImage
             IsDepthWritten = true
         };
         var bodiesPipeline = GpuDevice.CreateRenderPipeline(bodiesOptions);
+        shader.Destroy();
         if (bodiesPipeline.IsError)
         {
-            shader.Destroy();
             heap.Value.Destroy();
             return bodiesPipeline.Error;
         }
 
-        var orbitsOptions = new GpuRenderPipelineOptions
+        var orbitsOptions = new ShapeListOptions
         {
-            Shader = shader,
-            VertexEntryPoint = "orbitsVertexMain"u8,
-            FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
-            DepthCompare = GpuCompare.Greater,
-            Blend = GpuBlend.Alpha
+            DepthCompare = GpuCompare.Greater
         };
-        var orbitsPipeline = GpuDevice.CreateRenderPipeline(orbitsOptions);
-        shader.Destroy();
-        if (orbitsPipeline.IsError)
+        var orbits = ShapeList.Create(orbitsOptions);
+        if (orbits.IsError)
         {
             bodiesPipeline.Value.Destroy();
             heap.Value.Destroy();
-            return orbitsPipeline.Error;
+            return orbits.Error;
         }
 
         return new SpaceImage
         {
             _heap = heap.Value,
             _bodiesPipeline = bodiesPipeline.Value,
-            _orbitsPipeline = orbitsPipeline.Value
+            _orbits = orbits.Value
         };
+    }
+
+    public void Destroy()
+    {
+        _orbits.Destroy();
+        _bodiesPipeline.Destroy();
+        _heap.Destroy();
     }
 
     public void Draw(
@@ -77,33 +80,37 @@ internal struct SpaceImage
         in Camera camera,
         Vector2 imageSize)
     {
-        var orbitOpacity = camera.OrbitOpacity;
         var frameOffset = _drawCount % FramesInFlight * FrameSize;
         _drawCount++;
         var bodyCount = WriteBodies(
             world,
             sky,
             _heap.GetSpan<SpaceBody>(frameOffset + BodiesOffset, MostBodies));
-        var orbitCount = WriteOrbits(
-            world,
-            sky,
-            _heap.GetSpan<Vector4>(frameOffset + OrbitsOffset, MostBodies));
         _heap.Get<Space>(frameOffset) = new Space
         {
-            SpaceToScreen = Matrix4x4.CreateFromQuaternion(sky.SpaceToPlanet) * camera.GetPlanetToScreen(imageSize, sky),
+            SpaceToScreen = GetSpaceToScreen(sky, camera, imageSize),
             SunPosition = new Vector4(-sky.HomePosition, 0),
-            CameraPosition = new Vector4(Vector3.Transform(camera.GetPosition(sky), Quaternion.Inverse(sky.SpaceToPlanet)), 0),
-            Bodies = _heap.GetGpuSpan<SpaceBody>(frameOffset + BodiesOffset, MostBodies),
-            Orbits = _heap.GetGpuSpan<Vector4>(frameOffset + OrbitsOffset, MostBodies),
-            OrbitOpacity = orbitOpacity
+            Bodies = _heap.GetGpuSpan<SpaceBody>(frameOffset + BodiesOffset, MostBodies)
         };
         commands.BindPipeline(_bodiesPipeline);
         commands.Draw(_heap.GpuAddressAt(frameOffset), VerticesPerBody, bodyCount);
-        if (orbitOpacity > 0)
+        if (camera.OrbitOpacity > 0)
         {
-            commands.BindPipeline(_orbitsPipeline);
-            commands.Draw(_heap.GpuAddressAt(frameOffset), VerticesPerOrbit, orbitCount);
+            AddOrbits(
+                world,
+                sky,
+                camera.OrbitOpacity,
+                imageSize.Y * OrbitWidthOfImageHeight);
+            _orbits.Draw(commands, GetSpaceToScreen(sky, camera, imageSize), imageSize);
         }
+    }
+
+    private static Matrix4x4 GetSpaceToScreen(
+        in Sky sky,
+        in Camera camera,
+        Vector2 imageSize)
+    {
+        return Matrix4x4.CreateFromQuaternion(sky.SpaceToPlanet) * camera.GetPlanetToScreen(imageSize, sky);
     }
 
     private static int WriteBodies(
@@ -133,24 +140,32 @@ internal struct SpaceImage
         return count;
     }
 
-    private static int WriteOrbits(
+    private void AddOrbits(
         World world,
         in Sky sky,
-        Span<Vector4> centersAndRadii)
+        float opacity,
+        float width)
     {
-        var count = 0;
+        var orbitOptions = new ShapeOptions
+        {
+            BorderColor = new Vector4(OrbitColor, opacity),
+            BorderWidth = width
+        };
         foreach (var table in world.Query<Orbit>())
         {
             ReadOnlySpan<Orbit> orbits = table.GetSpan<Orbit>();
             var planets = table.Has<ChildOf>() ? table.GetTargets<ChildOf>() : default;
-            for (var row = 0; row < orbits.Length && count < centersAndRadii.Length; row++)
+            for (var row = 0; row < orbits.Length; row++)
             {
                 var center = planets.IsEmpty ? Vector3.Zero : planets[row].Get<SpacePosition>().GetAt(sky.StepFraction);
-                centersAndRadii[count] = new Vector4(center - sky.HomePosition, orbits[row].Radius);
-                count++;
+                var orbitToSpace = Matrix4x4.CreateRotationX(MathF.PI / 2) * Matrix4x4.CreateTranslation(center - sky.HomePosition);
+                var plane = _orbits.AddPlane(orbitToSpace);
+                _orbits.AddCircle(
+                    plane,
+                    Vector2.Zero,
+                    orbits[row].Radius,
+                    orbitOptions);
             }
         }
-
-        return count;
     }
 }

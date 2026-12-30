@@ -11,10 +11,7 @@ struct Space
 {
     float4x4 spaceToScreen;
     float4 sunPosition;
-    float4 cameraPosition;
     GpuSpan<SpaceBody> bodies;
-    GpuSpan<float4> orbits;
-    float orbitOpacity;
 };
 
 struct Rasterized
@@ -25,7 +22,6 @@ struct Rasterized
 
 static const float pi = 3.14159265358979323846;
 static const uint tilesPerEdge = 24;
-static const uint segmentsPerOrbit = 192;
 static const float2 quadCorners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
 static const uint sun = 1;
 static const uint ice = 3;
@@ -122,27 +118,6 @@ Rasterized bodiesVertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex :
     Rasterized rasterized;
     rasterized.position = mul(space.spaceToScreen, float4(center + direction * body.positionAndRadius.w, 1));
     rasterized.color = float4(color, 1);
-    return rasterized;
-}
-
-[shader("vertex")]
-Rasterized orbitsVertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID)
-{
-    const float3 lineColor = float3(0.35, 0.45, 0.65);
-    const float halfWidthAtDistanceOfOne = 0.0011;
-    float4 orbit = space.orbits[instanceIndex];
-    float2 corner = quadCorners[vertexIndex % 6];
-    float angle = (vertexIndex / 6 + corner.x) / segmentsPerOrbit * 2 * pi;
-    float3 outward = float3(cos(angle), 0, -sin(angle));
-    float3 onOrbit = orbit.xyz + outward * orbit.w;
-    float3 along = float3(-sin(angle), 0, -cos(angle));
-    float3 toCamera = space.cameraPosition.xyz - onOrbit;
-    float3 across = normalize(cross(along, toCamera));
-    float halfWidth = length(toCamera) * halfWidthAtDistanceOfOne;
-
-    Rasterized rasterized;
-    rasterized.position = mul(space.spaceToScreen, float4(onOrbit + across * halfWidth * (corner.y * 2 - 1), 1));
-    rasterized.color = float4(lineColor, space.orbitOpacity);
     return rasterized;
 }
 

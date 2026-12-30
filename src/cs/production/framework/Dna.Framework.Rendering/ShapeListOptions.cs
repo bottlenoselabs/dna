@@ -4,9 +4,13 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct DebugDrawOptions
+public readonly struct ShapeListOptions
 {
-    public int MaximumLineCount { get; init; }
+    public GpuFormat ColorFormat { get; init; }
 
-    public int MaximumTriangleCount { get; init; }
+    public GpuCompare DepthCompare { get; init; }
+
+    public int MaximumShapeCount { get; init; }
+
+    public int MaximumPlaneCount { get; init; }
 }

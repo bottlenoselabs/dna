@@ -157,6 +157,7 @@ jobs:
           bin=artifacts/bin
           .github/scripts/vulkan-test.sh \
             $bin/Dna.Framework.Gpu.Tests/debug/Dna.Framework.Gpu.Tests \
+            $bin/Dna.Framework.Rendering.Tests/debug/Dna.Framework.Rendering.Tests \
             $bin/Dna.Framework.Tests/debug/Dna.Framework.Tests \
             $bin/Dna.Studio.Widgets.Tests/debug/Dna.Studio.Widgets.Tests \
             $bin/Dna.Engine2D.Tests/debug/Dna.Engine2D.Tests

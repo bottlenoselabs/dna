@@ -4,13 +4,17 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct DebugDrawTriangle
+internal struct Shape
 {
-    public Vector3 First;
-    public float FirstPadding;
-    public Vector3 Second;
-    public float SecondPadding;
-    public Vector3 Third;
-    public float ThirdPadding;
+    public Vector2 Center;
+    public Vector2 HalfSize;
+    public Vector2 Right;
+    public float CornerRadius;
+    public float OutsetPixels;
     public Vector4 Color;
+    public Vector4 BorderColor;
+    public float BorderWidth;
+    public ShapeWidthUnit WidthUnit;
+    public int PlaneIndex;
+    public int RingSlice;
 }

@@ -33,6 +33,7 @@
     <ProjectReference Include="../Dna.Framework.Network/Dna.Framework.Network.csproj" />
     <ProjectReference Include="../Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
     <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
+    <ProjectReference Include="../Dna.Framework.Rendering/Dna.Framework.Rendering.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />

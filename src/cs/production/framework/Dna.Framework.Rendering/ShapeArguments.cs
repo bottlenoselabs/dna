@@ -4,15 +4,14 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct DebugDrawArguments
+internal struct ShapeArguments
 {
-    public GpuSpan<DebugDrawLine> Lines;
-    public GpuSpan<DebugDrawTriangle> Triangles;
+    public GpuSpan<Shape> Shapes;
+    public GpuSpan<ShapePlaneAxes> Planes;
     public Vector4 WorldToClipRow1;
     public Vector4 WorldToClipRow2;
     public Vector4 WorldToClipRow3;
     public Vector4 WorldToClipRow4;
     public Vector2 ImageSize;
-    public float LineWidth;
     public float ConvertsToLinear;
 }
