@@ -25,6 +25,92 @@ public sealed class StudioConnectionTests : IDisposable
         StudioConnection.Shutdown();
         SetRecording(false, false);
         Multiplayer.IsClient = false;
+        Input.Shutdown();
+    }
+
+    [Theory]
+    [InlineData(InputEventType.KeyDown)]
+    [InlineData(InputEventType.MouseButtonDown)]
+    [InlineData(InputEventType.MouseMove)]
+    [InlineData(InputEventType.MouseWheel)]
+    [InlineData(InputEventType.Text)]
+    [InlineData(InputEventType.TextCommand)]
+    public void WhenStudioSendsAnEvent_ThenTheGameGetsTheSameOne(InputEventType type)
+    {
+        Assert.False(Input.Initialize().IsError);
+        var sent = new InputEvent
+        {
+            Type = type,
+            Key = type == InputEventType.KeyDown ? Key.W : Key.None,
+            MouseButton = type == InputEventType.MouseButtonDown ? MouseButton.Right : MouseButton.None,
+            MousePosition = new Vector2(12.5f, 7),
+            MouseMovement = type == InputEventType.MouseMove ? new Vector2(-3, 0.25f) : Vector2.Zero,
+            MouseWheel = type == InputEventType.MouseWheel ? new Vector2(0, -1.5f) : Vector2.Zero,
+            Character = type == InputEventType.Text ? 'é' : 0,
+            TextCommand = type == InputEventType.TextCommand ? InputTextCommand.Copy : InputTextCommand.None
+        };
+
+        Assert.True(StudioConnection.TryObeyNow(GetRequest(sent).AsSpan()));
+
+        Assert.Equal([sent], TakeEvents());
+    }
+
+    [Fact]
+    public void WhenStudioSendsAnyKeyOrMouseButton_ThenTheGameGetsIt()
+    {
+        Assert.False(Input.Initialize().IsError);
+        var keys = Enum.GetValues<Key>().Where(static key => key != Key.None);
+        var buttons = Enum.GetValues<MouseButton>().Where(static button => button != MouseButton.None);
+        InputEvent[] sent =
+        [
+            .. keys.Select(static key => new InputEvent
+            {
+                Type = InputEventType.KeyDown,
+                Key = key
+            }),
+            .. buttons.Select(static button => new InputEvent
+            {
+                Type = InputEventType.MouseButtonDown,
+                MouseButton = button
+            })
+        ];
+
+        var received = new List<InputEvent>();
+        foreach (var inputEvent in sent)
+        {
+            Assert.True(StudioConnection.TryObeyNow(GetRequest(inputEvent).AsSpan()));
+            received.AddRange(TakeEvents());
+        }
+
+        Assert.Equal(sent, received);
+    }
+
+    [Fact]
+    public void GivenHeldButtons_WhenStudioTakesControlBack_ThenTheGameLetsGoOfThem()
+    {
+        Assert.False(Input.Initialize().IsError);
+        Input.SetKey(Key.W, true);
+        Input.SetMouseButton(MouseButton.Left, true);
+        _ = TakeEvents();
+
+        Assert.True(StudioConnection.TryObeyNow("release"u8));
+
+        Assert.Equal([InputEventType.KeyUp, InputEventType.MouseButtonUp], TakeEvents().Select(static inputEvent => inputEvent.Type));
+    }
+
+    [Theory]
+    [InlineData("clock")]
+    [InlineData("pause")]
+    [InlineData("")]
+    [InlineData("1 KeyDown Nothing")]
+    [InlineData("1 Time 0.5")]
+    public void WhenALineIsNoEvent_ThenItIsLeftForTheClock(string request)
+    {
+        Assert.False(Input.Initialize().IsError);
+
+        Assert.False(StudioConnection.TryObeyNow(System.Text.Encoding.UTF8.GetBytes(request).AsSpan()));
+
+        Assert.Empty(TakeEvents());
     }
 
     [Fact]
@@ -130,6 +216,19 @@ public sealed class StudioConnectionTests : IDisposable
     }
 
     [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenAGameInAWindowOfItsOwn_WhenStudioSendsManyKeys_ThenItGetsThemInOneFrameAndSaysNothingOfText()
+    {
+        SkipWithoutAGpu();
+        var game = StartGame("--studio");
+
+        await game.StandardInput.WriteAsync("1 KeyDown A 0 0\n1 KeyDown B 0 0\n1 KeyDown C 0 0\n1 KeyDown D 0 0\n1 KeyDown T 0 0\nresume\n");
+        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("count 5", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("typing", output, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
     public async Task GivenAGameThatStudioDidNotStart_WhenItsInputHasARequest_ThenItIsNotAnswered()
     {
         SkipWithoutAGpu();
@@ -195,6 +294,27 @@ public sealed class StudioConnectionTests : IDisposable
     {
         App.SharedState.IsRecordingOrReplaying = isRecordingOrReplaying;
         App.SharedState.IsReplaying = isReplaying;
+    }
+
+    private static byte[] GetRequest(in InputEvent inputEvent)
+    {
+        var request = StringBounded.Create(Memory.Allocator, StudioConnection.MaximumEventBytes);
+        StudioConnection.WriteEvent(inputEvent, request);
+        var line = request.AsUtf8().TrimEnd((byte)'\n').ToArray();
+        request.Destroy();
+        return line;
+    }
+
+    private static List<InputEvent> TakeEvents()
+    {
+        Input.BeginFrame();
+        var events = new List<InputEvent>();
+        while (Input.PollEvent(out var inputEvent))
+        {
+            events.Add(inputEvent);
+        }
+
+        return events;
     }
 
     private string GetAnswer()

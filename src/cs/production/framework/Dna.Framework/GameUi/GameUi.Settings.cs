@@ -38,11 +38,9 @@ public static partial class GameUi
 
     private static StringSpan EffectsVolumePath => "effects-volume.txt"u8;
 
-    private static bool AreSettingsKept => (App.HasWindow || App.SharedState.IsShownInStudio) && !App.IsRecordingOrReplaying;
-
     public static void ReadSettings()
     {
-        if (!AreSettingsKept)
+        if (!App.IsPlayerDataKept)
         {
             return;
         }
@@ -136,7 +134,7 @@ public static partial class GameUi
 
     public static void MenuFullScreen()
     {
-        if (TargetPlatform.IsBrowser)
+        if (TargetPlatform.IsBrowser || App.SharedState.IsShownInStudio)
         {
             return;
         }
@@ -227,7 +225,7 @@ public static partial class GameUi
     private static void SetFrameRateTarget(int target)
     {
         App.FrameRateTarget = target;
-        if (AreSettingsKept)
+        if (App.IsPlayerDataKept)
         {
             WriteNumber(FrameRatePath, target);
         }
@@ -275,7 +273,7 @@ public static partial class GameUi
 
     private static void KeepVolume(StringSpan path, int percent)
     {
-        if (AreSettingsKept)
+        if (App.IsPlayerDataKept)
         {
             WriteNumber(path, percent);
         }
@@ -284,7 +282,7 @@ public static partial class GameUi
     private static void SetSafeArea(float percent)
     {
         SafeAreaPercent = percent;
-        if (AreSettingsKept)
+        if (App.IsPlayerDataKept)
         {
             WriteNumber(SafeAreaPath, (int)percent);
         }
@@ -293,7 +291,7 @@ public static partial class GameUi
     private static void SetReduceMotion(bool isReduced)
     {
         IsMotionReduced = isReduced;
-        if (AreSettingsKept)
+        if (App.IsPlayerDataKept)
         {
             WriteNumber(ReduceMotionPath, isReduced ? 1 : 0);
         }

@@ -36,7 +36,7 @@ What belongs to a player goes in `FileFolder.PlayerData`, with a path in [DNA's 
 | Linux | `$XDG_DATA_HOME/<id>`, or `~/.local/share/<id>` |
 | Browser | The site's local storage, which has little room, such as for settings and small saves |
 
-A game that's recorded, replayed or [without a window](01-game.md#without-a-window) should play the same for everyone. So don't read the player's files then: ask `App.IsRecordingOrReplaying` and `App.HasWindow`.
+A game that's recorded, replayed or [without a window](01-game.md#without-a-window) should play the same for everyone. So read and write the player's files only when `App.IsPlayerDataKept` is `true`.
 
 ## One form for every path
 

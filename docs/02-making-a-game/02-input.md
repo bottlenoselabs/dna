@@ -91,6 +91,7 @@ App.IsMouseKeptInWindow = !menus.IsShown;
 - **Let it go in menus,** so that the player can reach the window's title bar and other programs.
 - **Another program gets the mouse** when the player switches to it. It's kept again once the player is back, and points inside the window.
 - **In a replay or a browser,** it does nothing.
+- **`Display.MouseArea`** keeps it in a part of the window, in pixels.
 
 The mouse can't be hidden.
 

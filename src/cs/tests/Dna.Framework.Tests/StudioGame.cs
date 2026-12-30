@@ -47,6 +47,22 @@ internal struct StudioGame : IApp
         var clock = new GameClock(60) { IsPaused = true };
         while (clock.StepCount < LastStep && App.BeginFrame(out var frame))
         {
+            var keyCount = 0;
+            while (Input.PollEvent(out var inputEvent))
+            {
+                if (inputEvent.Type == InputEventType.KeyDown)
+                {
+                    keyCount++;
+                    Console.WriteLine($"key {inputEvent.Key} {inputEvent.MousePosition.X} {inputEvent.MousePosition.Y}");
+                    Input.IsTextWanted = inputEvent.Key == Key.T;
+                }
+            }
+
+            if (keyCount > 0)
+            {
+                Console.WriteLine($"count {keyCount}");
+            }
+
             StudioConnection.Update(ref clock);
             clock.Advance(frame.ElapsedTime);
             while (clock.TryStep())

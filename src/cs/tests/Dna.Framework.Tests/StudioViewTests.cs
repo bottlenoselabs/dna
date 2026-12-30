@@ -107,6 +107,36 @@ public sealed class StudioViewTests : IDisposable
     }
 
     [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenAGameShownInStudio_WhenKeysAreSent_ThenItGetsThemAndSaysWhetherItWantsText()
+    {
+        StartGameOrSkip(GpuSharedTextures.Format);
+
+        await _game!.StandardInput.WriteAsync("1 KeyDown T 3 4\n");
+        var firstKey = await ReadLineAsync("key ", TestContext.Current.CancellationToken);
+        var typing = await ReadLineAsync("typing ", TestContext.Current.CancellationToken);
+        await _game.StandardInput.WriteAsync("1 KeyDown W 5 6\n");
+        var secondKey = await ReadLineAsync("key ", TestContext.Current.CancellationToken);
+        var typingAfter = await ReadLineAsync("typing ", TestContext.Current.CancellationToken);
+
+        Assert.Equal(("key T 3 4", "typing 1"), (firstKey, typing));
+        Assert.Equal(("key W 5 6", "typing 0"), (secondKey, typingAfter));
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
+    public async Task GivenAGameThatWantsText_WhenItsClockIsAskedTwice_ThenItSaysOnlyOnceThatItDoes()
+    {
+        StartGameOrSkip(GpuSharedTextures.Format);
+        await _game!.StandardInput.WriteAsync("1 KeyDown T 3 4\n");
+        _ = await ReadLineAsync("typing ", TestContext.Current.CancellationToken);
+
+        await _game.StandardInput.WriteAsync("clock\nstep\nstep\nstep\n");
+        var rest = await _game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains("clock ", rest, StringComparison.Ordinal);
+        Assert.DoesNotContain("typing ", rest, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = MostMilliseconds)]
     public async Task GivenAGameWithAnotherFormat_WhenItIsShownInStudio_ThenItEndsWithoutAFrame()
     {
         StartGameOrSkip(GpuFormat.Rgba8Srgb);
@@ -149,6 +179,19 @@ public sealed class StudioViewTests : IDisposable
         var line = await ReadLineAsync(cancellationToken);
         Assert.StartsWith("frame ", line, StringComparison.Ordinal);
         return int.Parse(line["frame ".Length..], CultureInfo.InvariantCulture);
+    }
+
+    private async Task<string> ReadLineAsync(string start, CancellationToken cancellationToken)
+    {
+        string? line;
+        do
+        {
+            line = await _game!.StandardOutput.ReadLineAsync(cancellationToken);
+            Assert.NotNull(line);
+        }
+        while (!line.StartsWith(start, StringComparison.Ordinal));
+
+        return line;
     }
 
     private async Task<string> ReadLineAsync(CancellationToken cancellationToken)

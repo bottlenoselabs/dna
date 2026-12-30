@@ -310,6 +310,27 @@ public sealed class GameUiMenusTests : IDisposable
         Assert.Equal(GameUiMenusScreen.Pause, _menus.Screen);
     }
 
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public void GivenAGameWithoutAWindow_WhenItStarts_ThenOnlyDnaStudioShowsItsMainMenu(
+        bool isShownInStudio,
+        bool isReplaying,
+        bool isMainMenuShown)
+    {
+        App.SharedState.IsShownInStudio = isShownInStudio;
+        App.SharedState.IsRecordingOrReplaying = isReplaying;
+
+        var menus = GameUiMenus.Create();
+        var isPlayerDataKept = App.IsPlayerDataKept;
+
+        App.SharedState.IsShownInStudio = false;
+        App.SharedState.IsRecordingOrReplaying = false;
+        Assert.Equal(isMainMenuShown, menus.IsShown);
+        Assert.Equal(isMainMenuShown, isPlayerDataKept);
+    }
+
     [Fact]
     public void GivenAGameThatIsPlayed_WhenItQuitsToTheMainMenu_ThenTheMainMenuIsShownAndNoGameIsStarted()
     {

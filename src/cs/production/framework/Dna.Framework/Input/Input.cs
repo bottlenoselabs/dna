@@ -11,6 +11,7 @@ public static class Input
     private static InputState _state;
     private static bool _isReplaying;
     private static bool _isTextWanted;
+    private static bool _isTextAlwaysWanted;
 
     public static bool PollEvent(out InputEvent inputEvent)
     {
@@ -24,7 +25,7 @@ public static class Input
     {
         switch (inputEvent.Type)
         {
-            case InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp when inputEvent.Key is <= Key.None or > Key.NumLock:
+            case InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp when inputEvent.Key is <= Key.None or > Key.Menu:
                 Checks.Fail("An input event for a key was pushed without its Key."u8);
                 break;
             case InputEventType.MouseButtonDown or InputEventType.MouseButtonUp when inputEvent.MouseButton is <= MouseButton.None or > MouseButton.Forward:
@@ -103,9 +104,15 @@ public static class Input
 
     public static bool IsInitialized => _queue.IsAlive;
 
+    public static bool IsTextAlwaysWanted
+    {
+        get => Volatile.Read(ref _isTextAlwaysWanted);
+        set => Volatile.Write(ref _isTextAlwaysWanted, value);
+    }
+
     internal static bool IsTextWanted
     {
-        get => Volatile.Read(ref _isTextWanted);
+        get => IsTextAlwaysWanted || Volatile.Read(ref _isTextWanted);
         set => Volatile.Write(ref _isTextWanted, value);
     }
 
@@ -135,6 +142,7 @@ public static class Input
         _state = default;
         _isReplaying = false;
         _isTextWanted = false;
+        _isTextAlwaysWanted = false;
         _lock.Exit();
     }
 

@@ -67,7 +67,17 @@ internal static class AppleMouse
         _lastPointer = pointer;
 
         var content = ObjectiveC.SendRectangle(ObjectiveC.Send(Window, Selectors.ContentView), Selectors.Frame);
-        _position = Display.KeepInside(_position + movement, new Vector2((float)content.Width, (float)content.Height));
+        var area = Display.MouseArea;
+        var pixelsPerPoint = (float)ObjectiveC.SendDouble(Window, Selectors.BackingScaleFactor);
+        var areaInPoints = new GpuViewport
+        {
+            Position = area.Position / pixelsPerPoint,
+            Size = area.Size / pixelsPerPoint
+        };
+        _position = Display.KeepInside(
+            _position + movement,
+            new Vector2((float)content.Width, (float)content.Height),
+            areaInPoints);
         var target = ConvertToScreen(Window, _position);
         var targetPosition = new CGPoint
         {

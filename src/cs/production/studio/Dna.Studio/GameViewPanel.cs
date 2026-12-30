@@ -31,16 +31,29 @@ internal static class GameViewPanel
         var options = new StudioUiPictureFrameOptions
         {
             State = GetState(run),
+            HasControl = run.View.Control.IsTaken,
             Facts = size,
             EmptyText = text,
             EmptyAction = workspace.CanPlay ? "Play"u8 : default
         };
-        if (StudioUi.PictureFrame(
+        var action = StudioUi.PictureFrame(
             name,
             picture,
-            options))
+            options,
+            out var area);
+        run.View.Control.Picture = new GpuViewport
         {
-            workspace.Play();
+            Position = area.Position * Ui.Scale,
+            Size = area.Size * Ui.Scale
+        };
+        switch (action)
+        {
+            case StudioUiPictureAction.Start:
+                workspace.Play();
+                break;
+            case StudioUiPictureAction.TakeControl:
+                GameControlFunctions.Take(ref run.View);
+                break;
         }
 
         size.Destroy();

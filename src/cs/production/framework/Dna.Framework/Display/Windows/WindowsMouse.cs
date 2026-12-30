@@ -58,12 +58,17 @@ internal static class WindowsMouse
             _ = User32.ConvertToScreen(window, &corner);
         }
 
+        var size = new Vector2(client.Right, client.Bottom);
+        var area = Display.MouseArea;
+        var isWhole = area.Size == Vector2.Zero;
+        var topLeft = isWhole ? Vector2.Zero : Vector2.Clamp(area.Position, Vector2.Zero, size);
+        var bottomRight = isWhole ? size : Vector2.Clamp(area.Position + area.Size, topLeft, size);
         return new Win32Rect
         {
-            Left = corner.X,
-            Top = corner.Y,
-            Right = corner.X + client.Right,
-            Bottom = corner.Y + client.Bottom
+            Left = corner.X + (int)topLeft.X,
+            Top = corner.Y + (int)topLeft.Y,
+            Right = corner.X + (int)bottomRight.X,
+            Bottom = corner.Y + (int)bottomRight.Y
         };
     }
 

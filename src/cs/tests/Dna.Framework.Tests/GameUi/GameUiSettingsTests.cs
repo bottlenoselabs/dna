@@ -196,6 +196,27 @@ public sealed class GameUiSettingsTests : IDisposable
         Assert.Equal(0, reset);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhenAGameIsShownInStudio_ThenItsSettingsHaveNoFullScreen(bool isShownInStudio)
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(1920, 1080, 1);
+        GameUi.BeginScreen("Settings"u8);
+        GameUi.BeginMenu();
+        var countBefore = Ui.State.Quads.Count;
+
+        App.SharedState.IsShownInStudio = isShownInStudio;
+        GameUi.MenuFullScreen();
+        App.SharedState.IsShownInStudio = false;
+        var isRowShown = Ui.State.Quads.Count > countBefore;
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+
+        Assert.Equal(!isShownInStudio, isRowShown);
+    }
+
     [Fact]
     public void WhenTheRowTurnsFullScreenOn_ThenTheNextGameHasItToo()
     {

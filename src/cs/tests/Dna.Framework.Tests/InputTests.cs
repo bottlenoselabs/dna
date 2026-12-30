@@ -320,6 +320,19 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void WhenTextIsAlwaysWanted_ThenItIsWantedUntilTheInputIsShutDown()
+    {
+        var isWantedAtFirst = Input.IsTextWanted;
+
+        Input.IsTextAlwaysWanted = true;
+        Input.IsTextWanted = false;
+        var isWanted = Input.IsTextWanted;
+        Input.Shutdown();
+
+        Assert.Equal((false, true, false), (isWantedAtFirst, isWanted, Input.IsTextWanted));
+    }
+
+    [Fact]
     public void WhenTheInputIsInitialized_ThenItKeepsItsEventsInDnaMemory()
     {
         Input.Shutdown();

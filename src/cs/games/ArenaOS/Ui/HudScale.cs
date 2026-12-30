@@ -14,11 +14,9 @@ internal static class HudScale
 
     private static StringSpan Path => "hud-scale.txt"u8;
 
-    private static bool IsKept => App.HasWindow && !App.IsRecordingOrReplaying;
-
     public static float Read()
     {
-        if (!IsKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!App.IsPlayerDataKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
         {
             return Default;
         }
@@ -48,7 +46,7 @@ internal static class HudScale
 
     public static void Write(float percent)
     {
-        if (!IsKept)
+        if (!App.IsPlayerDataKept)
         {
             return;
         }
