@@ -202,6 +202,11 @@ public static partial class Profiler
             Clear(ref state);
         }
 
+        if (state.AreFramesHeld && !state.AreFramesWantedHeld)
+        {
+            KeepFramesAgain(ref state);
+        }
+
         state.IsRecording = isWanted;
         state.ThreadId = Thread.CurrentId;
         state.FrameStartTicks = ticks;
@@ -225,7 +230,10 @@ public static partial class Profiler
         state.IsFull = false;
         ClearJobs(ref state);
         ReserveEvents(ref state);
-        KeepFrame(ref state, 0);
+        state.FirstKeptFrame = 0;
+        state.NewestKeptFrame = 0;
+        KeepFramesAgain(ref state);
+        state.AreFramesHeld = state.AreFramesWantedHeld;
     }
 
     private static void EndFrame(ref ProfilerState state, long ticks)

@@ -9,4 +9,12 @@ internal struct DevUiTimeline
     public long FrameNumber;
     public TimeSpan FrameShownAt;
     public long LostCount;
+    public bool IsFocused;
+    public DevUiTimelineZoom Zoom;
+    public int ShownWorkerCount;
+    public bool IsBlockSelected;
+    public int SelectedThread;
+    public long SelectedNumber;
+    public int SameNameCount;
+    public long SameNameTicks;
 }

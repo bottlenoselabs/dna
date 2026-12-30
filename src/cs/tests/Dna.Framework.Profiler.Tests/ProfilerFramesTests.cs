@@ -23,6 +23,7 @@ public sealed class ProfilerFramesTests : IDisposable
 
     public void Dispose()
     {
+        Profiler.HoldFrames(false);
         Profiler.Stop();
         Profiler.RecordForTimeline(false);
         Profiler.MarkFrame();
@@ -261,6 +262,72 @@ public sealed class ProfilerFramesTests : IDisposable
         Assert.Empty(ListEvents(1, GameThread));
     }
 
+    [Fact]
+    public void GivenHeldFrames_WhenMoreRunThanAreKept_ThenTheHeldOnesStayAndTheAveragesGoOn()
+    {
+        Start();
+        RunFrame("Held"u8);
+        Profiler.HoldFrames(true);
+
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame("Later"u8);
+        }
+
+        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        {
+            AddBatch(Worker, "Later"u8);
+        }
+
+        Assert.Equal(["Held 0"], ListEvents(1, GameThread));
+        Assert.Equal(["Held 0"], ListEvents(1, Worker));
+        Assert.Equal(1, Profiler.NewestFrameNumber);
+        Assert.False(Profiler.TryGetFrame(2, out _, out _));
+        Assert.Equal("Later", Utf8Strings.ToString(Profiler.Blocks[^1].Name));
+    }
+
+    [Fact]
+    public void GivenHeldFrames_WhenTheyAreLetGo_ThenTheyStayUntilTheNextIsKept()
+    {
+        Start();
+        RunFrame("Held"u8);
+        Profiler.HoldFrames(true);
+        RunFrame("Not kept"u8);
+        RunFrame("Not kept"u8);
+
+        Profiler.HoldFrames(false);
+        RunFrame("Not kept"u8);
+        var before = ListEvents(1, GameThread);
+        RunFrame("First"u8);
+
+        Assert.Equal(["Held 0"], before);
+        Assert.Equal(5, Profiler.NewestFrameNumber);
+        Assert.Equal(["First 0"], ListEvents(5, GameThread));
+        Assert.Equal(["First 0"], ListEvents(5, Worker));
+        Assert.False(Profiler.TryGetFrame(4, out _, out _));
+        Assert.False(Profiler.TryGetFrame(1, out _, out _));
+    }
+
+    [Fact]
+    public void GivenHeldFrames_WhenTheProfilerStartsAgain_ThenNoneIsKeptUntilTheyAreLetGo()
+    {
+        Start();
+        RunFrame("Held"u8);
+        Profiler.HoldFrames(true);
+        Profiler.Stop();
+        Profiler.MarkFrame();
+        Start();
+        RunFrame("Not kept"u8);
+        var newestWhileHeld = Profiler.NewestFrameNumber;
+
+        Profiler.HoldFrames(false);
+        Profiler.MarkFrame();
+        RunFrame("First"u8);
+
+        Assert.Equal(0, newestWhileHeld);
+        Assert.Equal(["First 0"], ListEvents(Profiler.NewestFrameNumber, GameThread));
+    }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(ProfilerThreads.Length)]
@@ -293,6 +360,14 @@ public sealed class ProfilerFramesTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
+        Profiler.MarkFrame();
+    }
+
+    private static void RunFrame(ReadOnlySpan<byte> name)
+    {
+        Profiler.Begin(name);
+        Profiler.End();
+        AddBatch(Worker, name);
         Profiler.MarkFrame();
     }
 
