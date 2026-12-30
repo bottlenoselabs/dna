@@ -44,6 +44,35 @@ public readonly struct GpuTexture
         }
     }
 
+    public static Result<GpuTexture> CreateFromPixels(ReadOnlySpan<byte> pixels, in GpuTextureOptions options)
+    {
+        if (options.HasMipmaps)
+        {
+            return new Error(ErrorCode.NotSupported, "A texture that's made from pixels can't have mipmaps."u8);
+        }
+
+        var length = (long)options.Width * options.Height * BytesPerPixel;
+        if (pixels.Length != length)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A texture of {0} × {1} pixels has {2} bytes of them, not {3}."u8, options.Width, options.Height, length, pixels.Length);
+        }
+
+        var created = GpuDevice.CreateTexture(options);
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        var copied = GpuTexturePixels.Copy(pixels, created.Value);
+        if (copied.IsError)
+        {
+            created.Value.Destroy();
+            return copied.Error;
+        }
+
+        return created.Value;
+    }
+
     public static Result<GpuTexture> ReadFromFile(StringSpan path)
     {
         var file = Assets.Open(path);
@@ -104,19 +133,6 @@ public readonly struct GpuTexture
             Height = cooked.Height,
             Format = GpuFormat.Rgba8Srgb
         };
-        var created = GpuDevice.CreateTexture(options);
-        if (created.IsError)
-        {
-            return created.Error;
-        }
-
-        var copied = GpuTexturePixels.Copy(cooked.Pixels, created.Value);
-        if (copied.IsError)
-        {
-            created.Value.Destroy();
-            return copied.Error;
-        }
-
-        return created.Value;
+        return CreateFromPixels(cooked.Pixels, options);
     }
 }
