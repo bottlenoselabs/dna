@@ -26,7 +26,7 @@ Heaps, textures, samplers, pipelines, timelines and command pools are [ids](05-c
 
 ## A shader's arguments
 
-A shader is a function, and its arguments are one struct with everything that it needs. The game writes the struct into a heap, and gives its address to `Draw`, `DrawIndexed` or `Compute`:
+A shader is a function, and its arguments are one struct with everything that it needs. The game writes the struct in the frame's GPU memory, and gives its address to `Draw`, `DrawIndexed` or `Compute`:
 
 ```csharp
 [StructLayout(LayoutKind.Sequential)]
@@ -36,12 +36,16 @@ internal struct Cube
     public GpuSpan<CubeVertex> Vertices;
 }
 
-heap.Get<Cube>(argumentsOffset) = new Cube
+var cube = new Cube
 {
     ModelToScreen = modelToScreen,
     Vertices = heap.GetGpuSpan<CubeVertex>(verticesOffset, vertexCount)
 };
-commands.Draw(heap.GpuAddressAt(argumentsOffset), vertexCount);
+var arguments = commands.MemoryGpu.CreateArguments(cube);
+if (arguments.IsAlive)
+{
+    commands.Draw(arguments.GpuAddress, vertexCount);
+}
 ```
 
 A `GpuSpan<T>` is items in a heap that a shader can read and write: their GPU address and their `Count`. The shader declares the same struct, and `DNA_ARGUMENTS` names its arguments:
@@ -68,7 +72,22 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 - Use `Vector4` and `float4` in the arguments, not `Vector3` and `float3`, which don't take the same room there. What the arguments point to, such as vertices, is laid out as in C#.
 - A shader gets how many items a span has from its `count`. Nothing stops it from reading or writing past the end.
 - To change an item, read it, change it and write it back whole.
-- Don't change the arguments while the GPU may still read them. Keep two copies, and write to them in turn.
+
+### The frame's GPU memory
+
+What the GPU needs for one frame goes in `commands.MemoryGpu`, which is also `frame.MemoryGpu`. What it needs for longer, such as a model's vertices, goes in a heap:
+
+```csharp
+var places = commands.MemoryGpu.CreateArray<Vector4>(treeCount);
+WritePlaces(places.AsSpan());
+var forest = new Forest { Places = places.GetGpuSpan() };
+```
+
+- Each frame has its own, and the GPU is done with it before it's used again. Don't keep an array or its address for the next frame.
+- Don't change what's in a heap while the GPU may still read it. What changes each frame goes in the frame's memory.
+- An array starts with what was there before, so write all of it.
+- It holds 4 MB, or 2 MB in a browser, unless `AppOptions.FrameMemoryGpuBytes` says otherwise. When something doesn't fit, `IsAlive` is `false`, and the log says so once. Then leave out what needs it.
+- Without `App.Run`, `GpuDevice.CreateCommandPool` takes the size, and the command pool's `Reset` empties the memory.
 
 ## Viewports
 
@@ -101,11 +120,12 @@ commands.GenerateMipmaps(image);
 
 var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
 
-heap.Get<Sprite>(argumentsOffset) = new Sprite
+var sprite = new Sprite
 {
     Image = image.GpuId,
     Pixelated = pixelated.GpuId
 };
+var arguments = commands.MemoryGpu.CreateArguments(sprite);
 ```
 
 `GpuId` is a `ulong` in C#. In the shader's struct, a texture's is a `Texture2D<float4>.Handle`, and a sampler's is a `SamplerState.Handle`:
@@ -213,7 +233,7 @@ float light = scene.shadowMap.SampleCmpLevelZero(scene.comparison, coordinate, d
 The triangles of a model share corners. With indexes, each corner is in memory once, and 3 indexes make a triangle:
 
 ```csharp
-commands.DrawIndexed(heap.GpuAddressAt(argumentsOffset), heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
+commands.DrawIndexed(arguments.GpuAddress, heap.GpuAddressAt(indicesOffset), indexCount, GpuIndexFormat.UInt16);
 ```
 
 - The indexes are in a heap, and have to start at a multiple of their size.
@@ -226,7 +246,7 @@ To draw the same model many times, such as trees or cubes, draw it once with an 
 
 ```csharp
 commands.DrawIndexed(
-    heap.GpuAddressAt(argumentsOffset),
+    arguments.GpuAddress,
     heap.GpuAddressAt(indicesOffset),
     indexCount,
     GpuIndexFormat.UInt16,
@@ -274,7 +294,7 @@ var pipelineOptions = new GpuComputePipelineOptions
 };
 var moveParticles = GpuDevice.CreateComputePipeline(pipelineOptions).Value;
 
-commands.Compute(moveParticles, heap.GpuAddressAt(argumentsOffset), particleCount);
+commands.Compute(moveParticles, arguments.GpuAddress, particleCount);
 ```
 
 Each run gets its own index, from 0:

@@ -15,6 +15,10 @@ public readonly struct AppFrame
 
     public GpuCommands Commands => App.GetFrame(_number).Commands;
 
+    public MemoryAllocatorLinearCpu MemoryCpu => new(App.GetStack(_number));
+
+    public MemoryAllocatorLinearGpu MemoryGpu => Commands.MemoryGpu;
+
     public TimeSpan ElapsedTime => App.GetFrame(_number).ElapsedTime;
 
     public bool TryGetRenderTarget(out GpuTexture renderTarget)

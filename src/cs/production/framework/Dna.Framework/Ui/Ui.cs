@@ -19,9 +19,6 @@ public static partial class Ui
     private const int QuadSize = 104;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const int LargestMaximumStateCount = 1_000_000;
-    private const long ArgumentsSize = 256;
-    private const long GlyphCellsOffset = GpuDevice.FramesInFlight * ArgumentsSize;
-    private const long QuadsOffset = GlyphCellsOffset + UiFont.CellsSize;
 
     private static UiState* _state;
 
@@ -106,8 +103,7 @@ public static partial class Ui
             return sampler.Error;
         }
 
-        var quadsSize = (long)maximumQuadCount * QuadSize;
-        var heap = GpuDevice.CreateHeap(QuadsOffset + (GpuDevice.FramesInFlight * quadsSize));
+        var heap = GpuDevice.CreateHeap(UiFont.CellsSize);
         if (heap.IsError)
         {
             sampler.Value.Destroy();
@@ -139,7 +135,7 @@ public static partial class Ui
         state.Heap = heap.Value;
         state.Pipeline = pipeline.Value;
         state.Sampler = sampler.Value;
-        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount));
+        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(0, UiFont.MaximumCellCount));
 
         state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
@@ -471,22 +467,24 @@ public static partial class Ui
             return;
         }
 
-        var slot = state.FrameCount % GpuDevice.FramesInFlight;
-        var quadsSize = (long)state.Quads.Capacity * QuadSize;
-        var quadsOffset = QuadsOffset + (slot * quadsSize);
-        var destination = state.Heap.GetSpan<UiQuad>(quadsOffset, state.Quads.Capacity);
+        var quads = commands.MemoryGpu.CreateArray<UiQuad>(state.Quads.Count);
+        if (!quads.IsAlive)
+        {
+            return;
+        }
+
+        var destination = quads.AsSpan();
         var count = CopyQuadRuns(
             destination,
             0,
             -1);
         count = CopyLayerQuads(destination, count);
-        var argumentsOffset = slot * ArgumentsSize;
-        state.Heap.Get<UiArguments>(argumentsOffset) = new UiArguments
+        var values = new UiArguments
         {
             ScreenSize = state.ScreenSize,
             FontAtlasSize = state.Font.AtlasSize,
-            Quads = state.Heap.GetGpuSpan<UiQuad>(quadsOffset, count),
-            GlyphCells = state.Heap.GetGpuSpan<Vector4>(GlyphCellsOffset, UiFont.MaximumCellCount),
+            Quads = quads.GetGpuSpan(0, count),
+            GlyphCells = state.Heap.GetGpuSpan<Vector4>(0, UiFont.MaximumCellCount),
             Font = state.Font.Texture.GpuId,
             Icons = state.Icons.Texture.GpuId,
             Sampler = state.Sampler.GpuId,
@@ -498,8 +496,14 @@ public static partial class Ui
             IconDistanceRange = state.Icons.DistanceRange,
             ShadowDeviation = UiShadow.Deviation * state.Scale
         };
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (!arguments.IsAlive)
+        {
+            return;
+        }
+
         commands.BindPipeline(state.Pipeline);
-        commands.Draw(state.Heap.GpuAddressAt(argumentsOffset), count * VerticesPerQuad);
+        commands.Draw(arguments.GpuAddress, count * VerticesPerQuad);
     }
 
     public static void AddShadow(in UiRectangle caster)

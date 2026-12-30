@@ -110,6 +110,35 @@ public sealed class GlowRendererTests : IDisposable
         AssertOnlyASquare(White, Draw());
     }
 
+    [Theory]
+    [InlineData(256, false)]
+    [InlineData(512, false)]
+    [InlineData(768, false)]
+    [InlineData(1024, true)]
+    public void GivenFrameMemoryWithRoomForAPart_WhenASpriteWithAGlowIsDrawn_ThenItGlowsOnlyWhenItsGlowFits(int frameMemoryBytes, bool isGlowing)
+    {
+        InitializeOrSkip();
+        _ = CreateSquare(White).Set(new Glow { Strength = Strength });
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        _world.Progress();
+        var commands = _commandPool.Begin();
+        var worldPass = _glowRenderer.GetWorldPass(
+            ref _renderer,
+            GpuViewport.Create(_target),
+            default);
+        commands.BeginRenderPass(worldPass);
+        _renderer.Draw(
+            commands,
+            _world,
+            new Camera { Size = new Vector2(Size) },
+            stepFraction: 1);
+        commands.EndRenderPass();
+        Submit(commands);
+
+        Assert.Equal(isGlowing, _renderer.IsAnythingGlowing);
+    }
+
     [Fact]
     public void GivenAGlowBehindAnotherSprite_WhenItIsDrawn_ThenItIsHidden()
     {

@@ -12,24 +12,16 @@ public struct ShapeBatch
     private const int LargestMaximumCount = 1_000_000;
     private const int VerticesPerShape = 6;
     private const int SlicesPerRing = 16;
-    private const long ArgumentsSize = 256;
-    private const long PlanesOffset = GpuDevice.FramesInFlight * ArgumentsSize;
 
-    private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
     private ArrayBounded<Shape> _shapes;
     private ArrayBounded<ShapePlaneAxes> _planes;
-    private long _drawCount;
     private bool _convertsToLinear;
     private bool _isFullLogged;
 
-    public readonly bool IsAlive => _heap.IsAlive;
+    public readonly bool IsAlive => _pipeline.IsAlive;
 
     public readonly int Count => IsAlive ? _shapes.Count : 0;
-
-    private readonly long PlanesSize => (long)_planes.Capacity * sizeof(ShapePlaneAxes);
-
-    private readonly long ShapesSize => (long)_shapes.Capacity * sizeof(Shape);
 
     public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
@@ -57,21 +49,10 @@ public struct ShapeBatch
             return pipeline.Error;
         }
 
-        var planeCapacity = maximumPlaneCount + 1;
-        var planesSize = (long)planeCapacity * sizeof(ShapePlaneAxes);
-        var shapesSize = (long)maximumShapeCount * sizeof(Shape);
-        var heap = GpuDevice.CreateHeap(PlanesOffset + (GpuDevice.FramesInFlight * (planesSize + shapesSize)));
-        if (heap.IsError)
-        {
-            pipeline.Value.Destroy();
-            return heap.Error;
-        }
-
-        var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, planeCapacity);
+        var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
         _ = planes.Add(GetAxes(Matrix4x4.Identity));
         return new ShapeBatch
         {
-            _heap = heap.Value,
             _pipeline = pipeline.Value,
             _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
             _planes = planes,
@@ -84,7 +65,6 @@ public struct ShapeBatch
         _planes.Destroy();
         _shapes.Destroy();
         _pipeline.Destroy();
-        _heap.Destroy();
         this = default;
     }
 
@@ -177,26 +157,7 @@ public struct ShapeBatch
     {
         if (!_shapes.IsEmpty)
         {
-            var slot = _drawCount % GpuDevice.FramesInFlight;
-            var argumentsOffset = slot * ArgumentsSize;
-            var planesOffset = PlanesOffset + (slot * (PlanesSize + ShapesSize));
-            var shapesOffset = planesOffset + PlanesSize;
-            _drawCount++;
-            _planes.AsSpan().CopyTo(_heap.GetSpan<ShapePlaneAxes>(planesOffset, _planes.Count));
-            _shapes.AsSpan().CopyTo(_heap.GetSpan<Shape>(shapesOffset, _shapes.Count));
-            _heap.Get<ShapeArguments>(argumentsOffset) = new ShapeArguments
-            {
-                Shapes = _heap.GetGpuSpan<Shape>(shapesOffset, _shapes.Count),
-                Planes = _heap.GetGpuSpan<ShapePlaneAxes>(planesOffset, _planes.Count),
-                WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
-                WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
-                WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
-                WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
-                ImageSize = imageSize,
-                ConvertsToLinear = _convertsToLinear ? 1 : 0
-            };
-            commands.BindPipeline(_pipeline);
-            commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerShape, _shapes.Count);
+            DrawShapes(commands, worldToClip, imageSize);
         }
 
         _shapes.Clear();
@@ -212,6 +173,39 @@ public struct ShapeBatch
             Up = new Vector4(planeToWorld.M21, planeToWorld.M22, planeToWorld.M23, 0),
             Origin = new Vector4(planeToWorld.M41, planeToWorld.M42, planeToWorld.M43, 1)
         };
+    }
+
+    private readonly void DrawShapes(
+        GpuCommands commands,
+        in Matrix4x4 worldToClip,
+        Vector2 imageSize)
+    {
+        var planes = commands.MemoryGpu.CreateArray<ShapePlaneAxes>(_planes.Count);
+        var shapes = commands.MemoryGpu.CreateArray<Shape>(_shapes.Count);
+        if (!planes.IsAlive || !shapes.IsAlive)
+        {
+            return;
+        }
+
+        _planes.AsSpan().CopyTo(planes.AsSpan());
+        _shapes.AsSpan().CopyTo(shapes.AsSpan());
+        var values = new ShapeArguments
+        {
+            Shapes = shapes.GetGpuSpan(),
+            Planes = planes.GetGpuSpan(),
+            WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
+            WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
+            WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
+            WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
+            ImageSize = imageSize,
+            ConvertsToLinear = _convertsToLinear ? 1 : 0
+        };
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (arguments.IsAlive)
+        {
+            commands.BindPipeline(_pipeline);
+            commands.Draw(arguments.GpuAddress, VerticesPerShape, _shapes.Count);
+        }
     }
 
     private void Add(

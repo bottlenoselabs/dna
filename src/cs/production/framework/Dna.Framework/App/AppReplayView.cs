@@ -6,15 +6,13 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct AppReplayView
 {
     private const int VertexCount = 3;
-    private const long ArgumentsSize = 256;
 
     private static readonly Vector4 BarColor = new(0, 0, 0, 1);
 
-    private GpuHeap _heap;
     private GpuSampler _sampler;
     private GpuRenderPipeline _pipeline;
 
-    public readonly bool IsAlive => _heap.IsAlive;
+    public readonly bool IsAlive => _pipeline.IsAlive;
 
     public static Result Create(GpuFormat colorFormat, out AppReplayView view)
     {
@@ -43,14 +41,6 @@ internal struct AppReplayView
         }
 
         view._pipeline = pipeline.Value;
-        var heap = GpuDevice.CreateHeap(GpuDevice.FramesInFlight * ArgumentsSize);
-        if (heap.IsError)
-        {
-            view.Destroy();
-            return heap.Error;
-        }
-
-        view._heap = heap.Value;
         return Result.Success;
     }
 
@@ -69,8 +59,7 @@ internal struct AppReplayView
     public readonly void Draw(
         GpuCommands commands,
         GpuTexture image,
-        GpuTexture window,
-        int frameIndex)
+        GpuTexture window)
     {
         var renderPass = new GpuRenderPass
         {
@@ -80,17 +69,7 @@ internal struct AppReplayView
         commands.BeginRenderPass(renderPass);
         if (image.IsAlive)
         {
-            var offset = frameIndex * ArgumentsSize;
-            _heap.GetSpan<AppReplayViewArguments>(offset, 1)[0] = new AppReplayViewArguments
-            {
-                Image = image.GpuId,
-                Sampler = _sampler.GpuId
-            };
-            var imageSize = new Vector2(image.Width, image.Height);
-            var windowSize = new Vector2(window.Width, window.Height);
-            commands.SetViewport(Fit(imageSize, windowSize));
-            commands.BindPipeline(_pipeline);
-            commands.Draw(_heap.GpuAddressAt(offset), VertexCount);
+            DrawImage(commands, image, window);
         }
 
         commands.EndRenderPass();
@@ -98,9 +77,31 @@ internal struct AppReplayView
 
     public void Destroy()
     {
-        _heap.Destroy();
         _pipeline.Destroy();
         _sampler.Destroy();
         this = default;
+    }
+
+    private readonly void DrawImage(
+        GpuCommands commands,
+        GpuTexture image,
+        GpuTexture window)
+    {
+        var values = new AppReplayViewArguments
+        {
+            Image = image.GpuId,
+            Sampler = _sampler.GpuId
+        };
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (!arguments.IsAlive)
+        {
+            return;
+        }
+
+        var imageSize = new Vector2(image.Width, image.Height);
+        var windowSize = new Vector2(window.Width, window.Height);
+        commands.SetViewport(Fit(imageSize, windowSize));
+        commands.BindPipeline(_pipeline);
+        commands.Draw(arguments.GpuAddress, VertexCount);
     }
 }

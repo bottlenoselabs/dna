@@ -8,13 +8,9 @@ public struct GlowRenderer
 {
     public const float MaximumStrength = 4;
 
-    private const int FramesInFlight = 2;
-    private const int DrawsPerFrame = 4;
     private const int VertexCount = 3;
     private const int BlurredRowCount = 180;
-    private const long ArgumentsSize = 256;
 
-    private GpuHeap _heap;
     private GpuSampler _sampler;
     private GpuRenderPipeline _spritePipeline;
     private GpuRenderPipeline _shrinkPipeline;
@@ -25,12 +21,9 @@ public struct GlowRenderer
     private GpuTexture _blurredAcross;
     private GpuTexture _blurred;
     private GpuFormat _colorFormat;
-    private long _drawCount;
     private bool _isAnythingGlowing;
 
-    public readonly bool IsAlive => _heap.IsAlive;
-
-    private readonly long FrameOffset => _drawCount % FramesInFlight * DrawsPerFrame * ArgumentsSize;
+    public readonly bool IsAlive => _sampler.IsAlive;
 
     public static Result<GlowRenderer> Create(GpuFormat colorFormat)
     {
@@ -38,13 +31,6 @@ public struct GlowRenderer
         if (sampler.IsError)
         {
             return sampler.Error;
-        }
-
-        var heap = GpuDevice.CreateHeap(FramesInFlight * DrawsPerFrame * ArgumentsSize);
-        if (heap.IsError)
-        {
-            sampler.Value.Destroy();
-            return heap.Error;
         }
 
         var spriteShader = GpuShader.ReadFromFile("Dna/Engine2D/Rendering/Sprites.shader"u8);
@@ -77,7 +63,6 @@ public struct GlowRenderer
             DestroyMade(blurPipeline);
             DestroyMade(shrinkPipeline);
             DestroyMade(spritePipeline);
-            heap.Value.Destroy();
             sampler.Value.Destroy();
             return spritePipeline.IsError ? spritePipeline.Error
                 : shrinkPipeline.IsError ? shrinkPipeline.Error
@@ -87,7 +72,6 @@ public struct GlowRenderer
 
         return new GlowRenderer
         {
-            _heap = heap.Value,
             _sampler = sampler.Value,
             _spritePipeline = spritePipeline.Value,
             _shrinkPipeline = shrinkPipeline.Value,
@@ -110,7 +94,6 @@ public struct GlowRenderer
         _shrinkPipeline.Destroy();
         _spritePipeline.Destroy();
         _sampler.Destroy();
-        _heap.Destroy();
         this = default;
     }
 
@@ -142,7 +125,6 @@ public struct GlowRenderer
             return;
         }
 
-        _drawCount++;
         _isAnythingGlowing = renderer.IsAnythingGlowing;
         if (!_isAnythingGlowing)
         {
@@ -159,22 +141,19 @@ public struct GlowRenderer
             _shrinkPipeline,
             _glowing,
             _blurred,
-            blurredPixel,
-            0);
+            blurredPixel);
         BlurStep(
             commands,
             _blurPipeline,
             _blurred,
             _blurredAcross,
-            new Vector2(blurredPixel.X, 0),
-            1);
+            new Vector2(blurredPixel.X, 0));
         BlurStep(
             commands,
             _blurPipeline,
             _blurredAcross,
             _blurred,
-            new Vector2(0, blurredPixel.Y),
-            2);
+            new Vector2(0, blurredPixel.Y));
     }
 
     public readonly void Draw(GpuCommands commands)
@@ -191,11 +170,7 @@ public struct GlowRenderer
             Sampler = _sampler.GpuId,
             Strength = _isAnythingGlowing ? MaximumStrength : 0
         };
-        DrawImage(
-            commands,
-            _addPipeline,
-            3,
-            arguments);
+        DrawImage(commands, _addPipeline, arguments);
     }
 
     internal static float GetShare(Glow glow)
@@ -244,8 +219,7 @@ public struct GlowRenderer
         GpuRenderPipeline pipeline,
         GpuTexture source,
         GpuTexture target,
-        Vector2 step,
-        int draw)
+        Vector2 step)
     {
         var arguments = new GlowArguments
         {
@@ -254,24 +228,21 @@ public struct GlowRenderer
             Step = step
         };
         commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target });
-        DrawImage(
-            commands,
-            pipeline,
-            draw,
-            arguments);
+        DrawImage(commands, pipeline, arguments);
         commands.EndRenderPass();
     }
 
-    private readonly void DrawImage(
+    private static void DrawImage(
         GpuCommands commands,
         GpuRenderPipeline pipeline,
-        int draw,
-        in GlowArguments arguments)
+        in GlowArguments values)
     {
-        var argumentsOffset = FrameOffset + (draw * ArgumentsSize);
-        _heap.Get<GlowArguments>(argumentsOffset) = arguments;
-        commands.BindPipeline(pipeline);
-        commands.Draw(_heap.GpuAddressAt(argumentsOffset), VertexCount);
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (arguments.IsAlive)
+        {
+            commands.BindPipeline(pipeline);
+            commands.Draw(arguments.GpuAddress, VertexCount);
+        }
     }
 
     private void CreateTargets(int width, int height)

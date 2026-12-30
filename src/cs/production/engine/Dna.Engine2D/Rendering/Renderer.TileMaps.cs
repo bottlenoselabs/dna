@@ -8,7 +8,6 @@ public partial struct Renderer
     public const int MaximumTileMapCount = 64;
 
     private const int VerticesPerTile = 6;
-    private const long TileMapArgumentsOffset = FramesInFlight * DrawsPerFrame * ArgumentsSize;
 
     private static Result<GpuRenderPipeline> CreateTileMapPipeline(GpuShader shader, GpuFormat colorFormat)
     {
@@ -58,11 +57,9 @@ public partial struct Renderer
         GpuCommands commands,
         World world,
         Camera camera,
-        float stepFraction,
-        long frame)
+        float stepFraction)
     {
         Profiler.Begin("Tile maps"u8, budgetShare: 0.012f);
-        var firstArgumentsOffset = TileMapArgumentsOffset + (frame * MaximumTileMapCount * ArgumentsSize);
         var tileMapCount = 0;
         foreach (var table in world.Query<WorldTransform, TileMap>())
         {
@@ -100,15 +97,18 @@ public partial struct Renderer
                     commands.BindPipeline(_tileMapPipeline);
                 }
 
-                var argumentsOffset = firstArgumentsOffset + (tileMapCount * ArgumentsSize);
-                WriteTileMapArguments(
-                    argumentsOffset,
+                var values = CreateTileMapArguments(
                     worldTransform,
                     matrix,
                     tileMap,
                     cells,
                     cameraOfMap);
-                commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerTile, cells.ColumnCount * cells.RowCount);
+                var arguments = commands.MemoryGpu.CreateArguments(values);
+                if (arguments.IsAlive)
+                {
+                    commands.Draw(arguments.GpuAddress, VerticesPerTile, cells.ColumnCount * cells.RowCount);
+                }
+
                 tileMapCount++;
             }
         }
@@ -116,15 +116,14 @@ public partial struct Renderer
         Profiler.End();
     }
 
-    private readonly void WriteTileMapArguments(
-        long argumentsOffset,
+    private readonly TileMapArguments CreateTileMapArguments(
         in WorldTransform worldTransform,
         in Matrix3x2 matrix,
         in TileMap tileMap,
         in TileMapCells cells,
         Camera camera)
     {
-        _heap.Get<TileMapArguments>(argumentsOffset) = new TileMapArguments
+        return new TileMapArguments
         {
             Cells = tileMap.CellWords,
             TileSet = tileMap.TileSet,

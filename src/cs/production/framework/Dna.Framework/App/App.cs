@@ -8,11 +8,13 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class App
 {
+    internal const int FramesInFlight = 2;
     private const int RunningHiddenFrameMilliseconds = 16;
     private const int IdleHiddenFrameMilliseconds = 100;
     private const int FailedExitCode = 1;
 
     private static ArrayBounded<GpuCommandPool> _commandPools;
+    private static ArrayFrozen<MemoryStack> _stacks;
     private static ArrayBounded<GpuTexture> _renderTextures;
     private static GpuTimeline _completion;
     private static ulong _submittedCount;
@@ -54,6 +56,8 @@ public static class App
     public static bool IsReplaying => SharedState.IsReplaying;
 
     public static bool IsSafeMode => SharedState.IsSafeMode;
+
+    private static int FrameIndex => (int)(_submittedCount % FramesInFlight);
 
     public static bool IsRunningWhileHidden
     {
@@ -195,6 +199,23 @@ public static class App
         return ref _frame;
     }
 
+    internal static MemoryStack GetStack(long number)
+    {
+        ref var frame = ref GetFrame(number);
+        if (Unsafe.IsNullRef(ref frame))
+        {
+            return default;
+        }
+
+        ref var stack = ref _stacks[FrameIndex];
+        if (!stack.IsAlive)
+        {
+            stack = MemoryStack.Create(Memory.Allocator);
+        }
+
+        return stack;
+    }
+
     internal static void EndFrame(long number)
     {
         Profiler.Begin("App.EndFrame"u8);
@@ -217,9 +238,9 @@ public static class App
             AbandonFrame();
         }
 
-        if (_submittedCount >= GpuDevice.FramesInFlight)
+        if (_submittedCount >= FramesInFlight)
         {
-            _completion.Wait(_submittedCount - GpuDevice.FramesInFlight + 1);
+            _completion.Wait(_submittedCount - FramesInFlight + 1);
         }
 
         if (_hasWindow && TargetPlatform.IsBrowser)
@@ -304,9 +325,14 @@ public static class App
         Memory.BeginFrame();
         GpuMemoryInfo.MeasureBudget();
         MemoryWarnings.LogNewlyOverBudget();
-        var frameIndex = (int)(_submittedCount % GpuDevice.FramesInFlight);
+        var frameIndex = FrameIndex;
         var commandPool = _commandPools[frameIndex];
         commandPool.Reset();
+        if (_stacks[frameIndex].IsAlive)
+        {
+            _stacks[frameIndex].Clear();
+        }
+
         _frame = new AppFrameState
         {
             Number = ++_frameCount,
@@ -344,8 +370,7 @@ public static class App
             _replayView.Draw(
                 _frame.Commands,
                 _frame.RenderTarget,
-                _frame.SwapchainFrame.RenderTarget,
-                (int)(_submittedCount % GpuDevice.FramesInFlight));
+                _frame.SwapchainFrame.RenderTarget);
         }
 
         _frame.Commands.End();
@@ -563,7 +588,7 @@ public static class App
             Display.RefuseFullScreen();
         }
 
-        result = CreateFrameObjects();
+        result = CreateFrameObjects(options.FrameMemoryGpuBytes);
         if (result.IsError)
         {
             return result.Error;
@@ -719,13 +744,13 @@ public static class App
         GpuFormat format,
         out ArrayBounded<GpuTexture> renderTextures)
     {
-        renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, GpuDevice.FramesInFlight);
+        renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, FramesInFlight);
         if (!renderTextures.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
         }
 
-        for (var i = 0; i < GpuDevice.FramesInFlight; i++)
+        for (var i = 0; i < FramesInFlight; i++)
         {
             var renderTexture = GpuDevice.CreateRenderTexture(width, height, format);
             if (renderTexture.IsError)
@@ -739,7 +764,7 @@ public static class App
         return Result.Success;
     }
 
-    private static Result CreateFrameObjects()
+    private static Result CreateFrameObjects(long frameMemoryGpuBytes)
     {
         var completion = GpuDevice.CreateTimeline();
         if (completion.IsError)
@@ -748,15 +773,16 @@ public static class App
         }
 
         _completion = completion.Value;
-        _commandPools = ArrayBounded.Create<GpuCommandPool>(Memory.Allocator, GpuDevice.FramesInFlight);
-        if (!_commandPools.IsAlive)
+        _commandPools = ArrayBounded.Create<GpuCommandPool>(Memory.Allocator, FramesInFlight);
+        _stacks = ArrayFrozen.Create<MemoryStack>(Memory.Allocator, FramesInFlight);
+        if (!_commandPools.IsAlive || !_stacks.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's frames."u8);
         }
 
-        for (var i = 0; i < GpuDevice.FramesInFlight; i++)
+        for (var i = 0; i < FramesInFlight; i++)
         {
-            var commandPool = GpuDevice.CreateCommandPool();
+            var commandPool = GpuDevice.CreateCommandPool(frameMemoryGpuBytes);
             if (commandPool.IsError)
             {
                 return commandPool.Error;
@@ -860,10 +886,26 @@ public static class App
         _frame.SwapchainFrame.Release();
     }
 
+    private static void DestroyStacks()
+    {
+        if (!_stacks.IsAlive)
+        {
+            return;
+        }
+
+        foreach (var stack in _stacks)
+        {
+            stack.Destroy();
+        }
+
+        _stacks.Destroy();
+    }
+
     private static void Shutdown()
     {
         GpuDevice.WaitIdle();
         _commandPools.Destroy();
+        DestroyStacks();
         _renderTextures.Destroy();
         _replayView.Destroy();
         _frameImages.Destroy();
@@ -881,6 +923,7 @@ public static class App
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;
+        _stacks = default;
         _renderTextures = default;
         _completion = default;
         _submittedCount = 0;

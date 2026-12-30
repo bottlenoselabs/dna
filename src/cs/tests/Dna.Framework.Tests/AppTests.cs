@@ -26,10 +26,12 @@ public sealed class AppTests : IDisposable
         Assert.False(App.BeginFrame(out var frame));
         frame.End();
         _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
+        _ = Assert.Throws<NullReferenceException>(() => frame.MemoryGpu);
         _ = Assert.Throws<NullReferenceException>(() => frame.TryGetRenderTarget(out _));
         _ = Assert.Throws<NullReferenceException>(() => frame.ElapsedTime);
+        _ = frame.MemoryCpu;
 
-        Assert.Equal(5, LogMessages.Messages.Count);
+        Assert.Equal(7, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
     }
 
@@ -227,6 +229,34 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public void WhenAGameMakesArraysInItsFramesMemory_ThenEachLivesUntilItsFrameIsFinished()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameMemoryGpuBytes = FrameMemoryGame.FrameMemoryGpuBytes,
+            Automation = new AppAutomationOptions
+            {
+                FrameCount = FrameMemoryGame.FrameCount
+            }
+        };
+
+        Assert.Equal(0, App.Run<FrameMemoryGame>(appOptions));
+
+        Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.LiveFrameCounts.Count);
+        Assert.Equal([1, 2, 2, 2, 2, 2], FrameMemoryGame.LiveFrameCounts);
+        Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.GpuArrayCount);
+        Assert.Empty(LogMessages.Messages);
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
     public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
     {
         Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
@@ -391,6 +421,25 @@ public sealed class AppTests : IDisposable
         };
 
         AssertCantStart(appOptions, "texture");
+
+        Assert.False(Memory.IsInitialized);
+        Assert.False(GpuDevice.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAGpuFrameMemorySizeBelowZero_WhenAGameStarts_ThenItFailsAndLeavesNothingInitialized()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            FrameMemoryGpuBytes = -1
+        };
+
+        AssertCantStart(appOptions, "A frame's GPU memory can't have -1 bytes");
 
         Assert.False(Memory.IsInitialized);
         Assert.False(GpuDevice.IsInitialized);

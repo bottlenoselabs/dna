@@ -438,6 +438,69 @@ public sealed partial class RendererTests : IDisposable
     }
 
     [Fact]
+    public void WhenARendererDrawsThreeViewsInAFrame_ThenEachShowsItsOwn()
+    {
+        InitializeOrSkip(default);
+        var square = Sprite.Create(AddImage(Red)) with { Size = new Vector2(2) };
+        _ = _world.CreateEntity().Set(Transform.Create(new Vector2(1, 1))).Set(square);
+        _world.Progress();
+        var targets = new GpuTexture[3];
+        var commands = _commandPool.Begin();
+        for (var view = 0; view < targets.Length; view++)
+        {
+            targets[view] = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+            var camera = new Camera
+            {
+                Position = new Vector2(view - 1, 0),
+                Size = new Vector2(Size)
+            };
+            DrawView(
+                commands,
+                ref _renderer,
+                targets[view],
+                camera);
+        }
+
+        Submit(commands);
+
+        for (var view = 0; view < targets.Length; view++)
+        {
+            AssertSquareAt((Size / 2) + 1 - view, ReadPixels(targets[view]));
+        }
+    }
+
+    [Theory]
+    [InlineData(256, Black)]
+    [InlineData(512, Black)]
+    [InlineData(1024, Red)]
+    public void GivenFrameMemoryWithRoomForAPart_WhenASpriteIsDrawn_ThenItShowsOnlyWhenAllOfItFits(int frameMemoryBytes, uint color)
+    {
+        InitializeOrSkip(default);
+        var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero)).Set(sprite);
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+
+        Assert.All(Draw(), pixel => Assert.Equal(color, pixel));
+    }
+
+    [Fact]
+    public void GivenFrameMemoryWithoutRoom_WhenSpritesAreDrawn_ThenTheyAreLeftOut()
+    {
+        InitializeOrSkip(default);
+        var image = AddImage(Red);
+        for (var i = 0; i < 100; i++)
+        {
+            _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero)).Set(Sprite.Create(image));
+        }
+
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(1024).Value;
+
+        Assert.All(Draw(), pixel => Assert.Equal(Black, pixel));
+    }
+
+    [Fact]
     public void GivenMoreSpritesThanARendererWasMadeFor_WhenTheyAreDrawn_ThenTheRestAreLeftOut()
     {
         InitializeOrSkip(new RendererOptions { MaximumSpriteCount = 1 });
