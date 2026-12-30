@@ -338,6 +338,25 @@ jobs:
           if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
           .github/scripts/play-test.sh "Games.PlanetOS in Debug" "artifacts/zero-cs/bin/Games.PlanetOS/debug/Games.PlanetOS$extension" --no-gpu
 
+      - name: "Publish planetOS and arenaOS without checks and the profiler"
+        if: ${{ matrix.os == 'Linux' }}
+        run: |
+          for game in PlanetOS ArenaOS; do
+            program="artifacts/zero-cs/publish/Games.$game/release/Games.$game"
+            size=$(stat --format %s "$program")
+            dotnet publish "./src/cs/games/$game" --nologo --verbosity minimal -p:IsEnabledChecks=false -p:IsEnabledProfiler=false
+            test "$(stat --format %s "$program")" -lt "$size"
+          done
+
+      - name: "Compare planetOS and arenaOS without checks and the profiler"
+        if: ${{ matrix.os == 'Linux' }}
+        timeout-minutes: 5
+        run: |
+          mkdir -p artifacts/recordings-without-checks
+          artifacts/zero-cs/publish/Games.PlanetOS/release/Games.PlanetOS --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/planetos-input.txt --record-input artifacts/recordings-without-checks/Games.PlanetOS.txt
+          artifacts/zero-cs/publish/Games.ArenaOS/release/Games.ArenaOS --no-gpu --no-window --frame-time 0.0166667 --replay-input .github/scripts/arenaos-input.txt --record-input artifacts/recordings-without-checks/Games.ArenaOS.txt
+          .github/scripts/compare-recordings.sh artifacts/recordings artifacts/recordings-without-checks Games.PlanetOS Games.ArenaOS
+
       - name: "Keep the maps that name a crash's calls"
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
