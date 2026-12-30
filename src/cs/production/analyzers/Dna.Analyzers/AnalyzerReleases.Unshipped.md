@@ -14,5 +14,6 @@ DnaPlatform0001 | bottlenoselabs.Dna.Platform | Warning | PlatformFileAnalyzer: 
 DnaPlatform0002 | bottlenoselabs.Dna.Platform | Warning | NativeFunctionAnalyzer: a native function that's declared outside Bedrock, tests and scripts
 DnaPlatform0003 | bottlenoselabs.Dna.Platform | Warning | BedrockCallAnalyzer: a use of the operating system or a driver from a module that doesn't wrap it
 DnaTesting0001 | bottlenoselabs.Dna.Testing | Warning | TestNameAnalyzer: a test whose name doesn't say Given, When and Then
+DnaTesting0002 | bottlenoselabs.Dna.Testing | Warning | CollectionDefinitionAnalyzer: a collection of tests that runs at the same time as others
 DnaZeroCSharp0001 | bottlenoselabs.Dna.ZeroCSharp | Warning | ReturnedFunctionPointerAnalyzer: a method that returns a managed function pointer
 DnaZeroCSharp0002 | bottlenoselabs.Dna.ZeroCSharp | Warning | ThreadStaticFieldAnalyzer: a [ThreadStatic] field used in a function that can be inlined

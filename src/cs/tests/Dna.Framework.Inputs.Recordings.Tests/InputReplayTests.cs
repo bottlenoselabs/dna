@@ -6,6 +6,7 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class InputReplayTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-replay-" + Guid.NewGuid().ToString("N") + ".txt");

@@ -8,6 +8,7 @@ using bottlenoselabs.Dna.Framework.Tests;
 namespace bottlenoselabs.Dna.Studio.Tests;
 
 [Collection(nameof(AppSharedState))]
+[CollectionDefinition(nameof(AppSharedState), DisableParallelization = true)]
 public sealed class GameRunFunctionsTests : IDisposable
 {
     private const string WaitForSignal = "trap ': > stopped; exit 0' INT\n: > waiting\ni=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";

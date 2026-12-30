@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 [Collection(nameof(Memory))]
+[CollectionDefinition(nameof(Memory), DisableParallelization = true)]
 public sealed class AnimationTests : IDisposable
 {
     private const int MaximumClipCount = 4;
