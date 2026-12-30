@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal static partial class InputText
 {
     public const int MaximumLineLength = 160;
+    public const int MaximumSide = 16384;
 
     public static Vector2 UnknownMousePosition => new(float.NaN, float.NaN);
 
@@ -187,7 +188,7 @@ internal static partial class InputText
 
         if (name.SequenceEqual(MouseMoveToName))
         {
-            return Ui.TryGetNamedId(trimmed, out _) ? InputTextLine.Widget : InputTextLine.Damaged;
+            return InputWidgetNames.AreValid(trimmed) ? InputTextLine.Widget : InputTextLine.Damaged;
         }
 
         var type = (InputEventType)FindWord(TypeNames, name);
@@ -257,7 +258,7 @@ internal static partial class InputText
     {
         var word = TakeWord(ref text);
         var readLength = Utf8.ReadInteger(word, out side);
-        return !word.IsEmpty && readLength == word.Length && side is >= 0 and <= GpuDevice.MaximumTextureSize;
+        return !word.IsEmpty && readLength == word.Length && side is >= 0 and <= MaximumSide;
     }
 
     private static bool ReadHash(ReadOnlySpan<byte> text, out ulong hash)

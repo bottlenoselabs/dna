@@ -13,7 +13,7 @@ public sealed class InputRecordingFileTests : IDisposable
     private static readonly string EveryLine = $"""
         1 Host 36210
         1 Join 10.0.0.1:4000
-        1 Match {new string('7', 2 * MultiplayerRecording.MatchBytes)}
+        1 Match {new string('7', 2 * InputRecording.MatchBytes)}
         1 Time 0.0166667
         1 Size 1280 720
         1 MouseMove 412.5 -300 3 -1E-07
@@ -111,6 +111,7 @@ public sealed class InputRecordingFileTests : IDisposable
     public void WhenTheNewFileCannotBeMade_ThenNoMemoryIsKept()
     {
         System.IO.File.WriteAllText(TextPath, EveryLine);
+        _ = Memory.LocalStack;
         var liveCount = Memory.Allocator.LiveCount;
 
         var converted = InputRecordings.Convert(

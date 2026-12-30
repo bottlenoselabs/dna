@@ -106,7 +106,7 @@ public static class InputRecordings
         }
         else if (name.SequenceEqual(InputText.MatchName))
         {
-            var match = bytes[..MultiplayerRecording.MatchBytes];
+            var match = bytes[..InputRecording.MatchBytes];
             _ = InputText.ReadMatch(text, match);
             recording.WriteMatch(match);
         }

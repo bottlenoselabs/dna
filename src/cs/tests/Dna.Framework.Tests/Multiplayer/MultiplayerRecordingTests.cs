@@ -179,16 +179,16 @@ public sealed class MultiplayerRecordingTests : IDisposable
     [Fact]
     public void GivenTwoMatchesInOneFrame_WhenTheyAreReplayed_ThenEachGetsItsOwnPackets()
     {
-        var match = new string('0', 2 * MultiplayerRecording.MatchBytes);
+        var match = new string('0', 2 * InputRecording.MatchBytes);
         System.IO.File.WriteAllText(_path, $"1 Match {match}\n1 Packet 10.0.0.1:1 01\n1 Match {match}\n1 Packet 10.0.0.1:1 02\n");
         BeginReplay();
         var bytes = new byte[UdpSocket.MostPacketBytes];
 
-        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
+        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, InputRecording.MatchBytes)));
         Assert.True(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
         Assert.Equal(1, bytes[0]);
         Assert.False(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
-        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, MultiplayerRecording.MatchBytes)));
+        Assert.True(Multiplayer.MatchReplay.TryReadMatch(bytes.AsSpan(0, InputRecording.MatchBytes)));
         Assert.True(Multiplayer.MatchReplay.TryReadPacket(bytes, out _, out _));
         Assert.Equal(2, bytes[0]);
     }

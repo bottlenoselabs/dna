@@ -116,7 +116,7 @@ internal static partial class InputText
 
         Span<byte> bytes = stackalloc byte[UdpSocket.MostPacketBytes];
         return name.SequenceEqual(MatchName)
-            ? ReadMatch(text, bytes[..MultiplayerRecording.MatchBytes])
+            ? ReadMatch(text, bytes[..InputRecording.MatchBytes])
             : ReadPacket(text, bytes, out _, out _);
     }
 

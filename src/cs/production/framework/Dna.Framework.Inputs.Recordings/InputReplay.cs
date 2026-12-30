@@ -8,6 +8,8 @@ internal struct InputReplay
     private MemoryBlock _text;
     private bool _isAlive;
     private bool _hasSize;
+    private bool _hasWidget;
+    private bool _isWidgetNew;
     private int _position;
     private long _stateFrame;
     private ulong _stateHash;
@@ -27,6 +29,8 @@ internal struct InputReplay
 
     public readonly bool IsWithoutImage => HasSize && Width == 0;
 
+    public readonly bool HasWidget => _hasWidget;
+
     public static Result Create(StringSpan path, out InputReplay replay)
     {
         replay = default;
@@ -39,7 +43,7 @@ internal struct InputReplay
         replay._text = text;
         replay._isAlive = true;
         replay.FrameCount = frameCount;
-        replay.WantNextWidget();
+        replay._isWidgetNew = true;
         return Result.Success;
     }
 
@@ -88,7 +92,23 @@ internal struct InputReplay
         return end < 0 ? rest : rest[..end];
     }
 
-    public Result ReadFrame(long frame, ref TimeSpan elapsedTime)
+    public bool TryTakeNewWidget(out ReadOnlySpan<byte> names)
+    {
+        names = default;
+        if (!_isWidgetNew)
+        {
+            return false;
+        }
+
+        _isWidgetNew = false;
+        _hasWidget = TryFindWidget(out names);
+        return _hasWidget;
+    }
+
+    public Result ReadFrame(
+        long frame,
+        Vector2? widgetPosition,
+        ref TimeSpan elapsedTime)
     {
         var text = _text.Bytes;
         while (_position < text.Length)
@@ -125,13 +145,13 @@ internal struct InputReplay
             }
             else if (kind == InputTextLine.Widget)
             {
-                if (!Ui.TryGetWantedPosition(out var widgetPosition))
+                if (widgetPosition is not { } position)
                 {
                     return Error.Create(ErrorCode.NotFound, "The Ui didn't show the widget {0} in the frame before, or it can't be clicked, is out of sight, or is behind a window."u8, InputText.GetWidgetNames(line));
                 }
 
-                MoveMouseTo(widgetPosition);
-                WantNextWidget();
+                MoveMouseTo(position);
+                _isWidgetNew = true;
             }
         }
 
@@ -162,7 +182,7 @@ internal struct InputReplay
         _mousePosition = position;
     }
 
-    private readonly void WantNextWidget()
+    private readonly bool TryFindWidget(out ReadOnlySpan<byte> names)
     {
         var text = _text.Bytes;
         var position = _position;
@@ -173,11 +193,13 @@ internal struct InputReplay
             var kind = InputText.ReadLine(line, ref mousePosition, out _, out _, out _, out _);
             if (kind == InputTextLine.Widget)
             {
-                _ = Ui.TryGetNamedId(InputText.GetWidgetNames(line), out var id);
-                Ui.Want(id);
-                return;
+                names = InputText.GetWidgetNames(line);
+                return true;
             }
         }
+
+        names = default;
+        return false;
     }
 
     private static Result ReadFile(StringSpan path, out MemoryBlock bytes)

@@ -46,6 +46,16 @@ public static partial class Ui
         return HashNumber(state.Ids.IsEmpty ? FirstHash : state.Ids[^1], number);
     }
 
+    internal static uint GetIdIn(uint parentId, StringSpan utf8)
+    {
+        return Hash(parentId == 0 ? FirstHash : parentId, utf8.AsUtf8());
+    }
+
+    internal static uint GetIdIn(uint parentId, int number)
+    {
+        return HashNumber(parentId == 0 ? FirstHash : parentId, number);
+    }
+
     private static uint HashNumber(uint hash, int number)
     {
         Span<byte> bytes = stackalloc byte[sizeof(int)];

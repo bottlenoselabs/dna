@@ -5,30 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Ui
 {
-    private static ReadOnlySpan<byte> NameSeparator => " > "u8;
-
-    internal static bool TryGetNamedId(StringSpan names, out uint id)
-    {
-        id = FirstHash;
-        var remaining = names.AsUtf8();
-        while (TryTakeName(ref remaining, ref id))
-        {
-            if (remaining.IsEmpty)
-            {
-                return true;
-            }
-
-            if (!remaining.StartsWith(NameSeparator))
-            {
-                return false;
-            }
-
-            remaining = remaining[NameSeparator.Length..];
-        }
-
-        return false;
-    }
-
     internal static void Want(uint id)
     {
         State.Wanted = new UiWanted { Id = id };
@@ -60,32 +36,5 @@ public static partial class Ui
             Position = visible.Position * state.Scale,
             Size = visible.Size * state.Scale
         };
-    }
-
-    private static bool TryTakeName(ref ReadOnlySpan<byte> names, ref uint id)
-    {
-        var isNumber = names.StartsWith((byte)'[');
-        if (!isNumber && !names.StartsWith((byte)'"'))
-        {
-            return false;
-        }
-
-        var length = names[1..].IndexOf(isNumber ? (byte)']' : (byte)'"');
-        if (length < 1)
-        {
-            return false;
-        }
-
-        var name = names.Slice(1, length);
-        names = names[(length + 2)..];
-        if (!isNumber)
-        {
-            id = Hash(id, name);
-            return true;
-        }
-
-        var isRead = Utf8.ReadInteger(name, out int number) == length;
-        id = HashNumber(id, number);
-        return isRead;
     }
 }

@@ -59,7 +59,7 @@ internal struct InputRecordingText
             case InputRecordingEntry.Join:
                 return InputText.WriteJoin(_frame, ReadAddress(ref reader), line);
             case InputRecordingEntry.Match:
-                return InputText.WriteMatch(_frame, reader.Read(MultiplayerRecording.MatchBytes), line);
+                return InputText.WriteMatch(_frame, reader.Read(InputRecording.MatchBytes), line);
             case InputRecordingEntry.Packet:
                 return WritePacket(ref reader, line);
             default:
