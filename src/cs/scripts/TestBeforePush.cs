@@ -39,6 +39,7 @@ if (args.Contains(SafariOption) && Process.GetProcessesByName("Safari").Length !
 var scriptFolder = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
 Directory.SetCurrentDirectory(Path.Combine(scriptFolder, "..", "..", ".."));
 Environment.SetEnvironmentVariable("CI", "true");
+WaitForEarlierChecks();
 
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
@@ -59,6 +60,22 @@ isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) 
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
+
+void WaitForEarlierChecks()
+{
+    var thisCheck = Process.GetCurrentProcess();
+    var startTime = thisCheck.StartTime;
+    var earlierChecks = Process.GetProcessesByName(thisCheck.ProcessName).Where(check => check.StartTime < startTime).ToList();
+    if (earlierChecks.Count != 0)
+    {
+        Console.WriteLine($"Waiting for the checks that started before this one: {earlierChecks.Count}.");
+    }
+
+    foreach (var check in earlierChecks)
+    {
+        check.WaitForExit();
+    }
+}
 
 bool Build()
 {
