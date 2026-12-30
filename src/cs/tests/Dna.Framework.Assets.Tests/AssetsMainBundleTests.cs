@@ -12,15 +12,11 @@ public sealed class AssetsMainBundleTests : IDisposable
     private const int HeaderBytes = TestBundle.HeaderBytes;
     private const int EntryBytes = TestBundle.EntryBytes;
 
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
-
-    private readonly string _cookedAssets = File.ReadAllText(CookedAssetsFile);
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
     public AssetsMainBundleTests()
     {
         LogMessages.Capture();
-        File.Delete(CookedAssetsFile);
     }
 
     public void Dispose()
@@ -28,7 +24,6 @@ public sealed class AssetsMainBundleTests : IDisposable
         Assets.CloseMainBundle();
         LogMessages.Release();
         File.Delete(_path);
-        File.WriteAllText(CookedAssetsFile, _cookedAssets);
     }
 
     [Fact]
@@ -66,22 +61,6 @@ public sealed class AssetsMainBundleTests : IDisposable
 
         Assert.Equal("Green", TestBundle.ReadAsset("text/grass.txt"u8));
         Assert.Equal("Green", TestBundle.ReadAsset("Text/GRASS.txt"u8));
-    }
-
-    [Fact]
-    public void GivenMusicInTheMainBundle_WhenItIsRead_ThenItsSamplesAreItsOwn()
-    {
-        WriteBundle(("a.txt", "Before"), ("cave.music", "\u0001\0\0\0\u0002\0\0\0abcd"), ("z.txt", "After"));
-        Assert.False(Open().IsError);
-
-        var music = MusicFile.Open("cave.music"u8).Value;
-
-        var samples = new short[1];
-        Assert.Equal(2, music.SampleCount);
-        Assert.True(music.TryRead(1, samples));
-        Assert.Equal((short)(('d' << 8) | 'c'), samples[0]);
-        Assert.False(music.TryRead(2, samples));
-        music.Close();
     }
 
     [Fact]

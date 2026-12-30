@@ -9,6 +9,7 @@ internal struct StudioGame : IApp
 {
     public const string Variable = "DNA_TESTS_STUDIO";
     public const string SoundLine = "sound";
+    public const string ReloadLine = "reload textures/wood.texture";
     public const int ExitCode = 7;
     private const int LastStep = 3;
     private const int SlowTextureSize = 4096;
@@ -38,6 +39,9 @@ internal struct StudioGame : IApp
     public static int Run()
     {
         Console.WriteLine(Audio.IsPlaying ? SoundLine : "silence");
+        Console.Write("unfinished");
+        Assets.NoteReload("textures/wood.texture"u8);
+        Assets.NoteReload(default);
         GpuTexture slowTexture = default;
         if (App.SharedState.IsShownInStudio)
         {

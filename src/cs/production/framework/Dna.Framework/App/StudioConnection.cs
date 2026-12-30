@@ -12,8 +12,6 @@ public static class StudioConnection
     private const int ClockRequestCapacity = 256;
     private const int AnswerCapacity = 128;
 
-    private static ReadOnlySpan<byte> ReloadPrefix => "\nreload "u8;
-
     private static LineBuffer _requests;
     private static LineBuffer _clockRequests;
     private static bool _isAnswerDue;
@@ -74,6 +72,7 @@ public static class StudioConnection
         {
             _requests = LineBuffer.Create(RequestCapacity);
             _clockRequests = LineBuffer.Create(ClockRequestCapacity);
+            Assets.IsStudioTold = true;
         }
     }
 
@@ -106,25 +105,11 @@ public static class StudioConnection
         }
     }
 
-    internal static void TellReload(StringSpan path)
-    {
-        if (!_requests.IsAlive || path.IsEmpty)
-        {
-            return;
-        }
-
-        var answer = Memory.LocalStack.CreateStringBounded(ReloadPrefix.Length + path.Length + 1);
-        _ = answer.Append(ReloadPrefix);
-        _ = answer.Append(path);
-        _ = answer.Append("\n"u8);
-        _ = ParentProgram.WriteOutput(answer.AsUtf8());
-        answer.Destroy();
-    }
-
     internal static void Shutdown()
     {
         _requests.Destroy();
         _clockRequests.Destroy();
+        Assets.IsStudioTold = false;
         _isAnswerDue = false;
         _isPerfDue = false;
         _isPausedByStudio = false;

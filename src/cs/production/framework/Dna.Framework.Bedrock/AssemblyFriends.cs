@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Assets")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.Metal")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.WebGpu")]
@@ -19,6 +20,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Strings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
+[assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Bedrock.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Collections.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]

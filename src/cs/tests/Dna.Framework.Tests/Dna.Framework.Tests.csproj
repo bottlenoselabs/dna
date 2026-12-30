@@ -16,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Framework.Assets.Tests/TestBundle.cs" Link="TestBundle.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/MovingJob.cs" Link="Entities/MovingJob.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />

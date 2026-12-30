@@ -242,6 +242,33 @@ public sealed class StudioConnectionTests : IDisposable
         Assert.Equal(StudioGame.ExitCode, game.ExitCode);
     }
 
+    [Theory(Timeout = MostMilliseconds)]
+    [InlineData(true, "--studio")]
+    [InlineData(false, "--frame-count", "3")]
+    public async Task WhenAnAssetIsReloaded_ThenOnlyAGameThatStudioStartedTellsIt(bool isTold, params string[] arguments)
+    {
+        SkipWithoutAGpu();
+        var game = StartGame(arguments);
+        await game.StandardInput.WriteAsync("resume\n");
+
+        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        var reloads = output.Split('\n').Where(static line => line.StartsWith("reload", StringComparison.Ordinal));
+        string[] expected = isTold ? [StudioGame.ReloadLine] : [];
+        Assert.Equal(expected, reloads);
+    }
+
+    [Fact]
+    public void GivenAGameThatStudioStarted_WhenItsConnectionIsShutDown_ThenReloadsAreNoLongerTold()
+    {
+        StudioConnection.Initialize(true);
+        Assert.True(Assets.IsStudioTold);
+
+        StudioConnection.Shutdown();
+
+        Assert.False(Assets.IsStudioTold);
+    }
+
     private void StopGame()
     {
         if (_game is { HasExited: false })

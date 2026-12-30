@@ -21,6 +21,10 @@ public static partial class Assets
         }
     }
 
+    internal static bool IsStudioTold { get; set; }
+
+    private static ReadOnlySpan<byte> ReloadPrefix => "\nreload "u8;
+
     private static ref AssetsSharedState SharedState
     {
         get
@@ -59,7 +63,22 @@ public static partial class Assets
         state.ReloadCount++;
         state.Reloads[GetReloadIndex(state.ReloadCount)] = reload;
         state.Lock.Exit();
-        StudioConnection.TellReload(path);
+        TellStudio(path);
+    }
+
+    private static void TellStudio(StringSpan path)
+    {
+        if (!IsStudioTold || path.IsEmpty)
+        {
+            return;
+        }
+
+        var line = Memory.LocalStack.CreateStringBounded(ReloadPrefix.Length + path.Length + 1);
+        _ = line.Append(ReloadPrefix);
+        _ = line.Append(path);
+        _ = line.Append("\n"u8);
+        _ = ParentProgram.WriteOutput(line.AsUtf8());
+        line.Destroy();
     }
 
     private static int GetReloadIndex(long number)

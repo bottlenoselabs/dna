@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
     <ProjectReference Include="../Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />
     <ProjectReference Include="../Dna.Framework.Bedrock.Vulkan/Dna.Framework.Bedrock.Vulkan.csproj" />
