@@ -56,7 +56,7 @@ internal static class StudioView
         return other;
     }
 
-    public static void Submit(ulong submittedCount)
+    public static void Submit(long frameNumber)
     {
         if (_drawnIndex < 0)
         {
@@ -65,18 +65,18 @@ internal static class StudioView
 
         ref var frame = ref _frames[_drawnIndex];
         frame.State = StudioViewState.Submitted;
-        frame.SubmittedCount = submittedCount;
+        frame.Number = frameNumber;
         _drawnIndex = -1;
     }
 
-    public static void SendFinished(ulong completedCount)
+    public static void SendFinished(long lastFinishedFrame)
     {
         if (!IsAlive)
         {
             return;
         }
 
-        while (TryFindOldestFinished(completedCount, out var index))
+        while (TryFindOldestFinished(lastFinishedFrame, out var index))
         {
             var answer = Memory.LocalStack.CreateStringBounded(AnswerCapacity);
             _ = answer.AppendFormat("\nframe {0}\n"u8, index);
@@ -108,14 +108,14 @@ internal static class StudioView
         _drawnIndex = -1;
     }
 
-    internal static bool TryFindOldestFinished(ulong completedCount, out int index)
+    internal static bool TryFindOldestFinished(long lastFinishedFrame, out int index)
     {
         index = -1;
         for (var i = 0; i < GpuSharedTextures.Count; i++)
         {
             ref var frame = ref _frames[i];
-            var isFinished = frame.State == StudioViewState.Submitted && frame.SubmittedCount <= completedCount;
-            if (isFinished && (index < 0 || frame.SubmittedCount < _frames[index].SubmittedCount))
+            var isFinished = frame.State == StudioViewState.Submitted && frame.Number <= lastFinishedFrame;
+            if (isFinished && (index < 0 || frame.Number < _frames[index].Number))
             {
                 index = i;
             }

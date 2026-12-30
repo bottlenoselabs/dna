@@ -13,13 +13,10 @@ public static class App
     private const int IdleHiddenFrameMilliseconds = 100;
     private const int FailedExitCode = 1;
 
-    private static ArrayBounded<GpuCommandPool> _commandPools;
-    private static ArrayFrozen<MemoryStack> _stacks;
-    private static ArrayBounded<GpuTexture> _renderTextures;
-    private static GpuTimeline _completion;
-    private static ulong _submittedCount;
-    private static AppFrameState _frame;
-    private static long _frameCount;
+    private static ArrayFrozen<AppFrameState> _frames;
+    private static GpuTimeline _finishedFrames;
+    private static long _frameNumber;
+    private static bool _isFrameBegun;
     private static long _frameTimestamp;
     private static long _firstFrameTimestamp;
     private static TimeSpan _frameTime;
@@ -27,7 +24,6 @@ public static class App
     private static FramePacing _pacing;
     private static FrameChanges _changes;
     private static long _frameLimit;
-    private static long _firstFrameNumber;
     private static int _exitCode;
     private static bool _hasWindow;
     private static bool _isReplayFailed;
@@ -57,8 +53,6 @@ public static class App
 
     public static bool IsSafeMode => SharedState.IsSafeMode;
 
-    private static int FrameIndex => (int)(_submittedCount % FramesInFlight);
-
     public static bool IsRunningWhileHidden
     {
         get;
@@ -80,7 +74,7 @@ public static class App
 
     internal static ref InputRecording Recording => ref _recording;
 
-    internal static ulong CompletedCount => _completion.CompletedValue;
+    internal static long LastFinishedFrame => (long)_finishedFrames.CompletedValue;
 
     private static TimeSpan StudioFrameTime => TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
 
@@ -143,7 +137,7 @@ public static class App
 
         IsRunning = true;
         var isRun = _hasWindow ? RunWithWindow<TApp>() : RunWithoutWindow<TApp>();
-        if (_frame.Number != 0)
+        if (_isFrameBegun)
         {
             AbandonFrame();
         }
@@ -166,7 +160,7 @@ public static class App
 
     public static bool BeginFrame(out AppFrame frame)
     {
-        Profiler.MarkFrame();
+        Profiler.MarkFrame(_frameNumber + 1);
         Profiler.Begin("App.BeginFrame"u8);
         var isBegun = TryBeginFrame(out frame);
         Profiler.End();
@@ -175,7 +169,7 @@ public static class App
 
     public static void WaitForInput(TimeSpan longest)
     {
-        if (!IsRunning || _frame.Number != 0)
+        if (!IsRunning || _isFrameBegun)
         {
             Checks.Fail("App.WaitForInput goes between two frames, after the End of the first."u8);
             return;
@@ -190,13 +184,13 @@ public static class App
 
     internal static ref AppFrameState GetFrame(long number)
     {
-        if (number == 0 || number != _frame.Number)
+        if (!IsBegun(number))
         {
             Checks.Fail("A frame was used after it was ended, or before it was begun."u8);
             return ref Unsafe.NullRef<AppFrameState>();
         }
 
-        return ref _frame;
+        return ref GetRecord(number);
     }
 
     internal static MemoryStack GetStack(long number)
@@ -207,13 +201,12 @@ public static class App
             return default;
         }
 
-        ref var stack = ref _stacks[FrameIndex];
-        if (!stack.IsAlive)
+        if (!frame.Stack.IsAlive)
         {
-            stack = MemoryStack.Create(Memory.Allocator);
+            frame.Stack = MemoryStack.Create(Memory.Allocator);
         }
 
-        return stack;
+        return frame.Stack;
     }
 
     internal static void EndFrame(long number)
@@ -221,6 +214,16 @@ public static class App
         Profiler.Begin("App.EndFrame"u8);
         SubmitFrame(number);
         Profiler.End();
+    }
+
+    private static bool IsBegun(long number)
+    {
+        return _isFrameBegun && number == _frameNumber;
+    }
+
+    private static ref AppFrameState GetRecord(long number)
+    {
+        return ref _frames[(int)(number % FramesInFlight)];
     }
 
     private static bool TryBeginFrame(out AppFrame frame)
@@ -232,15 +235,17 @@ public static class App
             return false;
         }
 
-        if (_frame.Number != 0)
+        if (_isFrameBegun)
         {
             Checks.Fail("A frame was begun before the last one was ended, so the last one isn't shown."u8);
             AbandonFrame();
         }
 
-        if (_submittedCount >= FramesInFlight)
+        var frameNumber = _frameNumber + 1;
+        ref var record = ref GetRecord(frameNumber);
+        if (record.IsSubmitted)
         {
-            _completion.Wait(_submittedCount - FramesInFlight + 1);
+            _finishedFrames.Wait((ulong)record.Number);
         }
 
         if (_hasWindow && TargetPlatform.IsBrowser)
@@ -255,7 +260,6 @@ public static class App
             return false;
         }
 
-        var frameNumber = _frameCount - _firstFrameNumber + 2;
         if (StopSignals.IsRequested)
         {
             Log.Info("The game stops after frame {0}, because it was asked to with Ctrl+C or a signal to end."u8, frameNumber - 1);
@@ -322,83 +326,86 @@ public static class App
             StopRecording();
         }
 
-        Memory.BeginFrame();
+        Memory.BeginFrame(frameNumber);
         GpuMemoryInfo.MeasureBudget();
         MemoryWarnings.LogNewlyOverBudget();
-        var frameIndex = FrameIndex;
-        var commandPool = _commandPools[frameIndex];
-        commandPool.Reset();
-        if (_stacks[frameIndex].IsAlive)
+        record.CommandPool.Reset();
+        if (record.Stack.IsAlive)
         {
-            _stacks[frameIndex].Clear();
+            record.Stack.Clear();
         }
 
-        _frame = new AppFrameState
+        record = new AppFrameState
         {
-            Number = ++_frameCount,
+            Number = frameNumber,
+            CommandPool = record.CommandPool,
+            Stack = record.Stack,
+            RenderTexture = record.RenderTexture,
             ElapsedTime = elapsedTime,
-            Commands = commandPool.Begin(),
+            Commands = record.CommandPool.Begin(),
             SwapchainFrame = swapchainFrame,
-            RenderTarget = GetRenderTarget(swapchainFrame, frameIndex),
+            RenderTarget = GetRenderTarget(swapchainFrame, record.RenderTexture),
             IsStateChecked = _recording.IsAlive || _replay.IsAlive
         };
+        _frameNumber = frameNumber;
+        _isFrameBegun = true;
         Input.BeginFrame();
         if (_recording.IsAlive)
         {
-            var renderTarget = _frame.RenderTarget;
+            var renderTarget = record.RenderTarget;
             var hasImage = renderTarget.IsAlive;
             _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
             _recording.WriteNewEvents();
             _recording.Flush();
         }
 
-        frame = new AppFrame(_frameCount);
+        frame = new AppFrame(frameNumber);
         return true;
     }
 
     private static void SubmitFrame(long number)
     {
-        if (number == 0 || number != _frame.Number)
+        if (!IsBegun(number))
         {
             Checks.Fail("A frame was ended twice, or before it was begun."u8);
             return;
         }
 
-        _frame.Number = 0;
-        if (_replayView.IsAlive && _frame.SwapchainFrame.IsAcquired)
+        _isFrameBegun = false;
+        ref var frame = ref GetRecord(number);
+        if (_replayView.IsAlive && frame.SwapchainFrame.IsAcquired)
         {
             _replayView.Draw(
-                _frame.Commands,
-                _frame.RenderTarget,
-                _frame.SwapchainFrame.RenderTarget);
+                frame.Commands,
+                frame.RenderTarget,
+                frame.SwapchainFrame.RenderTarget);
         }
 
-        _frame.Commands.End();
-        _submittedCount++;
-        if (_frame.SwapchainFrame.IsAcquired)
+        frame.Commands.End();
+        frame.IsSubmitted = true;
+        if (frame.SwapchainFrame.IsAcquired)
         {
             GpuDevice.SubmitAndPresent(
-                _frame.Commands,
-                _frame.SwapchainFrame,
-                _completion,
-                _submittedCount,
+                frame.Commands,
+                frame.SwapchainFrame,
+                _finishedFrames,
+                (ulong)number,
                 _pacing.MinimumFrameTime);
         }
         else
         {
-            GpuDevice.Submit(_frame.Commands, _completion, _submittedCount);
+            GpuDevice.Submit(frame.Commands, _finishedFrames, (ulong)number);
         }
 
-        StudioView.Submit(_submittedCount);
-        var automationFrame = number - _firstFrameNumber + 1;
-        if (_recording.IsAlive && _frame.IsStateHashed)
+        StudioView.Submit(number);
+        if (_recording.IsAlive && frame.IsStateHashed)
         {
-            _recording.WriteState(_frame.StateHash);
+            _recording.WriteState(frame.StateHash);
         }
 
         if (_replay.IsAlive)
         {
-            CheckReplayState(automationFrame);
+            CheckReplayState(frame);
         }
 
         if (_hasWindow)
@@ -406,9 +413,9 @@ public static class App
             Display.WakeToChange();
         }
 
-        if (_frameImages.IsDue(automationFrame) && _frame.RenderTarget.IsAlive)
+        if (_frameImages.IsDue(number) && frame.RenderTarget.IsAlive)
         {
-            WriteImage(automationFrame);
+            WriteImage(frame);
         }
     }
 
@@ -426,16 +433,15 @@ public static class App
         return true;
     }
 
-    private static GpuTexture GetRenderTarget(GpuSwapchainFrame swapchainFrame, int frameIndex)
+    private static GpuTexture GetRenderTarget(GpuSwapchainFrame swapchainFrame, GpuTexture renderTexture)
     {
-        if (_renderTextures.IsAlive)
+        if (renderTexture.IsAlive)
         {
             if (_replay.IsWithoutImage)
             {
                 return default;
             }
 
-            var renderTexture = _renderTextures[frameIndex];
             return StudioView.IsAlive ? StudioView.TakeTarget(renderTexture) : renderTexture;
         }
 
@@ -511,7 +517,6 @@ public static class App
 
         _fixedFrameTime = frameTime;
         _frameLimit = frameCount;
-        _firstFrameNumber = _frameCount + 1;
         var jobsOptions = options.Jobs;
         jobsOptions.WorkerThreadCount = commandLine.WorkerThreadCount ?? jobsOptions.WorkerThreadCount;
         var modulesOptions = new ModulesOptions
@@ -588,7 +593,7 @@ public static class App
             Display.RefuseFullScreen();
         }
 
-        result = CreateFrameObjects(options.FrameMemoryGpuBytes);
+        result = CreateFrames(options.FrameMemoryGpuBytes);
         if (result.IsError)
         {
             return result.Error;
@@ -622,8 +627,7 @@ public static class App
         result = CreateRenderTextures(
             StudioView.IsAlive ? StudioView.First.Width : options.Width,
             StudioView.IsAlive ? StudioView.First.Height : options.Height,
-            options.SwapchainFormat,
-            out _renderTextures);
+            options.SwapchainFormat);
         if (result.IsError)
         {
             return result.Error;
@@ -640,7 +644,7 @@ public static class App
             return Result.Success;
         }
 
-        return FrameImages.Create(imageFolder, imageInterval, _renderTextures[0], out _frameImages);
+        return FrameImages.Create(imageFolder, imageInterval, _frames[0].RenderTexture, out _frameImages);
     }
 
     private static Vector2? FindWidgetPosition()
@@ -676,33 +680,23 @@ public static class App
             return Result.Success;
         }
 
-        if (!_renderTextures.IsAlive)
+        var last = _frames[0].RenderTexture;
+        if (!last.IsAlive)
         {
             LogOtherSize(swapchainFrame);
             return Result.Success;
         }
 
-        var last = _renderTextures[0];
         if (last.Width == _replay.Width && last.Height == _replay.Height)
         {
             return Result.Success;
         }
 
         GpuDevice.WaitIdle();
-        var created = CreateRenderTextures(
+        return CreateRenderTextures(
             _replay.Width,
             _replay.Height,
-            last.Format,
-            out var renderTextures);
-        if (created.IsError)
-        {
-            DestroyRenderTextures(renderTextures);
-            return created.Error;
-        }
-
-        DestroyRenderTextures(_renderTextures);
-        _renderTextures = renderTextures;
-        return Result.Success;
+            last.Format);
     }
 
     private static void LogOtherSize(GpuSwapchainFrame swapchainFrame)
@@ -723,34 +717,12 @@ public static class App
         Log.Write(LogLevel.Warning, "The replay can differ, because the window's image is {0} by {1} pixels, and the recording's was {2} by {3}. Outside of a browser, it has the recording's size."u8, width, height, _replay.Width, _replay.Height);
     }
 
-    private static void DestroyRenderTextures(ArrayBounded<GpuTexture> renderTextures)
-    {
-        if (!renderTextures.IsAlive)
-        {
-            return;
-        }
-
-        foreach (ref readonly var renderTexture in renderTextures.AsSpan())
-        {
-            renderTexture.Destroy();
-        }
-
-        renderTextures.Destroy();
-    }
-
     private static Result CreateRenderTextures(
         int width,
         int height,
-        GpuFormat format,
-        out ArrayBounded<GpuTexture> renderTextures)
+        GpuFormat format)
     {
-        renderTextures = ArrayBounded.Create<GpuTexture>(Memory.Allocator, FramesInFlight);
-        if (!renderTextures.IsAlive)
-        {
-            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's images."u8);
-        }
-
-        for (var i = 0; i < FramesInFlight; i++)
+        foreach (ref var frame in _frames.AsSpan())
         {
             var renderTexture = GpuDevice.CreateRenderTexture(width, height, format);
             if (renderTexture.IsError)
@@ -758,29 +730,29 @@ public static class App
                 return renderTexture.Error;
             }
 
-            _ = renderTextures.Add(renderTexture.Value);
+            frame.RenderTexture.Destroy();
+            frame.RenderTexture = renderTexture.Value;
         }
 
         return Result.Success;
     }
 
-    private static Result CreateFrameObjects(long frameMemoryGpuBytes)
+    private static Result CreateFrames(long frameMemoryGpuBytes)
     {
-        var completion = GpuDevice.CreateTimeline();
-        if (completion.IsError)
+        var finishedFrames = GpuDevice.CreateTimeline();
+        if (finishedFrames.IsError)
         {
-            return completion.Error;
+            return finishedFrames.Error;
         }
 
-        _completion = completion.Value;
-        _commandPools = ArrayBounded.Create<GpuCommandPool>(Memory.Allocator, FramesInFlight);
-        _stacks = ArrayFrozen.Create<MemoryStack>(Memory.Allocator, FramesInFlight);
-        if (!_commandPools.IsAlive || !_stacks.IsAlive)
+        _finishedFrames = finishedFrames.Value;
+        _frames = ArrayFrozen.Create<AppFrameState>(Memory.Allocator, FramesInFlight);
+        if (!_frames.IsAlive)
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's frames."u8);
         }
 
-        for (var i = 0; i < FramesInFlight; i++)
+        foreach (ref var frame in _frames.AsSpan())
         {
             var commandPool = GpuDevice.CreateCommandPool(frameMemoryGpuBytes);
             if (commandPool.IsError)
@@ -788,7 +760,7 @@ public static class App
                 return commandPool.Error;
             }
 
-            _ = _commandPools.Add(commandPool.Value);
+            frame.CommandPool = commandPool.Value;
         }
 
         return Result.Success;
@@ -836,37 +808,37 @@ public static class App
     {
         while (StudioFrameTime - Stopwatch.GetElapsedTime(_frameTimestamp) > TimeSpan.FromMilliseconds(1))
         {
-            StudioView.SendFinished(CompletedCount);
+            StudioView.SendFinished(LastFinishedFrame);
             Thread.Sleep(1);
         }
     }
 
-    private static void WriteImage(long frame)
+    private static void WriteImage(in AppFrameState frame)
     {
-        _completion.Wait(_submittedCount);
-        var written = _frameImages.Write(frame, _frame.RenderTarget);
+        _finishedFrames.Wait((ulong)frame.Number);
+        var written = _frameImages.Write(frame.Number, frame.RenderTarget);
         if (written.IsError)
         {
-            Log.Write(LogLevel.Error, "The game's images stop here, because frame {0}'s couldn't be written: {1}"u8, frame, written.Error);
+            Log.Write(LogLevel.Error, "The game's images stop here, because frame {0}'s couldn't be written: {1}"u8, frame.Number, written.Error);
             _frameImages.Destroy();
         }
     }
 
-    private static void CheckReplayState(long frame)
+    private static void CheckReplayState(in AppFrameState frame)
     {
-        if (_isReplayFailed || !_replay.TryGetStateHash(frame, out var recordedHash))
+        if (_isReplayFailed || !_replay.TryGetStateHash(frame.Number, out var recordedHash))
         {
             return;
         }
 
-        if (!_frame.IsStateHashed)
+        if (!frame.IsStateHashed)
         {
-            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game added nothing to the frame's state hash, and the recording has one."u8, frame);
+            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game added nothing to the frame's state hash, and the recording has one."u8, frame.Number);
             _isReplayFailed = true;
         }
-        else if (_frame.StateHash != recordedHash)
+        else if (frame.StateHash != recordedHash)
         {
-            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game's state differs from the recording's: its hash is {1:x16}, not {2:x16}."u8, frame, _frame.StateHash, recordedHash);
+            Log.Write(LogLevel.Error, "The replay stops at frame {0}, because the game's state differs from the recording's: its hash is {1:x16}, not {2:x16}."u8, frame.Number, frame.StateHash, recordedHash);
             _isReplayFailed = true;
         }
     }
@@ -881,32 +853,33 @@ public static class App
 
     private static void AbandonFrame()
     {
-        _frame.Number = 0;
-        _frame.Commands.Abandon();
-        _frame.SwapchainFrame.Release();
+        _isFrameBegun = false;
+        ref var frame = ref GetRecord(_frameNumber);
+        frame.Commands.Abandon();
+        frame.SwapchainFrame.Release();
     }
 
-    private static void DestroyStacks()
+    private static void DestroyFrames()
     {
-        if (!_stacks.IsAlive)
+        if (!_frames.IsAlive)
         {
             return;
         }
 
-        foreach (var stack in _stacks)
+        foreach (ref var frame in _frames.AsSpan())
         {
-            stack.Destroy();
+            frame.CommandPool.Destroy();
+            frame.Stack.Destroy();
+            frame.RenderTexture.Destroy();
         }
 
-        _stacks.Destroy();
+        _frames.Destroy();
     }
 
     private static void Shutdown()
     {
         GpuDevice.WaitIdle();
-        _commandPools.Destroy();
-        DestroyStacks();
-        _renderTextures.Destroy();
+        DestroyFrames();
         _replayView.Destroy();
         _frameImages.Destroy();
         _replay.Destroy();
@@ -922,19 +895,15 @@ public static class App
         StudioView.Shutdown();
         StopSignals.Shutdown();
         Modules.Shutdown();
-        _commandPools = default;
-        _stacks = default;
-        _renderTextures = default;
-        _completion = default;
-        _submittedCount = 0;
-        _frame = default;
+        _frames = default;
+        _finishedFrames = default;
+        _frameNumber = 0;
         _frameTimestamp = 0;
         _firstFrameTimestamp = 0;
         _frameTime = default;
         _fixedFrameTime = default;
         _changes = default;
         _frameLimit = 0;
-        _firstFrameNumber = 0;
         _isReplayFailed = false;
         _isOtherSizeLogged = false;
     }

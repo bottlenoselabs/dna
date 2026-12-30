@@ -314,11 +314,11 @@ public static partial class Memory
         memory.ThreadsLock.Exit();
     }
 
-    internal static void BeginFrame()
+    internal static void BeginFrame(long number)
     {
         if (IsInitialized)
         {
-            Volatile.Write(ref State.Frame, State.Frame + 1);
+            Volatile.Write(ref State.Frame, number);
         }
     }
 

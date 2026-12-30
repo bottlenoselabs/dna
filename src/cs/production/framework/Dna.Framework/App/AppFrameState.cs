@@ -6,11 +6,15 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct AppFrameState
 {
     public long Number;
+    public GpuCommandPool CommandPool;
+    public MemoryStack Stack;
+    public GpuTexture RenderTexture;
     public TimeSpan ElapsedTime;
     public ulong StateHash;
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;
     public GpuTexture RenderTarget;
+    public bool IsSubmitted;
     public bool IsStateHashed;
     public bool IsStateChecked;
 

@@ -26,7 +26,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Profiler.SetFrameTimeBudget(default);
         LogMessages.Release();
     }
@@ -42,7 +42,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var blocks = Profiler.Blocks;
@@ -80,7 +80,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             world.Progress();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var blocks = Profiler.Blocks.ToArray();
@@ -96,7 +96,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static string[] ListBlocks()

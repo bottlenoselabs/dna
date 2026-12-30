@@ -24,7 +24,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Profiler.SetFrameTimeBudget(default);
         LogMessages.Release();
     }
@@ -37,7 +37,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunStep(frame < SlowFrameCount);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var blocks = Profiler.Blocks;
@@ -66,7 +66,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.End();
             Profiler.Begin("Draw"u8, Share);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame", "  Step budget 25%", "  Draw"], ListBlocks());
@@ -81,7 +81,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
 
         Profiler.Begin("Step"u8, budgetShare);
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         var message = Assert.Single(LogMessages.Messages);
         Assert.Contains("a share is from 0 to 1", message, StringComparison.Ordinal);
@@ -100,7 +100,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.Begin("Sea"u8, Share);
             Profiler.End();
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var warning = Assert.Single(LogMessages.Messages);
@@ -124,7 +124,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.Begin("Sea"u8, Share);
             Profiler.End();
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var blocks = Profiler.Blocks;
@@ -147,7 +147,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
             Profiler.End();
             Profiler.Begin("Sound"u8, Share);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var warning = Assert.Single(LogMessages.Messages);
@@ -191,7 +191,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunStep(frame < SlowFrameCount);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(0, Profiler.CountBlocksOverHardBudgets());
@@ -211,13 +211,13 @@ public sealed class ProfilerBudgetsTests : IDisposable
         var hardBefore = Profiler.CountBlocksOverHardBudgets();
         LogMessages.Clear();
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Start();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunStep(false);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame", "  Step", "    Air budget 25% over 30", "    Sea budget 25%"], blocksBefore);
@@ -244,7 +244,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void RunSlowSteps()
@@ -252,7 +252,7 @@ public sealed class ProfilerBudgetsTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunStep(true);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
     }
 

@@ -15,7 +15,7 @@ public sealed class ProfilerJobsTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         LogMessages.Release();
     }
 
@@ -42,14 +42,14 @@ public sealed class ProfilerJobsTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void MarkFrames(int count)
     {
         for (var frame = 0; frame < count; frame++)
         {
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
     }
 

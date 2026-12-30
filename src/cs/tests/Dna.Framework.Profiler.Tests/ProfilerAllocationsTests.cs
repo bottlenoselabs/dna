@@ -17,7 +17,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         LogMessages.Release();
     }
 
@@ -37,7 +37,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             Profiler.End();
             heap.Free(small);
             heap.Free(large);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 2 192", "  Step 2 192", "  Draw 0 0"], ListBlocks());
@@ -60,7 +60,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             }
 
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 0.5 32", "  Step 0.5 32"], ListBlocks());
@@ -84,7 +84,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             heap.Free(step);
             heap.Free(air);
             heap.Free(outside);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 3 448", "  Step 2 192", "    Air 1 128"], ListBlocks());
@@ -115,7 +115,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             allocator.Free(fromAllocator);
             heap.Free(fromHeap);
             pool.Free(fromPool);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var lines = ListBlocks();
@@ -146,7 +146,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             block = allocator.Reallocate(block, 256);
             Profiler.End();
             allocator.Free(block);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 2 320", "  Step 2 320"], ListBlocks());
@@ -168,7 +168,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             });
             TestThreads.Join(threads);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 0 0", "  Step 0 0"], ListBlocks());
@@ -190,7 +190,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             }
 
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame 0 0", "  Step 0 0"], ListBlocks());
@@ -218,7 +218,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
             heap.Free(first);
             for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
             {
-                Profiler.MarkFrame();
+                ProfiledFrames.MarkNext();
             }
 
             for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
@@ -227,7 +227,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
                 var block = heap.Allocate(64);
                 Profiler.End();
                 heap.Free(block);
-                Profiler.MarkFrame();
+                ProfiledFrames.MarkNext();
             }
 
             lines = ListBlocks();
@@ -239,7 +239,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static string[] ListBlocks()

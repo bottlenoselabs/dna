@@ -10,15 +10,19 @@ internal struct FrameMemoryGame : IApp
 
     public static List<int> LiveFrameCounts { get; } = [];
 
+    public static List<long> LastFinishedFrames { get; } = [];
+
     public static int GpuArrayCount { get; private set; }
 
     public static int Run()
     {
         LiveFrameCounts.Clear();
+        LastFinishedFrames.Clear();
         GpuArrayCount = 0;
         var arrays = new List<ArrayFrozen<long>>();
         while (App.BeginFrame(out var frame))
         {
+            LastFinishedFrames.Add(App.LastFinishedFrame);
             var array = frame.MemoryCpu.CreateArrayFrozen<long>(1000);
             arrays.Add(array);
             LiveFrameCounts.Add(arrays.Count(static made => made.IsAlive));

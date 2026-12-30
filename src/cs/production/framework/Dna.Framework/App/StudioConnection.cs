@@ -34,7 +34,7 @@ public static class StudioConnection
             _isAnswerDue |= TryObey(request, ref clock);
         }
 
-        StudioView.SendFinished(App.CompletedCount);
+        StudioView.SendFinished(App.LastFinishedFrame);
         if (_isAnswerDue)
         {
             var answer = Memory.LocalStack.CreateStringBounded(AnswerCapacity);
