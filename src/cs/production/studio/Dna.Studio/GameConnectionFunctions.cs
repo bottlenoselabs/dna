@@ -39,11 +39,32 @@ internal static class GameConnectionFunctions
         in RunLog log,
         DateTime now)
     {
+        var metrics = default(GameMetrics);
+        Update(
+            ref connection,
+            ref program,
+            ref view,
+            ref hotReload,
+            ref metrics,
+            log,
+            now);
+    }
+
+    public static void Update(
+        ref GameConnection connection,
+        ref ChildProgram program,
+        ref GameView view,
+        ref HotReload hotReload,
+        ref GameMetrics metrics,
+        in RunLog log,
+        DateTime now)
+    {
         ReadAnswers(
             ref connection,
             ref program,
             ref view,
             ref hotReload,
+            ref metrics,
             log,
             now);
         if (!connection.IsWaiting)
@@ -107,6 +128,7 @@ internal static class GameConnectionFunctions
         ref ChildProgram program,
         ref GameView view,
         ref HotReload hotReload,
+        ref GameMetrics metrics,
         in RunLog log,
         DateTime now)
     {
@@ -120,6 +142,7 @@ internal static class GameConnectionFunctions
                 if (!line.IsEmpty
                     && !TryReadFrame(ref view, line)
                     && !TryReadTyping(ref view, line)
+                    && !(metrics.IsAlive && GameMetricsFunctions.TryReadLine(ref metrics, line))
                     && !(hotReload.IsAlive && HotReloadFunctions.TryReadReload(ref hotReload, line, now))
                     && !TryReadAnswer(ref connection, line))
                 {

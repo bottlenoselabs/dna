@@ -16,6 +16,8 @@ public sealed class PanelPlacesTests
         Assert.Equal(Panel.Assistant, places.FindShownPanel(StudioUiDock.Right));
         Assert.Equal(StudioUiDock.Right, places.Sound.Dock);
         Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Bottom));
+        Assert.Equal(StudioUiDock.Bottom, places.Performance.Dock);
+        Assert.Equal(StudioUiDock.Bottom, places.Memory.Dock);
     }
 
     [Theory]
@@ -85,10 +87,24 @@ public sealed class PanelPlacesTests
     {
         var places = PanelPlaces.Create();
         places.Diagnostics.Dock = StudioUiDock.Left;
+        places.Performance.IsOpen = false;
+        places.Memory.IsOpen = false;
 
         places.Open(Panel.Diagnostics);
 
         Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Left));
         Assert.Equal(Panel.None, places.FindShownPanel(StudioUiDock.Bottom));
+    }
+
+    [Fact]
+    public void GivenPerformanceIsOpened_WhenVisibilityIsChecked_ThenOnlyPerformanceIsVisibleInBottomDock()
+    {
+        var places = PanelPlaces.Create();
+        places.Open(Panel.Performance);
+        places.Bottom.ShownPanel = places.FindShownPanel(StudioUiDock.Bottom);
+
+        Assert.True(places.IsVisible(Panel.Performance));
+        Assert.False(places.IsVisible(Panel.Diagnostics));
+        Assert.False(places.IsVisible(Panel.Memory));
     }
 }
