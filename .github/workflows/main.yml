@@ -138,6 +138,7 @@ jobs:
       - name: "Test"
         run: |
           dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build
+          dotnet test --project ./src/cs/tests/Dna.Studio.Widgets.Tests --no-build
           dotnet test --project ./src/cs/tests/Dna.Editor.Tests --no-build
           dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build
           dotnet test --project ./src/cs/tests/Dna.Engine2D.Editor.Tests --no-build

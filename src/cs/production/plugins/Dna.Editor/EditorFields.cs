@@ -10,52 +10,52 @@ internal readonly struct EditorFields : IEntityFieldEditor
 
     public static bool Edit(StringSpan name, ref float value)
     {
-        return EditorUi.NumberScrubber(name, ref value, CreateFractionOptions());
+        return StudioUi.NumberScrubber(name, ref value, CreateFractionOptions());
     }
 
     public static bool Edit(StringSpan name, ref int value)
     {
-        return EditorUi.NumberScrubber(name, ref value);
+        return StudioUi.NumberScrubber(name, ref value);
     }
 
     public static bool Edit(StringSpan name, ref bool value)
     {
-        return EditorUi.Checkbox(name, ref value);
+        return StudioUi.Checkbox(name, ref value);
     }
 
     public static bool Edit(StringSpan name, ref Vector2 value)
     {
-        return EditorUi.VectorField(name, ref value, CreateFractionOptions());
+        return StudioUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
     public static bool Edit(StringSpan name, ref Vector3 value)
     {
-        return EditorUi.VectorField(name, ref value, CreateFractionOptions());
+        return StudioUi.VectorField(name, ref value, CreateFractionOptions());
     }
 
     public static bool BeginEnum(StringSpan name, StringSpan current)
     {
-        return EditorUi.BeginDropdown(name, current);
+        return StudioUi.BeginDropdown(name, current);
     }
 
     public static bool EnumOption(StringSpan name, bool isCurrent)
     {
-        return EditorUi.DropdownOption(name, isCurrent);
+        return StudioUi.DropdownOption(name, isCurrent);
     }
 
     public static void EndEnum()
     {
-        EditorUi.EndDropdown();
+        StudioUi.EndDropdown();
     }
 
     public static void Show(StringSpan name, StringSpan value)
     {
-        EditorUi.Field(name, value);
+        StudioUi.Field(name, value);
     }
 
-    private static EditorUiNumberScrubberOptions CreateFractionOptions()
+    private static StudioUiNumberScrubberOptions CreateFractionOptions()
     {
-        return new EditorUiNumberScrubberOptions
+        return new StudioUiNumberScrubberOptions
         {
             Step = FractionStep,
             Precision = FractionPrecision

@@ -1,0 +1,26 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Studio.Widgets;
+
+[PublicAPI]
+public readonly ref struct StudioUiPlotOptions
+{
+    public StudioUiPlotKind Kind { get; init; }
+
+    public float Minimum { get; init; }
+
+    public float Maximum { get; init; }
+
+    public Vector2 Size { get; init; }
+
+    public int Offset { get; init; }
+
+    public bool HasColumnPerValue { get; init; }
+
+    public StringSpan Overlay { get; init; }
+
+    public float Threshold { get; init; }
+
+    public StringSpan ThresholdLabel { get; init; }
+}

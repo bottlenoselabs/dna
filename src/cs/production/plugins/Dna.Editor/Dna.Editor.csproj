@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <Using Include="JetBrains.Annotations" />
-    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+    <Using Include="bottlenoselabs.Dna.Studio.Widgets" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
     <ProjectReference Include="../../tools/Dna.Tools/Dna.Tools.csproj" />
   </ItemGroup>
 

@@ -645,9 +645,9 @@ public sealed class EditorHotReloadTests : IDisposable
 
     private static Vector2[] FindIcons(UiIcon icon)
     {
-        var toolbarBottom = EditorUi.MenuBarHeight + EditorUi.ToolbarHeight;
+        var toolbarBottom = StudioUi.MenuBarHeight + StudioUi.ToolbarHeight;
         return Ui.State.Quads.AsSpan().ToArray()
-            .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom && x.BottomRight.Y < Height - EditorUi.StatusBarHeight)
+            .Where(x => x.Kind == UiQuadKind.Icon && x.Index == (uint)icon && x.TopLeft.Y > toolbarBottom && x.BottomRight.Y < Height - StudioUi.StatusBarHeight)
             .Select(static x => (x.TopLeft + x.BottomRight) / 2)
             .OrderBy(static x => x.Y)
             .ToArray();
@@ -655,7 +655,7 @@ public sealed class EditorHotReloadTests : IDisposable
 
     private static Vector2? FindInStatusBar(UiIcon icon)
     {
-        var top = Height - EditorUi.StatusBarHeight;
+        var top = Height - StudioUi.StatusBarHeight;
         for (var i = 0; i < Ui.State.Quads.Count; i++)
         {
             ref readonly var quad = ref Ui.State.Quads[i];

@@ -8,7 +8,7 @@ internal static class RecordingPanel
     private const double Kilobyte = 1000;
     private const double Megabyte = 1000 * 1000;
 
-    private static readonly EditorUiListBoxOptions ListOptions = new() { RowCount = 12 };
+    private static readonly StudioUiListBoxOptions ListOptions = new() { RowCount = 12 };
 
     public static void Show(
         ref RecordingList list,
@@ -17,11 +17,11 @@ internal static class RecordingPanel
     {
         if (!list.Problem.IsEmpty)
         {
-            EditorUi.TextWrapped(list.Problem);
+            StudioUi.TextWrapped(list.Problem);
         }
         else if (list.Recordings.IsEmpty)
         {
-            EditorUi.TextWrapped("There are no recordings of this game. Turn on Record, then press Play."u8);
+            StudioUi.TextWrapped("There are no recordings of this game. Turn on Record, then press Play."u8);
         }
 
         if (list.Recordings.IsEmpty)
@@ -30,8 +30,8 @@ internal static class RecordingPanel
         }
 
         ShowRecordings(list);
-        var replayOptions = new EditorUiButtonOptions { IsDisabled = !canStart };
-        if (EditorUi.Button("Replay"u8, replayOptions))
+        var replayOptions = new StudioUiButtonOptions { IsDisabled = !canStart };
+        if (StudioUi.Button("Replay"u8, replayOptions))
         {
             GameRunFunctions.Replay(
                 ref run,
@@ -39,9 +39,9 @@ internal static class RecordingPanel
                 list.Chosen);
         }
 
-        EditorUi.SameLine();
-        var saveOptions = new EditorUiButtonOptions { IsDisabled = run.IsRunning || !RecordingListFunctions.CanSaveAsText(list) };
-        if (EditorUi.Button("Save as Text"u8, saveOptions))
+        StudioUi.SameLine();
+        var saveOptions = new StudioUiButtonOptions { IsDisabled = run.IsRunning || !RecordingListFunctions.CanSaveAsText(list) };
+        if (StudioUi.Button("Save as Text"u8, saveOptions))
         {
             RecordingListFunctions.SaveAsText(ref list, run.Result);
         }
@@ -49,7 +49,7 @@ internal static class RecordingPanel
 
     private static void ShowRecordings(in RecordingList list)
     {
-        if (!EditorUi.BeginListBox(GameListFunctions.GetName(list.Project), ListOptions))
+        if (!StudioUi.BeginListBox(GameListFunctions.GetName(list.Project), ListOptions))
         {
             return;
         }
@@ -58,13 +58,13 @@ internal static class RecordingPanel
         {
             var name = RecordingListFunctions.GetName(list, recording);
             WriteLabel(list.Label, name, recording.Bytes);
-            if (EditorUi.ListBoxRow(list.Label, name == list.Chosen))
+            if (StudioUi.ListBoxRow(list.Label, name == list.Chosen))
             {
                 RecordingListFunctions.Choose(list, name);
             }
         }
 
-        EditorUi.EndListBox();
+        StudioUi.EndListBox();
     }
 
     private static void WriteLabel(

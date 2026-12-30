@@ -32,16 +32,16 @@ public partial struct EditorPlugin
 
     private static void ShowStatusBar()
     {
-        EditorUi.BeginStatusBar();
+        StudioUi.BeginStatusBar();
         ShowHotReload();
-        EditorUi.EndStatusBar();
+        StudioUi.EndStatusBar();
     }
 
     private static void ShowHotReload()
     {
         State.Label.Clear();
         WriteHotReloadStatus(out var icon, out var iconColor);
-        if (!EditorUi.BeginPopover(
+        if (!StudioUi.BeginPopover(
             "Hot Reload"u8,
             State.Label,
             icon,
@@ -52,16 +52,16 @@ public partial struct EditorPlugin
 
         if (State.CanHotReload)
         {
-            _ = EditorUi.Checkbox("Hot Reload"u8, ref State.IsHotReloading);
+            _ = StudioUi.Checkbox("Hot Reload"u8, ref State.IsHotReloading);
         }
         else
         {
-            EditorUi.Text("Not for a game without its raw files, or that records or replays its input"u8);
+            StudioUi.Text("Not for a game without its raw files, or that records or replays its input"u8);
         }
 
         ShowReloadFailures();
         ShowReloads();
-        EditorUi.EndPopover();
+        StudioUi.EndPopover();
     }
 
     private static void WriteHotReloadStatus(out UiIcon icon, out Vector4 iconColor)
@@ -123,9 +123,9 @@ public partial struct EditorPlugin
     {
         if (State.CodeState == CodeState.Failed)
         {
-            EditorUi.Text("Code failed"u8);
-            EditorUi.SameLine();
-            if (EditorUi.Button("Show##Code"u8))
+            StudioUi.Text("Code failed"u8);
+            StudioUi.SameLine();
+            if (StudioUi.Button("Show##Code"u8))
             {
                 State.IsShowingErrors = true;
                 OpenWindow(EditorState.DiagnosticsWindow);
@@ -134,9 +134,9 @@ public partial struct EditorPlugin
 
         if (State.FailedAssetCount > 0)
         {
-            EditorUi.Text("{0} failed to reload"u8, State.FailedAssetCount);
-            EditorUi.SameLine();
-            if (EditorUi.Button("Show##Assets"u8))
+            StudioUi.Text("{0} failed to reload"u8, State.FailedAssetCount);
+            StudioUi.SameLine();
+            if (StudioUi.Button("Show##Assets"u8))
             {
                 State.IsOnlyFailedAssets = true;
                 OpenWindow(EditorState.AssetsWindow);
@@ -148,7 +148,7 @@ public partial struct EditorPlugin
     {
         for (var number = State.ReloadCount; Assets.TryGetReload(number, out var reload); number--)
         {
-            EditorUi.Text("{0:HH:mm:ss}  {1}"u8, reload.Time, FindReloadedPath(reload));
+            StudioUi.Text("{0:HH:mm:ss}  {1}"u8, reload.Time, FindReloadedPath(reload));
         }
     }
 

@@ -133,6 +133,7 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Framework": "[1.0.0, )",
+          "bottlenoselabs.Dna.Studio.Widgets": "[1.0.0, )",
           "bottlenoselabs.Dna.Tools": "[1.0.0, )"
         }
       },
@@ -147,7 +148,8 @@
         "dependencies": {
           "bottlenoselabs.Dna.Editor": "[1.0.0, )",
           "bottlenoselabs.Dna.Engine2D": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )",
+          "bottlenoselabs.Dna.Studio.Widgets": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework": {
@@ -303,6 +305,12 @@
           "bottlenoselabs.Dna.Runtime.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
+        }
+      },
+      "bottlenoselabs.Dna.Studio.Widgets": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Tools": {

@@ -11,7 +11,7 @@ public partial struct EditorPlugin
 
     private static void ShowMenuBar(ref GameClock clock)
     {
-        EditorUi.BeginMenuBar();
+        StudioUi.BeginMenuBar();
         ShowFileMenu();
         ShowEditMenu();
         ShowObjectMenu();
@@ -19,134 +19,134 @@ public partial struct EditorPlugin
         ShowPlaybackMenu(ref clock);
         ShowWindowMenu();
         ShowHelpMenu();
-        EditorUi.EndMenuBar();
+        StudioUi.EndMenuBar();
     }
 
     private static void ShowFileMenu()
     {
-        if (!EditorUi.BeginMenu("File"u8))
+        if (!StudioUi.BeginMenu("File"u8))
         {
             return;
         }
 
         ShowDisabledItem("Quit"u8);
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowEditMenu()
     {
-        if (!EditorUi.BeginMenu("Edit"u8))
+        if (!StudioUi.BeginMenu("Edit"u8))
         {
             return;
         }
 
         ShowDisabledItem("Undo"u8);
         ShowDisabledItem("Redo"u8);
-        EditorUi.Separator();
-        var editOptions = new EditorUiMenuItemOptions
+        StudioUi.Separator();
+        var editOptions = new StudioUiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = State.IsEditing,
             Shortcut = "Key under Escape"u8
         };
-        if (EditorUi.MenuItem("Edit the Game"u8, editOptions))
+        if (StudioUi.MenuItem("Edit the Game"u8, editOptions))
         {
             State.IsEditing = !State.IsEditing;
         }
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowObjectMenu()
     {
-        if (!EditorUi.BeginMenu("Object"u8))
+        if (!StudioUi.BeginMenu("Object"u8))
         {
             return;
         }
 
-        var destroyOptions = new EditorUiMenuItemOptions { IsDisabled = !State.SelectedEntity.IsAlive || Multiplayer.IsClient };
-        if (EditorUi.MenuItem("Destroy Entity…"u8, destroyOptions))
+        var destroyOptions = new StudioUiMenuItemOptions { IsDisabled = !State.SelectedEntity.IsAlive || Multiplayer.IsClient };
+        if (StudioUi.MenuItem("Destroy Entity…"u8, destroyOptions))
         {
             OpenDestroyDialog(State.SelectedEntity);
         }
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowViewMenu()
     {
-        if (!EditorUi.BeginMenu("View"u8))
+        if (!StudioUi.BeginMenu("View"u8))
         {
             return;
         }
 
-        var hideOptions = new EditorUiMenuItemOptions { Shortcut = "F1"u8 };
-        if (EditorUi.MenuItem("Hide Editor"u8, hideOptions))
+        var hideOptions = new StudioUiMenuItemOptions { Shortcut = "F1"u8 };
+        if (StudioUi.MenuItem("Hide Editor"u8, hideOptions))
         {
             Hide();
         }
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowPlaybackMenu(ref GameClock clock)
     {
-        if (!EditorUi.BeginMenu("Playback"u8))
+        if (!StudioUi.BeginMenu("Playback"u8))
         {
             return;
         }
 
-        var clockOptions = new EditorUiMenuItemOptions { IsDisabled = Multiplayer.IsClient };
-        if (EditorUi.MenuItem(clock.IsPaused ? "Resume"u8 : "Pause"u8, clockOptions))
+        var clockOptions = new StudioUiMenuItemOptions { IsDisabled = Multiplayer.IsClient };
+        if (StudioUi.MenuItem(clock.IsPaused ? "Resume"u8 : "Pause"u8, clockOptions))
         {
             clock.IsPaused = !clock.IsPaused;
         }
 
-        if (EditorUi.MenuItem("Step Forward"u8, clockOptions))
+        if (StudioUi.MenuItem("Step Forward"u8, clockOptions))
         {
             StepForward(ref clock);
         }
 
-        EditorUi.Separator();
+        StudioUi.Separator();
         ShowSpeedItems(ref clock);
-        EditorUi.Separator();
-        var profilingOptions = new EditorUiMenuItemOptions { IsDisabled = !Profiler.IsEnabled };
-        if (EditorUi.MenuItem(Profiler.IsRecording ? "Stop Profiling"u8 : "Start Profiling"u8, profilingOptions))
+        StudioUi.Separator();
+        var profilingOptions = new StudioUiMenuItemOptions { IsDisabled = !Profiler.IsEnabled };
+        if (StudioUi.MenuItem(Profiler.IsRecording ? "Stop Profiling"u8 : "Start Profiling"u8, profilingOptions))
         {
             SetProfiling(!Profiler.IsRecording);
         }
 
-        var hotReloadOptions = new EditorUiMenuItemOptions
+        var hotReloadOptions = new StudioUiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = State.IsHotReloading,
             IsDisabled = !State.CanHotReload
         };
-        if (EditorUi.MenuItem("Hot Reload"u8, hotReloadOptions))
+        if (StudioUi.MenuItem("Hot Reload"u8, hotReloadOptions))
         {
             State.IsHotReloading = !State.IsHotReloading;
         }
 
-        EditorUi.Separator();
+        StudioUi.Separator();
         ShowClock(clock);
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowSpeedItems(ref GameClock clock)
     {
-        var fasterOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed >= FastestSpeed || Multiplayer.IsClient };
-        if (EditorUi.MenuItem("Faster"u8, fasterOptions))
+        var fasterOptions = new StudioUiMenuItemOptions { IsDisabled = clock.Speed >= FastestSpeed || Multiplayer.IsClient };
+        if (StudioUi.MenuItem("Faster"u8, fasterOptions))
         {
             clock.Speed = Math.Min(clock.Speed * 2, FastestSpeed);
         }
 
-        var slowerOptions = new EditorUiMenuItemOptions { IsDisabled = clock.Speed <= SlowestSpeed || Multiplayer.IsClient };
-        if (EditorUi.MenuItem("Slower"u8, slowerOptions))
+        var slowerOptions = new StudioUiMenuItemOptions { IsDisabled = clock.Speed <= SlowestSpeed || Multiplayer.IsClient };
+        if (StudioUi.MenuItem("Slower"u8, slowerOptions))
         {
             clock.Speed = Math.Max(clock.Speed / 2, SlowestSpeed);
         }
 
-        EditorUi.Separator();
+        StudioUi.Separator();
         for (var speed = SlowestSpeed; speed <= FastestSpeed; speed *= SpeedItemFactor)
         {
             State.Label.Clear();
@@ -159,13 +159,13 @@ public partial struct EditorPlugin
                 AppendSpeed(speed);
             }
 
-            var options = new EditorUiMenuItemOptions
+            var options = new StudioUiMenuItemOptions
             {
                 IsCheckable = true,
                 IsChecked = speed == clock.Speed,
                 IsDisabled = Multiplayer.IsClient
             };
-            if (EditorUi.MenuItem(State.Label, options))
+            if (StudioUi.MenuItem(State.Label, options))
             {
                 clock.Speed = speed;
             }
@@ -187,17 +187,17 @@ public partial struct EditorPlugin
 
     private static void ShowDisabledItem(StringSpan label)
     {
-        _ = EditorUi.MenuItem(label, new EditorUiMenuItemOptions { IsDisabled = true });
+        _ = StudioUi.MenuItem(label, new StudioUiMenuItemOptions { IsDisabled = true });
     }
 
     private static void ShowHelpMenu()
     {
-        if (!EditorUi.BeginMenu("Help"u8))
+        if (!StudioUi.BeginMenu("Help"u8))
         {
             return;
         }
 
         ShowDisabledItem("About DNA"u8);
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 }

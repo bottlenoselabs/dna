@@ -55,6 +55,7 @@
   </Folder>
   <Folder Name="/production/studio/">
     <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
+    <Project Path="production/studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
   </Folder>
   <Folder Name="/production/tools/">
     <Project Path="production/tools/Assetyard/Assetyard.csproj" />
@@ -82,6 +83,7 @@
     <Project Path="tests/Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
     <Project Path="tests/Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Tests/Dna.Studio.Tests.csproj" />
+    <Project Path="tests/Dna.Studio.Widgets.Tests/Dna.Studio.Widgets.Tests.csproj" />
     <Project Path="tests/Dna.Testing.Generators/Dna.Testing.Generators.csproj" />
     <Project Path="tests/Dna.Tools.Tests/Dna.Tools.Tests.csproj" />
     <Project Path="tests/WatchCode.Tests/WatchCode.Tests.csproj" />

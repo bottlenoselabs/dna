@@ -8,15 +8,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
     <Using Include="bottlenoselabs.Dna.Engine2D" />
     <Using Include="bottlenoselabs.Dna.Engine2D.Editor" />
+    <Using Include="bottlenoselabs.Dna.Studio.Widgets" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
     <ProjectReference Include="../../production/engine/Dna.Engine2D.Editor/Dna.Engine2D.Editor.csproj" />
     <ProjectReference Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
+    <ProjectReference Include="../../production/studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
     <Game Include="../ArenaOS/Games.ArenaOS.csproj" />
   </ItemGroup>
 

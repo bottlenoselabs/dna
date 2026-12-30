@@ -10,11 +10,11 @@ internal static class StatusBar
     public static void Show(in Workspace workspace)
     {
         ref readonly var run = ref workspace.GameRun;
-        EditorUi.BeginStatusBar();
-        EditorUi.Indent();
+        StudioUi.BeginStatusBar();
+        StudioUi.Indent();
         if (run.ChosenProject.IsEmpty)
         {
-            EditorUi.Text("There's no game to start. Build DNA Studio again after you add one."u8);
+            StudioUi.Text("There's no game to start. Build DNA Studio again after you add one."u8);
         }
         else if (run.CanPause && run.Connection.State == GameClockState.Paused)
         {
@@ -22,32 +22,32 @@ internal static class StatusBar
         }
         else if (run.IsRunning)
         {
-            EditorUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project));
+            StudioUi.Text(GetStepText(run), GameListFunctions.GetName(run.Project));
             ShowClock(run);
         }
         else if (workspace.Sound.IsBeingMade)
         {
-            EditorUi.Text(SoundPanel.GetStepText(workspace.Sound));
+            StudioUi.Text(SoundPanel.GetStepText(workspace.Sound));
         }
         else if (run.Result.IsEmpty)
         {
-            EditorUi.Text("{0} isn't running."u8, GameListFunctions.GetName(run.ChosenProject));
+            StudioUi.Text("{0} isn't running."u8, GameListFunctions.GetName(run.ChosenProject));
         }
         else
         {
-            EditorUi.Text(run.Result);
+            StudioUi.Text(run.Result);
         }
 
-        EditorUi.Unindent();
-        EditorUi.EndStatusBar();
+        StudioUi.Unindent();
+        StudioUi.EndStatusBar();
     }
 
     private static void ShowPause(in GameConnection connection)
     {
         var text = Memory.LocalStack.CreateStringBounded(MaximumPauseBytes);
         _ = text.AppendFormat("Paused at step {0} · {1:F2} s"u8, connection.StepCount, connection.Time.TotalSeconds);
-        var options = new EditorUiTextOptions { Icon = UiIcon.Pause };
-        EditorUi.Text(text, options);
+        var options = new StudioUiTextOptions { Icon = UiIcon.Pause };
+        StudioUi.Text(text, options);
         text.Destroy();
     }
 
@@ -58,8 +58,8 @@ internal static class StatusBar
             return;
         }
 
-        EditorUi.SameLine();
-        EditorUi.Text("Step {0} · {1:F2} s"u8, run.Connection.StepCount, run.Connection.Time.TotalSeconds);
+        StudioUi.SameLine();
+        StudioUi.Text("Step {0} · {1:F2} s"u8, run.Connection.StepCount, run.Connection.Time.TotalSeconds);
     }
 
     private static StringSpan GetStepText(in GameRun run)

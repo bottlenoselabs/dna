@@ -7,55 +7,55 @@ internal static class ChatPanel
 {
     private const int TimeBytes = 5;
 
-    private static readonly EditorUiTextOptions BodyText = new() { Style = UiTextStyle.Body };
-    private static readonly EditorUiTextOptions MutedText = new() { Color = EditorUiTextColor.Muted };
+    private static readonly StudioUiTextOptions BodyText = new() { Style = UiTextStyle.Body };
+    private static readonly StudioUiTextOptions MutedText = new() { Color = StudioUiTextColor.Muted };
 
     public static void Show(ref Chat chat)
     {
         if (chat.ShownMessageCount != chat.Messages.Count)
         {
             chat.ShownMessageCount = chat.Messages.Count;
-            EditorUi.ScrollToEnd();
+            StudioUi.ScrollToEnd();
         }
 
         ShowMessages(ref chat);
-        EditorUi.WindowFooter();
+        StudioUi.WindowFooter();
         ShowComposer(ref chat);
     }
 
     public static void ShowNewChatQuestion(ref Chat chat)
     {
-        if (!EditorUi.BeginDialog("Start a new chat?"u8, ref chat.IsNewChatAsked))
+        if (!StudioUi.BeginDialog("Start a new chat?"u8, ref chat.IsNewChatAsked))
         {
             return;
         }
 
-        EditorUi.Text("The messages in this one are deleted from DNA Studio."u8, UiTextStyle.Body);
-        if (EditorUi.DialogButton("Cancel"u8))
+        StudioUi.Text("The messages in this one are deleted from DNA Studio."u8, UiTextStyle.Body);
+        if (StudioUi.DialogButton("Cancel"u8))
         {
             chat.IsNewChatAsked = false;
         }
 
-        var deleteOptions = new EditorUiButtonOptions { Kind = EditorUiButtonKind.Danger };
-        if (EditorUi.DialogButton("Delete messages"u8, deleteOptions))
+        var deleteOptions = new StudioUiButtonOptions { Kind = StudioUiButtonKind.Danger };
+        if (StudioUi.DialogButton("Delete messages"u8, deleteOptions))
         {
             ChatFunctions.Clear(ref chat);
             chat.IsNewChatAsked = false;
         }
 
-        EditorUi.EndDialog();
+        StudioUi.EndDialog();
     }
 
     private static void ShowMessages(ref Chat chat)
     {
         if (chat.Messages.IsEmpty)
         {
-            var emptyOptions = new EditorUiTextOptions
+            var emptyOptions = new StudioUiTextOptions
             {
                 Style = UiTextStyle.Body,
-                Color = EditorUiTextColor.Muted
+                Color = StudioUiTextColor.Muted
             };
-            EditorUi.TextWrapped("Ask Claude about making your game. Claude can't see the game or its files, so say what it needs to know."u8, emptyOptions);
+            StudioUi.TextWrapped("Ask Claude about making your game. Claude can't see the game or its files, so say what it needs to know."u8, emptyOptions);
             return;
         }
 
@@ -63,7 +63,7 @@ internal static class ChatPanel
         {
             if (i > 0)
             {
-                EditorUi.Gap();
+                StudioUi.Gap();
             }
 
             if (chat.Messages[i].Role == ChatRole.User)
@@ -80,14 +80,14 @@ internal static class ChatPanel
     private static void ShowQuestion(ref Chat chat, int index)
     {
         ref var question = ref chat.Messages[index];
-        EditorUi.BeginCard(question.CardHeight);
-        EditorUi.Text("You"u8, UiTextStyle.LabelStrong);
+        StudioUi.BeginCard(question.CardHeight);
+        StudioUi.Text("You"u8, UiTextStyle.LabelStrong);
         ShowTime(question.Time);
-        EditorUi.TextWrapped(
+        StudioUi.TextWrapped(
             chat.GetText(question),
             ref question.Size,
             BodyText);
-        question.CardHeight = EditorUi.EndCard();
+        question.CardHeight = StudioUi.EndCard();
     }
 
     private static void ShowAnswer(ref Chat chat, int index)
@@ -96,25 +96,25 @@ internal static class ChatPanel
         var isLast = index == chat.Messages.Count - 1;
         var isAnswering = isLast && chat.IsAnswering;
         var isStopping = isLast && chat.IsStopping && answer.Ending == AnswerEnding.Stopped;
-        var iconOptions = new EditorUiTextOptions
+        var iconOptions = new StudioUiTextOptions
         {
-            Color = EditorUiTextColor.Muted,
+            Color = StudioUiTextColor.Muted,
             Icon = UiIcon.Assistant
         };
-        EditorUi.Text(default, iconOptions);
-        EditorUi.SameLine();
-        EditorUi.Text("Assistant"u8, UiTextStyle.LabelStrong);
-        EditorUi.SameLine();
-        EditorUi.Tag("AI"u8);
+        StudioUi.Text(default, iconOptions);
+        StudioUi.SameLine();
+        StudioUi.Text("Assistant"u8, UiTextStyle.LabelStrong);
+        StudioUi.SameLine();
+        StudioUi.Tag("AI"u8);
         ShowTime(answer.Time);
         if (isAnswering)
         {
-            EditorUi.Spinner(GetStepText(chat, answer));
-            EditorUi.ProgressBar();
+            StudioUi.Spinner(GetStepText(chat, answer));
+            StudioUi.ProgressBar();
         }
         else if (isStopping)
         {
-            EditorUi.Text("Stopping... If it doesn't stop, press Stop again."u8, MutedText);
+            StudioUi.Text("Stopping... If it doesn't stop, press Stop again."u8, MutedText);
         }
         else
         {
@@ -123,7 +123,7 @@ internal static class ChatPanel
 
         if (answer.Length > 0)
         {
-            EditorUi.TextWrapped(
+            StudioUi.TextWrapped(
                 chat.GetText(answer),
                 ref answer.Size,
                 BodyText);
@@ -147,24 +147,24 @@ internal static class ChatPanel
         switch (answer.Ending)
         {
             case AnswerEnding.Whole:
-                var wholeOptions = new EditorUiTextOptions
+                var wholeOptions = new StudioUiTextOptions
                 {
-                    Color = EditorUiTextColor.Success,
+                    Color = StudioUiTextColor.Success,
                     Icon = UiIcon.Success
                 };
-                EditorUi.Text("Answered"u8, wholeOptions);
+                StudioUi.Text("Answered"u8, wholeOptions);
                 break;
             case AnswerEnding.Stopped:
-                EditorUi.Text("Stopped"u8, MutedText);
+                StudioUi.Text("Stopped"u8, MutedText);
                 break;
             case AnswerEnding.Failed:
-                var failedOptions = new EditorUiTextOptions
+                var failedOptions = new StudioUiTextOptions
                 {
-                    Color = EditorUiTextColor.Error,
+                    Color = StudioUiTextColor.Error,
                     Icon = UiIcon.Error
                 };
                 var earlierProblem = answer.Length > 0 ? "The answer was cut off."u8 : "Not answered."u8;
-                EditorUi.TextWrapped(isLast ? chat.Problem.ToStringSpan() : earlierProblem, failedOptions);
+                StudioUi.TextWrapped(isLast ? chat.Problem.ToStringSpan() : earlierProblem, failedOptions);
                 break;
         }
     }
@@ -178,20 +178,20 @@ internal static class ChatPanel
 
         var text = Memory.LocalStack.CreateStringBounded(TimeBytes);
         _ = text.AppendFormat("{0:HH:mm}"u8, time);
-        var options = new EditorUiTextOptions
+        var options = new StudioUiTextOptions
         {
             Style = UiTextStyle.Value,
-            Color = EditorUiTextColor.Muted
+            Color = StudioUiTextColor.Muted
         };
-        EditorUi.SameLine();
-        EditorUi.Text(text, options);
+        StudioUi.SameLine();
+        StudioUi.Text(text, options);
         text.Destroy();
     }
 
     private static void ShowStop(ref Chat chat)
     {
-        var stopOptions = new EditorUiButtonOptions { Icon = UiIcon.Stop };
-        if (EditorUi.Button("Stop"u8, stopOptions))
+        var stopOptions = new StudioUiButtonOptions { Icon = UiIcon.Stop };
+        if (StudioUi.Button("Stop"u8, stopOptions))
         {
             ChatFunctions.Stop(ref chat);
         }
@@ -199,12 +199,12 @@ internal static class ChatPanel
 
     private static void ShowRetry(ref Chat chat)
     {
-        var retryOptions = new EditorUiButtonOptions
+        var retryOptions = new StudioUiButtonOptions
         {
-            Kind = EditorUiButtonKind.Ghost,
+            Kind = StudioUiButtonKind.Ghost,
             Icon = UiIcon.Refresh
         };
-        if (EditorUi.Button("Retry"u8, retryOptions))
+        if (StudioUi.Button("Retry"u8, retryOptions))
         {
             ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
@@ -212,51 +212,51 @@ internal static class ChatPanel
 
     private static void ShowComposer(ref Chat chat)
     {
-        var fieldOptions = new EditorUiTextFieldOptions
+        var fieldOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Ask Claude"u8,
             RowCount = 2
         };
-        var key = EditorUi.CommandField(
+        var key = StudioUi.CommandField(
             "##Message"u8,
             ref chat.Draft,
             fieldOptions);
-        var newChatOptions = new EditorUiButtonOptions
+        var newChatOptions = new StudioUiButtonOptions
         {
-            Kind = EditorUiButtonKind.Ghost,
+            Kind = StudioUiButtonKind.Ghost,
             IsDisabled = chat.Messages.IsEmpty
         };
-        chat.IsNewChatAsked |= EditorUi.Button("New chat"u8, newChatOptions);
-        EditorUi.SameLine();
+        chat.IsNewChatAsked |= StudioUi.Button("New chat"u8, newChatOptions);
+        StudioUi.SameLine();
         if (ChatFunctions.HasRoom(chat))
         {
-            EditorUi.Text(chat.Program.IsAlive ? "Send the next message when Claude is done"u8 : "Ctrl+Enter sends"u8, MutedText);
+            StudioUi.Text(chat.Program.IsAlive ? "Send the next message when Claude is done"u8 : "Ctrl+Enter sends"u8, MutedText);
         }
         else
         {
-            var fullOptions = new EditorUiTextOptions
+            var fullOptions = new StudioUiTextOptions
             {
-                Color = EditorUiTextColor.Error,
+                Color = StudioUiTextColor.Error,
                 Icon = UiIcon.Error
             };
-            EditorUi.Text("This chat is full. Start a new one."u8, fullOptions);
+            StudioUi.Text("This chat is full. Start a new one."u8, fullOptions);
         }
 
-        EditorUi.SameLine();
-        var sendOptions = new EditorUiButtonOptions
+        StudioUi.SameLine();
+        var sendOptions = new StudioUiButtonOptions
         {
-            Kind = EditorUiButtonKind.Primary,
+            Kind = StudioUiButtonKind.Primary,
             Icon = UiIcon.Send,
             IsDisabled = !ChatFunctions.CanSend(chat),
             IsTrailing = true
         };
-        var isSent = EditorUi.Button("Send"u8, sendOptions);
-        if (isSent || key == EditorUiCommandKey.Enter)
+        var isSent = StudioUi.Button("Send"u8, sendOptions);
+        if (isSent || key == StudioUiCommandKey.Enter)
         {
             ChatFunctions.Send(ref chat, ClaudeCode.ProgramName);
         }
 
-        EditorUi.TextWrapped("AI assistant. Claude can be wrong."u8, MutedText);
+        StudioUi.TextWrapped("AI assistant. Claude can be wrong."u8, MutedText);
     }
 
     private static StringSpan GetStepText(in Chat chat, in ChatMessage answer)

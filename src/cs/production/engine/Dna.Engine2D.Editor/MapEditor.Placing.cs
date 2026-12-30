@@ -124,7 +124,7 @@ public static partial class MapEditor
 
     private static void ShowKinds(in Map map, ref MapEditing editing)
     {
-        if (editing.Kinds.IsEmpty || !EditorUi.BeginListBox("Entities"u8))
+        if (editing.Kinds.IsEmpty || !StudioUi.BeginListBox("Entities"u8))
         {
             return;
         }
@@ -132,7 +132,7 @@ public static partial class MapEditor
         for (var i = 0; i < editing.Kinds.Count; i++)
         {
             Ui.PushId(i);
-            if (EditorUi.ListBoxRow(map.GetKindName(editing.Kinds[i].Kind), editing.Tool == MapTool.Entity && editing.Kind == i))
+            if (StudioUi.ListBoxRow(map.GetKindName(editing.Kinds[i].Kind), editing.Tool == MapTool.Entity && editing.Kind == i))
             {
                 editing.Kind = i;
                 editing.Tool = MapTool.Entity;
@@ -141,7 +141,7 @@ public static partial class MapEditor
             Ui.PopId();
         }
 
-        EditorUi.EndListBox();
+        StudioUi.EndListBox();
     }
 
     private static void AddEntitiesOverlay(in MapEditing editing, in Map map)

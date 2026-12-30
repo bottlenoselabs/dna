@@ -12,25 +12,25 @@ internal static class ViewWindow
             return;
         }
 
-        _ = EditorUi.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
+        _ = StudioUi.Checkbox("Temperature (T)"u8, ref view.IsTemperatureShown);
         if (view.IsTemperatureShown)
         {
-            EditorUi.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
+            StudioUi.Text("Blue -30 °C  white 0 °C  red 30 °C"u8);
         }
 
-        _ = EditorUi.Checkbox("Clouds (C)"u8, ref view.AreCloudsShown);
-        _ = EditorUi.Checkbox("Wind (W)"u8, ref view.IsWindShown);
+        _ = StudioUi.Checkbox("Clouds (C)"u8, ref view.AreCloudsShown);
+        _ = StudioUi.Checkbox("Wind (W)"u8, ref view.IsWindShown);
         if (view.IsWindShown)
         {
-            EditorUi.Text("Each arrow: a day of wind"u8);
+            StudioUi.Text("Each arrow: a day of wind"u8);
         }
 
-        _ = EditorUi.Checkbox("Grazers (G)"u8, ref view.AreGrazersShown);
+        _ = StudioUi.Checkbox("Grazers (G)"u8, ref view.AreGrazersShown);
         if (view.AreGrazersShown)
         {
-            EditorUi.Text("Each dot: a herd of grazers"u8);
-            EditorUi.Text("Red: hungry today"u8);
-            EditorUi.Text("Large and dark: a pack of hunters"u8);
+            StudioUi.Text("Each dot: a herd of grazers"u8);
+            StudioUi.Text("Red: hungry today"u8);
+            StudioUi.Text("Large and dark: a pack of hunters"u8);
         }
 
         editor.EndWindow();

@@ -124,7 +124,7 @@ var oldest = temperatures.Peek();
 
 - When a queue is full, `Enqueue` fails a check, so dequeue first to make room.
 - `queue[0]` is the oldest item, and `queue[queue.Count - 1]` is the newest. `foreach` goes from the oldest to the newest.
-- `AsSpans` gives the items as two spans, from the oldest. The second is empty unless the items go round the end of the queue's memory. [`EditorUi.Plot`](10-ui.md#widgets) takes a queue as it is.
+- `AsSpans` gives the items as two spans, from the oldest. The second is empty unless the items go round the end of the queue's memory. [`StudioUi.Plot`](10-ui.md#widgets) takes a queue as it is.
 
 ## Object pools
 

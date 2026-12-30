@@ -14,16 +14,16 @@ internal static class CheatsWindow
             return;
         }
 
-        EditorUi.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
+        StudioUi.Text("{0} bullets"u8, BulletFunctions.Query(world).Count);
         ref var storm = ref world.Get<BulletStorm>();
-        _ = EditorUi.Checkbox("Bullet storm"u8, ref storm.IsOn);
-        EditorUi.Tooltip("Keeps the map filled with bullets"u8);
-        var stormOptions = new EditorUiNumberScrubberOptions
+        _ = StudioUi.Checkbox("Bullet storm"u8, ref storm.IsOn);
+        StudioUi.Tooltip("Keeps the map filled with bullets"u8);
+        var stormOptions = new StudioUiNumberScrubberOptions
         {
             Step = StormStep,
             Maximum = BulletFunctions.MostInAStorm
         };
-        _ = EditorUi.NumberScrubber(
+        _ = StudioUi.NumberScrubber(
             "Storm size"u8,
             ref storm.Count,
             stormOptions);
@@ -33,9 +33,9 @@ internal static class CheatsWindow
             ShowPlayer(player);
         }
 
-        EditorUi.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
-        _ = EditorUi.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
-        EditorUi.Tooltip("Fills the map with 64 characters"u8);
+        StudioUi.Text("{0} characters"u8, CharacterFunctions.Query(world).Count);
+        _ = StudioUi.Checkbox("Crowd"u8, ref world.Get<Crowd>().IsOn);
+        StudioUi.Tooltip("Fills the map with 64 characters"u8);
         editor.EndWindow();
     }
 
@@ -43,11 +43,11 @@ internal static class CheatsWindow
     {
         ref var transform = ref player.Get<Transform>();
         var position = transform.Matrix.Translation;
-        if (EditorUi.VectorField("Player"u8, ref position))
+        if (StudioUi.VectorField("Player"u8, ref position))
         {
             transform.Matrix.Translation = position;
         }
 
-        EditorUi.Tooltip("Where the player that the camera follows is in the map"u8);
+        StudioUi.Tooltip("Where the player that the camera follows is in the map"u8);
     }
 }
