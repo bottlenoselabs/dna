@@ -284,28 +284,29 @@ internal partial struct WorldState
             return;
         }
 
-        if (!HasIndex(entity, index))
+        ref readonly var record = ref _records[entity.Slot];
+        ref var table = ref _tables[record.Table];
+        if (table.Mask.Has(index))
         {
-            if (IsDeferring)
-            {
-                unsafe
-                {
-                    Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
-                }
+            GetColumnBlock(ref table, index).GetRef<T>(record.Row) = value;
+            return;
+        }
 
-                return;
-            }
-
-            var addedValue = value;
-            if (CanChange() && MoveWith(entity, index))
+        if (IsDeferring)
+        {
+            unsafe
             {
-                Get<T>(entity) = addedValue;
+                Defer(EntityCommandKind.Set, entity, index, MemoryMarshal.AsBytes(new ReadOnlySpan<T>(in value)));
             }
 
             return;
         }
 
-        Get<T>(entity) = value;
+        var addedValue = value;
+        if (CanChange() && MoveWith(entity, index))
+        {
+            Get<T>(entity) = addedValue;
+        }
     }
 
     public void Add<T>(Entity entity)
