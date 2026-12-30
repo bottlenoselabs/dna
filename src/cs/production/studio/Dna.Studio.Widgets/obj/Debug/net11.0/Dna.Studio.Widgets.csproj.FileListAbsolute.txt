@@ -1,6 +1,0 @@
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.csproj.AssemblyReference.cache
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.GeneratedMSBuildEditorConfig.editorconfig
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.AssemblyInfoInputs.cache
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.AssemblyInfo.cs
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.csproj.CoreCompileInputs.cache
-/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/obj/Debug/net11.0/Dna.Studio.Widgets.sourcelink.json

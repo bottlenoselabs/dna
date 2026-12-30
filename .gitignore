@@ -1,5 +1,7 @@
 /artifacts
 
+obj/
+
 /nupkg
 
 **/assets/cooked/
@@ -15,7 +17,6 @@
 .idea/
 
 /src/cs/tests/**/artifacts/
-/src/cs/tests/**/obj/
 
 !/AGENTS.md
 !/CLAUDE.md
