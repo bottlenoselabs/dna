@@ -12,6 +12,7 @@ public sealed unsafe partial class DisplayMouseTests : IDisposable
     public void Dispose()
     {
         App.IsMouseKeptInWindow = false;
+        Display.MouseArea = default;
         Display.Shutdown();
         Input.Shutdown();
     }
@@ -28,7 +29,10 @@ public sealed unsafe partial class DisplayMouseTests : IDisposable
         float keptX,
         float keptY)
     {
-        var kept = Display.KeepInside(new Vector2(x, y), new Vector2(1280, 720));
+        var kept = Display.KeepInside(
+            new Vector2(x, y),
+            new Vector2(1280, 720),
+            default);
 
         Assert.Equal(new Vector2(keptX, keptY), kept);
     }
@@ -36,9 +40,50 @@ public sealed unsafe partial class DisplayMouseTests : IDisposable
     [Fact]
     public void GivenAWindowSmallerThanItsEdges_WhenThePointerIsKeptInside_ThenItIsInTheMiddle()
     {
-        var kept = Display.KeepInside(new Vector2(100, 100), new Vector2(6, 2));
+        var kept = Display.KeepInside(
+            new Vector2(100, 100),
+            new Vector2(6, 2),
+            default);
 
         Assert.Equal(new Vector2(3, 1), kept);
+    }
+
+    [Theory]
+    [InlineData(200, 100, 200, 100)]
+    [InlineData(0, 0, 100, 50)]
+    [InlineData(5000, 5000, 1268, 450)]
+    public void GivenAnAreaOfTheWindow_WhenThePointerIsKeptInside_ThenItStaysInTheArea(
+        float x,
+        float y,
+        float keptX,
+        float keptY)
+    {
+        var area = new GpuViewport
+        {
+            Position = new Vector2(100, 50),
+            Size = new Vector2(1180, 400)
+        };
+
+        var kept = Display.KeepInside(
+            new Vector2(x, y),
+            new Vector2(1280, 720),
+            area);
+
+        Assert.Equal(new Vector2(keptX, keptY), kept);
+    }
+
+    [Fact]
+    public void GivenAnAreaAtTheWindowsEdge_WhenThePointerIsKeptInside_ThenItStaysOffTheEdge()
+    {
+        var window = new Vector2(1280, 720);
+        var area = new GpuViewport { Size = window };
+
+        var kept = Display.KeepInside(
+            Vector2.Zero,
+            window,
+            area);
+
+        Assert.Equal(new Vector2(12, 12), kept);
     }
 
     [Theory]
@@ -74,6 +119,25 @@ public sealed unsafe partial class DisplayMouseTests : IDisposable
 
         Assert.Equal(GetClientSize(window), (kept.Width, kept.Height));
         Assert.Equal(everywhere, GetPointerArea());
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void GivenAKeptMouse_WhenItsAreaChanges_ThenThePointerCannotLeaveTheArea()
+    {
+        _ = CreateWindowUnderThePointerOrSkip();
+        App.IsMouseKeptInWindow = true;
+        _ = Display.PumpEvents();
+        var window = GetPointerArea();
+
+        Display.MouseArea = new GpuViewport
+        {
+            Position = new Vector2(10, 20),
+            Size = new Vector2(300, 200)
+        };
+        _ = Display.PumpEvents();
+
+        Assert.Equal((window.Left + 10, window.Top + 20, 300, 200), GetPointerArea());
     }
 
     [Fact]

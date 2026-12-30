@@ -7,16 +7,53 @@ public static partial class Display
 {
     private const float PointsFromEdge = 12;
 
+    private static MemoryLock _mouseAreaLock;
+    private static GpuViewport _mouseArea;
+    private static bool _isMouseAreaChanged;
     private static bool _wasMouseToKeep;
+
+    public static GpuViewport MouseArea
+    {
+        get
+        {
+            _mouseAreaLock.Enter();
+            var area = _mouseArea;
+            _mouseAreaLock.Exit();
+            return area;
+        }
+
+        set
+        {
+            _mouseAreaLock.Enter();
+            var isChanged = _mouseArea.Position != value.Position || _mouseArea.Size != value.Size;
+            _mouseArea = value;
+            _mouseAreaLock.Exit();
+            if (isChanged)
+            {
+                Volatile.Write(ref _isMouseAreaChanged, true);
+            }
+        }
+    }
 
     private static bool IsMouseToKeep => App.IsMouseKeptInWindow && !App.IsReplaying;
 
-    private static bool IsMouseToChange => Volatile.Read(ref _wasMouseToKeep) != IsMouseToKeep;
+    private static bool IsMouseToChange => Volatile.Read(ref _wasMouseToKeep) != IsMouseToKeep || Volatile.Read(ref _isMouseAreaChanged);
 
-    internal static Vector2 KeepInside(Vector2 position, Vector2 size)
+    internal static Vector2 KeepInside(
+        Vector2 position,
+        Vector2 size,
+        GpuViewport area)
     {
         var closest = Vector2.Min(new Vector2(PointsFromEdge), size / 2);
-        return Vector2.Clamp(position, closest, size - closest);
+        var topLeft = closest;
+        var bottomRight = size - closest;
+        if (area.Size != Vector2.Zero)
+        {
+            topLeft = Vector2.Clamp(area.Position, topLeft, bottomRight);
+            bottomRight = Vector2.Clamp(area.Position + area.Size, topLeft, bottomRight);
+        }
+
+        return Vector2.Clamp(position, topLeft, bottomRight);
     }
 
     internal static Vector2 GetMouseMovement(
@@ -31,6 +68,7 @@ public static partial class Display
     private static void KeepMouse()
     {
         var isToKeep = IsMouseToKeep;
+        Volatile.Write(ref _isMouseAreaChanged, false);
         Volatile.Write(ref _wasMouseToKeep, isToKeep);
         foreach (var entry in Windows)
         {

@@ -42,6 +42,10 @@ public static class App
 
     public static bool HasWindow => SharedState.HasWindow;
 
+    public static bool IsPlayerDataKept => IsShown && !IsRecordingOrReplaying;
+
+    internal static bool IsShown => SharedState.HasWindow || SharedState.IsShownInStudio;
+
     public static bool CanQuit => !TargetPlatform.IsBrowser;
 
     public static bool IsRecordingOrReplaying => SharedState.IsRecordingOrReplaying;
@@ -288,6 +292,7 @@ public static class App
             WaitForStudioFrame();
         }
 
+        StudioConnection.ReadRequests();
         var elapsedTime = MeasureElapsedTime();
         if (_replay.IsAlive)
         {

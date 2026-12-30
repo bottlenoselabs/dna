@@ -6,12 +6,18 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class StudioConnection
 {
-    private const int RequestCapacity = 256;
+    public const int MaximumEventBytes = InputText.MaximumLineLength;
+
+    private const int RequestCapacity = 1024;
+    private const int ClockRequestCapacity = 256;
     private const int AnswerCapacity = 128;
 
     private static LineBuffer _requests;
+    private static LineBuffer _clockRequests;
     private static bool _isAnswerDue;
     private static bool _isPausedByStudio;
+    private static bool _isTypingTold;
+    private static bool _hasEnded;
 
     public static void Update(ref GameClock clock)
     {
@@ -20,9 +26,7 @@ public static class StudioConnection
             return;
         }
 
-        var length = ParentProgram.ReadInput(_requests.GetFree(), out var hasEnded);
-        _requests.Advance(length);
-        while (_requests.TryTakeLine(out var request))
+        while (_clockRequests.TryTakeLine(out var request))
         {
             _isAnswerDue |= TryObey(request, ref clock);
         }
@@ -36,12 +40,23 @@ public static class StudioConnection
             answer.Destroy();
         }
 
-        if (hasEnded)
+        if (_hasEnded)
         {
             clock.IsPaused &= !_isPausedByStudio;
-            StudioView.Abandon();
             Shutdown();
         }
+    }
+
+    public static void WriteEvent(in InputEvent inputEvent, StringBounded request)
+    {
+        Span<byte> line = stackalloc byte[MaximumEventBytes];
+        var mousePosition = InputText.UnknownMousePosition;
+        var length = InputText.WriteEvent(
+            1,
+            inputEvent,
+            ref mousePosition,
+            line);
+        _ = request.Append(line[..length]);
     }
 
     internal static void Initialize(bool isStartedByStudio)
@@ -49,24 +64,83 @@ public static class StudioConnection
         if (isStartedByStudio)
         {
             _requests = LineBuffer.Create(RequestCapacity);
+            _clockRequests = LineBuffer.Create(ClockRequestCapacity);
+        }
+    }
+
+    internal static void ReadRequests()
+    {
+        if (!_requests.IsAlive)
+        {
+            return;
+        }
+
+        int length;
+        do
+        {
+            length = ParentProgram.ReadInput(_requests.GetFree(), out _hasEnded);
+            _requests.Advance(length);
+            while (_requests.TryTakeLine(out var request))
+            {
+                if (!TryObeyNow(request))
+                {
+                    KeepForClock(request);
+                }
+            }
+        }
+        while (length > 0);
+
+        TellIfTyping();
+        if (_hasEnded)
+        {
+            StudioView.Abandon();
         }
     }
 
     internal static void Shutdown()
     {
         _requests.Destroy();
+        _clockRequests.Destroy();
         _isAnswerDue = false;
         _isPausedByStudio = false;
+        _isTypingTold = false;
+        _hasEnded = false;
+    }
+
+    internal static bool TryObeyNow(StringSpan request)
+    {
+        if (request == "release"u8)
+        {
+            Input.ReleaseAll();
+            return true;
+        }
+
+        if (request.AsUtf8().StartsWith("free "u8))
+        {
+            StudioView.GiveBack(request.AsUtf8()["free "u8.Length..]);
+            return true;
+        }
+
+        var mousePosition = Vector2.Zero;
+        var line = InputText.ReadLine(
+            request.AsUtf8(),
+            ref mousePosition,
+            out _,
+            out _,
+            out _,
+            out var inputEvent);
+        if (line != InputTextLine.Event)
+        {
+            return false;
+        }
+
+        Input.SetMousePosition(mousePosition);
+        Input.PushEvent(inputEvent);
+        return true;
     }
 
     internal static bool TryObey(StringSpan request, ref GameClock clock)
     {
-        if (request.AsUtf8().StartsWith("free "u8))
-        {
-            StudioView.GiveBack(request.AsUtf8()["free "u8.Length..]);
-            return false;
-        }
-
         var isPause = request == "pause"u8;
         var isResume = request == "resume"u8;
         var isStep = request == "step"u8;
@@ -97,6 +171,33 @@ public static class StudioConnection
             GetClockState(clock),
             clock.StepCount,
             (long)clock.Time.TotalMilliseconds);
+    }
+
+    private static void KeepForClock(StringSpan request)
+    {
+        var free = _clockRequests.GetFree();
+        if (request.Length >= free.Length)
+        {
+            return;
+        }
+
+        request.AsUtf8().CopyTo(free);
+        free[request.Length] = (byte)'\n';
+        _clockRequests.Advance(request.Length + 1);
+    }
+
+    private static void TellIfTyping()
+    {
+        var isTyping = Input.IsTextWanted;
+        if (!StudioView.IsAlive || isTyping == _isTypingTold)
+        {
+            return;
+        }
+
+        if (!ParentProgram.WriteOutput(isTyping ? "\ntyping 1\n"u8 : "\ntyping 0\n"u8).IsError)
+        {
+            _isTypingTold = isTyping;
+        }
     }
 
     private static StringSpan GetClockState(in GameClock clock)
