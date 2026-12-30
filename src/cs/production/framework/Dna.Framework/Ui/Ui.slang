@@ -9,9 +9,10 @@ struct UiQuad
     float4 cornerRadii;
     float4 color;
     float4 borderColor;
+    float4 cell;
     Texture2D<float4>.Handle image;
     float borderWidth;
-    uint index;
+    float distanceRange;
     uint kind;
     uint unused;
 };
@@ -19,18 +20,9 @@ struct UiQuad
 struct UiArguments
 {
     float2 screenSize;
-    float2 fontAtlasSize;
     GpuSpan<UiQuad> quads;
-    GpuSpan<float4> glyphCells;
-    Texture2D<float4>.Handle font;
-    Texture2D<float4>.Handle icons;
     SamplerState.Handle sampling;
     float convertsToLinear;
-    float fontDistanceRange;
-    float iconCellSize;
-    uint iconColumnCount;
-    uint iconRowCount;
-    float iconDistanceRange;
     float shadowDeviation;
 };
 
@@ -43,17 +35,18 @@ struct Rasterized
     nointerpolation float4 color;
     nointerpolation float4 borderColor;
     nointerpolation float borderWidth;
-    nointerpolation uint index;
+    nointerpolation float4 cell;
+    nointerpolation float distanceRange;
+    nointerpolation uint quadIndex;
     nointerpolation uint kind;
     nointerpolation float darkness;
 };
 
-static const uint glyphKind = 0;
-static const uint iconKind = 2;
-static const uint shadowKind = 3;
-static const uint colorSquareKind = 4;
-static const uint hueStripKind = 5;
-static const uint imageKind = 6;
+static const uint symbolKind = 0;
+static const uint shadowKind = 2;
+static const uint colorSquareKind = 3;
+static const uint hueStripKind = 4;
+static const uint imageKind = 5;
 static const uint verticesPerQuad = 6;
 static const float brightestDarkText = 0.5;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
@@ -111,29 +104,13 @@ float getMiddle(float3 values)
     return max(smallerOfTwo, min(largerOfTwo, values.b));
 }
 
-float getCoverage(float3 distances, float distanceRange, float pixelsPerTexel)
+float getSymbolCoverage(Rasterized rasterized)
 {
-    float texelsInside = (getMiddle(distances) - 0.5) * distanceRange;
-    return saturate(0.5 + texelsInside * pixelsPerTexel);
-}
-
-float getGlyphCoverage(uint glyph, float2 shapePixel, float2 shapeSize)
-{
-    float4 cell = ui.glyphCells[glyph];
-    float2 texel = lerp(cell.xy, cell.zw, shapePixel / shapeSize);
-    float3 distances = ui.font.SampleLevel(ui.sampling, texel / ui.fontAtlasSize, 0).rgb;
-    float pixelsPerTexel = shapeSize.x / (cell.z - cell.x);
-    return getCoverage(distances, ui.fontDistanceRange, pixelsPerTexel);
-}
-
-float getIconCoverage(uint icon, float2 shapePixel, float2 shapeSize)
-{
-    float2 cell = float2(icon % ui.iconColumnCount, icon / ui.iconColumnCount);
-    float2 cellCount = float2(ui.iconColumnCount, ui.iconRowCount);
-    float2 coordinate = (cell + shapePixel / shapeSize) / cellCount;
-    float3 distances = ui.icons.SampleLevel(ui.sampling, coordinate, 0).rgb;
-    float pixelsPerTexel = shapeSize.x / ui.iconCellSize;
-    return getCoverage(distances, ui.iconDistanceRange, pixelsPerTexel);
+    float2 share = rasterized.shapePixel / rasterized.shapeSize;
+    float2 coordinate = lerp(rasterized.cell.xy, rasterized.cell.zw, share);
+    float3 distances = ui.quads[rasterized.quadIndex].image.SampleLevel(ui.sampling, coordinate, 0).rgb;
+    float pixelsInside = (getMiddle(distances) - 0.5) * rasterized.distanceRange;
+    return saturate(0.5 + pixelsInside);
 }
 
 float2 getBellCurveShareBelow(float2 deviations)
@@ -189,7 +166,9 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     rasterized.color = toTargetColor(quad.color);
     rasterized.borderColor = toTargetColor(quad.borderColor);
     rasterized.borderWidth = quad.borderWidth;
-    rasterized.index = quad.kind == imageKind ? quadIndex : quad.index;
+    rasterized.cell = quad.cell;
+    rasterized.distanceRange = quad.distanceRange;
+    rasterized.quadIndex = quadIndex;
     rasterized.kind = quad.kind;
     rasterized.darkness = getDarkness(quad.color.rgb);
     return rasterized;
@@ -198,16 +177,9 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    if (rasterized.kind == glyphKind)
+    if (rasterized.kind == symbolKind)
     {
-        float coverage = getGlyphCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
-        float inked = getInkedShare(coverage, rasterized.darkness);
-        return float4(rasterized.color.rgb, rasterized.color.a * inked);
-    }
-
-    if (rasterized.kind == iconKind)
-    {
-        float coverage = getIconCoverage(rasterized.index, rasterized.shapePixel, rasterized.shapeSize);
+        float coverage = getSymbolCoverage(rasterized);
         float inked = getInkedShare(coverage, rasterized.darkness);
         return float4(rasterized.color.rgb, rasterized.color.a * inked);
     }
@@ -220,7 +192,7 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
 
     if (rasterized.kind == imageKind)
     {
-        return getImageColor(rasterized.index, rasterized.shapePixel / rasterized.shapeSize);
+        return getImageColor(rasterized.quadIndex, rasterized.shapePixel / rasterized.shapeSize);
     }
 
     float distance = distanceToEdge(rasterized.shapePixel, rasterized.shapeSize, rasterized.cornerRadii);

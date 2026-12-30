@@ -220,7 +220,7 @@ public sealed class UiTextStyleTests : IDisposable
             widest = Math.Max(widest, header.Width);
         }
 
-        Assert.Equal(new Vector2(widest, top), Ui.State.Font.AtlasSize);
+        Assert.Equal(new Vector2(widest, top), Ui.State.Font.Atlas.Size);
         Assert.Equal(cells.Length, faces[^1].FirstGlyph + faces[^1].GlyphCount);
     }
 
@@ -228,7 +228,7 @@ public sealed class UiTextStyleTests : IDisposable
     public void GivenACharacterThatAFaceDoesNotHave_WhenItsCellIsRead_ThenItIsThatFacesQuestionMark()
     {
         InitializeOrSkip();
-        var questionMarks = new HashSet<int>();
+        var questionMarks = new HashSet<Vector4>();
 
         foreach (var style in Enum.GetValues<UiTextStyle>())
         {

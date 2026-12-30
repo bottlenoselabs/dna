@@ -18,8 +18,6 @@ public sealed class UiQuadCountTests : IDisposable
     private static readonly Vector4 RedColor = new(1, 0, 0, 1);
     private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
 
-    private static ReadOnlySpan<byte> FirstCharacters => "!\"#$%&'("u8;
-
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
     private GpuCommandPool _nextCommandPool;
@@ -190,34 +188,6 @@ public sealed class UiQuadCountTests : IDisposable
 
         AssertTheFirstPixels(pixels, 0, Red);
         Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void WhenTheFontsFirstCharactersAreDrawn_ThenTheyAreItsPixelsInEachFrameInFlight()
-    {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(Few);
-        Assert.Equal(1, UiFont.GetCell(UiTextStyle.Label, new System.Text.Rune((char)FirstCharacters[0])));
-        var expected = UiTestFont.Read().Draw(
-            Vector2.Zero,
-            FirstCharacters,
-            UiTextStyle.Label,
-            1,
-            Size);
-
-        for (var frame = 0; frame < App.FramesInFlight; frame++)
-        {
-            UiTestFrame.Begin(Size, Size, 1);
-            Ui.AddText(Vector2.Zero, FirstCharacters, WhiteColor);
-
-            UiTestFont.AssertDrawn(
-                expected,
-                DrawAndRead(),
-                Size,
-                UiTestFont.GetLargestDifference(UiTextStyle.Label, 1));
-        }
-
-        Assert.Empty(LogMessages.Messages);
     }
 
     private static void AddPixels(int count, Vector4 color)

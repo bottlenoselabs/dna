@@ -42,7 +42,6 @@ public struct UiState
     public bool IsFullScreenKept;
     public StringBounded Typed;
 
-    internal GpuHeap Heap;
     internal GpuRenderPipeline Pipeline;
     internal ArrayBoundedInline<UiRectangle, UiClips> Clips;
     internal ArrayBounded<UiQuad> Quads;

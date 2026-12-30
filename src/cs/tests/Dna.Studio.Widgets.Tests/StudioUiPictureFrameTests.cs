@@ -182,7 +182,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         StudioUi.EndWindow();
 
         var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
-        var glyphs = GetQuads().Where(static quad => quad.Kind == UiQuadKind.Glyph).ToArray();
+        var glyphs = GetQuads().Where(static quad => UiTestFont.IsGlyph(quad)).ToArray();
         Assert.Contains(glyphs, quad => quad.BottomRight.X > button.Position.X - button.Size.Y && quad.BottomRight.X <= button.Position.X);
         Assert.DoesNotContain(glyphs, quad => quad.TopLeft.X < button.Position.X && quad.BottomRight.X > button.Position.X);
         Assert.Equal("Takecontrol".Length, glyphs.Count(quad => quad.TopLeft.X >= button.Position.X));

@@ -16,7 +16,7 @@ public static partial class Ui
     internal const int MaximumClipDepth = 32;
 
     private const int VerticesPerQuad = 6;
-    private const int QuadSize = 104;
+    private const int QuadSize = 120;
     private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const int LargestMaximumStateCount = 1_000_000;
 
@@ -103,15 +103,6 @@ public static partial class Ui
             return sampler.Error;
         }
 
-        var heap = GpuDevice.CreateHeap(UiFont.CellsSize);
-        if (heap.IsError)
-        {
-            sampler.Value.Destroy();
-            UiIconAtlas.Unload();
-            UiFont.Unload();
-            return heap.Error;
-        }
-
         var shader = GpuShader.ReadFromFile("Dna/Ui/Ui.shader"u8);
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -125,18 +116,14 @@ public static partial class Ui
         shader.Destroy();
         if (pipeline.IsError)
         {
-            heap.Value.Destroy();
             sampler.Value.Destroy();
             UiIconAtlas.Unload();
             UiFont.Unload();
             return pipeline.Error;
         }
 
-        state.Heap = heap.Value;
         state.Pipeline = pipeline.Value;
         state.Sampler = sampler.Value;
-        UiFont.Cells.CopyTo(state.Heap.GetSpan<Vector4>(0, UiFont.MaximumCellCount));
-
         state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
@@ -165,13 +152,11 @@ public static partial class Ui
         UiFont.Unload();
         state.Sampler.Destroy();
         state.Pipeline.Destroy();
-        state.Heap.Destroy();
         state.QuadRuns = default;
         state.Quads = default;
         state.Clips = default;
         state.Sampler = default;
         state.Pipeline = default;
-        state.Heap = default;
     }
 
     public static void BeginFrame(
@@ -245,20 +230,16 @@ public static partial class Ui
             return;
         }
 
-        var topLeft = rectangle.Position * state.Scale;
-        ref var quad = ref AddQuad(
+        ref readonly var icons = ref state.Icons;
+        var cellTopLeft = new Vector2((int)icon % icons.ColumnCount, (int)icon / icons.ColumnCount) * icons.CellSize;
+        var cellBottomRight = cellTopLeft + new Vector2(icons.CellSize);
+        AddSymbol(
             ref state,
-            topLeft,
-            topLeft + (rectangle.Size * state.Scale),
-            out var isAdded);
-        if (!isAdded)
-        {
-            return;
-        }
-
-        quad.Color = color;
-        quad.Index = (uint)icon;
-        quad.Kind = UiQuadKind.Icon;
+            rectangle.Position * state.Scale,
+            rectangle.Size * state.Scale,
+            icons.Atlas,
+            new Vector4(cellTopLeft, cellBottomRight.X, cellBottomRight.Y),
+            color);
     }
 
     public static void AddImage(in UiRectangle rectangle, GpuTexture image)
@@ -339,17 +320,13 @@ public static partial class Ui
             ref readonly var glyph = ref font.Glyphs[textStyle.FirstGlyph + index];
             if (glyph.Size.X > 0)
             {
-                var topLeft = pen + (glyph.TopLeft * pixelsPerUnit);
-                ref var quad = ref AddQuad(
+                AddSymbol(
                     ref state,
-                    topLeft,
-                    topLeft + (glyph.Size * pixelsPerUnit),
-                    out var isAdded);
-                if (isAdded)
-                {
-                    quad.Color = color;
-                    quad.Index = (uint)(face.FirstGlyph + index);
-                }
+                    pen + (glyph.TopLeft * pixelsPerUnit),
+                    glyph.Size * pixelsPerUnit,
+                    font.Atlas,
+                    font.Cells[face.FirstGlyph + index],
+                    color);
             }
 
             pen.X += glyph.Advance * pixelsPerUnit;
@@ -482,18 +459,9 @@ public static partial class Ui
         var values = new UiArguments
         {
             ScreenSize = state.ScreenSize,
-            FontAtlasSize = state.Font.AtlasSize,
             Quads = quads.GetGpuSpan(0, count),
-            GlyphCells = state.Heap.GetGpuSpan<Vector4>(0, UiFont.MaximumCellCount),
-            Font = state.Font.Texture.GpuId,
-            Icons = state.Icons.Texture.GpuId,
             Sampler = state.Sampler.GpuId,
             ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
-            FontDistanceRange = state.Font.DistanceRange,
-            IconCellSize = state.Icons.CellSize,
-            IconColumnCount = (uint)state.Icons.ColumnCount,
-            IconRowCount = (uint)state.Icons.RowCount,
-            IconDistanceRange = state.Icons.DistanceRange,
             ShadowDeviation = UiShadow.Deviation * state.Scale
         };
         var arguments = commands.MemoryGpu.CreateArguments(values);
@@ -526,6 +494,32 @@ public static partial class Ui
         quad.ShapeBottomRight = bottomRight;
         quad.Color = UiShadow.Color;
         quad.Kind = UiQuadKind.Shadow;
+    }
+
+    private static void AddSymbol(
+        ref UiState state,
+        Vector2 topLeft,
+        Vector2 size,
+        in UiAtlasState atlas,
+        in Vector4 texels,
+        Vector4 color)
+    {
+        ref var quad = ref AddQuad(
+            ref state,
+            topLeft,
+            topLeft + size,
+            out var isAdded);
+        if (!isAdded)
+        {
+            return;
+        }
+
+        var pixelsPerTexel = size.X / (texels.Z - texels.X);
+        quad.Color = color;
+        quad.Cell = UiAtlas.GetCell(atlas, texels);
+        quad.Image = atlas.Texture.GpuId;
+        quad.DistanceRange = atlas.DistanceRange * pixelsPerTexel;
+        quad.Kind = UiQuadKind.Symbol;
     }
 
     private static void AddGradient(

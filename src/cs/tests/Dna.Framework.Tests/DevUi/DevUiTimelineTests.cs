@@ -1143,9 +1143,9 @@ public sealed class DevUiTimelineTests : IDisposable
         var characters = new List<char>();
         foreach (var quad in Ui.State.Quads.AsSpan())
         {
-            if (quad.Kind == UiQuadKind.Glyph)
+            if (UiTestFont.IsGlyph(quad))
             {
-                characters.Add((char)Ui.State.Font.CodePoints[(int)quad.Index]);
+                characters.Add((char)UiTestFont.GetCodePoint(quad));
             }
         }
 

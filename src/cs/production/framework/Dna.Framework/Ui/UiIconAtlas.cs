@@ -44,14 +44,14 @@ internal static class UiIconAtlas
             return texture.Error;
         }
 
-        icons.Texture = texture.Value;
+        icons.Atlas.Texture = texture.Value;
         return Result.Success;
     }
 
     public static void Unload()
     {
         ref var icons = ref Ui.State.Icons;
-        icons.Texture.Destroy();
+        icons.Atlas.Texture.Destroy();
         icons = default;
     }
 
@@ -66,16 +66,17 @@ internal static class UiIconAtlas
         icons.ColumnCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[4..]);
         icons.RowCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]);
         icons.IconCount = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
-        icons.DistanceRange = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
+        icons.Atlas.DistanceRange = BinaryPrimitives.ReadInt32LittleEndian(bytes[16..]);
         if (icons.CellSize is < 1 or > UiAtlas.LargestSide || icons.ColumnCount is < 1 or > UiAtlas.LargestSide || icons.RowCount is < 1 or > UiAtlas.LargestSide)
         {
             return false;
         }
 
+        icons.Atlas.Size = new Vector2(icons.ColumnCount, icons.RowCount) * icons.CellSize;
         var width = (long)icons.ColumnCount * icons.CellSize;
         var height = (long)icons.RowCount * icons.CellSize;
         var cellCount = icons.ColumnCount * icons.RowCount;
         var isAtlas = width <= UiAtlas.LargestSide && height <= UiAtlas.LargestSide && bytes.Length == HeaderSize + (width * height * GpuTexture.BytesPerPixel);
-        return isAtlas && icons.IconCount >= 1 && icons.IconCount < cellCount && icons.DistanceRange >= 1;
+        return isAtlas && icons.IconCount >= 1 && icons.IconCount < cellCount && icons.Atlas.DistanceRange >= 1;
     }
 }

@@ -10,17 +10,12 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class UiFont
 {
     public const int MaximumGlyphCount = 1024;
-    public const int MaximumCellCount = UiTextStyles.FaceCount * MaximumGlyphCount;
-    public const long CellsSize = MaximumCellCount * CellSize;
 
-    private const int CellSize = 4 * sizeof(float);
     private const int HeaderSize = (5 * sizeof(int)) + (2 * sizeof(float));
     private const int GlyphSize = sizeof(float) + (6 * sizeof(ushort));
     private const int UnknownCharacter = '?';
 
     public static bool IsLoaded => Ui.State.Font.CodePoints.IsAlive;
-
-    public static ReadOnlySpan<Vector4> Cells => Ui.State.Font.Cells.AsSpan();
 
     public static Result Load()
     {
@@ -54,7 +49,7 @@ internal static class UiFont
     public static void Unload()
     {
         ref var font = ref Ui.State.Font;
-        font.Texture.Destroy();
+        font.Atlas.Texture.Destroy();
         font.Glyphs.Destroy();
         font.Cells.Destroy();
         font.CodePoints.Destroy();
@@ -87,11 +82,12 @@ internal static class UiFont
         return style == UiTextStyle.GameLabel ? Rune.ToUpperInvariant(rune) : rune;
     }
 
-    public static int GetCell(UiTextStyle style, Rune rune)
+    public static Vector4 GetCell(UiTextStyle style, Rune rune)
     {
         ref var font = ref Ui.State.Font;
         ref readonly var face = ref font.Faces[font.Styles[(int)style].Face];
-        return face.FirstGlyph + GetGlyph(ref font, face, rune);
+        var glyph = GetGlyph(ref font, face, rune);
+        return UiAtlas.GetCell(font.Atlas, font.Cells[face.FirstGlyph + glyph]);
     }
 
     public static float MeasureWidth(
@@ -270,8 +266,8 @@ internal static class UiFont
         font.CodePoints = ArrayBounded.Create<int>(Memory.Allocator, glyphCount);
         font.Cells = ArrayBounded.Create<Vector4>(Memory.Allocator, glyphCount);
         font.Glyphs = ArrayBounded.Create<UiGlyph>(Memory.Allocator, styleGlyphCount);
-        font.AtlasSize = new Vector2(atlasWidth, atlasHeight);
-        font.DistanceRange = distanceRange;
+        font.Atlas.Size = new Vector2(atlasWidth, atlasHeight);
+        font.Atlas.DistanceRange = distanceRange;
         var pixels = Memory.Allocator.Allocate(atlasWidth * atlasHeight * GpuTexture.BytesPerPixel);
         pixels.Bytes.Clear();
         var top = 0;
@@ -306,7 +302,7 @@ internal static class UiFont
             return texture.Error;
         }
 
-        font.Texture = texture.Value;
+        font.Atlas.Texture = texture.Value;
         return Result.Success;
     }
 
@@ -342,7 +338,7 @@ internal static class UiFont
         };
         font.Faces[face] = faceState;
         var rowSize = header.Width * GpuTexture.BytesPerPixel;
-        var atlasRowSize = (int)font.AtlasSize.X * GpuTexture.BytesPerPixel;
+        var atlasRowSize = (int)font.Atlas.Size.X * GpuTexture.BytesPerPixel;
         for (var row = 0; row < header.Height; row++)
         {
             var faceRow = bytes.Slice(pixelsOffset + (row * rowSize), rowSize);

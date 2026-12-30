@@ -5,9 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal enum UiQuadKind : uint
 {
-    Glyph,
+    Symbol,
     Rectangle,
-    Icon,
     Shadow,
     ColorSquare,
     HueStrip,
