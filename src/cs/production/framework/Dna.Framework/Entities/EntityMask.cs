@@ -117,6 +117,7 @@ internal struct EntityMask
         return count;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public readonly int CountSharedBelow(
         in EntityMask other,
         int index)

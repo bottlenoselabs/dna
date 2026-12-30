@@ -20,13 +20,14 @@ public static class EntityComponents
 
     private static ref EntityComponentsState State
     {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
             unsafe
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetSharedState<EntityComponentsState>("EntityComponents"u8, out _);
+                    _state = FindState();
                 }
 
                 return ref *_state;
@@ -128,6 +129,11 @@ public static class EntityComponents
     internal static bool CheckRelationship(int index)
     {
         return Check(index, RelationshipCode, "A component or a tag was added with a target, as if it were a relationship."u8);
+    }
+
+    private static EntityComponentsState* FindState()
+    {
+        return Memory.GetSharedState<EntityComponentsState>("EntityComponents"u8, out _);
     }
 
     private static bool Check(
