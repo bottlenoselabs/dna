@@ -35,7 +35,7 @@ public static class App
     private static InputRecording _recording;
     private static InputReplay _replay;
     private static AppReplayView _replayView;
-    private static AppImages _images;
+    private static FrameImages _frameImages;
     private static AppSharedState* _sharedState;
 
     public static bool IsRunning { get; private set; }
@@ -395,7 +395,7 @@ public static class App
             Display.WakeToChange();
         }
 
-        if (_images.IsDue(automationFrame) && _frame.RenderTarget.IsAlive)
+        if (_frameImages.IsDue(automationFrame) && _frame.RenderTarget.IsAlive)
         {
             WriteImage(automationFrame);
         }
@@ -616,12 +616,12 @@ public static class App
         }
 
         var imageFolder = commandLine.ImageFolder.IsEmpty ? options.Automation.ImageFolder : commandLine.ImageFolder;
-        if (imageFolder.IsEmpty || !AppImages.IsPossible(_hasWindow))
+        if (imageFolder.IsEmpty || !FrameImages.IsPossible(_hasWindow))
         {
             return Result.Success;
         }
 
-        return AppImages.Create(imageFolder, imageInterval, _renderTextures[0], out _images);
+        return FrameImages.Create(imageFolder, imageInterval, _renderTextures[0], out _frameImages);
     }
 
     private static Result MatchReplaySize(GpuSwapchainFrame swapchainFrame)
@@ -797,11 +797,11 @@ public static class App
     private static void WriteImage(long frame)
     {
         _completion.Wait(_submittedCount);
-        var written = _images.Write(frame, _frame.RenderTarget);
+        var written = _frameImages.Write(frame, _frame.RenderTarget);
         if (written.IsError)
         {
             Log.Write(LogLevel.Error, "The game's images stop here, because frame {0}'s couldn't be written: {1}"u8, frame, written.Error);
-            _images.Destroy();
+            _frameImages.Destroy();
         }
     }
 
@@ -845,7 +845,7 @@ public static class App
         _commandPools.Destroy();
         _renderTextures.Destroy();
         _replayView.Destroy();
-        _images.Destroy();
+        _frameImages.Destroy();
         _replay.Destroy();
         Multiplayer.MatchReplay = default;
         StopRecording();

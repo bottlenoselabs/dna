@@ -6,11 +6,11 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class AppImagesTests : IDisposable
+public sealed class FrameImagesTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-images-" + Guid.NewGuid().ToString("N"));
 
-    public AppImagesTests()
+    public FrameImagesTests()
     {
         Memory.Shutdown();
         LogMessages.Capture();
@@ -106,8 +106,8 @@ public sealed class AppImagesTests : IDisposable
     [Fact]
     public void WhenAGameHasAWindowOrNoGpu_ThenImagesAreNotPossible()
     {
-        Assert.False(AppImages.IsPossible(true));
-        Assert.Equal(TestGpu.Draws, AppImages.IsPossible(false));
+        Assert.False(FrameImages.IsPossible(true));
+        Assert.Equal(TestGpu.Draws, FrameImages.IsPossible(false));
     }
 
     private static ErrorCode InitializeGpuAlone()

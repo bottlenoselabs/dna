@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct AppImages
+internal struct FrameImages
 {
     private MemoryBudget _budget;
     private MemoryAllocator _allocator;
@@ -21,7 +21,7 @@ internal struct AppImages
         StringSpan folder,
         long interval,
         GpuTexture renderTarget,
-        out AppImages images)
+        out FrameImages images)
     {
         images = default;
         var format = renderTarget.Format;
