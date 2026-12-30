@@ -41,7 +41,7 @@ fi
 if command -v unzip > /dev/null; then
   unzip -q -o "$folder/$archive" -d "$folder"
 else
-  powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$folder/$archive")' -DestinationPath '$(cygpath -w "$folder")'"
+  "$(cygpath --sysdir)/tar.exe" -xf "$(cygpath -w "$folder/$archive")" -C "$(cygpath -w "$folder")"
 fi
 chmod +x "$folder/butler"*
 echo "$folder" >> "${GITHUB_PATH:-/dev/null}"
