@@ -54,6 +54,87 @@ public sealed class GameRunFunctionsTests : IDisposable
         run.Destroy();
     }
 
+    [Theory]
+    [InlineData(true, "--studio --studio-view")]
+    [InlineData(false, "--studio")]
+    public void GivenAGameIsShownInStudioOrNot_WhenItIsStarted_ThenItIsToldSo(bool isShownInStudio, string arguments)
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
+        var run = Create(game);
+        run.IsShownInStudio = isShownInStudio;
+        run.ViewPixels = new Vector2(16, 9);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        var isViewAlive = run.View.IsAlive;
+        var isStillLent = !GpuSharedTextures.OpenLent(out var lent).IsError;
+        lent.Destroy();
+        run.Destroy();
+        GpuDevice.Shutdown();
+
+        Assert.Equal(arguments.Split(' '), game.GetArguments("play"));
+        Assert.False(isViewAlive);
+        Assert.False(isStillLent);
+    }
+
+    [Fact]
+    public void GivenAGameToShowInStudio_WhenItsProgramCanNotBeStarted_ThenItsTexturesAreFreed()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            "rm play",
+            string.Empty);
+        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
+        var run = Create(game);
+        run.IsShownInStudio = true;
+        run.ViewPixels = new Vector2(16, 9);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+        var isViewAlive = run.View.IsAlive;
+        run.Destroy();
+        GpuDevice.Shutdown();
+
+        Assert.False(isViewAlive);
+        Assert.False(game.HasStarted("play"));
+    }
+
+    [Fact]
+    public void GivenTexturesThatCanNotBeShared_WhenAGameToShowInStudioIsStarted_ThenItOpensItsOwnWindow()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+        run.IsShownInStudio = true;
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilItEnds(ref run);
+
+        Assert.Equal(["--studio"], game.GetArguments("play"));
+        run.Destroy();
+    }
+
     [Fact]
     public void WhenAGameIsStartedWithoutAWindow_ThenItPlaysSomeFramesAndItsEndIsShown()
     {

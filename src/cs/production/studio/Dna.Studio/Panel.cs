@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Studio;
 internal enum Panel
 {
     None,
+    Assistant,
     Sound,
     Recordings,
     Diagnostics

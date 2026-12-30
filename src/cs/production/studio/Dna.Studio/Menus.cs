@@ -10,7 +10,7 @@ internal static class Menus
         StudioUi.BeginMenuBar();
         ShowFile(ref workspace);
         ShowPlayback(ref workspace);
-        ShowAssistant(ref workspace.Chat);
+        ShowAssistant(ref workspace);
         ShowSound(ref workspace);
         ShowWindow(ref workspace.Panels);
         StudioUi.EndMenuBar();
@@ -67,6 +67,17 @@ internal static class Menus
             workspace.Recordings.IsPlayRecorded = !workspace.Recordings.IsPlayRecorded;
         }
 
+        var viewOptions = new StudioUiMenuItemOptions
+        {
+            IsCheckable = true,
+            IsChecked = run.IsShownInStudio,
+            IsDisabled = !GpuSharedTextures.IsSupported
+        };
+        if (StudioUi.MenuItem("Show Game in DNA Studio"u8, viewOptions))
+        {
+            run.IsShownInStudio = !run.IsShownInStudio;
+        }
+
         var clearOptions = new StudioUiMenuItemOptions { IsDisabled = run.Diagnostics.Entries.IsEmpty };
         if (StudioUi.MenuItem("Clear Diagnostics"u8, clearOptions))
         {
@@ -119,16 +130,18 @@ internal static class Menus
         }
     }
 
-    private static void ShowAssistant(ref Chat chat)
+    private static void ShowAssistant(ref Workspace workspace)
     {
         if (!StudioUi.BeginMenu("Assistant"u8))
         {
             return;
         }
 
+        ref var chat = ref workspace.Chat;
         var sendOptions = new StudioUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
         if (StudioUi.MenuItem("Send Message"u8, sendOptions))
         {
+            workspace.Panels.Open(Panel.Assistant);
             ChatFunctions.Send(ref chat, ClaudeCode.ProgramName);
         }
 
@@ -141,6 +154,7 @@ internal static class Menus
         var retryOptions = new StudioUiMenuItemOptions { IsDisabled = !ChatFunctions.CanRetry(chat) };
         if (StudioUi.MenuItem("Retry Answer"u8, retryOptions))
         {
+            workspace.Panels.Open(Panel.Assistant);
             ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
 
@@ -189,6 +203,10 @@ internal static class Menus
             return;
         }
 
+        ShowPanel(
+            ref panels,
+            Panel.Assistant,
+            ref panels.Assistant.IsOpen);
         ShowPanel(
             ref panels,
             Panel.Recordings,

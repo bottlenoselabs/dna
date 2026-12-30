@@ -84,5 +84,5 @@ public struct UiState
     internal StringBounded Text;
     internal UiFontState Font;
     internal UiIconAtlasState Icons;
-    internal GpuSampler AtlasSampler;
+    internal GpuSampler Sampler;
 }

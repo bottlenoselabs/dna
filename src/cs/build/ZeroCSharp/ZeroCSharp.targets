@@ -41,6 +41,7 @@
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/CoreGraphics.tbd" DllImport="/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/CoreFoundation.tbd" DllImport="/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/AudioToolbox.tbd" DllImport="/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox" ZeroTarget="osx-arm64" />
+    <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/IOSurface.tbd" DllImport="/System/Library/Frameworks/IOSurface.framework/IOSurface" ZeroTarget="osx-arm64" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Runtime.Bedrock.Metal' ">

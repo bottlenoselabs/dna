@@ -21,6 +21,7 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.IsSafeMode);
         Assert.False(commandLine.IsCrashed);
         Assert.False(commandLine.IsStartedByStudio);
+        Assert.False(commandLine.IsShownInStudio);
     }
 
     [Fact]
@@ -41,6 +42,16 @@ public sealed class AppCommandLineTests
         Assert.False(result.IsError);
         Assert.True(commandLine.IsStartedByStudio);
         Assert.True(commandLine.IsWithoutWindow);
+    }
+
+    [Fact]
+    public void WhenTheCommandLineSaysThatDnaStudioShowsTheGame_ThenItHasItAndTheOtherOptions()
+    {
+        var result = AppCommandLine.Read(ToArguments("--studio-view", "--studio"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.IsShownInStudio);
+        Assert.True(commandLine.IsStartedByStudio);
     }
 
     [Fact]

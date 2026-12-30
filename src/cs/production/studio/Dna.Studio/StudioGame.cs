@@ -78,6 +78,11 @@ internal struct StudioGame : IApp
 
     private static TimeSpan GetLongestWait(in Workspace workspace, bool isWaitingForAProgram)
     {
+        if (workspace.GameRun.View.IsAlive && workspace.GameRun.Connection.State == GameClockState.Playing)
+        {
+            return TimeSpan.Zero;
+        }
+
         if (workspace.Chat.IsAnswering)
         {
             return TimeSpan.FromTicks(LongestWaitForMotionTicks);
@@ -92,12 +97,8 @@ internal struct StudioGame : IApp
         GameToolbar.Show(ref workspace);
         StatusBar.Show(workspace);
         workspace.Panels.ShowDocks(workspace.GameRun.Diagnostics.ErrorCount);
-        var assistantOptions = new StudioUiWindowOptions
-        {
-            IsFilling = true,
-            IsFollowingEnd = true
-        };
-        if (StudioUi.BeginWindow("Assistant"u8, assistantOptions))
+        GameViewPanel.Show(ref workspace);
+        if (workspace.Panels.BeginWindow(Panel.Assistant))
         {
             ChatPanel.Show(ref workspace.Chat);
             StudioUi.EndWindow();

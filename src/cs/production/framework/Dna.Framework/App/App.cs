@@ -83,6 +83,10 @@ public static class App
 
     internal static ref InputRecording Recording => ref _recording;
 
+    internal static ulong CompletedCount => _completion.CompletedValue;
+
+    private static TimeSpan StudioFrameTime => TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
+
     internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
 
     internal static int FrameRateTarget
@@ -252,6 +256,12 @@ public static class App
             return false;
         }
 
+        if (StudioView.IsAbandoned)
+        {
+            Log.Info("The game stops after frame {0}, because DNA Studio, which showed it, has closed."u8, frameNumber - 1);
+            return false;
+        }
+
         if (_frameLimit > 0 && frameNumber > _frameLimit)
         {
             return false;
@@ -271,6 +281,11 @@ public static class App
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
             WaitForHiddenFrame();
+        }
+
+        if (StudioView.IsAlive)
+        {
+            WaitForStudioFrame();
         }
 
         var elapsedTime = MeasureElapsedTime();
@@ -358,6 +373,7 @@ public static class App
             GpuDevice.Submit(_frame.Commands, _completion, _submittedCount);
         }
 
+        StudioView.Submit(_submittedCount);
         var automationFrame = number - _firstFrameNumber + 1;
         if (_recording.IsAlive && _frame.IsStateHashed)
         {
@@ -398,7 +414,13 @@ public static class App
     {
         if (_renderTextures.IsAlive)
         {
-            return _replay.IsWithoutImage ? default : _renderTextures[frameIndex];
+            if (_replay.IsWithoutImage)
+            {
+                return default;
+            }
+
+            var renderTexture = _renderTextures[frameIndex];
+            return StudioView.IsAlive ? StudioView.TakeTarget(renderTexture) : renderTexture;
         }
 
         return swapchainFrame.IsAcquired ? swapchainFrame.RenderTarget : default;
@@ -438,7 +460,7 @@ public static class App
             return idSet.Error;
         }
 
-        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow;
+        _hasWindow = options.HasWindow && !commandLine.IsWithoutWindow && !commandLine.IsShownInStudio;
         if (_hasWindow)
         {
             LogFiles.Start(options.Version);
@@ -474,6 +496,7 @@ public static class App
             Memory = options.Memory,
             Jobs = options.Jobs,
             HasWindow = _hasWindow,
+            HasSound = _hasWindow || commandLine.IsShownInStudio,
             Window = new WindowOptions
             {
                 Title = options.Title,
@@ -533,6 +556,7 @@ public static class App
 
         StudioConnection.Initialize(commandLine.IsStartedByStudio);
         SharedState.HasWindow = _hasWindow;
+        SharedState.IsShownInStudio = commandLine.IsShownInStudio;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         SharedState.IsReplaying = _replay.IsAlive;
         if (_hasWindow && _replay.IsAlive)
@@ -557,9 +581,23 @@ public static class App
             return Result.Success;
         }
 
+        if (commandLine.IsShownInStudio)
+        {
+            if (options.SwapchainFormat != GpuSharedTextures.Format)
+            {
+                return new Error(ErrorCode.NotSupported, "DNA Studio can only show a game whose SwapchainFormat is Bgra8Srgb."u8);
+            }
+
+            result = StudioView.Initialize();
+            if (result.IsError)
+            {
+                return result.Error;
+            }
+        }
+
         result = CreateRenderTextures(
-            options.Width,
-            options.Height,
+            StudioView.IsAlive ? StudioView.First.Width : options.Width,
+            StudioView.IsAlive ? StudioView.First.Height : options.Height,
             options.SwapchainFormat,
             out _renderTextures);
         if (result.IsError)
@@ -757,6 +795,15 @@ public static class App
         }
     }
 
+    private static void WaitForStudioFrame()
+    {
+        while (StudioFrameTime - Stopwatch.GetElapsedTime(_frameTimestamp) > TimeSpan.FromMilliseconds(1))
+        {
+            StudioView.SendFinished(CompletedCount);
+            Thread.Sleep(1);
+        }
+    }
+
     private static void WriteImage(long frame)
     {
         _completion.Wait(_submittedCount);
@@ -813,6 +860,7 @@ public static class App
         Multiplayer.MatchReplay = default;
         StopRecording();
         SharedState.HasWindow = false;
+        SharedState.IsShownInStudio = false;
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
@@ -820,6 +868,7 @@ public static class App
         SharedState.IsMouseKeptInWindow = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
+        StudioView.Shutdown();
         StopSignals.Shutdown();
         Modules.Shutdown();
         _commandPools = default;

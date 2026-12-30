@@ -13,6 +13,8 @@ internal static class GameRunFunctions
 
     private static StringSpan StudioOption => "\n--studio"u8;
 
+    private static StringSpan ViewOption => "\n--studio-view"u8;
+
     private static StringSpan RecordOption => "\n--record-input\n"u8;
 
     private static StringSpan ReplayOption => "\n--replay-input\n"u8;
@@ -88,7 +90,9 @@ internal static class GameRunFunctions
             GameConnectionFunctions.Update(
                 ref run.Connection,
                 ref run.Program,
+                ref run.View,
                 run.Log);
+            run.View.ShowNewest(run.Program);
         }
 
         var gameFolder = GameListFunctions.GetFolder(run.Project);
@@ -108,6 +112,7 @@ internal static class GameRunFunctions
             gameFolder);
         run.Program.Destroy();
         run.Connection.Destroy();
+        run.View.Destroy();
         if (run.IsStopping || exitCode != 0 || run.Step == GameRunStep.Playing)
         {
             End(ref run, exitCode);
@@ -170,8 +175,13 @@ internal static class GameRunFunctions
     {
         var commandBytes = run.BuildAssetyardCommand.Length + run.CookCommand.Length + run.BuildCommand.Length;
         var pathBytes = run.Project.Length + run.ProgramPath.Length + run.RecordingPath.Length;
-        var optionBytes = WithoutWindowOptions.Length + StudioOption.Length + RecordOption.Length + ReplayOption.Length;
+        var optionBytes = WithoutWindowOptions.Length + StudioOption.Length + ViewOption.Length + RecordOption.Length + ReplayOption.Length;
         var arguments = Memory.LocalStack.CreateStringBounded(commandBytes + pathBytes + LineEnd.Length + optionBytes);
+        if (step == GameRunStep.Playing && run.Kind == GameRunKind.Playing && run.IsShownInStudio)
+        {
+            LendView(ref run);
+        }
+
         WriteArguments(run, step, arguments);
         var isConnected = step == GameRunStep.Playing && run.Kind != GameRunKind.PlayingWithoutWindow;
         var options = new ChildProgramOptions
@@ -180,10 +190,12 @@ internal static class GameRunFunctions
             ErrorFile = run.Log.Writer
         };
         var started = ChildProgram.Create(arguments, options);
+        GpuSharedTextures.StopLending();
         arguments.Destroy();
         if (started.IsError)
         {
             run.Step = GameRunStep.None;
+            run.View.Destroy();
             _ = run.Result.Append(started.Error);
             return;
         }
@@ -237,7 +249,29 @@ internal static class GameRunFunctions
                 _ = arguments.Append(run.RecordingPath);
                 break;
             default:
+                if (run.View.IsAlive)
+                {
+                    _ = arguments.Append(ViewOption);
+                }
+
                 break;
+        }
+    }
+
+    private static void LendView(ref GameRun run)
+    {
+        var created = GpuSharedTextures.Create(
+            (int)run.ViewPixels.X,
+            (int)run.ViewPixels.Y,
+            out run.View.Textures);
+        if (created.IsError)
+        {
+            Log.Warning("The game opens in a window of its own, because DNA Studio can't show it: {0}"u8, created.Error);
+        }
+        else if (!run.View.Textures.LendToNextProgram())
+        {
+            Log.Warning("The game opens in a window of its own, because macOS couldn't pass DNA Studio's textures to it."u8);
+            run.View.Destroy();
         }
     }
 

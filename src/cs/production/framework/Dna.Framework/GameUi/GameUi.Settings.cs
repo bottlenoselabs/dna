@@ -38,7 +38,7 @@ public static partial class GameUi
 
     private static StringSpan EffectsVolumePath => "effects-volume.txt"u8;
 
-    private static bool AreSettingsKept => App.HasWindow && !App.IsRecordingOrReplaying;
+    private static bool AreSettingsKept => (App.HasWindow || App.SharedState.IsShownInStudio) && !App.IsRecordingOrReplaying;
 
     public static void ReadSettings()
     {

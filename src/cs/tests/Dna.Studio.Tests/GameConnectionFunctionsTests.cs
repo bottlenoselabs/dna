@@ -18,6 +18,7 @@ public sealed class GameConnectionFunctionsTests : IDisposable
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("game connection-");
     private GameConnection _connection;
     private ChildProgram _program;
+    private GameView _view;
 
     public GameConnectionFunctionsTests()
     {
@@ -129,6 +130,7 @@ public sealed class GameConnectionFunctionsTests : IDisposable
         GameConnectionFunctions.Update(
             ref _connection,
             ref _program,
+            ref _view,
             default);
     }
 

@@ -10,5 +10,6 @@ internal enum UiQuadKind : uint
     Icon,
     Shadow,
     ColorSquare,
-    HueStrip
+    HueStrip,
+    Image
 }

@@ -23,6 +23,15 @@ internal static partial class GpuBackendVulkan
     private const float NoMipmapsLod = 0.25f;
     private const float AllMipmapsLod = 1000f;
 
+    public static Result CreateSharedTexture(
+        in GpuTextureOptions options,
+        nint surface,
+        int plane,
+        ref GpuTextureState state)
+    {
+        return new Error(ErrorCode.NotSupported, "Textures can only be shared between programs with Metal."u8);
+    }
+
     public static Result CreateTexture(
         in GpuTextureOptions options,
         bool isRenderTarget,

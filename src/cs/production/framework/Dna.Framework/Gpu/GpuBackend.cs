@@ -52,6 +52,25 @@ internal static class GpuBackend
         GpuBackendNative.DestroyHeap(state);
     }
 
+    public static Result CreateSharedTexture(
+        in GpuTextureOptions options,
+        nint surface,
+        int plane,
+        ref GpuTextureState state)
+    {
+        return _isWithoutGpu
+            ? GpuBackendNone.CreateSharedTexture(
+                options,
+                surface,
+                plane,
+                ref state)
+            : GpuBackendNative.CreateSharedTexture(
+                options,
+                surface,
+                plane,
+                ref state);
+    }
+
     public static Result CreateTexture(
         in GpuTextureOptions options,
         bool isRenderTarget,
