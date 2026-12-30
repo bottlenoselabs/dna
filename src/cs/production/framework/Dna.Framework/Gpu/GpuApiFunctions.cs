@@ -15,18 +15,4 @@ internal static class GpuApiFunctions
             _ => "None"u8
         };
     }
-
-    public static bool TryParse(ReadOnlySpan<byte> name, out GpuApi api)
-    {
-        for (api = GpuApi.None; api <= GpuApi.WebGpu; api++)
-        {
-            if (name.SequenceEqual(GetName(api).AsUtf8()))
-            {
-                return true;
-            }
-        }
-
-        api = GpuApi.Default;
-        return false;
-    }
 }

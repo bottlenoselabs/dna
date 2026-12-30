@@ -10,5 +10,5 @@ public readonly struct GpuOptions
 
     public GpuFormat SwapchainFormat { get; init; }
 
-    public GpuApi Api { get; init; }
+    public bool IsWithoutGpu { get; init; }
 }

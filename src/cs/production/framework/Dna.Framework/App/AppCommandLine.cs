@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal ref struct AppCommandLine
 {
     public bool IsWithoutWindow;
+    public bool IsWithoutGpu;
     public bool AreBudgetsHard;
-    public GpuApi GpuApi;
     public bool IsSafeMode;
     public bool IsCrashed;
     public bool IsStartedByStudio;
@@ -40,6 +40,12 @@ internal ref struct AppCommandLine
             if (name.SequenceEqual("--no-window"u8))
             {
                 commandLine.IsWithoutWindow = true;
+                continue;
+            }
+
+            if (name.SequenceEqual("--no-gpu"u8))
+            {
+                commandLine.IsWithoutGpu = true;
                 continue;
             }
 
@@ -79,7 +85,6 @@ internal ref struct AppCommandLine
                 continue;
             }
 
-            var isGpuApi = name.SequenceEqual("--gpu-api"u8);
             var isJoin = name.SequenceEqual("--join"u8);
             var isNetworkDelay = name.SequenceEqual("--network-delay"u8);
             var isFrameCount = name.SequenceEqual("--frame-count"u8);
@@ -88,17 +93,12 @@ internal ref struct AppCommandLine
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
             var isImageFolder = name.SequenceEqual("--image-folder"u8);
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
-            if (!isGpuApi && !isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
+            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
                 continue;
             }
 
             var value = equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
-            if (isGpuApi && !GpuApiFunctions.TryParse(value, out commandLine.GpuApi))
-            {
-                return new Error(ErrorCode.NotParsed, "The command line's --gpu-api needs a graphics API, such as --gpu-api None."u8);
-            }
-
             if (isJoin && !NetworkAddress.TryParse(value, MultiplayerSession.DefaultPort, out commandLine.HostToJoin))
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --join needs the host's address, such as --join 192.168.1.20 or --join 192.168.1.20:36210."u8);

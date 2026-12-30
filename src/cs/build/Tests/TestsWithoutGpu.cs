@@ -5,15 +5,11 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal static class TestGpuApi
+internal static class TestsWithoutGpu
 {
     [ModuleInitializer]
-    internal static void Choose()
+    internal static void ChooseIfAsked()
     {
-        var name = Environment.GetEnvironmentVariable("DNA_TESTS_GPU_API");
-        if (!string.IsNullOrEmpty(name))
-        {
-            GpuDevice.DefaultApi = Enum.Parse<GpuApi>(name);
-        }
+        GpuDevice.AreTestsWithoutGpu = Environment.GetEnvironmentVariable("DNA_TESTS_NO_GPU") == "1";
     }
 }

@@ -159,7 +159,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 ```
 
 - `--no-window` runs the game [without a window](#without-a-window).
-- `--gpu-api None` runs the game [without a GPU](08-gpu.md#where-it-runs).
+- `--no-gpu` runs the game [without a GPU](08-gpu.md#where-it-runs).
 - `--frame-count` is the number of frames to run, as `FrameCount`.
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.

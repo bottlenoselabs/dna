@@ -19,7 +19,7 @@ public sealed class GpuApiTests : IDisposable
     [Fact]
     public void WhenTheGpuIsInitializedWithoutAGpu_ThenNothingIsDrawn()
     {
-        var initialized = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.None });
+        var initialized = GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true });
 
         Assert.False(initialized.IsError);
         Assert.Equal(GpuApi.None, GpuDevice.Api);
@@ -29,7 +29,7 @@ public sealed class GpuApiTests : IDisposable
     [Fact]
     public void GivenAGameWithoutAGpu_WhenAShaderIsRead_ThenItsFileIsNotOpened()
     {
-        _ = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.None });
+        _ = GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true });
         LogMessages.Capture();
 
         var shader = GpuShader.ReadFromFile("Shaders/Missing.shader"u8);
@@ -46,7 +46,7 @@ public sealed class GpuApiTests : IDisposable
         _ = GpuDevice.Initialize(default);
         var apiOfTheBuild = GpuDevice.Api;
         GpuDevice.Shutdown();
-        _ = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.None });
+        _ = GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true });
 
         GpuDevice.Shutdown();
 
@@ -54,19 +54,9 @@ public sealed class GpuApiTests : IDisposable
     }
 
     [Fact]
-    public void WhenTheGpuIsInitializedWithAnApiThatTheBuildDoesNotHave_ThenItIsAnError()
-    {
-        var initialized = GpuDevice.Initialize(new GpuOptions { Api = GpuApi.WebGpu });
-
-        Assert.True(initialized.IsError);
-        Assert.Equal(ErrorCode.NotSupported, initialized.Error.Code);
-        Assert.False(GpuDevice.IsInitialized);
-    }
-
-    [Fact]
     public async Task WhenAGameIsStartedWithoutAGpu_ThenItsGpuIsNone()
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--gpu-api", "None"]) { UseShellExecute = false };
+        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--no-gpu"]) { UseShellExecute = false };
         start.Environment[WithoutGpuProcess.Variable] = "1";
 
         using var process = Process.Start(start)!;

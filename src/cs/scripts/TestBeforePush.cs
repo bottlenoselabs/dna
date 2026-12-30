@@ -44,7 +44,7 @@ Environment.SetEnvironmentVariable("CI", "true");
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
 string[] games = [Triangle, PlanetOS, ArenaOS, Studio];
-string[] withoutAGpu = ["--gpu-api", "None"];
+string[] withoutAGpu = ["--no-gpu"];
 var isPassed = args.Length == 0 || PublishForBrowser();
 if (isPassed && args.Contains(SafariOption))
 {

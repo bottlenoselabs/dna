@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(Checks))]
 public sealed class GpuShaderTests : IDisposable
 {
-    private readonly GpuApi _defaultApi = GpuDevice.DefaultApi;
+    private readonly bool _areTestsWithoutGpu = GpuDevice.AreTestsWithoutGpu;
 
     public GpuShaderTests()
     {
@@ -15,7 +15,7 @@ public sealed class GpuShaderTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.DefaultApi = _defaultApi;
+        GpuDevice.AreTestsWithoutGpu = _areTestsWithoutGpu;
         LogMessages.Release();
     }
 
@@ -52,7 +52,7 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void WhenAMissingShaderIsRead_ThenItIsLoggedAndHasNoBytes()
     {
-        GpuDevice.DefaultApi = GpuApi.Vulkan;
+        GpuDevice.AreTestsWithoutGpu = false;
 
         var shader = GpuShader.ReadFromFile("Shaders/Missing.shader"u8);
         var length = shader.Bytes.Length;
@@ -67,7 +67,7 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void WhenAShaderWithATooLongPathIsRead_ThenItIsLoggedAndHasNoBytes()
     {
-        GpuDevice.DefaultApi = GpuApi.Vulkan;
+        GpuDevice.AreTestsWithoutGpu = false;
         var path = new byte[Files.MaximumPathLength];
         path.AsSpan().Fill((byte)'a');
 

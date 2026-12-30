@@ -317,7 +317,7 @@ image.Store(position, color);
 
 ## Where it runs
 
-A game uses its platform's graphics API, or `None` when it's started with `--gpu-api None`. `GpuDevice.Api` says which one it uses:
+A game uses its platform's graphics API, or `None` when it's started with `--no-gpu`. `GpuDevice.Api` says which one it uses:
 
 - **`Metal`** is for macOS. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
