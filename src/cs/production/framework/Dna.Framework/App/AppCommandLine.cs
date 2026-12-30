@@ -16,6 +16,7 @@ internal ref struct AppCommandLine
     public TimeSpan FrameTime;
     public bool HasFrameCount;
     public long FrameCount;
+    public int? WorkerCount;
     public StringSpan RecordInput;
     public StringSpan ReplayInput;
     public StringSpan ImageFolder;
@@ -97,11 +98,12 @@ internal ref struct AppCommandLine
             var isNetworkDelay = name.SequenceEqual("--network-delay"u8);
             var isFrameCount = name.SequenceEqual("--frame-count"u8);
             var isFrameTime = name.SequenceEqual("--frame-time"u8);
+            var isWorkerCount = name.SequenceEqual("--worker-count"u8);
             var isRecordInput = name.SequenceEqual("--record-input"u8);
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
             var isImageFolder = name.SequenceEqual("--image-folder"u8);
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
-            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
+            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isWorkerCount && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
                 if (commandLine.UnknownArgument.IsEmpty)
                 {
@@ -160,6 +162,11 @@ internal ref struct AppCommandLine
             if (isFrameTime && !ReadFrameTime(value, ref commandLine))
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --frame-time needs a number of seconds, 0 or more, such as --frame-time 0.0166667."u8);
+            }
+
+            if (isWorkerCount && !ReadWorkerCount(value, ref commandLine))
+            {
+                return Error.Create(ErrorCode.NotParsed, "The command line's --worker-count needs a whole number of workers from 0 to {0}, such as --worker-count 3."u8, Jobs.MaximumWorkerCount);
             }
         }
 
@@ -228,6 +235,17 @@ internal ref struct AppCommandLine
 
         commandLine.HasFrameCount = true;
         commandLine.FrameCount = count;
+        return true;
+    }
+
+    private static bool ReadWorkerCount(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
+    {
+        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length || count > Jobs.MaximumWorkerCount)
+        {
+            return false;
+        }
+
+        commandLine.WorkerCount = (int)count;
         return true;
     }
 

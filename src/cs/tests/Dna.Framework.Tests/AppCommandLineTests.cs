@@ -19,6 +19,7 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.IsWithoutGpu);
         Assert.False(commandLine.HasFrameTime);
         Assert.False(commandLine.HasFrameCount);
+        Assert.Null(commandLine.WorkerCount);
         Assert.False(commandLine.AreBudgetsHard);
         Assert.False(commandLine.IsSafeMode);
         Assert.False(commandLine.IsCrashed);
@@ -133,6 +134,19 @@ public sealed class AppCommandLineTests
         Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), commandLine.NetworkDelay);
     }
 
+    [Theory]
+    [InlineData("--worker-count 0", 0)]
+    [InlineData("--worker-count=3", 3)]
+    [InlineData("--worker-count 63", 63)]
+    public void WhenTheCommandLineChoosesTheWorkers_ThenItHasTheirCount(string arguments, int count)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.True(commandLine.UnknownArgument.IsEmpty);
+        Assert.Equal(count, commandLine.WorkerCount);
+    }
+
     [Fact]
     public void WhenTheCommandLineAsksToHostAndToJoin_ThenItIsAnError()
     {
@@ -209,6 +223,10 @@ public sealed class AppCommandLineTests
     [InlineData("--network-delay", "-1")]
     [InlineData("--network-delay", "401")]
     [InlineData("--network-delay", "0.1")]
+    [InlineData("--worker-count")]
+    [InlineData("--worker-count", "-1")]
+    [InlineData("--worker-count", "64")]
+    [InlineData("--worker-count", "all")]
     public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = AppCommandLine.Read(ToArguments(arguments), out _);
@@ -247,6 +265,24 @@ public sealed class AppCommandLineTests
 
         Assert.Equal(1, process.ExitCode);
         Assert.Contains("'--frame-cuont'", log, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WhenAGameIsStartedWithAWorkerCount_ThenItHasThatManyWorkers()
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--no-gpu", "--worker-count", "2"])
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        start.Environment[WithoutGpuProcess.Variable] = "1";
+
+        using var process = SystemProcess.Start(start)!;
+        var log = await process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(WithoutGpuGame.WithoutGpu, process.ExitCode);
+        Assert.Contains("The game has 2 workers.", log, StringComparison.Ordinal);
     }
 
     private static byte[] ToArguments(params string[] arguments)
