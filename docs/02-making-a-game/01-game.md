@@ -233,4 +233,5 @@ Tools and tests can initialize DNA Framework without a game:
 - **All of it,** with `Modules.Initialize` and `Modules.Shutdown`.
 - **Only what they need,** such as `Memory` alone. See [Graphics & Compute](08-gpu.md#initializing) for the order.
 - **The window's events** are handled with `Display.PumpEvents`, on the main thread.
+- **The audio** needs `Audio.Poll` in each frame.
 - **`App.Run` fails** if one of them is already initialized.

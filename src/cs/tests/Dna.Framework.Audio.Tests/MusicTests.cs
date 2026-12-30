@@ -11,6 +11,7 @@ public sealed class MusicTests : IDisposable
 {
     private const short Quarter = 8_192;
     private const int Second = MusicStream.FadeSampleCount;
+    private const int ManyTimes = 100;
 
     private readonly TestCookedAssets _assets = new();
 
@@ -192,6 +193,44 @@ public sealed class MusicTests : IDisposable
         Audio.Shutdown();
 
         Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+    }
+
+    [Fact]
+    public void GivenMusicThatWaits_WhenItIsStoppedManyTimes_ThenNoFileStaysOpen()
+    {
+        Play("a", 1, Quarter);
+        Play("b", 1, Quarter);
+        Write("c", Cook(1, [Quarter]));
+        var before = OpenFiles.Count();
+
+        for (var i = 0; i < ManyTimes; i++)
+        {
+            Assert.False(Audio.PlayMusic(GetPath("c")).IsError);
+            Audio.StopMusic();
+        }
+
+        Assert.InRange(OpenFiles.Count() - before, int.MinValue, ManyTimes / 2);
+    }
+
+    [Fact]
+    public void GivenMusicThatWaits_WhenTheAudioShutsDownManyTimes_ThenNoFileStaysOpen()
+    {
+        Play("a", 1, Quarter);
+        Play("b", 1, Quarter);
+        Play("c", 1, Quarter);
+        var before = OpenFiles.Count();
+
+        for (var i = 0; i < ManyTimes; i++)
+        {
+            Audio.Shutdown();
+            Assert.False(Audio.Initialize(false).IsError);
+            Audio.IsPlaying = true;
+            Assert.False(Audio.PlayMusic(GetPath("a")).IsError);
+            Assert.False(Audio.PlayMusic(GetPath("b")).IsError);
+            Assert.False(Audio.PlayMusic(GetPath("c")).IsError);
+        }
+
+        Assert.InRange(OpenFiles.Count() - before, int.MinValue, ManyTimes / 2);
     }
 
     [Theory]
