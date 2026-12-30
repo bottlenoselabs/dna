@@ -42,6 +42,7 @@
       <_DnaAssetyardCommand Condition=" '$(SlangCompiler)' != '' ">$(_DnaAssetyardCommand) --slangc &quot;$(SlangCompiler)&quot;</_DnaAssetyardCommand>
       <_DnaBundlesFolder>$(IntermediateOutputPath)Bundles</_DnaBundlesFolder>
       <_DnaPackCommand>&quot;$(DOTNET_HOST_PATH)&quot; &quot;@(_DnaAssetyardAssembly)&quot; pack &quot;$(MSBuildProjectDirectory)&quot; --output &quot;$(_DnaBundlesFolder)&quot; --gpu-api $(GpuApi)</_DnaPackCommand>
+      <_DnaPackCommand Condition=" '$(ZeroTarget)' == 'wasm' ">$(_DnaPackCommand) --without-music</_DnaPackCommand>
     </PropertyGroup>
     <Exec Command="$(_DnaAssetyardCommand)" />
     <RemoveDir Directories="$(_DnaBundlesFolder)" />

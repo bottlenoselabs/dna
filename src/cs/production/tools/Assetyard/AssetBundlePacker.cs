@@ -18,7 +18,8 @@ internal static class AssetBundlePacker
     public static int Pack(
         string folder,
         GpuApi gpuApi,
-        string outputFolder)
+        string outputFolder,
+        bool hasMusic)
     {
         var cookedFolder = Path.Combine(folder, "assets", "cooked");
         if (!File.Exists(Path.Combine(cookedFolder, CookedAssetList.GetFileName(gpuApi))))
@@ -29,6 +30,11 @@ internal static class AssetBundlePacker
 
         using var cookingLock = CookingLock.Take(cookedFolder);
         var assets = FindAssets(cookedFolder, gpuApi);
+        if (!hasMusic)
+        {
+            _ = assets.RemoveAll(static asset => asset.File.Extension == SoundCooker.CookedMusicExtension);
+        }
+
         Write(Path.Combine(outputFolder, MainBundleName), assets.Where(asset => asset.Bundle.Length == 0));
         var bundles = assets.Where(asset => asset.Bundle.Length > 0).GroupBy(asset => asset.Bundle);
         foreach (var bundle in bundles)

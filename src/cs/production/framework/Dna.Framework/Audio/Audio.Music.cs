@@ -14,6 +14,11 @@ public static partial class Audio
             return new Error(ErrorCode.NotInitialized, "Initialize the modules before music is played."u8);
         }
 
+        if (TargetPlatform.IsBrowser)
+        {
+            return Result.Success;
+        }
+
         ref var state = ref State;
         var pathHash = Utf8.GetHash(path.AsUtf8());
         if (pathHash == state.MusicPathHash)

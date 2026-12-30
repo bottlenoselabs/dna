@@ -46,6 +46,20 @@ public sealed class AssetBundlePackerTests : IDisposable
     }
 
     [Fact]
+    public void WhenAGameIsPackedWithoutMusic_ThenOnlyItsMusicIsLeftOut()
+    {
+        WriteCooked("music/cave.music", "Music");
+        WriteCooked("music/notes.txt", "Notes");
+        WriteCooked("sounds/shot.sound", "Shot");
+        Assert.Equal(CommandLine.Success, Pack());
+        Assert.Equal(3, ReadBundle(BundlePath).Length);
+
+        Assert.Equal(CommandLine.Success, CommandLine.Run(["pack", _folder.FullName, "--output", OutputFolder, "--gpu-api", "None", "--without-music"]));
+
+        Assert.Equal([("music/notes.txt", "Notes"), ("sounds/shot.sound", "Shot")], ReadBundle(BundlePath));
+    }
+
+    [Fact]
     public void GivenABundle_WhenTheGameIsPackedAgain_ThenNothingIsLeftOfTheBundleBefore()
     {
         WriteCooked("Long.txt", new string('a', 1000));
