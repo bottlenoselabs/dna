@@ -39,7 +39,7 @@ internal static class ParallelSystemFunctions<T>
                 return;
             }
 
-            var batchCount = Math.Max(Jobs.WorkerCount, 1) * BatchesPerWorker;
+            var batchCount = Math.Max(Jobs.WorkerThreadCount, 1) * BatchesPerWorker;
             var rowsPerBatch = Math.Max(FewestRowsPerBatch, (rowCount + batchCount - 1) / batchCount);
             var batch = new ParallelSystemBatch<T> { System = parallel.System };
             world.Schedule(batch, parallel.Query, rowsPerBatch).Wait();

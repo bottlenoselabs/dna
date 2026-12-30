@@ -488,7 +488,7 @@ public static class App
         _frameLimit = frameCount;
         _firstFrameNumber = _frameCount + 1;
         var jobsOptions = options.Jobs;
-        jobsOptions.WorkerCount = commandLine.WorkerCount ?? jobsOptions.WorkerCount;
+        jobsOptions.WorkerThreadCount = commandLine.WorkerThreadCount ?? jobsOptions.WorkerThreadCount;
         var modulesOptions = new ModulesOptions
         {
             Memory = options.Memory,

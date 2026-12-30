@@ -28,7 +28,7 @@ public sealed class DevUiTimelineTests : IDisposable
         Ui.Shutdown();
         Profiler.Stop();
         Profiler.MarkFrame();
-        Profiler.SetWorkerCount(Jobs.WorkerCount);
+        Profiler.SetWorkerCount(Jobs.WorkerThreadCount);
         GpuDevice.Shutdown();
         LogMessages.Release();
     }
@@ -461,7 +461,7 @@ public sealed class DevUiTimelineTests : IDisposable
     [Theory]
     [InlineData(WorkerCount, 24, WorkerCount)]
     [InlineData(40, 12, 40)]
-    [InlineData(Jobs.MaximumWorkerCount, 10, 50)]
+    [InlineData(Jobs.MaximumWorkerThreadCount, 10, 50)]
     public void WhenTheThreadsAreDrawn_ThenTheGpusRowIsLastAndRowsShrinkUntilNoMoreFit(
         int workerCount,
         float rowHeight,
@@ -511,7 +511,7 @@ public sealed class DevUiTimelineTests : IDisposable
     public void GivenALowScreen_WhenThereAreMoreWorkersThanFit_ThenTheWindowStaysInTheGame()
     {
         InitializeOrSkip();
-        Profiler.SetWorkerCount(Jobs.MaximumWorkerCount);
+        Profiler.SetWorkerCount(Jobs.MaximumWorkerThreadCount);
         _ = Down(Key.Grave);
 
         RunFrame();

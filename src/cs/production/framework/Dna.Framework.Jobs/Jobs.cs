@@ -10,7 +10,7 @@ public static partial class Jobs
 {
     public const int MaximumJobCount = 1024;
     public const int MaximumJobSize = 256;
-    public const int MaximumWorkerCount = 63;
+    public const int MaximumWorkerThreadCount = 63;
     public const int MaximumUnsentSignalCount = 256;
 
     private const int MaximumDependencyCount = 2;
@@ -20,13 +20,13 @@ public static partial class Jobs
 
     public static bool IsInitialized => State.Allocator.IsAlive;
 
-    public static int WorkerCount => IsInitialized ? State.Workers.Count : 0;
+    public static int WorkerThreadCount => IsInitialized ? State.Workers.Count : 0;
 
-    public static int DefaultWorkerCount => Math.Clamp(Environment.ProcessorCount - 1, 0, MaximumWorkerCount);
+    public static int DefaultWorkerThreadCount => Math.Clamp(Environment.ProcessorCount - 1, 0, MaximumWorkerThreadCount);
 
-    internal static int StartedWorkerCount => IsInitialized ? Volatile.Read(ref State.StartedWorkerCount) : 0;
+    internal static int StartedWorkerThreadCount => IsInitialized ? Volatile.Read(ref State.StartedWorkerThreadCount) : 0;
 
-    internal static int SleepingWorkerCount => IsInitialized ? Volatile.Read(ref State.SleepingCount) : 0;
+    internal static int SleepingWorkerThreadCount => IsInitialized ? Volatile.Read(ref State.SleepingCount) : 0;
 
     private static ref JobsState State
     {
@@ -57,16 +57,16 @@ public static partial class Jobs
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the jobs."u8);
         }
 
-        var workerCount = options.WorkerCount ?? DefaultWorkerCount;
-        if (workerCount is < 0 or > MaximumWorkerCount)
+        var workerThreadCount = options.WorkerThreadCount ?? DefaultWorkerThreadCount;
+        if (workerThreadCount is < 0 or > MaximumWorkerThreadCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerCount, workerCount);
+            return Error.Create(ErrorCode.OutOfRange, "The jobs can have from 0 to {0} workers, and {1} were asked for."u8, MaximumWorkerThreadCount, workerThreadCount);
         }
 
-        var smallestFiberCount = workerCount + FibersBesidesWorkers;
+        var smallestFiberCount = workerThreadCount + FibersBesidesWorkers;
         if (options.MaximumFiberCount < smallestFiberCount || options.MaximumFiberCount > MaximumFiberCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerCount, smallestFiberCount, MaximumFiberCount, options.MaximumFiberCount);
+            return Error.Create(ErrorCode.OutOfRange, "With {0} workers, the jobs can have from {1} to {2} fibers, and {3} were asked for."u8, workerThreadCount, smallestFiberCount, MaximumFiberCount, options.MaximumFiberCount);
         }
 
         ref var state = ref State;
@@ -75,7 +75,7 @@ public static partial class Jobs
         state.SlotsBlock = state.Allocator.Allocate<JobSlot>(MaximumJobCount);
         state.DataBlock = state.Allocator.Allocate(MaximumJobCount * MaximumJobSize);
         state.LinksBlock = state.Allocator.Allocate<JobLink>(MaximumJobCount * MaximumDependencyCount);
-        state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerCount, 1));
+        state.Workers = ArrayBounded.Create<Thread>(state.Allocator, Math.Max(workerThreadCount, 1));
         var hasFibers = CreateFibers(ref state);
         if (state.SlotsBlock.IsEmpty || state.DataBlock.IsEmpty || state.LinksBlock.IsEmpty || !state.Workers.IsAlive || !hasFibers)
         {
@@ -100,7 +100,7 @@ public static partial class Jobs
         state.Queues = default;
         state.FirstFree = 0;
         state.FirstFreeLink = 0;
-        for (var i = 0; i < workerCount; i++)
+        for (var i = 0; i < workerThreadCount; i++)
         {
             Result<Thread> worker;
             unsafe
@@ -117,7 +117,7 @@ public static partial class Jobs
             _ = state.Workers.Add(worker.Value);
         }
 
-        Profiler.SetWorkerCount(workerCount);
+        Profiler.SetWorkerCount(workerThreadCount);
         return Result.Success;
     }
 
@@ -269,9 +269,9 @@ public static partial class Jobs
         FinishAndExit(job.Slot - 1);
     }
 
-    internal static Result Initialize(int workerCount)
+    internal static Result Initialize(int workerThreadCount)
     {
-        var options = new JobsOptions { WorkerCount = workerCount };
+        var options = new JobsOptions { WorkerThreadCount = workerThreadCount };
         return Initialize(options);
     }
 
@@ -842,7 +842,7 @@ public static partial class Jobs
     private static void RunWorker()
     {
         ref var state = ref State;
-        GetThread().WorkerNumber = Interlocked.Increment(ref state.StartedWorkerCount);
+        GetThread().WorkerNumber = Interlocked.Increment(ref state.StartedWorkerThreadCount);
         RunUntilStopped();
         GetThread() = default;
         Memory.EndThread();

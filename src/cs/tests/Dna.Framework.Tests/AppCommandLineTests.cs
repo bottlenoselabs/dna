@@ -19,7 +19,7 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.IsWithoutGpu);
         Assert.False(commandLine.HasFrameTime);
         Assert.False(commandLine.HasFrameCount);
-        Assert.Null(commandLine.WorkerCount);
+        Assert.Null(commandLine.WorkerThreadCount);
         Assert.False(commandLine.AreBudgetsHard);
         Assert.False(commandLine.IsSafeMode);
         Assert.False(commandLine.IsCrashed);
@@ -135,16 +135,16 @@ public sealed class AppCommandLineTests
     }
 
     [Theory]
-    [InlineData("--worker-count 0", 0)]
-    [InlineData("--worker-count=3", 3)]
-    [InlineData("--worker-count 63", 63)]
+    [InlineData("--worker-thread-count 0", 0)]
+    [InlineData("--worker-thread-count=3", 3)]
+    [InlineData("--worker-thread-count 63", 63)]
     public void WhenTheCommandLineChoosesTheWorkers_ThenItHasTheirCount(string arguments, int count)
     {
         var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
         Assert.False(result.IsError);
         Assert.True(commandLine.UnknownArgument.IsEmpty);
-        Assert.Equal(count, commandLine.WorkerCount);
+        Assert.Equal(count, commandLine.WorkerThreadCount);
     }
 
     [Fact]
@@ -223,10 +223,10 @@ public sealed class AppCommandLineTests
     [InlineData("--network-delay", "-1")]
     [InlineData("--network-delay", "401")]
     [InlineData("--network-delay", "0.1")]
-    [InlineData("--worker-count")]
-    [InlineData("--worker-count", "-1")]
-    [InlineData("--worker-count", "64")]
-    [InlineData("--worker-count", "all")]
+    [InlineData("--worker-thread-count")]
+    [InlineData("--worker-thread-count", "-1")]
+    [InlineData("--worker-thread-count", "64")]
+    [InlineData("--worker-thread-count", "all")]
     public void WhenAnArgumentsValueIsMissingOrWrong_ThenItIsAnError(params string[] arguments)
     {
         var result = AppCommandLine.Read(ToArguments(arguments), out _);
@@ -268,9 +268,9 @@ public sealed class AppCommandLineTests
     }
 
     [Fact]
-    public async Task WhenAGameIsStartedWithAWorkerCount_ThenItHasThatManyWorkers()
+    public async Task WhenAGameIsStartedWithAWorkerThreadCount_ThenItHasThatManyWorkerThreads()
     {
-        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--no-gpu", "--worker-count", "2"])
+        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--no-gpu", "--worker-thread-count", "2"])
         {
             RedirectStandardError = true,
             UseShellExecute = false
@@ -282,7 +282,7 @@ public sealed class AppCommandLineTests
         await process.WaitForExitAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(WithoutGpuGame.WithoutGpu, process.ExitCode);
-        Assert.Contains("The game has 2 workers.", log, StringComparison.Ordinal);
+        Assert.Contains("The game has 2 worker threads.", log, StringComparison.Ordinal);
     }
 
     private static byte[] ToArguments(params string[] arguments)

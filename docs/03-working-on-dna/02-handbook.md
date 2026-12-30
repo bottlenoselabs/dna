@@ -88,7 +88,7 @@ How people and AI tools work on DNA.
 
 - **API-5. Zero is the default.** `default(T)` means empty, none or not alive, and an id of 0 is no id.
 
-- **API-6. Counts, bytes and seconds.** `Count` for a number of things, `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
+- **API-6. Counts, bytes and seconds.** `Count` for a number of things, such as `FrameCount`, never `FramesCount`. `…Bytes` for a size, and `TimeSpan` or `…Seconds` for a time.
 
 - **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 

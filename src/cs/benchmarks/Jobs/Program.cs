@@ -19,7 +19,7 @@ ReadOnlySpan<int> spinTimes = [0, 1, 10];
 Span<double> nanoseconds = stackalloc double[RoundCount];
 foreach (var workerCount in workerCounts)
 {
-    result = Jobs.Initialize(new JobsOptions { WorkerCount = workerCount });
+    result = Jobs.Initialize(new JobsOptions { WorkerThreadCount = workerCount });
     if (result.IsError)
     {
         Log.Error("The jobs couldn't start: {0}"u8, result.Error);

@@ -10,7 +10,7 @@ public struct JobsOptions
     {
     }
 
-    public int? WorkerCount { get; set; }
+    public int? WorkerThreadCount { get; set; }
 
     public int MaximumFiberCount { get; set; } = Jobs.DefaultFiberCount;
 }

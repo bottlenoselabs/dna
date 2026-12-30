@@ -11,6 +11,6 @@ internal static class JobWorkers
         {
             Thread.Sleep(1);
         }
-        while (Jobs.StartedWorkerCount < workerCount);
+        while (Jobs.StartedWorkerThreadCount < workerCount);
     }
 }
