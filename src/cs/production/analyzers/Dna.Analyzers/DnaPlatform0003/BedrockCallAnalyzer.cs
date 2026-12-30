@@ -34,6 +34,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         "bottlenoselabs.Dna.Framework.Display",
         "bottlenoselabs.Dna.Framework.Errors",
         "bottlenoselabs.Dna.Framework.Files",
+        "bottlenoselabs.Dna.Framework.Gpu",
         "bottlenoselabs.Dna.Framework.Network",
         "bottlenoselabs.Dna.Framework.Threads",
         "bottlenoselabs.Dna.Tools");
@@ -41,7 +42,6 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
     private static readonly ImmutableArray<string> Folders =
     [
         "/Dna.Framework/Audio/",
-        "/Dna.Framework/Gpu/",
         "/Dna.Framework/Plugins/",
         "/Dna.Framework.Memory/Cpu/",
         "/Dna.Framework.Memory/Pages/"

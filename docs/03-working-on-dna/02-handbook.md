@@ -179,7 +179,7 @@ How people and AI tools work on DNA.
 - **TEST-1. Test what you change while you work, and everything before you push.** From `src/cs`, while you work:
 
   ```bash
-  dotnet test --project tests/Dna.Framework.Tests --filter-class "*DepthTests"
+  dotnet test --project tests/Dna.Framework.Gpu.Tests --filter-class "*DepthTests"
   ```
 
   Before you push, in Debug and Release:

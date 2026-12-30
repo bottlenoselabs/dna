@@ -246,15 +246,13 @@
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Assets": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Bedrock.Metal": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Bedrock.Vulkan": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Bedrock.WebGpu": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Display": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Entities": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Gpu": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.HotReload": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Inputs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Inputs.Recordings": "[1.0.0, )",
@@ -366,6 +364,25 @@
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Threads": "[1.0.0, )"
+        }
+      },
+      "bottlenoselabs.Dna.Framework.Gpu": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Assets": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Bedrock.Metal": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Bedrock.Vulkan": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Bedrock.WebGpu": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.HotReload": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.HotReload": {

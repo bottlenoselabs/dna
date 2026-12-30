@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
+[CollectionDefinition(nameof(Memory), DisableParallelization = true)]
 public sealed class GpuReloadListTests
 {
     private const int ThreadCount = 4;

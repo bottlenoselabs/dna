@@ -21,7 +21,7 @@ public sealed class GpuTextureFileTests : IDisposable
         LogMessages.Capture();
     }
 
-    private string CookedPath => Path.Combine(Shaders.CookedFolder, _name);
+    private string CookedPath => Path.Combine(CookedAssets.Folder, _name);
 
     public void Dispose()
     {

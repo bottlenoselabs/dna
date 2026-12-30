@@ -11,6 +11,5 @@ internal static class TestProcess
     internal static void Prepare()
     {
         App.IsRunByTests = true;
-        GpuDevice.AreTestsWithoutGpu = Environment.GetEnvironmentVariable("DNA_TESTS_NO_GPU") == "1";
     }
 }

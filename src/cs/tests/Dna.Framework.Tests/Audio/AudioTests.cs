@@ -23,7 +23,7 @@ public sealed class AudioTests : IDisposable
         _world.Set(default(SoundQueue));
     }
 
-    private string CookedPath => Path.Combine(Shaders.CookedFolder, _name);
+    private string CookedPath => Path.Combine(CookedAssets.Folder, _name);
 
     public void Dispose()
     {

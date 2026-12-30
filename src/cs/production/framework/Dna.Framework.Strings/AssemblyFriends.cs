@@ -5,6 +5,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Collections")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Gpu")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs.Recordings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Jobs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Logs")]
