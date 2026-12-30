@@ -11,17 +11,11 @@ internal struct ArenaOSGame : IApp
 
     public static int Run()
     {
-        if (!TryLoadPlugins(out var plugins))
-        {
-            return 1;
-        }
-
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
         var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
         if (uiResult.IsError || rendererResult.IsError)
         {
             Log.Error("The game couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);
-            plugins.Destroy();
             return 1;
         }
 
@@ -29,7 +23,6 @@ internal struct ArenaOSGame : IApp
         if (!TryCreateGlowRenderer(out var glowRenderer))
         {
             renderer.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -41,7 +34,6 @@ internal struct ArenaOSGame : IApp
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -50,7 +42,6 @@ internal struct ArenaOSGame : IApp
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -60,7 +51,6 @@ internal struct ArenaOSGame : IApp
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -92,7 +82,6 @@ internal struct ArenaOSGame : IApp
             clips.Destroy();
             glowRenderer.Destroy();
             renderer.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -104,8 +93,7 @@ internal struct ArenaOSGame : IApp
                 ref images,
                 ref sounds,
                 ref renderer,
-                ref glowRenderer,
-                ref plugins);
+                ref glowRenderer);
             return 1;
         }
 
@@ -120,13 +108,7 @@ internal struct ArenaOSGame : IApp
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                var isForUi = plugins.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                if (plugins.HasInput)
-                {
-                    continue;
-                }
-
-                isForUi |= menus.IsShown;
+                var isForUi = Ui.HandleEvent(inputEvent) || menus.IsShown;
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
                     menus.Pause();
@@ -137,7 +119,7 @@ internal struct ArenaOSGame : IApp
                 playerInput.Handle(inputEvent, isForUi);
             }
 
-            if (plugins.HasInput || menus.IsResultShown)
+            if (menus.IsResultShown)
             {
                 playerInput.LetGo();
             }
@@ -208,17 +190,12 @@ internal struct ArenaOSGame : IApp
             }
 
             StudioConnection.Update(ref clock);
-            plugins.Update(ref clock);
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
             }
 
             world.Get<StepTime>().Seconds = clock.StepSeconds;
-            if (!isClient)
-            {
-                world.Get<Match>().IsEditing = plugins.HasInput;
-            }
 
             if (session.IsWorldWanted(world))
             {
@@ -262,7 +239,7 @@ internal struct ArenaOSGame : IApp
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
-                gameArea = plugins.Show(ref clock);
+                gameArea = Ui.FreeArea;
                 if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(
@@ -276,10 +253,6 @@ internal struct ArenaOSGame : IApp
                 if (!menus.IsShown)
                 {
                     Hud.ShowEnemies(renderTarget, gameArea, world.Get<Match>().EnemyCount);
-                }
-
-                if (!menus.IsShown && !plugins.HasInput)
-                {
                     Hud.ShowPauseKey(renderTarget, gameArea);
                 }
 
@@ -290,10 +263,7 @@ internal struct ArenaOSGame : IApp
                     ref playerInput,
                     ref hudScale);
 
-                if (!plugins.HasInput)
-                {
-                    world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
-                }
+                world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
 
                 var camera = world.Get<Camera>();
                 var worldPass = glowRenderer.GetWorldPass(
@@ -318,20 +288,12 @@ internal struct ArenaOSGame : IApp
                 commands.SetViewport(gameArea);
                 glowRenderer.Draw(commands);
 
-                if (plugins.IsAlive)
-                {
-                    DebugDraw.Draw(
-                        commands,
-                        camera.GetWorldToClip(),
-                        gameArea.Size);
-                }
-
                 commands.SetViewport(GpuViewport.Create(renderTarget));
                 Ui.Draw(commands);
                 commands.EndRenderPass();
             }
 
-            App.IsMouseKeptInWindow = !menus.IsShown && !plugins.HasInput;
+            App.IsMouseKeptInWindow = !menus.IsShown;
             frame.End();
             if (menus.IsQuitChosen)
             {
@@ -345,8 +307,7 @@ internal struct ArenaOSGame : IApp
             ref images,
             ref sounds,
             ref renderer,
-            ref glowRenderer,
-            ref plugins);
+            ref glowRenderer);
         return 0;
     }
 
@@ -382,31 +343,6 @@ internal struct ArenaOSGame : IApp
             localPlayer);
     }
 
-    private static bool TryLoadPlugins(out PluginList plugins)
-    {
-        var loaded = PluginList.Load();
-        if (!loaded.TryGetValue(out plugins))
-        {
-            Log.Error("A plugin couldn't start: {0}"u8, loaded.Error);
-            return false;
-        }
-
-        if (!plugins.IsAlive)
-        {
-            return true;
-        }
-
-        var debugDrawResult = DebugDraw.Initialize(GpuFormat.Bgra8Srgb);
-        if (debugDrawResult.IsError)
-        {
-            Log.Error("The plugins' lines couldn't be drawn: {0}"u8, debugDrawResult.Error);
-            plugins.Destroy();
-            return false;
-        }
-
-        return true;
-    }
-
     private static bool TryCreateGlowRenderer(out GlowRenderer glowRenderer)
     {
         glowRenderer = default;
@@ -427,8 +363,7 @@ internal struct ArenaOSGame : IApp
         ref Images images,
         ref Sounds sounds,
         ref Renderer renderer,
-        ref GlowRenderer glowRenderer,
-        ref PluginList plugins)
+        ref GlowRenderer glowRenderer)
     {
         session.Destroy();
         GpuDevice.WaitIdle();
@@ -438,6 +373,5 @@ internal struct ArenaOSGame : IApp
         images.Destroy();
         glowRenderer.Destroy();
         renderer.Destroy();
-        plugins.Destroy();
     }
 }

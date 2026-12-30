@@ -9,13 +9,6 @@ internal struct PlanetOSGame : IApp
 
     public static int Run()
     {
-        var loaded = PluginList.Load();
-        if (!loaded.TryGetValue(out var plugins))
-        {
-            Log.Error("A plugin couldn't start: {0}"u8, loaded.Error);
-            return 1;
-        }
-
         var planet = Planet.Create(Seed);
         var world = planet.World;
         var imageResult = Image.Create(world);
@@ -23,7 +16,6 @@ internal struct PlanetOSGame : IApp
         {
             Log.Error("The planet couldn't be drawn: {0}"u8, imageResult.Error);
             planet.Destroy();
-            plugins.Destroy();
             return 1;
         }
 
@@ -45,8 +37,8 @@ internal struct PlanetOSGame : IApp
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                var isForUi = plugins.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
-                if (isForUi || plugins.HasInput || menus.IsShown)
+                var isForUi = Ui.HandleEvent(inputEvent);
+                if (isForUi || menus.IsShown)
                 {
                     continue;
                 }
@@ -66,13 +58,7 @@ internal struct PlanetOSGame : IApp
                     sky.Spin);
             }
 
-            if (plugins.HasInput)
-            {
-                camera.LetGo();
-            }
-
             StudioConnection.Update(ref clock);
-            plugins.Update(ref clock);
             if (!menus.IsShown)
             {
                 clock.Advance(frame.ElapsedTime);
@@ -119,7 +105,7 @@ internal struct PlanetOSGame : IApp
             {
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
                 var screenWidth = Numbers.BeginUi(renderTarget, frame.ElapsedTime);
-                gameArea = plugins.Show(ref clock);
+                gameArea = Ui.FreeArea;
                 sky.Update(
                     world,
                     daylight,
@@ -127,10 +113,6 @@ internal struct PlanetOSGame : IApp
                 if (!menus.IsShown)
                 {
                     numbers.Show(gameArea, renderTarget.Width / screenWidth);
-                }
-
-                if (!menus.IsShown && !plugins.HasInput)
-                {
                     Numbers.ShowPauseKey(gameArea, renderTarget.Width / screenWidth);
                 }
 
@@ -157,20 +139,13 @@ internal struct PlanetOSGame : IApp
             }
         }
 
-        Destroy(
-            ref planet,
-            ref numbers,
-            ref plugins);
+        Destroy(ref planet, ref numbers);
         return 0;
     }
 
-    private static void Destroy(
-        ref Planet planet,
-        ref Numbers numbers,
-        ref PluginList plugins)
+    private static void Destroy(ref Planet planet, ref Numbers numbers)
     {
         numbers.Destroy();
         planet.Destroy();
-        plugins.Destroy();
     }
 }
