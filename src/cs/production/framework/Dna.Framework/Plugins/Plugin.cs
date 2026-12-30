@@ -125,7 +125,7 @@ public struct Plugin
         }
     }
 
-    public readonly void Update(ref GameClock clock)
+    public readonly void Update(ref StepClock clock)
     {
         unsafe
         {
@@ -136,12 +136,12 @@ public struct Plugin
         }
     }
 
-    public readonly GpuViewport Show(ref GameClock clock)
+    public readonly GpuViewport Show(ref StepClock clock)
     {
         return Show(default, ref clock);
     }
 
-    public readonly GpuViewport Show(Plugin host, ref GameClock clock)
+    public readonly GpuViewport Show(Plugin host, ref StepClock clock)
     {
         unsafe
         {

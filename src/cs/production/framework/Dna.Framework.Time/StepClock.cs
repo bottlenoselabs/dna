@@ -5,18 +5,18 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public struct GameClock
+public struct StepClock
 {
     private const int DefaultMaximumMilliseconds = 250;
     private const long StepLength = TimeSpan.TicksPerSecond;
 
     private long _waiting;
 
-    public GameClock(int stepsPerSecond)
+    public StepClock(int stepsPerSecond)
     {
         if (stepsPerSecond < 1)
         {
-            Checks.Fail("A GameClock needs at least 1 step per second, and was given {0}."u8, stepsPerSecond);
+            Checks.Fail("A StepClock needs at least 1 step per second, and was given {0}."u8, stepsPerSecond);
             stepsPerSecond = 1;
         }
 
@@ -43,7 +43,7 @@ public struct GameClock
     {
         if (StepsPerSecond == 0)
         {
-            Checks.Fail("A GameClock was used before it was made: use new GameClock(stepsPerSecond)."u8);
+            Checks.Fail("A StepClock was used before it was made: use new StepClock(stepsPerSecond)."u8);
             return;
         }
 

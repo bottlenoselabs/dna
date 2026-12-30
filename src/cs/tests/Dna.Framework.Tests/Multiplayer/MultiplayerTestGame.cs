@@ -17,7 +17,7 @@ internal sealed class MultiplayerTestGame : IDisposable
     private MultiplayerClient _client;
     private ulong _confirmedState;
     private TimeSpan _waitingTime;
-    private GameClock _clock = new(MultiplayerTestMatch.StepsPerSecond);
+    private StepClock _clock = new(MultiplayerTestMatch.StepsPerSecond);
 
     public MultiplayerTestGame(NetworkAddress address, in MultiplayerRules rules)
     {

@@ -13,12 +13,12 @@ internal static class Time
     private const int FastestSpeed = 240;
     private const int SpeedCount = 4;
 
-    public static GameClock CreateClock()
+    public static StepClock CreateClock()
     {
-        return new GameClock(Climate.StepsPerDay / SecondsPerDay);
+        return new StepClock(Climate.StepsPerDay / SecondsPerDay);
     }
 
-    public static void Handle(ref GameClock clock, in InputEvent inputEvent)
+    public static void Handle(ref StepClock clock, in InputEvent inputEvent)
     {
         if (inputEvent.Type != InputEventType.KeyDown)
         {
@@ -45,7 +45,7 @@ internal static class Time
         }
     }
 
-    public static StringSpan GetSpeedName(in GameClock clock)
+    public static StringSpan GetSpeedName(in StepClock clock)
     {
         return GetSpeedIndex(clock) switch
         {
@@ -56,7 +56,7 @@ internal static class Time
         };
     }
 
-    public static void ChangeSpeed(ref GameClock clock, int change)
+    public static void ChangeSpeed(ref StepClock clock, int change)
     {
         var index = (GetSpeedIndex(clock) + change + SpeedCount) % SpeedCount;
         clock.Speed = index switch
@@ -68,12 +68,12 @@ internal static class Time
         };
     }
 
-    public static void ResetSpeed(ref GameClock clock)
+    public static void ResetSpeed(ref StepClock clock)
     {
         clock.Speed = NormalSpeed;
     }
 
-    private static int GetSpeedIndex(in GameClock clock)
+    private static int GetSpeedIndex(in StepClock clock)
     {
         if (clock.Speed < FastSpeed)
         {

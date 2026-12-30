@@ -37,14 +37,14 @@ internal struct KeepingPlugin<TState> : IPlugin
         return false;
     }
 
-    public static void Update(ref GameClock clock)
+    public static void Update(ref StepClock clock)
     {
     }
 
     public static GpuViewport Show(
         Plugin plugin,
         Plugin host,
-        ref GameClock clock)
+        ref StepClock clock)
     {
         return default;
     }

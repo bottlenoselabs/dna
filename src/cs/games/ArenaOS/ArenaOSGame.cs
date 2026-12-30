@@ -54,7 +54,7 @@ internal struct ArenaOSGame : IApp
             return 1;
         }
 
-        var clock = new GameClock(StepsPerSecond);
+        var clock = new StepClock(StepsPerSecond);
         var isCreated = MapWorld.TryCreate(
             LastMap.Read(),
             images,

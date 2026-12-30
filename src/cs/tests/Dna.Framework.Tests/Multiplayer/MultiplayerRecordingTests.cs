@@ -360,8 +360,8 @@ public sealed class MultiplayerRecordingTests : IDisposable
     {
         var steps = new List<string>();
         var otherSteps = new List<string>();
-        var clock = new GameClock(60);
-        var otherClock = new GameClock(60);
+        var clock = new StepClock(60);
+        var otherClock = new StepClock(60);
         var bothPlayedCount = 0;
         var start = Stopwatch.GetTimestamp();
         while (bothPlayedCount < StepsToPlay && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
@@ -379,7 +379,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     private List<string> Replay(MultiplayerSession session, World world)
     {
         var steps = new List<string>();
-        var clock = new GameClock(60);
+        var clock = new StepClock(60);
         for (var frame = 1; frame <= _frameCount; frame++)
         {
             Multiplayer.MatchReplay.BeginFrame(frame);
@@ -391,7 +391,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
 
     private void Play(
         MultiplayerSession session,
-        ref GameClock clock,
+        ref StepClock clock,
         World world,
         List<string> steps)
     {

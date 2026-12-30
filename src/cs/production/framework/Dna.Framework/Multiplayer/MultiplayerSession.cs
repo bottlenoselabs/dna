@@ -105,7 +105,7 @@ public readonly struct MultiplayerSession
     }
 
     [EndsRef]
-    public void Receive(TimeSpan elapsedTime, ref GameClock clock)
+    public void Receive(TimeSpan elapsedTime, ref StepClock clock)
     {
         if (!IsAlive)
         {
@@ -174,7 +174,7 @@ public readonly struct MultiplayerSession
     }
 
     [EndsRef]
-    public bool TryStep(World world, ref GameClock clock)
+    public bool TryStep(World world, ref StepClock clock)
     {
         if (Role != MultiplayerRole.Client)
         {

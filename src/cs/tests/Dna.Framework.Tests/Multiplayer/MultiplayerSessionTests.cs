@@ -14,8 +14,8 @@ public sealed class MultiplayerSessionTests : IDisposable
     private readonly World _hostWorld;
     private readonly World _clientWorld;
     private readonly HashSet<byte> _hostInputs = [];
-    private GameClock _hostClock = new(60);
-    private GameClock _clientClock = new(60);
+    private StepClock _hostClock = new(60);
+    private StepClock _clientClock = new(60);
     private MultiplayerSession _host;
     private MultiplayerSession _client;
 
@@ -234,7 +234,7 @@ public sealed class MultiplayerSessionTests : IDisposable
 
     private int Play(
         MultiplayerSession session,
-        ref GameClock clock,
+        ref StepClock clock,
         World world)
     {
         var elapsedTime = TimeSpan.FromSeconds(1.0 / 60);

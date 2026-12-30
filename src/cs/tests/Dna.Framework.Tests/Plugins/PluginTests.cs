@@ -31,7 +31,7 @@ public sealed unsafe class PluginTests
     public void GivenAPlugin_WhenAGameGivesItEventsItsClockAndItsWindows_ThenItGetsThem()
     {
         var plugin = Plugin.Load<CountedPlugin>().Value;
-        var clock = new GameClock(60);
+        var clock = new StepClock(60);
         var f1 = new InputEvent
         {
             Type = InputEventType.KeyDown,
@@ -101,7 +101,7 @@ public sealed unsafe class PluginTests
     public void WhenAPluginIsUpdated_ThenItCanChangeTheClock()
     {
         var plugin = Plugin.Load<CountedPlugin>().Value;
-        var clock = new GameClock(60);
+        var clock = new StepClock(60);
 
         plugin.Update(ref clock);
 
@@ -113,7 +113,7 @@ public sealed unsafe class PluginTests
     public void WhenADefaultPluginIsUsed_ThenItDoesNothing()
     {
         var plugin = default(Plugin);
-        var clock = new GameClock(60);
+        var clock = new StepClock(60);
 
         var isHandled = plugin.HandleEvent(default);
         plugin.Update(ref clock);
@@ -375,7 +375,7 @@ public sealed unsafe class PluginTests
         new PluginLoad(&load).Attach<CountedPlugin>();
         state.IsRunning = false;
         var plugin = new Plugin(&state);
-        var clock = new GameClock(60);
+        var clock = new StepClock(60);
 
         var isHandled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
         plugin.Update(ref clock);

@@ -4,10 +4,10 @@
 
 ## Steps
 
-Move the game itself in steps that are always the same length, with a `GameClock`. The game then plays the same on every computer, whether it draws 30 or 120 frames each second:
+Move the game itself in steps that are always the same length, with a `StepClock`. The game then plays the same on every computer, whether it draws 30 or 120 frames each second:
 
 ```csharp
-var clock = new GameClock(stepsPerSecond: 60);
+var clock = new StepClock(stepsPerSecond: 60);
 
 while (App.BeginFrame(out var frame))
 {
@@ -56,7 +56,7 @@ The clock is then behind real time. A multiplayer game has to expect that, as a 
 A game can have as many clocks as it needs. For example, a simulation that needs fewer steps can run in the same loop:
 
 ```csharp
-var weatherClock = new GameClock(stepsPerSecond: 20);
+var weatherClock = new StepClock(stepsPerSecond: 20);
 ```
 
 A test can give a clock any time it wants instead of the frame's.

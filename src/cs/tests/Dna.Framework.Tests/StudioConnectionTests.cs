@@ -11,7 +11,7 @@ public sealed class StudioConnectionTests : IDisposable
 {
     private const int MostMilliseconds = 30000;
 
-    private GameClock _clock = new(60);
+    private StepClock _clock = new(60);
     private SystemProcess? _game;
 
     public StudioConnectionTests()

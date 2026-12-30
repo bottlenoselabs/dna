@@ -46,6 +46,7 @@
     <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
+    <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">

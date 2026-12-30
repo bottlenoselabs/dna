@@ -19,7 +19,7 @@ internal struct CloudDrift
     public float Days { get; private set; }
 
     public void Update(
-        in GameClock clock,
+        in StepClock clock,
         TimeSpan elapsedTime)
     {
         var steps = clock.StepCount + (double)clock.StepFraction;

@@ -52,7 +52,7 @@ internal partial struct CountedPlugin : IPlugin
         return inputEvent.Key == Key.F1;
     }
 
-    public static void Update(ref GameClock clock)
+    public static void Update(ref StepClock clock)
     {
         clock.StepOnce();
     }
@@ -60,7 +60,7 @@ internal partial struct CountedPlugin : IPlugin
     public static GpuViewport Show(
         Plugin plugin,
         Plugin host,
-        ref GameClock clock)
+        ref StepClock clock)
     {
         clock.IsPaused = true;
         return new GpuViewport

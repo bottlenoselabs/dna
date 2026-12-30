@@ -148,7 +148,7 @@ var appOptions = new AppOptions
 return App.Run<MyGame>(appOptions);
 ```
 
-- With `FrameTime`, every frame's `ElapsedTime` is that time, however long the frame really takes. A game that moves with a [`GameClock`](03-time.md) then plays the same each time, given the same [input](02-input.md#fake-input) and random numbers.
+- With `FrameTime`, every frame's `ElapsedTime` is that time, however long the frame really takes. A game that moves with a [`StepClock`](03-time.md) then plays the same each time, given the same [input](02-input.md#fake-input) and random numbers.
 - With `FrameCount`, `BeginFrame` returns `false` after that many frames.
 - Both are 0 by default: real time, and no limit. Below 0, the game doesn't start.
 
