@@ -159,7 +159,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-3. Only tests, analyzers and generators use packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 
-- **BUILD-4. Zero C# builds from the same project files,** with `-p:IsZeroCSharp=true`, and `dotnet publish` always uses it. What it needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
+- **BUILD-4. Games are built with Zero C#,** and the tests with .NET, from the same project files. `-p:IsZeroCSharp=false` builds a game with .NET. What Zero C# needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the platform's graphics API. See [Build and CI](04-build-and-ci.md#assets).
 
@@ -201,7 +201,7 @@ How people and AI tools work on DNA.
   dotnet run --project production/tools/Assetyard -- cook
   ```
 
-- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS, with .NET and Zero C#. See [CI](04-build-and-ci.md#ci).
+- **TEST-5. CI runs on Windows and Linux.** It builds and tests everything, and plays planetOS and arenaOS. See [CI](04-build-and-ci.md#ci).
 
 - **TEST-6. CI has no Mac, so test on yours before you push.** Run `src/cs/scripts/TestBeforePush.cs`, which does TEST-1 too, and plays and stops every game. See [On a Mac](04-build-and-ci.md#on-a-mac).
 

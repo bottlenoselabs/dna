@@ -12,8 +12,9 @@ This repository's own company, authors and file header are in `src/cs/Directory.
 
 ## Zero C#
 
-With `-p:IsZeroCSharp=true`, a game and DNA Framework build with Zero C#, whose version is in the repository's `global.json`, and the build goes to `artifacts/zero-cs`. `dotnet publish` always uses it. A published game has its executable, its [assets' bundles](../02-making-a-game/09-assets.md#bundles) and the libraries of the [plugins](../02-making-a-game/14-plugins.md) that it publishes, and no .NET `.dll`.
+A game builds with Zero C#, whose version is in the repository's `global.json`, and the build goes to `artifacts/zero-cs`. A published game has its executable, its [assets' bundles](../02-making-a-game/09-assets.md#bundles) and the libraries of the [plugins](../02-making-a-game/14-plugins.md) that it publishes, and no .NET `.dll`.
 
+- **.NET builds a game** with `-p:IsZeroCSharp=false`, and when it's built as part of the solution, as an editor can do. That build goes to `artifacts/bin`.
 - **`build/ZeroCSharp` has what Zero C# needs on top,** compiled only for it, such as stand-ins for what it lacks of .NET. See [CODE-10](02-handbook.md#code).
 - **x64 builds are for CPUs with AVX2,** so that the math is the same as .NET's.
 - **A game built in Debug lists the memory it left behind** when it ends, if it was left more than once from the same place. A plugin's library lists none.
@@ -47,10 +48,9 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Check the commits | A pull request's commits are signed, have noreply emails and name no AI tool, and its title and commits are conventional commits, as [WORK-4 and WORK-6](02-handbook.md#working-together) say. | |
 | Build and test | Everything. The tests run without a GPU, so the GPU's tests check all but what's drawn and computed. | `DNA_TESTS_NO_GPU=1 dotnet test` |
 | Test with Vulkan | On Linux, the tests of DNA Framework, DNA Studio's widgets and DNA Engine 2D with Vulkan, and the Triangle published with Vulkan and played. | |
-| Play the games | planetOS, started without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. On Windows, the games are then stopped while they play. | The script [below](#on-a-mac) |
 | Test with Zero C# | The tests that Zero C# runs, in Debug and Release. | The script [below](#on-a-mac) |
-| Play the games with Zero C# | The same play tests, built with Zero C#. | The script [below](#on-a-mac) |
-| Replay the games with Zero C# | planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
+| Play the games with Zero C# | planetOS, started without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. On Windows, the games are then stopped while they play. | The script [below](#on-a-mac) |
+| Replay the games with Zero C# | planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | |
 | Compare the games | What planetOS and arenaOS recorded on Windows and on Linux, from the same input, has the same state in each frame. | |
 | Play in a browser | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 
@@ -69,7 +69,7 @@ dotnet src/cs/scripts/TestBeforePush.cs
 ```
 
 - **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
-- **It plays and stops every game,** with .NET and Zero C#.
+- **It plays and stops every game.**
 - **It builds every game for Windows, and the tests for Windows and Linux,** with Zero C#, but can't run them.
 - **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
 - **`--safari`** does what `--browser` does, and plays them in Safari too. In Safari's settings, first turn on "Show features for web developers" under Advanced, and "Allow remote automation and external agents" under Developer.

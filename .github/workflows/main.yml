@@ -153,62 +153,6 @@ jobs:
         timeout-minutes: 2
         run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle
 
-  play-test-job:
-    name: "Play the games on ${{ matrix.os }}"
-    needs: changes-job
-    if: ${{ needs.changes-job.outputs.has-more == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ["Windows", "Linux"]
-    runs-on: ${{ matrix.os == 'Windows' && 'windows-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    defaults:
-      run:
-        shell: bash
-    steps:
-
-      - name: "Get the code"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: "Install .NET"
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: "global.json"
-
-      - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
-
-      - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
-
-      - name: "Play planetOS"
-        timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu
-
-      - name: "Build arenaOS"
-        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
-
-      - name: "Play arenaOS"
-        timeout-minutes: 5
-        run: |
-          .github/scripts/play-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
-          .github/scripts/quick-press-test.sh "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
-
-      - name: "Build DNA Studio"
-        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release
-
-      - name: "Start DNA Studio"
-        timeout-minutes: 5
-        run: .github/scripts/play-test.sh "Dna.Studio" dotnet artifacts/bin/Dna.Studio/release/Dna.Studio.dll --no-gpu
-
-      - name: "Stop the games while they play"
-        if: ${{ runner.os == 'Windows' }}
-        timeout-minutes: 5
-        run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" dotnet artifacts/bin/Games.PlanetOS/release/Games.PlanetOS.dll --no-gpu
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" dotnet artifacts/bin/Games.ArenaOS/release/Games.ArenaOS.dll --no-gpu
-
   zero-csharp-test-job:
     name: "Test with Zero C# on ${{ matrix.os }}"
     needs: changes-job
@@ -273,7 +217,7 @@ jobs:
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs --gpu-api None
 
       - name: "Build planetOS"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:StackTraceSupport=true
 
       - name: "Play planetOS"
         timeout-minutes: 5
@@ -284,7 +228,7 @@ jobs:
           .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.PlanetOS/release" "Games.PlanetOS$extension" --no-gpu
 
       - name: "Build arenaOS"
-        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:StackTraceSupport=true
 
       - name: "Play arenaOS"
         timeout-minutes: 5
@@ -296,7 +240,7 @@ jobs:
           .github/scripts/swap-test.sh "artifacts/zero-cs/bin/Games.ArenaOS/release" "Games.ArenaOS$extension" --no-gpu
 
       - name: "Build DNA Studio"
-        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=true -p:StackTraceSupport=true
+        run: dotnet build ./src/cs/production/studio/Dna.Studio --nologo --verbosity minimal --configuration Release -p:StackTraceSupport=true
 
       - name: "Start DNA Studio"
         timeout-minutes: 5
@@ -348,7 +292,7 @@ jobs:
 
       - name: "Build and publish planetOS"
         run: |
-          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release
+          dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=false
           dotnet publish ./src/cs/games/PlanetOS --nologo --verbosity minimal
 
       - name: "Replay planetOS's recording from .NET"
@@ -366,7 +310,7 @@ jobs:
 
       - name: "Build and publish arenaOS"
         run: |
-          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release
+          dotnet build ./src/cs/games/ArenaOS --nologo --verbosity minimal --configuration Release -p:IsZeroCSharp=false
           dotnet publish ./src/cs/games/ArenaOS --nologo --verbosity minimal
 
       - name: "Replay arenaOS's recording from .NET"
@@ -389,7 +333,7 @@ jobs:
           retention-days: 30
 
       - name: "Build planetOS in Debug"
-        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsZeroCSharp=true -p:IsEnabledGameLibrary=false
+        run: dotnet build ./src/cs/games/PlanetOS --nologo --verbosity minimal --configuration Debug -p:IsEnabledGameLibrary=false
 
       - name: "Play planetOS in Debug, to find memory that's never freed"
         timeout-minutes: 5
@@ -466,7 +410,7 @@ jobs:
 
   ci-job:
     name: "CI"
-    needs: [changes-job, commits-job, build-job, vulkan-job, play-test-job, zero-csharp-test-job, zero-csharp-play-job, zero-csharp-replay-job, compare-job, wasm-job]
+    needs: [changes-job, commits-job, build-job, vulkan-job, zero-csharp-test-job, zero-csharp-play-job, zero-csharp-replay-job, compare-job, wasm-job]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

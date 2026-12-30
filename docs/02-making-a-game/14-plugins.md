@@ -50,7 +50,7 @@ dotnet run --project src/cs/production/tools/WatchCode -- src/cs/games/ArenaOS -
 To build them once, without watching:
 
 ```bash
-dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true -t:BuildPlugins
+dotnet build src/cs/games/ArenaOS -c Release -t:BuildPlugins
 ```
 
 - **The plugin keeps its state.** It starts again when a field or a constant of its [state](#writing-one) changed.

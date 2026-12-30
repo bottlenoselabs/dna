@@ -1,6 +1,6 @@
 # Performance
 
-How to find what's slow in a game, make it faster, and check that it helped. The times are with Zero C#, which games are published with, on a Mac with an Apple M4.
+How to find what's slow in a game, make it faster, and check that it helped. The times are with Zero C#, which games are built with, on a Mac with an Apple M4.
 
 ## Finding what's slow
 
@@ -9,7 +9,7 @@ How to find what's slow in a game, make it faster, and check that it helped. The
 3. **Find the slow functions in it.** On a Mac, Xcode's Instruments shows them. Run this from the repository's root, where `ZeroStripSymbols=false` keeps their names in the build:
 
    ```bash
-   dotnet build src/cs/games/PlanetOS -c Release -p:IsZeroCSharp=true -p:ZeroStripSymbols=false
+   dotnet build src/cs/games/PlanetOS -c Release -p:ZeroStripSymbols=false
    xcrun xctrace record --template 'CPU Counters' --output planet.trace --launch -- artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS --no-window --replay-input recording.txt
    open planet.trace
    ```

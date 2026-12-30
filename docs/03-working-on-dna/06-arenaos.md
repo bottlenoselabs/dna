@@ -89,11 +89,11 @@ Each budget is in the code, where its block or system is defined.
 
 ## Measuring it
 
-On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build arenaOS with Zero C#, and run it, from the repository's root:
+On a Mac, time it as [TEST-7 to TEST-9](02-handbook.md#testing) say. Build arenaOS and run it, from the repository's root:
 
 ```bash
 dotnet run --project src/cs/production/tools/Assetyard -- cook src/cs
-dotnet build src/cs/games/ArenaOS -c Release -p:IsZeroCSharp=true
+dotnet build src/cs/games/ArenaOS -c Release
 artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS
 ```
 
