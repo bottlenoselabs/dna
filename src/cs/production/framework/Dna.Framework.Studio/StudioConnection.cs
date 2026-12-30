@@ -16,11 +16,13 @@ public static class StudioConnection
 
     private static LineBuffer _requests;
     private static LineBuffer _clockRequests;
+    private static Plugin _plugin;
     private static bool _isAnswerDue;
-    private static bool _isPerfDue;
     private static bool _isPausedByStudio;
     private static bool _isTypingTold;
     private static bool _hasEnded;
+
+    private static StringSpan PluginName => "Dna.Studio.Plugin"u8;
 
     private static StringSpan ReloadPrefix => "\nreload "u8;
 
@@ -36,6 +38,11 @@ public static class StudioConnection
             ref mousePosition,
             line);
         _ = request.Append(line[..length]);
+    }
+
+    public static Result Write(ReadOnlySpan<byte> bytes)
+    {
+        return DevUi.IsStartedByStudio ? ParentProgram.WriteOutput(bytes) : new Error(ErrorCode.Destroyed, "DNA Studio isn't connected."u8);
     }
 
     [EndsRef]
@@ -60,12 +67,6 @@ public static class StudioConnection
             answer.Destroy();
         }
 
-        if (_isPerfDue)
-        {
-            StudioMetrics.Send();
-            _isPerfDue = false;
-        }
-
         if (_hasEnded)
         {
             clock.IsPaused &= !_isPausedByStudio;
@@ -75,12 +76,15 @@ public static class StudioConnection
 
     internal static void Initialize(bool isStartedByStudio)
     {
-        if (isStartedByStudio)
+        if (!isStartedByStudio)
         {
-            _requests = LineBuffer.Create(RequestCapacity);
-            _clockRequests = LineBuffer.Create(ClockRequestCapacity);
-            DevUi.IsStartedByStudio = true;
+            return;
         }
+
+        _requests = LineBuffer.Create(RequestCapacity);
+        _clockRequests = LineBuffer.Create(ClockRequestCapacity);
+        DevUi.IsStartedByStudio = true;
+        LoadPlugin();
     }
 
     internal static void ReadRequests()
@@ -116,6 +120,7 @@ public static class StudioConnection
 
     internal static void Shutdown()
     {
+        _plugin.Destroy();
         if (_requests.IsAlive)
         {
             DevUi.IsStartedByStudio = false;
@@ -124,7 +129,6 @@ public static class StudioConnection
         _requests.Destroy();
         _clockRequests.Destroy();
         _isAnswerDue = false;
-        _isPerfDue = false;
         _isPausedByStudio = false;
         _isTypingTold = false;
         _hasEnded = false;
@@ -164,37 +168,22 @@ public static class StudioConnection
 
     internal static bool TryObey(StringSpan request, ref StepClock clock)
     {
-        if (request == "perf"u8)
-        {
-            _isPerfDue = true;
-            return false;
-        }
-
-        if (request == "perf on"u8)
-        {
-            Profiler.Start();
-            _isPerfDue = true;
-            return false;
-        }
-
-        if (request == "perf off"u8)
-        {
-            Profiler.Stop();
-            _isPerfDue = true;
-            return false;
-        }
-
-        if (StudioEntities.TryHandle(request))
-        {
-            return false;
-        }
-
         var isPause = request == "pause"u8;
         var isResume = request == "resume"u8;
         var isStep = request == "step"u8;
         if (!isPause && !isResume && !isStep)
         {
-            return request == "clock"u8;
+            if (request == "clock"u8)
+            {
+                return true;
+            }
+
+            if (_plugin.IsAlive)
+            {
+                _ = _plugin.Command(request);
+            }
+
+            return false;
         }
 
         if (Multiplayer.IsRecordingOrReplaying || Multiplayer.IsClient)
@@ -234,6 +223,24 @@ public static class StudioConnection
         _ = line.Append(SnapshotPrefix);
         _ = line.Append(path[..length]);
         return line.Append("\n"u8);
+    }
+
+    private static void LoadPlugin()
+    {
+        if (TargetPlatform.IsBrowser)
+        {
+            return;
+        }
+
+        var loaded = Plugin.Load(PluginName);
+        if (!loaded.IsError)
+        {
+            _plugin = loaded.Value;
+        }
+        else if (loaded.Error.Code != ErrorCode.FileMissing)
+        {
+            Log.Warning("DNA Studio's plugin couldn't be loaded: {0}"u8, loaded.Error);
+        }
     }
 
     private static void KeepForClock(StringSpan request)

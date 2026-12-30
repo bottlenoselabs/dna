@@ -70,6 +70,7 @@
   </Folder>
   <Folder Name="/production/studio/">
     <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
+    <Project Path="production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" />
     <Project Path="production/studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
   </Folder>
   <Folder Name="/production/tools/">

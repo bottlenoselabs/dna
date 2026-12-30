@@ -17,7 +17,6 @@
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Display/Dna.Framework.Display.csproj" />
-    <ProjectReference Include="../Dna.Framework.Entities/Dna.Framework.Entities.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
     <ProjectReference Include="../Dna.Framework.Files/Dna.Framework.Files.csproj" />
     <ProjectReference Include="../Dna.Framework.Gpu/Dna.Framework.Gpu.csproj" />
@@ -28,7 +27,8 @@
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
-    <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
+    <ProjectReference Include="../Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
+    <ProjectReference Include="../Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
     <ProjectReference Include="../Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />

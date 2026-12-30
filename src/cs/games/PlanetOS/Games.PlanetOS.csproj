@@ -14,6 +14,10 @@
     <Using Include="System.Runtime.InteropServices" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Plugin Include="../../production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" />
+  </ItemGroup>
+
   <Import Project="../../build/Game/Sdk.targets" />
 
 </Project>

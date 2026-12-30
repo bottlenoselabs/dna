@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Studio.Plugin;
 
 internal readonly struct StudioFieldWriter : IEntityFieldEditor
 {
@@ -80,7 +80,7 @@ internal readonly struct StudioFieldWriter : IEntityFieldEditor
             "ent field\t{0}\t{1}\n"u8,
             name,
             value);
-        _ = ParentProgram.WriteOutput(line.AsUtf8());
+        _ = StudioConnection.Write(line.AsUtf8());
         line.Destroy();
     }
 }
