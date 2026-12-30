@@ -17,6 +17,7 @@ internal static class WithoutGpuProcess
             return;
         }
 
+        App.IsRunByTests = false;
         var appOptions = new AppOptions
         {
             Id = "dna.tests"u8,

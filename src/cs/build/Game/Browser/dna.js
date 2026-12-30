@@ -637,7 +637,7 @@ function createGpu(canvas) {
 
 async function start(module) {
   const canvas = document.getElementById("window");
-  const commandLine = [module, ...location.search.slice(1).split("&").filter(argument => argument).map(decodeURIComponent)];
+  const commandLine = [module, ...location.search.slice(1).split("&").filter(argument => argument.startsWith("--")).map(decodeURIComponent)];
   const imports = {
     wasi_snapshot_preview1: createSystem(commandLine),
     dna: { ...createWindow(canvas), ...createGpu(canvas) },

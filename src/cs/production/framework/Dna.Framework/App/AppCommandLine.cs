@@ -25,6 +25,7 @@ internal ref struct AppCommandLine
     public ushort HostPort;
     public NetworkAddress HostToJoin;
     public TimeSpan NetworkDelay;
+    public StringSpan UnknownArgument;
 
     public static ReadOnlySpan<byte> SafeMode => "--safe-mode"u8;
 
@@ -38,43 +39,43 @@ internal ref struct AppCommandLine
             var argument = TakeArgument(ref arguments);
             var equals = argument.IndexOf((byte)'=');
             var name = equals < 0 ? argument : argument[..equals];
-            if (name.SequenceEqual("--no-window"u8))
+            if (argument.SequenceEqual("--no-window"u8))
             {
                 commandLine.IsWithoutWindow = true;
                 continue;
             }
 
-            if (name.SequenceEqual("--no-gpu"u8))
+            if (argument.SequenceEqual("--no-gpu"u8))
             {
                 commandLine.IsWithoutGpu = true;
                 continue;
             }
 
-            if (name.SequenceEqual("--hard-budgets"u8))
+            if (argument.SequenceEqual("--hard-budgets"u8))
             {
                 commandLine.AreBudgetsHard = true;
                 continue;
             }
 
-            if (name.SequenceEqual(SafeMode))
+            if (argument.SequenceEqual(SafeMode))
             {
                 commandLine.IsSafeMode = true;
                 continue;
             }
 
-            if (name.SequenceEqual(Crashed))
+            if (argument.SequenceEqual(Crashed))
             {
                 commandLine.IsCrashed = true;
                 continue;
             }
 
-            if (name.SequenceEqual("--studio"u8))
+            if (argument.SequenceEqual("--studio"u8))
             {
                 commandLine.IsStartedByStudio = true;
                 continue;
             }
 
-            if (name.SequenceEqual("--studio-view"u8))
+            if (argument.SequenceEqual("--studio-view"u8))
             {
                 commandLine.IsShownInStudio = true;
                 continue;
@@ -102,6 +103,11 @@ internal ref struct AppCommandLine
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
             if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
             {
+                if (commandLine.UnknownArgument.IsEmpty)
+                {
+                    commandLine.UnknownArgument = argument;
+                }
+
                 continue;
             }
 

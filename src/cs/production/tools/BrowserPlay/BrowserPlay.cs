@@ -111,7 +111,7 @@ void OpenInChrome()
     sessionId = (string)attached["sessionId"]!;
     Call("Runtime.enable", []);
     Call("Page.enable", []);
-    Call("Page.navigate", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
+    Call("Page.navigate", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html?v=1" });
 }
 
 void OpenInSafari()
@@ -128,7 +128,7 @@ void OpenInSafari()
 
     var options = new JsonObject { ["capabilities"] = new JsonObject() };
     sessionId = (string)CallSafari(HttpMethod.Post, string.Empty, options)!["sessionId"]!;
-    CallSafari(HttpMethod.Post, "/url", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html" });
+    CallSafari(HttpMethod.Post, "/url", new JsonObject { ["url"] = $"http://127.0.0.1:{port}/index.html?v=1" });
 }
 
 void QuitSafari()

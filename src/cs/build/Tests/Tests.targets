@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Tests' OR '$(MSBuildProjectName)' == 'Dna.Studio.Widgets.Tests' OR '$(MSBuildProjectName)' == 'Dna.Engine2D.Tests' ">
-    <Compile Include="$(MSBuildThisFileDirectory)TestsWithoutGpu.cs" Visible="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)TestProcess.cs" Visible="false" />
   </ItemGroup>
 
 </Project>
