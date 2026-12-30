@@ -30,6 +30,8 @@ if (args.Length > 1 || args.Except([BrowserOption, SafariOption]).Any())
     return 1;
 }
 
+WaitForEarlierChecks();
+
 if (args.Contains(SafariOption) && Process.GetProcessesByName("Safari").Length != 0)
 {
     Console.Error.WriteLine("Quit Safari first: it can only be tested when it isn't open.");
@@ -39,7 +41,6 @@ if (args.Contains(SafariOption) && Process.GetProcessesByName("Safari").Length !
 var scriptFolder = (string)AppContext.GetData("EntryPointFileDirectoryPath")!;
 Directory.SetCurrentDirectory(Path.Combine(scriptFolder, "..", "..", ".."));
 Environment.SetEnvironmentVariable("CI", "true");
-WaitForEarlierChecks();
 
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
