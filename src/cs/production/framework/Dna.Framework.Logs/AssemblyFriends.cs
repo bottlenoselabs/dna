@@ -8,6 +8,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Audio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Gpu.Tests")]

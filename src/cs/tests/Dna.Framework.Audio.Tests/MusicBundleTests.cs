@@ -10,22 +10,14 @@ public sealed class MusicBundleTests : IDisposable
 {
     private const string CookedMusic = "\u0001\0\0\0\u0002\0\0\0abcd";
 
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
-    private readonly string _cookedAssets = System.IO.File.ReadAllText(CookedAssetsFile);
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
-
-    public MusicBundleTests()
-    {
-        System.IO.File.Delete(CookedAssetsFile);
-    }
 
     public void Dispose()
     {
         Assets.CloseMainBundle();
         System.IO.File.Delete(_path);
-        System.IO.File.WriteAllText(CookedAssetsFile, _cookedAssets);
         if (Directory.Exists(BundlesFolder))
         {
             Directory.Delete(BundlesFolder, true);
