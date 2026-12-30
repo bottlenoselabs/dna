@@ -27,10 +27,6 @@ internal static partial class VulkanLoader
         {
             function = Find("libvulkan.so.1"u8);
         }
-        else if (TargetPlatform.IsMacOS)
-        {
-            function = Find("/usr/local/lib/libvulkan.1.dylib"u8);
-        }
 
         _getInstanceFunction = (delegate* unmanaged<nint, byte*, nint>)function;
         return _getInstanceFunction != null;
@@ -51,7 +47,6 @@ internal static partial class VulkanLoader
     }
 
     [SupportedOSPlatform("linux")]
-    [SupportedOSPlatform("macos")]
     private static nint Find(ReadOnlySpan<byte> path)
     {
         var library = Unix.OpenLibrary(path);

@@ -17,7 +17,6 @@ internal static class Vulkan
     private const uint Version13 = (1u << 22) | (3u << 12);
     private const int LayerNotPresent = -6;
     private const uint DeviceLocalHeap = 1;
-    private const uint EnumeratePortabilityFlag = 1;
     private const uint GraphicsAndComputeQueue = 1 | 2;
     private const uint IntegratedGpu = 1;
     private const uint DiscreteGpu = 2;
@@ -199,19 +198,18 @@ internal static class Vulkan
 
     private static bool CreateInstance(bool hasWindow, out Error error)
     {
-        if (hasWindow && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension(GetSurfaceExtension())))
+        if (hasWindow && (!HasInstanceExtension("VK_KHR_surface"u8) || !HasInstanceExtension("VK_KHR_win32_surface"u8)))
         {
             error = new Error(ErrorCode.NotSupported, "Vulkan can't show images in a window here: its driver has no surfaces for windows."u8);
             return false;
         }
 
-        var hasPortability = HasInstanceExtension("VK_KHR_portability_enumeration"u8);
         var isValidated = Checks.IsEnabled && HasLayer("VK_LAYER_KHRONOS_validation"u8) && HasInstanceExtension("VK_EXT_debug_utils"u8);
-        var result = CreateInstance(hasPortability, isValidated, hasWindow);
+        var result = CreateInstance(isValidated, hasWindow);
         if (result == LayerNotPresent && isValidated)
         {
             Log.Write(LogLevel.Warning, "Vulkan's validation layer is installed, but it couldn't be turned on: the GPU runs without it."u8);
-            result = CreateInstance(hasPortability, false, hasWindow);
+            result = CreateInstance(false, hasWindow);
         }
 
         if (result != 0)
@@ -230,29 +228,20 @@ internal static class Vulkan
         return true;
     }
 
-    private static int CreateInstance(
-        bool hasPortability,
-        bool isValidated,
-        bool hasWindow)
+    private static int CreateInstance(bool isValidated, bool hasWindow)
     {
-        Span<nint> extensions = stackalloc nint[4];
+        Span<nint> extensions = stackalloc nint[3];
         var extensionCount = 0;
         Span<nint> layers = stackalloc nint[1];
         var layerCount = 0;
-        fixed (byte* portability = "VK_KHR_portability_enumeration"u8)
         fixed (byte* debugUtils = "VK_EXT_debug_utils"u8)
         fixed (byte* surface = "VK_KHR_surface"u8)
-        fixed (byte* platformSurface = GetSurfaceExtension())
+        fixed (byte* windowsSurface = "VK_KHR_win32_surface"u8)
         fixed (byte* validation = "VK_LAYER_KHRONOS_validation"u8)
         fixed (byte* name = "DNA"u8)
         fixed (nint* extensionsPointer = extensions)
         fixed (nint* layersPointer = layers)
         {
-            if (hasPortability)
-            {
-                extensions[extensionCount++] = (nint)portability;
-            }
-
             if (isValidated)
             {
                 extensions[extensionCount++] = (nint)debugUtils;
@@ -262,7 +251,7 @@ internal static class Vulkan
             if (hasWindow)
             {
                 extensions[extensionCount++] = (nint)surface;
-                extensions[extensionCount++] = (nint)platformSurface;
+                extensions[extensionCount++] = (nint)windowsSurface;
             }
 
             var applicationInfo = new VkApplicationInfo
@@ -283,7 +272,6 @@ internal static class Vulkan
             {
                 Type = VkStructureType.InstanceCreateInfo,
                 Next = isValidated ? &messengerInfo : null,
-                Flags = hasPortability ? EnumeratePortabilityFlag : 0,
                 ApplicationInfo = &applicationInfo,
                 EnabledLayerCount = (uint)layerCount,
                 EnabledLayerNames = (byte**)layersPointer,
@@ -310,21 +298,16 @@ internal static class Vulkan
         return 0;
     }
 
-    private static ReadOnlySpan<byte> GetSurfaceExtension()
-    {
-        return TargetPlatform.IsWindows ? "VK_KHR_win32_surface"u8 : "VK_EXT_metal_surface"u8;
-    }
-
     private static bool CreateSurface(Window window, out Error error)
     {
         error = default;
-        if (!VulkanFunctions.LoadSurface(Instance))
+        if (!TargetPlatform.IsWindows || !VulkanFunctions.LoadSurface(Instance))
         {
             error = new Error(ErrorCode.NotSupported, "The Vulkan driver is missing the functions of VK_KHR_surface."u8);
             return false;
         }
 
-        var result = TargetPlatform.IsWindows ? CreateWindowsSurface(window, out var surface) : CreateMetalSurface(window, out surface);
+        var result = CreateWindowsSurface(window, out var surface);
         if (result != 0)
         {
             error = Error.Create(ErrorCode.NativeFunctionFailed, "Vulkan couldn't make a surface for the window: it failed with {0}."u8, result);
@@ -348,22 +331,6 @@ internal static class Vulkan
         unsafe
         {
             var result = VulkanFunctions.CreateWin32Surface(Instance, &surfaceInfo, null, &created);
-            surface = created;
-            return result;
-        }
-    }
-
-    private static int CreateMetalSurface(Window window, out ulong surface)
-    {
-        var surfaceInfo = new VkMetalSurfaceCreateInfo
-        {
-            Type = VkStructureType.MetalSurfaceCreateInfo,
-            Layer = window.Layer
-        };
-        ulong created = 0;
-        unsafe
-        {
-            var result = VulkanFunctions.CreateMetalSurface(Instance, &surfaceInfo, null, &created);
             surface = created;
             return result;
         }

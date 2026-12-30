@@ -15,11 +15,6 @@ internal static partial class GpuBackendWeb
     private static int _drawableHeight;
     private static ulong _lastFrameId;
 
-    public static bool Has(GpuApi api)
-    {
-        return api == Api;
-    }
-
     public static Result Initialize(in GpuOptions options)
     {
         if (options.SwapchainFormat != GpuFormat.Bgra8Srgb)

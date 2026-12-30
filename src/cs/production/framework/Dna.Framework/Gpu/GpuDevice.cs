@@ -80,7 +80,7 @@ public static class GpuDevice
         }
 
         var api = options.Api == GpuApi.Default ? DefaultApi : options.Api;
-        if (api != GpuApi.None && !GpuBackendNative.Has(api))
+        if (api is not (GpuApi.None or GpuBackendNative.Api))
         {
             return Error.Create(
                 ErrorCode.NotSupported,

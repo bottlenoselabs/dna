@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuBackendMetal
 {
+    public const GpuApi Api = GpuApi.Metal;
+
     private const int MinimumMacOSVersion = 27;
     private const nint Metal4Family = 5002;
     private const nint ShaderLanguageVersion = 4 << 16;
@@ -114,7 +116,7 @@ internal static class GpuBackendMetal
             return new Error(ErrorCode.OutOfMemory, "The GPU has no memory left for a heap of that size."u8);
         }
 
-        state.MetalBuffer = buffer;
+        state.Buffer = buffer;
         state.CpuAddress = (byte*)ObjectiveC.Send(buffer, MetalSelectors.Contents);
         state.GpuAddress = (ulong)ObjectiveC.Send(buffer, MetalSelectors.GpuAddress);
         AddAllocation(buffer);
@@ -123,7 +125,7 @@ internal static class GpuBackendMetal
 
     public static void DestroyHeap(in GpuHeapState state)
     {
-        DestroyAllocation(state.MetalBuffer);
+        DestroyAllocation(state.Buffer);
     }
 
     public static Result CreateTexture(
@@ -208,14 +210,14 @@ internal static class GpuBackendMetal
             return new Error(ErrorCode.NativeFunctionFailed, "Metal couldn't create the sampler."u8);
         }
 
-        state.MetalSampler = sampler;
+        state.Sampler = sampler;
         state.GpuId = (ulong)ObjectiveC.Send(sampler, MetalSelectors.GpuResourceID);
         return Result.Success;
     }
 
     public static void DestroySampler(in GpuSamplerState state)
     {
-        Objects.Release(state.MetalSampler);
+        Objects.Release(state.Sampler);
     }
 
     public static Result PrepareMipmaps(GpuFormat format)
@@ -247,7 +249,7 @@ internal static class GpuBackendMetal
 
     public static void DestroyRenderPipeline(in GpuRenderPipelineState state)
     {
-        Objects.Release(state.MetalPipeline);
+        Objects.Release(state.Pipeline);
         Objects.Release(state.DepthState);
     }
 
@@ -264,7 +266,7 @@ internal static class GpuBackendMetal
 
     public static void DestroyComputePipeline(in GpuComputePipelineState state)
     {
-        Objects.Release(state.MetalPipeline);
+        Objects.Release(state.Pipeline);
     }
 
     public static Result CreateTimeline(out GpuTimelineState state)
@@ -295,14 +297,14 @@ internal static class GpuBackendMetal
     {
         state = default;
         state.Allocator = ObjectiveC.Send(_device, MetalSelectors.NewCommandAllocator);
-        state.MetalCommandBuffer = ObjectiveC.Send(_device, MetalSelectors.NewCommandBuffer);
+        state.CommandBuffer = ObjectiveC.Send(_device, MetalSelectors.NewCommandBuffer);
         var argumentTableDescriptor = Objects.New("MTL4ArgumentTableDescriptor"u8);
         ObjectiveC.SendVoid(argumentTableDescriptor, MetalSelectors.SetMaxBufferBindCount, 1);
         ObjectiveC.SendVoid(argumentTableDescriptor, MetalSelectors.SetMaxTextureBindCount, 1);
         nint nativeError = 0;
         state.ArgumentTable = ObjectiveC.Send(_device, MetalSelectors.NewArgumentTableWithDescriptorError, argumentTableDescriptor, (nint)(&nativeError));
         Objects.Release(argumentTableDescriptor);
-        if (state.Allocator != 0 && state.MetalCommandBuffer != 0 && state.ArgumentTable != 0)
+        if (state.Allocator != 0 && state.CommandBuffer != 0 && state.ArgumentTable != 0)
         {
             return Result.Success;
         }
@@ -314,7 +316,7 @@ internal static class GpuBackendMetal
     public static void DestroyCommandPool(in GpuCommandPoolState state)
     {
         Objects.Release(state.ArgumentTable);
-        Objects.Release(state.MetalCommandBuffer);
+        Objects.Release(state.CommandBuffer);
         Objects.Release(state.Allocator);
     }
 
@@ -325,12 +327,12 @@ internal static class GpuBackendMetal
 
     public static void BeginCommands(in GpuCommandPoolState state)
     {
-        ObjectiveC.SendVoid(state.MetalCommandBuffer, MetalSelectors.BeginCommandBufferWithAllocator, state.Allocator);
+        ObjectiveC.SendVoid(state.CommandBuffer, MetalSelectors.BeginCommandBufferWithAllocator, state.Allocator);
     }
 
     public static void EndCommands(in GpuCommandPoolState state)
     {
-        ObjectiveC.SendVoid(state.MetalCommandBuffer, MetalSelectors.EndCommandBuffer);
+        ObjectiveC.SendVoid(state.CommandBuffer, MetalSelectors.EndCommandBuffer);
     }
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
@@ -367,7 +369,7 @@ internal static class GpuBackendMetal
             MetalMessages.SendVoid(depthAttachment, MetalSelectors.SetClearDepth, (double)renderPass.ClearDepth);
         }
 
-        state.Encoder = Objects.Retain(ObjectiveC.Send(state.MetalCommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor));
+        state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
         state.IsDrawingToTexture = isDrawingToTexture;
@@ -397,7 +399,7 @@ internal static class GpuBackendMetal
         in GpuRenderPipelineState pipeline,
         bool usesDepth)
     {
-        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetRenderPipelineState, pipeline.MetalPipeline);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetRenderPipelineState, pipeline.Pipeline);
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetDepthStencilState, usesDepth ? pipeline.DepthState : 0);
     }
 
@@ -467,7 +469,7 @@ internal static class GpuBackendMetal
             Depth = 1
         };
         var encoder = BeginComputing(state, MetalStages.Dispatch);
-        ObjectiveC.SendVoid(encoder, MetalSelectors.SetComputePipelineState, pipeline.MetalPipeline);
+        ObjectiveC.SendVoid(encoder, MetalSelectors.SetComputePipelineState, pipeline.Pipeline);
         ObjectiveC.SendVoid(encoder, MetalSelectors.SetArgumentTable, state.ArgumentTable);
         ObjectiveC.SendVoid(state.ArgumentTable, MetalSelectors.SetAddressAtIndex, (nint)arguments, ArgumentsIndex);
         MetalMessages.SendVoid(encoder, MetalSelectors.DispatchThreadgroups, groupCount, groupSize);
@@ -491,7 +493,7 @@ internal static class GpuBackendMetal
         MetalMessages.SendVoid(
             encoder,
             MetalSelectors.CopyFromBufferToTexture,
-            heap.MetalBuffer,
+            heap.Buffer,
             (nint)offset,
             (nint)bytesPerRow,
             (nint)(bytesPerRow * texture.Height),
@@ -741,7 +743,7 @@ internal static class GpuBackendMetal
             return false;
         }
 
-        state.MetalPipeline = pipelineState;
+        state.Pipeline = pipelineState;
         state.DepthState = depthState;
         return true;
     }
@@ -794,7 +796,7 @@ internal static class GpuBackendMetal
             return false;
         }
 
-        state.MetalPipeline = pipelineState;
+        state.Pipeline = pipelineState;
         state.GroupSize = groupSize;
         return true;
     }
@@ -905,14 +907,14 @@ internal static class GpuBackendMetal
 
     private static void Commit(in GpuCommandPoolState commands)
     {
-        var commandBuffer = commands.MetalCommandBuffer;
+        var commandBuffer = commands.CommandBuffer;
         ObjectiveC.SendVoid(_queue, MetalSelectors.CommitCount, (nint)(&commandBuffer), 1);
     }
 
     private static nint BeginComputing(in GpuCommandPoolState state, nint stage)
     {
         var pool = ObjectiveC.PushAutoreleasePool();
-        var encoder = Objects.Retain(ObjectiveC.Send(state.MetalCommandBuffer, MetalSelectors.ComputeCommandEncoder));
+        var encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, MetalSelectors.ComputeCommandEncoder));
         ObjectiveC.PopAutoreleasePool(pool);
         ObjectiveC.SendVoid(encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.ShadersAndCopies, stage, VisibleToGpu);
         return encoder;

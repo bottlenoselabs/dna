@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuComputePipelineState
 {
-    public nint MetalPipeline;
+    public nint Pipeline;
     public MTLSize GroupSize;
 }

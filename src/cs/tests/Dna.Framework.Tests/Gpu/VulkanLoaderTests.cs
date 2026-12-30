@@ -17,11 +17,6 @@ public sealed class VulkanLoaderTests
 
     private static string GetLibraryPath()
     {
-        if (TargetPlatform.IsWindows)
-        {
-            return "vulkan-1.dll";
-        }
-
-        return TargetPlatform.IsMacOS ? "/usr/local/lib/libvulkan.1.dylib" : "libvulkan.so.1";
+        return TargetPlatform.IsWindows ? "vulkan-1.dll" : "libvulkan.so.1";
     }
 }
