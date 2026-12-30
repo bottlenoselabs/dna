@@ -8,5 +8,6 @@ public enum StudioUiPictureState
 {
     NotRunning,
     Live,
-    Paused
+    Paused,
+    Captured
 }

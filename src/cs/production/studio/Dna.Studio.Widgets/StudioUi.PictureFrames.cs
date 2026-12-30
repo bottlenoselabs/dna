@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Studio.Widgets;
 public static partial class StudioUi
 {
     private const float PictureMarkSize = 8;
-    private const float PausedMarkRadius = 1;
+    private const float SquareMarkRadius = 1;
 
     private static float PictureFootHeight => Sizes.BorderWidth + (Sizes.Space1 * 2) + UiTextStyles.LabelLineHeight;
 
@@ -80,6 +80,42 @@ public static partial class StudioUi
         return action;
     }
 
+    public static void CapturedFrame(
+        StringSpan title,
+        GpuTexture picture,
+        float pictureHeight,
+        in StudioUiPictureFrameOptions options)
+    {
+        ref var layout = ref GetLayout(ref State);
+        var size = new Vector2(layout.ContentWidth - layout.Indent, Sizes.HeaderHeight + pictureHeight + Sizes.BorderWidth);
+        if (!TryPlaceItem(size, out var frame))
+        {
+            return;
+        }
+
+        AddRoundRectangle(frame, Sizes.RadiusMedium, Ui.Colors.BackgroundViewport);
+        ShowPictureHeader(
+            frame,
+            frame.Size.X,
+            title,
+            options);
+        if (picture.IsAlive)
+        {
+            var area = new UiRectangle
+            {
+                Position = frame.Position + new Vector2(Sizes.BorderWidth, Sizes.HeaderHeight),
+                Size = new Vector2(frame.Size.X - (Sizes.BorderWidth * 2), pictureHeight)
+            };
+            Ui.AddImage(FitPicture(area, picture.Width, picture.Height), picture);
+        }
+
+        AddBorderedRectangle(
+            frame,
+            Sizes.RadiusMedium,
+            default,
+            Ui.Colors.Divider);
+    }
+
     internal static UiRectangle FitPicture(
         in UiRectangle area,
         int width,
@@ -137,7 +173,18 @@ public static partial class StudioUi
             pen,
             GetPictureStateName(options.State),
             UiTextStyle.Label,
-            options.State == StudioUiPictureState.NotRunning ? Ui.Colors.TextMuted : Ui.Colors.Text) + Sizes.Space3;
+            options.State == StudioUiPictureState.NotRunning ? Ui.Colors.TextMuted : Ui.Colors.Text);
+        if (!options.StateNote.IsEmpty)
+        {
+            pen.X += Sizes.Space2;
+            pen.X += AddPictureText(
+                pen,
+                options.StateNote,
+                UiTextStyle.Label,
+                Ui.Colors.TextMuted);
+        }
+
+        pen.X += Sizes.Space3;
         _ = AddPictureText(
             pen,
             options.Facts,
@@ -184,7 +231,10 @@ public static partial class StudioUi
                 AddRoundRectangle(mark, PictureMarkSize / 2, Ui.Colors.Success);
                 break;
             case StudioUiPictureState.Paused:
-                AddRoundRectangle(mark, PausedMarkRadius, Ui.Colors.Warning);
+                AddRoundRectangle(mark, SquareMarkRadius, Ui.Colors.Warning);
+                break;
+            case StudioUiPictureState.Captured:
+                AddRoundRectangle(mark, SquareMarkRadius, Ui.Colors.Text);
                 break;
             default:
                 AddBorderedRectangle(
@@ -202,6 +252,7 @@ public static partial class StudioUi
         {
             StudioUiPictureState.Live => "Live"u8,
             StudioUiPictureState.Paused => "Paused"u8,
+            StudioUiPictureState.Captured => "Captured"u8,
             _ => "Not running"u8
         };
     }
