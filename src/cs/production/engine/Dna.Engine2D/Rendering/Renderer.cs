@@ -22,11 +22,11 @@ public partial struct Renderer
     private GpuRenderPipeline _tileMapPipeline;
     private GpuSampler _sampler;
     private GpuTexture _depthTarget;
-    private MemoryBlock _keys;
-    private MemoryBlock _order;
-    private MemoryBlock _keysScratch;
-    private MemoryBlock _orderScratch;
-    private MemoryBlock _glowShares;
+    private ArrayFrozen<ulong> _keys;
+    private ArrayFrozen<uint> _order;
+    private ArrayFrozen<ulong> _keysScratch;
+    private ArrayFrozen<uint> _orderScratch;
+    private ArrayFrozen<float> _glowShares;
     private int _glowingCount;
     private long _glowingArgumentsOffset;
     private int _maximumSpriteCount;
@@ -125,11 +125,11 @@ public partial struct Renderer
             _blendedPipeline = blendedPipeline.Value,
             _tileMapPipeline = tileMapPipeline.Value,
             _sampler = sampler.Value,
-            _keys = Memory.Allocator.Allocate<ulong>(maximumSpriteCount),
-            _order = Memory.Allocator.Allocate<uint>(maximumSpriteCount),
-            _keysScratch = Memory.Allocator.Allocate<ulong>(maximumSpriteCount),
-            _orderScratch = Memory.Allocator.Allocate<uint>(maximumSpriteCount),
-            _glowShares = Memory.Allocator.Allocate<float>(maximumSpriteCount),
+            _keys = ArrayFrozen.Create<ulong>(Memory.Allocator, maximumSpriteCount),
+            _order = ArrayFrozen.Create<uint>(Memory.Allocator, maximumSpriteCount),
+            _keysScratch = ArrayFrozen.Create<ulong>(Memory.Allocator, maximumSpriteCount),
+            _orderScratch = ArrayFrozen.Create<uint>(Memory.Allocator, maximumSpriteCount),
+            _glowShares = ArrayFrozen.Create<float>(Memory.Allocator, maximumSpriteCount),
             _maximumSpriteCount = maximumSpriteCount
         };
     }
@@ -141,11 +141,11 @@ public partial struct Renderer
             return;
         }
 
-        Memory.Allocator.Free(_glowShares);
-        Memory.Allocator.Free(_orderScratch);
-        Memory.Allocator.Free(_keysScratch);
-        Memory.Allocator.Free(_order);
-        Memory.Allocator.Free(_keys);
+        _glowShares.Destroy();
+        _orderScratch.Destroy();
+        _keysScratch.Destroy();
+        _order.Destroy();
+        _keys.Destroy();
         _depthTarget.Destroy();
         _sampler.Destroy();
         _tileMapPipeline.Destroy();
@@ -185,8 +185,8 @@ public partial struct Renderer
         var spritesOffset = SpritesOffset + (frame * _maximumSpriteCount * SpriteInstance.Size);
         var ordersOffset = SpritesOffset + ((long)FramesInFlight * _maximumSpriteCount * SpriteInstance.Size);
         var orderOffset = ordersOffset + (frame * _maximumSpriteCount * sizeof(uint));
-        var keys = _keys.AsSpan<ulong>();
-        var order = _order.AsSpan<uint>();
+        var keys = _keys.AsSpan();
+        var order = _order.AsSpan();
 
         Profiler.Begin("Sprites"u8, budgetShare: 0.06f);
         var spriteCount = WriteSprites(
@@ -204,8 +204,8 @@ public partial struct Renderer
             Sorting.SortByKey(
                 keys[..spriteCount],
                 order[..spriteCount],
-                _keysScratch.AsSpan<ulong>(),
-                _orderScratch.AsSpan<uint>());
+                _keysScratch.AsSpan(),
+                _orderScratch.AsSpan());
             order[..spriteCount].CopyTo(_heap.GetSpan<uint>(orderOffset, spriteCount));
             Profiler.End();
         }
@@ -296,7 +296,7 @@ public partial struct Renderer
         out int cutOutCount)
     {
         var spriteCount = 0;
-        var glowShares = _glowShares.AsSpan<float>();
+        var glowShares = _glowShares.AsSpan();
         _glowingCount = 0;
         cutOutCount = 0;
         if (!world.Has<SpriteImages>())
@@ -350,7 +350,7 @@ public partial struct Renderer
 
     private readonly void WriteGlowingOrder(ReadOnlySpan<uint> order, Span<uint> glowingOrder)
     {
-        ReadOnlySpan<float> glowShares = _glowShares.AsSpan<float>();
+        ReadOnlySpan<float> glowShares = _glowShares.AsSpan();
         var glowingCount = 0;
         foreach (var sprite in order)
         {
