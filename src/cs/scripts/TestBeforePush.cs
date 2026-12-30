@@ -57,6 +57,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
+Environment.SetEnvironmentVariable("MTL_DEBUG_LAYER", "1");
 isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest, []) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame, withoutAGpu);
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
