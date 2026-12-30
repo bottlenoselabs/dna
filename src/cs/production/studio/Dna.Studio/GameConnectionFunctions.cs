@@ -21,11 +21,31 @@ internal static class GameConnectionFunctions
         ref GameView view,
         in RunLog log)
     {
+        var hotReload = default(HotReload);
+        Update(
+            ref connection,
+            ref program,
+            ref view,
+            ref hotReload,
+            log,
+            DateTime.Now);
+    }
+
+    public static void Update(
+        ref GameConnection connection,
+        ref ChildProgram program,
+        ref GameView view,
+        ref HotReload hotReload,
+        in RunLog log,
+        DateTime now)
+    {
         ReadAnswers(
             ref connection,
             ref program,
             ref view,
-            log);
+            ref hotReload,
+            log,
+            now);
         if (!connection.IsWaiting)
         {
             connection.IsWaiting = !program.WriteInput(ClockRequest).IsError;
@@ -86,7 +106,9 @@ internal static class GameConnectionFunctions
         ref GameConnection connection,
         ref ChildProgram program,
         ref GameView view,
-        in RunLog log)
+        ref HotReload hotReload,
+        in RunLog log,
+        DateTime now)
     {
         int length;
         do
@@ -95,7 +117,11 @@ internal static class GameConnectionFunctions
             connection.Lines.Advance(length);
             while (connection.Lines.TryTakeLine(out var line))
             {
-                if (!line.IsEmpty && !TryReadFrame(ref view, line) && !TryReadTyping(ref view, line) && !TryReadAnswer(ref connection, line))
+                if (!line.IsEmpty
+                    && !TryReadFrame(ref view, line)
+                    && !TryReadTyping(ref view, line)
+                    && !(hotReload.IsAlive && HotReloadFunctions.TryReadReload(ref hotReload, line, now))
+                    && !TryReadAnswer(ref connection, line))
                 {
                     RunLogFunctions.AddOutput(log, line);
                 }

@@ -13,12 +13,7 @@ internal static class RunLogFunctions
     public static void Start(ref RunLog log, ref Diagnostics diagnostics)
     {
         DiagnosticsFunctions.Clear(ref diagnostics);
-        log.Writer.Close();
-        log.Reader.Close();
-        _ = log.Lines.TakeRest();
-        log.ReadBytes = 0;
-        log.Writer = default;
-        log.Reader = default;
+        Reset(ref log);
         for (var number = 1; number <= MostFiles; number++)
         {
             if (TryOpen(ref log, number))
@@ -31,6 +26,22 @@ internal static class RunLogFunctions
             ref diagnostics,
             "DNA Studio: warning: The file for the game's messages couldn't be made, so they're only in the terminal that DNA Studio was started from."u8,
             default);
+    }
+
+    public static void Open(ref RunLog log, StringSpan fileName)
+    {
+        Reset(ref log);
+        _ = TryOpenFile(ref log, fileName);
+    }
+
+    private static void Reset(ref RunLog log)
+    {
+        log.Writer.Close();
+        log.Reader.Close();
+        _ = log.Lines.TakeRest();
+        log.ReadBytes = 0;
+        log.Writer = default;
+        log.Reader = default;
     }
 
     public static void AddOutput(in RunLog log, StringSpan line)
@@ -97,13 +108,19 @@ internal static class RunLogFunctions
     {
         var path = Memory.LocalStack.CreateStringBounded(MostPathBytes);
         _ = path.AppendFormat("run-{0}.txt"u8, number);
+        var isOpen = TryOpenFile(ref log, path);
+        path.Destroy();
+        return isOpen;
+    }
+
+    private static bool TryOpenFile(ref RunLog log, StringSpan path)
+    {
         if (!Files.Replace(FileFolder.PlayerData, path, default).IsError)
         {
             log.Writer = Files.Create(FileFolder.PlayerData, path);
             log.Reader = Files.Open(FileFolder.PlayerData, path);
         }
 
-        path.Destroy();
         if (log.Writer.IsOpen && log.Reader.IsOpen)
         {
             return true;

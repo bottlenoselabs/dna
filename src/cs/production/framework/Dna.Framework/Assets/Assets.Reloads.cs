@@ -59,6 +59,7 @@ public static partial class Assets
         state.ReloadCount++;
         state.Reloads[GetReloadIndex(state.ReloadCount)] = reload;
         state.Lock.Exit();
+        StudioConnection.TellReload(path);
     }
 
     private static int GetReloadIndex(long number)
