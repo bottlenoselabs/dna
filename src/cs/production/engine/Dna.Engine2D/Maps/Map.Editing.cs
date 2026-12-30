@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
+using System.Diagnostics.CodeAnalysis;
 
 namespace bottlenoselabs.Dna.Engine2D;
 
 public partial struct Map
 {
-    public readonly StringSpan Path => _path.Bytes;
+    [UnscopedRef]
+    public readonly StringSpan Path => _path;
 
     internal ulong Hash
     {
@@ -33,14 +35,15 @@ public partial struct Map
 
     public readonly ushort GetSymbol(int tile)
     {
-        return _symbols.AsSpan<ushort>()[tile - 1];
+        return _symbols[tile - 1];
     }
 
     public readonly TileShape GetShapeOfTile(int tile)
     {
-        return _shapes.AsSpan<TileShape>()[tile - 1];
+        return _shapes[tile - 1];
     }
 
+    [UnscopedRef]
     public readonly StringSpan GetTileName(int tile)
     {
         return GetName(_kindCount + tile - 1);
@@ -48,7 +51,7 @@ public partial struct Map
 
     public readonly int FindTile(TileShape shape)
     {
-        for (var tile = 1; tile <= _tileCount; tile++)
+        for (var tile = 1; tile <= TileCount; tile++)
         {
             if (GetShapeOfTile(tile) == shape && GetSymbol(tile) != 0)
             {
@@ -69,15 +72,24 @@ public partial struct Map
         int row,
         int tile)
     {
-        _cells.AsSpan<ushort>()[(row * _columnCount) + column] = (ushort)tile;
+        _cells[(row * _columnCount) + column] = (ushort)tile;
         EditCount++;
     }
 
     public readonly ulong GetHash()
     {
-        var hash = FileHash.Create(_cells.Bytes);
-        hash = FileHash.Add(hash, (uint)_columnCount);
-        hash = FileHash.Add(hash, _shapes.Bytes);
+        var hash = FileHash.Add(FileHash.Start, (uint)_columnCount);
+        hash = FileHash.Add(hash, (uint)_rowCount);
+        foreach (var tile in _cells)
+        {
+            hash = FileHash.Add(hash, tile);
+        }
+
+        foreach (var shape in _shapes)
+        {
+            hash = FileHash.Add(hash, (uint)shape);
+        }
+
         foreach (ref readonly var entity in Entities)
         {
             hash = FileHash.Add(hash, GetKindName(entity.Kind).AsUtf8());
@@ -90,12 +102,20 @@ public partial struct Map
 
     internal readonly bool HasSameSize(in Map other)
     {
-        return _columnCount == other._columnCount && _rowCount == other._rowCount && _tileCount == other._tileCount;
+        return _columnCount == other._columnCount && _rowCount == other._rowCount && TileCount == other.TileCount;
     }
 
     internal readonly bool HasSameTiles(in Map other)
     {
-        return _cells.Bytes.SequenceEqual(other._cells.Bytes) && _shapes.Bytes.SequenceEqual(other._shapes.Bytes);
+        for (var tile = 1; tile <= TileCount; tile++)
+        {
+            if (GetShapeOfTile(tile) != other.GetShapeOfTile(tile))
+            {
+                return false;
+            }
+        }
+
+        return _cells.AsSpan().SequenceEqual(other._cells.AsSpan());
     }
 
     internal readonly bool HasSameEntities(in Map other)
@@ -149,29 +169,30 @@ public partial struct Map
             }
         }
 
-        ReadOnlySpan<byte> names = _names.Bytes;
+        ReadOnlySpan<byte> names = _names.AsSpan();
         var tileNamesStart = GetNameStart(_kindCount);
         var addedBytes = sizeof(int) + name.Length;
-        var addedBlock = Memory.Allocator.Allocate<byte>(names.Length + addedBytes);
-        var added = addedBlock.Bytes;
+        var changed = ArrayFrozen.Create<byte>(Memory.Allocator, names.Length + addedBytes);
+        var added = changed.AsSpan();
         names[..tileNamesStart].CopyTo(added);
         BinaryPrimitives.WriteInt32LittleEndian(added[tileNamesStart..], name.Length);
         name.AsUtf8().CopyTo(added[(tileNamesStart + sizeof(int))..]);
         names[tileNamesStart..].CopyTo(added[(tileNamesStart + addedBytes)..]);
-        Memory.Allocator.Free(_names);
-        _names = addedBlock;
+        _names.Destroy();
+        _names = changed;
         return _kindCount++;
     }
 
+    [UnscopedRef]
     private readonly StringSpan GetName(int number)
     {
-        ReadOnlySpan<byte> names = _names.Bytes[GetNameStart(number)..];
+        ReadOnlySpan<byte> names = _names.AsSpan()[GetNameStart(number)..];
         return names.Slice(sizeof(int), BinaryPrimitives.ReadInt32LittleEndian(names));
     }
 
     private readonly int GetNameStart(int number)
     {
-        ReadOnlySpan<byte> names = _names.Bytes;
+        ReadOnlySpan<byte> names = _names.AsSpan();
         var start = 0;
         for (var i = 0; i < number; i++)
         {

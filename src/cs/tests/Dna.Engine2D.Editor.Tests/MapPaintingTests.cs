@@ -13,6 +13,7 @@ public sealed class MapPaintingTests : IDisposable
     private const int Wall = 1;
     private const int Grass = 2;
     private const int RawHashOffset = 24;
+    private const int FirstShapeOffset = 32;
 
     private readonly string _name = $"painted-{Guid.NewGuid():N}.map2d";
     private readonly string _cookedPath;
@@ -410,6 +411,16 @@ public sealed class MapPaintingTests : IDisposable
     }
 
     [Fact]
+    public void GivenAMapWhoseTileGotAnotherShape_WhenItIsReloaded_ThenItHasTheNewShape()
+    {
+        CookWith(FirstShapeOffset, (byte)TileShape.SteepRisingRight, _raw);
+
+        Assert.True(Maps.Reload(_world));
+
+        Assert.Equal(TileShape.SteepRisingRight, GetShape(0, 0));
+    }
+
+    [Fact]
     public void GivenAMapWithEditsThatAreNotSaved_WhenItIsReloaded_ThenItKeepsThem()
     {
         Assert.True(Drag(MouseButton.Left, 4, 4, 4, 4));
@@ -515,10 +526,17 @@ public sealed class MapPaintingTests : IDisposable
 
     private void CookWithATileErased(string raw)
     {
-        const int firstCell = 32 + 8;
+        CookWith(FirstShapeOffset + 8, 0, raw);
+    }
+
+    private void CookWith(
+        int offset,
+        byte value,
+        string raw)
+    {
         File.WriteAllText(_rawPath, raw);
         var cooked = File.ReadAllBytes(_cookedPath);
-        cooked[firstCell] = 0;
+        cooked[offset] = value;
         BinaryPrimitives.WriteUInt64LittleEndian(cooked.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(raw)));
         File.WriteAllBytes(_cookedPath, cooked);
         _world.Get<MapWatch>().CookedCount--;

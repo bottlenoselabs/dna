@@ -17,17 +17,16 @@ public partial struct Map
     private const int CookedHeaderBytes = (6 * sizeof(int)) + sizeof(ulong);
     private const int CookedEntityBytes = sizeof(int) + (2 * sizeof(float));
 
-    private MemoryBlock _cells;
-    private MemoryBlock _shapes;
+    private ArrayFrozen<ushort> _cells;
+    private ArrayFrozen<TileShape> _shapes;
     private ArrayFrozen<MapEntity> _entities;
-    private MemoryBlock _symbols;
-    private MemoryBlock _names;
-    private MemoryBlock _path;
+    private ArrayFrozen<ushort> _symbols;
+    private ArrayFrozen<byte> _names;
+    private StringBounded _path;
     private ulong _cookedHash;
     private ulong _rawHash;
     private int _columnCount;
     private int _rowCount;
-    private int _tileCount;
     private int _kindCount;
 
     public bool HasUnsavedEdits { readonly get; set; }
@@ -36,16 +35,16 @@ public partial struct Map
 
     public int EditCount { readonly get; internal set; }
 
-    public readonly bool IsAlive => !_cells.IsEmpty;
+    public readonly bool IsAlive => _cells.IsAlive;
 
     public readonly int ColumnCount => _columnCount;
 
     public readonly int RowCount => _rowCount;
 
-    public readonly int TileCount => _tileCount;
+    public readonly int TileCount => _shapes.Count;
 
     [UnscopedRef]
-    public readonly ReadOnlySpan<MapEntity> Entities => IsAlive ? _entities.AsSpan() : default;
+    public readonly ReadOnlySpan<MapEntity> Entities => _entities.AsSpan();
 
     public static Result<Map> ReadFromFile(StringSpan path)
     {
@@ -69,15 +68,16 @@ public partial struct Map
     public readonly int GetTile(int column, int row)
     {
         var isInMap = column >= 0 && column < _columnCount && row >= 0 && row < _rowCount;
-        return isInMap ? _cells.AsSpan<ushort>()[(row * _columnCount) + column] : 0;
+        return isInMap ? _cells[(row * _columnCount) + column] : 0;
     }
 
     public readonly TileShape GetShape(int column, int row)
     {
         var tile = GetTile(column, row);
-        return tile == 0 ? TileShape.None : _shapes.AsSpan<TileShape>()[tile - 1];
+        return tile == 0 ? TileShape.None : _shapes[tile - 1];
     }
 
+    [UnscopedRef]
     public readonly StringSpan GetKindName(int kind)
     {
         if (kind < 0 || kind >= _kindCount)
@@ -92,12 +92,12 @@ public partial struct Map
     [EndsRef]
     public void Destroy()
     {
-        Memory.Allocator.Free(_path);
-        Memory.Allocator.Free(_names);
-        Memory.Allocator.Free(_symbols);
+        _path.Destroy();
+        _names.Destroy();
+        _symbols.Destroy();
         _entities.Destroy();
-        Memory.Allocator.Free(_shapes);
-        Memory.Allocator.Free(_cells);
+        _shapes.Destroy();
+        _cells.Destroy();
         this = default;
     }
 
@@ -120,22 +120,19 @@ public partial struct Map
         var cookedEntities = bytes.Slice(entitiesStart, entityCount * CookedEntityBytes);
         var cookedNames = bytes[(entitiesStart + cookedEntities.Length)..];
 
-        var cellsBlock = Memory.Allocator.Allocate<ushort>(cellCount);
-        var cells = cellsBlock.AsSpan<ushort>();
+        var cells = ArrayFrozen.Create<ushort>(Memory.Allocator, cellCount);
         for (var i = 0; i < cellCount; i++)
         {
             cells[i] = BinaryPrimitives.ReadUInt16LittleEndian(cookedCells[(i * sizeof(ushort))..]);
         }
 
-        var shapesBlock = Memory.Allocator.Allocate<TileShape>(Math.Max(tileCount, 1));
-        var shapes = shapesBlock.AsSpan<TileShape>();
+        var shapes = ArrayFrozen.Create<TileShape>(Memory.Allocator, tileCount);
         for (var i = 0; i < tileCount; i++)
         {
             shapes[i] = (TileShape)cookedShapes[i];
         }
 
-        var symbolsBlock = Memory.Allocator.Allocate<ushort>(Math.Max(tileCount, 1));
-        var symbols = symbolsBlock.AsSpan<ushort>();
+        var symbols = ArrayFrozen.Create<ushort>(Memory.Allocator, tileCount);
         for (var i = 0; i < tileCount; i++)
         {
             symbols[i] = BinaryPrimitives.ReadUInt16LittleEndian(cookedSymbols[(i * sizeof(ushort))..]);
@@ -147,24 +144,23 @@ public partial struct Map
             entities[i] = ReadEntity(cookedEntities[(i * CookedEntityBytes)..]);
         }
 
-        var namesBlock = Memory.Allocator.Allocate<byte>(Math.Max(cookedNames.Length, 1));
-        cookedNames.CopyTo(namesBlock.Bytes);
-        var pathBlock = Memory.Allocator.Allocate<byte>(path.Length);
-        path.AsUtf8().CopyTo(pathBlock.Bytes);
+        var names = ArrayFrozen.Create<byte>(Memory.Allocator, cookedNames.Length);
+        cookedNames.CopyTo(names.AsSpan());
+        var ownPath = StringBounded.Create(Memory.Allocator, path.Length);
+        _ = ownPath.Append(path);
         Memory.Allocator.Free(cooked);
         return new Map
         {
-            _cells = cellsBlock,
-            _shapes = shapesBlock,
+            _cells = cells,
+            _shapes = shapes,
             _entities = entities,
-            _symbols = symbolsBlock,
-            _names = namesBlock,
-            _path = pathBlock,
+            _symbols = symbols,
+            _names = names,
+            _path = ownPath,
             _cookedHash = cookedHash,
             _rawHash = rawHash,
             _columnCount = columnCount,
             _rowCount = rowCount,
-            _tileCount = tileCount,
             _kindCount = kindCount
         };
     }
