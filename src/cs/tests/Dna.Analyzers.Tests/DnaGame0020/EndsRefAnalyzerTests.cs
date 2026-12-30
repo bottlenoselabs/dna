@@ -409,7 +409,7 @@ public sealed class EndsRefAnalyzerTests
                 public static void Shutdown() { }
                 public static bool HandleEvent(in InputEvent inputEvent, bool isUsed) { return false; }
                 public static void Update(ref StepClock clock) { }
-                public static GpuViewport Show(Plugin plugin, Plugin host, ref StepClock clock) { _ = s_world.CreateEntity(); return default; }
+                public static void Show(Plugin plugin, Plugin host, ref StepClock clock) { _ = s_world.CreateEntity(); }
                 public static bool BeginWindow(StringSpan title) { return false; }
                 public static void EndWindow() { }
                 public static bool Command(StringSpan name, StringSpan parameters, out PluginArguments arguments) { arguments = default; return false; }

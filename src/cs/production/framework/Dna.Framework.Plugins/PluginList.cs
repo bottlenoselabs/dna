@@ -97,19 +97,17 @@ public struct PluginList
         }
     }
 
-    public readonly GpuViewport Show(ref StepClock clock)
+    public readonly void Show(ref StepClock clock)
     {
-        return Show(default, ref clock);
+        Show(default, ref clock);
     }
 
-    public readonly GpuViewport Show(Plugin host, ref StepClock clock)
+    public readonly void Show(Plugin host, ref StepClock clock)
     {
         for (var i = 0; i < Count; i++)
         {
-            _ = _plugins[i].Show(host, ref clock);
+            _plugins[i].Show(host, ref clock);
         }
-
-        return Ui.FreeArea;
     }
 
     public void Destroy()

@@ -184,14 +184,6 @@ public static class App
         }
     }
 
-    internal static void ShareAfterCrash()
-    {
-        unsafe
-        {
-            Process.AfterCrash = SharedState.AfterCrash;
-        }
-    }
-
     internal static ref AppFrameState GetFrame(long number)
     {
         if (number == 0 || number != _frame.Number)
@@ -269,7 +261,11 @@ public static class App
         GpuShaderReloads.Poll();
         GpuTextureReloads.Poll();
         Audio.Poll();
-        GameLibrary.SwapWhenBuilt();
+        if (!IsRecordingOrReplaying)
+        {
+            GameLibrary.SwapWhenBuilt();
+        }
+
         var swapchainFrame = _hasWindow && Display.Window.IsVisible ? AcquireSwapchainFrame() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
@@ -470,7 +466,6 @@ public static class App
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
         SharedState.IsSafeMode = commandLine.IsSafeMode;
         Log.IsReadByAProgram = commandLine.IsStartedByStudio;
-        SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
 
         if (!commandLine.UnknownArgument.IsEmpty && !IsRunByTests)
         {

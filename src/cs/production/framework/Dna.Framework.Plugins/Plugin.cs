@@ -136,12 +136,12 @@ public struct Plugin
         }
     }
 
-    public readonly GpuViewport Show(ref StepClock clock)
+    public readonly void Show(ref StepClock clock)
     {
-        return Show(default, ref clock);
+        Show(default, ref clock);
     }
 
-    public readonly GpuViewport Show(Plugin host, ref StepClock clock)
+    public readonly void Show(Plugin host, ref StepClock clock)
     {
         unsafe
         {
@@ -150,7 +150,10 @@ public struct Plugin
                 PluginLibrary.SwapWhenBuilt(ref *_state);
             }
 
-            return IsRunning ? _state->Show(this, host, ref clock) : Ui.FreeArea;
+            if (IsRunning)
+            {
+                _state->Show(this, host, ref clock);
+            }
         }
     }
 

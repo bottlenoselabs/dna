@@ -15,22 +15,14 @@ internal static class SafeModeQuestion
     private static bool _isSafeMode;
     private static int _isEnding;
 
-    public static delegate*<void> AfterCrash
-    {
-        get
-        {
-            unsafe
-            {
-                return &AskAndEnd;
-            }
-        }
-    }
-
     public static void Prepare(bool isAsking, bool isSafeMode)
     {
         _isAsking = isAsking && Process.HasMessageBox;
         _isSafeMode = isSafeMode;
-        Process.AfterCrash = AfterCrash;
+        unsafe
+        {
+            Process.AfterCrash = &AskAndEnd;
+        }
     }
 
     public static void Forget()

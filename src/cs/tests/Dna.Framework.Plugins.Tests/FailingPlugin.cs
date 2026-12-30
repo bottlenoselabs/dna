@@ -27,12 +27,11 @@ internal partial struct FailingPlugin : IPlugin
     {
     }
 
-    public static GpuViewport Show(
+    public static void Show(
         Plugin plugin,
         Plugin host,
         ref StepClock clock)
     {
-        return default;
     }
 
     public static bool BeginWindow(StringSpan title)

@@ -19,8 +19,11 @@ public sealed unsafe class GameLibraryTests : IDisposable
     }
 
     [Fact]
-    public void WhenALibraryIsAttached_ThenItRegistersItsTypes()
+    public void GivenAGameWithASystem_WhenItsLibraryIsAttached_ThenItRegistersItsTypes()
     {
+        var world = World.Create("Test"u8);
+        world.AddSystem(default(YearlySystem));
+        world.Destroy();
         var build = TestEntityRegistry.CreateBuild();
         var load = CreateLoad(build);
 
@@ -106,9 +109,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
 
     private static PluginLoadState CreateLoad(TestEntityRegistry build)
     {
-        var load = default(PluginLoadState);
-        load.GameFrameworkHash = FrameworkBuild.Hash;
-        load.SharedRegistry = Memory.SharedRegistryAddress;
+        PluginLibrary.CreateLoad(out var load);
         load.GameBuild = build.Address;
         return load;
     }

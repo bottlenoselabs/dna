@@ -7,6 +7,7 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
+[CollectionDefinition(nameof(Memory), DisableParallelization = true)]
 public sealed unsafe class PluginTests
 {
     public PluginTests()
@@ -45,7 +46,7 @@ public sealed unsafe class PluginTests
 
         var isF1Handled = plugin.HandleEvent(f1);
         var isEscapeHandled = plugin.HandleEvent(escape);
-        var gameArea = plugin.Show(ref clock);
+        plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
         var hasWindowWithAnotherTitle = plugin.BeginWindow("Map"u8);
         plugin.EndWindow();
@@ -57,8 +58,6 @@ public sealed unsafe class PluginTests
         Assert.True(hasWindow);
         Assert.False(hasWindowWithAnotherTitle);
         Assert.True(clock.IsPaused);
-        Assert.Equal(new Vector2(0, 60), gameArea.Position);
-        Assert.Equal(new Vector2(1280, 660), gameArea.Size);
         Assert.Equal(1, CountedPlugin.EndWindowCount);
     }
 
@@ -117,7 +116,7 @@ public sealed unsafe class PluginTests
 
         var isHandled = plugin.HandleEvent(default);
         plugin.Update(ref clock);
-        _ = plugin.Show(ref clock);
+        plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
         plugin.EndWindow();
         var isCommandTyped = plugin.Command("spawn"u8, "count"u8, out var arguments);
@@ -166,35 +165,36 @@ public sealed unsafe class PluginTests
     [Fact]
     public void GivenALibraryWithItsOwnNumbers_WhenItIsAttached_ThenItsComponentsGetTheGamesNumbers()
     {
-        var position = EntityComponentIndex<TestPosition>.Value;
-        var speed = EntityComponentIndex<TestSpeed>.Value;
+        var marker = EntityComponents.GetIndex<TestMarker>();
+        var sleeping = EntityComponents.GetIndex<TestSleeping>();
         var countBefore = EntityComponents.Count;
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
         Memory.AttachSharedRegistry((nint)library);
         EntityComponents.Forget();
-        var speedInLibrary = EntityComponentIndex<TestSpeed>.Register(1);
+        var sleepingInLibrary = EntityComponentIndex<TestSleeping>.Register(1);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         NativeMemory.Free(library);
         plugin.Shutdown();
         var world = World.Create("Test"u8);
-        var name = Utf8Strings.ToString(world.GetComponentName(speed));
+        world.CreateEntity().Add<TestSleeping>();
+        var name = Utf8Strings.ToString(world.GetComponentName(sleeping));
         world.Destroy();
 
-        Assert.NotEqual(speed, speedInLibrary);
-        Assert.Equal(speed, EntityComponentIndex<TestSpeed>.Value);
-        Assert.Equal(position, EntityComponentIndex<TestPosition>.Value);
+        Assert.NotEqual(sleeping, sleepingInLibrary);
+        Assert.Equal(sleeping, EntityComponents.GetIndex<TestSleeping>());
+        Assert.Equal(marker, EntityComponents.GetIndex<TestMarker>());
         Assert.Equal(countBefore, EntityComponents.Count);
-        Assert.Equal("TestSpeed", name);
+        Assert.Equal("TestSleeping", name);
     }
 
     [Fact]
     public void GivenAPluginsLibrary_WhenItIsAttached_ThenItKeepsARegistryOfItsOwnWithTheGamesNumbers()
     {
         const int unused = World.MaximumComponentCount - 1;
-        var speed = EntityComponentIndex<TestSpeed>.Value;
+        var sleeping = EntityComponents.GetIndex<TestSleeping>();
         var game = (nint)EntityRegistry.Current;
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
@@ -206,7 +206,7 @@ public sealed unsafe class PluginTests
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         var own = EntityRegistry.Current;
-        var name = Utf8Strings.ToString(own->Components[speed].Functions.GetName());
+        var name = Utf8Strings.ToString(own->Components[sleeping].Functions.GetName());
         var unusedNameHash = own->Components[unused].NameHash;
         EntityRegistry.Forget();
         var found = (nint)EntityRegistry.Current;
@@ -215,7 +215,7 @@ public sealed unsafe class PluginTests
 
         Assert.NotEqual(game, (nint)own);
         Assert.Equal(game, found);
-        Assert.Equal("TestSpeed", name);
+        Assert.Equal("TestSleeping", name);
         Assert.Equal(0UL, unusedNameHash);
     }
 
@@ -243,18 +243,16 @@ public sealed unsafe class PluginTests
     public void GivenAGameWithAFunctionForAfterACrash_WhenALibraryIsAttached_ThenItHasTheSameOne()
     {
         var plugin = default(PluginState);
+        delegate*<void> gamesFunction = &DoNothing;
+        Process.AfterCrash = gamesFunction;
         var load = CreateLoad(&plugin);
-        _ = App.IsSafeMode;
-        ref var state = ref *Memory.GetSharedState<AppSharedState>("App"u8, out _);
-        state.AfterCrash = &DoNothing;
         Process.AfterCrash = null;
         var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
         Memory.AttachSharedRegistry((nint)library);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var isShared = (nint)Process.AfterCrash == (nint)state.AfterCrash;
+        var isShared = (nint)Process.AfterCrash == (nint)gamesFunction;
         Process.AfterCrash = null;
-        state.AfterCrash = null;
         NativeMemory.Free(library);
         plugin.Shutdown();
 
@@ -379,7 +377,7 @@ public sealed unsafe class PluginTests
 
         var isHandled = plugin.HandleEvent(new InputEvent { Key = Key.F1 });
         plugin.Update(ref clock);
-        _ = plugin.Show(ref clock);
+        plugin.Show(ref clock);
         var hasWindow = plugin.BeginWindow("Cheats"u8);
         plugin.EndWindow();
         var isCommandTyped = plugin.Command("spawn"u8);
@@ -497,11 +495,11 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void WhenDnaFrameworksProjectIsRead_ThenItsHashIsMadeFromTheSourcesOfAllItsProjects()
+    public void WhenTheProjectIsRead_ThenItsHashIsMadeFromTheSourcesOfAllOfDnaFrameworksProjects()
     {
-        var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.csproj"));
+        var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.Plugins.csproj"));
 
-        Assert.Contains("<AdditionalFiles Include=\"**/*.cs;../Dna.Framework.*/**/*.cs\" Exclude=\"../Dna.Framework.Generators/**\" />", project, StringComparison.Ordinal);
+        Assert.Contains("<AdditionalFiles Include=\"../**/*.cs\" Exclude=\"../Dna.Framework.Generators/**\" />", project, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -547,9 +545,7 @@ public sealed unsafe class PluginTests
 
     private static PluginLoadState CreateLoad(PluginState* plugin)
     {
-        var load = default(PluginLoadState);
-        load.GameFrameworkHash = FrameworkBuild.Hash;
-        load.SharedRegistry = Memory.SharedRegistryAddress;
+        PluginLibrary.CreateLoad(out var load);
         load.Plugin = plugin;
         return load;
     }

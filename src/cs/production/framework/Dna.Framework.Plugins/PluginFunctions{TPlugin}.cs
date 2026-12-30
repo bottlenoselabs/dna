@@ -102,12 +102,12 @@ internal static class PluginFunctions<TPlugin>
         TPlugin.Update(ref clock);
     }
 
-    private static GpuViewport Show(
+    private static void Show(
         Plugin plugin,
         Plugin host,
         ref StepClock clock)
     {
-        return TPlugin.Show(plugin, host, ref clock);
+        TPlugin.Show(plugin, host, ref clock);
     }
 
     private static bool BeginWindow(StringSpan title)

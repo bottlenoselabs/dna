@@ -11,7 +11,7 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class FrameworkBuildGenerator : IIncrementalGenerator
 {
-    public const string AssemblyName = "bottlenoselabs.Dna.Framework";
+    public const string AssemblyName = "bottlenoselabs.Dna.Framework.Plugins";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {

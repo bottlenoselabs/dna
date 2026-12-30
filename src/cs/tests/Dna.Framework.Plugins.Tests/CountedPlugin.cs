@@ -57,17 +57,12 @@ internal partial struct CountedPlugin : IPlugin
         clock.StepOnce();
     }
 
-    public static GpuViewport Show(
+    public static void Show(
         Plugin plugin,
         Plugin host,
         ref StepClock clock)
     {
         clock.IsPaused = true;
-        return new GpuViewport
-        {
-            Position = new Vector2(0, 60),
-            Size = new Vector2(1280, 660)
-        };
     }
 
     public static bool BeginWindow(StringSpan title)
