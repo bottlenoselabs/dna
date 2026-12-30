@@ -10,26 +10,23 @@ internal struct RecordingList
     private const int MaximumPathBytes = 4 * 1024;
     private const int MaximumNameBytes = 1024;
 
-    public MemoryBlock Names;
-    public MemoryBlock NewNames;
+    public ArrayBounded<byte> Names;
     public ArrayBounded<Recording> Recordings;
     public StringBounded Project;
     public StringBounded Chosen;
     public StringBounded Label;
     public StringBounded Problem;
     public long ReadTimestamp;
-    public int NamesLength;
     public bool WasRunning;
     public bool IsPlayRecorded;
 
-    public readonly bool IsAlive => !Names.IsEmpty && !NewNames.IsEmpty && Recordings.IsAlive && Project.IsAlive && Chosen.IsAlive && Label.IsAlive && Problem.IsAlive;
+    public readonly bool IsAlive => Names.IsAlive && Recordings.IsAlive && Project.IsAlive && Chosen.IsAlive && Label.IsAlive && Problem.IsAlive;
 
     public static RecordingList Create()
     {
         return new RecordingList
         {
-            Names = Memory.Allocator.Allocate(MaximumNamesBytes),
-            NewNames = Memory.Allocator.Allocate(MaximumNamesBytes),
+            Names = ArrayBounded.Create<byte>(Memory.Allocator, MaximumNamesBytes),
             Recordings = ArrayBounded.Create<Recording>(Memory.Allocator, MaximumCount),
             Project = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             Chosen = StringBounded.Create(Memory.Allocator, MaximumNameBytes),
@@ -45,8 +42,7 @@ internal struct RecordingList
         Chosen.Destroy();
         Project.Destroy();
         Recordings.Destroy();
-        Memory.Allocator.Free(NewNames);
-        Memory.Allocator.Free(Names);
+        Names.Destroy();
         this = default;
     }
 }

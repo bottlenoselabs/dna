@@ -151,6 +151,7 @@ public sealed class DiagnosticsFunctionsTests : IDisposable
         Add("  Three");
 
         Assert.Equal(["Info    Three"], DiagnosticsText.Read(_diagnostics));
+        Assert.Equal("  Three".Length, _diagnostics.Text.Length);
         Assert.Equal((0, 1, 3), (_diagnostics.ErrorCount, _diagnostics.InfoCount, _diagnostics.FirstNumber));
     }
 

@@ -231,7 +231,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
     public void GivenMoreNamesThanFit_WhenTheFilesAreRemoved_ThenTheProblemIsShownUntilThen()
     {
         var length = 200;
-        var count = (_list.Names.Length / length) + 1;
+        var count = (_list.Names.Capacity / length) + 1;
         for (var i = 0; i < count; i++)
         {
             WriteFile($"{i:D5}".PadRight(length, 'x'), string.Empty);
