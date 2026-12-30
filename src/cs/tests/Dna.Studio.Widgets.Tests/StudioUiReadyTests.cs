@@ -24,7 +24,7 @@ public sealed class StudioUiReadyTests : IDisposable
     [Fact]
     public void WhenAFrameBegins_ThenTheWidgetsAreReady()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         StudioUiTestFrame.Begin(Size, Size, 1);
 
@@ -34,7 +34,7 @@ public sealed class StudioUiReadyTests : IDisposable
     [Fact]
     public void GivenWidgetsThatWereShutDown_WhenAFrameBegins_ThenTheyArentReady()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUi.Shutdown();
 
         StudioUiTestFrame.Begin(Size, Size, 1);
@@ -45,7 +45,7 @@ public sealed class StudioUiReadyTests : IDisposable
     [Fact]
     public void GivenWidgetsThatWereReady_WhenOnlyTheUiBeginsAFrame_ThenTheyArentReady()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Ui.BeginFrame(
@@ -60,7 +60,7 @@ public sealed class StudioUiReadyTests : IDisposable
     [Fact]
     public void GivenTheStateOfAnotherBuild_WhenTheWidgetsAreInitialized_ThenTheirStateReplacesItAndNoMemoryIsLost()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ref var shared = ref Plugin.GetSharedState<StudioUiShared>("StudioUi"u8);
         shared.StateLayoutHash++;
         Assert.False(StudioUi.IsInitialized);
@@ -70,14 +70,5 @@ public sealed class StudioUiReadyTests : IDisposable
 
         Assert.True(StudioUi.IsInitialized);
         Assert.Equal(liveCountBefore, Memory.Allocator.LiveCount);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

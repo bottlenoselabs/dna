@@ -44,7 +44,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAnOpenWindow_WhenItsTitleIsClickedTwiceAndTwiceAgain_ThenItCollapsesAndOpens()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Assert.True(ShowWindow(StudioUiTestFrame.Time));
 
         Click(OnTheTitle);
@@ -65,7 +65,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [InlineData(TimeSpan.TicksPerSecond, false)]
     public void GivenAClickOnATitle_WhenItIsClickedAgain_ThenItIsADoubleClickWithinHalfASecond(long ticksApart, bool isDoubleClick)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -78,7 +78,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAClickOnATitle_WhenItIsClickedTwiceInOneFrameAndOnceAgain_ThenTheLastTwoAreADoubleClickToo()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -94,7 +94,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAClickElsewhereAndADoubleClickInOneFrame_WhenTheTitleIsClickedAgain_ThenItIsNotADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OutsideTheWindow);
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -110,7 +110,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenADoubleClickOnATitle_WhenTheMouseStaysDown_ThenTheWindowStaysCollapsed()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -125,7 +125,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAPressBeforeTheUiStartedAgain_WhenItsFirstFrameBegins_ThenNothingIsPressed()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         StudioUi.Shutdown();
@@ -141,7 +141,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenALongFrameBeforeAClick_WhenTheTitleIsClickedAgainSoon_ThenItIsADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         _ = ShowWindow(TimeSpan.FromSeconds(1));
@@ -154,7 +154,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAClickOnATitle_WhenItIsClickedAgainFramesLater_ThenTheTimeOfEveryFrameCounts()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var fifthOfASecond = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 5);
         _ = ShowWindow(fifthOfASecond);
         Click(OnTheTitle);
@@ -171,7 +171,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenItsTitleIsClickedTwiceInOneFrame_ThenItIsADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
 
         Click(OnTheTitle);
@@ -193,7 +193,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
         float pixelsDown,
         bool isDoubleClick)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time, scale);
         Click(OnTheTitle * scale);
         _ = ShowWindow(StudioUiTestFrame.Time, scale);
@@ -206,7 +206,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAnOpenWindow_WhenItsArrowIsClickedTwice_ThenItOpensAgainWithoutItsTitleCollapsingIt()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
 
         Click(OnTheArrow);
@@ -228,7 +228,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenARightClickOnATitle_WhenItIsLeftClickedTwice_ThenOnlyTheLeftClicksAreADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Move(OnTheTitle);
 
@@ -244,7 +244,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAUiThatJustStarted_WhenTheScreensCornerIsClicked_ThenTheFirstClickIsNotADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Assert.True(ShowWindow(CornerWindowOptions));
 
         Click(InTheScreensCorner);
@@ -256,7 +256,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
     [Fact]
     public void GivenAClickBeforeTheUiStartedAgain_WhenTheTitleIsClicked_ThenItIsNotADoubleClick()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = ShowWindow(StudioUiTestFrame.Time);
         Click(OnTheTitle);
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -343,14 +343,5 @@ public sealed class StudioUiDoubleClickTests : IDisposable
             MousePosition = _mousePosition
         };
         _ = Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

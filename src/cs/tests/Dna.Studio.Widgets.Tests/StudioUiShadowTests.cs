@@ -88,8 +88,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void WhenAWindowIsDrawn_ThenItsShadowIsItsFrameMovedDownAndBlurred()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWindow(WindowOptions, 1);
 
         var pixels = DrawAndRead();
@@ -102,8 +101,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void WhenAWindowIsDrawn_ThenItsShadowIsUnderIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWindow(WindowOptions, 1);
 
         var pixels = DrawAndRead();
@@ -115,8 +113,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenAWindowOverAnother_WhenTheyAreDrawn_ThenAShadowFallsOnlyOnTheOneUnder()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Under"u8, UnderOptions));
         StudioUi.EndWindow();
@@ -132,8 +129,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenACollapsedWindow_WhenItIsDrawn_ThenItsShadowIsItsTitles()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWindow(WindowOptions, 1);
         Click(OnTheWindowsArrow);
         ShowWindow(WindowOptions, 1);
@@ -148,8 +144,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenTwiceTheScale_WhenAWindowIsDrawn_ThenItsShadowGrowsWithTheScale()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWindow(SmallWindowOptions, 2);
 
         var pixels = DrawAndRead();
@@ -161,8 +156,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenItIsDrawn_ThenItHasAShadowThatFallsOnItsWindow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowDropdown();
         Click(OnTheDropdown);
         Assert.True(ShowDropdown());
@@ -182,8 +176,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsNotShownYet_WhenTheUiIsDrawn_ThenItHasNoShadow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWindow(FittedWindowOptions, 1);
 
         var pixels = DrawAndRead();
@@ -194,7 +187,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenTheMouseMovesToItsShadow_ThenTheMouseIsNotOnTheUi()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowWindow(WindowOptions, 1);
         ShowWindow(WindowOptions, 1);
 
@@ -205,7 +198,7 @@ public sealed class StudioUiShadowTests : IDisposable
     [Fact]
     public void GivenAWindowWithAShadow_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowWindow(WindowOptions, 1);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -392,16 +385,17 @@ public sealed class StudioUiShadowTests : IDisposable
         return isRedDarker && isGreenDarker && isBlueDarker;
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

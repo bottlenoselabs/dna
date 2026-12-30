@@ -37,7 +37,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void WhenAWidgetIsInACard_ThenItIsInsetAndTheNextIsUnderTheCard()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
 
         StudioUi.BeginCard(0);
@@ -57,7 +57,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void WhenAWideButtonIsInACard_ThenTheCardIsPaddedOnBothSides()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
 
         StudioUi.BeginCard(0);
@@ -75,7 +75,7 @@ public sealed class StudioUiCardTests : IDisposable
     [InlineData(CardHeight, 1)]
     public void GivenACardsHeight_WhenItIsShown_ThenItsGroundIsDrawnOnceItIsKnown(float height, int groundCount)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
         var quadCount = Ui.State.Quads.Count;
 
@@ -90,7 +90,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void GivenACard_WhenTheWindowEndsBeforeIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
 
         StudioUi.BeginCard(0);
@@ -103,7 +103,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void GivenACard_WhenAnotherBeginsInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
         StudioUi.BeginCard(0);
 
@@ -117,7 +117,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void GivenAWiderTextAboveACard_WhenTheCardEnds_ThenTheContentIsAsWideAsTheText()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
         StudioUi.Text("A text above the card"u8);
         var text = LastItem;
@@ -134,7 +134,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void GivenACard_WhenTheNextWidgetIsPutOnItsLine_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
         StudioUi.BeginCard(0);
         StudioUi.Text("In"u8);
@@ -149,7 +149,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void WhenACardEndsWithoutABeginning_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
 
         var height = StudioUi.EndCard();
@@ -162,7 +162,7 @@ public sealed class StudioUiCardTests : IDisposable
     [Fact]
     public void WhenAGapIsBetweenTwoTexts_ThenThereIsMoreRoomThanWithoutIt()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
 
         StudioUi.Text("Above"u8);
@@ -178,14 +178,5 @@ public sealed class StudioUiCardTests : IDisposable
     {
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

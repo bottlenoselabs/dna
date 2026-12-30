@@ -46,7 +46,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenMoreLinesThanFit_WhenAWindowHasAFooter_ThenTheFooterStaysAtItsBottom()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         Show(20, WindowOptions);
         Show(20, WindowOptions);
@@ -60,7 +60,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatFitsItsContent_WhenItHasAFooter_ThenItHasRoomForBoth()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         Show(3, default);
         Show(3, default);
@@ -73,7 +73,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAFooterInTheFrameBefore_WhenThereIsNone_ThenItsRoomIsGivenBack()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show(1, WindowOptions);
 
         StudioUiTestFrame.Begin(Size, Size, 1);
@@ -86,7 +86,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowFollowingItsEnd_WhenLinesAreAdded_ThenTheLastIsInSight()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show(20, WindowOptions);
         Show(20, WindowOptions);
 
@@ -99,7 +99,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsNotFollowingItsEnd_WhenItIsShown_ThenItStartsAtItsTop()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var options = WindowOptions with { IsFollowingEnd = false };
 
         ShowTwice(20, options);
@@ -110,7 +110,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsScrolledUp_WhenLinesAreAdded_ThenItStaysWhereItIs()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice(20, WindowOptions);
         Scroll(1);
         Show(20, WindowOptions);
@@ -125,7 +125,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsScrolledUp_WhenItIsScrolledBackDown_ThenItFollowsItsEndAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice(20, WindowOptions);
         Scroll(1);
         Show(20, WindowOptions);
@@ -140,7 +140,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsScrolledUp_WhenItIsScrolledToItsEnd_ThenTheLastLineIsInSight()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice(20, WindowOptions);
         Scroll(1);
         Show(20, WindowOptions);
@@ -157,7 +157,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAFittedWindowThatScrolls_WhenItsFooterFillsItsRow_ThenItKeepsItsWidth()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasSeparator = true;
         ShowTwice(40, default);
         Show(40, default);
@@ -174,7 +174,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [InlineData(UiSizes.HeaderHeight + FooterHeight + 10)]
     public void GivenAWindowTooLowForItsLines_WhenItHasAFooter_ThenTheFooterIsUnderTheTitleWithoutAScrollbar(float height)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var options = WindowOptions with { Size = new Vector2(236, height) };
 
         ShowTwice(20, options);
@@ -186,7 +186,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowFollowingItsEnd_WhenALineAboveTakesFocus_ThenItStaysInSight()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasButtons = true;
         ShowTwice(20, WindowOptions);
 
@@ -199,7 +199,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowWithAFooter_WhenALineUnderItTakesFocus_ThenItIsScrolledAboveTheFooter()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasButtons = true;
         var options = WindowOptions with { IsFollowingEnd = false };
         ShowTwice(20, options);
@@ -215,7 +215,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowAtItsTop_WhenAWidgetInItsFooterTakesFocus_ThenItStaysAtItsTop()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var options = WindowOptions with { IsFollowingEnd = false };
         ShowTwice(20, options);
 
@@ -229,7 +229,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsScrolledUp_WhenItsLinesAreReplacedByMore_ThenItFollowsItsEndAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice(20, WindowOptions);
         Scroll(1);
         Show(20, WindowOptions);
@@ -243,7 +243,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void WhenAWindowHasTwoFooters_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -258,7 +258,7 @@ public sealed class StudioUiWindowFooterTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsNotFollowingItsEnd_WhenItIsScrolledToItsEnd_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions with { IsFollowingEnd = false }));
 
@@ -341,14 +341,5 @@ public sealed class StudioUiWindowFooterTests : IDisposable
         _ = StudioUi.Button("Send"u8);
         _button = StudioUi.State.WindowLayout.LastItem.Rectangle;
         StudioUi.EndWindow();
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

@@ -54,7 +54,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
         float y,
         StudioUiDock dock)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _scale = scale;
         ShowTwice();
 
@@ -72,7 +72,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [InlineData(1199, 699)]
     public void GivenTwoDockedTabs_WhenOneIsDroppedOutsideTheTargets_ThenItStaysWhereItWas(float x, float y)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
 
         Drag(SecondTab, new Vector2(x, y));
@@ -87,7 +87,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [InlineData(2)]
     public void GivenAWindowThatWasNeverShown_WhenItsTabIsDropped_ThenItFloatsThere(int scale)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _scale = scale;
         ShowTwice();
 
@@ -100,7 +100,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenTwoDockedTabs_WhenOneIsDropped_ThenItsWindowsPositionIsWhereItWasDropped()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
         Assert.Equal(Vector2.Zero, StudioUi.GetWindowPosition("Missing"u8));
 
@@ -113,7 +113,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenAWindowThatWasDocked_WhenItsTabIsDropped_ThenItFloatsThereAndFitsItsContent()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
 
         Drag(FirstTab, new Vector2(FloatX, FloatY));
@@ -126,7 +126,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenTwoDockedTabs_WhenOneIsDragged_ThenTargetsAreShownMeanwhileAndTheOneUnderTheMouseIsLit()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
         Assert.Equal((0, false), CountTargets());
 
@@ -147,7 +147,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [InlineData(3, StudioUiDock.None)]
     public void GivenADock_WhenAPlaceIsChosenInItsMenu_ThenItsActiveWindowMovesThere(int item, StudioUiDock dock)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
 
         Click(DockMenuButton);
@@ -161,7 +161,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenAFloatingWindow_WhenADockIsChosenInItsMenu_ThenItIsDocked()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _docks[0] = StudioUiDock.None;
         _active = 1;
         ShowTwice();
@@ -178,7 +178,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenAFocusedDockMenuButton_WhenAPlaceIsChosenWithTheKeys_ThenTheWindowMovesThere()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
         KeyDown(Key.Tab);
         KeyDown(Key.Tab);
@@ -197,7 +197,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenAWindowThatCannotMove_WhenItIsShown_ThenItHasNoMenuAndItsTitleFitsTighter()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var isOpen = true;
         var dock = StudioUiDock.None;
         StudioUiTestFrame.Begin(Width, Height, 1);
@@ -219,7 +219,7 @@ public sealed class StudioUiDockMovesTests : IDisposable
     [Fact]
     public void GivenADraggedTab_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTwice();
         Drag(SecondTab, new Vector2(FloatX, FloatY));
         ShowTwice();
@@ -401,14 +401,5 @@ public sealed class StudioUiDockMovesTests : IDisposable
             MousePosition = position * _scale
         };
         _ = Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

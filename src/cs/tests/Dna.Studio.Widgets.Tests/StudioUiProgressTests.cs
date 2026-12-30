@@ -41,7 +41,7 @@ public sealed class StudioUiProgressTests : IDisposable
         float expectedLeft,
         float expectedRight)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         var quads = ShowProgressBar(seconds, false);
 
@@ -61,7 +61,7 @@ public sealed class StudioUiProgressTests : IDisposable
     [InlineData(1)]
     public void GivenReducedMotion_WhenAProgressBarIsShown_ThenItHoldsStill(double seconds)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         var quads = ShowProgressBar(seconds, true);
 
@@ -81,7 +81,7 @@ public sealed class StudioUiProgressTests : IDisposable
         float expectedX,
         float expectedY)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         var quads = ShowSpinner(seconds, isMotionReduced);
 
@@ -96,7 +96,7 @@ public sealed class StudioUiProgressTests : IDisposable
     [Fact]
     public void WhenASpinnerIsShown_ThenItsTextIsAfterItOnTheSameLine()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         _ = ShowSpinner(0, false);
 
@@ -137,14 +137,5 @@ public sealed class StudioUiProgressTests : IDisposable
         var quads = Ui.State.Quads.AsSpan()[quadCount..].ToArray();
         StudioUi.EndWindow();
         return quads;
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

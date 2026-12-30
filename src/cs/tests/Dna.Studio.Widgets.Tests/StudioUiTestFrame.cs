@@ -13,6 +13,20 @@ internal static class StudioUiTestFrame
         IsCollapsedAtFirst = true
     };
 
+    public static void Initialize(bool isDrawn)
+    {
+        if (isDrawn)
+        {
+            TestGpu.SkipUnlessItDraws();
+        }
+
+        var initialized = GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = !isDrawn });
+        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Assert.False(initialized.IsError);
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(StudioUi.Initialize().IsError);
+    }
+
     public static void Begin(
         int width,
         int height,

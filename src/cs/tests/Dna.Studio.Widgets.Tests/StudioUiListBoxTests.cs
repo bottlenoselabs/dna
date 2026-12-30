@@ -49,7 +49,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAListBox_WhenARowIsClicked_ThenItIsChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
 
         Click(RowMiddle(1));
@@ -63,7 +63,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void WhenAListBoxIsShown_ThenItsLabelIsAboveItAndItFillsTheRow()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
 
         var labelBottom = _before.Position.Y + _before.Size.Y + UiSizes.Space1 + UiTextStyles.LabelLineHeight;
@@ -77,7 +77,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenFewerRowsThanTheListBoxShows_WhenItIsShownAgain_ThenItIsAsTallAsItsRows()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _rowCount = 2;
         Show();
         Assert.Equal(ShownRowCount * UiSizes.RowHeight, _rows.Size.Y);
@@ -91,7 +91,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAnEmptyListBox_WhenItIsShownAgain_ThenItIsOneRowTall()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _rowCount = 0;
         Show();
 
@@ -103,7 +103,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAForm_WhenAListBoxIsShown_ThenItsLabelIsInTheLabelColumn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _isInForm = true;
         Show();
 
@@ -115,7 +115,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAFocusedListBox_WhenArrowsHomeAndEndArePressed_ThenTheSelectionMovesAndJumps()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheList();
 
         Press(Key.DownArrow);
@@ -133,7 +133,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAFocusedListBoxWithNothingSelected_WhenUpIsPressed_ThenTheLastRowIsChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheList();
 
         Press(Key.UpArrow);
@@ -144,7 +144,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenADisabledRow_WhenItIsClicked_ThenItIsNotChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _isDisabledRowShown = true;
         Show();
 
@@ -158,7 +158,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenADisabledRow_WhenDownIsPressedPastIt_ThenItIsSkipped()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _isDisabledRowShown = true;
         FocusTheList();
 
@@ -172,7 +172,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAFocusedListBox_WhenEndAndHomeArePressed_ThenTheChosenRowIsScrolledIntoView()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheList();
 
         Press(Key.End);
@@ -187,7 +187,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAListBoxInALowWindow_WhenTheWheelTurnsOnIt_ThenOnlyTheListScrolls()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _windowHeight = 160;
         Show();
         Send(InputEventType.MouseMove, RowMiddle(0));
@@ -204,7 +204,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAListBox_WhenTheWheelTurnsPastItsEnd_ThenItStopsAtTheLastRow()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Send(InputEventType.MouseMove, RowMiddle(0));
         Show();
@@ -218,7 +218,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAListBoxInALowWindow_WhenTheWheelTurnsOutsideOfIt_ThenOnlyTheWindowScrolls()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _windowHeight = 160;
         Show();
         var button = _before.Position + (_before.Size / 2);
@@ -236,8 +236,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenASelectedRow_WhenTheListBoxIsDrawn_ThenThatRowIsFilled()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _selected = 1;
         Show();
         Show();
@@ -253,7 +252,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenNoOpenListBox_WhenARowIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
 
@@ -266,7 +265,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenNoOpenListBox_WhenAListBoxIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
 
@@ -279,7 +278,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAnOpenListBox_WhenAnotherBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginListBox("Outer"u8));
@@ -294,7 +293,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAnOpenListBox_WhenAWidgetIsShownInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginListBox("List"u8));
@@ -309,7 +308,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAnOpenListBox_WhenItsWindowIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginListBox("List"u8));
@@ -323,7 +322,7 @@ public sealed class StudioUiListBoxTests : IDisposable
     [Fact]
     public void GivenAnOpenListBox_WhenTheUiStartsAgain_ThenItIsForgotten()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginListBox("List"u8));
@@ -458,16 +457,17 @@ public sealed class StudioUiListBoxTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

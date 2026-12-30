@@ -43,7 +43,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenTextIsTypedAndEnterIsPressed_ThenTheMatchesAreShownAndTheFirstIsChosen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Click(Middle(_field));
         Show();
@@ -66,7 +66,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenSuggestions_WhenDownUpAndEnterArePressed_ThenTheHighlightedOneIsChosen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Click(Middle(_field));
         Show();
@@ -88,7 +88,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAMovedHighlight_WhenTheTextChanges_ThenTheFirstSuggestionIsHighlightedAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Click(Middle(_field));
         Show();
@@ -110,7 +110,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenDownIsPressed_ThenTheListOpensWithAtMostEight()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         FocusWithTheKeys();
         Assert.False(_isOpen);
@@ -124,7 +124,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenADetailIsTyped_ThenTheOptionWithThatDetailIsShown()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         FocusWithTheKeys();
         Assert.True(Down(Key.DownArrow));
@@ -139,7 +139,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenSuggestions_WhenOneIsClicked_ThenItIsChosen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Click(Middle(_field));
         Show();
@@ -159,7 +159,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenTypedText_WhenEscapeClosesTheListAndTheFieldIsLeft_ThenTheTextIsDiscardedAndTheValueKept()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _chosen = 0;
         Show();
         Click(Middle(_field));
@@ -185,7 +185,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenTextThatMatchesNothingIsTyped_ThenTheListIsOneRowWithoutOptions()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Click(Middle(_field));
         Show();
@@ -204,7 +204,7 @@ public sealed class StudioUiAutocompleteTests : IDisposable
     [Fact]
     public void GivenAValue_WhenTheFieldGetsFocusFromTheKeysAndTextIsTyped_ThenTheTextReplacesTheValue()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _chosen = 0;
         Show();
         FocusWithTheKeys();
@@ -333,14 +333,5 @@ public sealed class StudioUiAutocompleteTests : IDisposable
 
         _ = StudioUi.Button("After"u8);
         StudioUi.EndWindow();
-    }
-
-    private void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

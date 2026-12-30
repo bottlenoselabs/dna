@@ -43,7 +43,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [InlineData(Key.LeftArrow, StudioUiCommandKey.None)]
     public void GivenAFieldWithText_WhenAKeyIsPressed_ThenACommandKeyIsReturnedInOneFrame(Key key, StudioUiCommandKey expected)
     {
-        FocusOrSkip();
+        Focus();
         Type('a');
 
         Press(key, true);
@@ -58,7 +58,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenTextAndThenEnterAreTypedInOneFrame_ThenTheTextHasWhatWasTyped()
     {
-        FocusOrSkip();
+        Focus();
 
         Type('g');
         Type('o');
@@ -72,7 +72,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [Fact]
     public void GivenATextThatWasReplaced_WhenMoreIsTyped_ThenItGoesAtTheTextsEnd()
     {
-        FocusOrSkip();
+        Focus();
         Type('a');
         Press(Key.Tab, true);
         Show();
@@ -89,7 +89,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [Fact]
     public void GivenAnEmptyField_WhenTabIsPressed_ThenTheFieldIsLeft()
     {
-        FocusOrSkip();
+        Focus();
 
         Press(Key.Tab, true);
         Show();
@@ -103,7 +103,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenShiftAndTabArePressed_ThenTheFieldIsLeft()
     {
-        FocusOrSkip();
+        Focus();
         Type('a');
         Show();
 
@@ -120,7 +120,7 @@ public sealed class StudioUiCommandFieldTests : IDisposable
     [Fact]
     public void GivenATextThatIsNotAlive_WhenTheFieldIsShown_ThenItIsReported()
     {
-        InitializeOrSkip();
+        Initialize();
         _text.Destroy();
         _text = default;
 
@@ -160,9 +160,9 @@ public sealed class StudioUiCommandFieldTests : IDisposable
         _ = Ui.HandleEvent(inputEvent);
     }
 
-    private void FocusOrSkip()
+    private void Focus()
     {
-        InitializeOrSkip();
+        Initialize();
         Show();
         var middle = _field.Position + (_field.Size / 2);
         SendMouse(InputEventType.MouseMove, middle);
@@ -184,13 +184,9 @@ public sealed class StudioUiCommandFieldTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize()
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _text = StringBounded.Create(Memory.Allocator, 16);
     }
 }

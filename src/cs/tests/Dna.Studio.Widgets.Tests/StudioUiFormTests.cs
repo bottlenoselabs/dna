@@ -78,7 +78,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(234, false)]
     public void GivenADropdownInAForm_WhenItsRowIsClicked_ThenItsButtonIsFromTheLabelColumnToTheRightEdge(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowDropdownInAForm(WideWindowOptions, default));
         Assert.False(ShowDropdownInAForm(WideWindowOptions, default));
 
@@ -93,7 +93,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(138, true)]
     public void GivenAFormWithALabelWidth_WhenADropdownsRowIsClicked_ThenItsButtonStartsAfterThatWidth(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowDropdownInAForm(WideWindowOptions, WiderLabels));
         Assert.False(ShowDropdownInAForm(WideWindowOptions, WiderLabels));
 
@@ -107,7 +107,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(126, true)]
     public void GivenAnIndentedForm_WhenADropdownsRowIsClicked_ThenItsLabelColumnStartsAtTheIndent(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowDropdownInAnIndentedForm());
         Assert.False(ShowDropdownInAnIndentedForm());
 
@@ -122,7 +122,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(142, false)]
     public void GivenAFormThatEnded_WhenADropdownsRowIsClicked_ThenItsLabelIsOnItsRightAgain(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowDropdownAfterAForm());
         Assert.False(ShowDropdownAfterAForm());
 
@@ -135,8 +135,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenADropdownOutsideOfAForm_WhenItIsDrawn_ThenItsLabelIsBrighterThanAMutedOneCanBe()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowDropdownAfterAForm();
         _ = ShowDropdownAfterAForm();
 
@@ -149,7 +148,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAnOpenListInAForm_WhenAnOptionsRightEndIsClicked_ThenTheListIsAsWideAsItsButton()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         Click(new Vector2(ControlLeft, FirstRowMiddle));
@@ -165,7 +164,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAFormInATooNarrowWindow_WhenAnOptionIsClicked_ThenTheListIsAsWideAsTheSmallestControl()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownInAForm(NarrowWindowOptions, default);
         _ = ShowDropdownInAForm(NarrowWindowOptions, default);
         Click(OnTheNarrowWindowsButton);
@@ -181,8 +180,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenALongValueInAForm_WhenItsDropdownIsDrawn_ThenTheValueAndArrowGoToTheButtonsRightEnd()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowDropdownWithALongValue();
         ShowDropdownWithALongValue();
 
@@ -197,8 +195,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenASliderInAForm_WhenItIsDrawn_ThenItsRailAndValueFillItsRow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowSliderInAForm(WideWindowOptions);
         ShowSliderInAForm(WideWindowOptions);
 
@@ -219,7 +216,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(190, StartOfSlider)]
     public void GivenASliderInAForm_WhenItsRowIsPressed_ThenItsTrackIsFromTheLabelColumnToItsValue(float x, float expected)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowSliderInAForm(WideWindowOptions);
         ShowSliderInAForm(WideWindowOptions);
 
@@ -236,7 +233,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(110, true)]
     public void GivenACheckboxInAForm_WhenItsRowIsClicked_ThenItStartsAtTheControlColumn(float x, bool isOnTheCheckbox)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowTwoCheckboxesInAForm();
         ShowTwoCheckboxesInAForm();
 
@@ -250,7 +247,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenTwoCheckboxesOnALineOfAForm_WhenTheSecondIsClicked_ThenItFollowsTheFirst()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowTwoCheckboxesInAForm();
         ShowTwoCheckboxesInAForm();
         var firstsRight = ControlLeft + 14 + UiSizes.Space2 + Ui.MeasureText("A"u8).X;
@@ -266,7 +263,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenAFormIsShown_ThenItStaysAsWideAsTheLabelsAndSmallestControls()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
 
         for (var frame = 0; frame < 5; frame++)
         {
@@ -285,7 +282,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenAFieldWithAWideValueIsShown_ThenTheWindowIsAsWideAsTheValue()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var valueWidth = Ui.MeasureText("A value that is much wider than the smallest control"u8, UiTextStyle.Value).X;
 
         for (var frame = 0; frame < 3; frame++)
@@ -304,8 +301,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void WhenAFieldIsDrawn_ThenItsLabelIsMutedAndItsValueIsAValueInTheControlColumn()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowField("Steps"u8, "1204"u8);
         ShowField("Steps"u8, "1204"u8);
         var field = DrawAndRead();
@@ -323,8 +319,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void WhenAFieldsValueIsFormatted_ThenItIsDrawnAsTheSameTextIs()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowField("Steps"u8, "1204 s"u8);
         ShowField("Steps"u8, "1204 s"u8);
         var expected = DrawAndRead();
@@ -339,8 +334,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void WhenAFieldsLabelHasTwoHashes_ThenWhatFollowsThemIsNotShown()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowField("Steps"u8, "1204"u8);
         ShowField("Steps"u8, "1204"u8);
         var expected = DrawAndRead();
@@ -354,8 +348,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenALabelWiderThanItsColumn_WhenItIsDrawn_ThenItIsCutOffAtTheColumnsEnd()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowField("A label that is much wider than its column"u8, ""u8);
         ShowField("A label that is much wider than its column"u8, ""u8);
 
@@ -368,8 +361,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenALabelWiderThanItsColumn_WhenItIsDrawn_ThenItEndsWithAnEllipsisAfterTheLettersThatFit()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var label = "Größe über alles hinaus"u8;
         var ellipsisWidth = Ui.MeasureText("…"u8).X;
         var startLength = 0;
@@ -397,8 +389,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenALetterOnePixelTooWideForItsColumn_WhenTheLabelIsDrawn_ThenTheLetterIsLeftOut()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var label = "Game time"u8;
         var start = label[..3];
         var startWithTheNextLetter = label[..4];
@@ -420,8 +411,7 @@ public sealed class StudioUiFormTests : IDisposable
     [InlineData(0.5f, false)]
     public void GivenALabelAboutAsWideAsItsColumn_WhenItIsDrawn_ThenItIsWholeOnlyIfItFits(float narrowerBy, bool isWhole)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiFormOptions { LabelWidth = Ui.MeasureText("Game time"u8).X - narrowerBy };
         ShowFieldWithOptions("Game time"u8, options);
         ShowFieldWithOptions("Game time"u8, options);
@@ -436,8 +426,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAFocusedDropdownInAForm_WhenItIsDrawn_ThenItsOutlineIsAroundItsButton()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         Assert.True(Down(Key.Tab));
         _ = ShowDropdownInAForm(WideWindowOptions, default);
@@ -453,7 +442,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAForm_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
         StudioUi.BeginForm();
@@ -469,7 +458,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAFormIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.EndForm();
@@ -480,7 +469,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAWindowWithoutAForm_WhenAFormIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
 
@@ -493,7 +482,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAFormBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.BeginForm();
@@ -504,7 +493,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAFieldIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.Field("Steps"u8, "1204"u8);
@@ -515,7 +504,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAWindowWithoutAForm_WhenAFieldIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
 
@@ -528,7 +517,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAForm_WhenItsWindowEndsBeforeIt_ThenItIsAProblemAndTheNextWindowIsNotInAForm()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
         StudioUi.BeginForm();
@@ -545,7 +534,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAnOpenListInAForm_WhenAFormBeginsAndEndsInsideOfIt_ThenBothAreProblems()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         Click(new Vector2(ControlLeft, FirstRowMiddle));
@@ -568,7 +557,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAnOpenListOutsideOfAForm_WhenAFormBeginsInsideOfIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownAfterAForm();
         _ = ShowDropdownAfterAForm();
         Click(new Vector2(ContentLeft, FirstRowMiddle));
@@ -587,7 +576,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenADropdownThatFillsItsRowInAForm_WhenSameLineIsAfterIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
         StudioUi.BeginForm();
@@ -603,7 +592,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenASliderThatFillsItsRowInAForm_WhenSameLineIsAfterIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
         StudioUi.BeginForm();
@@ -623,7 +612,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void WhenSameLineIsAfterAFieldOrCheckboxInAFormOrADropdownOutsideOfOne_ThenItIsNotAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
         StudioUi.BeginForm();
@@ -648,7 +637,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAWindowThatEndedWithAFullRow_WhenTheNextStartsWithSameLine_ThenItIsNotAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownInAForm(WideWindowOptions, default);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WideWindowOptions));
@@ -668,7 +657,7 @@ public sealed class StudioUiFormTests : IDisposable
     [Fact]
     public void GivenAFormWithWidgets_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowEverythingInAForm();
         ShowEverythingInAForm();
 
@@ -918,16 +907,17 @@ public sealed class StudioUiFormTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

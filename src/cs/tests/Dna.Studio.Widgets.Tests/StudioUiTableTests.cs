@@ -70,8 +70,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenATableIsDrawn_ThenItIsItsHeaderItsRowsOfCellsAndAFrameAroundThem()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowTimes();
         ShowTimes();
 
@@ -90,8 +89,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenATableIsDrawn_ThenItsHeaderIsRaisedWithAStrongLineUnderIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowTimes();
         ShowTimes();
 
@@ -108,8 +106,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenATableIsDrawn_ThenItsFrameIsADividerAroundItsHeaderAndItsRows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var inTheSecondRow = GetLineMiddle(2);
         var bottom = GetLineTop(4);
         ShowTimes();
@@ -142,8 +139,7 @@ public sealed class StudioUiTableTests : IDisposable
         int row,
         bool isShaded)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowLetters(columnCount);
         ShowLetters(columnCount);
 
@@ -158,8 +154,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(2)]
     public void GivenARowUnderTheMouse_WhenItsTableIsDrawn_ThenItIsLitAndNoOther(int row)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowLetters(3);
         Move(new Vector2(MsLeft, GetLineMiddle(row)));
         ShowLetters(3);
@@ -187,8 +182,7 @@ public sealed class StudioUiTableTests : IDisposable
         float y,
         int litRow)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowLetters(3);
         Move(new Vector2(x, y));
         ShowLetters(3);
@@ -204,8 +198,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenColumnsWithoutAWidth_WhenTheirTableIsDrawn_ThenTheyShareTheRestAndTheFirstTakesTheOddPixel()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowShares();
         ShowShares();
 
@@ -222,8 +215,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAColumnNarrowerThanItsLabel_WhenItsTableIsDrawn_ThenItIsAsWideAsItsLabel()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowAColumnThatIsTooNarrowForItsLabel();
         ShowAColumnThatIsTooNarrowForItsLabel();
 
@@ -240,8 +232,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWhoseColumnsAllHaveAWidth_WhenItIsDrawn_ThenItIsAsWideAsThey()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var right = InnerLeft + 60 + 70;
         ShowTwoColumnsWithAWidth();
         ShowTwoColumnsWithAWidth();
@@ -257,7 +248,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsTooNarrow_WhenATableIsShown_ThenItIsAsWideAsItsColumnsNeed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var labelWidth = Ui.MeasureText("NAME"u8, UiTextStyle.PanelTitle).X;
 
         for (var frame = 0; frame < 2; frame++)
@@ -278,7 +269,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenATableIsShown_ThenTheWindowHasRoomForItsWidestTextAndStaysThatWide()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var widestText = Ui.MeasureText("Air, climate and plants"u8).X;
         var tableWidth = (Border * 2) + NumberWidth + widestText + (Padding * 2);
         var tableHeight = (Border * 2) + (UiSizes.RowHeight * 3);
@@ -302,7 +293,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenColumnsWithoutAWidthAreShown_ThenAllAreAsWideAsTheWidestTextOfThem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var widestText = Ui.MeasureText("Air, climate and plants"u8).X;
         var tableWidth = (Border * 2) + (2 * (widestText + (Padding * 2)));
 
@@ -327,7 +318,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenATextIsCutInAColumnWithAWidth_ThenItDoesNotWidenTheWindow()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var labelWidth = Ui.MeasureText("NOTE"u8, UiTextStyle.PanelTitle).X;
         var tableWidth = (Border * 2) + CutColumnWidth + labelWidth + (Padding * 2);
 
@@ -352,8 +343,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnIndentedTable_WhenItIsDrawn_ThenItStartsAtTheIndentAndEndsAtTheWindowsRight()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var left = ContentLeft + 16;
         ShowAnIndentedTable();
         ShowAnIndentedTable();
@@ -369,7 +359,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatEnded_WhenASecondOneIsShown_ThenItHasItsOwnColumns()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -393,8 +383,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenACellFormatsItsValue_ThenItLooksLikeTheSameTextWritten()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowAFormattedNumber();
         ShowAFormattedNumber();
 
@@ -411,8 +400,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenACellWithNoText_WhenItsTableIsDrawn_ThenTheCellIsEmpty()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowACellWithNoText();
         ShowACellWithNoText();
 
@@ -427,8 +415,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATextWiderThanItsCell_WhenItsTableIsDrawn_ThenItEndsWithAnEllipsisAfterTheLettersThatFit()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var text = "Größe über alles hinaus"u8;
         var startLength = CountBytesBeforeAnEllipsis(text, UiTextStyle.Label, CutColumnRoom);
         ShowACutText(text, OneFrame);
@@ -448,8 +435,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenANumberWiderThanItsCell_WhenItsTableIsDrawn_ThenItStartsAtItsLeftAndEndsWithAnEllipsis()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var number = "1.2.3.4.5.6.7.8.9"u8;
         var startLength = CountBytesBeforeAnEllipsis(number, UiTextStyle.Value, CutColumnRoom);
         ShowACutNumber(number);
@@ -472,8 +458,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(0.5f, false)]
     public void GivenATextAboutAsWideAsItsCellsRoom_WhenItsTableIsDrawn_ThenItIsWholeOnlyIfItFits(float narrowerBy, bool isWhole)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var width = Ui.MeasureText("Game time"u8).X + (Padding * 2) - narrowerBy;
         ShowATextInAColumn(width);
         ShowATextInAColumn(width);
@@ -492,8 +477,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenACutCell_WhenTheMouseRestsOnIt_ThenItsTooltipShowsAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOnACutTextsRow(CutColumnMiddle, seconds);
 
@@ -504,8 +488,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenACutCell_WhenTheMouseRestsOnAWholeCellInItsRow_ThenNeitherHasATooltip()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOnACutTextsRow(NoteColumnMiddle, Rest);
 
@@ -525,7 +508,7 @@ public sealed class StudioUiTableTests : IDisposable
         float y,
         bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowAButtonAfterATable(rowCount);
         _ = ShowAButtonAfterATable(rowCount);
 
@@ -538,8 +521,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithoutRows_WhenItIsDrawn_ThenItIsItsHeaderInItsFrame()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowAButtonAfterATable(0);
         _ = ShowAButtonAfterATable(0);
 
@@ -556,7 +538,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(true)]
     public void GivenATableLongerThanItsWindow_WhenARowOutOfSightIsAdded_ThenItCountsOnlyForAFittedWindowsWidth(bool isFitted)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, isFitted ? FittedWindowOptions : WindowOptions));
         StudioUi.BeginTable();
@@ -583,7 +565,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableLongerThanItsWindow_WhenItsRowsAreShown_ThenOnlyThoseAtLeastPartlyInSightAreDrawn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         ref readonly var clip = ref Ui.State.Clips[^1];
@@ -609,7 +591,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAClip_WhenARowIsCutOffAtItsTop_ThenItIsDrawnAndTheRowAboveItIsNot()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         var clip = new UiRectangle
@@ -640,7 +622,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(UiIcon.Info)]
     public void WhenACellHasAnIcon_ThenTheIconIsBeforeItsTextInItsColor(UiIcon icon)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -665,7 +647,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenATableBeginsOutsideAWindow_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.BeginTable();
@@ -677,7 +659,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnOpenDropdown_WhenATableBeginsInItsList_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowADropdown();
         ShowADropdown();
         Click(new Vector2(ContentLeft + 4, GetLineMiddle(0)));
@@ -697,7 +679,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAForm_WhenATableBeginsInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginForm();
@@ -714,7 +696,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnOpenTable_WhenAnotherBeginsInIt_ThenItIsAProblemAndTheFirstGoesOn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -733,7 +715,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenSameLineAfterAWidget_WhenATableBegins_ThenItIsAProblemAndTheTableStartsARowOfItsOwn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Checkbox("Clouds"u8, ref _isOn);
@@ -755,7 +737,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenAColumnIsAddedOutsideATable_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -771,7 +753,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithARow_WhenAColumnIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -791,7 +773,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatEnded_WhenARowIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -810,7 +792,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithoutAColumn_WhenARowIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -824,7 +806,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithoutAColumn_WhenItEnds_ThenItIsAProblemAndItTakesNoRoom()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -840,7 +822,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithoutARow_WhenACellIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -857,7 +839,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatEnded_WhenACellIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -875,7 +857,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenARowWithACellTooFew_WhenTheNextRowStarts_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -898,7 +880,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenALastRowWithACellTooFew_WhenTheTableEnds_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -918,7 +900,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenARowWithAllOfItsCells_WhenACellIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -940,7 +922,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatEnded_WhenItEndsAgain_ThenItIsAProblemAndItTakesNoMoreRoom()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -958,7 +940,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnOpenTable_WhenItsWindowEnds_ThenItIsAProblemAndTheNextWindowIsNotInATable()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -976,7 +958,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnOpenTable_WhenAWidgetIsAdded_ThenItIsAProblemAndItIsNotShown()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -994,7 +976,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatFillsItsRow_WhenSameLineIsCalled_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -1012,7 +994,7 @@ public sealed class StudioUiTableTests : IDisposable
     [InlineData(true)]
     public void GivenACellOrATable_WhenATooltipIsAddedAfterIt_ThenItIsAProblem(bool isAfterTheTable)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Checkbox("Clouds"u8, ref _isOn);
@@ -1033,7 +1015,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableWithSixteenColumns_WhenOneMoreIsAdded_ThenItIsAProblemAndItIsLeftOut()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -1054,7 +1036,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void WhenATablesLabelsAreOneByteOver256Together_ThenItIsAProblemAndTheLastIsLeftOut()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -1072,7 +1054,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenAnOpenTable_WhenTheUiStartsAgain_ThenItIsNotInTheTableOfTheUiBefore()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.BeginTable();
@@ -1093,7 +1075,7 @@ public sealed class StudioUiTableTests : IDisposable
     [Fact]
     public void GivenATableThatWasShown_WhenItIsShownAgain_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowEverythingInATable();
         Move(new Vector2(CutColumnMiddle, GetLineMiddle(1)));
         ShowEverythingInATable();
@@ -1654,16 +1636,17 @@ public sealed class StudioUiTableTests : IDisposable
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

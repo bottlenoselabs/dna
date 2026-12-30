@@ -44,7 +44,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAWidgetWithAMenu_WhenItIsRightClicked_ThenItsMenuOpensAtThePointer()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         var pointer = _first.Position + new Vector2(5, 6);
 
@@ -61,7 +61,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAWidgetWithAMenu_WhenItIsLeftClicked_ThenItsMenuDoesNotOpen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Click(Middle(_first));
@@ -74,7 +74,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenAnItemIsClicked_ThenTheItemSaysSoAndTheMenuCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         OpenFirstMenu();
 
         Click(Middle(_open));
@@ -89,7 +89,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenAnotherWidgetIsRightClicked_ThenItsMenuOpensInstead()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         OpenFirstMenu();
 
         RightClick(Middle(_second));
@@ -102,7 +102,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenARightClickIsElsewhere_ThenTheMenuCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         OpenFirstMenu();
 
         RightClick(Outside);
@@ -114,7 +114,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenALeftClickIsElsewhere_ThenTheMenuCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         OpenFirstMenu();
 
         Click(Outside);
@@ -126,7 +126,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAMenuThatWasClosed_WhenItsWidgetIsRightClicked_ThenTheMenuOpensAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         OpenFirstMenu();
         RightClick(Outside);
         Show();
@@ -142,7 +142,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [InlineData(Key.Menu, false)]
     public void GivenAFocusedWidget_WhenAMenuKeyThenDownAndEnterArePressed_ThenItsMenuOpensAndAnItemIsChosen(Key key, bool isWithShift)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Assert.True(Down(Key.Tab));
         Show();
@@ -173,7 +173,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenF10IsPressedWithoutShift_ThenItIsNotTheUis()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Assert.True(Down(Key.Tab));
         Show();
@@ -189,7 +189,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAMenuOpenedWithAKey_WhenEscapeIsPressed_ThenItClosesAndTheWidgetHasFocusAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Assert.True(Down(Key.Tab));
         Show();
@@ -212,7 +212,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void GivenAWidgetThatCannotHaveFocus_WhenAContextMenuBeginsAfterIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         StudioUi.Text("Text"u8);
@@ -226,7 +226,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void WhenAContextMenuBeginsOutsideAWindow_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Assert.False(StudioUi.BeginContextMenu());
@@ -237,7 +237,7 @@ public sealed class StudioUiContextMenuTests : IDisposable
     [Fact]
     public void WhenAContextMenuEndsWithoutABegin_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -342,14 +342,5 @@ public sealed class StudioUiContextMenuTests : IDisposable
         }
 
         StudioUi.EndWindow();
-    }
-
-    private void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

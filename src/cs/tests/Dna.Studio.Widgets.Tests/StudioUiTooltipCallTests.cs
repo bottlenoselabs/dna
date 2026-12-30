@@ -85,8 +85,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenATooltipAfterACheckbox_WhenTheMouseRestsOnTheCheckbox_ThenItShowsAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(OnTheCheckbox, ShowCheckbox, seconds);
 
@@ -97,8 +96,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterACheckbox_WhenItIsDrawn_ThenItIsUnderTheMiddleOfTheBoxAndItsLabel()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var width = GetTooltipWidth("Show clouds"u8);
         var left = MathF.Floor(GetCheckboxMiddle("Clouds"u8) - (width / 2));
         var right = left + width - 1;
@@ -118,8 +116,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterACheckbox_WhenTheCheckboxGetsKeyboardFocus_ThenItShowsAtOnce()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowCheckbox(OneFrame);
         Assert.True(Down(Key.Tab));
         ShowCheckbox(OneFrame);
@@ -134,8 +131,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterACheckbox_WhenTheCheckboxIsPressed_ThenItIsHiddenUntilTheMouseLeaves()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var middle = GetCheckboxMiddle("Clouds"u8);
         RestOn(OnTheCheckbox, ShowCheckbox, Rest);
         Assert.True(IsTooltipAt(DrawAndRead(), middle, Top));
@@ -159,8 +155,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenTwoCheckboxesWithTheSameTooltip_WhenTheMouseMovesToTheNext_ThenTheTooltipWaitsAgain()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var first = GetCheckboxMiddle("Clouds"u8);
         var second = GetCheckboxMiddle("Wind"u8);
         RestOn(OnTheCheckbox, ShowTwoCheckboxes, Rest);
@@ -179,8 +174,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenTwoTextsWithDifferentTooltips_WhenTheMouseMovesToTheNext_ThenTheTooltipWaitsAgain()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var first = ContentLeft + (Ui.MeasureText("12 meters a second"u8).X / 2);
         var second = ContentLeft + (Ui.MeasureText("From the west"u8).X / 2);
         RestOn(OnTheText, ShowTwoTexts, Rest);
@@ -201,8 +195,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(false, false)]
     public void GivenATooltipAfterASlider_WhenTheMouseRestsOnTheSlider_ThenItShowsOnTheRailAndNotOnTheLabel(bool isOnTheRail, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(isOnTheRail ? OnTheSlidersRail : OnTheSlidersLabel, ShowSlider, Rest);
 
@@ -214,8 +207,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenATooltipAfterText_WhenTheMouseRestsOnTheText_ThenItShowsAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(OnTheText, ShowText, seconds);
 
@@ -226,8 +218,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterAButtonWithACaption_WhenTheMouseRestsOnTheButton_ThenItShows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(OnTheButton, ShowButtonWithACaption, Rest);
 
@@ -241,8 +232,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(false, false)]
     public void GivenATooltipAfterAField_WhenTheMouseRestsOnTheField_ThenItShowsOnTheValueAndNotOnTheLabel(bool isOnTheValue, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(isOnTheValue ? OnTheFieldsValue : OnTheFormsLabel, ShowField, Rest);
 
@@ -258,8 +248,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAFormsLabelThatDoesNotFit_WhenTheMouseRestsOnItAndOnItsControl_ThenEachHasItsOwnTooltip()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Assert.True(ScreenMargin + GetTooltipWidth("A label that doesn't fit"u8) < FormControlMiddle);
         Assert.True(FormControlMiddle - (GetTooltipWidth("Sound volume"u8) / 2) > InTheLabelsTooltip);
 
@@ -283,8 +272,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenACheckboxAfterAnIconOnlyButton_WhenTheMouseRestsOnTheCheckbox_ThenItsOwnTooltipShows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var checkboxLeft = ContentLeft + UiSizes.RowHeight + Spacing;
         var middle = checkboxLeft + ((CheckboxSize + Spacing + Ui.MeasureText("Clouds"u8).X) / 2);
 
@@ -297,8 +285,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterText_WhenTheWidgetBeforeTheTextGetsFocus_ThenItDoesNotShow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var middle = ContentLeft + (Ui.MeasureText("12 meters a second"u8).X / 2);
         ShowCheckboxBeforeText(OneFrame);
         Assert.True(Down(Key.Tab));
@@ -319,8 +306,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(false, false)]
     public void GivenSameLineBeforeATooltip_WhenTheMouseRestsOnAWidget_ThenTheTooltipIsStillForTheOneBefore(bool isOnTheCheckbox, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var checkboxRight = ContentLeft + CheckboxSize + Spacing + Ui.MeasureText("Clouds"u8).X;
         var onTheButtonAfterIt = new Vector2(checkboxRight + Spacing + 6, FirstRowMiddle);
 
@@ -333,8 +319,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipAfterADropdown_WhenTheMouseRestsOnItsButton_ThenItShows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(OnTheDropdown, ShowDropdown, Rest);
 
@@ -345,8 +330,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAFocusedDropdownWithATooltip_WhenItsListOpensAndCloses_ThenTheTooltipIsHiddenWhileOpen()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowDropdown(OneFrame);
         Assert.True(Down(Key.Tab));
         ShowDropdown(OneFrame);
@@ -371,8 +355,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenATooltipAfterAnOption_WhenTheMouseRestsOnThatOption_ThenItShowsAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowDropdown(OneFrame);
         ShowDropdown(OneFrame);
         Move(OnTheDropdown);
@@ -393,8 +376,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenATooltipWithNoText_WhenTheMouseRestsOnItsWidget_ThenNothingShows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         RestOn(OnTheCheckbox, ShowCheckboxWithNoText, Rest);
 
@@ -407,7 +389,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAWindowWithoutWidgets_WhenATooltipIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame(OneFrame);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -420,7 +402,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAWindowThatEnded_WhenATooltipIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame(OneFrame);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Checkbox("Clouds"u8, ref _isOn);
@@ -435,7 +417,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAWidgetInTheWindowBefore_WhenATooltipIsAddedAtTheStartOfAWindow_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame(OneFrame);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Checkbox("Clouds"u8, ref _isOn);
@@ -451,7 +433,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAnIconOnlyButtonThatShowsItsName_WhenATooltipIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame(OneFrame);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Button("Step Forward"u8, UiIcon.Step);
@@ -465,7 +447,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenAWidgetWithATooltip_WhenASecondIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame(OneFrame);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Checkbox("Clouds"u8, ref _isOn);
@@ -481,7 +463,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     [Fact]
     public void GivenWidgetsWithTooltips_WhenTheyAreShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         RestOn(OnTheCheckbox, ShowTwoCheckboxes, Rest);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
@@ -733,16 +715,17 @@ public sealed class StudioUiTooltipCallTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

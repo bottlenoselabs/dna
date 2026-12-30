@@ -48,7 +48,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldThatWasClicked_WhenTextIsTyped_ThenItGoesInTheField()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         Focus();
 
         Assert.True(Type('a'));
@@ -67,7 +67,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [InlineData(Key.DownArrow)]
     public void GivenAFieldWithOneRow_WhenUpOrDownIsPressed_ThenTypingStaysWhereItWas(Key key)
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("ab"u8);
         FocusAtTheEnd();
         Press(Key.LeftArrow);
@@ -81,7 +81,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithOneRow_WhenALineBreakIsPasted_ThenItIsLeftOut()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         Focus();
 
         Assert.True(Type('a'));
@@ -95,7 +95,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithoutFocus_WhenTextIsTypedAndKeysArePressed_ThenTheyAreTheGames()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         Show();
 
         Assert.False(Type('a'));
@@ -109,7 +109,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenKeysArePressed_ThenTheyAreTheUisAndTextIsWantedUntilEscape()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         Focus();
 
         Assert.True(Down(Key.A));
@@ -127,7 +127,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenItIsNoLongerShown_ThenItWantsNoText()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         Focus();
 
         _isFieldHidden = true;
@@ -142,7 +142,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenArrowsArePressedInOneFrame_ThenTheyMoveOverWholeCharacters()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("aéb"u8);
         FocusAtTheEnd();
 
@@ -159,7 +159,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenBackspaceAndDeleteArePressed_ThenTheyRemoveWholeCharacters()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("aébé"u8);
         FocusAtTheEnd();
 
@@ -181,7 +181,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenArrowsHomeAndEndArePressed_ThenTheyMoveWhereTypingGoes()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("aéb"u8);
         FocusAtTheEnd();
 
@@ -203,7 +203,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenItIsClicked_ThenTypingGoesAtTheNearestCharacter()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("abc"u8);
         Show();
 
@@ -217,7 +217,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenATextThatIsAlmostFull_WhenCharactersAreTyped_ThenThoseThatDoNotFitAreLeftOut()
     {
-        InitializeOrSkip(4);
+        Initialize(4, isDrawn: false);
         _ = _text.Append("abc"u8);
         FocusAtTheEnd();
 
@@ -233,7 +233,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenALongTextIsTyped_ThenItScrollsSoWhereTypingGoesIsSeen()
     {
-        InitializeOrSkip(256);
+        Initialize(256, isDrawn: false);
         FocusAtTheEnd();
 
         for (var i = 0; i < 80; i++)
@@ -254,7 +254,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenNoForm_WhenAFieldIsShown_ThenItFillsTheRowWithItsLabelAtItsRight()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
 
         Show();
 
@@ -267,7 +267,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAForm_WhenAFieldIsShown_ThenItsLabelIsInTheLabelColumn()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _isInForm = true;
 
         Show();
@@ -279,8 +279,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAnEmptyField_WhenItIsDrawnWithAndWithoutFocus_ThenItHasItsPlaceholderInBothAndACaretOnlyWithFocus()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: true);
         Show();
         var unfocused = DrawAndRead();
         Focus();
@@ -302,7 +301,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenArrowsHomeAndEndArePressedWithShift_ThenTypingReplacesWhatTheySelect()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("abcd"u8);
         FocusAtTheEnd();
 
@@ -329,7 +328,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenASelection_WhenAnArrowIsPressedWithoutShift_ThenTheSelectionEndsAtItsSide()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("abcd"u8);
         FocusAtTheEnd();
 
@@ -351,7 +350,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenASelection_WhenDeleteOrBackspaceIsPressed_ThenOnePressRemovesIt()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("abcdef"u8);
         FocusAtTheEnd();
         Press(Key.Home);
@@ -377,7 +376,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenSelectAllCopyAndCutAreUsed_ThenTheyWorkOnTheSelection()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("aéb"u8);
         FocusAtTheEnd();
 
@@ -405,7 +404,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithoutFocus_WhenTextCommandsAreUsed_ThenTheyAreTheGames()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("ab"u8);
         Show();
 
@@ -418,7 +417,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFullText_WhenAllOfItIsSelectedAndTypedOver_ThenWhatIsTypedFits()
     {
-        InitializeOrSkip(4);
+        Initialize(4, isDrawn: false);
         _ = _text.Append("abcd"u8);
         FocusAtTheEnd();
 
@@ -431,7 +430,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenTheMouseIsDraggedOverIt_ThenItsTextIsSelected()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("abcdef"u8);
         Show();
         var textLeft = _field.Position.X + PaddingX;
@@ -452,8 +451,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenASelection_WhenItIsDrawnWithAndWithoutFocus_ThenItHasTheToggleOnFillAndNoCaretOnlyWithIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: true);
         _ = _text.Append("        "u8);
         FocusAtTheEnd();
         HoldShift(true);
@@ -483,7 +481,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [InlineData(Key.RightControl)]
     public void GivenAFocusedField_WhenArrowsArePressedWithAWordKey_ThenTheyMoveByWord(Key wordKey)
     {
-        InitializeOrSkip(32);
+        Initialize(32, isDrawn: false);
         _ = _text.Append("aB_9c cd.héllo"u8);
         FocusAtTheEnd();
 
@@ -506,7 +504,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenAnArrowIsPressedWithShiftAndAWordKey_ThenItSelectsByWord()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         _ = _text.Append("one two"u8);
         FocusAtTheEnd();
 
@@ -523,7 +521,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedField_WhenBackspaceAndDeleteArePressedWithAWordKey_ThenEachRemovesAWord()
     {
-        InitializeOrSkip(32);
+        Initialize(32, isDrawn: false);
         _ = _text.Append("one two.three"u8);
         FocusAtTheEnd();
 
@@ -542,7 +540,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenItIsDoubleClicked_ThenTheWordOrTheRunOfSpacesOrPunctuationIsSelected()
     {
-        InitializeOrSkip(32);
+        Initialize(32, isDrawn: false);
         _ = _text.Append("one  ..two héllo"u8);
         Show();
 
@@ -564,7 +562,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenTheMouseIsDraggedAfterADoubleClick_ThenTheWordStaysSelected()
     {
-        InitializeOrSkip(32);
+        Initialize(32, isDrawn: false);
         _ = _text.Append("one two three"u8);
         Show();
         var two = GetTextPosition("one t"u8);
@@ -585,7 +583,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
     [Fact]
     public void GivenATextThatIsNotAlive_WhenItsFieldIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip(16);
+        Initialize(16, isDrawn: false);
         var text = default(StringBounded);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
@@ -775,17 +773,18 @@ public sealed class StudioUiTextFieldTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip(int capacity)
+    private void Initialize(int capacity, bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        _text = StringBounded.Create(Memory.Allocator, capacity);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
-        _text = StringBounded.Create(Memory.Allocator, capacity);
     }
 
     private uint[] DrawAndRead()

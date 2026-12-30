@@ -50,7 +50,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void WhenTheTriggerIsClickedTwice_ThenThePopoverOpensUnderItAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         var top = _trigger.Position.Y + _trigger.Size.Y + PopupGap + UiSizes.BorderWidth + PopoverPadding;
@@ -71,7 +71,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenAControlInItIsClicked_ThenTheControlChangesAndThePopoverStaysOpen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Click(Middle(_first));
@@ -85,7 +85,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenAButtonOutsideOfItIsClicked_ThenTheButtonIsClickedAndThePopoverCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Click(Middle(_after));
@@ -99,7 +99,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenEscapeIsPressed_ThenItCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Assert.True(Down(Key.Escape));
@@ -111,7 +111,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAPopoverOpenedWithAClick_WhenEnterIsPressed_ThenItDoesNothingWithoutFocus()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Assert.False(Down(Key.Enter));
@@ -124,7 +124,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAClosedPopoverWithNothingToFocus_WhenEnterIsPressedInTheNextOne_ThenItDoesNothing()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         for (var i = 0; i < 5; i++)
         {
@@ -152,7 +152,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAPopoverOpenedWithEnter_WhenEnterIsPressedAgain_ThenItsFirstControlChanges()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
 
         Assert.True(Down(Key.Enter));
@@ -165,7 +165,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAPopoverOpenedWithEnter_WhenTabIsPressed_ThenFocusGoesRoundItsControls()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
 
         Assert.True(Down(Key.Tab));
@@ -186,7 +186,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAPopoverOpenedWithEnter_WhenEscapeIsPressed_ThenFocusGoesBackToTheTrigger()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
 
         Assert.True(Down(Key.Escape));
@@ -201,8 +201,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenItIsDrawn_ThenItsTriggerIsOn()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Show();
         Show();
         var closed = DrawAndRead();
@@ -221,7 +220,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAPopoverBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Assert.False(StudioUi.BeginPopover("Filters"u8, UiIcon.Filter));
@@ -232,7 +231,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
@@ -248,7 +247,7 @@ public sealed class StudioUiPopoverTests : IDisposable
     [Fact]
     public void GivenNoPopover_WhenAPopoverIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -355,16 +354,17 @@ public sealed class StudioUiPopoverTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

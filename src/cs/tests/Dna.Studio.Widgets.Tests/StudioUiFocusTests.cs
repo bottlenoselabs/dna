@@ -95,7 +95,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.W)]
     public void GivenNoFocus_WhenAKeyIsPressed_ThenItIsTheGames(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(FewButtons);
 
         Assert.False(Down(key));
@@ -109,7 +109,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenNoFocus_WhenTabIsPressed_ThenTheFirstWindowsTitleIsFocusedAndTheKeyIsTheUis()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(FewButtons);
 
         Assert.True(Down(Key.Tab));
@@ -124,7 +124,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenTabIsPressed_ThenItIsTheGames()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
 
         Assert.False(Down(Key.Tab));
         ShowNoWindow();
@@ -141,7 +141,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenTheFirstWidgetIsFocused_WhenTabIsPressed_ThenFocusGoesThroughTheRestAndTheTitleBackToIt()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         for (var index = 1; index < FewButtons; index++)
@@ -164,7 +164,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.RightShift)]
     public void GivenTheFirstWidgetIsFocused_WhenTabIsPressedWithShift_ThenFocusGoesBackwardsFromTheTitle(Key shift)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.False(Down(shift));
@@ -187,7 +187,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenTabIsPressedWhileShiftIsHeld_ThenFocusMovesBackwards()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -203,7 +203,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenTabIsHeld_ThenFocusKeepsMoving()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Repeat(Key.Tab));
@@ -217,7 +217,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenTabIsPressedTwiceBetweenTwoFrames_ThenFocusMovesOnce()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
@@ -230,7 +230,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenFocusThatMoved_WhenTabIsPressedWithShiftBeforeTheNextFrame_ThenItIsNotMovedBack()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
@@ -245,7 +245,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenTwoWindows_WhenTabIsPressed_ThenFocusGoesThroughEachOnesTitleAndWidgetsInOrder()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowTwoWindows();
         Assert.True(Down(Key.Tab));
         _ = ShowTwoWindows();
@@ -274,7 +274,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenTextBetweenTwoButtons_WhenTabIsPressed_ThenFocusSkipsWhatCannotBeFocused()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtonsAroundText();
         Assert.True(Down(Key.Tab));
         _ = ShowButtonsAroundText();
@@ -294,7 +294,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAFocusedButton_WhenEnterOrSpaceIsPressedAndHeld_ThenItIsPressedOnceAndTheKeyIsTheUis(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(key));
@@ -311,7 +311,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedButton_WhenEnterIsPressedBeforeFocusMoves_ThenTheButtonIsPressed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Enter));
@@ -324,7 +324,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedCheckbox_WhenEnterOrSpaceIsPressed_ThenItChanges()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var isOn = false;
         _ = ShowCheckbox(ref isOn);
         Assert.True(Down(Key.Tab));
@@ -346,7 +346,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedHeader_WhenEnterIsPressedTwice_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheHeader();
 
         Assert.True(Down(Key.Enter));
@@ -361,7 +361,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAnOpenHeader_WhenTabIsPressed_ThenFocusGoesIntoIt()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowHeaderWithAButton(out _);
         Assert.True(Down(Key.Tab));
         _ = ShowHeaderWithAButton(out _);
@@ -384,7 +384,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAFocusedDropdown_WhenEnterOrSpaceIsPressed_ThenItsListOpens(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
 
         Assert.True(Down(key));
@@ -397,7 +397,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenEscapeIsPressedRepeatedly_ThenItClosesTheListThenEndsFocusThenIsTheGames()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
         Assert.True(Down(Key.Enter));
         Assert.True(ShowDropdown());
@@ -420,7 +420,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenFocusMoves_ThenTheListCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDropdownAndAButton();
         Assert.True(Down(Key.Tab));
         _ = ShowDropdownAndAButton();
@@ -444,7 +444,7 @@ public sealed class StudioUiFocusTests : IDisposable
         float x,
         float y)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -480,7 +480,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.LeftAlt)]
     public void GivenAFocusedWidget_WhenAKeyTheUiDoesNotUseIsPressed_ThenItIsTheGames(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.False(Down(key));
@@ -500,7 +500,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.End)]
     public void GivenAFocusedButton_WhenAnArrowHomeOrEndIsPressed_ThenItIsTheUisAndDoesNothing(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(key));
@@ -526,7 +526,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [InlineData(Key.End)]
     public void GivenAFocusedWidget_WhenAKeyIsReleased_ThenItIsTheGames(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.False(Up(key));
@@ -538,7 +538,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenEscapeIsHeld_ThenItIsTheUisAndDoesNothing()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Repeat(Key.Escape));
@@ -549,7 +549,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void WhenAGameChoosesAnotherFocusKey_ThenThatKeyStartsFocusAndTabDoesNot()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.Equal(Key.Tab, Ui.FocusKey);
         _ = ShowButtons(FewButtons);
 
@@ -570,7 +570,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void WhenAGameTurnsTheFocusKeyOff_ThenNoKeyStartsFocus()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(FewButtons);
 
         Ui.FocusKey = Key.None;
@@ -585,7 +585,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAUiThatWasShutDown_WhenItIsInitializedAgain_ThenNothingIsFocusedAndTabStartsFocus()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Ui.FocusKey = Key.LeftAlt;
         StartFocusWith(Key.LeftAlt);
         Assert.False(Down(Key.LeftShift));
@@ -611,7 +611,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenItIsNotShown_ThenFocusEnds()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -632,7 +632,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenItIsHiddenAndShownAgain_ThenFocusDoesNotComeBack()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
         Assert.True(Down(Key.Tab));
         _ = ShowButtons(FewButtons);
@@ -649,8 +649,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenTwoOverlappingWindows_WhenAWidgetTakesFocus_ThenItsWindowComesToTheTop()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowTwoWindowsOverEachOther();
         ShowTwoWindowsOverEachOther();
         var before = DrawAndRead();
@@ -672,7 +671,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAWindowTooLowForItsWidgets_WhenOneTakesFocus_ThenItIsScrolledIntoTheWindow()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowLowWindow();
         _ = ShowLowWindow();
         Assert.True(Down(Key.Tab));
@@ -709,8 +708,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAButton_WhenItIsFocused_ThenItHasAnAccentOutlineTwoPixelsWideOnePixelOutsideOfIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowButtons(FewButtons);
         _ = ShowButtons(FewButtons);
         var before = DrawAndRead();
@@ -742,8 +740,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedButton_WhenFocusMovesToTheNext_ThenTheFirstHasNoOutline()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         FocusTheFirstButton(FewButtons);
 
         Assert.True(Down(Key.Tab));
@@ -757,8 +754,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedCheckbox_WhenItIsDrawnOffAndOn_ThenItHasAnOutlineAroundItsBox()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var isOn = false;
         _ = ShowCheckbox(ref isOn);
         Assert.True(Down(Key.Tab));
@@ -789,8 +785,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedDropdown_WhenItIsDrawn_ThenItHasAnOutlineAroundItsButton()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         FocusTheDropdown();
 
         _ = ShowDropdown();
@@ -808,8 +803,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedHeader_WhenItIsDrawn_ThenItHasAnOutlineInsideOfIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         FocusTheHeader();
 
         _ = ShowHeader();
@@ -824,7 +818,7 @@ public sealed class StudioUiFocusTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenFocusMovesAndKeysPress_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheFirstButton(FewButtons);
         _ = PressFocused();
 
@@ -1106,16 +1100,17 @@ public sealed class StudioUiFocusTests : IDisposable
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

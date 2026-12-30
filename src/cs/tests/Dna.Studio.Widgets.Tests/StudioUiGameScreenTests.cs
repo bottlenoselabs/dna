@@ -28,7 +28,7 @@ public sealed class StudioUiGameScreenTests : IDisposable
     [Fact]
     public void GivenAGameScreen_WhenADialogWithItsTitleIsCancelled_ThenOnlyTheDialogCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Assert.False(Show(out _));
         Assert.True(_isDialogOpen);
 
@@ -44,7 +44,7 @@ public sealed class StudioUiGameScreenTests : IDisposable
     [Fact]
     public void GivenAGameScreenAfterItsDialogClosed_WhenEscapeIsPressed_ThenTheScreenGoesBack()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _isDialogOpen = false;
         Assert.False(Show(out _));
 
@@ -56,7 +56,7 @@ public sealed class StudioUiGameScreenTests : IDisposable
     [Fact]
     public void WhenAWidgetIsShownInAGameScreen_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         GameUi.BeginScreen("Game"u8);
 
@@ -92,14 +92,5 @@ public sealed class StudioUiGameScreenTests : IDisposable
             MousePosition = Outside
         };
         return Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

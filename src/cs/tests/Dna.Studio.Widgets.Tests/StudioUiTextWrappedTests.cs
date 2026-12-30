@@ -33,7 +33,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void WhenATextThatFitsIsShown_ThenItIsOneLine()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         var size = Show("A short line"u8, WindowOptions);
 
@@ -43,7 +43,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenALongText_WhenItsLinesAreTaken_ThenItBreaksAtItsSpacesAndNoLineIsTooWide()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var remaining = "The clip couldn't be read again, so it stays as it was until its file is mended"u8;
         var whole = Utf8Strings.ToString(remaining);
         var lines = new List<string>();
@@ -65,7 +65,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenAWordThatJustFits_WhenItsLineIsTaken_ThenItStaysOnTheLine()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var remaining = "One two three"u8;
 
         var line = StudioUi.TakeNextLine(
@@ -80,7 +80,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenAWordThatIsTooWide_WhenItsLinesAreTaken_ThenItBreaksInsideOfItself()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var word = new string('é', 100);
         var text = Encoding.UTF8.GetBytes(word);
         ReadOnlySpan<byte> remaining = text;
@@ -106,7 +106,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [InlineData("", 0)]
     public void WhenATextWithItsOwnLinesIsShown_ThenItKeepsThem(string text, int lineCount)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         var size = Show(Encoding.UTF8.GetBytes(text), WindowOptions);
 
@@ -116,7 +116,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenNoRoom_WhenALineIsTaken_ThenItEndsAfterOneCharacter()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ReadOnlySpan<byte> noRoom = "éb"u8;
 
         _ = StudioUi.TakeNextLine(
@@ -130,7 +130,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenBytesThatAreNotText_WhenALineIsTaken_ThenItEndsAfterOneByte()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
 
         _ = StudioUi.TakeNextLine(
@@ -144,7 +144,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenAWindowThatFitsItsContent_WhenALongTextIsShown_ThenTheTextStaysOnOneLine()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var text = "The clip couldn't be read again, so it stays as it was until its file is mended"u8;
 
         var size = Show(text, default);
@@ -155,7 +155,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenATextLongerThanItsWindow_WhenItIsShown_ThenOnlyTheLinesInSightAreDrawn()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var word = "word "u8.ToArray();
         var screenful = Enumerable.Repeat(word, 200).SelectMany(bytes => bytes).ToArray();
         var longText = Enumerable.Repeat(word, 2000).SelectMany(bytes => bytes).ToArray();
@@ -171,7 +171,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenALongText_WhenItsWindowIsScrolled_ThenTheLinesInSightAreDrawn()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var text = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("word ", 2000)));
         _ = Show(text, WindowOptions);
         var countAtTheTop = Ui.State.Quads.Count;
@@ -200,7 +200,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     [Fact]
     public void GivenAMeasuredText_WhenItOrItsRoomChanges_ThenItIsMeasuredAgain()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var narrow = WindowOptions with { Size = new Vector2(120, 200) };
         var size = default(StudioUiWrappedSize);
 
@@ -233,14 +233,5 @@ public sealed class StudioUiTextWrappedTests : IDisposable
         StudioUi.EndWindow();
         Assert.Empty(LogMessages.Messages);
         return size;
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

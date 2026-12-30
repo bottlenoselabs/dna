@@ -44,7 +44,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenItsCloseButtonIsClicked_ThenItCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Press(CloseButton);
@@ -63,7 +63,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenACollapsedWindow_WhenItsCloseButtonIsClicked_ThenItClosesAndStaysCollapsed()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Window.IsCollapsed = true;
         Show();
@@ -78,7 +78,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenItsCloseButtonIsDragged_ThenItStaysOpenAndDoesNotMove()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         var position = Window.Position;
 
@@ -96,7 +96,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenTabGoesPastItsTitleAndEnterIsPressed_ThenItCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Down(Key.Tab);
@@ -112,7 +112,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindowWithoutACloseButton_WhenTheButtonsPlaceIsClicked_ThenItStaysOpen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowWithoutACloseButton();
 
         Press(CloseButton);
@@ -126,7 +126,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindowWithoutACloseButton_WhenTabGoesPastItsTitleAndEnterIsPressed_ThenItCollapses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowWithoutACloseButton();
 
         Down(Key.Tab);
@@ -142,7 +142,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAClosedWindow_WhenItIsOpenedAgain_ThenItIsWhereItWasAndOnTop()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Window.WantedPosition = new Vector2(60, 70);
         ShowWithAnother();
@@ -160,7 +160,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindowThatFitsItsTitle_WhenItHasACloseButton_ThenItHasRoomForTheButton()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         ShowFitted(true);
         var closable = Window.TitleWidth;
@@ -173,7 +173,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenANewOneIsShown_ThenTheTitleOfTheOneBeforeStaysInView()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("First"u8, default));
         StudioUi.EndWindow();
@@ -188,7 +188,7 @@ public sealed class StudioUiWindowTests : IDisposable
     [Fact]
     public void GivenAsManyWindowsAsTheUiHolds_WhenOneMoreIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Span<byte> title = stackalloc byte[1];
         for (var i = 0; i < StudioUi.MaximumWindowCount; i++)
@@ -294,14 +294,5 @@ public sealed class StudioUiWindowTests : IDisposable
             MousePosition = Outside
         };
         _ = Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

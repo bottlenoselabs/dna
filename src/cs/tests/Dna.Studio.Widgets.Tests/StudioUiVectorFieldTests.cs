@@ -51,7 +51,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void GivenAVectorField_WhenAnAxisLetterIsDragged_ThenOnlyItsAxisChanges()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _solid = new Vector3(1, 2, 3);
         Show();
         var letter = GetLetter(GetAxisField(_solidRow, 3, 1));
@@ -72,7 +72,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedAxis_WhenTabIsPressed_ThenFocusMovesToTheNextAxis()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _solid = new Vector3(1, 2, 3);
         Show();
         Click(Middle(GetAxisField(_solidRow, 3, 0)));
@@ -101,7 +101,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void GivenATwoAxisVector_WhenItsXAndItsYAreChanged_ThenItHasAFieldForEach()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _flat = new Vector2(10, 20);
         Show();
         var x = GetAxisField(_flatRow, 2, 0);
@@ -132,8 +132,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void WhenAVectorFieldIsDrawn_ThenEachLetterIsInItsAxisColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Show();
 
         var pixels = DrawAndRead();
@@ -146,8 +145,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedAxisOfAFieldWithATooltip_WhenItIsDrawn_ThenTheTooltipIsUnderAllOfTheAxes()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _isTooltipShown = true;
         Show();
         Assert.True(Down(Key.Tab));
@@ -173,7 +171,7 @@ public sealed class StudioUiVectorFieldTests : IDisposable
     [Fact]
     public void GivenAVectorFieldInAForm_WhenItsLastAxisIsTyped_ThenItsFieldsFillTheControlColumn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _solid = new Vector3(1, 2, 3);
         _isInForm = true;
         Show();
@@ -348,16 +346,17 @@ public sealed class StudioUiVectorFieldTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()
