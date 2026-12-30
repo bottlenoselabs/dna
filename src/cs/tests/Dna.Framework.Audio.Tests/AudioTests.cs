@@ -7,12 +7,14 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class AudioTests : IDisposable
 {
     private const short Quarter = 8_192;
+    private const string Name = "test.sound";
     private const int LongSampleCount = 4 * AudioVoice.FadeSampleCount;
 
-    private readonly string _name = "sound-" + Guid.NewGuid().ToString("N") + ".sound";
+    private readonly TestCookedAssets _assets = new();
     private readonly World _world = World.Create("Audio"u8);
 
     public AudioTests()
@@ -23,14 +25,12 @@ public sealed class AudioTests : IDisposable
         _world.Set(default(SoundQueue));
     }
 
-    private string CookedPath => Path.Combine(CookedAssets.Folder, _name);
-
     public void Dispose()
     {
         _world.Destroy();
         Audio.Shutdown();
         LogMessages.Release();
-        System.IO.File.Delete(CookedPath);
+        _assets.Dispose();
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class AudioTests : IDisposable
         var sound = Read(CookLong(Quarter)).Value;
         Play(sound, 1);
         _ = Mix(1);
-        System.IO.File.WriteAllBytes(CookedPath, Cook(1, 2 * Quarter));
+        _assets.Write(Name, Cook(1, 2 * Quarter));
 
         Audio.Reload();
         var faded = Mix(AudioVoice.FadeSampleCount + 1);
@@ -214,7 +214,7 @@ public sealed class AudioTests : IDisposable
         Assert.Equal(1UL, Audio.ReloadedCount);
         Assert.Equal(0, faded[^1]);
         Assert.Equal([0.5f, 0.5f], Mix(1));
-        Assert.Contains(_name, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains(Name, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class AudioTests : IDisposable
     public void GivenASound_WhenItsFileIsDamaged_ThenItStaysAsItWas()
     {
         var sound = Read(Cook(1, Quarter)).Value;
-        System.IO.File.WriteAllBytes(CookedPath, "damaged"u8.ToArray());
+        _assets.Write(Name, "damaged"u8);
 
         Audio.Reload();
         Play(sound, 1);
@@ -306,7 +306,7 @@ public sealed class AudioTests : IDisposable
 
     private Result<Sound> Read(byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(CookedPath, bytes);
-        return Sound.ReadFromFile(Encoding.UTF8.GetBytes(_name));
+        _assets.Write(Name, bytes);
+        return Sound.ReadFromFile(Encoding.UTF8.GetBytes(Name));
     }
 }

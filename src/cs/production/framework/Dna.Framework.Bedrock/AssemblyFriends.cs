@@ -3,6 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Assets")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Audio")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.Metal")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.WebGpu")]
@@ -28,6 +29,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Time")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Audio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Bedrock.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Collections.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Display.Tests")]

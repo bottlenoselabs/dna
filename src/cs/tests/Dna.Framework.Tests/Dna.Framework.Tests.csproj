@@ -16,7 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Dna.Framework.Assets.Tests/TestBundle.cs" Link="TestBundle.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/MovingJob.cs" Link="Entities/MovingJob.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestPosition.cs" Link="Entities/TestPosition.cs" />
@@ -25,7 +24,6 @@
     <Compile Include="../Dna.Framework.Entities.Tests/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
     <Compile Include="../Dna.Framework.Files.Tests/PlayerDataFolder.cs" Link="PlayerDataFolder.cs" />
     <Compile Include="../Dna.Framework.Files.Tests/PngImage.cs" Link="PngImage.cs" />
-    <Compile Include="../Dna.Framework.Gpu.Tests/CookedAssets.cs" Link="CookedAssets.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/GamesTexture.cs" Link="GamesTexture.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/TestGpu.cs" Link="TestGpu.cs" />
     <Compile Include="../Dna.Framework.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />

@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Audio")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Gpu")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.HotReload")]
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Audio.Tests")]

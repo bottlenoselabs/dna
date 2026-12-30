@@ -31,6 +31,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         "Utf8");
 
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
+        "bottlenoselabs.Dna.Framework.Audio",
         "bottlenoselabs.Dna.Framework.Display",
         "bottlenoselabs.Dna.Framework.Errors",
         "bottlenoselabs.Dna.Framework.Files",
@@ -42,7 +43,6 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableArray<string> Folders =
     [
-        "/Dna.Framework/Audio/",
         "/Dna.Framework.Memory/Cpu/",
         "/Dna.Framework.Memory/Pages/"
     ];

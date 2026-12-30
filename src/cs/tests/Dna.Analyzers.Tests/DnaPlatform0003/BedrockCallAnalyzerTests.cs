@@ -38,9 +38,8 @@ public sealed class BedrockCallAnalyzerTests
     }
 
     [Theory]
-    [InlineData("/dna/production/framework/Dna.Framework/Audio/Audio.cs")]
-    [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Audio\\Audio.cs")]
     [InlineData("/dna/production/framework/Dna.Framework.Memory/Cpu/CpuMemoryInfo.cs")]
+    [InlineData("C:\\dna\\production\\framework\\Dna.Framework.Memory\\Cpu\\CpuMemoryInfo.cs")]
     [InlineData("/dna/production/framework/Dna.Framework.Memory/Pages/MemoryPages.Unix.cs")]
     public async Task GivenAFolderThatWrapsTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string path)
     {
@@ -48,6 +47,7 @@ public sealed class BedrockCallAnalyzerTests
     }
 
     [Theory]
+    [InlineData("bottlenoselabs.Dna.Framework.Audio", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Display", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Errors", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Files", 0)]

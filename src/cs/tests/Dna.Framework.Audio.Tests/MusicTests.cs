@@ -12,7 +12,7 @@ public sealed class MusicTests : IDisposable
     private const short Quarter = 8_192;
     private const int Second = MusicStream.FadeSampleCount;
 
-    private readonly string _name = "music-" + Guid.NewGuid().ToString("N");
+    private readonly TestCookedAssets _assets = new();
 
     public MusicTests()
     {
@@ -25,10 +25,7 @@ public sealed class MusicTests : IDisposable
     {
         Audio.Shutdown();
         LogMessages.Release();
-        foreach (var path in Directory.EnumerateFiles(CookedAssets.Folder, _name + "*"))
-        {
-            System.IO.File.Delete(path);
-        }
+        _assets.Dispose();
     }
 
     [Fact]
@@ -278,11 +275,11 @@ public sealed class MusicTests : IDisposable
 
     private void Write(string name, byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(Path.Combine(CookedAssets.Folder, $"{_name}-{name}.music"), bytes);
+        _assets.Write($"{name}.music", bytes);
     }
 
     private byte[] GetPath(string name)
     {
-        return Encoding.UTF8.GetBytes($"{_name}-{name}.music");
+        return Encoding.UTF8.GetBytes($"{name}.music");
     }
 }

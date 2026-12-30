@@ -23,6 +23,7 @@
   <Folder Name="/production/framework/">
     <Project Path="production/framework/Dna.Framework/Dna.Framework.csproj" />
     <Project Path="production/framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
+    <Project Path="production/framework/Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
     <Project Path="production/framework/Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
     <Project Path="production/framework/Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />
     <Project Path="production/framework/Dna.Framework.Bedrock.Vulkan/Dna.Framework.Bedrock.Vulkan.csproj" />
@@ -63,6 +64,7 @@
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Assets.Tests/Dna.Framework.Assets.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Bedrock.Tests/Dna.Framework.Bedrock.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Display.Tests/Dna.Framework.Display.Tests.csproj" />
