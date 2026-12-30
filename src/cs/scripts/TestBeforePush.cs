@@ -57,7 +57,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame);
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest, []) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame, withoutAGpu);
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -136,16 +136,19 @@ bool BuildStopGame()
     return Run(new Step("Build StopGame", "dotnet", ["build", StopGame]));
 }
 
-bool Play(string test, string script)
+bool Play(
+    string test,
+    string script,
+    string[] options)
 {
     var steps = new List<Step>();
     foreach (var game in games)
     {
         var name = GetProjectName(game);
-        steps.Add(new Step($"{test} {name}", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu]));
+        steps.Add(new Step($"{test} {name}", script, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. options]));
     }
 
-    steps.Add(new Step($"{test} Examples.Triangle in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle", .. withoutAGpu]));
+    steps.Add(new Step($"{test} Examples.Triangle in Debug", script, ["Examples.Triangle", "artifacts/zero-cs/bin/Examples.Triangle/debug/Examples.Triangle", .. options]));
     return RunTogether(steps);
 }
 
