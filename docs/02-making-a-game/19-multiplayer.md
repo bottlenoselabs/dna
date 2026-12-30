@@ -75,7 +75,7 @@ session.Send();
 - **A client's clock can't be paused or slowed,** because the host's steps don't wait.
 - **`session.Destroy()` leaves the match,** and tells the others. A host that leaves ends it.
 - **`CreateFromCommandLine` gives a session that isn't alive** when nobody asked to host or join, so check `session.IsAlive` before `PlayStep`.
-- **`session.Status` says how a client is doing,** and `session.EndReason` why its match ended.
+- **`session.Status` says how a client is doing,** `session.Host` which address it joins, and `session.EndReason` why its match ended.
 - **Nothing is encrypted,** and a host can cheat. Join only a host that you trust.
 
 ## From the main menu

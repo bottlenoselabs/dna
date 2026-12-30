@@ -154,6 +154,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         Assert.Equal(MultiplayerRole.None, copy.Role);
         Assert.Equal(MultiplayerStatus.None, copy.Status);
         Assert.Equal(0, copy.Port);
+        Assert.True(copy.Host.IsNone);
         Assert.False(App.IsMultiplayer);
     }
 
@@ -180,6 +181,19 @@ public sealed class MultiplayerSessionTests : IDisposable
         _client.Destroy();
 
         Assert.False(Multiplayer.IsClient);
+    }
+
+    [Fact]
+    public void GivenAClient_WhenItsMatchEnds_ThenItStillSaysWhichHostItJoined()
+    {
+        var host = GetAddress(4000);
+        _client = MultiplayerSession.CreateClient(CreateOptions(), host).Value;
+        Assert.Equal(host, _client.Host);
+
+        _client.Leave(MultiplayerEndReason.NoAnswer);
+
+        Assert.Equal(MultiplayerStatus.Ended, _client.Status);
+        Assert.Equal(host, _client.Host);
     }
 
     [Fact]

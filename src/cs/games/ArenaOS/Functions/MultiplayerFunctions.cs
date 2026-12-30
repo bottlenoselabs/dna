@@ -7,6 +7,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal static class MultiplayerFunctions
 {
+    public const int MostMessageBytes = 64;
+
     private const int HeaderBytes = sizeof(int) + sizeof(ulong);
 
     public static bool TryCreateSession(int stepsPerSecond, out MultiplayerSession session)
@@ -109,12 +111,27 @@ internal static class MultiplayerFunctions
         world.Get<LocalPlayer>().Index = 0;
     }
 
-    public static StringSpan GetMessage(MultiplayerEndReason reason)
+    public static void WriteMessage(MultiplayerSession session, StringBounded message)
+    {
+        if (session.Status != MultiplayerStatus.Ended)
+        {
+            _ = message.AppendFormat("Waiting for the host at {0}"u8, session.Host);
+        }
+        else if (session.EndReason == MultiplayerEndReason.NoAnswer)
+        {
+            _ = message.AppendFormat("The host at {0} doesn't answer"u8, session.Host);
+        }
+        else
+        {
+            _ = message.Append(GetMessage(session.EndReason));
+        }
+    }
+
+    private static StringSpan GetMessage(MultiplayerEndReason reason)
     {
         return reason switch
         {
             MultiplayerEndReason.Left => "The host ended the match"u8,
-            MultiplayerEndReason.NoAnswer => "The host doesn't answer"u8,
             MultiplayerEndReason.LostConnection => "The connection to the host was lost"u8,
             MultiplayerEndReason.OtherVersion => "The host has another version of the game"u8,
             MultiplayerEndReason.HostIsFull => "The match is full"u8,

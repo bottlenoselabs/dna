@@ -29,6 +29,8 @@ public readonly struct MultiplayerSession
 
     public ushort Port => IsAlive ? State.Socket.Port : (ushort)0;
 
+    public NetworkAddress Host => Role == MultiplayerRole.Client ? State.Client.Host : default;
+
     public MultiplayerEndReason EndReason => Role == MultiplayerRole.Client ? State.Client.EndReason : MultiplayerEndReason.None;
 
     public MultiplayerStatus Status => Role switch

@@ -10,7 +10,6 @@ internal partial struct MultiplayerClient
     private static readonly TimeSpan JoinTime = TimeSpan.FromMilliseconds(250);
 
     private MultiplayerRules _rules;
-    private NetworkAddress _host;
     private MultiplayerSteps _steps;
     private MultiplayerInputs _inputs;
     private MultiplayerStateHash _stateHash;
@@ -36,6 +35,8 @@ internal partial struct MultiplayerClient
     public MultiplayerOutbox Outbox;
 
     public TimeSpan Now { get; set; }
+
+    public NetworkAddress Host { get; private init; }
 
     public MultiplayerStatus Status { get; private set; }
 
@@ -69,7 +70,7 @@ internal partial struct MultiplayerClient
         return new MultiplayerClient
         {
             _rules = rules,
-            _host = host,
+            Host = host,
             _steps = MultiplayerSteps.Create(rules.StepCapacity),
             _world = ArrayFrozen.Create<byte>(Memory.Allocator, MultiplayerRules.MostWorldBytes),
             _nonce = nonce,
@@ -198,7 +199,7 @@ internal partial struct MultiplayerClient
 
         if (_connection != 0)
         {
-            Outbox.AddLeave(_host, _connection, reason);
+            Outbox.AddLeave(Host, _connection, reason);
         }
 
         Finish(reason);
@@ -252,7 +253,7 @@ internal partial struct MultiplayerClient
     {
         Status = MultiplayerStatus.Ended;
         EndReason = reason;
-        Log.Info("The match with {0} ended after step {1}: {2}"u8, _host, StepCount, MultiplayerEndReasonFunctions.GetName(reason));
+        Log.Info("The match with {0} ended after step {1}: {2}"u8, Host, StepCount, MultiplayerEndReasonFunctions.GetName(reason));
     }
 
     private void SendJoin()
@@ -262,7 +263,7 @@ internal partial struct MultiplayerClient
         writer.Write(_connection);
         writer.Write(_nonce);
         writer.Write(_rules.Version[..]);
-        Outbox.Add(_host, writer.Written);
+        Outbox.Add(Host, writer.Written);
     }
 
     private void SendInputs()
@@ -285,6 +286,6 @@ internal partial struct MultiplayerClient
             writer.Write(_inputs[i][.._rules.InputBytes]);
         }
 
-        Outbox.Add(_host, writer.Written);
+        Outbox.Add(Host, writer.Written);
     }
 }

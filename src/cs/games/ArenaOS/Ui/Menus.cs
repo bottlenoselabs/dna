@@ -186,12 +186,12 @@ internal struct Menus
     private void ShowSession(MultiplayerSession session)
     {
         var isEnded = session.Status == MultiplayerStatus.Ended;
-        var screenOptions = new GameUiScreenOptions
-        {
-            Kicker = isEnded ? MultiplayerFunctions.GetMessage(session.EndReason) : "Waiting for the host"u8
-        };
+        var message = Memory.LocalStack.CreateStringBounded(MultiplayerFunctions.MostMessageBytes);
+        MultiplayerFunctions.WriteMessage(session, message);
+        var screenOptions = new GameUiScreenOptions { Kicker = message };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
         GameUi.BeginScreen(isEnded ? "Match ended"u8 : "Joining"u8, screenOptions);
+        message.Destroy();
         GameUi.BeginMenu(menuOptions);
         ShowQuitButton();
         GameUi.EndMenu();
