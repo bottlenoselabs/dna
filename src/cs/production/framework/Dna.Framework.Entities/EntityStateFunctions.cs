@@ -10,7 +10,7 @@ internal static class EntityStateFunctions
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
         var describer = default(TDescriber);
-        var hash = AppStateHash.Add(AppStateHash.Empty, describer.NameHash);
+        var hash = BytesHash.Add(BytesHash.Empty, describer.NameHash);
         var ranges = describer.StateRanges;
         if (!CheckSize<T, TDescriber>() || ranges.IsEmpty)
         {
@@ -19,14 +19,14 @@ internal static class EntityStateFunctions
 
         if (ranges.Length == 2 && ranges[1] == sizeof(T))
         {
-            return AppStateHash.Add(hash, rows);
+            return BytesHash.Add(hash, rows);
         }
 
         for (var row = 0; row < rows.Length; row += sizeof(T))
         {
             for (var range = 0; range < ranges.Length; range += 2)
             {
-                hash = AppStateHash.Add(hash, rows.Slice(row + ranges[range], ranges[range + 1]));
+                hash = BytesHash.Add(hash, rows.Slice(row + ranges[range], ranges[range + 1]));
             }
         }
 
@@ -135,7 +135,7 @@ internal static class EntityStateFunctions
     {
         foreach (ref readonly var entity in entities)
         {
-            hash = AppStateHash.Add(hash, ((ulong)entity.Generation << 32) | (uint)entity.Slot);
+            hash = BytesHash.Add(hash, ((ulong)entity.Generation << 32) | (uint)entity.Slot);
         }
 
         return hash;

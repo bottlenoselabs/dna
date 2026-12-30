@@ -3,18 +3,18 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class AppStateHashTests
+public sealed class BytesHashTests
 {
     [Fact]
     public void WhenAnyByteDiffers_ThenTheHashDiffers()
     {
         var bytes = new byte[(11 * sizeof(ulong)) + 3];
-        var hashes = new HashSet<ulong> { AppStateHash.Add(AppStateHash.Empty, bytes) };
+        var hashes = new HashSet<ulong> { BytesHash.Add(BytesHash.Empty, bytes) };
 
         for (var i = 0; i < bytes.Length; i++)
         {
             bytes[i] = 1;
-            _ = hashes.Add(AppStateHash.Add(AppStateHash.Empty, bytes));
+            _ = hashes.Add(BytesHash.Add(BytesHash.Empty, bytes));
             bytes[i] = 0;
         }
 

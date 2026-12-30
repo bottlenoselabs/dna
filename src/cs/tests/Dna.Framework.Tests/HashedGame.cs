@@ -18,7 +18,7 @@ internal struct HashedGame : IApp
         FrameCount = 0;
         Span<int> scores = [1, 2, 3];
         var world = World.Create("Hashed"u8);
-        world.Set(default(TestState));
+        world.Set(default(TestRecord));
         while (App.BeginFrame(out var frame))
         {
             FrameCount++;
@@ -30,7 +30,7 @@ internal struct HashedGame : IApp
 
             if (FrameCount == DifferentWorldFrame)
             {
-                world.Get<TestState>().Count++;
+                world.Get<TestRecord>().Runs++;
             }
 
             if (IsHashing)

@@ -23,9 +23,9 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        if (GameLibrary.IsListing)
+        if (SystemLibrary.IsListing)
         {
-            GameLibrary.AddLayout<T, TDescriber>();
+            SystemLibrary.AddLayout<T, TDescriber>();
             return;
         }
 
@@ -40,9 +40,9 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        if (GameLibrary.IsListing)
+        if (SystemLibrary.IsListing)
         {
-            GameLibrary.AddLayout<T, TDescriber>();
+            SystemLibrary.AddLayout<T, TDescriber>();
             return;
         }
 
@@ -57,9 +57,9 @@ public readonly struct EntityTypeRegistry
         where T : unmanaged
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
-        if (GameLibrary.IsListing)
+        if (SystemLibrary.IsListing)
         {
-            GameLibrary.AddLayout<T, TDescriber>();
+            SystemLibrary.AddLayout<T, TDescriber>();
             return;
         }
 
@@ -73,7 +73,7 @@ public readonly struct EntityTypeRegistry
     public void AddName<T>(ulong nameHash)
         where T : unmanaged
     {
-        if (!GameLibrary.IsListing)
+        if (!SystemLibrary.IsListing)
         {
             _ = EntityComponentIndex<T>.Register(nameHash);
         }
@@ -84,15 +84,15 @@ public readonly struct EntityTypeRegistry
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
         SetSystemDescriber<T, TDescriber>();
-        if (GameLibrary.IsListing)
+        if (SystemLibrary.IsListing)
         {
-            GameLibrary.AddLayout<T, TDescriber>();
+            SystemLibrary.AddLayout<T, TDescriber>();
         }
 
-        if (GameLibrary.IsRegistering)
+        if (SystemLibrary.IsRegistering)
         {
             SystemFunctions<T>.CreateState(out var system);
-            GameLibrary.Add(system);
+            SystemLibrary.Add(system);
         }
     }
 
@@ -101,15 +101,15 @@ public readonly struct EntityTypeRegistry
         where TDescriber : unmanaged, IEntityTypeDescriber<T>
     {
         SetSystemDescriber<T, TDescriber>();
-        if (GameLibrary.IsListing)
+        if (SystemLibrary.IsListing)
         {
-            GameLibrary.AddLayout<T, TDescriber>();
+            SystemLibrary.AddLayout<T, TDescriber>();
         }
 
-        if (GameLibrary.IsRegistering)
+        if (SystemLibrary.IsRegistering)
         {
             ParallelSystemFunctions<T>.CreateState(out var system);
-            GameLibrary.Add(system);
+            SystemLibrary.Add(system);
         }
     }
 
