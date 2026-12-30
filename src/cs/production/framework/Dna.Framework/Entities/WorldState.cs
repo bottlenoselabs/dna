@@ -1036,6 +1036,7 @@ internal partial struct WorldState
         return ref table.Columns.GetRef<EntityTableColumn>(column).Memory.Block;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ref MemoryBlock GetColumnBlock(
         ref EntityTableState table,
         int component)
