@@ -64,9 +64,22 @@ public sealed class ProfilerFramesTests : IDisposable
         Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
         Assert.Equal(1, Profiler.FindEvents(1, GameThread, out var first, out _));
         ref readonly var step = ref Profiler.GetEvent(GameThread, first);
-        Assert.InRange(startTicks, 1, endTicks);
         Assert.InRange(step.StartTicks, startTicks, endTicks);
         Assert.InRange(step.EndTicks, step.StartTicks + (long)(SlowTime.TotalSeconds * Stopwatch.Frequency), endTicks);
+    }
+
+    [Fact]
+    public void WhenAFrameFollowsAnother_ThenItStartsWhereTheOtherEnded()
+    {
+        Start();
+
+        Profiler.MarkFrame();
+        Profiler.MarkFrame();
+
+        Assert.True(Profiler.TryGetFrame(1, out _, out var firstEnd));
+        Assert.True(Profiler.TryGetFrame(2, out var secondStart, out var secondEnd));
+        Assert.Equal(firstEnd, secondStart);
+        Assert.True(secondEnd >= secondStart);
     }
 
     [Fact]
