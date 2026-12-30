@@ -258,17 +258,6 @@ public sealed class StudioConnectionTests : IDisposable
         Assert.Equal(expected, reloads);
     }
 
-    [Fact]
-    public void GivenAGameThatStudioStarted_WhenItsConnectionIsShutDown_ThenReloadsAreNoLongerTold()
-    {
-        StudioConnection.Initialize(true);
-        Assert.True(Assets.IsStudioTold);
-
-        StudioConnection.Shutdown();
-
-        Assert.False(Assets.IsStudioTold);
-    }
-
     private void StopGame()
     {
         if (_game is { HasExited: false })

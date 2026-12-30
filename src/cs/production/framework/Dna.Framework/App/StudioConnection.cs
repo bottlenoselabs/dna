@@ -20,6 +20,8 @@ public static class StudioConnection
     private static bool _isTypingTold;
     private static bool _hasEnded;
 
+    private static StringSpan ReloadPrefix => "\nreload "u8;
+
     public static void Update(ref GameClock clock)
     {
         if (!_requests.IsAlive)
@@ -72,7 +74,6 @@ public static class StudioConnection
         {
             _requests = LineBuffer.Create(RequestCapacity);
             _clockRequests = LineBuffer.Create(ClockRequestCapacity);
-            Assets.IsStudioTold = true;
         }
     }
 
@@ -99,6 +100,7 @@ public static class StudioConnection
         while (length > 0);
 
         TellIfTyping();
+        TellReloads();
         if (_hasEnded)
         {
             StudioView.Abandon();
@@ -109,7 +111,6 @@ public static class StudioConnection
     {
         _requests.Destroy();
         _clockRequests.Destroy();
-        Assets.IsStudioTold = false;
         _isAnswerDue = false;
         _isPerfDue = false;
         _isPausedByStudio = false;
@@ -227,6 +228,24 @@ public static class StudioConnection
         if (!ParentProgram.WriteOutput(isTyping ? "\ntyping 1\n"u8 : "\ntyping 0\n"u8).IsError)
         {
             _isTypingTold = isTyping;
+        }
+    }
+
+    private static void TellReloads()
+    {
+        while (HotReload.PollEvent(out var reloadEvent))
+        {
+            if (reloadEvent.Type != HotReloadEventType.AssetReloaded)
+            {
+                continue;
+            }
+
+            var line = Memory.LocalStack.CreateStringBounded(ReloadPrefix.Length + reloadEvent.Path.Length + 1);
+            _ = line.Append(ReloadPrefix);
+            _ = line.Append(reloadEvent.Path);
+            _ = line.Append("\n"u8);
+            _ = ParentProgram.WriteOutput(line.AsUtf8());
+            line.Destroy();
         }
     }
 

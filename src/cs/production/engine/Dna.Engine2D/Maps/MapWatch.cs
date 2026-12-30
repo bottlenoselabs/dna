@@ -6,6 +6,6 @@ namespace bottlenoselabs.Dna.Engine2D;
 [NotState]
 internal struct MapWatch
 {
-    public int CookedCount;
+    public int AssetChangeCount;
     public int EditCount;
 }

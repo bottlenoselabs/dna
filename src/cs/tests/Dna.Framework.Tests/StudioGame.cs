@@ -40,8 +40,8 @@ internal struct StudioGame : IApp
     {
         Console.WriteLine(Audio.IsPlaying ? SoundLine : "silence");
         Console.Write("unfinished");
-        Assets.NoteReload("textures/wood.texture"u8);
-        Assets.NoteReload(default);
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, "textures/wood.texture"u8));
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, default));
         GpuTexture slowTexture = default;
         if (App.SharedState.IsShownInStudio)
         {

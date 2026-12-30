@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class GpuShaderReloads
 {
     private static GpuReloadList _reloads;
-    private static int _cookedCount;
+    private static int _assetChangeCount;
     private static bool _isEnabled;
 
     public static int ReloadedCount { get; private set; }
@@ -14,7 +14,7 @@ internal static class GpuShaderReloads
     public static void Initialize()
     {
         _isEnabled = Assets.HasRaw();
-        _cookedCount = Assets.CookedCount;
+        _assetChangeCount = HotReload.AssetChangeCount;
     }
 
     public static void Shutdown()
@@ -57,9 +57,9 @@ internal static class GpuShaderReloads
 
     public static void Poll()
     {
-        if (_cookedCount != Assets.CookedCount)
+        if (_assetChangeCount != HotReload.AssetChangeCount)
         {
-            _cookedCount = Assets.CookedCount;
+            _assetChangeCount = HotReload.AssetChangeCount;
             Reload();
         }
     }
@@ -135,7 +135,7 @@ internal static class GpuShaderReloads
 
         ReloadedCount++;
         Log.Info("The shader '{0}' was reloaded."u8, reload.Path);
-        Assets.NoteReload(reload.Path);
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, reload.Path));
     }
 
     private static void Add(

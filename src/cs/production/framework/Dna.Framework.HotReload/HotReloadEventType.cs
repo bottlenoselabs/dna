@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct AssetsSharedState
+[PublicAPI]
+public enum HotReloadEventType
 {
-    public MemoryLock Lock;
-    public long ReloadCount;
-    public AssetReloads Reloads;
+    None,
+    AssetReloaded
 }

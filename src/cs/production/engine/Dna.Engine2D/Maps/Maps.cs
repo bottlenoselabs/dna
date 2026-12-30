@@ -11,7 +11,7 @@ public static class Maps
         world.Set(map);
         var watch = new MapWatch
         {
-            CookedCount = Assets.CookedCount,
+            AssetChangeCount = HotReload.AssetChangeCount,
             EditCount = map.EditCount
         };
         world.Set(watch);
@@ -30,12 +30,12 @@ public static class Maps
     {
         ref var watch = ref world.Get<MapWatch>();
         ref var map = ref world.Get<Map>();
-        if (watch.CookedCount == Assets.CookedCount || map.HasUnsavedEdits)
+        if (watch.AssetChangeCount == HotReload.AssetChangeCount || map.HasUnsavedEdits)
         {
             return false;
         }
 
-        watch.CookedCount = Assets.CookedCount;
+        watch.AssetChangeCount = HotReload.AssetChangeCount;
         var result = Map.ReadFromFile(map.Path);
         if (result.IsError)
         {
@@ -66,7 +66,7 @@ public static class Maps
         if (isChanged)
         {
             Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
-            Assets.NoteReload(cooked.Path);
+            HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, cooked.Path));
         }
 
         return isChanged;

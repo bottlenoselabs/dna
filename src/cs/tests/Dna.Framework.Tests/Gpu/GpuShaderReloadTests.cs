@@ -23,7 +23,7 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void Dispose()
     {
         GpuDevice.Shutdown();
-        Assets.StopWatching();
+        HotReload.Shutdown();
         LogMessages.Release();
         System.IO.File.Delete(CookedPath);
         System.IO.File.Delete(ChangedListPath);
@@ -52,7 +52,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        Assets.StartWatching();
+        HotReload.Initialize();
         Assert.True(DirectoryWatcher.IsStarted);
 
         var image = Read("image");
@@ -62,7 +62,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         while (GpuShaderReloads.ReloadedCount == reloadedCount && System.Diagnostics.Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5))
         {
-            Assets.PollCooked();
+            HotReload.Poll();
             GpuShaderReloads.Poll();
             System.Threading.Thread.Sleep(10);
         }

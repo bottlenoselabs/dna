@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class GpuTextureReloads
 {
     private static GpuReloadList _reloads;
-    private static int _cookedCount;
+    private static int _assetChangeCount;
     private static bool _isEnabled;
 
     public static int ReloadedCount { get; private set; }
@@ -14,7 +14,7 @@ internal static class GpuTextureReloads
     public static void Initialize()
     {
         _isEnabled = Assets.HasRaw();
-        _cookedCount = Assets.CookedCount;
+        _assetChangeCount = HotReload.AssetChangeCount;
     }
 
     public static void Shutdown()
@@ -51,9 +51,9 @@ internal static class GpuTextureReloads
 
     public static void Poll()
     {
-        if (_cookedCount != Assets.CookedCount)
+        if (_assetChangeCount != HotReload.AssetChangeCount)
         {
-            _cookedCount = Assets.CookedCount;
+            _assetChangeCount = HotReload.AssetChangeCount;
             Reload();
         }
     }
@@ -136,6 +136,6 @@ internal static class GpuTextureReloads
 
         ReloadedCount++;
         Log.Info("The texture '{0}' was reloaded."u8, path);
-        Assets.NoteReload(path);
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, path));
     }
 }
