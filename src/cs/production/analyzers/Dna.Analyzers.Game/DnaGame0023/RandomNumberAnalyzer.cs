@@ -14,7 +14,7 @@ public sealed class RandomNumberAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0023",
         "Games don't use .NET's random numbers",
-        "'{0}' can give something else when a game is replayed: use RandomGenerator, from bottlenoselabs.Dna.Runtime");
+        "'{0}' can give something else when a game is replayed: use RandomGenerator, from bottlenoselabs.Dna.Framework");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];
 

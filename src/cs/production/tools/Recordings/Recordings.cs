@@ -5,7 +5,6 @@
 
 using System.Text;
 using bottlenoselabs.Dna.Framework;
-using bottlenoselabs.Dna.Runtime;
 
 if (args.Length != 2)
 {

@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using System.Globalization;
-using Process = System.Diagnostics.Process;
+using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -16,7 +16,7 @@ public sealed class StudioViewTests : IDisposable
     private const int BytesPerPixel = 4;
 
     private GpuSharedTextures _textures;
-    private Process? _game;
+    private SystemProcess? _game;
 
     public void Dispose()
     {
@@ -169,7 +169,7 @@ public sealed class StudioViewTests : IDisposable
             UseShellExecute = false
         };
         start.Environment[StudioGame.Variable] = format.ToString();
-        _game = Process.Start(start)!;
+        _game = SystemProcess.Start(start)!;
         GpuSharedTextures.StopLending();
         _game.StandardInput.AutoFlush = true;
     }

@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Text;
-using Process = System.Diagnostics.Process;
+using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -297,7 +297,7 @@ public sealed class AssetBundleTests : IDisposable
     {
         if (TargetPlatform.IsWindows)
         {
-            using var process = Process.GetCurrentProcess();
+            using var process = SystemProcess.GetCurrentProcess();
             return process.HandleCount;
         }
 

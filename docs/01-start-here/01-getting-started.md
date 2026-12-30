@@ -93,14 +93,16 @@ To build and test as CI does, before you send a change upstream, see [Testing](.
 | Its memory | What the computer has | At most 4 GB |
 | One `ArrayDynamic`, or all arrays on one [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) | At most 2 GB, or what `MemoryOptions.MaximumStackBytes` says | At most 16 MB, or what that says. It's all taken at once |
 
-## Runtime, framework and engine
+## Framework and engine
 
-DNA has three levels:
+DNA has two levels:
 
-- **`Dna.Runtime` is for any program:** a game, an app or a tool. It has memory, threads, files, UDP sockets, text and maths, such as `Sin` and vectors.
-- **DNA Framework is for any game,** in 2D or 3D. It has entities, the GPU, input, the Ui and plugins. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
+- **DNA Framework is for any app,** such as a game in 2D or 3D, or a tool.
+  - It has memory, threads, files, UDP sockets, text, maths, entities, the GPU, input, the Ui and plugins.
+  - What an app can use alone is a project of its own, such as `Dna.Framework.Files`.
+  - The app owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
 - **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. DNA Engine 3D comes later: see the [roadmap](02-roadmap.md#next).
 
 Each level is built on the ones under it, and each arrow goes from what calls to what's called.
 
-![DNA's levels, from the top: the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; Dna.Runtime; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, both engines call DNA Framework, DNA Framework calls Dna.Runtime, and Dna.Runtime calls the operating system and drivers, and later consoles.](framework-and-engine.svg)
+![DNA's levels, from the top: the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, both engines call DNA Framework, and DNA Framework calls the operating system and drivers, and later consoles.](framework-and-engine.svg)

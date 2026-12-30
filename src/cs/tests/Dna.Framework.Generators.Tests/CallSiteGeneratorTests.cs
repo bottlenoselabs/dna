@@ -14,12 +14,11 @@ public sealed class CallSiteGeneratorTests
         .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
         .Select(x => MetadataReference.CreateFromFile(x)),
-        MetadataReference.CreateFromFile(typeof(bottlenoselabs.Dna.Runtime.LogCallSite).Assembly.Location)
+        MetadataReference.CreateFromFile(typeof(bottlenoselabs.Dna.Framework.LogCallSite).Assembly.Location)
     ];
 
     private const string Snippet = """
         using bottlenoselabs.Dna.Framework;
-        using bottlenoselabs.Dna.Runtime;
 
         namespace Game;
 
@@ -58,15 +57,15 @@ public sealed class CallSiteGeneratorTests
 
         Assert.Empty(diagnostics);
         Assert.Equal(8, source.Split("[global::System.Runtime.CompilerServices.InterceptsLocationAttribute(").Length - 1);
+        Assert.Contains("\"Systems/Game.cs\"u8, 9)", source, StringComparison.Ordinal);
         Assert.Contains("\"Systems/Game.cs\"u8, 10)", source, StringComparison.Ordinal);
-        Assert.Contains("\"Systems/Game.cs\"u8, 11)", source, StringComparison.Ordinal);
-        Assert.Contains("\"Systems/Game.cs\"u8, 13)", source, StringComparison.Ordinal);
-        Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
-        Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Runtime.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 15)", source, StringComparison.Ordinal);
-        Assert.Contains("(this global::bottlenoselabs.Dna.Runtime.MemoryStack @stack, ", source, StringComparison.Ordinal);
-        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite5, \"Systems/Game.cs\"u8, 16))", source, StringComparison.Ordinal);
-        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite6, \"Systems/Game.cs\"u8, 17))", source, StringComparison.Ordinal);
-        Assert.Contains("StackExtensions.CreateItems<T>(@stack, @count, global::bottlenoselabs.Dna.Runtime.MemoryCallSite.Get(ref _callSite7, \"Systems/Game.cs\"u8, 19))", source, StringComparison.Ordinal);
+        Assert.Contains("\"Systems/Game.cs\"u8, 12)", source, StringComparison.Ordinal);
+        Assert.Contains("LogCallSite.Get(ref _callSite3, \"Systems/Game.cs\"u8, 13)", source, StringComparison.Ordinal);
+        Assert.Contains("@value0, in @value1, global::bottlenoselabs.Dna.Framework.LogCallSite.Get(ref _callSite4, \"Systems/Game.cs\"u8, 14)", source, StringComparison.Ordinal);
+        Assert.Contains("(this global::bottlenoselabs.Dna.Framework.MemoryStack @stack, ", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Framework.MemoryCallSite.Get(ref _callSite5, \"Systems/Game.cs\"u8, 15))", source, StringComparison.Ordinal);
+        Assert.Contains("MemoryStackCollections.CreateArrayBounded<T>(@stack, @capacity, global::bottlenoselabs.Dna.Framework.MemoryCallSite.Get(ref _callSite6, \"Systems/Game.cs\"u8, 16))", source, StringComparison.Ordinal);
+        Assert.Contains("StackExtensions.CreateItems<T>(@stack, @count, global::bottlenoselabs.Dna.Framework.MemoryCallSite.Get(ref _callSite7, \"Systems/Game.cs\"u8, 18))", source, StringComparison.Ordinal);
         Assert.DoesNotContain("/project", source, StringComparison.Ordinal);
     }
 

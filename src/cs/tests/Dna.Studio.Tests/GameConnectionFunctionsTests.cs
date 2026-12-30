@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using System.Text;
-using bottlenoselabs.Dna.Runtime.Tests;
+using bottlenoselabs.Dna.Framework.Tests;
 using bottlenoselabs.Dna.Tools;
 
 namespace bottlenoselabs.Dna.Studio.Tests;

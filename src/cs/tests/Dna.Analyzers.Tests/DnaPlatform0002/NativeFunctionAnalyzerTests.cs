@@ -23,8 +23,8 @@ public sealed class NativeFunctionAnalyzerTests
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Runtime.Bedrock")]
-    [InlineData("bottlenoselabs.Dna.Runtime.Bedrock.Metal")]
+    [InlineData("bottlenoselabs.Dna.Framework.Bedrock")]
+    [InlineData("bottlenoselabs.Dna.Framework.Bedrock.Metal")]
     [InlineData("Dna.Framework.Tests")]
     public async Task GivenANativeFunctionInBedrockOrTests_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string assemblyName)
     {
@@ -32,8 +32,8 @@ public sealed class NativeFunctionAnalyzerTests
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Runtime.BedrockTools")]
-    [InlineData("bottlenoselabs.Dna.Runtime.Memory")]
+    [InlineData("bottlenoselabs.Dna.Framework.BedrockTools")]
+    [InlineData("bottlenoselabs.Dna.Framework.Memory")]
     [InlineData("Game")]
     public async Task GivenANativeFunctionInAnotherProject_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string assemblyName)
     {

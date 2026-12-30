@@ -20,7 +20,7 @@ public sealed class ArrayFixedGeneratorTests
     public void WhenAFixedArrayIsGenerated_ThenItHasItsItems()
     {
         const string source = """
-            using bottlenoselabs.Dna.Runtime;
+            using bottlenoselabs.Dna.Framework;
 
             namespace Game;
 
@@ -52,7 +52,7 @@ public sealed class ArrayFixedGeneratorTests
     public void GivenArraysInsideOtherTypes_WhenTheyAreGenerated_ThenEachHasItsItems()
     {
         const string source = """
-            using bottlenoselabs.Dna.Runtime;
+            using bottlenoselabs.Dna.Framework;
 
             namespace Game;
 
@@ -105,7 +105,7 @@ public sealed class ArrayFixedGeneratorTests
     public void GivenAnItemInAnotherNamespace_WhenTheArrayIsGenerated_ThenItsItemIsFound()
     {
         const string source = """
-            using bottlenoselabs.Dna.Runtime;
+            using bottlenoselabs.Dna.Framework;
             using Items;
 
             namespace Items
@@ -139,10 +139,10 @@ public sealed class ArrayFixedGeneratorTests
         var source = $$"""
             {{inNamespace}}
 
-            [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)]
+            [bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)]
             internal partial struct {{name}};
 
-            [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(3)]
+            [bottlenoselabs.Dna.Framework.ArrayFixed<int>(3)]
             internal partial struct Slots;
 
             internal static class Uses
@@ -162,7 +162,7 @@ public sealed class ArrayFixedGeneratorTests
     [InlineData("partial record struct", "CS9259")]
     public void GivenAStructThatCannotBeAnArray_WhenItIsGenerated_ThenItIsAnError(string declaration, string id)
     {
-        var (diagnostics, _) = Generate($"namespace Game; [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] internal {declaration} Slots;");
+        var (diagnostics, _) = Generate($"namespace Game; [bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)] internal {declaration} Slots;");
 
         Assert.Contains(id, diagnostics.Select(static x => x.Id));
     }

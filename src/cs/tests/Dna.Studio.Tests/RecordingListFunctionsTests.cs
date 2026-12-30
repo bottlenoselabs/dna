@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Text;
-using bottlenoselabs.Dna.Runtime.Tests;
+using bottlenoselabs.Dna.Framework.Tests;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 

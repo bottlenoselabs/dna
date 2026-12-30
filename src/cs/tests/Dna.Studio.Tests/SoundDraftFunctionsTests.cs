@@ -121,7 +121,7 @@ public sealed class SoundDraftFunctionsTests
     [Fact]
     public void WhenClaudesArgumentsAreWritten_ThenWindowsAllowsThem()
     {
-        Runtime.Tests.TestMemory.InitializeShared();
+        Framework.Tests.TestMemory.InitializeShared();
         var arguments = StringBounded.Create(Memory.Allocator, ChildProgram.MaximumArgumentBytes);
 
         SoundDraftFunctions.WriteArguments("claude"u8, arguments);
@@ -262,7 +262,7 @@ public sealed class SoundDraftFunctionsTests
     [Fact]
     public void WhenADraftIsCreated_ThenItHasTheFilesThatTheBuildWrote()
     {
-        Runtime.Tests.TestMemory.InitializeShared();
+        Framework.Tests.TestMemory.InitializeShared();
 
         var draft = SoundDraft.Create();
 

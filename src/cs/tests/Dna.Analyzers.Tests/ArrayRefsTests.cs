@@ -93,7 +93,7 @@ public sealed class ArrayRefsTests
     private static ImmutableArray<Diagnostic> GetErrors(string members)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var code = $"using System; using System.Diagnostics.CodeAnalysis; using bottlenoselabs.Dna.Runtime; static class C {{ {members} }}";
+        var code = $"using System; using System.Diagnostics.CodeAnalysis; using bottlenoselabs.Dna.Framework; static class C {{ {members} }}";
         var compilation = CSharpCompilation.Create(
             "Game",
             [CSharpSyntaxTree.ParseText(code, cancellationToken: cancellationToken)],

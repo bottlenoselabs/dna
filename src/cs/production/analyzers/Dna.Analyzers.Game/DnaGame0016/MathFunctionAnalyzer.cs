@@ -14,7 +14,7 @@ public sealed class MathFunctionAnalyzer : DiagnosticAnalyzer
     public static readonly DiagnosticDescriptor Descriptor = GameCodeDescriptors.Create(
         "DnaGame0016",
         "Games don't use math functions whose results can differ",
-        "'{0}' can give a different result on another computer: use Maths, from bottlenoselabs.Dna.Runtime");
+        "'{0}' can give a different result on another computer: use Maths, from bottlenoselabs.Dna.Framework");
 
     private static readonly ImmutableHashSet<string> Types = ImmutableHashSet.Create(
         "System.Math",

@@ -15,7 +15,7 @@ argument-hint: "[what to start on]"
    ```
 
    Recommend one thing and say why. Wait for their answer. Choose in this order:
-   - The lowest layer: `Dna.Runtime`, then DNA Framework, then DNA Engine. A game's work goes where the roadmap puts it.
+   - The lowest layer: DNA Framework, then DNA Engine. A game's work goes where the roadmap puts it.
    - The roadmap's order, then the smallest `size:`. Split an XL before you start it.
 
    Read the issue and its comments first. Something else may have to come before it, or an open pull request may do it already.

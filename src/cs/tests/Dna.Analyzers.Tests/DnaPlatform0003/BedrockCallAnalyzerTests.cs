@@ -41,35 +41,35 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("/dna/production/framework/Dna.Framework/Display/Display.cs")]
     [InlineData("/dna/production/framework/Dna.Framework/Gpu/Vulkan/Vulkan.cs")]
     [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Plugins\\Plugin.cs")]
-    [InlineData("/dna/production/runtime/Dna.Runtime.Memory/Cpu/CpuMemoryInfo.cs")]
-    [InlineData("/dna/production/runtime/Dna.Runtime.Memory/Pages/MemoryPages.Unix.cs")]
+    [InlineData("/dna/production/framework/Dna.Framework.Memory/Cpu/CpuMemoryInfo.cs")]
+    [InlineData("/dna/production/framework/Dna.Framework.Memory/Pages/MemoryPages.Unix.cs")]
     public async Task GivenAFolderThatWrapsTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string path)
     {
         Assert.Empty(await RunAsync(Call, Framework, path));
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Runtime.Errors", 0)]
-    [InlineData("bottlenoselabs.Dna.Runtime.Files", 0)]
-    [InlineData("bottlenoselabs.Dna.Runtime.Network", 0)]
-    [InlineData("bottlenoselabs.Dna.Runtime.Threads", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Errors", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Files", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Network", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]
     [InlineData("Dna.Framework.Tests", 0)]
-    [InlineData("bottlenoselabs.Dna.Runtime.Memory", 1)]
-    [InlineData("bottlenoselabs.Dna.Runtime.Strings", 1)]
+    [InlineData("bottlenoselabs.Dna.Framework.Memory", 1)]
+    [InlineData("bottlenoselabs.Dna.Framework.Strings", 1)]
     public async Task GivenAProject_WhenTheCodeIsAnalyzed_ThenItHasAWarningUnlessItWrapsTheOperatingSystemOrIsATest(string assemblyName, int count)
     {
         Assert.Equal(count, (await RunAsync(Call, assemblyName, "/dna/File.cs")).Length);
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Runtime", 1)]
+    [InlineData("bottlenoselabs.Dna.Framework", 1)]
     [InlineData("Made.Up", 0)]
     public async Task GivenAUseOfATypeFromBedrock_WhenTheCodeIsAnalyzed_ThenItHasAWarningOnlyIfItIsInDnasNamespace(string namespaceName, int count)
     {
         var tree = CSharpSyntaxTree.ParseText($"namespace {namespaceName}; public static class StandIn {{ public const int Value = 1; }}", cancellationToken: TestContext.Current.CancellationToken);
         var bedrock = CSharpCompilation.Create(
-            "bottlenoselabs.Dna.Runtime.Bedrock.MadeUp",
+            "bottlenoselabs.Dna.Framework.Bedrock.MadeUp",
             [tree],
             AnalyzerRunner.References,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
@@ -91,7 +91,7 @@ public sealed class BedrockCallAnalyzerTests
     {
         return AnalyzerRunner.RunAsync(
             new BedrockCallAnalyzer(),
-            $"using bottlenoselabs.Dna.Runtime; static class C {{ static void M() {{ {statement} }} }}",
+            $"using bottlenoselabs.Dna.Framework; static class C {{ static void M() {{ {statement} }} }}",
             path: path,
             assemblyName: assemblyName);
     }

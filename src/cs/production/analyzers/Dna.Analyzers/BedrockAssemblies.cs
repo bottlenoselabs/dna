@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Analyzers;
 
 internal static class BedrockAssemblies
 {
-    private const string Name = "bottlenoselabs.Dna.Runtime.Bedrock";
+    private const string Name = "bottlenoselabs.Dna.Framework.Bedrock";
 
     public static bool Contains(IAssemblySymbol? assembly)
     {

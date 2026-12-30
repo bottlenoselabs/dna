@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 using System.Text;
-using Process = System.Diagnostics.Process;
+using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -72,7 +72,7 @@ public sealed class ProcessCrashTests
             UseShellExecute = false
         };
         start.Environment[CrashProcess.Variable] = crash;
-        using var process = Process.Start(start)!;
+        using var process = SystemProcess.Start(start)!;
 
         var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         var errors = await process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
