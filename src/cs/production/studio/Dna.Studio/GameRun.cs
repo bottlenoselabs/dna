@@ -18,12 +18,15 @@ internal struct GameRun
     public StringBounded Result;
     public ChildProgram Program;
     public GameConnection Connection;
+    public GameView View;
+    public Vector2 ViewPixels;
     public RunLog Log;
     public Diagnostics Diagnostics;
     public GameRunStep Step;
     public GameRunKind Kind;
     public int ChosenGame;
     public bool IsStopping;
+    public bool IsShownInStudio;
 
     public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive;
 
@@ -57,6 +60,7 @@ internal struct GameRun
         Program.Stop();
         Program.Destroy();
         Connection.Destroy();
+        View.Destroy();
         RunLogFunctions.Read(
             ref Log,
             ref Diagnostics,

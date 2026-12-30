@@ -10,6 +10,7 @@ internal struct PanelPlaces
     private const float SideDockWidth = 320;
     private const float BottomDockHeight = 240;
 
+    public PanelPlace Assistant;
     public PanelPlace Sound;
     public PanelPlace Recordings;
     public PanelPlace Diagnostics;
@@ -19,6 +20,11 @@ internal struct PanelPlaces
 
     public static PanelPlaces Create()
     {
+        var assistant = new PanelPlace
+        {
+            Dock = StudioUiDock.Right,
+            IsOpen = true
+        };
         var sound = new PanelPlace
         {
             Dock = StudioUiDock.Right,
@@ -36,6 +42,7 @@ internal struct PanelPlaces
         };
         return new PanelPlaces
         {
+            Assistant = assistant,
             Sound = sound,
             Recordings = recordings,
             Diagnostics = diagnostics,
@@ -71,7 +78,11 @@ internal struct PanelPlaces
             return false;
         }
 
-        var options = new StudioUiWindowOptions { Size = new Vector2(SideDockWidth, BottomDockHeight) };
+        var options = new StudioUiWindowOptions
+        {
+            Size = new Vector2(SideDockWidth, BottomDockHeight),
+            IsFollowingEnd = panel == Panel.Assistant
+        };
         var isShown = StudioUi.BeginWindow(
             GetTitle(panel),
             ref place.IsOpen,
@@ -89,7 +100,7 @@ internal struct PanelPlaces
             return active;
         }
 
-        for (var panel = Panel.Sound; panel <= Panel.Diagnostics; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Diagnostics; panel++)
         {
             if (IsInDock(panel, dock))
             {
@@ -104,6 +115,7 @@ internal struct PanelPlaces
     {
         return panel switch
         {
+            Panel.Assistant => "Assistant"u8,
             Panel.Sound => "Sound"u8,
             Panel.Recordings => "Recordings"u8,
             _ => "Diagnostics"u8
@@ -120,7 +132,7 @@ internal struct PanelPlaces
         }
 
         StudioUi.BeginDock(dock, ref shown.Size);
-        for (var panel = Panel.Sound; panel <= Panel.Diagnostics; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Diagnostics; panel++)
         {
             ShowTab(
                 panel,
@@ -180,12 +192,17 @@ internal struct PanelPlaces
     [UnscopedRef]
     private ref PanelPlace GetPlace(Panel panel)
     {
-        if (panel == Panel.Diagnostics)
+        switch (panel)
         {
-            return ref Diagnostics;
+            case Panel.Assistant:
+                return ref Assistant;
+            case Panel.Sound:
+                return ref Sound;
+            case Panel.Recordings:
+                return ref Recordings;
+            default:
+                return ref Diagnostics;
         }
-
-        return ref panel == Panel.Sound ? ref Sound : ref Recordings;
     }
 
     [UnscopedRef]

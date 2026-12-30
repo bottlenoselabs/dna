@@ -18,11 +18,13 @@ internal static class GameConnectionFunctions
     public static void Update(
         ref GameConnection connection,
         ref ChildProgram program,
+        ref GameView view,
         in RunLog log)
     {
         ReadAnswers(
             ref connection,
             ref program,
+            ref view,
             log);
         if (!connection.IsWaiting)
         {
@@ -54,9 +56,24 @@ internal static class GameConnectionFunctions
         return true;
     }
 
+    internal static bool TryReadFrame(ref GameView view, StringSpan line)
+    {
+        var rest = line.AsUtf8();
+        var isFrame = TakeWord(ref rest).SequenceEqual("frame"u8);
+        var isNumberRead = TryReadNumber(TakeWord(ref rest), out var index);
+        if (!isFrame || !isNumberRead || !rest.IsEmpty || !view.IsAlive || index >= GpuSharedTextures.Count)
+        {
+            return false;
+        }
+
+        view.Receive((int)index);
+        return true;
+    }
+
     private static void ReadAnswers(
         ref GameConnection connection,
         ref ChildProgram program,
+        ref GameView view,
         in RunLog log)
     {
         int length;
@@ -66,7 +83,7 @@ internal static class GameConnectionFunctions
             connection.Lines.Advance(length);
             while (connection.Lines.TryTakeLine(out var line))
             {
-                if (!line.IsEmpty && !TryReadAnswer(ref connection, line))
+                if (!line.IsEmpty && !TryReadFrame(ref view, line) && !TryReadAnswer(ref connection, line))
                 {
                     RunLogFunctions.AddOutput(log, line);
                 }
