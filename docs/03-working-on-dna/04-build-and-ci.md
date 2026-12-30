@@ -49,7 +49,8 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | Test with Vulkan | On Linux, the tests of DNA Framework, DNA Studio's widgets and DNA Engine 2D with Vulkan, and the Triangle published with Vulkan and played. | |
 | Play the games | planetOS, started without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. On Windows, the games are then stopped while they play. | The script [below](#on-a-mac) |
 | Test with Zero C# | The tests that Zero C# runs, in Debug and Release. | The script [below](#on-a-mac) |
-| Play the games with Zero C# | The same play tests, built with Zero C#. Then planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
+| Play the games with Zero C# | The same play tests, built with Zero C#. | The script [below](#on-a-mac) |
+| Replay the games with Zero C# | planetOS and arenaOS, published, replay what their .NET builds recorded. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | The script [below](#on-a-mac) |
 | Compare the games | What planetOS and arenaOS recorded on Windows and on Linux, from the same input, has the same state in each frame. | |
 | Play in a browser | On Linux, arenaOS, published for a browser, plays without a GPU in [wasmtime](https://wasmtime.dev). It draws with WebGPU in Chrome, as the Triangle does. | The script [below](#on-a-mac), with `--browser` |
 
