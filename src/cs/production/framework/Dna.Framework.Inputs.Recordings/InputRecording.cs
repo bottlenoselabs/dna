@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct InputRecording
 {
+    public const int MatchBytes = 80;
     public const int MostNamesBytes = 4096;
 
     private const int BlockBytes = InputRecordingFile.MostBlockBytes;

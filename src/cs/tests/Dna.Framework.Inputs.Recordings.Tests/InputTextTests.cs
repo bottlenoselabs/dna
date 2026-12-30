@@ -126,6 +126,29 @@ public sealed class InputTextTests
         Assert.Equal("\"Solar system\" > [2] > \"New > solar system\"", Encoding.UTF8.GetString(InputText.GetWidgetNames(line)));
     }
 
+    [Fact]
+    public void WhenALineWithTheLargestSizeIsRead_ThenItHasThatSize()
+    {
+        var position = Vector2.Zero;
+        var line = Encoding.UTF8.GetBytes($"7 Size {InputText.MaximumSide} {InputText.MaximumSide}");
+
+        var kind = InputText.ReadLine(line, ref position, out _, out _, out _, out _);
+        InputText.GetSize(line, out var width, out var height);
+
+        Assert.Equal(InputTextLine.Size, kind);
+        Assert.Equal(InputText.MaximumSide, width);
+        Assert.Equal(InputText.MaximumSide, height);
+    }
+
+    [Fact]
+    public void WhenALineWithATooLargeSizeIsRead_ThenItIsDamaged()
+    {
+        var position = Vector2.Zero;
+        var line = Encoding.UTF8.GetBytes($"7 Size {InputText.MaximumSide + 1} 1");
+
+        Assert.Equal(InputTextLine.Damaged, InputText.ReadLine(line, ref position, out _, out _, out _, out _));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

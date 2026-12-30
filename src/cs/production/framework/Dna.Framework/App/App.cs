@@ -297,7 +297,8 @@ public static class App
         var elapsedTime = MeasureElapsedTime();
         if (_replay.IsAlive)
         {
-            var read = _replay.ReadFrame(frameNumber, ref elapsedTime);
+            var read = _replay.ReadFrame(frameNumber, FindWidgetPosition(), ref elapsedTime);
+            WantNewWidget();
             Multiplayer.MatchReplay.BeginFrame(frameNumber);
             if (!read.IsError)
             {
@@ -629,6 +630,32 @@ public static class App
         }
 
         return FrameImages.Create(imageFolder, imageInterval, _renderTextures[0], out _frameImages);
+    }
+
+    private static Vector2? FindWidgetPosition()
+    {
+        if (_replay.HasWidget && Ui.TryGetWantedPosition(out var position))
+        {
+            return position;
+        }
+
+        return null;
+    }
+
+    private static void WantNewWidget()
+    {
+        if (!_replay.TryTakeNewWidget(out var names))
+        {
+            return;
+        }
+
+        var id = 0u;
+        while (InputWidgetNames.TryTake(ref names, out var name, out var number))
+        {
+            id = name.IsEmpty ? Ui.GetIdIn(id, number) : Ui.GetIdIn(id, name);
+        }
+
+        Ui.Want(id);
     }
 
     private static Result MatchReplaySize(GpuSwapchainFrame swapchainFrame)

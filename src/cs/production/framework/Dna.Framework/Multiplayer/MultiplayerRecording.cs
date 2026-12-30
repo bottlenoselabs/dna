@@ -7,9 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class MultiplayerRecording
 {
-    public const int MatchBytes = KeyBytes + MultiplayerRules.VersionBytes;
-
-    private const int KeyBytes = 2 * sizeof(ulong);
+    public const int KeyBytes = 2 * sizeof(ulong);
 
     public static void Record(in MultiplayerKey key, in MultiplayerRules rules)
     {
@@ -18,7 +16,7 @@ internal static class MultiplayerRecording
             return;
         }
 
-        Span<byte> bytes = stackalloc byte[MatchBytes];
+        Span<byte> bytes = stackalloc byte[InputRecording.MatchBytes];
         BinaryPrimitives.WriteUInt64LittleEndian(bytes, key.First);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes[sizeof(ulong)..], key.Second);
         rules.Version[..].CopyTo(bytes[KeyBytes..]);
@@ -29,7 +27,7 @@ internal static class MultiplayerRecording
     public static bool TryReplay(out MultiplayerKey key, ref MultiplayerRules rules)
     {
         key = default;
-        Span<byte> bytes = stackalloc byte[MatchBytes];
+        Span<byte> bytes = stackalloc byte[InputRecording.MatchBytes];
         if (!Multiplayer.MatchReplay.TryReadMatch(bytes))
         {
             return false;

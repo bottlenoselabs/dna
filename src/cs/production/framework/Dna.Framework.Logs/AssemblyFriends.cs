@@ -8,6 +8,7 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Inputs.Recordings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Logs.Tests")]

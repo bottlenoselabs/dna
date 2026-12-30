@@ -35,6 +35,7 @@
     <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
     <Project Path="production/framework/Dna.Framework.HotReload/Dna.Framework.HotReload.csproj" />
     <Project Path="production/framework/Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
+    <Project Path="production/framework/Dna.Framework.Inputs.Recordings/Dna.Framework.Inputs.Recordings.csproj" />
     <Project Path="production/framework/Dna.Framework.Jobs/Dna.Framework.Jobs.csproj" />
     <Project Path="production/framework/Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <Project Path="production/framework/Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
@@ -66,6 +67,7 @@
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.HotReload.Tests/Dna.Framework.HotReload.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Inputs.Tests/Dna.Framework.Inputs.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Inputs.Recordings.Tests/Dna.Framework.Inputs.Recordings.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Jobs.Tests/Dna.Framework.Jobs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Logs.Tests/Dna.Framework.Logs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Maths.Tests/Dna.Framework.Maths.Tests.csproj" />
