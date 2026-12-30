@@ -6,21 +6,11 @@
     </Plugin>
   </ItemDefinitionGroup>
 
-  <Target Name="_DnaRestorePlugins" BeforeTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
-    <MSBuild Projects="@(Plugin)" Targets="Restore" Properties="IsZeroCSharp=$(IsZeroCSharp);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+  <Target Name="_DnaRestorePlugins" BeforeTargets="BuildPlugins" Condition=" '$(_DnaIsGame)' == 'true' AND '@(Plugin)' != '' ">
+    <MSBuild Projects="@(Plugin)" Targets="Restore" Properties="IsZeroCSharp=true;MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
   </Target>
 
-  <Target Name="_DnaBuildDotNetPlugins" AfterTargets="Build" Condition=" '$(_DnaIsGame)' == 'true' AND '$(IsZeroCSharp)' != 'true' AND '@(Plugin)' != '' ">
-    <MSBuild Projects="@(Plugin)" Targets="Build" BuildInParallel="true">
-      <Output TaskParameter="TargetOutputs" ItemName="_DnaPluginLibrary" />
-    </MSBuild>
-    <PropertyGroup>
-      <_DnaPluginsFolder>$(OutDir)Plugins</_DnaPluginsFolder>
-    </PropertyGroup>
-    <WriteLinesToFile File="$(_DnaPluginsFolder)/%(_DnaPluginLibrary.Filename).path" Lines="%(_DnaPluginLibrary.FullPath)" Overwrite="true" WriteOnlyWhenDifferent="true" />
-  </Target>
-
-  <Target Name="_DnaListPlugins" AfterTargets="_DnaBuildDotNetPlugins;BuildPlugins" Condition=" '$(_DnaPluginsFolder)' != '' ">
+  <Target Name="_DnaListPlugins" AfterTargets="BuildPlugins" Condition=" '$(_DnaPluginsFolder)' != '' ">
     <ItemGroup>
       <_DnaListedPlugin Include="@(_DnaPluginLibrary)" Condition=" '%(_DnaPluginLibrary.Host)' != '' " />
       <_DnaPluginHost Include="@(_DnaListedPlugin->'%(Host)')" />

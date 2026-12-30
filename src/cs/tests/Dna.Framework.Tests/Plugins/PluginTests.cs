@@ -453,29 +453,16 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void GivenAPluginWhoseAssemblyIsGone_WhenItIsLoaded_ThenItIsAnError()
+    public void GivenALibraryThatIsNotAPlugin_WhenItIsLoaded_ThenItIsAnError()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
-        var file = Path.Combine(folder, "PluginTests.Gone.path");
+        var library = System.IO.Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*System.IO.Compression.Native.*").Single();
+        var file = Path.Combine(folder, "PluginTests.NoPlugin" + Path.GetExtension(library));
         _ = System.IO.Directory.CreateDirectory(folder);
-        System.IO.File.WriteAllText(file, Path.Combine(folder, "Gone.dll") + "\n");
-
-        var loaded = Plugin.Load("PluginTests.Gone"u8);
         System.IO.File.Delete(file);
-
-        Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
-    }
-
-    [Fact]
-    public void GivenAnAssemblyThatIsNotAPlugin_WhenItIsLoaded_ThenItIsAnError()
-    {
-        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
-        var file = Path.Combine(folder, "PluginTests.NoPlugin.path");
-        _ = System.IO.Directory.CreateDirectory(folder);
-        System.IO.File.WriteAllText(file, typeof(Plugin).Assembly.Location + "\n");
+        System.IO.File.Copy(library, file);
 
         var loaded = Plugin.Load("PluginTests.NoPlugin"u8);
-        System.IO.File.Delete(file);
 
         Assert.Equal(ErrorCode.NotFound, loaded.Error.Code);
     }
