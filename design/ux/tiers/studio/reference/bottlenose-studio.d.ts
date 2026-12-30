@@ -575,6 +575,8 @@ export interface StudioWindowProps {
   onClose?: () => void;
   /** Inset the body by `space-3`. */
   padded?: boolean;
+  /** Stays at the bottom while the content scrolls: a message box, or the window's buttons. */
+  footer?: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
@@ -1221,6 +1223,48 @@ export interface StudioProvenanceProps {
   className?: string;
 }
 export const StudioProvenance: React.FC<StudioProvenanceProps>;
+
+export interface StudioStatusBarProps {
+  /** Left: what is open and what Studio is doing now. Shrinks first when space is short. */
+  leading?: React.ReactNode;
+  /** Right: counts of problems, the connection, then a live number. Always visible. */
+  trailing?: React.ReactNode;
+  label?: string;
+  className?: string;
+  children?: React.ReactNode;
+}
+export interface StudioStatusBarItemProps {
+  icon?: React.ReactNode;
+  /** Colours the item and gives it the matching icon. Always pair it with words. */
+  status?: 'success' | 'warning' | 'error';
+  /** Makes the item a button that opens the place with the detail, such as Diagnostics. */
+  onClick?: () => void;
+  title?: string;
+  /** For a number that changes, such as a frame rate. */
+  mono?: boolean;
+  className?: string;
+  children?: React.ReactNode;
+}
+export const StudioStatusBar: React.FC<StudioStatusBarProps> & { Item: React.FC<StudioStatusBarItemProps> };
+
+export interface StudioCardProps {
+  title?: React.ReactNode;
+  icon?: React.ReactNode;
+  /** Short mono label after the title, such as "AI". */
+  tag?: string;
+  /** Small buttons at the right of the title. */
+  actions?: React.ReactNode;
+  /** Muted line under the content: when, who, a count. */
+  footer?: React.ReactNode;
+  /** Makes the whole card one button. Do not put other buttons inside it. */
+  onClick?: () => void;
+  selected?: boolean;
+  /** Outlines the card. Say what is wrong in words inside it. */
+  status?: 'warning' | 'error';
+  className?: string;
+  children?: React.ReactNode;
+}
+export const StudioCard: React.FC<StudioCardProps>;
 
 export interface StudioFrameProps {
   /** What is running: the game's or app's name, and the scene or screen if that helps. */

@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-12. Our layer, our names.** Where DNA replaces a part of .NET, the better design wins over .NET's.
 
-- **DESIGN-13. Tools for making a game go in [DNA Studio](../02-making-a-game/18-studio.md),** not in each game. What a person reads or switches on the game's own screen while it runs, such as the profiler or a cheat, goes in the design's `DevMenu` and [the overlays it opens](../../design/tiers/dev/README.md), which don't edit.
+- **DESIGN-13. Tools for making a game go in [DNA Studio](../02-making-a-game/18-studio.md),** not in each game. What a person reads or switches on the game's own screen while it runs, such as the profiler or a cheat, goes in the design's `DevMenu` and [the overlays it opens](../../design/ux/tiers/dev/README.md), which don't edit.
 
 - **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 
@@ -139,7 +139,7 @@ How people and AI tools work on DNA.
 - **BUILD-1. Where things are:**
   - `.claude/`: Claude Code's settings, and the skills for work that comes back, such as opening a pull request. OpenCode 2 uses the same skills.
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
-  - `design/`: the design system, with a tier for the web, for games, for developer overlays in a game, and for DNA Studio: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
+  - `design/ux/`: the UI/UX design system, with a tier for the web, for games, for developer overlays in a game, and for DNA Studio: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.

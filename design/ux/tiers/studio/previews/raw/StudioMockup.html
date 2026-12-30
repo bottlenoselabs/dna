@@ -74,6 +74,7 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 <script>
 (function () {
 var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var I = E.StudioStatusBar.Item;
 
 var TREE = [
   { id: 'env', label: 'Environment', kids: [
@@ -446,15 +447,14 @@ function App() {
               h(E.StudioPlot, { label: 'Frame', unit: 'ms', overlay: '4.2 ms', values: FRAMES, max: 20, threshold: 16.6, thresholdLabel: '16.6' }),
               h(E.StudioField, { label: 'Draw calls' }, h('span', { className: 'prop__value' }, '12')),
               h(E.StudioField, { label: 'Triangles' }, h('span', { className: 'prop__value' }, '1,284')))))))),
-    h('footer', { className: 'status' },
-      h('span', null, 'Harbor.scene'), h('span', null, 'Unsaved changes'),
-      h(E.StudioProgressBar, { inline: true, label: 'Baking lighting', value: 0.64 }),
-      h(E.StudioHotReload, ast.hot),
-      h('button', { type: 'button', className: 'sim', onClick: ast.touchNext, title: 'Demo only: pretend a raw file was saved' }, 'Simulate a file change'),
-      recOn[0] ? h('span', { className: 'cnt' }, ic('record'), 'Recording ' + recT[0] + ' s \u00B7 ' + recT[0] * 9 + ' events') : null,
-      held[0] ? h('span', { className: 'cnt' }, ic('pause'), 'Paused') : null,
-      h('span', { className: 'status__spacer' }),
-      h('span', { className: 'cnt warn' }, ic('warning'), '1 warning'), h('span', { className: 'cnt err' }, ic('error'), '1 error'), h('span', { className: 'cnt ok' }, ic('success'), 'Connected to device'), h('span', null, '60 fps')),
+    h(E.StudioStatusBar, {
+      leading: [h(I, { key: 'f' }, 'Harbor.scene'), h(I, { key: 'u' }, 'Unsaved changes'),
+        h(E.StudioProgressBar, { key: 'p', inline: true, label: 'Baking lighting', value: 0.64 }),
+        h(E.StudioHotReload, Object.assign({ key: 'h' }, ast.hot)),
+        h('button', { key: 's', type: 'button', className: 'sim', onClick: ast.touchNext, title: 'Demo only: pretend a raw file was saved' }, 'Simulate a file change'),
+        recOn[0] ? h(I, { key: 'r', icon: ic('record') }, 'Recording ' + recT[0] + ' s \u00B7 ' + recT[0] * 9 + ' events') : null,
+        held[0] ? h(I, { key: 'z', icon: ic('pause') }, 'Paused') : null],
+      trailing: [h(I, { key: 'w', status: 'warning' }, '1 warning'), h(I, { key: 'e', status: 'error' }, '1 error'), h(I, { key: 'c', status: 'success' }, 'Connected to device'), h(I, { key: 'n', mono: true }, '60 fps')] }),
     assist[0] ? h(E.StudioWindow, { title: 'Assistant', icon: ic('assistant'), tag: held[0] ? 'Paused' : null, width: 348, height: 608, defaultPosition: { x: 612, y: 60 }, onClose: function () { assist[1](false); held[1](false); } },
       h(E.StudioAssistant, {
         messages: msgs[0].map(function (x) { return x.shot ? Object.assign({}, x, { shot: thumb() }) : x; }),

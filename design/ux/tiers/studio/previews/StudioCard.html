@@ -1,0 +1,26 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioCard · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioCard</h1><div class="group">Layout</div><div class="frame"><iframe src="raw/StudioCard.html" title="StudioCard preview" height="300"></iframe></div><a class="open" href="raw/StudioCard.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioCard is a raised block that holds one self-contained thing inside a panel: a message in a conversation, a result, a summary of an asset.</p>
+<p>You provide the content as children, and optionally a <code>title</code>, an <code>icon</code>, a <code>tag</code>, <code>actions</code> and a <code>footer</code>.</p>
+<ul>
+<li>Use it when several separate things of the same kind sit in a column and each needs to read as one unit. The assistant's messages and notes are cards.</li>
+<li><strong>Not for layout.</strong> Sections of a panel are separated with <code>StudioSeparator</code> or a <code>StudioForm</code> section title, not boxed. A panel made of cards has too many edges.</li>
+<li><strong>Never put a card inside a card.</strong></li>
+<li>It is <code>bg-raised</code> on a <code>bg-panel</code> surface, with <code>radius-md</code> and no shadow. Depth is lightness, as everywhere in Studio. On a <code>bg-raised</code> surface, use a different grouping.</li>
+<li><code>title</code> is one line in sentence case. <code>tag</code> is a short label after it, such as "AI" on anything an assistant wrote.</li>
+<li><code>actions</code> are one to three small buttons that act on this card: copy, undo, open.</li>
+<li><code>footer</code> is one muted line: who, when, a count.</li>
+<li>With <code>onClick</code> the whole card is one button, and <code>selected</code> marks the chosen one in neutral <code>toggle-on</code>, never blue. Then it holds no other buttons.</li>
+<li><code>status</code> outlines the card in <code>warning</code> or <code>error</code>. The content must still say what is wrong in words.</li>
+<li>A plain read-only label is a <code>StudioChip</code>, not a card. In code a "tag" is a chip with no <code>onClick</code>.</li>
+</ul></div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Studio tier
 
-> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 55, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
+> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 57, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
 
 ## In this folder
 
@@ -17,7 +17,7 @@
 1. **Foundations:** [`StudioIcon`](components/StudioIcon.md)
 2. **Actions:** [`StudioButton`](components/StudioButton.md), [`StudioSegmentedControl`](components/StudioSegmentedControl.md)
 3. **Inputs:** [`StudioCheckbox`](components/StudioCheckbox.md), [`StudioRadioGroup`](components/StudioRadioGroup.md), [`StudioTextField`](components/StudioTextField.md), [`StudioNumberScrubber`](components/StudioNumberScrubber.md), [`StudioVectorField`](components/StudioVectorField.md), [`StudioSlider`](components/StudioSlider.md), [`StudioDropdown`](components/StudioDropdown.md), [`StudioAutocomplete`](components/StudioAutocomplete.md), [`StudioListBox`](components/StudioListBox.md), [`StudioColorField`](components/StudioColorField.md), [`StudioDateField`](components/StudioDateField.md), [`StudioDropZone`](components/StudioDropZone.md)
-4. **Layout:** [`StudioForm`](components/StudioForm.md), [`StudioField`](components/StudioField.md), [`StudioSeparator`](components/StudioSeparator.md), [`StudioToolbar`](components/StudioToolbar.md), [`StudioDockLayout`](components/StudioDockLayout.md), [`StudioPanel`](components/StudioPanel.md), [`StudioWindow`](components/StudioWindow.md), [`StudioTabBar`](components/StudioTabBar.md), [`StudioBreadcrumbs`](components/StudioBreadcrumbs.md), [`StudioFrame`](components/StudioFrame.md)
+4. **Layout:** [`StudioForm`](components/StudioForm.md), [`StudioField`](components/StudioField.md), [`StudioSeparator`](components/StudioSeparator.md), [`StudioToolbar`](components/StudioToolbar.md), [`StudioDockLayout`](components/StudioDockLayout.md), [`StudioPanel`](components/StudioPanel.md), [`StudioWindow`](components/StudioWindow.md), [`StudioTabBar`](components/StudioTabBar.md), [`StudioBreadcrumbs`](components/StudioBreadcrumbs.md), [`StudioStatusBar`](components/StudioStatusBar.md), [`StudioCard`](components/StudioCard.md), [`StudioFrame`](components/StudioFrame.md)
 5. **Menus:** [`StudioMenu`](components/StudioMenu.md), [`StudioMenuBar`](components/StudioMenuBar.md), [`StudioContextMenu`](components/StudioContextMenu.md), [`StudioPopover`](components/StudioPopover.md)
 6. **Data:** [`StudioTreeRow`](components/StudioTreeRow.md), [`StudioTable`](components/StudioTable.md), [`StudioTimeline`](components/StudioTimeline.md), [`StudioPlot`](components/StudioPlot.md), [`StudioChip`](components/StudioChip.md)
 7. **Feedback:** [`StudioHotReload`](components/StudioHotReload.md), [`StudioProgressBar`](components/StudioProgressBar.md), [`StudioSpinner`](components/StudioSpinner.md), [`StudioBadge`](components/StudioBadge.md), [`StudioNotice`](components/StudioNotice.md), [`StudioTooltip`](components/StudioTooltip.md), [`StudioDialog`](components/StudioDialog.md)
@@ -212,6 +212,16 @@ The `StudioAssistant` connects the running game to an AI coding agent. These rul
 - When it fails it says what happened in plain words and offers Retry.
 - Write to it and from it in the same plain voice as the rest of Studio. No exclamation marks, no sparkle icons, no special colour: AI features use the same tokens as everything else.
 
+## Status bar
+
+One `StudioStatusBar` runs along the bottom of the Studio window. It is where people look to find out what Studio is doing and whether anything is wrong.
+
+- **Left:** what is open, whether it has unsaved changes, then anything in progress (a progress bar, hot reload, recording).
+- **Right:** counts of errors and warnings, the connection to the game, one live number.
+- It reports and never asks. A count is a button that opens Diagnostics; nothing else in it is a button.
+- A status colour always comes with an icon and words.
+- Finished work disappears from it. A failure stays until it is fixed.
+
 ## The game frame
 
 Every picture of the game or an app in Studio is shown in a `StudioFrame`: the game view, a frame captured for the assistant, a screenshot in a note.
@@ -271,6 +281,18 @@ Rules for every kind of asset:
 - **Say what it is used for and how many at once:** "Stacked on the pier, about 30 at once". That is what makes the detail choice answerable.
 
 The `StudioAssetMockup` page is this pipeline for sound effects, music and models, built on `StudioAssetWorkflow`. Its sounds and models are stand-ins made in the page; in Studio they come from the service.
+
+## Names in code that are not components
+
+Some helpers in Studio's code have names that look like components. They are parts of components that exist, and are specified there:
+
+| Name in code | It is | Specified in |
+|---|---|---|
+| Tag | A `StudioChip` with no `onClick`, or the `tag` on a window, card or assistant message | `StudioChip`, `StudioWindow`, `StudioCard`, `StudioAssistant` |
+| Command field | The box someone types a command or description into, with Enter to send and Up and Down for history | `StudioConsole`, `StudioAssistant`, `StudioPrompt` |
+| Window footer | The `footer` of a `StudioWindow`: what stays at the bottom while the content scrolls | `StudioWindow` |
+
+If a helper does something none of these describe, it needs a component here first.
 
 ## What Studio leaves to the Dev tier
 

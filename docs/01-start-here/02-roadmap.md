@@ -23,7 +23,7 @@ The games that use them:
 
 1. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
 2. **More input.** Gamepads, a mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
-3. **[Ui](../02-making-a-game/10-ui.md) and the [design's Dev overlays](../../design/tiers/dev/README.md).** A `DevMenu`, stats, the profiler and a console over a running game, more of the `Ui`'s components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
+3. **[Ui](../02-making-a-game/10-ui.md) and the [design's Dev overlays](../../design/ux/tiers/dev/README.md).** A `DevMenu`, stats, the profiler and a console over a running game, more of the `Ui`'s components ([#145](https://github.com/bottlenoselabs/dna/issues/145)), and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
 4. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)).
 
 **DNA Engine,** for one kind of game:

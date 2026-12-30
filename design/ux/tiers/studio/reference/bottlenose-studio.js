@@ -984,6 +984,7 @@
         p.actions,
         p.onClose ? h('button', { type: 'button', className: 'ee-window__btn', 'aria-label': 'Close' + (typeof p.title === 'string' ? ' ' + p.title : ''), onClick: p.onClose }, h(Icon, { name: 'close', size: 12 })) : null),
       col[0] ? null : h('div', { className: cx('ee-window__body', p.padded && 'ee-window__body--padded') }, p.children),
+      p.footer && !col[0] ? h('div', { className: 'ee-window__foot' }, p.footer) : null,
       p.resizable && !col[0] ? h('span', {
         className: 'ee-window__grip', role: 'separator', tabIndex: 0, 'aria-label': 'Resize window. Arrow keys resize.',
         onPointerDown: function (e) { e.preventDefault(); if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); var r = box.current.getBoundingClientRect(); rs.current = { x: e.clientX, y: e.clientY, w: r.width, h: r.height }; },
@@ -2143,6 +2144,33 @@
       p.onReuse || p.actions ? h('div', { className: 'ee-prov__foot' }, p.onReuse ? h(Button, { icon: h(Icon, { name: 'replay' }), onClick: p.onReuse }, 'Use this description again') : null, p.actions) : null);
   }
 
+  /* ---- Studio: the status bar and the card ---- */
+  function StatusBar(p) {
+    return h('footer', { className: cx('ee-statusbar', p.className), role: 'status', 'aria-label': p.label || 'Status' },
+      h('div', { className: 'ee-statusbar__zone' }, p.leading),
+      h('div', { className: 'ee-statusbar__zone ee-statusbar__zone--end' }, p.trailing),
+      p.children);
+  }
+  var STATUS_ICON = { success: 'success', warning: 'warning', error: 'error' };
+  StatusBar.Item = function (p) {
+    var ic = p.icon || (STATUS_ICON[p.status] ? h(Icon, { name: STATUS_ICON[p.status], size: 12 }) : null);
+    var cls = cx('ee-statusbar__item', p.status && 'ee-statusbar__item--' + p.status, p.mono && 'is-mono', p.className);
+    var inner = [ic ? h('span', { key: 'i', className: 'ee-statusbar__icon', 'aria-hidden': true }, ic) : null, h('span', { key: 't' }, p.children)];
+    return p.onClick ? h('button', { type: 'button', className: cls, title: p.title, onClick: p.onClick }, inner) : h('span', { className: cls, title: p.title }, inner);
+  };
+  function Card(p) {
+    var head = p.title || p.icon || p.actions || p.tag;
+    var body = [
+      head ? h('div', { key: 'h', className: 'ee-card__head' },
+        p.icon ? h('span', { className: 'ee-card__icon', 'aria-hidden': true }, p.icon) : null,
+        p.title ? h('span', { className: 'ee-card__title' }, p.title) : null,
+        p.tag ? h('span', { className: 'ee-card__tag' }, p.tag) : null,
+        p.actions ? h('span', { className: 'ee-card__actions' }, p.actions) : null) : null,
+      p.children != null ? h('div', { key: 'b', className: 'ee-card__body' }, p.children) : null,
+      p.footer ? h('div', { key: 'f', className: 'ee-card__foot' }, p.footer) : null];
+    var cls = cx('ee-card', p.selected && 'is-selected', p.status && 'ee-card--' + p.status, p.onClick && 'ee-card--button', p.className);
+    return p.onClick ? h('button', { type: 'button', className: cls, 'aria-pressed': p.selected != null ? !!p.selected : undefined, onClick: p.onClick }, body) : h('div', { className: cls }, body);
+  }
   /* ---- Studio: the picture of a running game or app ---- */
   var FRAME_STATE = { live: 'Live', paused: 'Paused', captured: 'Captured', offline: 'Not running' };
   function Frame(p) {
@@ -2275,5 +2303,5 @@
   }
 
 
-  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator, StudioSteps: Steps, StudioPrompt: Prompt, StudioWaveform: Waveform, StudioTakes: Takes, StudioProvenance: Provenance, StudioFrame: Frame, StudioModelView: ModelView, StudioAssetWorkflow: AssetWorkflow };
+  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator, StudioSteps: Steps, StudioPrompt: Prompt, StudioWaveform: Waveform, StudioTakes: Takes, StudioProvenance: Provenance, StudioStatusBar: StatusBar, StudioCard: Card, StudioFrame: Frame, StudioModelView: ModelView, StudioAssetWorkflow: AssetWorkflow };
 })();
