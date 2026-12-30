@@ -24,6 +24,7 @@ internal static class Vulkan
     private const int ShaderInt64 = 40;
     private const int ShaderDrawParameters = 11;
     private const int DescriptorIndexing = 9;
+    private const int SampledImageArrayNonUniformIndexing = 14;
     private const int SampledImageUpdateAfterBind = 21;
     private const int StorageImageUpdateAfterBind = 22;
     private const int UpdateUnusedWhilePending = 26;
@@ -578,6 +579,7 @@ internal static class Vulkan
         features.Features[ShaderInt64] = 1;
         features11.Features[ShaderDrawParameters] = 1;
         features12.Features[DescriptorIndexing] = 1;
+        features12.Features[SampledImageArrayNonUniformIndexing] = 1;
         features12.Features[SampledImageUpdateAfterBind] = 1;
         features12.Features[StorageImageUpdateAfterBind] = 1;
         features12.Features[UpdateUnusedWhilePending] = 1;

@@ -1,12 +1,18 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.InteropServices;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class GpuShaderTests : IDisposable
 {
+    private const int HeaderWordCount = 5;
+    private const uint CapabilityInstruction = (2 << 16) | 17;
+    private const uint SampledImageArrayNonUniformIndexing = 5307;
+
     private readonly bool _areTestsWithoutGpu = GpuDevice.AreTestsWithoutGpu;
 
     public GpuShaderTests()
@@ -48,6 +54,17 @@ public sealed class GpuShaderTests : IDisposable
         shader.Destroy();
 
         Assert.Equal(0u, address % sizeof(uint));
+    }
+
+    [Fact]
+    public void WhenAShaderIsCookedForVulkan_ThenEachPixelCanHaveATextureOfItsOwn()
+    {
+        var path = Path.Combine(CookedAssets.Folder, "shaders", "vulkan", "image.shader");
+        Assert.SkipUnless(System.IO.File.Exists(path), "The shaders aren't cooked for Vulkan.");
+
+        var capabilities = ReadCapabilities(System.IO.File.ReadAllBytes(path));
+
+        Assert.Contains(SampledImageArrayNonUniformIndexing, capabilities);
     }
 
     [Fact]
@@ -135,5 +152,17 @@ public sealed class GpuShaderTests : IDisposable
 
         Assert.Equal(0, length);
         Assert.Contains("is longer than", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    private static List<uint> ReadCapabilities(byte[] shader)
+    {
+        var words = MemoryMarshal.Cast<byte, uint>(shader);
+        var capabilities = new List<uint>();
+        for (var i = HeaderWordCount; words[i] == CapabilityInstruction; i += 2)
+        {
+            capabilities.Add(words[i + 1]);
+        }
+
+        return capabilities;
     }
 }

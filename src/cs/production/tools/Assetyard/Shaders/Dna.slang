@@ -49,7 +49,7 @@ export T getDescriptorFromHandle<T>(DescriptorHandle<T> handle)
 
         if (T.descriptorAccess == DescriptorAccess.Read)
         {
-            return dnaTextures[index].asOpaqueDescriptor<T>();
+            return dnaTextures[NonUniformResourceIndex(index)].asOpaqueDescriptor<T>();
         }
 
         return dnaWritableTextures[index].asOpaqueDescriptor<T>();
