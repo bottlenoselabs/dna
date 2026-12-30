@@ -15,7 +15,7 @@ internal struct Workspace
 
     public readonly bool IsAlive => GameRun.IsAlive && Chat.IsAlive && Sound.IsAlive && Recordings.IsAlive;
 
-    public readonly bool IsProgramRunning => GameRun.IsRunning || Chat.Program.IsAlive || Sound.IsBeingMade;
+    public readonly bool IsProgramRunning => GameRun.IsRunning || GameRun.HotReload.IsRunning || Chat.Program.IsAlive || Sound.IsBeingMade;
 
     public readonly bool CanPlay => !GameRun.ChosenProject.IsEmpty && !GameRun.IsRunning && !Sound.IsUsingAssetyard;
 
@@ -34,7 +34,7 @@ internal struct Workspace
 
     public void Update()
     {
-        GameRunFunctions.Update(ref GameRun);
+        GameRunFunctions.Update(ref GameRun, !Sound.IsUsingAssetyard);
         ChatFunctions.ReadAnswer(ref Chat);
         SoundDraftFunctions.Update(ref Sound, !GameRun.IsUsingAssetyard);
         Player.Update(ref Sound);

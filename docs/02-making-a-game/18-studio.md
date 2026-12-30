@@ -27,6 +27,14 @@ StudioConnection.Update(ref clock);
 
 The **Diagnostics** panel has the messages of building, cooking and playing, and starts empty with each game. Click one to read or copy all of it. The terminal that DNA Studio was started from has them too.
 
+## Hot reload
+
+While a game started with **Play** runs, DNA Studio watches its `assets/raw` folders and re-cooks changed files with Assetyard. When the game was built with Zero C# and has hot-reload libraries, DNA Studio also runs WatchCode to rebuild them when `.cs` or `.csproj` files change.
+
+- **Status bar:** Click the hot reload control at the left of the status bar to turn hot reload on or off, see what is being watched, and list the last 8 reloads and failures.
+- **Errors:** Failures stay in the status bar until fixed. Click **Show** in the popover to open the errors in **Diagnostics**.
+- **Success:** A reload shows in the status bar for 5 seconds, then returns to **Hot reload on**.
+
 ## Recording and replaying
 
 Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:

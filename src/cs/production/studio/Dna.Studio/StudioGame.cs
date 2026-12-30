@@ -104,7 +104,7 @@ internal struct StudioGame : IApp
     {
         Menus.Show(ref workspace);
         GameToolbar.Show(ref workspace);
-        StatusBar.Show(workspace);
+        StatusBar.Show(ref workspace);
         workspace.Panels.ShowDocks(workspace.GameRun.Diagnostics.ErrorCount);
         GameViewPanel.Show(ref workspace);
         if (workspace.Panels.BeginWindow(Panel.Assistant))

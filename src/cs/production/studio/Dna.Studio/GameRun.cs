@@ -22,19 +22,20 @@ internal struct GameRun
     public Vector2 ViewPixels;
     public RunLog Log;
     public Diagnostics Diagnostics;
+    public HotReload HotReload;
     public GameRunStep Step;
     public GameRunKind Kind;
     public int ChosenGame;
     public bool IsStopping;
     public bool IsShownInStudio;
 
-    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive;
+    public readonly bool IsAlive => Project.IsAlive && ProgramPath.IsAlive && RecordingPath.IsAlive && Result.IsAlive && Log.Lines.IsAlive && Diagnostics.IsAlive && HotReload.IsAlive;
 
     public readonly bool IsRunning => Step != GameRunStep.None;
 
     public readonly bool CanPause => !IsStopping && Connection.CanPause;
 
-    public readonly bool IsUsingAssetyard => Step is GameRunStep.BuildingAssetyard or GameRunStep.Cooking;
+    public readonly bool IsUsingAssetyard => Step is GameRunStep.BuildingAssetyard or GameRunStep.Cooking || HotReload.IsUsingAssetyard;
 
     public readonly StringSpan ChosenProject => GameListFunctions.GetProject(Games.Bytes, ChosenGame);
 
@@ -52,6 +53,7 @@ internal struct GameRun
             Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes),
             Log = RunLog.Create(),
             Diagnostics = Diagnostics.Create(),
+            HotReload = HotReload.Create(),
             IsShownInStudio = GpuSharedTextures.IsSupported
         };
     }
@@ -66,6 +68,7 @@ internal struct GameRun
             ref Log,
             ref Diagnostics,
             default);
+        HotReload.Destroy();
         Diagnostics.Destroy();
         Log.Destroy();
         Result.Destroy();

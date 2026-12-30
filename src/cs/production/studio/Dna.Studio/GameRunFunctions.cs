@@ -79,6 +79,18 @@ internal static class GameRunFunctions
 
     public static void Update(ref GameRun run)
     {
+        Update(ref run, true);
+    }
+
+    public static void Update(ref GameRun run, bool isAssetyardFree)
+    {
+        var now = DateTime.Now;
+        HotReloadFunctions.Update(
+            ref run.HotReload,
+            run,
+            ref run.Diagnostics,
+            isAssetyardFree,
+            now);
         if (!run.IsRunning)
         {
             return;
@@ -91,7 +103,9 @@ internal static class GameRunFunctions
                 ref run.Connection,
                 ref run.Program,
                 ref run.View,
-                run.Log);
+                ref run.HotReload,
+                run.Log,
+                now);
             run.View.ShowNewest(run.Program);
         }
 
