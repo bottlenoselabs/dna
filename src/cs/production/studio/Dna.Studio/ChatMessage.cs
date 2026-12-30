@@ -10,6 +10,6 @@ internal struct ChatMessage
     public int Length;
     public AnswerEnding Ending;
     public DateTime Time;
-    public EditorUiWrappedSize Size;
+    public StudioUiWrappedSize Size;
     public float CardHeight;
 }

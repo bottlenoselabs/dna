@@ -101,27 +101,27 @@ public partial struct EditorPlugin
     {
         if (!State.HasRawAssets)
         {
-            EditorUi.Text("This game has no raw assets, or it's published without them"u8);
+            StudioUi.Text("This game has no raw assets, or it's published without them"u8);
             return;
         }
 
         if (State.AssetList.IsEmpty)
         {
-            EditorUi.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
+            StudioUi.Text("Cook the game's assets, with Hot Reload or Assetyard, to see them here"u8);
             return;
         }
 
-        _ = EditorUi.ToggleButton(
+        _ = StudioUi.ToggleButton(
             "Failed"u8,
             ref State.IsOnlyFailedAssets,
             UiIcon.Error);
-        EditorUi.Badge(State.FailedAssetCount, EditorUiBadgeStatus.Error);
-        var searchOptions = new EditorUiTextFieldOptions
+        StudioUi.Badge(State.FailedAssetCount, StudioUiBadgeStatus.Error);
+        var searchOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Filter"u8,
             Icon = UiIcon.Filter
         };
-        _ = EditorUi.TextField(
+        _ = StudioUi.TextField(
             "##Filter"u8,
             ref State.AssetSearch,
             searchOptions);
@@ -130,12 +130,12 @@ public partial struct EditorPlugin
 
     private static void ShowAssetTable()
     {
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("ASSET"u8);
-        EditorUi.TableColumn("STATE"u8, AssetStateColumnWidth);
-        EditorUi.TableColumnNumber("RAW"u8, BytesColumnWidth);
-        EditorUi.TableColumnNumber("COOKED"u8, BytesColumnWidth);
-        EditorUi.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("ASSET"u8);
+        StudioUi.TableColumn("STATE"u8, AssetStateColumnWidth);
+        StudioUi.TableColumnNumber("RAW"u8, BytesColumnWidth);
+        StudioUi.TableColumnNumber("COOKED"u8, BytesColumnWidth);
+        StudioUi.TableColumnNumber("COOKED AT"u8, AssetTimeColumnWidth);
         var search = State.AssetSearch.ToStringSpan();
         ReadOnlySpan<byte> list = State.AssetList.Bytes;
         while (!list.IsEmpty)
@@ -148,28 +148,28 @@ public partial struct EditorPlugin
             }
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     private static void ShowAsset(in ListedAsset asset)
     {
         var wasOpen = State.OpenAsset.ToStringSpan() == asset.RawPath;
         var isOpen = wasOpen;
-        EditorUi.TableRow(asset.RawPath, ref isOpen);
-        EditorUi.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
+        StudioUi.TableRow(asset.RawPath, ref isOpen);
+        StudioUi.TableCell(asset.RawPath, GetAssetIcon(asset.CookedPath));
         var isFailed = !asset.Problems.IsEmpty;
         if (isFailed)
         {
-            EditorUi.TableCell("Failed"u8, UiIcon.Error);
+            StudioUi.TableCell("Failed"u8, UiIcon.Error);
         }
         else
         {
-            EditorUi.TableCell(IsNewlyReloaded(asset.CookedPath) ? "Reloaded"u8 : "Cooked"u8, UiIcon.Success);
+            StudioUi.TableCell(IsNewlyReloaded(asset.CookedPath) ? "Reloaded"u8 : "Cooked"u8, UiIcon.Success);
         }
 
         ShowBytes(asset.RawBytes);
         ShowBytes(asset.CookedBytes);
-        EditorUi.TableCell(asset.CookedTime);
+        StudioUi.TableCell(asset.CookedTime);
         if (isOpen)
         {
             ShowAssetDetail(asset);
@@ -184,19 +184,19 @@ public partial struct EditorPlugin
 
     private static void ShowAssetDetail(in ListedAsset asset)
     {
-        EditorUi.BeginTableDetail();
+        StudioUi.BeginTableDetail();
         var problems = asset.Problems.AsUtf8();
         while (!problems.IsEmpty)
         {
-            EditorUi.TextWrapped(TakeUntil((byte)'\t', ref problems));
+            StudioUi.TextWrapped(TakeUntil((byte)'\t', ref problems));
         }
 
         if (!asset.CookedTime.IsEmpty)
         {
-            EditorUi.Text(asset.Problems.IsEmpty ? "The game loads {0}"u8 : "The game still loads {0} from before"u8, asset.CookedPath);
+            StudioUi.Text(asset.Problems.IsEmpty ? "The game loads {0}"u8 : "The game still loads {0} from before"u8, asset.CookedPath);
         }
 
-        EditorUi.EndTableDetail();
+        StudioUi.EndTableDetail();
     }
 
     private static UiIcon GetAssetIcon(StringSpan cookedPath)

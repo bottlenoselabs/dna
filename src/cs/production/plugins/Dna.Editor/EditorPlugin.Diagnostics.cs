@@ -14,12 +14,12 @@ public partial struct EditorPlugin
     private static void ShowDiagnostics()
     {
         ShowLogButtons();
-        var searchOptions = new EditorUiTextFieldOptions
+        var searchOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Filter"u8,
             Icon = UiIcon.Filter
         };
-        _ = EditorUi.TextField(
+        _ = StudioUi.TextField(
             "##Filter"u8,
             ref State.LogSearch,
             searchOptions);
@@ -28,25 +28,25 @@ public partial struct EditorPlugin
 
     private static void ShowLogButtons()
     {
-        _ = EditorUi.ToggleButton(
+        _ = StudioUi.ToggleButton(
             "Errors"u8,
             ref State.IsShowingErrors,
             UiIcon.Error);
-        EditorUi.Badge(GetErrorCount(), EditorUiBadgeStatus.Error);
-        EditorUi.SameLine();
-        _ = EditorUi.ToggleButton(
+        StudioUi.Badge(GetErrorCount(), StudioUiBadgeStatus.Error);
+        StudioUi.SameLine();
+        _ = StudioUi.ToggleButton(
             "Warnings"u8,
             ref State.IsShowingWarnings,
             UiIcon.Warning);
-        EditorUi.Badge(Log.GetCount(LogLevel.Warning), EditorUiBadgeStatus.Warning);
-        EditorUi.SameLine();
-        _ = EditorUi.ToggleButton(
+        StudioUi.Badge(Log.GetCount(LogLevel.Warning), StudioUiBadgeStatus.Warning);
+        StudioUi.SameLine();
+        _ = StudioUi.ToggleButton(
             "Info"u8,
             ref State.IsShowingInfo,
             UiIcon.Info);
-        EditorUi.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
-        EditorUi.SameLine();
-        if (EditorUi.Button("Clear"u8, UiIcon.Delete))
+        StudioUi.Badge(Log.GetCount(LogLevel.Info) + Log.GetCount(LogLevel.Debug));
+        StudioUi.SameLine();
+        if (StudioUi.Button("Clear"u8, UiIcon.Delete))
         {
             Log.Clear();
         }
@@ -59,12 +59,12 @@ public partial struct EditorPlugin
 
     private static void ShowLogEntries()
     {
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("TIME"u8, TimeColumnWidth);
-        EditorUi.TableColumn("LEVEL"u8, LevelColumnWidth);
-        EditorUi.TableColumn("MESSAGE"u8);
-        EditorUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
-        EditorUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("TIME"u8, TimeColumnWidth);
+        StudioUi.TableColumn("LEVEL"u8, LevelColumnWidth);
+        StudioUi.TableColumn("MESSAGE"u8);
+        StudioUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
+        StudioUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
         var search = State.LogSearch.ToStringSpan();
         if (State.IsShowingErrors)
         {
@@ -105,7 +105,7 @@ public partial struct EditorPlugin
             }
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     private static bool IsLogEntryFound(
@@ -146,12 +146,12 @@ public partial struct EditorPlugin
         var isOpen = wasOpen;
         State.Text.Clear();
         _ = State.Text.AppendFormat("Code {0}"u8, number);
-        EditorUi.TableRow(State.Text, ref isOpen);
-        EditorUi.TableCell(time);
-        EditorUi.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
-        EditorUi.TableCell(message);
-        EditorUi.TableCell(default);
-        EditorUi.TableCell(source);
+        StudioUi.TableRow(State.Text, ref isOpen);
+        StudioUi.TableCell(time);
+        StudioUi.TableCell(GetLevelName(LogLevel.Error), GetLevelIcon(LogLevel.Error));
+        StudioUi.TableCell(message);
+        StudioUi.TableCell(default);
+        StudioUi.TableCell(source);
         if (isOpen)
         {
             ShowCodeErrorDetail(
@@ -171,9 +171,9 @@ public partial struct EditorPlugin
         StringSpan message,
         StringSpan source)
     {
-        EditorUi.BeginTableDetail();
-        EditorUi.TextWrapped(message);
-        if (EditorUi.Button("Copy"u8))
+        StudioUi.BeginTableDetail();
+        StudioUi.TextWrapped(message);
+        if (StudioUi.Button("Copy"u8))
         {
             var line = Memory.LocalStack.CreateStringBounded(CopiedDetailsBytes + time.Length + message.Length + source.Length);
             _ = line.AppendFormat("{0} Error: {1}"u8, time, message);
@@ -186,7 +186,7 @@ public partial struct EditorPlugin
             line.Destroy();
         }
 
-        EditorUi.EndTableDetail();
+        StudioUi.EndTableDetail();
     }
 
     private static void WriteSource(MemoryCallSite callSite)
@@ -207,20 +207,20 @@ public partial struct EditorPlugin
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, number);
-        EditorUi.TableRow(State.Text, ref isOpen);
-        EditorUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
-        EditorUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
-        EditorUi.TableCell(message);
+        StudioUi.TableRow(State.Text, ref isOpen);
+        StudioUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
+        StudioUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
+        StudioUi.TableCell(message);
         if (entry.Count > 1)
         {
-            EditorUi.TableCell("{0}"u8, entry.Count);
+            StudioUi.TableCell("{0}"u8, entry.Count);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
 
-        EditorUi.TableCell(source);
+        StudioUi.TableCell(source);
     }
 
     private static void ShowLogDetail(long number, Span<byte> buffer)
@@ -231,14 +231,14 @@ public partial struct EditorPlugin
         }
 
         var message = buffer[..entry.MessageBytes];
-        EditorUi.BeginTableDetail();
-        EditorUi.TextWrapped(message);
-        if (EditorUi.Button("Copy"u8))
+        StudioUi.BeginTableDetail();
+        StudioUi.TextWrapped(message);
+        if (StudioUi.Button("Copy"u8))
         {
             CopyLogEntry(entry, message);
         }
 
-        EditorUi.EndTableDetail();
+        StudioUi.EndTableDetail();
     }
 
     private static void CopyLogEntry(in LogEntry entry, StringSpan message)

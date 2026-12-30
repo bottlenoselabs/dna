@@ -15,7 +15,7 @@ public partial struct EditorPlugin
         var count = WorldList.Read(worlds);
         if (count == 0)
         {
-            EditorUi.Text("No worlds"u8);
+            StudioUi.Text("No worlds"u8);
         }
         else
         {
@@ -35,10 +35,10 @@ public partial struct EditorPlugin
         var hidden = WorldList.Count - count;
         if (hidden > 0)
         {
-            EditorUi.Text("and {0} more worlds"u8, hidden);
+            StudioUi.Text("and {0} more worlds"u8, hidden);
         }
 
-        EditorUi.IsReadOnly = Multiplayer.IsClient;
+        StudioUi.IsReadOnly = Multiplayer.IsClient;
         ShowSelection(worlds[..count]);
     }
 
@@ -46,7 +46,7 @@ public partial struct EditorPlugin
     {
         State.Label.Clear();
         WriteSelectedName(worlds);
-        if (!EditorUi.BeginAutocomplete("Go to"u8, State.Label))
+        if (!StudioUi.BeginAutocomplete("Go to"u8, State.Label))
         {
             return;
         }
@@ -87,7 +87,7 @@ public partial struct EditorPlugin
             Ui.PopId();
         }
 
-        EditorUi.EndAutocomplete();
+        StudioUi.EndAutocomplete();
     }
 
     private static bool GoToOption(
@@ -103,7 +103,7 @@ public partial struct EditorPlugin
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0} · "u8, world.Name);
         _ = State.Text.Append(kind);
-        return EditorUi.AutocompleteOption(State.Label, State.Text);
+        return StudioUi.AutocompleteOption(State.Label, State.Text);
     }
 
     private static void WriteSelectedName(ReadOnlySpan<World> worlds)
@@ -142,7 +142,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         _ = State.Label.AppendFormat("{0}"u8, world.Name);
-        if (!EditorUi.BeginTreeRow(State.Label))
+        if (!StudioUi.BeginTreeRow(State.Label))
         {
             return;
         }
@@ -150,19 +150,19 @@ public partial struct EditorPlugin
         if (BeginCountedTreeRow("Systems"u8, world.SystemCount))
         {
             ShowSystems(world, worldIndex);
-            EditorUi.EndTreeRow();
+            StudioUi.EndTreeRow();
         }
 
         if (BeginCountedTreeRow("Singletons"u8, CountSingletons(world)))
         {
             ShowSingletons(world, worldIndex);
-            EditorUi.EndTreeRow();
+            StudioUi.EndTreeRow();
         }
 
         if (BeginCountedTreeRow("Tables"u8, CountTables(world)))
         {
             ShowTables(world);
-            EditorUi.EndTreeRow();
+            StudioUi.EndTreeRow();
         }
 
         if (BeginCountedTreeRow("Entities"u8, world.Count))
@@ -171,28 +171,28 @@ public partial struct EditorPlugin
                 world,
                 worldIndex,
                 ref firstEntity);
-            EditorUi.EndTreeRow();
+            StudioUi.EndTreeRow();
         }
 
-        EditorUi.EndTreeRow();
+        StudioUi.EndTreeRow();
     }
 
     private static bool BeginCountedTreeRow(StringSpan label, int count)
     {
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, count);
-        var options = new EditorUiTreeRowOptions
+        var options = new StudioUiTreeRowOptions
         {
             Trailing = State.Text
         };
-        return EditorUi.BeginTreeRow(label, options);
+        return StudioUi.BeginTreeRow(label, options);
     }
 
     private static void ShowSystems(World world, int worldIndex)
     {
         if (world.SystemCount == 0)
         {
-            EditorUi.Text("No systems"u8);
+            StudioUi.Text("No systems"u8);
             return;
         }
 
@@ -201,12 +201,12 @@ public partial struct EditorPlugin
             State.Label.Clear();
             AppendName(State.Label, world.GetSystemName(i), i);
             var isSelected = State.SelectedWorld == worldIndex && State.SelectedSystem == i + 1;
-            var options = new EditorUiTreeRowOptions
+            var options = new StudioUiTreeRowOptions
             {
                 IsSelected = isSelected,
                 Trailing = SystemPhaseFunctions.GetName(world.GetSystemPhase(i))
             };
-            if (EditorUi.TreeRow(State.Label, options))
+            if (StudioUi.TreeRow(State.Label, options))
             {
                 Select(
                     worldIndex,
@@ -231,11 +231,11 @@ public partial struct EditorPlugin
             State.Label.Clear();
             AppendName(State.Label, world.GetComponentName(component), component);
             var isSelected = State.SelectedWorld == worldIndex && State.SelectedSingleton == component + 1;
-            var options = new EditorUiTreeRowOptions
+            var options = new StudioUiTreeRowOptions
             {
                 IsSelected = isSelected
             };
-            if (EditorUi.TreeRow(State.Label, options))
+            if (StudioUi.TreeRow(State.Label, options))
             {
                 Select(
                     worldIndex,
@@ -247,7 +247,7 @@ public partial struct EditorPlugin
 
         if (isEmpty)
         {
-            EditorUi.Text("No singletons"u8);
+            StudioUi.Text("No singletons"u8);
         }
     }
 
@@ -321,12 +321,12 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         AppendName(State.Label, isSystem ? world.GetSystemName(system) : world.GetComponentName(component), isSystem ? system : component);
-        if (!EditorUi.BeginPanel(State.Label, SelectionOptions))
+        if (!StudioUi.BeginPanel(State.Label, SelectionOptions))
         {
             return;
         }
 
-        EditorUi.BeginForm();
+        StudioUi.BeginForm();
         if (isSystem)
         {
             world.InspectSystem(system, EntityFields.Create<EditorFields>(State.Text));
@@ -336,8 +336,8 @@ public partial struct EditorPlugin
             world.InspectSingleton(component, EntityFields.Create<EditorFields>(State.Text));
         }
 
-        EditorUi.EndForm();
-        EditorUi.EndPanel();
+        StudioUi.EndForm();
+        StudioUi.EndPanel();
     }
 
     private static int CountSingletons(World world)
@@ -369,9 +369,9 @@ public partial struct EditorPlugin
 
     private static void ShowTables(World world)
     {
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("COMPONENTS"u8);
-        EditorUi.TableColumnNumber("ENTITIES"u8, NumberColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("COMPONENTS"u8);
+        StudioUi.TableColumnNumber("ENTITIES"u8, NumberColumnWidth);
         for (var i = 0; i < world.TableCount; i++)
         {
             var table = world.GetTable(i);
@@ -380,14 +380,14 @@ public partial struct EditorPlugin
                 continue;
             }
 
-            EditorUi.TableRow();
+            StudioUi.TableRow();
             State.Label.Clear();
             AppendComponentNames(world, table);
-            EditorUi.TableCell(State.Label);
-            EditorUi.TableCell("{0}"u8, table.Count);
+            StudioUi.TableCell(State.Label);
+            StudioUi.TableCell("{0}"u8, table.Count);
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     private static bool HasComponents(EntityTable table)
@@ -410,16 +410,16 @@ public partial struct EditorPlugin
     {
         if (world.Count == 0)
         {
-            EditorUi.Text("No entities"u8);
+            StudioUi.Text("No entities"u8);
             return;
         }
 
-        var searchOptions = new EditorUiTextFieldOptions
+        var searchOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Search"u8,
             Icon = UiIcon.Search
         };
-        _ = EditorUi.TextField(
+        _ = StudioUi.TextField(
             "##Search"u8,
             ref State.EntitySearch,
             searchOptions);
@@ -427,7 +427,7 @@ public partial struct EditorPlugin
         var count = search.IsEmpty ? world.Count : CountMatchingEntities(world, search);
         if (count == 0)
         {
-            EditorUi.Text("No entities match"u8);
+            StudioUi.Text("No entities match"u8);
             return;
         }
 
@@ -518,8 +518,8 @@ public partial struct EditorPlugin
 
     private static void ShowPageButtons(ref int firstEntity, int count)
     {
-        var previousOptions = new EditorUiButtonOptions { IsDisabled = firstEntity == 0 };
-        if (EditorUi.Button(
+        var previousOptions = new StudioUiButtonOptions { IsDisabled = firstEntity == 0 };
+        if (StudioUi.Button(
             "Previous Page"u8,
             UiIcon.ChevronLeft,
             previousOptions))
@@ -527,9 +527,9 @@ public partial struct EditorPlugin
             firstEntity = Math.Max(firstEntity - EntitiesPerPage, 0);
         }
 
-        EditorUi.SameLine();
-        var nextOptions = new EditorUiButtonOptions { IsDisabled = firstEntity + EntitiesPerPage >= count };
-        if (EditorUi.Button(
+        StudioUi.SameLine();
+        var nextOptions = new StudioUiButtonOptions { IsDisabled = firstEntity + EntitiesPerPage >= count };
+        if (StudioUi.Button(
             "Next Page"u8,
             UiIcon.ChevronRight,
             nextOptions))
@@ -537,8 +537,8 @@ public partial struct EditorPlugin
             firstEntity += EntitiesPerPage;
         }
 
-        EditorUi.SameLine();
-        EditorUi.Text(
+        StudioUi.SameLine();
+        StudioUi.Text(
             "{0} to {1} of {2}"u8,
             firstEntity + 1,
             Math.Min(firstEntity + EntitiesPerPage, count),
@@ -555,12 +555,12 @@ public partial struct EditorPlugin
         State.Text.Clear();
         _ = State.Text.AppendFormat("{0}"u8, CountComponents(table));
         var isSelected = State.SelectedWorld == worldIndex && State.SelectedEntity == entity;
-        var options = new EditorUiTreeRowOptions
+        var options = new StudioUiTreeRowOptions
         {
             IsSelected = isSelected,
             Trailing = State.Text
         };
-        if (EditorUi.TreeRow(State.Label, options))
+        if (StudioUi.TreeRow(State.Label, options))
         {
             Select(
                 worldIndex,
@@ -569,20 +569,20 @@ public partial struct EditorPlugin
                 isSelected ? default : entity);
         }
 
-        if (EditorUi.BeginContextMenu())
+        if (StudioUi.BeginContextMenu())
         {
             Select(
                 worldIndex,
                 0,
                 0,
                 entity);
-            var destroyOptions = new EditorUiMenuItemOptions { IsDisabled = Multiplayer.IsClient };
-            if (EditorUi.MenuItem("Destroy Entity…"u8, destroyOptions))
+            var destroyOptions = new StudioUiMenuItemOptions { IsDisabled = Multiplayer.IsClient };
+            if (StudioUi.MenuItem("Destroy Entity…"u8, destroyOptions))
             {
                 OpenDestroyDialog(entity);
             }
 
-            EditorUi.EndContextMenu();
+            StudioUi.EndContextMenu();
         }
     }
 
@@ -607,7 +607,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         EntityFields.Write(State.Label, State.SelectedEntity);
-        if (!EditorUi.BeginPanel(State.Label, SelectionOptions))
+        if (!StudioUi.BeginPanel(State.Label, SelectionOptions))
         {
             return;
         }
@@ -624,7 +624,7 @@ public partial struct EditorPlugin
             }
         }
 
-        EditorUi.EndPanel();
+        StudioUi.EndPanel();
     }
 
     private static void ShowComponent(
@@ -637,15 +637,15 @@ public partial struct EditorPlugin
         AppendName(State.Label, world.GetComponentName(component), component);
         if (EntityComponents.IsTag(component))
         {
-            if (EditorUi.BeginPanel(State.Label))
+            if (StudioUi.BeginPanel(State.Label))
             {
-                EditorUi.EndPanel();
+                StudioUi.EndPanel();
             }
 
             return;
         }
 
-        if (!EditorUi.BeginPanel(State.Label, ComponentOptions))
+        if (!StudioUi.BeginPanel(State.Label, ComponentOptions))
         {
             return;
         }
@@ -654,21 +654,21 @@ public partial struct EditorPlugin
         {
             State.Label.Clear();
             EntityFields.Write(State.Label, table.GetTarget(component, row));
-            EditorUi.Text(State.Label);
+            StudioUi.Text(State.Label);
         }
         else
         {
             Ui.PushId(component);
-            EditorUi.BeginForm();
+            StudioUi.BeginForm();
             table.InspectComponent(
                 component,
                 row,
                 EntityFields.Create<EditorFields>(State.Text));
-            EditorUi.EndForm();
+            StudioUi.EndForm();
             Ui.PopId();
         }
 
-        EditorUi.EndPanel();
+        StudioUi.EndPanel();
     }
 
     private static void AppendComponentNames(

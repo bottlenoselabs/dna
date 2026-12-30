@@ -15,15 +15,15 @@ public partial struct EditorPlugin
     private const long Gigabyte = 1024 * Megabyte;
 
     private static readonly Vector2 MemoryPlotSize = new(256, 48);
-    private static readonly EditorUiListBoxOptions AllocatorListOptions = new() { RowCount = 8 };
+    private static readonly StudioUiListBoxOptions AllocatorListOptions = new() { RowCount = 8 };
 
     private static void ShowMemory()
     {
         ShowBudgets();
-        if (EditorUi.BeginPanel("ALLOCATORS"u8, SubsectionOptions))
+        if (StudioUi.BeginPanel("ALLOCATORS"u8, SubsectionOptions))
         {
             ShowAllocators();
-            EditorUi.EndPanel();
+            StudioUi.EndPanel();
         }
     }
 
@@ -41,36 +41,36 @@ public partial struct EditorPlugin
         _ = State.Label.Append(" of "u8);
         AppendBytes(Memory.Size);
         _ = State.Label.Append(Memory.IsStruggling ? ", over a budget"u8 : default);
-        EditorUi.Text(State.Label);
+        StudioUi.Text(State.Label);
         ShowMemoryBudget();
         ShowMemoryPlot();
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("BUDGET"u8);
-        EditorUi.TableColumnNumber("LIMIT"u8, BytesColumnWidth);
-        EditorUi.TableColumnNumber("USED"u8, BytesAndPercentColumnWidth);
-        EditorUi.TableColumnNumber("LEFT"u8, BytesAndPercentColumnWidth);
-        EditorUi.TableColumnNumber("PEAK"u8, BytesColumnWidth);
-        EditorUi.TableColumnNumber("OVER"u8, NumberColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("BUDGET"u8);
+        StudioUi.TableColumnNumber("LIMIT"u8, BytesColumnWidth);
+        StudioUi.TableColumnNumber("USED"u8, BytesAndPercentColumnWidth);
+        StudioUi.TableColumnNumber("LEFT"u8, BytesAndPercentColumnWidth);
+        StudioUi.TableColumnNumber("PEAK"u8, BytesColumnWidth);
+        StudioUi.TableColumnNumber("OVER"u8, NumberColumnWidth);
         for (var i = 0; i < budgets.Length; i++)
         {
             var budget = budgets[i];
-            EditorUi.TableRow();
-            EditorUi.TableCell("{0}"u8, budget.Name);
+            StudioUi.TableRow();
+            StudioUi.TableCell("{0}"u8, budget.Name);
             ShowBytes(budget.Limit);
             ShowBytesOfLimit(budget.Allocated, budget.Limit);
             ShowBytesLeft(budget.Limit - budget.Allocated, budget.Limit);
             ShowBytes(budget.Peak);
             if (budget.OverCount > 0)
             {
-                EditorUi.TableCell("{0}"u8, budget.OverCount);
+                StudioUi.TableCell("{0}"u8, budget.OverCount);
             }
             else
             {
-                EditorUi.TableCell(default);
+                StudioUi.TableCell(default);
             }
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     private static void AddMemoryUsed()
@@ -99,7 +99,7 @@ public partial struct EditorPlugin
 
         State.Label.Clear();
         AppendBytes((long)(State.MemoryMegabytes.PeekBack() * Megabyte));
-        var plotOptions = new EditorUiPlotOptions
+        var plotOptions = new StudioUiPlotOptions
         {
             Minimum = 0,
             Maximum = (float)Math.Max(Memory.Size, Memory.GivenBudgetBytes) * PlotHeadroom / Megabyte,
@@ -109,7 +109,7 @@ public partial struct EditorPlugin
             Threshold = (float)Memory.Size / Megabyte,
             ThresholdLabel = "Budget"u8
         };
-        EditorUi.Plot(
+        StudioUi.Plot(
             "Memory used"u8,
             State.MemoryMegabytes,
             plotOptions);
@@ -128,14 +128,14 @@ public partial struct EditorPlugin
         _ = State.Label.Append(" given out, "u8);
         AppendBytes(isOver ? given - size : size - given);
         _ = State.Label.Append(isOver ? " over"u8 : " left"u8);
-        EditorUi.Text(State.Label);
+        StudioUi.Text(State.Label);
     }
 
     private static void ShowBytesLeft(long bytes, long limit)
     {
         if (bytes < 0)
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
             return;
         }
 
@@ -153,7 +153,7 @@ public partial struct EditorPlugin
             _ = State.Label.AppendFormat("{0}%"u8, percent);
         }
 
-        EditorUi.TableCell(State.Label);
+        StudioUi.TableCell(State.Label);
     }
 
     private static void ShowAllocators()
@@ -161,8 +161,8 @@ public partial struct EditorPlugin
         var allocators = State.Allocators.AsSpan<MemoryAllocatorStatistics>();
         var count = Memory.GetStatistics(allocators);
         var selected = -1;
-        EditorUi.BeginForm();
-        if (EditorUi.BeginListBox("Allocator"u8, AllocatorListOptions))
+        StudioUi.BeginForm();
+        if (StudioUi.BeginListBox("Allocator"u8, AllocatorListOptions))
         {
             for (var i = 0; i < count; i++)
             {
@@ -175,7 +175,7 @@ public partial struct EditorPlugin
                 selected = allocator.Id == State.SelectedAllocator ? i : selected;
             }
 
-            EditorUi.EndListBox();
+            StudioUi.EndListBox();
         }
 
         if (selected >= 0)
@@ -183,11 +183,11 @@ public partial struct EditorPlugin
             ShowAllocator(allocators[selected]);
         }
 
-        EditorUi.EndForm();
+        StudioUi.EndForm();
         var hidden = Memory.AllocatorCount - count;
         if (hidden > 0)
         {
-            EditorUi.Text("and {0} more"u8, hidden);
+            StudioUi.Text("and {0} more"u8, hidden);
         }
     }
 
@@ -197,9 +197,9 @@ public partial struct EditorPlugin
         _ = State.Text.AppendFormat("{0}"u8, allocator.Name);
         State.Label.Clear();
         AppendBytes(allocator.AllocatedBytes);
-        var rowOptions = new EditorUiListBoxRowOptions { Trailing = State.Label };
+        var rowOptions = new StudioUiListBoxRowOptions { Trailing = State.Label };
         Ui.PushId((int)allocator.Id);
-        var isChosen = EditorUi.ListBoxRow(
+        var isChosen = StudioUi.ListBoxRow(
             State.Text,
             allocator.Id == State.SelectedAllocator,
             rowOptions);
@@ -209,27 +209,27 @@ public partial struct EditorPlugin
 
     private static void ShowAllocator(in MemoryAllocatorStatistics allocator)
     {
-        EditorUi.Field("Budget"u8, "{0}"u8, allocator.Budget);
+        StudioUi.Field("Budget"u8, "{0}"u8, allocator.Budget);
         ShowBytesField("Used"u8, allocator.AllocatedBytes);
         ShowBytesField("Peak"u8, allocator.PeakBytes);
         ShowBytesField("Capacity"u8, allocator.CapacityBytes);
-        EditorUi.Field("Blocks"u8, "{0}"u8, allocator.LiveCount);
-        EditorUi.Field("Allocations"u8, "{0}"u8, allocator.AllocationCount);
-        EditorUi.Field("Frees"u8, "{0}"u8, allocator.FreeCount);
+        StudioUi.Field("Blocks"u8, "{0}"u8, allocator.LiveCount);
+        StudioUi.Field("Allocations"u8, "{0}"u8, allocator.AllocationCount);
+        StudioUi.Field("Frees"u8, "{0}"u8, allocator.FreeCount);
     }
 
     private static void ShowBytesField(StringSpan label, long bytes)
     {
         State.Label.Clear();
         AppendBytes(bytes);
-        EditorUi.Field(label, State.Label);
+        StudioUi.Field(label, State.Label);
     }
 
     private static void ShowBytes(long bytes)
     {
         State.Label.Clear();
         AppendBytes(bytes);
-        EditorUi.TableCell(State.Label);
+        StudioUi.TableCell(State.Label);
     }
 
     private static void AppendBytes(long bytes)

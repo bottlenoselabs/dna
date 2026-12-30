@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `EditorUi.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
+- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 
@@ -147,7 +147,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
-  - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game. It uses DNA Framework and the in-game editor's widgets.
+  - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, Itch, which pushes a game to itch.io, and Recordings, which makes a recording text or binary. `Dna.Tools` is the library that starts programs from the in-game editor and DNA Studio.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.

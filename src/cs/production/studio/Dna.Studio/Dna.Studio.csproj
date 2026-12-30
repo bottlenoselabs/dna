@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Editor.Widgets" />
+    <Using Include="bottlenoselabs.Dna.Studio.Widgets" />
     <Using Include="bottlenoselabs.Dna.Tools" />
   </ItemGroup>
 
@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../plugins/Dna.Editor/Dna.Editor.csproj" />
+    <ProjectReference Include="../Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
     <ProjectReference Include="../../tools/Dna.Tools/Dna.Tools.csproj" />
   </ItemGroup>
 

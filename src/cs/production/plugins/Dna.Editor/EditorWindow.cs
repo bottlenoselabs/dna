@@ -7,7 +7,7 @@ internal struct EditorWindow
 {
     public StringBounded Title;
     public Vector2 Position;
-    public EditorUiDock Dock;
+    public StudioUiDock Dock;
     public bool IsOpen;
     public bool IsBegun;
     public bool IsListed;

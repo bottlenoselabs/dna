@@ -129,13 +129,6 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "bottlenoselabs.Dna.Editor": {
-        "type": "Project",
-        "dependencies": {
-          "bottlenoselabs.Dna.Framework": "[1.0.0, )",
-          "bottlenoselabs.Dna.Tools": "[1.0.0, )"
-        }
-      },
       "bottlenoselabs.Dna.Framework": {
         "type": "Project",
         "dependencies": {
@@ -291,6 +284,12 @@
           "bottlenoselabs.Dna.Runtime.Strings": "[1.0.0, )"
         }
       },
+      "bottlenoselabs.Dna.Studio.Widgets": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework": "[1.0.0, )"
+        }
+      },
       "bottlenoselabs.Dna.Tools": {
         "type": "Project",
         "dependencies": {
@@ -300,8 +299,8 @@
       "dna.studio": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Editor": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework": "[1.0.0, )",
+          "bottlenoselabs.Dna.Studio.Widgets": "[1.0.0, )",
           "bottlenoselabs.Dna.Tools": "[1.0.0, )"
         }
       }

@@ -10,16 +10,16 @@ internal static class SoundPanel
         in SoundPlayer player,
         StringSpan project)
     {
-        var descriptionOptions = new EditorUiTextFieldOptions
+        var descriptionOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Describe a sound, then press Enter"u8,
             Icon = UiIcon.Send
         };
-        var key = EditorUi.CommandField(
+        var key = StudioUi.CommandField(
             "##Description"u8,
             ref draft.Description,
             descriptionOptions);
-        if (key == EditorUiCommandKey.Enter)
+        if (key == StudioUiCommandKey.Enter)
         {
             SoundDraftFunctions.Make(ref draft, ClaudeCode.ProgramName);
         }
@@ -28,25 +28,25 @@ internal static class SoundPanel
         ShowName(ref draft, project);
         if (draft.IsBeingMade)
         {
-            EditorUi.TextWrapped(GetStepText(draft));
+            StudioUi.TextWrapped(GetStepText(draft));
         }
         else if (!draft.Result.IsEmpty)
         {
-            EditorUi.TextWrapped(draft.Result);
+            StudioUi.TextWrapped(draft.Result);
         }
     }
 
     private static void ShowButtons(ref SoundDraft draft, in SoundPlayer player)
     {
-        var playOptions = new EditorUiButtonOptions { IsDisabled = !draft.IsCooked };
-        if (EditorUi.Button("Play##Sound"u8, playOptions))
+        var playOptions = new StudioUiButtonOptions { IsDisabled = !draft.IsCooked };
+        if (StudioUi.Button("Play##Sound"u8, playOptions))
         {
             player.Play();
         }
 
-        EditorUi.SameLine();
-        var stopOptions = new EditorUiButtonOptions { IsDisabled = !draft.IsBeingMade };
-        if (EditorUi.Button("Stop##Sound"u8, stopOptions))
+        StudioUi.SameLine();
+        var stopOptions = new StudioUiButtonOptions { IsDisabled = !draft.IsBeingMade };
+        if (StudioUi.Button("Stop##Sound"u8, stopOptions))
         {
             SoundDraftFunctions.Stop(ref draft);
         }
@@ -54,13 +54,13 @@ internal static class SoundPanel
 
     private static void ShowName(ref SoundDraft draft, StringSpan project)
     {
-        var nameOptions = new EditorUiTextFieldOptions { Placeholder = "Name, such as jump"u8 };
-        _ = EditorUi.TextField(
+        var nameOptions = new StudioUiTextFieldOptions { Placeholder = "Name, such as jump"u8 };
+        _ = StudioUi.TextField(
             "##Name"u8,
             ref draft.Name,
             nameOptions);
-        var keepOptions = new EditorUiButtonOptions { IsDisabled = !draft.IsCooked || project.IsEmpty };
-        if (EditorUi.Button("Keep in the game"u8, keepOptions))
+        var keepOptions = new StudioUiButtonOptions { IsDisabled = !draft.IsCooked || project.IsEmpty };
+        if (StudioUi.Button("Keep in the game"u8, keepOptions))
         {
             SoundKeeping.Keep(ref draft, project);
         }

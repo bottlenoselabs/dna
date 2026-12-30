@@ -12,11 +12,11 @@ internal struct StudioGame : IApp
     public static int Run()
     {
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
-        var widgetsResult = EditorUi.Initialize();
+        var widgetsResult = StudioUi.Initialize();
         if (uiResult.IsError || widgetsResult.IsError)
         {
             Log.Error("DNA Studio couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : widgetsResult.Error);
-            EditorUi.Shutdown();
+            StudioUi.Shutdown();
             return 1;
         }
 
@@ -33,7 +33,7 @@ internal struct StudioGame : IApp
         }
 
         workspace.Destroy();
-        EditorUi.Shutdown();
+        StudioUi.Shutdown();
         return isAlive ? 0 : 1;
     }
 
@@ -55,7 +55,7 @@ internal struct StudioGame : IApp
                     renderTarget.Height,
                     (int)MathF.Round(renderTarget.Height / FontPixelsPerScreen),
                     frame.ElapsedTime);
-                EditorUi.BeginFrame();
+                StudioUi.BeginFrame();
                 ShowPanels(ref workspace);
 
                 var commands = frame.Commands;
@@ -92,15 +92,15 @@ internal struct StudioGame : IApp
         GameToolbar.Show(ref workspace);
         StatusBar.Show(workspace);
         workspace.Panels.ShowDocks(workspace.GameRun.Diagnostics.ErrorCount);
-        var assistantOptions = new EditorUiWindowOptions
+        var assistantOptions = new StudioUiWindowOptions
         {
             IsFilling = true,
             IsFollowingEnd = true
         };
-        if (EditorUi.BeginWindow("Assistant"u8, assistantOptions))
+        if (StudioUi.BeginWindow("Assistant"u8, assistantOptions))
         {
             ChatPanel.Show(ref workspace.Chat);
-            EditorUi.EndWindow();
+            StudioUi.EndWindow();
         }
 
         if (workspace.Panels.BeginWindow(Panel.Sound))
@@ -109,7 +109,7 @@ internal struct StudioGame : IApp
                 ref workspace.Sound,
                 workspace.Player,
                 workspace.GameRun.ChosenProject);
-            EditorUi.EndWindow();
+            StudioUi.EndWindow();
         }
 
         if (workspace.Panels.BeginWindow(Panel.Recordings))
@@ -118,13 +118,13 @@ internal struct StudioGame : IApp
                 ref workspace.Recordings,
                 ref workspace.GameRun,
                 workspace.CanPlay);
-            EditorUi.EndWindow();
+            StudioUi.EndWindow();
         }
 
         if (workspace.Panels.BeginWindow(Panel.Diagnostics))
         {
             DiagnosticsPanel.Show(ref workspace.GameRun.Diagnostics);
-            EditorUi.EndWindow();
+            StudioUi.EndWindow();
         }
 
         ChatPanel.ShowNewChatQuestion(ref workspace.Chat);

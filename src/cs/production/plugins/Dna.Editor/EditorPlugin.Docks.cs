@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Editor;
 
 public partial struct EditorPlugin
 {
-    internal const int DockCount = (int)EditorUiDock.Bottom + 1;
+    internal const int DockCount = (int)StudioUiDock.Bottom + 1;
 
     private static void CreateDocks()
     {
@@ -15,31 +15,31 @@ public partial struct EditorPlugin
             {
                 ActiveWindow = -1,
                 ShownWindow = -1,
-                Size = GetFirstDockSize((EditorUiDock)i)
+                Size = GetFirstDockSize((StudioUiDock)i)
             };
             State.Docks[i] = dock;
         }
     }
 
-    private static float GetFirstDockSize(EditorUiDock dock)
+    private static float GetFirstDockSize(StudioUiDock dock)
     {
         return dock switch
         {
-            EditorUiDock.Left => EditorState.LeftDockWidth,
-            EditorUiDock.Right => EditorState.RightDockWidth,
-            EditorUiDock.Bottom => EditorState.BottomDockHeight,
+            StudioUiDock.Left => EditorState.LeftDockWidth,
+            StudioUiDock.Right => EditorState.RightDockWidth,
+            StudioUiDock.Bottom => EditorState.BottomDockHeight,
             _ => 0
         };
     }
 
     private static void ShowDocks()
     {
-        ShowDock(EditorUiDock.Bottom);
-        ShowDock(EditorUiDock.Left);
-        ShowDock(EditorUiDock.Right);
+        ShowDock(StudioUiDock.Bottom);
+        ShowDock(StudioUiDock.Left);
+        ShowDock(StudioUiDock.Right);
     }
 
-    private static void ShowDock(EditorUiDock dock)
+    private static void ShowDock(StudioUiDock dock)
     {
         ref var shown = ref State.Docks[(int)dock];
         shown.ShownWindow = -1;
@@ -49,7 +49,7 @@ public partial struct EditorPlugin
             return;
         }
 
-        EditorUi.BeginDock(dock, ref shown.Size);
+        StudioUi.BeginDock(dock, ref shown.Size);
         for (var i = 0; i < State.Windows.Count; i++)
         {
             if (!IsInDock(i, dock))
@@ -59,13 +59,13 @@ public partial struct EditorPlugin
 
             ref var window = ref State.Windows[i];
             var previousDock = window.Dock;
-            var options = new EditorUiTabOptions
+            var options = new StudioUiTabOptions
             {
                 IsActive = i == shownWindow,
                 BadgeCount = GetBadgeCount(i),
-                BadgeStatus = EditorUiBadgeStatus.Error
+                BadgeStatus = StudioUiBadgeStatus.Error
             };
-            if (EditorUi.Tab(
+            if (StudioUi.Tab(
                 GetWindowTitle(i),
                 ref window.IsOpen,
                 ref window.Dock,
@@ -78,7 +78,7 @@ public partial struct EditorPlugin
             ActivateMovedWindow(i, previousDock);
         }
 
-        EditorUi.EndDock();
+        StudioUi.EndDock();
         shown.ShownWindow = shownWindow;
     }
 
@@ -92,7 +92,7 @@ public partial struct EditorPlugin
         };
     }
 
-    private static void ActivateMovedWindow(int index, EditorUiDock previousDock)
+    private static void ActivateMovedWindow(int index, StudioUiDock previousDock)
     {
         var dock = State.Windows[index].Dock;
         if (dock != previousDock)
@@ -101,7 +101,7 @@ public partial struct EditorPlugin
         }
     }
 
-    private static bool IsInDock(int index, EditorUiDock dock)
+    private static bool IsInDock(int index, StudioUiDock dock)
     {
         if (index < 0)
         {
@@ -112,7 +112,7 @@ public partial struct EditorPlugin
         return window.Dock == dock && window.IsOpen && window.IsListed;
     }
 
-    private static int FindWindowInDock(EditorUiDock dock)
+    private static int FindWindowInDock(StudioUiDock dock)
     {
         for (var i = 0; i < State.Windows.Count; i++)
         {

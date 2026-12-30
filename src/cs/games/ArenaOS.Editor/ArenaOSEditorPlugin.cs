@@ -48,7 +48,7 @@ public partial struct ArenaOSEditorPlugin : IPlugin
         Plugin host,
         ref GameClock clock)
     {
-        if (!EditorUi.IsReady || !TryFindWorld(out var world))
+        if (!StudioUi.IsReady || !TryFindWorld(out var world))
         {
             return Ui.FreeArea;
         }

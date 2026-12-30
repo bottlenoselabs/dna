@@ -5,6 +5,6 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal struct PanelPlace
 {
-    public EditorUiDock Dock;
+    public StudioUiDock Dock;
     public bool IsOpen;
 }

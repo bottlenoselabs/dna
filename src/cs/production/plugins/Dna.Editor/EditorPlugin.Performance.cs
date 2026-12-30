@@ -22,7 +22,7 @@ public partial struct EditorPlugin
     private static void ShowPerformance()
     {
         var isRecording = Profiler.IsRecording;
-        if (EditorUi.ToggleButton(
+        if (StudioUi.ToggleButton(
             "Record"u8,
             ref isRecording,
             UiIcon.Record))
@@ -30,14 +30,14 @@ public partial struct EditorPlugin
             SetProfiling(isRecording);
         }
 
-        EditorUi.SameLine();
+        StudioUi.SameLine();
         ShowFilters();
-        EditorUi.Badge(CountBlocksOverBudget(), EditorUiBadgeStatus.Warning);
+        StudioUi.Badge(CountBlocksOverBudget(), StudioUiBadgeStatus.Warning);
         var timedFrameCount = Profiler.TimedFrameCount;
         if (timedFrameCount > 0)
         {
-            EditorUi.SameLine();
-            EditorUi.Text("{0} frames"u8, timedFrameCount);
+            StudioUi.SameLine();
+            StudioUi.Text("{0} frames"u8, timedFrameCount);
         }
 
         ShowFrames();
@@ -48,14 +48,14 @@ public partial struct EditorPlugin
 
     private static void ShowFilters()
     {
-        if (!EditorUi.BeginPopover("Filters"u8, UiIcon.Filter))
+        if (!StudioUi.BeginPopover("Filters"u8, UiIcon.Filter))
         {
             return;
         }
 
-        _ = EditorUi.Checkbox("Only over budget"u8, ref State.IsOnlyOverBudget);
-        _ = EditorUi.Checkbox("Hide under 0.01 ms"u8, ref State.IsHidingShort);
-        EditorUi.EndPopover();
+        _ = StudioUi.Checkbox("Only over budget"u8, ref State.IsOnlyOverBudget);
+        _ = StudioUi.Checkbox("Hide under 0.01 ms"u8, ref State.IsHidingShort);
+        StudioUi.EndPopover();
     }
 
     private static bool IsFilteredOut(in ProfilerBlock block)
@@ -99,7 +99,7 @@ public partial struct EditorPlugin
 
         var average = total / seconds.Length;
         var framesPerSecond = average > 0 ? MillisecondsPerSecond / average : 0;
-        EditorUi.Text(
+        StudioUi.Text(
             "{0:F2} ms a frame, {1:F0} a second, slowest {2:F2} ms"u8,
             average,
             framesPerSecond,
@@ -108,7 +108,7 @@ public partial struct EditorPlugin
         var budget = blocks.IsEmpty ? 0 : blocks[0].BudgetSeconds * MillisecondsPerSecond;
         State.Label.Clear();
         _ = State.Label.AppendFormat("{0:F2} ms"u8, milliseconds[^1]);
-        var plotOptions = new EditorUiPlotOptions
+        var plotOptions = new StudioUiPlotOptions
         {
             Maximum = GetPlotMaximum(Math.Max(slowest, budget * PlotHeadroom)),
             Size = FramePlotSize,
@@ -117,7 +117,7 @@ public partial struct EditorPlugin
             Threshold = budget,
             ThresholdLabel = budget > 0 ? "Budget"u8 : default
         };
-        EditorUi.Plot(
+        StudioUi.Plot(
             "Frame time"u8,
             milliseconds,
             plotOptions);
@@ -150,17 +150,17 @@ public partial struct EditorPlugin
 
         ShowFrameTimeBudget(blocks[0]);
         ShowAveraging();
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("BLOCK"u8);
-        EditorUi.TableColumnNumber("MS"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("FRAMES"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("CORES"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("SHARE"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("BUDGET"u8, BudgetColumnWidth);
-        EditorUi.TableColumnNumber("OVER"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("ALLOCATIONS"u8, AllocationsColumnWidth);
-        EditorUi.TableColumnNumber("BYTES"u8, BytesColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("BLOCK"u8);
+        StudioUi.TableColumnNumber("MS"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("FRAMES"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("CORES"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("SHARE"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("BUDGET"u8, BudgetColumnWidth);
+        StudioUi.TableColumnNumber("OVER"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("ALLOCATIONS"u8, AllocationsColumnWidth);
+        StudioUi.TableColumnNumber("BYTES"u8, BytesColumnWidth);
         for (var i = 0; i < blocks.Length; i++)
         {
             ref readonly var block = ref blocks[i];
@@ -176,10 +176,10 @@ public partial struct EditorPlugin
             }
 
             _ = State.Label.AppendFormat("{0}"u8, block.Name);
-            EditorUi.TableRow();
-            EditorUi.TableCell(State.Label);
+            StudioUi.TableRow();
+            StudioUi.TableCell(State.Label);
             ShowNumber(block.SecondsPerFrame * MillisecondsPerSecond);
-            EditorUi.TableCell("{0}"u8, block.RanFrameCount);
+            StudioUi.TableCell("{0}"u8, block.RanFrameCount);
             ShowNumber(block.SlowestSeconds * MillisecondsPerSecond);
             ShowCores(block.Cores);
             ShowShare(block.Share);
@@ -187,7 +187,7 @@ public partial struct EditorPlugin
             ShowAllocations(block.AllocationCountPerFrame, block.AllocatedBytesPerFrame);
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     private static void ShowFrameTimeBudget(in ProfilerBlock frame)
@@ -201,7 +201,7 @@ public partial struct EditorPlugin
         var given = frame.GivenBudgetShare * PercentPerShare;
         if (given > PercentPerShare)
         {
-            EditorUi.Text(
+            StudioUi.Text(
                 "Budget {0:F2} ms: {1:F0}% given out, {2:F0}% over"u8,
                 budget,
                 given,
@@ -209,7 +209,7 @@ public partial struct EditorPlugin
         }
         else
         {
-            EditorUi.Text(
+            StudioUi.Text(
                 "Budget {0:F2} ms: {1:F0}% given out, {2:F0}% left"u8,
                 budget,
                 given,
@@ -222,31 +222,31 @@ public partial struct EditorPlugin
         var threadCount = Profiler.Workers.Length;
         if (threadCount > 1)
         {
-            EditorUi.Text(
+            StudioUi.Text(
                 "Averages over the frames each block ran in, of the last {0}. Batches run on {1} threads, so CORES is at most {1}."u8,
                 Profiler.AverageFrameCount,
                 threadCount);
         }
         else
         {
-            EditorUi.Text("Averages over the frames each block ran in, of the last {0}."u8, Profiler.AverageFrameCount);
+            StudioUi.Text("Averages over the frames each block ran in, of the last {0}."u8, Profiler.AverageFrameCount);
         }
     }
 
     private static void ShowJobs()
     {
         var jobs = Profiler.Jobs;
-        if (jobs.IsEmpty || !EditorUi.BeginPanel("JOBS"u8, SubsectionOptions))
+        if (jobs.IsEmpty || !StudioUi.BeginPanel("JOBS"u8, SubsectionOptions))
         {
             return;
         }
 
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("JOB"u8);
-        EditorUi.TableColumnNumber("MS"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("TIMES"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("JOB"u8);
+        StudioUi.TableColumnNumber("MS"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("TIMES"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("SLOWEST"u8, NumberColumnWidth);
         for (var i = 0; i < jobs.Length; i++)
         {
             ref readonly var job = ref jobs[i];
@@ -255,60 +255,60 @@ public partial struct EditorPlugin
                 continue;
             }
 
-            EditorUi.TableRow();
-            EditorUi.TableCell("{0}"u8, job.Name);
+            StudioUi.TableRow();
+            StudioUi.TableCell("{0}"u8, job.Name);
             ShowNumber(job.SecondsPerFrame * MillisecondsPerSecond);
             ShowNumber(job.BatchCountPerFrame);
             ShowNumber(job.CountPerFrame);
             ShowNumber(job.SlowestSeconds * MillisecondsPerSecond);
         }
 
-        EditorUi.EndTable();
-        EditorUi.EndPanel();
+        StudioUi.EndTable();
+        StudioUi.EndPanel();
     }
 
     private static void ShowWorkers()
     {
         var workers = Profiler.Workers;
-        if (workers.IsEmpty || !EditorUi.BeginPanel("WORKERS"u8, SubsectionOptions))
+        if (workers.IsEmpty || !StudioUi.BeginPanel("WORKERS"u8, SubsectionOptions))
         {
             return;
         }
 
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("THREAD"u8);
-        EditorUi.TableColumnNumber("MS"u8, NumberColumnWidth);
-        EditorUi.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("THREAD"u8);
+        StudioUi.TableColumnNumber("MS"u8, NumberColumnWidth);
+        StudioUi.TableColumnNumber("BATCHES"u8, NumberColumnWidth);
         for (var i = 0; i < workers.Length; i++)
         {
             ref readonly var worker = ref workers[i];
-            EditorUi.TableRow();
+            StudioUi.TableRow();
             if (i == 0)
             {
-                EditorUi.TableCell("Game's thread"u8);
+                StudioUi.TableCell("Game's thread"u8);
             }
             else
             {
-                EditorUi.TableCell("Worker {0}"u8, i);
+                StudioUi.TableCell("Worker {0}"u8, i);
             }
 
             ShowNumber(worker.SecondsPerFrame * MillisecondsPerSecond);
             ShowNumber(worker.BatchCountPerFrame);
         }
 
-        EditorUi.EndTable();
-        EditorUi.EndPanel();
+        StudioUi.EndTable();
+        StudioUi.EndPanel();
     }
 
     private static void ShowCores(float cores)
     {
         if (cores > 0)
         {
-            EditorUi.TableCell("{0:F1}"u8, cores);
+            StudioUi.TableCell("{0:F1}"u8, cores);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
     }
 
@@ -316,11 +316,11 @@ public partial struct EditorPlugin
     {
         if (share > 0)
         {
-            EditorUi.TableCell("{0:F1}%"u8, share * PercentPerShare);
+            StudioUi.TableCell("{0:F1}%"u8, share * PercentPerShare);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
     }
 
@@ -334,7 +334,7 @@ public partial struct EditorPlugin
                 "{0:F1}%  {1:F2} ms"u8,
                 block.BudgetShare * PercentPerShare,
                 budgetMilliseconds);
-            EditorUi.TableCell(State.Label);
+            StudioUi.TableCell(State.Label);
         }
         else if (block.BudgetShare > 0)
         {
@@ -342,20 +342,20 @@ public partial struct EditorPlugin
         }
         else if (budgetMilliseconds > 0)
         {
-            EditorUi.TableCell("{0:F2} ms"u8, budgetMilliseconds);
+            StudioUi.TableCell("{0:F2} ms"u8, budgetMilliseconds);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
 
         if (block.OverBudgetFrameCount > 0)
         {
-            EditorUi.TableCell("{0}"u8, block.OverBudgetFrameCount);
+            StudioUi.TableCell("{0}"u8, block.OverBudgetFrameCount);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
     }
 
@@ -368,14 +368,14 @@ public partial struct EditorPlugin
         }
         else
         {
-            EditorUi.TableCell(default);
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
     }
 
     private static void ShowNumber(float value)
     {
         var shown = MathF.Round(value * HundredthsPerOne) / HundredthsPerOne;
-        EditorUi.TableCell("{0:F2}"u8, shown);
+        StudioUi.TableCell("{0:F2}"u8, shown);
     }
 }

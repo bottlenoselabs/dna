@@ -340,12 +340,12 @@ public sealed class EditorClientTests : IDisposable
             _spawnCount += _editor.Command("spawn"u8, "count"u8, out _) ? 1 : 0;
             if (_editor.BeginWindow("Cheats"u8))
             {
-                _ = EditorUi.Checkbox("Cheat"u8, ref _isCheating);
+                _ = StudioUi.Checkbox("Cheat"u8, ref _isCheating);
                 _editor.EndWindow();
             }
             else
             {
-                _isReadOnlyAfterAClosedWindow |= EditorUi.IsReadOnly;
+                _isReadOnlyAfterAClosedWindow |= StudioUi.IsReadOnly;
             }
         }
     }

@@ -21,17 +21,17 @@ internal struct PanelPlaces
     {
         var sound = new PanelPlace
         {
-            Dock = EditorUiDock.Right,
+            Dock = StudioUiDock.Right,
             IsOpen = true
         };
         var recordings = new PanelPlace
         {
-            Dock = EditorUiDock.Left,
+            Dock = StudioUiDock.Left,
             IsOpen = true
         };
         var diagnostics = new PanelPlace
         {
-            Dock = EditorUiDock.Bottom,
+            Dock = StudioUiDock.Bottom,
             IsOpen = true
         };
         return new PanelPlaces
@@ -49,7 +49,7 @@ internal struct PanelPlaces
     {
         ref var place = ref GetPlace(panel);
         place.IsOpen = true;
-        if (place.Dock != EditorUiDock.None)
+        if (place.Dock != StudioUiDock.None)
         {
             GetDock(place.Dock).ActivePanel = panel;
         }
@@ -57,22 +57,22 @@ internal struct PanelPlaces
 
     public void ShowDocks(int errorCount)
     {
-        ShowDock(EditorUiDock.Bottom, errorCount);
-        ShowDock(EditorUiDock.Left, errorCount);
-        ShowDock(EditorUiDock.Right, errorCount);
+        ShowDock(StudioUiDock.Bottom, errorCount);
+        ShowDock(StudioUiDock.Left, errorCount);
+        ShowDock(StudioUiDock.Right, errorCount);
     }
 
     public bool BeginWindow(Panel panel)
     {
         ref var place = ref GetPlace(panel);
         var previousDock = place.Dock;
-        if (previousDock != EditorUiDock.None && GetDock(previousDock).ShownPanel != panel)
+        if (previousDock != StudioUiDock.None && GetDock(previousDock).ShownPanel != panel)
         {
             return false;
         }
 
-        var options = new EditorUiWindowOptions { Size = new Vector2(SideDockWidth, BottomDockHeight) };
-        var isShown = EditorUi.BeginWindow(
+        var options = new StudioUiWindowOptions { Size = new Vector2(SideDockWidth, BottomDockHeight) };
+        var isShown = StudioUi.BeginWindow(
             GetTitle(panel),
             ref place.IsOpen,
             ref place.Dock,
@@ -81,7 +81,7 @@ internal struct PanelPlaces
         return isShown;
     }
 
-    public Panel FindShownPanel(EditorUiDock dock)
+    public Panel FindShownPanel(StudioUiDock dock)
     {
         var active = GetDock(dock).ActivePanel;
         if (IsInDock(active, dock))
@@ -110,7 +110,7 @@ internal struct PanelPlaces
         };
     }
 
-    private void ShowDock(EditorUiDock dock, int errorCount)
+    private void ShowDock(StudioUiDock dock, int errorCount)
     {
         ref var shown = ref GetDock(dock);
         shown.ShownPanel = FindShownPanel(dock);
@@ -119,7 +119,7 @@ internal struct PanelPlaces
             return;
         }
 
-        EditorUi.BeginDock(dock, ref shown.Size);
+        StudioUi.BeginDock(dock, ref shown.Size);
         for (var panel = Panel.Sound; panel <= Panel.Diagnostics; panel++)
         {
             ShowTab(
@@ -129,12 +129,12 @@ internal struct PanelPlaces
                 ref shown);
         }
 
-        EditorUi.EndDock();
+        StudioUi.EndDock();
     }
 
     private void ShowTab(
         Panel panel,
-        EditorUiDock dock,
+        StudioUiDock dock,
         int errorCount,
         ref PanelDock shown)
     {
@@ -144,13 +144,13 @@ internal struct PanelPlaces
         }
 
         ref var place = ref GetPlace(panel);
-        var options = new EditorUiTabOptions
+        var options = new StudioUiTabOptions
         {
             IsActive = shown.ShownPanel == panel,
             BadgeCount = errorCount,
-            BadgeStatus = EditorUiBadgeStatus.Error
+            BadgeStatus = StudioUiBadgeStatus.Error
         };
-        if (EditorUi.Tab(
+        if (StudioUi.Tab(
             GetTitle(panel),
             ref place.IsOpen,
             ref place.Dock,
@@ -163,16 +163,16 @@ internal struct PanelPlaces
         ActivateMoved(panel, dock);
     }
 
-    private void ActivateMoved(Panel panel, EditorUiDock previousDock)
+    private void ActivateMoved(Panel panel, StudioUiDock previousDock)
     {
         var dock = GetPlace(panel).Dock;
-        if (dock != previousDock && dock != EditorUiDock.None)
+        if (dock != previousDock && dock != StudioUiDock.None)
         {
             GetDock(dock).ActivePanel = panel;
         }
     }
 
-    private bool IsInDock(Panel panel, EditorUiDock dock)
+    private bool IsInDock(Panel panel, StudioUiDock dock)
     {
         return panel != Panel.None && GetPlace(panel).IsOpen && GetPlace(panel).Dock == dock;
     }
@@ -189,13 +189,13 @@ internal struct PanelPlaces
     }
 
     [UnscopedRef]
-    private ref PanelDock GetDock(EditorUiDock dock)
+    private ref PanelDock GetDock(StudioUiDock dock)
     {
-        if (dock == EditorUiDock.Left)
+        if (dock == StudioUiDock.Left)
         {
             return ref Left;
         }
 
-        return ref dock == EditorUiDock.Right ? ref Right : ref Bottom;
+        return ref dock == StudioUiDock.Right ? ref Right : ref Bottom;
     }
 }

@@ -7,49 +7,49 @@ internal static class Menus
 {
     public static void Show(ref Workspace workspace)
     {
-        EditorUi.BeginMenuBar();
+        StudioUi.BeginMenuBar();
         ShowFile(ref workspace);
         ShowPlayback(ref workspace);
         ShowAssistant(ref workspace.Chat);
         ShowSound(ref workspace);
         ShowWindow(ref workspace.Panels);
-        EditorUi.EndMenuBar();
+        StudioUi.EndMenuBar();
     }
 
     private static void ShowFile(ref Workspace workspace)
     {
-        if (!EditorUi.BeginMenu("File"u8))
+        if (!StudioUi.BeginMenu("File"u8))
         {
             return;
         }
 
-        workspace.IsQuitting |= EditorUi.MenuItem("Quit"u8);
-        EditorUi.EndMenu();
+        workspace.IsQuitting |= StudioUi.MenuItem("Quit"u8);
+        StudioUi.EndMenu();
     }
 
     private static void ShowPlayback(ref Workspace workspace)
     {
-        if (!EditorUi.BeginMenu("Playback"u8))
+        if (!StudioUi.BeginMenu("Playback"u8))
         {
             return;
         }
 
         ref var run = ref workspace.GameRun;
         ShowPlay(ref workspace);
-        var stepOptions = new EditorUiMenuItemOptions { IsDisabled = !run.CanPause };
-        if (EditorUi.MenuItem("Step Forward"u8, stepOptions))
+        var stepOptions = new StudioUiMenuItemOptions { IsDisabled = !run.CanPause };
+        if (StudioUi.MenuItem("Step Forward"u8, stepOptions))
         {
             GameRunFunctions.Ask(run, GameConnectionFunctions.StepRequest);
         }
 
-        var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !run.IsRunning };
-        if (EditorUi.MenuItem("Stop"u8, stopOptions))
+        var stopOptions = new StudioUiMenuItemOptions { IsDisabled = !run.IsRunning };
+        if (StudioUi.MenuItem("Stop"u8, stopOptions))
         {
             GameRunFunctions.Stop(ref run);
         }
 
-        var testOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
-        if (EditorUi.MenuItem("Test"u8, testOptions))
+        var testOptions = new StudioUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
+        if (StudioUi.MenuItem("Test"u8, testOptions))
         {
             GameRunFunctions.Start(
                 ref run,
@@ -57,25 +57,25 @@ internal static class Menus
                 false);
         }
 
-        var recordOptions = new EditorUiMenuItemOptions
+        var recordOptions = new StudioUiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = workspace.Recordings.IsPlayRecorded
         };
-        if (EditorUi.MenuItem("Record"u8, recordOptions))
+        if (StudioUi.MenuItem("Record"u8, recordOptions))
         {
             workspace.Recordings.IsPlayRecorded = !workspace.Recordings.IsPlayRecorded;
         }
 
-        var clearOptions = new EditorUiMenuItemOptions { IsDisabled = run.Diagnostics.Entries.IsEmpty };
-        if (EditorUi.MenuItem("Clear Diagnostics"u8, clearOptions))
+        var clearOptions = new StudioUiMenuItemOptions { IsDisabled = run.Diagnostics.Entries.IsEmpty };
+        if (StudioUi.MenuItem("Clear Diagnostics"u8, clearOptions))
         {
             DiagnosticsFunctions.Clear(ref run.Diagnostics);
         }
 
-        EditorUi.Separator();
+        StudioUi.Separator();
         ShowGames(ref run);
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowPlay(ref Workspace workspace)
@@ -83,8 +83,8 @@ internal static class Menus
         ref var run = ref workspace.GameRun;
         if (!run.CanPause)
         {
-            var playOptions = new EditorUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
-            if (EditorUi.MenuItem("Play"u8, playOptions))
+            var playOptions = new StudioUiMenuItemOptions { IsDisabled = !workspace.CanPlay };
+            if (StudioUi.MenuItem("Play"u8, playOptions))
             {
                 workspace.Play();
             }
@@ -93,7 +93,7 @@ internal static class Menus
         }
 
         var isPaused = run.Connection.State == GameClockState.Paused;
-        if (EditorUi.MenuItem(isPaused ? "Resume"u8 : "Pause"u8))
+        if (StudioUi.MenuItem(isPaused ? "Resume"u8 : "Pause"u8))
         {
             GameRunFunctions.Ask(run, isPaused ? GameConnectionFunctions.ResumeRequest : GameConnectionFunctions.PauseRequest);
         }
@@ -104,13 +104,13 @@ internal static class Menus
         ReadOnlySpan<byte> games = run.Games.Bytes;
         for (var i = 0; GameListFunctions.TryTakeProject(ref games, out var project); i++)
         {
-            var gameOptions = new EditorUiMenuItemOptions
+            var gameOptions = new StudioUiMenuItemOptions
             {
                 IsCheckable = true,
                 IsChecked = i == run.ChosenGame
             };
             Ui.PushId(i);
-            if (EditorUi.MenuItem(GameListFunctions.GetName(project), gameOptions))
+            if (StudioUi.MenuItem(GameListFunctions.GetName(project), gameOptions))
             {
                 run.ChosenGame = i;
             }
@@ -121,70 +121,70 @@ internal static class Menus
 
     private static void ShowAssistant(ref Chat chat)
     {
-        if (!EditorUi.BeginMenu("Assistant"u8))
+        if (!StudioUi.BeginMenu("Assistant"u8))
         {
             return;
         }
 
-        var sendOptions = new EditorUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
-        if (EditorUi.MenuItem("Send Message"u8, sendOptions))
+        var sendOptions = new StudioUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
+        if (StudioUi.MenuItem("Send Message"u8, sendOptions))
         {
             ChatFunctions.Send(ref chat, ClaudeCode.ProgramName);
         }
 
-        var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !chat.Program.IsAlive };
-        if (EditorUi.MenuItem("Stop Answer"u8, stopOptions))
+        var stopOptions = new StudioUiMenuItemOptions { IsDisabled = !chat.Program.IsAlive };
+        if (StudioUi.MenuItem("Stop Answer"u8, stopOptions))
         {
             ChatFunctions.Stop(ref chat);
         }
 
-        var retryOptions = new EditorUiMenuItemOptions { IsDisabled = !ChatFunctions.CanRetry(chat) };
-        if (EditorUi.MenuItem("Retry Answer"u8, retryOptions))
+        var retryOptions = new StudioUiMenuItemOptions { IsDisabled = !ChatFunctions.CanRetry(chat) };
+        if (StudioUi.MenuItem("Retry Answer"u8, retryOptions))
         {
             ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
 
-        EditorUi.Separator();
-        var newChatOptions = new EditorUiMenuItemOptions { IsDisabled = chat.Messages.IsEmpty };
-        chat.IsNewChatAsked |= EditorUi.MenuItem("New Chat"u8, newChatOptions);
+        StudioUi.Separator();
+        var newChatOptions = new StudioUiMenuItemOptions { IsDisabled = chat.Messages.IsEmpty };
+        chat.IsNewChatAsked |= StudioUi.MenuItem("New Chat"u8, newChatOptions);
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowSound(ref Workspace workspace)
     {
-        if (!EditorUi.BeginMenu("Sound"u8))
+        if (!StudioUi.BeginMenu("Sound"u8))
         {
             return;
         }
 
         ref var sound = ref workspace.Sound;
-        var playOptions = new EditorUiMenuItemOptions { IsDisabled = !sound.IsCooked };
-        if (EditorUi.MenuItem("Play Sound"u8, playOptions))
+        var playOptions = new StudioUiMenuItemOptions { IsDisabled = !sound.IsCooked };
+        if (StudioUi.MenuItem("Play Sound"u8, playOptions))
         {
             workspace.Player.Play();
         }
 
-        var stopOptions = new EditorUiMenuItemOptions { IsDisabled = !sound.IsBeingMade };
-        if (EditorUi.MenuItem("Stop Making Sound"u8, stopOptions))
+        var stopOptions = new StudioUiMenuItemOptions { IsDisabled = !sound.IsBeingMade };
+        if (StudioUi.MenuItem("Stop Making Sound"u8, stopOptions))
         {
             SoundDraftFunctions.Stop(ref sound);
         }
 
         var project = workspace.GameRun.ChosenProject;
-        var keepOptions = new EditorUiMenuItemOptions { IsDisabled = !sound.IsCooked || project.IsEmpty };
-        if (EditorUi.MenuItem("Keep in Game"u8, keepOptions))
+        var keepOptions = new StudioUiMenuItemOptions { IsDisabled = !sound.IsCooked || project.IsEmpty };
+        if (StudioUi.MenuItem("Keep in Game"u8, keepOptions))
         {
             workspace.Panels.Open(Panel.Sound);
             SoundKeeping.Keep(ref sound, project);
         }
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowWindow(ref PanelPlaces panels)
     {
-        if (!EditorUi.BeginMenu("Window"u8))
+        if (!StudioUi.BeginMenu("Window"u8))
         {
             return;
         }
@@ -201,13 +201,13 @@ internal static class Menus
             ref panels,
             Panel.Diagnostics,
             ref panels.Diagnostics.IsOpen);
-        EditorUi.Separator();
-        if (EditorUi.MenuItem("Reset Layout"u8))
+        StudioUi.Separator();
+        if (StudioUi.MenuItem("Reset Layout"u8))
         {
             panels = PanelPlaces.Create();
         }
 
-        EditorUi.EndMenu();
+        StudioUi.EndMenu();
     }
 
     private static void ShowPanel(
@@ -215,12 +215,12 @@ internal static class Menus
         Panel panel,
         ref bool isOpen)
     {
-        var options = new EditorUiMenuItemOptions
+        var options = new StudioUiMenuItemOptions
         {
             IsCheckable = true,
             IsChecked = isOpen
         };
-        if (!EditorUi.MenuItem(PanelPlaces.GetTitle(panel), options))
+        if (!StudioUi.MenuItem(PanelPlaces.GetTitle(panel), options))
         {
             return;
         }

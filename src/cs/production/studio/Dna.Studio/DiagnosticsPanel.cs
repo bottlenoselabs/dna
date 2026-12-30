@@ -14,22 +14,22 @@ internal static class DiagnosticsPanel
     public static void Show(ref Diagnostics diagnostics)
     {
         ShowButtons(ref diagnostics);
-        var searchOptions = new EditorUiTextFieldOptions
+        var searchOptions = new StudioUiTextFieldOptions
         {
             Placeholder = "Filter"u8,
             Icon = UiIcon.Filter
         };
-        _ = EditorUi.TextField(
+        _ = StudioUi.TextField(
             "##Filter"u8,
             ref diagnostics.Search,
             searchOptions);
 
-        EditorUi.BeginTable();
-        EditorUi.TableColumn("TIME"u8, TimeColumnWidth);
-        EditorUi.TableColumn("LEVEL"u8, LevelColumnWidth);
-        EditorUi.TableColumn("MESSAGE"u8);
-        EditorUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
-        EditorUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
+        StudioUi.BeginTable();
+        StudioUi.TableColumn("TIME"u8, TimeColumnWidth);
+        StudioUi.TableColumn("LEVEL"u8, LevelColumnWidth);
+        StudioUi.TableColumn("MESSAGE"u8);
+        StudioUi.TableColumnNumber("COUNT"u8, CountColumnWidth);
+        StudioUi.TableColumnNumber("SOURCE"u8, SourceColumnWidth);
         for (var i = diagnostics.Entries.Count - 1; i >= 0; i--)
         {
             if (IsShown(diagnostics, diagnostics.Entries[i]))
@@ -38,7 +38,7 @@ internal static class DiagnosticsPanel
             }
         }
 
-        EditorUi.EndTable();
+        StudioUi.EndTable();
     }
 
     internal static bool IsShown(in Diagnostics diagnostics, in DiagnosticsEntry entry)
@@ -57,25 +57,25 @@ internal static class DiagnosticsPanel
 
     private static void ShowButtons(ref Diagnostics diagnostics)
     {
-        _ = EditorUi.ToggleButton(
+        _ = StudioUi.ToggleButton(
             "Errors"u8,
             ref diagnostics.IsShowingErrors,
             UiIcon.Error);
-        EditorUi.Badge(diagnostics.ErrorCount, EditorUiBadgeStatus.Error);
-        EditorUi.SameLine();
-        _ = EditorUi.ToggleButton(
+        StudioUi.Badge(diagnostics.ErrorCount, StudioUiBadgeStatus.Error);
+        StudioUi.SameLine();
+        _ = StudioUi.ToggleButton(
             "Warnings"u8,
             ref diagnostics.IsShowingWarnings,
             UiIcon.Warning);
-        EditorUi.Badge(diagnostics.WarningCount, EditorUiBadgeStatus.Warning);
-        EditorUi.SameLine();
-        _ = EditorUi.ToggleButton(
+        StudioUi.Badge(diagnostics.WarningCount, StudioUiBadgeStatus.Warning);
+        StudioUi.SameLine();
+        _ = StudioUi.ToggleButton(
             "Info"u8,
             ref diagnostics.IsShowingInfo,
             UiIcon.Info);
-        EditorUi.Badge(diagnostics.InfoCount);
-        EditorUi.SameLine();
-        if (EditorUi.Button("Clear"u8, UiIcon.Delete))
+        StudioUi.Badge(diagnostics.InfoCount);
+        StudioUi.SameLine();
+        if (StudioUi.Button("Clear"u8, UiIcon.Delete))
         {
             DiagnosticsFunctions.Clear(ref diagnostics);
         }
@@ -91,21 +91,21 @@ internal static class DiagnosticsPanel
         var isOpen = wasOpen;
         var label = Memory.LocalStack.CreateStringBounded(CopiedDetailsBytes);
         _ = label.AppendFormat("{0}"u8, number);
-        EditorUi.TableRow(label, ref isOpen);
+        StudioUi.TableRow(label, ref isOpen);
         label.Destroy();
-        EditorUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
-        EditorUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
-        EditorUi.TableCell(lineLength < 0 ? message : message[..lineLength]);
+        StudioUi.TableCell("{0:HH:mm:ss.fff}"u8, entry.Time);
+        StudioUi.TableCell(GetLevelName(entry.Level), GetLevelIcon(entry.Level));
+        StudioUi.TableCell(lineLength < 0 ? message : message[..lineLength]);
         if (entry.Count > 1)
         {
-            EditorUi.TableCell("{0}"u8, entry.Count);
+            StudioUi.TableCell("{0}"u8, entry.Count);
         }
         else
         {
-            EditorUi.TableCell(default);
+            StudioUi.TableCell(default);
         }
 
-        EditorUi.TableCell(DiagnosticsFunctions.GetSource(diagnostics, entry));
+        StudioUi.TableCell(DiagnosticsFunctions.GetSource(diagnostics, entry));
         if (isOpen)
         {
             ShowDetail(diagnostics, entry);
@@ -119,14 +119,14 @@ internal static class DiagnosticsPanel
 
     private static void ShowDetail(in Diagnostics diagnostics, in DiagnosticsEntry entry)
     {
-        EditorUi.BeginTableDetail();
-        EditorUi.TextWrapped(DiagnosticsFunctions.GetMessage(diagnostics, entry));
-        if (EditorUi.Button("Copy"u8))
+        StudioUi.BeginTableDetail();
+        StudioUi.TextWrapped(DiagnosticsFunctions.GetMessage(diagnostics, entry));
+        if (StudioUi.Button("Copy"u8))
         {
             Copy(diagnostics, entry);
         }
 
-        EditorUi.EndTableDetail();
+        StudioUi.EndTableDetail();
     }
 
     private static void Copy(in Diagnostics diagnostics, in DiagnosticsEntry entry)

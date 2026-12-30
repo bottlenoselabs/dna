@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using bottlenoselabs.Dna.Editor.Widgets;
+using bottlenoselabs.Dna.Studio.Widgets;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
@@ -12,9 +12,9 @@ public sealed class PanelPlacesTests
     {
         var places = PanelPlaces.Create();
 
-        Assert.Equal(Panel.Recordings, places.FindShownPanel(EditorUiDock.Left));
-        Assert.Equal(Panel.Sound, places.FindShownPanel(EditorUiDock.Right));
-        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(EditorUiDock.Bottom));
+        Assert.Equal(Panel.Recordings, places.FindShownPanel(StudioUiDock.Left));
+        Assert.Equal(Panel.Sound, places.FindShownPanel(StudioUiDock.Right));
+        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Bottom));
     }
 
     [Theory]
@@ -28,50 +28,50 @@ public sealed class PanelPlacesTests
         int shown)
     {
         var places = PanelPlaces.Create();
-        places.Recordings.Dock = EditorUiDock.Right;
+        places.Recordings.Dock = StudioUiDock.Right;
         places.Recordings.IsOpen = isRecordingsOpen;
         places.Right.ActivePanel = (Panel)active;
 
-        Assert.Equal((Panel)shown, places.FindShownPanel(EditorUiDock.Right));
-        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Left));
+        Assert.Equal((Panel)shown, places.FindShownPanel(StudioUiDock.Right));
+        Assert.Equal(Panel.None, places.FindShownPanel(StudioUiDock.Left));
     }
 
     [Fact]
     public void GivenAClosedPanelInAnothersDock_WhenItIsOpened_ThenItIsTheOneShown()
     {
         var places = PanelPlaces.Create();
-        places.Recordings.Dock = EditorUiDock.Right;
+        places.Recordings.Dock = StudioUiDock.Right;
         places.Right.ActivePanel = Panel.Recordings;
         places.Sound.IsOpen = false;
 
         places.Open(Panel.Sound);
 
         Assert.True(places.Sound.IsOpen);
-        Assert.Equal(Panel.Sound, places.FindShownPanel(EditorUiDock.Right));
+        Assert.Equal(Panel.Sound, places.FindShownPanel(StudioUiDock.Right));
     }
 
     [Fact]
     public void GivenAClosedPanelThatFloats_WhenItIsOpened_ThenNoDockShowsIt()
     {
         var places = PanelPlaces.Create();
-        places.Sound.Dock = EditorUiDock.None;
+        places.Sound.Dock = StudioUiDock.None;
         places.Sound.IsOpen = false;
 
         places.Open(Panel.Sound);
 
         Assert.True(places.Sound.IsOpen);
-        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Right));
+        Assert.Equal(Panel.None, places.FindShownPanel(StudioUiDock.Right));
     }
 
     [Fact]
     public void GivenDiagnosticsInAnothersDock_WhenItIsOpened_ThenItIsTheOneShown()
     {
         var places = PanelPlaces.Create();
-        places.Diagnostics.Dock = EditorUiDock.Left;
+        places.Diagnostics.Dock = StudioUiDock.Left;
 
         places.Open(Panel.Diagnostics);
 
-        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(EditorUiDock.Left));
-        Assert.Equal(Panel.None, places.FindShownPanel(EditorUiDock.Bottom));
+        Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Left));
+        Assert.Equal(Panel.None, places.FindShownPanel(StudioUiDock.Bottom));
     }
 }

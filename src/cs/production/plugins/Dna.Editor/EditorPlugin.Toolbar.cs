@@ -7,15 +7,15 @@ public partial struct EditorPlugin
 {
     private static void ShowToolbar(ref GameClock clock)
     {
-        EditorUi.BeginToolbar();
-        _ = EditorUi.ToggleButton(
+        StudioUi.BeginToolbar();
+        _ = StudioUi.ToggleButton(
             "Edit the Game"u8,
             ref State.IsEditing,
             UiIcon.Select);
-        EditorUi.Separator();
+        StudioUi.Separator();
         var isPaused = clock.IsPaused;
-        var clockOptions = new EditorUiButtonOptions { IsDisabled = Multiplayer.IsClient };
-        if (EditorUi.ToggleButton(
+        var clockOptions = new StudioUiButtonOptions { IsDisabled = Multiplayer.IsClient };
+        if (StudioUi.ToggleButton(
             "Pause"u8,
             ref isPaused,
             UiIcon.Pause,
@@ -24,7 +24,7 @@ public partial struct EditorPlugin
             clock.IsPaused = isPaused;
         }
 
-        if (EditorUi.Button(
+        if (StudioUi.Button(
             "Step Forward"u8,
             UiIcon.Step,
             clockOptions))
@@ -32,10 +32,10 @@ public partial struct EditorPlugin
             StepForward(ref clock);
         }
 
-        EditorUi.Separator();
+        StudioUi.Separator();
         var isProfiling = Profiler.IsRecording;
-        var profilingOptions = new EditorUiButtonOptions { IsDisabled = !Profiler.IsEnabled };
-        if (EditorUi.ToggleButton(
+        var profilingOptions = new StudioUiButtonOptions { IsDisabled = !Profiler.IsEnabled };
+        if (StudioUi.ToggleButton(
             "Profile"u8,
             ref isProfiling,
             UiIcon.Record,
@@ -44,7 +44,7 @@ public partial struct EditorPlugin
             SetProfiling(isProfiling);
         }
 
-        EditorUi.EndToolbar();
+        StudioUi.EndToolbar();
     }
 
     private static void StepForward(ref GameClock clock)

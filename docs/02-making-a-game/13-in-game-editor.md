@@ -47,12 +47,12 @@ commands.EndRenderPass();
 
 ## The game's own windows
 
-A game's windows are in [a plugin of its own](14-plugins.md#a-games-own-plugin), whose `Host` is the editor and whose project references `Dna.Editor.csproj`. Its `Show` adds them, with [`EditorUi`'s widgets](10-ui.md#widgets), such as checkboxes for its settings or buttons for cheats:
+A game's windows are in [a plugin of its own](14-plugins.md#a-games-own-plugin), whose `Host` is the editor and whose project references `Dna.Editor.csproj`. Its `Show` adds them, with [`StudioUi`'s widgets](10-ui.md#widgets), such as checkboxes for its settings or buttons for cheats:
 
 ```csharp
-if (EditorUi.IsReady && host.BeginWindow("Cheats"u8))
+if (StudioUi.IsReady && host.BeginWindow("Cheats"u8))
 {
-    if (EditorUi.Button("Give 100 gold"u8))
+    if (StudioUi.Button("Give 100 gold"u8))
     {
         gold += 100;
     }
@@ -63,7 +63,7 @@ if (EditorUi.IsReady && host.BeginWindow("Cheats"u8))
 
 The Window menu lists each one by its title. It's closed at first, and opens as a tab at the right. `BeginWindow` returns `false` while it's closed or collapsed, another tab is chosen, or the editor is hidden. Then there's no `EndWindow`.
 
-`EditorUi.IsReady` is `false` while only one of the two libraries was [swapped for a new build](14-plugins.md#changing-one-while-the-game-runs), and `EditorUi` can't be used then.
+`StudioUi.IsReady` is `false` while only one of the two libraries was [swapped for a new build](14-plugins.md#changing-one-while-the-game-runs), and `StudioUi` can't be used then.
 
 ## The game's own commands
 
@@ -92,7 +92,7 @@ if (host.Command("spawn"u8, "count"u8, out var arguments))
 
 Only the [host](19-multiplayer.md) can change the game with the editor. For its clients:
 
-- **The game's windows** are dimmed. One that changes only what its player sees, such as [Collision](16-engine-2d.md#seeing-collision), sets `EditorUi.IsReadOnly = false` after `BeginWindow`.
+- **The game's windows** are dimmed. One that changes only what its player sees, such as [Collision](16-engine-2d.md#seeing-collision), sets `StudioUi.IsReadOnly = false` after `BeginWindow`.
 - **The game's commands** are refused.
 - **What a plugin changes in another way,** such as in a dialog or with the mouse in the game, isn't stopped, so check `Multiplayer.IsClient` first.
 

@@ -63,7 +63,7 @@ public sealed class EditorLayoutTests : IDisposable
         Show(2);
 
         Assert.Equal(300, Ui.FreeArea.Position.X);
-        Assert.Equal(new Vector2(500, 300), EditorUi.GetWindowPosition("Entities"u8));
+        Assert.Equal(new Vector2(500, 300), StudioUi.GetWindowPosition("Entities"u8));
         Assert.True(_isCheatsShown);
 
         Click(WindowMenu);
@@ -212,7 +212,7 @@ public sealed class EditorLayoutTests : IDisposable
         StartOrSkip();
         Show(2);
 
-        Assert.Equal(new Vector2(Width - 100, Height - 100), EditorUi.GetWindowPosition("Entities"u8));
+        Assert.Equal(new Vector2(Width - 100, Height - 100), StudioUi.GetWindowPosition("Entities"u8));
     }
 
     [Fact]

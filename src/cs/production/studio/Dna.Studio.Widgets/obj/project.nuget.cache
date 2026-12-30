@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "TdC7E+6yts4=",
+  "success": true,
+  "projectFilePath": "/Users/lstranks/d/bottlenoselabs/dna/.claude/worktrees/remove-editor/src/cs/production/studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj",
+  "expectedPackageFiles": [
+    "/Users/lstranks/.nuget/packages/microsoft.net.illink.tasks/11.0.0/microsoft.net.illink.tasks.11.0.0.nupkg.sha512"
+  ],
+  "logs": []
+}
