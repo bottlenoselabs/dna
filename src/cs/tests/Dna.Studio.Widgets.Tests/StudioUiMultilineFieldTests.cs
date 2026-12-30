@@ -566,13 +566,13 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
 
     private int CountCharacters()
     {
-        return _quads.Count(quad => quad.Kind == UiQuadKind.Glyph);
+        return _quads.Count(quad => UiTestFont.IsGlyph(quad));
     }
 
     private int CountCharactersInRow(int row)
     {
         var top = GetRowTop(row) - TextTopInRow;
-        return _quads.Count(quad => quad.Kind == UiQuadKind.Glyph && quad.ShapeTopLeft.Y >= top && quad.ShapeTopLeft.Y < top + RowHeight);
+        return _quads.Count(quad => UiTestFont.IsGlyph(quad) && quad.ShapeTopLeft.Y >= top && quad.ShapeTopLeft.Y < top + RowHeight);
     }
 
     private void Show()

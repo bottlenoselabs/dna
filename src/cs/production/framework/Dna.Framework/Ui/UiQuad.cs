@@ -13,9 +13,10 @@ internal struct UiQuad
     public Vector4 CornerRadii;
     public Vector4 Color;
     public Vector4 BorderColor;
+    public Vector4 Cell;
     public ulong Image;
     public float BorderWidth;
-    public uint Index;
+    public float DistanceRange;
     public UiQuadKind Kind;
     public uint Unused;
 }

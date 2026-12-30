@@ -277,8 +277,8 @@ public sealed class UiTextTests : IDisposable
 
         var quads = Ui.State.Quads.AsSpan();
         Assert.Equal(4, quads.Length);
-        Assert.Equal((uint)UiFont.GetCell(UiTextStyle.Value, new Rune('?')), quads[0].Index);
-        Assert.Equal(quads[3].Index, quads[0].Index);
+        Assert.Equal(UiFont.GetCell(UiTextStyle.Value, new Rune('?')), quads[0].Cell);
+        Assert.Equal(quads[3].Cell, quads[0].Cell);
         Assert.Equal(quads[3].ShapeTopLeft, quads[0].ShapeTopLeft);
         Assert.Equal(new Vector2(2 * Advance, 12), Ui.MeasureText("≈語"u8, UiTextStyle.Value));
         var warning = Assert.Single(LogMessages.Messages);
@@ -295,7 +295,7 @@ public sealed class UiTextTests : IDisposable
         {
             var glyph = UiFont.GetCell(UiTextStyle.Value, new Rune(character));
             Assert.True(character == '?' || glyph != unknown, $"'{character}' has no glyph.");
-            Assert.True(character == ' ' || Ui.State.Font.Cells[glyph].Z > Ui.State.Font.Cells[glyph].X, $"'{character}' has no cell.");
+            Assert.True(character == ' ' || glyph.Z > glyph.X, $"'{character}' has no cell.");
         }
 
         Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('°')));

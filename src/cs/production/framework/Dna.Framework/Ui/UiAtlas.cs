@@ -7,6 +7,11 @@ internal static class UiAtlas
 {
     public const int LargestSide = 4096;
 
+    public static Vector4 GetCell(in UiAtlasState atlas, in Vector4 texels)
+    {
+        return texels / new Vector4(atlas.Size, atlas.Size.X, atlas.Size.Y);
+    }
+
     public static Result<GpuTexture> CreateTexture(
         ReadOnlySpan<byte> pixels,
         int width,

@@ -5,10 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct UiIconAtlasState
 {
-    public GpuTexture Texture;
+    public UiAtlasState Atlas;
     public int CellSize;
     public int ColumnCount;
     public int RowCount;
     public int IconCount;
-    public int DistanceRange;
 }

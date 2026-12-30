@@ -78,10 +78,20 @@ internal sealed class UiTestFont
         return font.CodePoints.AsSpan().Slice(face.FirstGlyph, face.GlyphCount).ToArray();
     }
 
+    public static bool IsGlyph(in UiQuad quad)
+    {
+        return FindGlyph(quad) >= 0;
+    }
+
+    public static int GetCodePoint(in UiQuad quad)
+    {
+        return Ui.State.Font.CodePoints[FindGlyph(quad)];
+    }
+
     public static UiTestFont Read()
     {
-        var width = (int)Ui.State.Font.AtlasSize.X;
-        var height = (int)Ui.State.Font.AtlasSize.Y;
+        var width = (int)Ui.State.Font.Atlas.Size.X;
+        var height = (int)Ui.State.Font.Atlas.Size.Y;
         var atlas = new byte[width * height * BytesPerPixel];
         var top = 0;
         for (var face = 0; face < UiTextStyles.FaceCount; face++)
@@ -111,7 +121,7 @@ internal sealed class UiTestFont
         var glyph = font.Glyphs[textStyle.FirstGlyph + face.UnknownGlyph];
         var cell = font.Cells[face.FirstGlyph + face.UnknownGlyph];
         var pixelsPerTexel = glyph.Size.X * scale / (cell.Z - cell.X);
-        var levelsOfInkForOneOfTheAtlas = font.DistanceRange * pixelsPerTexel;
+        var levelsOfInkForOneOfTheAtlas = font.Atlas.DistanceRange * pixelsPerTexel;
         return (int)MathF.Ceiling(levelsOfInkForOneOfTheAtlas) + RoundingOfAPixel;
     }
 
@@ -158,6 +168,20 @@ internal sealed class UiTestFont
         return [.. coverage.Select(inked => (byte)MathF.Round(inked * byte.MaxValue))];
     }
 
+    private static int FindGlyph(in UiQuad quad)
+    {
+        ref var font = ref Ui.State.Font;
+        for (var glyph = 0; glyph < font.Cells.Count; glyph++)
+        {
+            if (quad.Kind == UiQuadKind.Symbol && quad.Cell == UiAtlas.GetCell(font.Atlas, font.Cells[glyph]))
+            {
+                return glyph;
+            }
+        }
+
+        return -1;
+    }
+
     private void AddGlyph(
         float[] coverage,
         int size,
@@ -175,7 +199,7 @@ internal sealed class UiTestFont
 
             var texelX = float.Lerp(cell.X, cell.Z, shapePixel.X / glyphSize.X);
             var texelY = float.Lerp(cell.Y, cell.W, shapePixel.Y / glyphSize.Y);
-            var texelsInside = (Sample(texelX, texelY) - 0.5f) * Ui.State.Font.DistanceRange;
+            var texelsInside = (Sample(texelX, texelY) - 0.5f) * Ui.State.Font.Atlas.DistanceRange;
             var pixelsPerTexel = glyphSize.X / (cell.Z - cell.X);
             var inked = Math.Clamp(0.5f + (texelsInside * pixelsPerTexel), 0, 1);
             coverage[pixel] += inked * (1 - coverage[pixel]);

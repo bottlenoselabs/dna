@@ -10,8 +10,6 @@ internal struct UiFontState
     public ArrayBounded<int> CodePoints;
     public ArrayBounded<Vector4> Cells;
     public ArrayBounded<UiGlyph> Glyphs;
-    public GpuTexture Texture;
-    public Vector2 AtlasSize;
-    public float DistanceRange;
+    public UiAtlasState Atlas;
     public bool IsMissingLogged;
 }

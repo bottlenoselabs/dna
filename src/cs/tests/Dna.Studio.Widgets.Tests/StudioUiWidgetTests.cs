@@ -163,16 +163,16 @@ public sealed class StudioUiWidgetTests : IDisposable
         Initialize(isDrawn: false);
         var value = 2.5f;
         var whole = 2;
-        var two = (uint)UiFont.GetCell(UiTextStyle.Value, new Rune('2'));
+        var two = UiFont.GetCell(UiTextStyle.Value, new Rune('2'));
         var widthOfACharacter = Ui.MeasureText("2"u8, UiTextStyle.Value).X;
         _ = ShowSlider(ref value);
         _ = ShowSlider(ref value);
-        var firstOfFour = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Glyph && quad.Index == two);
+        var firstOfFour = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Symbol && quad.Cell == two);
         _ = ShowWholeSlider(ref whole);
 
         _ = ShowWholeSlider(ref whole);
 
-        var onlyOne = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Glyph && quad.Index == two);
+        var onlyOne = Assert.Single(Ui.State.Quads.AsSpan().ToArray(), quad => quad.Kind == UiQuadKind.Symbol && quad.Cell == two);
         Assert.Equal(firstOfFour.ShapeTopLeft.X + (3 * widthOfACharacter), onlyOne.ShapeTopLeft.X);
         Assert.Equal(firstOfFour.ShapeTopLeft.Y, onlyOne.ShapeTopLeft.Y);
     }
