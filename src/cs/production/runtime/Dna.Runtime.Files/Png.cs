@@ -5,8 +5,6 @@ namespace bottlenoselabs.Dna.Runtime;
 
 internal static class Png
 {
-    public const int MaximumSide = 16384;
-
     private const int StoredBlockLength = 65535;
     private const int BytesPerPixel = 3;
     private const int TextureBytesPerPixel = 4;

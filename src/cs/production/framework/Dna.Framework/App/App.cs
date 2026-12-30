@@ -657,22 +657,7 @@ public static class App
 
         DestroyRenderTextures(_renderTextures);
         _renderTextures = renderTextures;
-        if (_images.IsAlive)
-        {
-            ResizeImages();
-        }
-
         return Result.Success;
-    }
-
-    private static void ResizeImages()
-    {
-        var resized = _images.Resize(_renderTextures[0]);
-        if (resized.IsError)
-        {
-            Log.Write(LogLevel.Error, "The game's images stop here, because the recording's size changed: {0}"u8, resized.Error);
-            _images.Destroy();
-        }
     }
 
     private static void LogOtherSize(GpuSwapchainFrame swapchainFrame)
