@@ -44,12 +44,12 @@ internal static partial class GpuBackendVulkan
 
     public static Result Initialize(in GpuOptions options)
     {
-        if (!Vulkan.Create(options.Window, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
+        if (!Vulkan.Create(options.Surface, out var error) || !CreateDescriptors(out error) || !CreateImmediateCommands(out error))
         {
             return Result.FromError(error);
         }
 
-        if (options.Window.IsAlive && !InitializeSwapchain(options.Window, options.SwapchainFormat, out error))
+        if (!options.Surface.IsNone && !InitializeSwapchain(options.SwapchainFormat, out error))
         {
             return Result.FromError(error);
         }

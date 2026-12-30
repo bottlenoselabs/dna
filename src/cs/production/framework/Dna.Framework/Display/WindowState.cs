@@ -7,7 +7,7 @@ internal struct WindowState
 {
     public nint Window;
     public nint Layer;
-    public long ChangedDrawableSize;
+    public long SizeInPixels;
     public int DisplayFrameRate;
     public Win32WindowPlacement PlacementBeforeFullScreen;
     public bool IsVisible;

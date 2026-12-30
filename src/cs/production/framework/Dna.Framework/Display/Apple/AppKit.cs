@@ -258,7 +258,7 @@ internal static class AppKit
         ObjectiveC.SendVoid(state.Layer, Selectors.SetContentsScale, scale);
         var width = Math.Max((int)(frame.Width * scale), 1);
         var height = Math.Max((int)(frame.Height * scale), 1);
-        Volatile.Write(ref state.ChangedDrawableSize, ((long)width << 32) | (uint)height);
+        Volatile.Write(ref state.SizeInPixels, ((long)width << 32) | (uint)height);
         var screen = ObjectiveC.Send(state.Window, Selectors.Screen);
         Volatile.Write(ref state.DisplayFrameRate, (int)ObjectiveC.Send(screen, Selectors.MaximumFramesPerSecond));
     }

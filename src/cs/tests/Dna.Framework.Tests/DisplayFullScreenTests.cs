@@ -41,6 +41,18 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
     }
 
     [Fact]
+    public void GivenAWindow_WhenItIsFullScreen_ThenItsSizeInPixelsIsItsMonitors()
+    {
+        var window = CreateWindowOrSkip();
+
+        App.IsFullScreen = true;
+        _ = Display.PumpEvents();
+
+        Display.Window.GetSizeInPixels(out var width, out var height);
+        Assert.Equal(GetMonitorSize(window), (width, height));
+    }
+
+    [Fact]
     public void GivenAMaximizedWindow_WhenItIsFullScreenAndBack_ThenItIsMaximizedAgain()
     {
         var window = CreateWindowOrSkip();

@@ -365,9 +365,23 @@ internal static class GpuBackend
         GpuBackendNative.GenerateMipmaps(state, texture);
     }
 
-    public static bool Acquire(out GpuTextureState state)
+    public static bool Acquire(
+        int width,
+        int height,
+        out GpuTextureState state)
     {
-        return _isWithoutGpu ? GpuBackendNone.Acquire(out state) : GpuBackendNative.Acquire(out state);
+        if (_isWithoutGpu)
+        {
+            return GpuBackendNone.Acquire(
+                width,
+                height,
+                out state);
+        }
+
+        return GpuBackendNative.Acquire(
+            width,
+            height,
+            out state);
     }
 
     public static void ReleaseFrame(in GpuTextureState state)

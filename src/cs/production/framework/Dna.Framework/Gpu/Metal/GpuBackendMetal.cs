@@ -52,7 +52,8 @@ internal static class GpuBackendMetal
     private static ulong _idleValue;
     private static nint _layer;
     private static int _drawableCount;
-    private static Window _window;
+    private static int _drawableWidth;
+    private static int _drawableHeight;
     private static GpuFormat _swapchainFormat;
     private static MemoryLock _lock;
 
@@ -90,7 +91,8 @@ internal static class GpuBackendMetal
         _device = 0;
         _layer = 0;
         _drawableCount = 0;
-        _window = default;
+        _drawableWidth = 0;
+        _drawableHeight = 0;
         _swapchainFormat = default;
     }
 
@@ -551,7 +553,10 @@ internal static class GpuBackendMetal
         Mipmaps.Generate(state, texture);
     }
 
-    public static bool Acquire(out GpuTextureState state)
+    public static bool Acquire(
+        int width,
+        int height,
+        out GpuTextureState state)
     {
         state = default;
         if (_layer == 0)
@@ -560,8 +565,15 @@ internal static class GpuBackendMetal
         }
 
         var pool = ObjectiveC.PushAutoreleasePool();
-        if (_window.TakeChangedDrawableSize(out var size))
+        if (width != _drawableWidth || height != _drawableHeight)
         {
+            _drawableWidth = width;
+            _drawableHeight = height;
+            var size = new CGSize
+            {
+                Width = width,
+                Height = height
+            };
             ObjectiveC.SendVoid(_layer, MetalSelectors.SetDrawableSize, size);
         }
 
@@ -701,20 +713,19 @@ internal static class GpuBackendMetal
         }
 
         ObjectiveC.SendVoid(_queue, MetalSelectors.AddResidencySet, _residencySet);
-        if (options.Window.IsAlive)
+        if (!options.Surface.IsNone)
         {
-            AttachSwapchain(options.Window, options.SwapchainFormat);
+            AttachSwapchain(options.Surface, options.SwapchainFormat);
         }
 
         return true;
     }
 
     private static void AttachSwapchain(
-        Window window,
+        GpuSurface surface,
         GpuFormat format)
     {
-        _window = window;
-        _layer = window.Layer;
+        _layer = surface.Handle;
         _swapchainFormat = format;
         ObjectiveC.SendVoid(_layer, MetalSelectors.SetDevice, _device);
         ObjectiveC.SendVoid(_layer, MetalSelectors.SetPixelFormat, ToPixelFormat(format));

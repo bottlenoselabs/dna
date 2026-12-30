@@ -19,6 +19,19 @@ public readonly struct Window
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
+    public GpuSurface Surface
+    {
+        get
+        {
+            if (!IsAlive)
+            {
+                return default;
+            }
+
+            return new GpuSurface(TargetPlatform.IsMacOS ? State.Layer : State.Window);
+        }
+    }
+
     internal bool IsFullScreenToChange
     {
         get
@@ -34,8 +47,6 @@ public readonly struct Window
 
     internal nint Handle => State.Window;
 
-    internal nint Layer => State.Layer;
-
     private ref WindowState State
     {
         get
@@ -50,14 +61,10 @@ public readonly struct Window
         }
     }
 
-    internal bool TakeChangedDrawableSize(out CGSize size)
+    public void GetSizeInPixels(out int width, out int height)
     {
-        var changed = Interlocked.Exchange(ref State.ChangedDrawableSize, 0);
-        size = new CGSize
-        {
-            Width = changed >> 32,
-            Height = (uint)changed
-        };
-        return changed != 0;
+        var size = Volatile.Read(ref State.SizeInPixels);
+        width = (int)(size >> 32);
+        height = (int)size;
     }
 }

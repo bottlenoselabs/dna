@@ -10,10 +10,8 @@ internal static class GpuBackendNone
     private const int HeapAlignment = 256;
 
     private static MemoryAllocator _allocator;
-    private static Window _window;
+    private static bool _hasSurface;
     private static GpuFormat _swapchainFormat;
-    private static int _drawableWidth;
-    private static int _drawableHeight;
     private static ulong _lastTextureId;
 
     public static Result Initialize(in GpuOptions options)
@@ -24,7 +22,7 @@ internal static class GpuBackendNone
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the GPU's heaps."u8);
         }
 
-        _window = options.Window;
+        _hasSurface = !options.Surface.IsNone;
         _swapchainFormat = options.SwapchainFormat;
         return Result.Success;
     }
@@ -33,10 +31,8 @@ internal static class GpuBackendNone
     {
         _allocator.Destroy();
         _allocator = default;
-        _window = default;
+        _hasSurface = false;
         _swapchainFormat = default;
-        _drawableWidth = 0;
-        _drawableHeight = 0;
     }
 
     public static void WaitIdle()
@@ -232,27 +228,19 @@ internal static class GpuBackendNone
     {
     }
 
-    public static bool Acquire(out GpuTextureState state)
+    public static bool Acquire(
+        int width,
+        int height,
+        out GpuTextureState state)
     {
         state = default;
-        if (!_window.IsAlive)
+        if (!_hasSurface)
         {
             return false;
         }
 
-        if (_window.TakeChangedDrawableSize(out var size))
-        {
-            _drawableWidth = (int)size.Width;
-            _drawableHeight = (int)size.Height;
-        }
-
-        if (_drawableWidth < 1 || _drawableHeight < 1)
-        {
-            return false;
-        }
-
-        state.Width = _drawableWidth;
-        state.Height = _drawableHeight;
+        state.Width = width;
+        state.Height = height;
         state.MipmapCount = 1;
         state.Format = _swapchainFormat;
         state.GpuId = Interlocked.Increment(ref _lastTextureId);

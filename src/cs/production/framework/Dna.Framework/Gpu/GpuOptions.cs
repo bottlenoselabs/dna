@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuOptions
 {
-    public Window Window { get; init; }
+    public GpuSurface Surface { get; init; }
 
     public GpuFormat SwapchainFormat { get; init; }
 

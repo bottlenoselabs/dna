@@ -58,8 +58,6 @@ internal static class Win32
 
     public static bool IsInitialized => _windowClass != 0;
 
-    public static nint ModuleHandle => _instance;
-
     public static bool IsOnItsThread => IsInitialized && Kernel32.GetCurrentThreadId() == _threadId;
 
     public static Result Initialize()
@@ -358,7 +356,7 @@ internal static class Win32
         var height = rect.Bottom - rect.Top;
         var isVisible = User32.IsMinimized(state.Window) == 0 && width > 0 && height > 0;
         Volatile.Write(ref state.IsVisible, isVisible);
-        Volatile.Write(ref state.ChangedDrawableSize, ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1));
+        Volatile.Write(ref state.SizeInPixels, ((long)Math.Max(width, 1) << 32) | (uint)Math.Max(height, 1));
     }
 
     private static void KeepMonitorCovered(in WindowState state)

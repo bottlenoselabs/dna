@@ -287,9 +287,23 @@ public static class GpuDevice
         return new GpuCommandPool(id);
     }
 
-    public static GpuSwapchainFrame Acquire()
+    public static GpuSwapchainFrame Acquire(int width, int height)
     {
-        if (!GpuBackend.Acquire(out var state))
+        if (width < 0 || height < 0)
+        {
+            Checks.Fail("A swapchain frame was acquired with a negative size."u8);
+            return default;
+        }
+
+        if (width == 0 || height == 0)
+        {
+            return default;
+        }
+
+        if (!GpuBackend.Acquire(
+                width,
+                height,
+                out var state))
         {
             return default;
         }
