@@ -18,7 +18,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     private string CookedPath => Shaders.GetCookedPath(_name);
 
-    private string ChangedListPath => Path.Combine(Shaders.CookedFolder, _name);
+    private string ChangedListPath => Path.Combine(CookedAssets.Folder, _name);
 
     public void Dispose()
     {

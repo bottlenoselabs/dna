@@ -39,7 +39,6 @@ public sealed class BedrockCallAnalyzerTests
 
     [Theory]
     [InlineData("/dna/production/framework/Dna.Framework/Audio/Audio.cs")]
-    [InlineData("/dna/production/framework/Dna.Framework/Gpu/Vulkan/Vulkan.cs")]
     [InlineData("C:\\dna\\production\\framework\\Dna.Framework\\Plugins\\Plugin.cs")]
     [InlineData("/dna/production/framework/Dna.Framework.Memory/Cpu/CpuMemoryInfo.cs")]
     [InlineData("/dna/production/framework/Dna.Framework.Memory/Pages/MemoryPages.Unix.cs")]
@@ -52,6 +51,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Framework.Display", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Errors", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Files", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Gpu", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Network", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]

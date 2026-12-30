@@ -3,11 +3,13 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Gpu")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Gpu.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Recordings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]

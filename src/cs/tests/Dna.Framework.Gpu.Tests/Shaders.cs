@@ -19,11 +19,9 @@ internal static class Shaders
 
     public static GpuShader Triangle => Read(nameof(Triangle));
 
-    public static string CookedFolder => System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
-
     public static string GetCookedPath(string name)
     {
-        return Path.Combine(CookedFolder, "shaders", string.Concat(GpuDevice.Api.ToString().Select(char.ToLowerInvariant)), name + ".shader");
+        return Path.Combine(CookedAssets.Folder, "shaders", string.Concat(GpuDevice.Api.ToString().Select(char.ToLowerInvariant)), name + ".shader");
     }
 
     private static GpuShader Read(string name)

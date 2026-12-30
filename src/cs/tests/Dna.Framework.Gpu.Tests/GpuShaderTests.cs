@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class GpuShaderTests : IDisposable
 {
     private readonly bool _areTestsWithoutGpu = GpuDevice.AreTestsWithoutGpu;
@@ -83,6 +84,8 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void GivenADestroyedShader_WhenItIsDestroyedAgain_ThenItsMemoryIsFreedOnce()
     {
+        var firstOnThisThread = GpuShader.FromBytes([1, 2, 3]);
+        firstOnThisThread.Destroy();
         var liveCount = Memory.Allocator.LiveCount;
         var shader = GpuShader.FromBytes([1, 2, 3]);
         shader.Destroy();

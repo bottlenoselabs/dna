@@ -25,7 +25,7 @@ public sealed class MusicTests : IDisposable
     {
         Audio.Shutdown();
         LogMessages.Release();
-        foreach (var path in Directory.EnumerateFiles(Shaders.CookedFolder, _name + "*"))
+        foreach (var path in Directory.EnumerateFiles(CookedAssets.Folder, _name + "*"))
         {
             System.IO.File.Delete(path);
         }
@@ -278,7 +278,7 @@ public sealed class MusicTests : IDisposable
 
     private void Write(string name, byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(Path.Combine(Shaders.CookedFolder, $"{_name}-{name}.music"), bytes);
+        System.IO.File.WriteAllBytes(Path.Combine(CookedAssets.Folder, $"{_name}-{name}.music"), bytes);
     }
 
     private byte[] GetPath(string name)
