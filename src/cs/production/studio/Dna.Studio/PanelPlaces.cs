@@ -14,6 +14,8 @@ internal struct PanelPlaces
     public PanelPlace Sound;
     public PanelPlace Recordings;
     public PanelPlace Diagnostics;
+    public PanelPlace Performance;
+    public PanelPlace Memory;
     public PanelDock Left;
     public PanelDock Right;
     public PanelDock Bottom;
@@ -40,12 +42,24 @@ internal struct PanelPlaces
             Dock = StudioUiDock.Bottom,
             IsOpen = true
         };
+        var performance = new PanelPlace
+        {
+            Dock = StudioUiDock.Bottom,
+            IsOpen = true
+        };
+        var memory = new PanelPlace
+        {
+            Dock = StudioUiDock.Bottom,
+            IsOpen = true
+        };
         return new PanelPlaces
         {
             Assistant = assistant,
             Sound = sound,
             Recordings = recordings,
             Diagnostics = diagnostics,
+            Performance = performance,
+            Memory = memory,
             Left = new PanelDock { Size = SideDockWidth },
             Right = new PanelDock { Size = SideDockWidth },
             Bottom = new PanelDock { Size = BottomDockHeight }
@@ -100,7 +114,7 @@ internal struct PanelPlaces
             return active;
         }
 
-        for (var panel = Panel.Assistant; panel <= Panel.Diagnostics; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Memory; panel++)
         {
             if (IsInDock(panel, dock))
             {
@@ -111,6 +125,32 @@ internal struct PanelPlaces
         return Panel.None;
     }
 
+    public readonly bool IsVisible(Panel panel)
+    {
+        var place = panel switch
+        {
+            Panel.Assistant => Assistant,
+            Panel.Sound => Sound,
+            Panel.Recordings => Recordings,
+            Panel.Diagnostics => Diagnostics,
+            Panel.Performance => Performance,
+            Panel.Memory => Memory,
+            _ => default
+        };
+        if (!place.IsOpen)
+        {
+            return false;
+        }
+
+        if (place.Dock == StudioUiDock.None)
+        {
+            return true;
+        }
+
+        var dock = place.Dock == StudioUiDock.Left ? Left : place.Dock == StudioUiDock.Right ? Right : Bottom;
+        return dock.ShownPanel == panel;
+    }
+
     public static StringSpan GetTitle(Panel panel)
     {
         return panel switch
@@ -118,6 +158,8 @@ internal struct PanelPlaces
             Panel.Assistant => "Assistant"u8,
             Panel.Sound => "Sound"u8,
             Panel.Recordings => "Recordings"u8,
+            Panel.Performance => "Performance"u8,
+            Panel.Memory => "Memory"u8,
             _ => "Diagnostics"u8
         };
     }
@@ -132,7 +174,7 @@ internal struct PanelPlaces
         }
 
         StudioUi.BeginDock(dock, ref shown.Size);
-        for (var panel = Panel.Assistant; panel <= Panel.Diagnostics; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Memory; panel++)
         {
             ShowTab(
                 panel,
@@ -200,6 +242,10 @@ internal struct PanelPlaces
                 return ref Sound;
             case Panel.Recordings:
                 return ref Recordings;
+            case Panel.Performance:
+                return ref Performance;
+            case Panel.Memory:
+                return ref Memory;
             default:
                 return ref Diagnostics;
         }

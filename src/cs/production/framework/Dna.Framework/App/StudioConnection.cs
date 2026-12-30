@@ -17,6 +17,7 @@ public static class StudioConnection
     private static LineBuffer _requests;
     private static LineBuffer _clockRequests;
     private static bool _isAnswerDue;
+    private static bool _isPerfDue;
     private static bool _isPausedByStudio;
     private static bool _isTypingTold;
     private static bool _hasEnded;
@@ -40,6 +41,12 @@ public static class StudioConnection
             WriteAnswer(answer, clock);
             _isAnswerDue = ParentProgram.WriteOutput(answer.AsUtf8()).IsError;
             answer.Destroy();
+        }
+
+        if (_isPerfDue)
+        {
+            StudioMetrics.Send();
+            _isPerfDue = false;
         }
 
         if (_hasEnded)
@@ -119,6 +126,7 @@ public static class StudioConnection
         _requests.Destroy();
         _clockRequests.Destroy();
         _isAnswerDue = false;
+        _isPerfDue = false;
         _isPausedByStudio = false;
         _isTypingTold = false;
         _hasEnded = false;
@@ -158,6 +166,26 @@ public static class StudioConnection
 
     internal static bool TryObey(StringSpan request, ref GameClock clock)
     {
+        if (request == "perf"u8)
+        {
+            _isPerfDue = true;
+            return false;
+        }
+
+        if (request == "perf on"u8)
+        {
+            Profiler.Start();
+            _isPerfDue = true;
+            return false;
+        }
+
+        if (request == "perf off"u8)
+        {
+            Profiler.Stop();
+            _isPerfDue = true;
+            return false;
+        }
+
         var isPause = request == "pause"u8;
         var isResume = request == "resume"u8;
         var isStep = request == "step"u8;

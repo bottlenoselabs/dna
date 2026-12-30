@@ -35,6 +35,13 @@ While a game started with **Play** runs, DNA Studio watches its `assets/raw` fol
 - **Errors:** Failures stay in the status bar until fixed. Click **Show** in the popover to open the errors in **Diagnostics**.
 - **Success:** A reload shows in the status bar for 5 seconds, then returns to **Hot reload on**.
 
+## Performance and memory
+
+The **Performance** and **Memory** tabs sit next to **Diagnostics** at the bottom of DNA Studio. When either tab is visible and a game started with **Play** is running, DNA Studio asks the game for its profiler and memory statistics every quarter second.
+
+- **Performance:** Toggle **Record** to start or stop the profiler, filter blocks by budget or short duration, and inspect frame time, blocks, jobs, and workers.
+- **Memory:** Inspect total memory usage, budget limits and peaks, the memory history plot, and per-allocator statistics.
+
 ## Recording and replaying
 
 Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:

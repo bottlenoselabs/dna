@@ -9,5 +9,7 @@ internal enum Panel
     Assistant,
     Sound,
     Recordings,
-    Diagnostics
+    Diagnostics,
+    Performance,
+    Memory
 }

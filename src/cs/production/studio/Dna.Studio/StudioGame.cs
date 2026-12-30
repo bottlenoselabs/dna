@@ -137,6 +137,25 @@ internal struct StudioGame : IApp
             StudioUi.EndWindow();
         }
 
+        var isMetricsVisible = workspace.Panels.IsVisible(Panel.Performance) || workspace.Panels.IsVisible(Panel.Memory);
+        GameMetricsFunctions.Update(
+            ref workspace.GameRun.Metrics,
+            workspace.GameRun.Program,
+            workspace.GameRun.Step == GameRunStep.Playing && workspace.GameRun.Connection.IsAlive,
+            isMetricsVisible,
+            DateTime.Now);
+        if (workspace.Panels.BeginWindow(Panel.Performance))
+        {
+            PerformancePanel.Show(ref workspace.GameRun.Metrics, workspace.GameRun);
+            StudioUi.EndWindow();
+        }
+
+        if (workspace.Panels.BeginWindow(Panel.Memory))
+        {
+            MemoryPanel.Show(ref workspace.GameRun.Metrics, workspace.GameRun);
+            StudioUi.EndWindow();
+        }
+
         ChatPanel.ShowNewChatQuestion(ref workspace.Chat);
     }
 }

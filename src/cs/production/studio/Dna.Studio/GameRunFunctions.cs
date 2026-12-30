@@ -104,6 +104,7 @@ internal static class GameRunFunctions
                 ref run.Program,
                 ref run.View,
                 ref run.HotReload,
+                ref run.Metrics,
                 run.Log,
                 now);
             run.View.ShowNewest(run.Program);
@@ -181,6 +182,7 @@ internal static class GameRunFunctions
         _ = run.Project.Append(project);
         run.ProgramPath.Clear();
         run.Kind = kind;
+        GameMetricsFunctions.Reset(ref run.Metrics);
         RunLogFunctions.Start(ref run.Log, ref run.Diagnostics);
         StartStep(ref run, GameRunStep.BuildingAssetyard);
     }
