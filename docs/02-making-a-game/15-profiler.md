@@ -123,6 +123,42 @@ A block's field that ends with `PerFrame` is an average over the frames it ran i
 
 - **A parallel system's batches run at the same time on many threads, and their times are added up.** So its job can take longer than the frame it ran in: 8 milliseconds of batches on 8 threads take about 1 millisecond of the frame.
 
+## Timeline
+
+`DevUi` shows one of the last frames over the running game, with what each thread did in it:
+
+```csharp
+while (Input.PollEvent(out var inputEvent))
+{
+    if (Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent))
+    {
+        continue;
+    }
+
+    HandleInGame(inputEvent);
+}
+
+DevUi.Show(Ui.FreeArea);
+```
+
+`DevUi.Show` goes after the rest of the game's [Ui](10-ui.md), outside any window, and before `Ui.Draw`.
+
+- **The `` ` `` key opens and closes it.** The profiler records while it's open.
+- **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
+- **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't timed yet.
+- **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
+- **It changes to the newest frame about four times a second.**
+- **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.
+
+A block's color is its kind of work. The game says which blocks are of which kind, each time after `Ui.Initialize`:
+
+```csharp
+DevUi.SetBlockKind("WindStep"u8, "Wind"u8);
+DevUi.SetBlockKind("AirFlowStep"u8, "Wind"u8);
+```
+
+A system's block has the system's name. There are up to 16 kinds, and the first six that the game names are the easiest to tell apart. All other blocks are gray.
+
 ## What it costs
 
 The budgets are 5 nanoseconds for a block or a batch while the profiler is stopped, 50 while it records, and no garbage. With Zero C#, on a Mac with an Apple M4:
@@ -131,7 +167,7 @@ The budgets are 5 nanoseconds for a block or a batch while the profiler is stopp
 |---|---|
 | A block, with the profiler [left out](#leaving-it-out) | 0 |
 | A block, while it's stopped | 3 |
-| A block, while it records | 36 |
+| A block, while it records | 39 |
 | A batch, with the profiler left out | 0 |
 | A batch, while it's stopped | 1 |
 | A batch, while it records | 33 |

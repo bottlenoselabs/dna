@@ -79,6 +79,8 @@ public struct UiState
     internal UiLayerLevel ModalLevel;
     internal uint ReturnFocusId;
     internal GameUiScreen GameScreen;
+    internal DevUiTimeline Timeline;
+    internal DevUiKinds Kinds;
     internal float SafeAreaPercent;
     internal HashMapBounded<HashKey<uint>, Vector2> WidgetStates;
     internal StringBounded Text;

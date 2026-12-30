@@ -147,10 +147,7 @@ public static partial class GameUi
 
     private static Vector4 GetScrimColor(float fade)
     {
-        var shareSeen = 1 - (Ui.Colors.Scrim.W * fade);
-        var linearShareSeen = shareSeen * shareSeen;
-        var opacity = 1 - (Ui.State.ConvertsToLinear ? linearShareSeen : shareSeen);
-        return Ui.Colors.Scrim with { W = opacity };
+        return Ui.Colors.Scrim with { W = Ui.GetTargetOpacity(Ui.Colors.Scrim.W * fade) };
     }
 
     internal static bool IsScreenShown(ref UiState state)

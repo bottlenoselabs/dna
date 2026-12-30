@@ -16,6 +16,7 @@ public static partial class Profiler
     public const int MaximumDepth = 32;
 
     private const int FrameNode = 0;
+    private const int GameThread = 0;
 
     private static readonly bool IsEnabledValue = !AppContext.TryGetSwitch(IsEnabledSwitch, out var isEnabled) || isEnabled;
 
@@ -160,6 +161,13 @@ public static partial class Profiler
         ref var node = ref state.Nodes[open.Node];
         node.CountInFrame++;
         node.TicksInFrame += ticks - open.StartTicks;
+        AddEvent(
+            ref state,
+            GameThread,
+            node.Name,
+            open.StartTicks,
+            ticks,
+            state.OpenCount);
         if (state.ThreadAllocations != 0)
         {
             ref var allocations = ref state.GetThreadAllocations();
@@ -178,7 +186,8 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        if (!state.IsRecording && !state.IsWanted)
+        var isWanted = state.IsWanted || state.IsWantedByTimeline;
+        if (!state.IsRecording && !isWanted)
         {
             return;
         }
@@ -193,7 +202,7 @@ public static partial class Profiler
             Clear(ref state);
         }
 
-        state.IsRecording = state.IsWanted;
+        state.IsRecording = isWanted;
         state.ThreadId = Thread.CurrentId;
         state.FrameStartTicks = ticks;
         BeginFrameAllocations(ref state);
@@ -215,6 +224,8 @@ public static partial class Profiler
         state.Window = 0;
         state.IsFull = false;
         ClearJobs(ref state);
+        ReserveEvents(ref state);
+        KeepFrame(ref state, 0);
     }
 
     private static void EndFrame(ref ProfilerState state, long ticks)
@@ -234,6 +245,7 @@ public static partial class Profiler
         frame.TicksInFrame = frameTicks;
         EndFrameAllocations(ref state, ref frame);
         state.FrameNumber++;
+        KeepFrame(ref state, ticks);
         AddFrameToNodes(ref state);
         AddFrameToJobs(ref state);
         AddFrameToWorkers(ref state);

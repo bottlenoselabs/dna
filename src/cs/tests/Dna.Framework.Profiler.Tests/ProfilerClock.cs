@@ -7,6 +7,13 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class ProfilerClock
 {
+    public static void WaitForTicks(long ticks)
+    {
+        while (Stopwatch.GetTimestamp() < ticks)
+        {
+        }
+    }
+
     public static void Advance(TimeSpan time)
     {
         var ticks = (long)(time.TotalSeconds * Stopwatch.Frequency);

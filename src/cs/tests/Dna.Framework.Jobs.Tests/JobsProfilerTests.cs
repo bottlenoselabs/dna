@@ -207,6 +207,34 @@ public sealed class JobsProfilerTests : IDisposable
     }
 
     [Fact]
+    public void WhenAJobRuns_ThenEachOfItsBatchesIsKeptOnceInTheFrame()
+    {
+        Start();
+
+        RunSpinningJob();
+        Profiler.MarkFrame();
+
+        var batchCount = 0;
+        Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
+        for (var thread = 0; thread <= WorkerCount; thread++)
+        {
+            var count = Profiler.FindEvents(1, thread, out var first, out _);
+            for (var i = 0; i < count; i++)
+            {
+                ref readonly var batch = ref Profiler.GetEvent(thread, first + i);
+                Assert.Equal("SpinningJob", Utf8Strings.ToString(batch.Name));
+                Assert.True(batch.EndTicks - batch.StartTicks >= SpinTime.TotalSeconds * Stopwatch.Frequency, $"{batch.EndTicks - batch.StartTicks}");
+                Assert.InRange(batch.StartTicks, startTicks, endTicks);
+                Assert.InRange(batch.EndTicks, startTicks, endTicks);
+            }
+
+            batchCount += count;
+        }
+
+        Assert.Equal(BatchCount, batchCount);
+    }
+
+    [Fact]
     public void WhenThereAreAsManyWorkersAsThereCanBe_ThenTheProfilerHasRoomForEach()
     {
         Assert.True(Jobs.MaximumWorkerCount < ProfilerWorkerNodes.Length);

@@ -159,6 +159,8 @@ public static partial class Ui
             return;
         }
 
+        DevUi.SwitchTimeline(ref state.Timeline, false);
+        DevUi.DestroyKinds(ref state.Kinds);
         ShutdownWidgetStates();
         state.Ids = default;
         state.Layers = default;
@@ -373,6 +375,13 @@ public static partial class Ui
 
         var height = ((lineCount - 1) * UiTextStyles.GetLineHeight(style)) + UiTextStyles.GetHeight(style);
         return new Vector2(width, height);
+    }
+
+    internal static float GetTargetOpacity(float opacity)
+    {
+        var shareSeen = 1 - opacity;
+        var linearShareSeen = shareSeen * shareSeen;
+        return 1 - (State.ConvertsToLinear ? linearShareSeen : shareSeen);
     }
 
     public static void PushClip(in UiRectangle rectangle)

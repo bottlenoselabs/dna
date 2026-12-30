@@ -27,6 +27,7 @@ internal struct PlanetOSGame : IApp
         var cloudDrift = new CloudDrift();
         var menus = Menus.Create();
         GameUi.ReadSettings();
+        BlockKinds.Set();
         var numbers = Numbers.Create();
         world.Set(default(History));
         world.Set(View.CreateDefault());
@@ -37,7 +38,7 @@ internal struct PlanetOSGame : IApp
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                var isForUi = Ui.HandleEvent(inputEvent);
+                var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
                 if (isForUi || menus.IsShown)
                 {
                     continue;
@@ -117,6 +118,7 @@ internal struct PlanetOSGame : IApp
                 }
 
                 menus.Show(ref world.Get<View>(), ref clock);
+                DevUi.Show(gameArea);
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(

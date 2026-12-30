@@ -7,4 +7,5 @@ internal struct JobBatchTiming
 {
     public long StartTicks;
     public long OtherTicksBefore;
+    public int WorkerNumber;
 }

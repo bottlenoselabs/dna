@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct ProfilerState
 {
     public bool IsWanted;
+    public bool IsWantedByTimeline;
     public bool IsRecording;
     public bool IsFull;
     public bool IsFullOfJobs;
@@ -36,6 +37,9 @@ internal struct ProfilerState
     public ProfilerJobs Jobs;
     public ProfilerWorkerNodes WorkerNodes;
     public ProfilerWorkers Workers;
+    public ProfilerThreads Threads;
+    public ProfilerFrames Frames;
+    public nint Events;
 
     public readonly ref MemoryThreadAllocations GetThreadAllocations()
     {
