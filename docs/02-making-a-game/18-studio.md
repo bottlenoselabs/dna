@@ -11,8 +11,8 @@ dotnet run --project src/cs/production/studio/Dna.Studio
 
 Choose one of the games in `src/cs/games`, at the left of the toolbar. Play and Test cook its assets and build it first, and the status bar says how far they are:
 
-- **Play** opens the game in a window of its own.
-- **Show Game in DNA Studio,** in the Playback menu, makes Play show it in the middle of DNA Studio instead, only on a Mac. It gets no keys or mouse there yet.
+- **Play** opens the game in a window of its own. On a Mac, it shows the game in the middle of DNA Studio instead, unless you record it or turn off **Show Game in DNA Studio** in the Playback menu.
+- **Take control,** above the game's picture, gives it the keys and the mouse. Press Shift+Esc to give them back to DNA Studio.
 - **Test** plays 600 frames without a window, and the status bar says how the game ended.
 
 While a game that you started with Play runs, **Pause** is in Play's place. **Step Forward** pauses it too, after one more [step](03-time.md) of its clock, and the status bar says which step it's at. A game that's being recorded or replayed can't be paused.

@@ -70,6 +70,18 @@ internal static class GameConnectionFunctions
         return true;
     }
 
+    internal static bool TryReadTyping(ref GameView view, StringSpan line)
+    {
+        var isTyping = line == "typing 1"u8;
+        if (!view.IsAlive || (!isTyping && line != "typing 0"u8))
+        {
+            return false;
+        }
+
+        view.Control.IsTyping = isTyping;
+        return true;
+    }
+
     private static void ReadAnswers(
         ref GameConnection connection,
         ref ChildProgram program,
@@ -83,7 +95,7 @@ internal static class GameConnectionFunctions
             connection.Lines.Advance(length);
             while (connection.Lines.TryTakeLine(out var line))
             {
-                if (!line.IsEmpty && !TryReadFrame(ref view, line) && !TryReadAnswer(ref connection, line))
+                if (!line.IsEmpty && !TryReadFrame(ref view, line) && !TryReadTyping(ref view, line) && !TryReadAnswer(ref connection, line))
                 {
                     RunLogFunctions.AddOutput(log, line);
                 }

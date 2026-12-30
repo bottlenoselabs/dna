@@ -74,7 +74,7 @@ internal static class StatusBar
             GameRunStep.BuildingAssetyard => "Building Assetyard, which cooks the assets of {0}..."u8,
             GameRunStep.Cooking => "Cooking the assets of {0}..."u8,
             GameRunStep.Building => "Building {0}..."u8,
-            _ => run.View.IsAlive ? "Playing {0}. It gets no keys or mouse here yet."u8 : GetKindText(run.Kind)
+            _ => GetKindText(run.Kind)
         };
     }
 

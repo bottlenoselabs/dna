@@ -12,6 +12,7 @@ internal struct GameView
     public int ShownFrame;
     public int LastFrame;
     public uint UnusedFrames;
+    public GameControl Control;
 
     public readonly bool IsAlive => Textures.IsAlive;
 

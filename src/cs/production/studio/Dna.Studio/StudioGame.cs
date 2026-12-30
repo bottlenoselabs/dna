@@ -44,7 +44,14 @@ internal struct StudioGame : IApp
         {
             while (Input.PollEvent(out var inputEvent))
             {
-                _ = Ui.HandleEvent(inputEvent);
+                var isForGame = GameControlFunctions.TryHandle(
+                    ref workspace.GameRun.View,
+                    workspace.GameRun.Program,
+                    inputEvent);
+                if (!isForGame)
+                {
+                    _ = Ui.HandleEvent(inputEvent);
+                }
             }
 
             workspace.Update();
@@ -69,6 +76,7 @@ internal struct StudioGame : IApp
                 commands.EndRenderPass();
             }
 
+            GameControlFunctions.Update(ref workspace.GameRun.View, workspace.GameRun.Program);
             frame.End();
             var isProgramRunning = workspace.IsProgramRunning;
             App.WaitForInput(GetLongestWait(workspace, isProgramRunning || wasProgramRunning));
@@ -78,7 +86,8 @@ internal struct StudioGame : IApp
 
     private static TimeSpan GetLongestWait(in Workspace workspace, bool isWaitingForAProgram)
     {
-        if (workspace.GameRun.View.IsAlive && workspace.GameRun.Connection.State == GameClockState.Playing)
+        ref readonly var run = ref workspace.GameRun;
+        if (run.View.Control.IsTaken || (run.View.IsAlive && run.Connection.State == GameClockState.Playing))
         {
             return TimeSpan.Zero;
         }

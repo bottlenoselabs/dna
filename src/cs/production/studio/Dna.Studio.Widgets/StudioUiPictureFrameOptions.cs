@@ -8,6 +8,8 @@ public readonly ref struct StudioUiPictureFrameOptions
 {
     public StudioUiPictureState State { get; init; }
 
+    public bool HasControl { get; init; }
+
     public StringSpan Facts { get; init; }
 
     public StringSpan EmptyText { get; init; }

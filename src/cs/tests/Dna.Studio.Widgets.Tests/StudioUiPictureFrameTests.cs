@@ -8,10 +8,11 @@ public sealed class StudioUiPictureFrameTests : IDisposable
 {
     private const int Width = 400;
     private const int Height = 300;
+    private const int FootHeight = 25;
 
     private static readonly StudioUiWindowOptions FillingOptions = new() { IsFilling = true };
     private static readonly Vector2 AreaPosition = new(1, UiSizes.HeaderHeight);
-    private static readonly Vector2 AreaSize = new(Width - 2, Height - UiSizes.HeaderHeight - 1);
+    private static readonly Vector2 AreaSize = new(Width - 2, Height - UiSizes.HeaderHeight - 1 - FootHeight);
 
     public StudioUiPictureFrameTests()
     {
@@ -92,17 +93,99 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
-        var isPressedAtFirst = Show(default, StudioUiPictureState.NotRunning);
+        var actionAtFirst = Show(default, StudioUiPictureState.NotRunning);
         var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
         Click(button.Position + (button.Size / 2));
 
         StudioUiTestFrame.Begin(Width, Height, 1);
-        var isPressed = Show(default, StudioUiPictureState.NotRunning);
+        var action = Show(default, StudioUiPictureState.NotRunning);
 
-        Assert.False(isPressedAtFirst);
-        Assert.True(isPressed);
+        Assert.Equal(StudioUiPictureAction.None, actionAtFirst);
+        Assert.Equal(StudioUiPictureAction.Start, action);
         Assert.InRange(button.Position.X + (button.Size.X / 2), (Width / 2f) - 1, (Width / 2f) + 1);
         Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(false, StudioUiPictureAction.TakeControl)]
+    [InlineData(true, StudioUiPictureAction.None)]
+    public void GivenAPicture_WhenItsControlButtonIsClicked_ThenControlIsOnlyTaken(bool hasControl, StudioUiPictureAction expected)
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        var picture = GpuDevice.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        var actionAtFirst = Show(
+            picture,
+            StudioUiPictureState.Live,
+            hasControl,
+            out _);
+        var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
+        Click(button.Position + (button.Size / 2));
+
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        var action = Show(
+            picture,
+            StudioUiPictureState.Live,
+            hasControl,
+            out _);
+
+        Assert.Equal(StudioUiPictureAction.None, actionAtFirst);
+        Assert.Equal(expected, action);
+        Assert.Equal(Width - UiSizes.Space1, button.Position.X + button.Size.X, 1f);
+        Assert.InRange(button.Position.Y, 0, UiSizes.HeaderHeight - button.Size.Y);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenTheGameTakesControl_ThenTheFrameIsOutlinedAndItsPictureDoesNotMove()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        var picture = GpuDevice.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        _ = Show(
+            picture,
+            StudioUiPictureState.Live,
+            false,
+            out var areaBefore);
+        var outlinesBefore = CountOutlines();
+        var feetBefore = CountFeet();
+
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        _ = Show(
+            picture,
+            StudioUiPictureState.Live,
+            true,
+            out var area);
+
+        Assert.Equal((0, 1), (outlinesBefore, CountOutlines()));
+        Assert.Equal((0, 1), (feetBefore, CountFeet()));
+        Assert.Equal(new Vector2(Width - 2, (Width - 2) * 90 / 160f), area.Size);
+        var outline = Assert.Single(GetQuads(), IsOutline);
+        Assert.Equal((outline.ShapeTopLeft, outline.ShapeBottomRight), (outline.TopLeft, outline.BottomRight));
+        Assert.Equal((areaBefore.Position, areaBefore.Size), (area.Position, area.Size));
+        Assert.True(area.Position.Y + area.Size.Y <= Height - FootHeight);
+    }
+
+    [Fact]
+    public void WhenTheTitleIsLongerThanTheHeader_ThenItEndsBeforeTheControlButton()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        var picture = GpuDevice.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        Assert.True(StudioUi.BeginWindow("Game"u8, FillingOptions));
+
+        _ = StudioUi.PictureFrame(
+            "A title that is far too long to fit in the header of a frame that is only this wide"u8,
+            picture,
+            default,
+            out _);
+        StudioUi.EndWindow();
+
+        var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
+        var glyphs = GetQuads().Where(static quad => quad.Kind == UiQuadKind.Glyph).ToArray();
+        Assert.Contains(glyphs, quad => quad.BottomRight.X > button.Position.X - button.Size.Y && quad.BottomRight.X <= button.Position.X);
+        Assert.DoesNotContain(glyphs, quad => quad.TopLeft.X < button.Position.X && quad.BottomRight.X > button.Position.X);
+        Assert.Equal("Takecontrol".Length, glyphs.Count(quad => quad.TopLeft.X >= button.Position.X));
     }
 
     [Fact]
@@ -112,10 +195,14 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         StudioUiTestFrame.Begin(Width, Height, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, new StudioUiWindowOptions { Size = new Vector2(100, 100) }));
 
-        var isPressed = StudioUi.PictureFrame("Game"u8, default, default);
+        var action = StudioUi.PictureFrame(
+            "Game"u8,
+            default,
+            default,
+            out _);
         StudioUi.EndWindow();
 
-        Assert.False(isPressed);
+        Assert.Equal(StudioUiPictureAction.None, action);
         _ = Assert.Single(LogMessages.Messages);
     }
 
@@ -137,22 +224,55 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         _ = Ui.HandleEvent(mouse);
     }
 
+    private static int CountOutlines()
+    {
+        return GetQuads().Count(IsOutline);
+    }
+
+    private static int CountFeet()
+    {
+        return GetQuads().Count(static quad => quad.TopLeft.Y == Height - FootHeight - 1 && quad.Color == Ui.Colors.BackgroundPanel);
+    }
+
+    private static bool IsOutline(UiQuad quad)
+    {
+        return quad.BorderWidth == UiSizes.FocusWidth && quad.BorderColor == Ui.Colors.Accent;
+    }
+
     private static UiQuad[] GetQuads()
     {
         return Ui.State.Quads.AsSpan().ToArray();
     }
 
-    private static bool Show(GpuTexture picture, StudioUiPictureState state)
+    private static StudioUiPictureAction Show(GpuTexture picture, StudioUiPictureState state)
+    {
+        return Show(
+            picture,
+            state,
+            false,
+            out _);
+    }
+
+    private static StudioUiPictureAction Show(
+        GpuTexture picture,
+        StudioUiPictureState state,
+        bool hasControl,
+        out UiRectangle pictureArea)
     {
         Assert.True(StudioUi.BeginWindow("Game"u8, FillingOptions));
         var options = new StudioUiPictureFrameOptions
         {
             State = state,
+            HasControl = hasControl,
             EmptyText = "It isn't running."u8,
             EmptyAction = "Play"u8
         };
-        var isPressed = StudioUi.PictureFrame("Game"u8, picture, options);
+        var action = StudioUi.PictureFrame(
+            "Game"u8,
+            picture,
+            options,
+            out pictureArea);
         StudioUi.EndWindow();
-        return isPressed;
+        return action;
     }
 }

@@ -12,6 +12,10 @@ namespace bottlenoselabs.Dna.Studio.Tests;
 [Collection(nameof(AppSharedState))]
 public sealed class GameViewTests : IDisposable
 {
+    private const int PanelScale = 2;
+    private const int PanelWidth = 800;
+    private const int PanelHeight = 600;
+
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
 
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("game view-");
@@ -175,6 +179,61 @@ public sealed class GameViewTests : IDisposable
         Ui.Shutdown();
         Assert.InRange(pixels.X, 300, 400);
         Assert.InRange(pixels.Y, 200, 300);
+    }
+
+    [Fact]
+    public void GivenAShownGame_WhenTakeControlIsClicked_ThenTheGameHasControlOfItsPicturesPixels()
+    {
+        CreateViewOrSkip();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(StudioUi.Initialize().IsError);
+        var workspace = new Workspace { GameRun = GameRun.Create() };
+        ref var run = ref workspace.GameRun;
+        run.Step = GameRunStep.Playing;
+        run.View = _view;
+        run.View.ShownFrame = 1;
+        ShowPanel(ref workspace);
+        var isTakenAtFirst = run.View.Control.IsTaken;
+
+        Click(new Vector2(PanelWidth - (20 * PanelScale), 14 * PanelScale));
+        ShowPanel(ref workspace);
+
+        var control = run.View.Control;
+        run.View = default;
+        run.Step = GameRunStep.None;
+        run.Destroy();
+        StudioUi.Shutdown();
+        Ui.Shutdown();
+        Assert.Equal((false, true), (isTakenAtFirst, control.IsTaken));
+        Assert.Equal(control.Picture.Size.X, control.Picture.Size.Y);
+        Assert.InRange(control.Picture.Size.Y, PanelHeight - (70 * PanelScale), PanelHeight);
+        Assert.Equal(PanelWidth / 2f, control.Picture.Position.X + (control.Picture.Size.X / 2), 1f);
+    }
+
+    private static void ShowPanel(ref Workspace workspace)
+    {
+        Ui.BeginFrame(
+            PanelWidth,
+            PanelHeight,
+            PanelScale,
+            TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60));
+        StudioUi.BeginFrame();
+        GameViewPanel.Show(ref workspace);
+    }
+
+    private static void Click(Vector2 position)
+    {
+        ReadOnlySpan<InputEventType> types = [InputEventType.MouseMove, InputEventType.MouseButtonDown, InputEventType.MouseButtonUp];
+        foreach (var type in types)
+        {
+            var mouse = new InputEvent
+            {
+                Type = type,
+                MouseButton = MouseButton.Left,
+                MousePosition = position
+            };
+            _ = Ui.HandleEvent(mouse);
+        }
     }
 
     private void CreateViewOrSkip()

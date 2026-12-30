@@ -51,7 +51,8 @@ internal struct GameRun
             RecordingPath = StringBounded.Create(Memory.Allocator, MaximumPathBytes),
             Result = StringBounded.Create(Memory.Allocator, MaximumProblemBytes),
             Log = RunLog.Create(),
-            Diagnostics = Diagnostics.Create()
+            Diagnostics = Diagnostics.Create(),
+            IsShownInStudio = GpuSharedTextures.IsSupported
         };
     }
 
