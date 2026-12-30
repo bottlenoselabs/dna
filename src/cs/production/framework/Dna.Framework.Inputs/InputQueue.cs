@@ -16,6 +16,8 @@ internal struct InputQueue
 
     public readonly bool IsAlive => !_block.IsEmpty && _allocator.IsAlive;
 
+    public readonly int NewCount => _newCount;
+
     private readonly ref QueueBoundedInline<InputEvent, InputEvents> Events => ref _block.AsSpan<QueueBoundedInline<InputEvent, InputEvents>>()[0];
 
     public bool Create(MemoryAllocator allocator)
@@ -55,12 +57,9 @@ internal struct InputQueue
         _isLossReported |= isLossNew;
     }
 
-    public readonly void Record(InputRecording recording)
+    public readonly InputEvent GetNew(int index)
     {
-        for (var index = _takeableCount - _newCount; index < _takeableCount; index++)
-        {
-            recording.WriteEvent(Events[index]);
-        }
+        return Events[_takeableCount - _newCount + index];
     }
 
     public bool TryTake(out InputEvent inputEvent)

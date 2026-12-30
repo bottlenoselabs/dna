@@ -10,6 +10,7 @@
     <ProjectReference Include="../Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Files.Tests/Dna.Framework.Files.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Inputs.Tests/Dna.Framework.Inputs.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Jobs.Tests/Dna.Framework.Jobs.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Logs.Tests/Dna.Framework.Logs.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths.Tests/Dna.Framework.Maths.Tests.csproj" />

@@ -1,0 +1,35 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <AssemblyName>bottlenoselabs.Dna.Framework.Inputs</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Framework</RootNamespace>
+    <IsAotCompatible Condition=" '$(IsZeroCSharp)' != 'true' ">true</IsAotCompatible>
+    <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
+    <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
+    <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
+    <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
+    <ProjectReference Include="../Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
+    <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
+    <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
+    <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Dna.Framework.Tests" />
+    <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

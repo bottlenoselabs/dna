@@ -78,7 +78,7 @@ How people and AI tools work on DNA.
 
 ## API
 
-- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
+- **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Display`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
 - **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only DNA Framework's projects have it, for the ones above them that need it.
 

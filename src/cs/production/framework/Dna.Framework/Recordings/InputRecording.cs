@@ -121,6 +121,15 @@ internal struct InputRecording
         State.Length += writer.Length;
     }
 
+    public readonly void WriteNewEvents()
+    {
+        var count = Input.NewEventCount;
+        for (var i = 0; i < count; i++)
+        {
+            WriteEvent(Input.GetNewEvent(i));
+        }
+    }
+
     public readonly void WriteEvent(in InputEvent inputEvent)
     {
         ref var state = ref State;
