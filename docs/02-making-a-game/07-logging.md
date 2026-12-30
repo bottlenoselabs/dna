@@ -92,7 +92,7 @@ Release builds keep the checks too. To leave them out, set this in the project f
 
 ## Reading the log
 
-The last lines, up to `Log.MaximumEntryCount`, are kept in memory, and the in-game editor's [Diagnostics](13-in-game-editor.md#windows) shows them. Each has a number, one more than the line before:
+The last lines, up to `Log.MaximumEntryCount`, are kept in memory. Each has a number, one more than the line before:
 
 ```csharp
 Span<byte> message = stackalloc byte[Log.MaximumMessageBytes];

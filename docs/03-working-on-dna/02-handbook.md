@@ -52,7 +52,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-12. Our layer, our names.** Where DNA replaces a part of .NET, the better design wins over .NET's.
 
-- **DESIGN-13. Tools for making a game go in [DNA Studio](../02-making-a-game/18-studio.md),** not in each game. What a person reads or switches on the game's own screen while it runs, such as the profiler or a cheat, goes in the design's `DevMenu` and [the overlays it opens](../../design/tiers/dev/README.md), which don't edit. The [in-game editor](../02-making-a-game/13-in-game-editor.md) gets nothing new: its tools move to these two, and then it's deleted.
+- **DESIGN-13. Tools for making a game go in [DNA Studio](../02-making-a-game/18-studio.md),** not in each game. What a person reads or switches on the game's own screen while it runs, such as the profiler or a cheat, goes in the design's `DevMenu` and [the overlays it opens](../../design/tiers/dev/README.md), which don't edit.
 
 - **DESIGN-14. Newest platforms only.** Drop an old version of an operating system rather than keep a workaround for it. A native program is always 64-bit: see DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 
@@ -70,7 +70,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-21. Games use only entities, and parallelism is DNA's job.** A game's code is components, singletons and [systems](../02-making-a-game/12-entities.md#systems), and DNA runs its parallel systems on all of the CPU's cores. Work that isn't on entities can be a [job](../02-making-a-game/11-workers.md#jobs). A game doesn't start threads itself.
 
-- **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. So WebGPU only imitates what [Graphics & Compute](../02-making-a-game/08-gpu.md) does on desktops, in files of its own, and nothing changes on desktops for its sake. Plugins, such as the in-game editor, are only on desktops: Windows, macOS and Linux.
+- **DESIGN-22. A browser is for prototypes.** A full game is a native executable, because a browser gives a game one thread and less of the GPU. So WebGPU only imitates what [Graphics & Compute](../02-making-a-game/08-gpu.md) does on desktops, in files of its own, and nothing changes on desktops for its sake. Plugins are only on desktops: Windows, macOS and Linux.
 
 - **DESIGN-23. An entity has only the components it needs.** In DNA's [entity component system](../02-making-a-game/12-entities.md) (ECS), data that only some entities have goes in a component of its own, such as `Parallax` on a layer, not in a field that's zero on the rest. Data that's always used together, such as a `Transform`'s matrix and depth, stays together.
 
@@ -80,7 +80,7 @@ How people and AI tools work on DNA.
 
 - **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** such as the in-game editor, loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
 
 - **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one. A [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) makes what's on it, as in `Memory.LocalStack.CreateArrayBounded<T>(capacity)`, so that a code editor lists what a stack can hold.
 
@@ -139,16 +139,16 @@ How people and AI tools work on DNA.
 - **BUILD-1. Where things are:**
   - `.claude/`: Claude Code's settings, and the skills for work that comes back, such as opening a pull request. OpenCode 2 uses the same skills.
   - `.github/`: CI, publishing to itch.io, and the templates for issues and pull requests.
-  - `design/`: the design system, with a tier for the web, for games, for developer overlays in a game, and for DNA Studio and the in-game editor: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
+  - `design/`: the design system, with a tier for the web, for games, for developer overlays in a game, and for DNA Studio: its rules, tokens, components and previews. Another tool generates it, so it's replaced whole, not edited.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
   - `src/cs/production/runtime/`: what any program needs, such as memory and files, in small projects. `Dna.Runtime.Bedrock`, the lowest, calls the operating system.
   - `src/cs/production/framework/`: DNA Framework and its source generators.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
-  - `src/cs/production/plugins/`: what a game can go without, such as DNA Editor, the in-game editor.
+  - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
-  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, Itch, which pushes a game to itch.io, and Recordings, which makes a recording text or binary. `Dna.Tools` is the library that starts programs from the in-game editor and DNA Studio.
+  - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, Itch, which pushes a game to itch.io, and Recordings, which makes a recording text or binary. `Dna.Tools` is the library that starts programs from DNA Studio.
   - `src/cs/examples/`: the Triangle, a hello world for computer graphics.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, its arrays and entities, and its jobs.

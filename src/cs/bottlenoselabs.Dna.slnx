@@ -8,13 +8,7 @@
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
   </Folder>
   <Folder Name="/games/">
-    <Project Path="games/ArenaOS.Editor/ArenaOS.Editor.csproj">
-      <Build Project="false" />
-    </Project>
     <Project Path="games/ArenaOS/Games.ArenaOS.csproj" />
-    <Project Path="games/PlanetOS.Editor/PlanetOS.Editor.csproj">
-      <Build Project="false" />
-    </Project>
     <Project Path="games/PlanetOS/Games.PlanetOS.csproj" />
   </Folder>
   <Folder Name="/production/" />
@@ -25,14 +19,10 @@
   </Folder>
   <Folder Name="/production/engine/">
     <Project Path="production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
-    <Project Path="production/engine/Dna.Engine2D.Editor/Dna.Engine2D.Editor.csproj" />
   </Folder>
   <Folder Name="/production/framework/">
     <Project Path="production/framework/Dna.Framework/Dna.Framework.csproj" />
     <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
-  </Folder>
-  <Folder Name="/production/plugins/">
-    <Project Path="production/plugins/Dna.Editor/Dna.Editor.csproj" />
   </Folder>
   <Folder Name="/production/runtime/">
     <Project Path="production/runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
@@ -65,8 +55,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
-    <Project Path="tests/Dna.Editor.Tests/Dna.Editor.Tests.csproj" />
-    <Project Path="tests/Dna.Engine2D.Editor.Tests/Dna.Engine2D.Editor.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Tests/Dna.Framework.Tests.csproj" />

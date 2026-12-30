@@ -100,6 +100,6 @@ DNA has three levels:
 - **DNA Framework is for any game,** in 2D or 3D. It has entities, the GPU, input, the Ui and plugins. The game owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
 - **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. DNA Engine 3D comes later: see the [roadmap](02-roadmap.md#next).
 
-Each level is built on the ones under it, and each solid arrow goes from what calls to what's called. The dashed arrow says that the in-game editor runs in the game: the game [loads it](../02-making-a-game/14-plugins.md#loading-them) as a plugin.
+Each level is built on the ones under it, and each arrow goes from what calls to what's called.
 
-![DNA's levels, from the top: the game and the in-game editor, a plugin that runs in the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; Dna.Runtime; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, the in-game editor and both engines call DNA Framework, DNA Framework calls Dna.Runtime, and Dna.Runtime calls the operating system and drivers, and later consoles.](framework-and-engine.svg)
+![DNA's levels, from the top: the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; Dna.Runtime; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, both engines call DNA Framework, DNA Framework calls Dna.Runtime, and Dna.Runtime calls the operating system and drivers, and later consoles.](framework-and-engine.svg)

@@ -14,11 +14,6 @@
     <Using Include="System.Runtime.InteropServices" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Plugin Include="../../production/plugins/Dna.Editor/Dna.Editor.csproj" />
-    <Plugin Include="../PlanetOS.Editor/PlanetOS.Editor.csproj" Host="bottlenoselabs.Dna.Editor" />
-  </ItemGroup>
-
   <Import Project="../../build/Game/Sdk.targets" />
 
 </Project>

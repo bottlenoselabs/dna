@@ -12,9 +12,9 @@ public sealed class GameProjectTests
     [Fact]
     public void WhenAGamesProjectIsRead_ThenTheCodeOfTheGameItsEngineAndItsPluginsIsWatched()
     {
-        var game = Parse("true", ["Engine2D/Dna.Engine2D.csproj", "Dna.Framework/Dna.Framework.csproj", "Editor/Dna.Editor.csproj"], ["Editor/Dna.Editor.csproj"]);
+        var game = Parse("true", ["Engine2D/Dna.Engine2D.csproj", "Dna.Framework/Dna.Framework.csproj", "Sample/Sample.Plugin.csproj"], ["Sample/Sample.Plugin.csproj"]);
 
-        Assert.Equal([GetPath("Game"), GetPath("Engine2D"), GetPath("Editor")], game!.CodeFolders);
+        Assert.Equal([GetPath("Game"), GetPath("Engine2D"), GetPath("Sample")], game!.CodeFolders);
         Assert.Equal(GetPath("out/osx-arm64/Plugins"), Path.GetFullPath(game.LibrariesFolder));
     }
 
@@ -29,7 +29,7 @@ public sealed class GameProjectTests
     [Fact]
     public void GivenAGameWithOnlyAPlugin_WhenItsProjectIsRead_ThenItHasALibrary()
     {
-        Assert.NotNull(Parse(string.Empty, [], ["Editor/Dna.Editor.csproj"]));
+        Assert.NotNull(Parse(string.Empty, [], ["Sample/Sample.Plugin.csproj"]));
     }
 
     [Fact]

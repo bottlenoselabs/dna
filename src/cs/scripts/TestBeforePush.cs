@@ -9,7 +9,6 @@ const string SafariOption = "--safari";
 const string PublishedArenaOS = "artifacts/zero-cs/wasm/publish/Games.ArenaOS/release";
 const string PublishedTriangle = "artifacts/zero-cs/wasm/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
-const string EditorRecording = ".github/scripts/arenaos-editor-input.txt";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
 const string Chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const string PlayTest = ".github/scripts/play-test.sh";
@@ -56,7 +55,7 @@ if (isPassed && args.Length != 0)
     isPassed = PlayInChrome();
 }
 
-isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame) && UseEditor();
+isPassed = isPassed && Build() && TestAndBuildGames() && Play("play", PlayTest) && PressQuickly() && SwapSystems() && BuildStopGame() && Play("stop", StopGame);
 
 Console.WriteLine($"{(isPassed ? "Everything passed" : "FAILED")} in {(int)time.Elapsed.TotalSeconds}s. The logs are in {logFolder}.");
 return isPassed ? 0 : 1;
@@ -141,12 +140,6 @@ bool PressQuickly()
         new Step($"press quickly in {name}", QuickPressTest, [name, "dotnet", $"artifacts/bin/{name}/release/{name}.dll", .. withoutAGpu]),
         new Step($"press quickly in {name} with Zero C#", QuickPressTest, [name, $"artifacts/zero-cs/bin/{name}/release/{name}", .. withoutAGpu])
     ]);
-}
-
-bool UseEditor()
-{
-    var name = GetProjectName(ArenaOS);
-    return Run(new Step($"use the editor of {name} with Zero C#", $"artifacts/zero-cs/bin/{name}/release/{name}", ["--no-window", "--frame-time", "0.0166667", "--replay-input", EditorRecording]));
 }
 
 bool PublishForBrowser()

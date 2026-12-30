@@ -24,7 +24,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Dna.Framework.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Tests" />
-    <InternalsVisibleTo Include="Dna.Editor.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
   </ItemGroup>
 

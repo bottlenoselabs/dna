@@ -220,7 +220,7 @@ var appOptions = new AppOptions
 ```
 
 - **`Size` is all of the game's memory,** and each budget takes its bytes from it: `GeneralBudget`, `EntitiesBudget` for [worlds](12-entities.md), `JobsBudget`, `GpuBudget`, and each one that the game adds with `AddBudget`.
-- **What the budgets don't take is left.** The [in-game editor](13-in-game-editor.md)'s Memory window shows how much they give out, and what's left or over. When they take more than `Size`, the game logs a warning.
+- **What the budgets don't take is left.** When they take more than `Size`, the game logs a warning.
 - **A game that declares no `Size` has the sum of its budgets.**
 - **`GpuBudget` takes from `Size` only where the GPU shares the computer's memory,** as on a Mac.
 - **On a computer with less memory than `Size`,** each budget gets less, in proportion.

@@ -79,7 +79,7 @@ Memory.Allocator.Free(block);
 
 - **It gives an `AssetReader`,** which is used as a [`FileReader`](06-files.md#reading-and-writing-a-file) is. `Assets.Exists` says whether an asset is there.
 - **A path starts in the game's assets,** in [DNA's form](06-files.md#one-form-for-every-path). The letters A to Z are the same in upper and lower case, on every platform.
-- **A tool that edits [raw assets](#raw-and-cooked),** such as the in-game editor, uses `Assets.OpenRaw` and `Assets.ReplaceRaw`. Only a game that's built has them, which `Assets.HasRaw` tells.
+- **A tool that edits [raw assets](#raw-and-cooked)** uses `Assets.OpenRaw` and `Assets.ReplaceRaw`. Only a game that's built has them, which `Assets.HasRaw` tells.
 
 Where the assets are depends on how the game was made:
 
@@ -103,9 +103,7 @@ bundle.Destroy();
 
 ## Watching while a game runs
 
-A game with the [in-game editor](13-in-game-editor.md#windows) does this itself: it starts Assetyard, which cooks what changed, and then again each time a raw file changes, until the game ends. Hot Reload, in the editor's [status bar](13-in-game-editor.md#hot-reload), turns it off and on. It's off without a window, and while [recording or replaying](02-input.md).
-
-For a game without the editor, run `watch` in a terminal next to it, until you press Ctrl+C:
+Run `watch` in a terminal next to the game, until you press Ctrl+C:
 
 ```shell
 dotnet run --project src/cs/production/tools/Assetyard -- watch src/cs/examples/Triangle

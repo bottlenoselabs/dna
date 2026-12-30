@@ -85,7 +85,7 @@ internal static class StatusBar
             GameRunKind.PlayingWithoutWindow => "Testing {0} without a window..."u8,
             GameRunKind.Recording => "Recording {0}, and everything that's typed in it."u8,
             GameRunKind.Replaying => "Replaying {0}..."u8,
-            _ => "Playing {0}. F1 in the game shows the in-game editor."u8
+            _ => "Playing {0}."u8
         };
     }
 }
