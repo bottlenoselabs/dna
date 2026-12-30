@@ -6,18 +6,18 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Dna.Runtime.Bedrock.Tests/Dna.Runtime.Bedrock.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Collections.Tests/Dna.Runtime.Collections.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Errors.Tests/Dna.Runtime.Errors.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Files.Tests/Dna.Runtime.Files.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Jobs.Tests/Dna.Runtime.Jobs.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Logs.Tests/Dna.Runtime.Logs.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Maths.Tests/Dna.Runtime.Maths.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Memory.Tests/Dna.Runtime.Memory.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Network.Tests/Dna.Runtime.Network.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Profiler.Tests/Dna.Runtime.Profiler.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Strings.Tests/Dna.Runtime.Strings.Tests.csproj" />
-    <ProjectReference Include="../Dna.Runtime.Threads.Tests/Dna.Runtime.Threads.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bedrock.Tests/Dna.Framework.Bedrock.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Files.Tests/Dna.Framework.Files.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Jobs.Tests/Dna.Framework.Jobs.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Logs.Tests/Dna.Framework.Logs.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Maths.Tests/Dna.Framework.Maths.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Memory.Tests/Dna.Framework.Memory.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Network.Tests/Dna.Framework.Network.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Profiler.Tests/Dna.Framework.Profiler.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Strings.Tests/Dna.Framework.Strings.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Threads.Tests/Dna.Framework.Threads.Tests.csproj" />
     <ProjectReference Include="../Dna.Testing/Dna.Testing.csproj" />
     <ProjectReference Include="../Dna.Testing.Generators/Dna.Testing.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>

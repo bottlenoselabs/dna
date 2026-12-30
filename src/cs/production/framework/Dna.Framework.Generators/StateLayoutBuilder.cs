@@ -11,7 +11,7 @@ internal sealed class StateLayoutBuilder
 {
     private const string MarkName = "bottlenoselabs.Dna.Framework.NotStateAttribute";
     private const string EntityName = "bottlenoselabs.Dna.Framework.Entity";
-    private const string PoolIdName = "bottlenoselabs.Dna.Runtime.Id<T>";
+    private const string PoolIdName = "bottlenoselabs.Dna.Framework.Id<T>";
     private const int SequentialLayoutKind = 0;
 
     private readonly int _pointerBytes;

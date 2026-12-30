@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Generators.Tests;
 
 public sealed class FrameworkBuildGeneratorTests
 {
-    private static readonly SourceFile Memory = new("/runtime/Memory.cs", "struct Memory { int _count; }");
+    private static readonly SourceFile Memory = new("/framework/Memory.cs", "struct Memory { int _count; }");
     private static readonly SourceFile Ui = new("/framework/Ui.cs", "struct Ui { int _count; }");
 
     [Fact]

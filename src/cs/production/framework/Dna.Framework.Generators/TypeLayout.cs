@@ -10,7 +10,7 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 
 internal static class TypeLayout
 {
-    private const string BlockName = "bottlenoselabs.Dna.Runtime.MemoryBlock";
+    private const string BlockName = "bottlenoselabs.Dna.Framework.MemoryBlock";
 
     public static string Write(
         ITypeSymbol type,

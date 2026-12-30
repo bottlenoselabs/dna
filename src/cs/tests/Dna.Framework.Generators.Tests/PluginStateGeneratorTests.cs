@@ -11,7 +11,6 @@ public sealed class PluginStateGeneratorTests
 {
     private const string Source = """
         using bottlenoselabs.Dna.Framework;
-        using bottlenoselabs.Dna.Runtime;
 
         namespace Tool;
 

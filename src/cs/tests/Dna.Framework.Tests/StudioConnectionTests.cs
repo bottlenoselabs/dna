@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Diagnostics;
-using Process = System.Diagnostics.Process;
+using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -12,7 +12,7 @@ public sealed class StudioConnectionTests : IDisposable
     private const int MostMilliseconds = 30000;
 
     private GameClock _clock = new(60);
-    private Process? _game;
+    private SystemProcess? _game;
 
     public StudioConnectionTests()
     {
@@ -252,7 +252,7 @@ public sealed class StudioConnectionTests : IDisposable
         _game?.Dispose();
     }
 
-    private Process StartGame(params string[] arguments)
+    private SystemProcess StartGame(params string[] arguments)
     {
         string[] withoutAGpu = GpuDevice.Api == GpuApi.None ? ["--no-gpu"] : [];
         var start = new ProcessStartInfo(Environment.ProcessPath!, [.. arguments, .. withoutAGpu])
@@ -262,12 +262,12 @@ public sealed class StudioConnectionTests : IDisposable
             UseShellExecute = false
         };
         start.Environment[StudioGame.Variable] = GpuSharedTextures.Format.ToString();
-        _game = Process.Start(start)!;
+        _game = SystemProcess.Start(start)!;
         _game.StandardInput.AutoFlush = true;
         return _game;
     }
 
-    private static async Task<string?> ReadAnswerAsync(Process game)
+    private static async Task<string?> ReadAnswerAsync(SystemProcess game)
     {
         string? line;
         do

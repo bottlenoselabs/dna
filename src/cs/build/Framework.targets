@@ -5,8 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Using Include="bottlenoselabs.Dna.Framework" Condition=" '$(_IsGpuProject)' == 'true' " />
-    <Using Include="bottlenoselabs.Dna.Runtime" />
+    <Using Include="bottlenoselabs.Dna.Framework" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$(IsEnabledChecks)' == '' ">
@@ -64,8 +63,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Runtime.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
-    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Runtime.IsEnabledProfiler" Value="$(IsEnabledProfiler)" Trim="true" />
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledChecks" Value="$(IsEnabledChecks)" Trim="true" />
+    <RuntimeHostConfigurationOption Include="bottlenoselabs.Dna.Framework.IsEnabledProfiler" Value="$(IsEnabledProfiler)" Trim="true" />
   </ItemGroup>
 
   <ItemGroup>

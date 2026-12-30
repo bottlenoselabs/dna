@@ -14,7 +14,6 @@ public sealed class EndsRefAnalyzerTests
         using System;
         using System.Diagnostics.CodeAnalysis;
         using bottlenoselabs.Dna.Framework;
-        using bottlenoselabs.Dna.Runtime;
 
         struct Weapon { public int Ammo; }
         struct Enemy { public int Health; public Weapon Weapon; public ArrayDynamic<int> Loot; public Entity Prey; }
@@ -140,7 +139,7 @@ public sealed class EndsRefAnalyzerTests
     public async Task GivenARefThatIsUsedLateInTopLevelStatements_WhenTheCodeIsAnalyzed_ThenItHasAWarning()
     {
         const string code = """
-            using bottlenoselabs.Dna.Runtime;
+            using bottlenoselabs.Dna.Framework;
 
             var items = ArrayDynamic.Create<int>(Memory.Allocator);
             ref var first = ref items[0];
@@ -565,7 +564,7 @@ public sealed class EndsRefAnalyzerTests
     private static PortableExecutableReference Compile(string code)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var tree = CSharpSyntaxTree.ParseText("using bottlenoselabs.Dna.Framework; using bottlenoselabs.Dna.Runtime;\n" + code, new CSharpParseOptions(LanguageVersion.Preview), cancellationToken: cancellationToken);
+        var tree = CSharpSyntaxTree.ParseText("using bottlenoselabs.Dna.Framework;\n" + code, new CSharpParseOptions(LanguageVersion.Preview), cancellationToken: cancellationToken);
         var compilation = CSharpCompilation.Create(
             "Library",
             [tree],

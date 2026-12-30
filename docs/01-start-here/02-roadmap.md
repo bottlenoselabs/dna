@@ -2,11 +2,11 @@
 
 What we plan to work on, in order. There are no dates, and the order can change. To suggest something, start a discussion in [Ideas](https://github.com/bottlenoselabs/dna/discussions/categories/ideas).
 
-The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes first, because the rest is built on it: `Dna.Runtime`, then DNA Framework, then DNA Engine. arenaOS or planetOS uses each part as it's made.
+The lowest [level](01-getting-started.md#framework-and-engine) comes first, because the rest is built on it: DNA Framework, then DNA Engine. arenaOS or planetOS uses each part as it's made.
 
 ## Now
 
-**`Dna.Runtime`,** for any program: what's left of [#326](https://github.com/bottlenoselabs/dna/issues/326).
+**DNA Framework's projects:** what's left of [#326](https://github.com/bottlenoselabs/dna/issues/326).
 
 **DNA Framework's audio,** on Windows too ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
 
@@ -19,7 +19,7 @@ The games that use them:
 
 ## Next
 
-**DNA Framework,** for any game:
+**DNA Framework,** for any app:
 
 1. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
 2. **More input.** Gamepads, a mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
@@ -38,5 +38,5 @@ The games that use them:
 - **Testing games.** Tests and AI tools play a game without a person, as CI does. See [runs that repeat](../02-making-a-game/01-game.md#runs-that-repeat) and [recording and replaying](../02-making-a-game/02-input.md#recording-and-replaying).
 - **Linux.** A window, input and a Vulkan swapchain ([#76](https://github.com/bottlenoselabs/dna/issues/76)).
 - **More of WebAssembly.** [Prototypes](../03-working-on-dna/02-handbook.md#design) already run in a browser. What they lack, such as typing text, comes when one needs it ([#160](https://github.com/bottlenoselabs/dna/discussions/160)).
-- **Assetyard on `Dna.Runtime`,** built with Zero C#, when `Dna.Runtime` is done. Then a tool uses it too, not only games.
+- **Assetyard on DNA Framework,** built with Zero C#.
 - **Shaders in C#,** instead of Slang.

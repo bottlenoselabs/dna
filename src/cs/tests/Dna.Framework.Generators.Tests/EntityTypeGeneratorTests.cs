@@ -20,7 +20,6 @@ public sealed class EntityTypeGeneratorTests
 
     private const string Types = """
         using bottlenoselabs.Dna.Framework;
-        using bottlenoselabs.Dna.Runtime;
 
         namespace Game;
 
@@ -150,7 +149,7 @@ public sealed class EntityTypeGeneratorTests
 
             public int Count;
             public Part Part;
-            private bottlenoselabs.Dna.Runtime.MemoryBlock _cells;
+            private bottlenoselabs.Dna.Framework.MemoryBlock _cells;
 
             public readonly float Speed => speed;
 
@@ -295,7 +294,7 @@ public sealed class EntityTypeGeneratorTests
     {
         var (_, source) = Generate(Types, Uses);
 
-        Assert.Contains("public global::bottlenoselabs.Dna.Runtime.StringSpan Name => \"Zebra\"u8;", source, StringComparison.Ordinal);
+        Assert.Contains("public global::bottlenoselabs.Dna.Framework.StringSpan Name => \"Zebra\"u8;", source, StringComparison.Ordinal);
         Assert.Contains("ref global::Game.Zebra value,", source, StringComparison.Ordinal);
         Assert.Contains("_ = fields.Edit(\"Carbon\"u8, ref value.Carbon);", source, StringComparison.Ordinal);
         Assert.Contains("_ = fields.Edit(\"Speed\"u8, ref value.Speed);", source, StringComparison.Ordinal);
@@ -414,7 +413,7 @@ public sealed class EntityTypeGeneratorTests
 
     [Theory]
     [InlineData("[System.Runtime.CompilerServices.InlineArray(3)] public struct Three { private short _first; }")]
-    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<short>(3)] public partial struct Three;")]
+    [InlineData("[bottlenoselabs.Dna.Framework.ArrayFixed<short>(3)] public partial struct Three;")]
     public void GivenGapsAndMarkedFields_WhenTheCodeIsGenerated_ThenTheyAreNotInTheState(string three)
     {
         const string state = """
@@ -465,8 +464,8 @@ public sealed class EntityTypeGeneratorTests
     [Theory]
     [InlineData("[System.Runtime.CompilerServices.InlineArray(2)] public struct Slots { private Item _first; }", false)]
     [InlineData("[System.Runtime.CompilerServices.InlineArray(2)] public struct Slots { private Item _first; }", true)]
-    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<Item>(2)] public partial struct Slots;", false)]
-    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<Item>(2)] public partial struct Slots;", true)]
+    [InlineData("[bottlenoselabs.Dna.Framework.ArrayFixed<Item>(2)] public partial struct Slots;", false)]
+    [InlineData("[bottlenoselabs.Dna.Framework.ArrayFixed<Item>(2)] public partial struct Slots;", true)]
     public void GivenAFixedArrayAsAComponent_WhenTheCodeIsGenerated_ThenEachItemIsInTheState(string array, bool isReferenced)
     {
         var slots = """
@@ -514,7 +513,7 @@ public sealed class EntityTypeGeneratorTests
 
             namespace Game;
 
-            [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)]
+            [bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)]
             public partial struct Slots;
 
             public struct Bag
@@ -547,7 +546,7 @@ public sealed class EntityTypeGeneratorTests
             namespace Game;
 
             {{mark}}
-            [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)]
+            [bottlenoselabs.Dna.Framework.ArrayFixed<nint>(2)]
             public partial struct Slots;
 
             public struct Bag
@@ -579,7 +578,7 @@ public sealed class EntityTypeGeneratorTests
             public struct Bag
             {
                 public int Count;
-                [NotState] public bottlenoselabs.Dna.Runtime.Id<int> Item;
+                [NotState] public bottlenoselabs.Dna.Framework.Id<int> Item;
 
                 public static void Add(World world)
                 {
@@ -602,7 +601,7 @@ public sealed class EntityTypeGeneratorTests
 
             namespace Game;
 
-            [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)]
+            [bottlenoselabs.Dna.Framework.ArrayFixed<nint>(2)]
             public partial struct Slots
             {
                 public static void Add(World world)
@@ -651,10 +650,10 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("public decimal Field;", "Field")]
     [InlineData("public System.DateTime Field;", "Field")]
     [InlineData("public int? Field;", "Field")]
-    [InlineData("public bottlenoselabs.Dna.Runtime.ArrayBounded<int> Field;", "Field._array")]
-    [InlineData("public bottlenoselabs.Dna.Runtime.Id<int> Field;", "Field")]
-    [InlineData("public Slots Field; [bottlenoselabs.Dna.Runtime.ArrayFixed<nint>(2)] public partial struct Slots;", "Field")]
-    [InlineData("public Slots Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] [bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] public partial struct Slots;", "Field")]
+    [InlineData("public bottlenoselabs.Dna.Framework.ArrayBounded<int> Field;", "Field._array")]
+    [InlineData("public bottlenoselabs.Dna.Framework.Id<int> Field;", "Field")]
+    [InlineData("public Slots Field; [bottlenoselabs.Dna.Framework.ArrayFixed<nint>(2)] public partial struct Slots;", "Field")]
+    [InlineData("public Slots Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] [bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]
     [InlineData("public Loose Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)] public struct Loose { public int Count; }", "Field")]
     public void GivenAFieldThatCannotBeCompared_WhenTheCodeIsGenerated_ThenItIsAnErrorUnlessItIsMarked(string field, string path)
@@ -673,7 +672,7 @@ public sealed class EntityTypeGeneratorTests
 
     [Theory]
     [InlineData("public struct Heavy { public int Weight; }")]
-    [InlineData("[bottlenoselabs.Dna.Runtime.ArrayFixed<int>(2)] public partial struct Heavy;")]
+    [InlineData("[bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)] public partial struct Heavy;")]
     public void GivenATagWithFields_WhenTheCodeIsGenerated_ThenItIsAnError(string heavy)
     {
         const string misuse = """

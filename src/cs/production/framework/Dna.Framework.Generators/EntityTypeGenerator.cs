@@ -18,9 +18,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     public const string NotComparableId = "DnaEntities0003";
 
     private const string FrameworkNamespace = "bottlenoselabs.Dna.Framework";
-    private const string RuntimeNamespace = "bottlenoselabs.Dna.Runtime";
     private const string FrameworkPrefix = "global::" + FrameworkNamespace + ".";
-    private const string StringSpanName = "global::" + RuntimeNamespace + ".StringSpan";
+    private const string StringSpanName = FrameworkPrefix + "StringSpan";
     private const string Category = "bottlenoselabs.Dna.Entities";
     private const string HelpLink = "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#entity-rules";
     private const string Indent = "            ";
@@ -57,10 +56,10 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
 
     private static readonly HashSet<string> FieldTypesToAdd =
     [
-        RuntimeNamespace + ".Vector2",
-        RuntimeNamespace + ".Vector3",
-        RuntimeNamespace + ".Vector4",
-        RuntimeNamespace + ".Quaternion",
+        FrameworkNamespace + ".Vector2",
+        FrameworkNamespace + ".Vector3",
+        FrameworkNamespace + ".Vector4",
+        FrameworkNamespace + ".Quaternion",
         FrameworkNamespace + ".Entity"
     ];
 
@@ -302,7 +301,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         }
 
         return type is INamedTypeSymbol { IsGenericType: false, Name: "Vector2" or "Vector3" } named
-            && named.ContainingNamespace.ToDisplayString() == RuntimeNamespace;
+            && named.ContainingNamespace.ToDisplayString() == FrameworkNamespace;
     }
 
     private static void AppendEnum(

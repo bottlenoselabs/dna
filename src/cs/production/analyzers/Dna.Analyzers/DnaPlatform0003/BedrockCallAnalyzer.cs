@@ -13,7 +13,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
 {
     public const string DiagnosticId = "DnaPlatform0003";
 
-    private const string Namespace = "bottlenoselabs.Dna.Runtime";
+    private const string Namespace = "bottlenoselabs.Dna.Framework";
 
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
@@ -31,10 +31,10 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         "Utf8");
 
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
-        "bottlenoselabs.Dna.Runtime.Errors",
-        "bottlenoselabs.Dna.Runtime.Files",
-        "bottlenoselabs.Dna.Runtime.Network",
-        "bottlenoselabs.Dna.Runtime.Threads",
+        "bottlenoselabs.Dna.Framework.Errors",
+        "bottlenoselabs.Dna.Framework.Files",
+        "bottlenoselabs.Dna.Framework.Network",
+        "bottlenoselabs.Dna.Framework.Threads",
         "bottlenoselabs.Dna.Tools");
 
     private static readonly ImmutableArray<string> Folders =
@@ -43,8 +43,8 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
         "/Dna.Framework/Display/",
         "/Dna.Framework/Gpu/",
         "/Dna.Framework/Plugins/",
-        "/Dna.Runtime.Memory/Cpu/",
-        "/Dna.Runtime.Memory/Pages/"
+        "/Dna.Framework.Memory/Cpu/",
+        "/Dna.Framework.Memory/Pages/"
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Descriptor];

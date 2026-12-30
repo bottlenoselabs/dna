@@ -80,7 +80,7 @@ How people and AI tools work on DNA.
 
 - **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Input`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only the `Dna.Runtime` projects have it, for the ones above them that need it.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only DNA Framework's projects have it, for the ones above them that need it.
 
 - **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one. A [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) makes what's on it, as in `Memory.LocalStack.CreateArrayBounded<T>(capacity)`, so that a code editor lists what a stack can hold.
 
@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework has one namespace, and so do the `Dna.Runtime` projects together; elsewhere each folder is one, never named like a type, such as `Checks`.
+- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework's projects have one namespace together; elsewhere each folder is one, never named like a type, such as `Checks`.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 
@@ -143,8 +143,7 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
-  - `src/cs/production/runtime/`: what any program needs, such as memory and files, in small projects. `Dna.Runtime.Bedrock`, the lowest, calls the operating system.
-  - `src/cs/production/framework/`: DNA Framework and its source generators.
+  - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects. `Dna.Framework.Bedrock`, the lowest, calls the operating system.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
@@ -155,7 +154,7 @@ How people and AI tools work on DNA.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
   - `src/cs/tests/`: unit tests, one project for each project they test, and `Dna.Testing.Runner`, which runs some of them with Zero C#.
 
-- **BUILD-2. A project of its own when something can be used without it.** A [level](../01-start-here/01-getting-started.md#runtime-framework-and-engine) uses only the ones under it. A new thing goes in `Dna.Runtime` if any program could need it, such as vectors, which tools use too. It goes in DNA Framework if any game could, such as entities, and otherwise in an engine, such as 2D collisions.
+- **BUILD-2. A project of its own when something can be used without it.** A [level](../01-start-here/01-getting-started.md#framework-and-engine) uses only the ones under it. A new thing goes in DNA Framework if any app could need it, such as vectors or entities, and otherwise in an engine, such as 2D collisions.
 
 - **BUILD-3. Only tests, analyzers and generators use packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 
@@ -163,7 +162,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the platform's graphics API. See [Build and CI](04-build-and-ci.md#assets).
 
-- **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Runtime.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
+- **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Framework.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
 - **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 

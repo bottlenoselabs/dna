@@ -1,0 +1,10 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
+[assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Logs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Profiler.Tests")]

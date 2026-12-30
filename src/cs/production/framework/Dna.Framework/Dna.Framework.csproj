@@ -25,26 +25,26 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock/Dna.Runtime.Bedrock.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Metal/Dna.Runtime.Bedrock.Metal.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.Vulkan/Dna.Runtime.Bedrock.Vulkan.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Bedrock.WebGpu/Dna.Runtime.Bedrock.WebGpu.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Checks/Dna.Runtime.Checks.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Collections/Dna.Runtime.Collections.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Errors/Dna.Runtime.Errors.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Files/Dna.Runtime.Files.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Jobs/Dna.Runtime.Jobs.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Logs/Dna.Runtime.Logs.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Maths/Dna.Runtime.Maths.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Memory/Dna.Runtime.Memory.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Network/Dna.Runtime.Network.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Profiler/Dna.Runtime.Profiler.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Strings/Dna.Runtime.Strings.csproj" />
-    <ProjectReference Include="../../runtime/Dna.Runtime.Threads/Dna.Runtime.Threads.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bedrock.Vulkan/Dna.Framework.Bedrock.Vulkan.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bedrock.WebGpu/Dna.Framework.Bedrock.WebGpu.csproj" />
+    <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
+    <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
+    <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
+    <ProjectReference Include="../Dna.Framework.Files/Dna.Framework.Files.csproj" />
+    <ProjectReference Include="../Dna.Framework.Jobs/Dna.Framework.Jobs.csproj" />
+    <ProjectReference Include="../Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
+    <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
+    <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
+    <ProjectReference Include="../Dna.Framework.Network/Dna.Framework.Network.csproj" />
+    <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
+    <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
+    <ProjectReference Include="../Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
-    <AdditionalFiles Include="**/*.cs;../../runtime/**/*.cs" />
+    <AdditionalFiles Include="**/*.cs;../Dna.Framework.*/**/*.cs" Exclude="../Dna.Framework.Generators/**" />
   </ItemGroup>
 
   <ItemGroup>

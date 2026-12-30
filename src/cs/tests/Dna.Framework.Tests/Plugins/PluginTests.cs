@@ -468,11 +468,11 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void WhenDnaFrameworksProjectIsRead_ThenItsHashIsMadeFromItsSourcesAndTheRuntimes()
+    public void WhenDnaFrameworksProjectIsRead_ThenItsHashIsMadeFromTheSourcesOfAllItsProjects()
     {
         var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.csproj"));
 
-        Assert.Contains("<AdditionalFiles Include=\"**/*.cs;../../runtime/**/*.cs\" />", project, StringComparison.Ordinal);
+        Assert.Contains("<AdditionalFiles Include=\"**/*.cs;../Dna.Framework.*/**/*.cs\" Exclude=\"../Dna.Framework.Generators/**\" />", project, StringComparison.Ordinal);
     }
 
     [Fact]

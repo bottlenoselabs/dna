@@ -8,11 +8,10 @@ namespace bottlenoselabs.Dna.Analyzers.DnaGame0020;
 internal static class RefSymbols
 {
     private const string Framework = "bottlenoselabs.Dna.Framework";
-    private const string Runtime = "bottlenoselabs.Dna.Runtime";
 
     public static bool IsMarked(ISymbol symbol)
     {
-        return HasAttribute(symbol, $"{Runtime}.EndsRefAttribute");
+        return HasAttribute(symbol, $"{Framework}.EndsRefAttribute");
     }
 
     public static bool IsUnscoped(ISymbol symbol)
@@ -37,7 +36,7 @@ internal static class RefSymbols
 
     public static bool IsStack(ITypeSymbol? type)
     {
-        return type is { Name: "MemoryStack" } && IsIn(type, Runtime);
+        return type is { Name: "MemoryStack" } && IsIn(type, Framework);
     }
 
     public static bool IsCollection(ITypeSymbol? type)

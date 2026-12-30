@@ -1,0 +1,10 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+[ArrayFixed<byte>(SizeBytes)]
+internal partial struct LogText
+{
+    public const int SizeBytes = 96 * 1024;
+}

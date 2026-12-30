@@ -10,7 +10,7 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ArrayFixedGenerator : IIncrementalGenerator
 {
-    private const string AttributeName = "bottlenoselabs.Dna.Runtime.ArrayFixedAttribute`1";
+    private const string AttributeName = "bottlenoselabs.Dna.Framework.ArrayFixedAttribute`1";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {

@@ -1,0 +1,67 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(Checks))]
+public sealed class PngSizeTests : IDisposable
+{
+    private const int Width = 3;
+    private const int Height = 2;
+    private const int PixelsLength = Width * Height * 4;
+
+    private static readonly int PngLength = (int)Png.GetLength(Width, Height);
+
+    public PngSizeTests()
+    {
+        LogMessages.Capture();
+    }
+
+    public void Dispose()
+    {
+        LogMessages.Release();
+    }
+
+    [Theory]
+    [InlineData(Width, Height, -1, 0)]
+    [InlineData(Width, Height, 0, -1)]
+    [InlineData(0, Height, 0, 0)]
+    [InlineData(Width, -1, 0, 0)]
+    [InlineData(int.MaxValue, int.MaxValue, 0, 0)]
+    public void WhenAnImageDoesNotFitInItsBytes_ThenNothingIsWritten(
+        int width,
+        int height,
+        int extraPixelBytes,
+        int extraPngBytes)
+    {
+        var pixels = new byte[PixelsLength + extraPixelBytes];
+        var png = new byte[PngLength + extraPngBytes];
+
+        var written = Png.Write(
+            pixels,
+            width,
+            height,
+            true,
+            png);
+
+        Assert.Equal(0, written);
+        Assert.All(png, static value => Assert.Equal(0, value));
+        Assert.Contains("Png.Write", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenAnImageFitsExactly_ThenAllOfItIsWritten()
+    {
+        var png = new byte[PngLength];
+
+        var written = Png.Write(
+            new byte[PixelsLength],
+            Width,
+            Height,
+            true,
+            png);
+
+        Assert.Equal(PngLength, written);
+        Assert.Empty(LogMessages.Messages);
+    }
+}

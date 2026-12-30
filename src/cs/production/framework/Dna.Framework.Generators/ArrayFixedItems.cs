@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 
 internal sealed record ArrayFixedItems(ITypeSymbol Type, int Length)
 {
-    private const string AttributeName = "bottlenoselabs.Dna.Runtime.ArrayFixedAttribute<T>";
+    private const string AttributeName = "bottlenoselabs.Dna.Framework.ArrayFixedAttribute<T>";
 
     public static ArrayFixedItems? Get(INamedTypeSymbol type)
     {
