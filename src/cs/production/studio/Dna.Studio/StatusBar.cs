@@ -199,7 +199,7 @@ internal static class StatusBar
         panels.Open(Panel.Diagnostics);
     }
 
-    private static void ShowPause(in GameConnection connection)
+    public static void ShowPause(in GameConnection connection)
     {
         var text = Memory.LocalStack.CreateStringBounded(MaximumPauseBytes);
         _ = text.AppendFormat("Paused at step {0} · {1:F2} s"u8, connection.StepCount, connection.Time.TotalSeconds);

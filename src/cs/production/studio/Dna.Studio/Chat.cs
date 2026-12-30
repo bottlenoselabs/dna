@@ -17,9 +17,14 @@ internal struct Chat
     public StringBounded Session;
     public StringBounded EarlierSession;
     public ArrayBounded<ChatMessage> Messages;
+    public CapturedFrame Frame;
+    public MemoryBlock SentPng;
+    public StringBounded Question;
+    public int WrittenQuestionBytes;
     public ChildProgram Program;
     public AnswerReader Reader;
     public int ShownMessageCount;
+    public DateTime ShownFrameTime;
     public bool IsStopping;
     public bool IsNewChatAsked;
 
@@ -51,6 +56,9 @@ internal struct Chat
     {
         Program.Stop();
         Program.Destroy();
+        Question.Destroy();
+        Memory.Allocator.Free(SentPng);
+        CapturedFrameFunctions.Destroy(ref Frame);
         Reader.Destroy();
         Messages.Destroy();
         EarlierSession.Destroy();

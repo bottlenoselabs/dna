@@ -13,6 +13,7 @@ public sealed class ChatFunctionsTests
     private const string WaitForSignal = "i=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
+    private static readonly DateTime FrameTime = new(2026, 12, 29, 12, 4, 11);
 
     [Fact]
     public void WhenAQuestionIsSent_ThenClaudeGetsItWithoutToolsAndItsAnswerIsInTheChat()
@@ -23,7 +24,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal("Say \"hi\" to C:\\dna 🌍", claude.Question);
+        Assert.Equal("Say \"hi\" to C:\\dna 🌍", claude.ChatQuestion);
         Assert.Contains("--safe-mode", claude.Arguments);
         Assert.Contains("--tools=", claude.Arguments);
         Assert.DoesNotContain("--resume", claude.Arguments);
@@ -265,7 +266,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal(question, claude.Question);
+        Assert.Equal(question, claude.ChatQuestion);
         chat.Destroy();
     }
 
@@ -376,7 +377,7 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Retry(ref chat, claude.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal("Hello", claude.Question);
+        Assert.Equal("Hello", claude.ChatQuestion);
         Assert.True(chat.Problem.IsEmpty);
         Assert.Equal(2, chat.Messages.Count);
         Assert.Equal("Hi", GetText(chat, 1));
@@ -424,7 +425,7 @@ public sealed class ChatFunctionsTests
         ReadWholeAnswer(ref chat);
 
         Assert.Equal("9999", stoppedSession);
-        Assert.Equal("Next", claude.Question);
+        Assert.Equal("Next", claude.ChatQuestion);
         Assert.Equal("0128a83a", claude.Arguments[^1]);
         chat.Destroy();
     }
@@ -494,13 +495,142 @@ public sealed class ChatFunctionsTests
         ChatFunctions.Retry(ref chat, other.ProgramPath);
         ReadWholeAnswer(ref chat);
 
-        Assert.Equal("Hello", other.Question);
+        Assert.Equal("Hello", other.ChatQuestion);
         Assert.Equal("0128a83a", other.Arguments[^1]);
         Assert.Equal(4, chat.Messages.Count);
         Assert.Equal("Hi", GetText(chat, 1));
         Assert.Equal("Hello", GetText(chat, 2));
         Assert.Equal("Yo", GetText(chat, 3));
         Assert.Equal("Next", Encoding.UTF8.GetString(chat.Draft.AsUtf8()));
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAFrame_WhenAMessageIsSent_ThenClaudeGetsBothAndOnlyTheNextMessageHasNone()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("What is this?");
+        var png = CreateFrame(ref chat, 1_000_000);
+
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+        var picture = claude.ChatPicture;
+        var question = claude.ChatQuestion;
+        var isRemoved = chat.Frame.IsRemoveAsked;
+        chat.Frame = default;
+        _ = chat.Draft.Append("And now?"u8);
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("What is this?", question);
+        Assert.Equal(png, picture);
+        Assert.True(isRemoved);
+        Assert.Equal(FrameTime, chat.Messages[0].FrameTime);
+        Assert.Empty(claude.ChatPicture);
+        Assert.Equal(default, chat.Messages[2].FrameTime);
+        chat.Destroy();
+    }
+
+    [Theory]
+    [InlineData("exit 3", 0)]
+    [InlineData("echo '{\"is_error\":false,\"type\":\"result\"}'", 0)]
+    [InlineData(null, 2)]
+    public void GivenAMessageWithAFrame_WhenItIsAskedAgain_ThenItsFrameIsSentAgain(string? script, int index)
+    {
+        using var first = new FakeClaude(script ?? (FakeClaude.Say("Hi") + FakeClaude.End()));
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("What is this?");
+        var png = CreateFrame(ref chat, 100);
+        ChatFunctions.Send(ref chat, first.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        ChatFunctions.Retry(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal(png, claude.ChatPicture);
+        Assert.Equal(FrameTime, chat.Messages[index].FrameTime);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAChatWithASentFrame_WhenItIsCleared_ThenTheNextMessageHasNoFrame()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        _ = CreateFrame(ref chat, 100);
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+        chat.Frame = default;
+
+        ChatFunctions.Clear(ref chat);
+        _ = chat.Draft.Append("Next"u8);
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Next", claude.ChatQuestion);
+        Assert.Empty(claude.ChatPicture);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatStillReads_WhenItWasStopped_ThenItGetsNoMoreOfTheQuestion()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var folder = Directory.CreateTempSubdirectory("chat-");
+        var chat = CreateWithDraft("Hello");
+        _ = CreateFrame(ref chat, 1_000_000);
+        var program = $"sh\n-c\ntrap '' INT; cd '{folder.FullName}'; echo > ready; while [ ! -e go ]; do :; done; cat > read";
+        ChatFunctions.Send(ref chat, Encoding.UTF8.GetBytes(program));
+        var writtenBytes = chat.WrittenQuestionBytes;
+        WaitForFile(folder, "ready", 1);
+        ChatFunctions.Stop(ref chat);
+        File.WriteAllText(Path.Combine(folder.FullName, "go"), string.Empty);
+        WaitForFile(folder, "read", writtenBytes);
+
+        ChatFunctions.ReadAnswer(ref chat);
+
+        Assert.InRange(writtenBytes, 1, 1_000_000);
+        Assert.Equal(writtenBytes, chat.WrittenQuestionBytes);
+        chat.Destroy();
+        folder.Delete(true);
+    }
+
+    [Fact]
+    public void GivenAQuestionThatIsBeingWritten_WhenTheChatIsCleared_ThenTheRestIsForgotten()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var chat = CreateWithDraft("Hello");
+        _ = CreateFrame(ref chat, 1_000_000);
+        ChatFunctions.Send(ref chat, "sh\n-c\nexec sleep 60"u8);
+        var wasWriting = chat.Question.IsAlive;
+        var writtenBytes = chat.WrittenQuestionBytes;
+
+        ChatFunctions.Clear(ref chat);
+        ReadWholeAnswer(ref chat);
+
+        Assert.True(wasWriting);
+        Assert.Equal(writtenBytes, chat.WrittenQuestionBytes);
+        Assert.False(chat.Question.IsAlive);
+        chat.Destroy();
+    }
+
+    [Fact]
+    public void GivenAQuestionThatClaudeCodeDoesNotRead_WhenItIsStopped_ThenTheNextIsWhole()
+    {
+        using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
+        var chat = CreateWithDraft("Hello");
+        _ = CreateFrame(ref chat, 1_000_000);
+        ChatFunctions.Send(ref chat, "sh\n-c\nexec sleep 60"u8);
+        ChatFunctions.Stop(ref chat);
+        ReadWholeAnswer(ref chat);
+        chat.Frame = default;
+        _ = chat.Draft.Append("Next"u8);
+
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        ReadWholeAnswer(ref chat);
+
+        Assert.Equal("Next", claude.ChatQuestion);
+        Assert.Empty(claude.ChatPicture);
         chat.Destroy();
     }
 
@@ -548,7 +678,7 @@ public sealed class ChatFunctionsTests
         ReadWholeAnswer(ref chat);
 
         Assert.Equal("one\n\ntwo", GetText(chat, 0));
-        Assert.Equal("one\n\ntwo", claude.Question);
+        Assert.Equal("one\n\ntwo", claude.ChatQuestion);
         chat.Destroy();
     }
 
@@ -650,6 +780,35 @@ public sealed class ChatFunctionsTests
         var chat = Chat.Create();
         _ = chat.Draft.Append(Encoding.UTF8.GetBytes(draft));
         return chat;
+    }
+
+    private static void WaitForFile(
+        DirectoryInfo folder,
+        string name,
+        int length)
+    {
+        var file = new FileInfo(Path.Combine(folder.FullName, name));
+        var start = Stopwatch.GetTimestamp();
+        while (!file.Exists || file.Length < length)
+        {
+            Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
+            System.Threading.Thread.Sleep(1);
+            file.Refresh();
+        }
+    }
+
+    private static byte[] CreateFrame(ref Chat chat, int length)
+    {
+        var png = new byte[length];
+        for (var i = 0; i < length; i++)
+        {
+            png[i] = (byte)(i * 7);
+        }
+
+        chat.Frame.Png = Memory.Allocator.Allocate(length);
+        png.CopyTo(chat.Frame.Png.Bytes);
+        chat.Frame.Time = FrameTime;
+        return png;
     }
 
     private static string GetText(in Chat chat, int index)

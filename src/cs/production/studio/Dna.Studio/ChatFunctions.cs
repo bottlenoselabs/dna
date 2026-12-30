@@ -7,10 +7,12 @@ internal static class ChatFunctions
 {
     private const int ReadBytes = 4096;
 
+    private static StringSpan InputArgument => "\n--input-format\nstream-json"u8;
+
     private static StringSpan ResumeArgument => "\n--fork-session\n--resume\n"u8;
 
     private static StringSpan SystemPrompt =>
-        "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You can't see the game or its files, and you can't run anything, so ask for what you need to know. The window shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
+        "You are Claude, in DNA Studio, an app next to a game that's made with DNA, a C# SDK for making games. You chat with the person who is making the game. You see the game only in the frames that come with a message, never its files, and you can't run anything, so ask for what you need to know. The window shows plain text, so keep answers short, use straight quotes, and don't use Markdown, bullets, tables or emoji."u8;
 
     public static bool HasRoom(in Chat chat)
     {
@@ -40,7 +42,15 @@ internal static class ChatFunctions
             return;
         }
 
-        AskNext(ref chat, GetQuestion(chat), programName);
+        Memory.Allocator.Free(chat.SentPng);
+        chat.SentPng = chat.Frame.Png;
+        chat.Frame.Png = default;
+        chat.Frame.IsRemoveAsked = true;
+        AskNext(
+            ref chat,
+            GetQuestion(chat),
+            chat.Frame.Time,
+            programName);
         chat.Draft.Clear();
     }
 
@@ -54,7 +64,11 @@ internal static class ChatFunctions
         ref var answer = ref chat.Messages[^1];
         if (answer.Ending == AnswerEnding.Whole)
         {
-            AskNext(ref chat, chat.GetText(chat.Messages[^2]), programName);
+            AskNext(
+                ref chat,
+                chat.GetText(chat.Messages[^2]),
+                chat.Messages[^2].FrameTime,
+                programName);
             return;
         }
 
@@ -73,6 +87,7 @@ internal static class ChatFunctions
             return;
         }
 
+        WriteQuestion(ref chat);
         var hasProgramEnded = chat.Program.HasEnded(out _);
         Span<byte> received = stackalloc byte[ReadBytes];
         var length = chat.Program.ReadOutput(received, out var hasOutputEnded);
@@ -93,6 +108,7 @@ internal static class ChatFunctions
         }
 
         chat.Program.Destroy();
+        ForgetQuestion(ref chat);
         if (!chat.IsStopping)
         {
             AddMissingAnswerProblem(ref chat);
@@ -122,6 +138,8 @@ internal static class ChatFunctions
         chat.Text.Clear();
         chat.Problem.Clear();
         chat.Session.Clear();
+        Memory.Allocator.Free(chat.SentPng);
+        chat.SentPng = default;
     }
 
     private static StringSpan GetQuestion(in Chat chat)
@@ -137,11 +155,13 @@ internal static class ChatFunctions
     private static void AskNext(
         ref Chat chat,
         StringSpan question,
+        DateTime frameTime,
         StringSpan programName)
     {
         CopySession(chat.Session, chat.EarlierSession);
         AddMessage(ref chat, ChatRole.User, question);
         chat.Messages[^1].Time = GetTime();
+        chat.Messages[^1].FrameTime = frameTime;
         AddMessage(ref chat, ChatRole.Claude, default);
         Ask(ref chat, programName);
     }
@@ -162,14 +182,10 @@ internal static class ChatFunctions
             return;
         }
 
-        var argumentsCapacity = programName.Length + ClaudeCode.Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
+        var argumentsCapacity = programName.Length + InputArgument.Length + ClaudeCode.Arguments.Length + SystemPrompt.Length + ResumeArgument.Length + chat.Session.Length;
         var arguments = Memory.LocalStack.CreateStringBounded(argumentsCapacity);
         WriteArguments(chat, programName, arguments);
-        var options = new ChildProgramOptions
-        {
-            Input = chat.GetText(chat.Messages[^2]).AsUtf8(),
-            IsOutputRead = true
-        };
+        var options = new ChildProgramOptions { IsOutputRead = true };
         var started = ChildProgram.Create(arguments, options);
         arguments.Destroy();
         if (started.IsError)
@@ -181,6 +197,39 @@ internal static class ChatFunctions
         }
 
         chat.Program = started.Value;
+        chat.Question = ClaudeMessage.Create(chat.GetText(chat.Messages[^2]), chat.SentPng.Bytes);
+        chat.WrittenQuestionBytes = 0;
+        WriteQuestion(ref chat);
+    }
+
+    private static void WriteQuestion(ref Chat chat)
+    {
+        if (!chat.Question.IsAlive || chat.IsStopping)
+        {
+            return;
+        }
+
+        var rest = chat.Question.AsUtf8()[chat.WrittenQuestionBytes..];
+        while (!rest.IsEmpty)
+        {
+            var part = rest[..Math.Min(rest.Length, ChildProgram.MaximumWriteBytes)];
+            if (chat.Program.WriteInput(part).IsError)
+            {
+                return;
+            }
+
+            chat.WrittenQuestionBytes += part.Length;
+            rest = rest[part.Length..];
+        }
+
+        chat.Program.CloseInput();
+        ForgetQuestion(ref chat);
+    }
+
+    private static void ForgetQuestion(ref Chat chat)
+    {
+        chat.Question.Destroy();
+        chat.Question = default;
     }
 
     private static void WriteArguments(
@@ -189,6 +238,7 @@ internal static class ChatFunctions
         StringBounded arguments)
     {
         _ = arguments.Append(programName);
+        _ = arguments.Append(InputArgument);
         _ = arguments.Append(ClaudeCode.Arguments);
         _ = arguments.Append(SystemPrompt);
         if (!chat.Session.IsEmpty)

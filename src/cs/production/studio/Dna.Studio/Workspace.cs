@@ -34,6 +34,11 @@ internal struct Workspace
 
     public void Update()
     {
+        if (CapturedFrameFunctions.Update(ref Chat.Frame, ref GameRun))
+        {
+            Panels.Open(Panel.Assistant);
+        }
+
         GameRunFunctions.Update(ref GameRun, !Sound.IsUsingAssetyard);
         ChatFunctions.ReadAnswer(ref Chat);
         SoundDraftFunctions.Update(ref Sound, !GameRun.IsUsingAssetyard);

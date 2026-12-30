@@ -6,20 +6,35 @@ namespace bottlenoselabs.Dna.Studio;
 internal static class ChatPanel
 {
     private const int TimeBytes = 5;
+    private const int FrameTimeBytes = 32;
+    private const int SizeBytes = 32;
+    private const float FramePictureHeight = 120;
 
     private static readonly StudioUiTextOptions BodyText = new() { Style = UiTextStyle.Body };
     private static readonly StudioUiTextOptions MutedText = new() { Color = StudioUiTextColor.Muted };
 
-    public static void Show(ref Chat chat)
+    public static void Show(ref Chat chat, in GameRun run)
     {
-        if (chat.ShownMessageCount != chat.Messages.Count)
+        if (chat.ShownMessageCount != chat.Messages.Count || chat.ShownFrameTime != chat.Frame.Time)
         {
             chat.ShownMessageCount = chat.Messages.Count;
+            chat.ShownFrameTime = chat.Frame.Time;
             StudioUi.ScrollToEnd();
         }
 
         ShowMessages(ref chat);
+        if (chat.Frame.Picture.IsAlive)
+        {
+            StudioUi.Gap();
+            ShowFrame(ref chat.Frame, run);
+        }
+
         StudioUi.WindowFooter();
+        if (!chat.Frame.Picture.IsAlive && GpuSharedTextures.IsSupported)
+        {
+            ShowCapture(ref chat.Frame, run);
+        }
+
         ShowComposer(ref chat);
     }
 
@@ -55,7 +70,10 @@ internal static class ChatPanel
                 Style = UiTextStyle.Body,
                 Color = StudioUiTextColor.Muted
             };
-            StudioUi.TextWrapped("Ask Claude about making your game. Claude can't see the game or its files, so say what it needs to know."u8, emptyOptions);
+            var hint = GpuSharedTextures.IsSupported
+                ? "Ask Claude about making your game. Claude can't see the game or its files, so capture a frame, or say what it needs to know."u8
+                : "Ask Claude about making your game. Claude can't see the game or its files, so say what it needs to know."u8;
+            StudioUi.TextWrapped(hint, emptyOptions);
             return;
         }
 
@@ -83,6 +101,14 @@ internal static class ChatPanel
         StudioUi.BeginCard(question.CardHeight);
         StudioUi.Text("You"u8, UiTextStyle.LabelStrong);
         ShowTime(question.Time);
+        if (question.FrameTime != default)
+        {
+            var frame = Memory.LocalStack.CreateStringBounded(FrameTimeBytes);
+            _ = frame.AppendFormat("Frame {0:HH:mm:ss}"u8, question.FrameTime);
+            StudioUi.Tag(frame);
+            frame.Destroy();
+        }
+
         StudioUi.TextWrapped(
             chat.GetText(question),
             ref question.Size,
@@ -208,6 +234,88 @@ internal static class ChatPanel
         {
             ChatFunctions.Retry(ref chat, ClaudeCode.ProgramName);
         }
+    }
+
+    private static void ShowCapture(ref CapturedFrame frame, in GameRun run)
+    {
+        var options = new StudioUiButtonOptions
+        {
+            Icon = UiIcon.Capture,
+            IsDisabled = !CapturedFrameFunctions.CanCapture(run)
+        };
+        frame.IsCaptureAsked |= StudioUi.Button("Capture frame"u8, options);
+        StudioUi.Tooltip(options.IsDisabled ? "A game has to be shown in DNA Studio"u8 : "Pauses the game and shows its frame here (F1)"u8);
+        if (frame.HasFailed)
+        {
+            var failedOptions = new StudioUiTextOptions
+            {
+                Color = StudioUiTextColor.Error,
+                Icon = UiIcon.Error
+            };
+            StudioUi.TextWrapped("The frame couldn't be captured. DNA Studio's terminal says why."u8, failedOptions);
+        }
+    }
+
+    private static void ShowFrame(ref CapturedFrame frame, in GameRun run)
+    {
+        ShowPause(run);
+        ShowPicture(frame);
+        var captureOptions = new StudioUiButtonOptions
+        {
+            Kind = StudioUiButtonKind.Ghost,
+            Icon = UiIcon.Capture,
+            IsDisabled = !CapturedFrameFunctions.CanCapture(run)
+        };
+        frame.IsCaptureAsked |= StudioUi.Button("Retake"u8, captureOptions);
+        StudioUi.SameLine();
+        var removeOptions = new StudioUiButtonOptions
+        {
+            Kind = StudioUiButtonKind.Ghost,
+            Icon = UiIcon.Close
+        };
+        frame.IsRemoveAsked |= StudioUi.Button("Remove"u8, removeOptions);
+        StudioUi.Text("Claude gets this frame with your next message."u8, MutedText);
+    }
+
+    private static void ShowPause(in GameRun run)
+    {
+        if (!run.CanPause || run.Connection.State != GameClockState.Paused)
+        {
+            return;
+        }
+
+        StatusBar.ShowPause(run.Connection);
+        StudioUi.SameLine();
+        var options = new StudioUiButtonOptions
+        {
+            Icon = UiIcon.Play,
+            IsTrailing = true
+        };
+        if (StudioUi.Button("Resume"u8, options))
+        {
+            GameRunFunctions.Ask(run, GameConnectionFunctions.ResumeRequest);
+        }
+    }
+
+    private static void ShowPicture(in CapturedFrame frame)
+    {
+        var time = Memory.LocalStack.CreateStringBounded(FrameTimeBytes);
+        _ = time.AppendFormat("{0:HH:mm:ss}"u8, frame.Time);
+        var size = Memory.LocalStack.CreateStringBounded(SizeBytes);
+        _ = size.AppendFormat("{0} × {1}"u8, frame.Picture.Width, frame.Picture.Height);
+        var options = new StudioUiPictureFrameOptions
+        {
+            State = StudioUiPictureState.Captured,
+            StateNote = time,
+            Facts = size
+        };
+        StudioUi.CapturedFrame(
+            frame.GameName,
+            frame.Picture,
+            FramePictureHeight,
+            options);
+        size.Destroy();
+        time.Destroy();
     }
 
     private static void ShowComposer(ref Chat chat)

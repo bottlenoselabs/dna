@@ -23,6 +23,8 @@ A game answers these buttons, and can be shown in DNA Studio, when it gives DNA 
 StudioConnection.Update(ref clock);
 ```
 
+**Capture Frame,** in the Assistant menu or with F1, takes the picture of a game that's shown in DNA Studio, and pauses the game. Claude gets the picture with your next message, unless you press **Remove**.
+
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
 
 The **Diagnostics** panel has the messages of building, cooking and playing, and starts empty with each game. Click one to read or copy all of it. The terminal that DNA Studio was started from has them too.
@@ -54,8 +56,8 @@ claude auth login
 
 Questions count towards the limits of your Claude plan. If `ANTHROPIC_API_KEY` is set, Claude Code uses that key instead, and bills them to it.
 
-- **Claude can't see the game,** read files or run anything.
-- **What you type goes to Anthropic,** with the path of the project, your operating system and the date. Each chat is kept in Claude Code's folder on your computer.
+- **Claude sees only the frames that you send.** It can't read files or run anything.
+- **What you type goes to Anthropic,** and so does a captured frame that you send, with the path of the project, your operating system and the date. Each chat is kept in Claude Code's folder on your computer.
 
 ## Making a sound
 
