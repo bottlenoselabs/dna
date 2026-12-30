@@ -81,11 +81,23 @@ public static class Input
         }
     }
 
-    internal static void Record(InputRecording recording)
+    internal static int NewEventCount
+    {
+        get
+        {
+            _lock.Enter();
+            var count = _queue.NewCount;
+            _lock.Exit();
+            return count;
+        }
+    }
+
+    internal static InputEvent GetNewEvent(int index)
     {
         _lock.Enter();
-        _queue.Record(recording);
+        var inputEvent = _queue.GetNew(index);
         _lock.Exit();
+        return inputEvent;
     }
 
     internal static void BeginReplay()

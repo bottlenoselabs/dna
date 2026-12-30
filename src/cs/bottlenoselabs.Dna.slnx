@@ -33,6 +33,7 @@
     <Project Path="production/framework/Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
     <Project Path="production/framework/Dna.Framework.Files/Dna.Framework.Files.csproj" />
     <Project Path="production/framework/Dna.Framework.Generators/Dna.Framework.Generators.csproj" />
+    <Project Path="production/framework/Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
     <Project Path="production/framework/Dna.Framework.Jobs/Dna.Framework.Jobs.csproj" />
     <Project Path="production/framework/Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <Project Path="production/framework/Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
@@ -62,6 +63,7 @@
     <Project Path="tests/Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Files.Tests/Dna.Framework.Files.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Generators.Tests/Dna.Framework.Generators.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Inputs.Tests/Dna.Framework.Inputs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Jobs.Tests/Dna.Framework.Jobs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Logs.Tests/Dna.Framework.Logs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Maths.Tests/Dna.Framework.Maths.Tests.csproj" />

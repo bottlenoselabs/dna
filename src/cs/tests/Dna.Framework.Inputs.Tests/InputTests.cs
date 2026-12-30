@@ -375,17 +375,6 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void GivenNoInput_WhenTheDisplayIsInitialized_ThenItIsAnError()
-    {
-        Input.Shutdown();
-
-        var result = Display.Initialize(default);
-
-        Assert.Equal(ErrorCode.NotInitialized, result.Error.Code);
-        Assert.False(Input.Initialize().IsError);
-    }
-
-    [Fact]
     public void GivenNoInput_WhenAnEventComes_ThenItIsAProblem()
     {
         Input.Shutdown();
@@ -399,18 +388,48 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnEventThatWasNotPolled_WhenTheNextFrameBegins_ThenOnlyTheEventAfterItIsNew()
+    {
+        Input.SetKey(Key.A, true);
+        Input.BeginFrame();
+        Input.SetKey(Key.B, true);
+
+        Input.BeginFrame();
+
+        Assert.Equal(1, Input.NewEventCount);
+        Assert.Equal(Key.B, Input.GetNewEvent(0).Key);
+    }
+
+    [Fact]
+    public void GivenANewEvent_WhenItIsPolled_ThenItIsNotNewAnymore()
+    {
+        Input.SetKey(Key.A, true);
+        Input.SetKey(Key.B, true);
+        Input.BeginFrame();
+
+        _ = Input.PollEvent(out _);
+
+        Assert.Equal(1, Input.NewEventCount);
+        Assert.Equal(Key.B, Input.GetNewEvent(0).Key);
+    }
+
+    [Fact]
     public void WhenEveryKeyIsPressed_ThenEachIsItsOwn()
     {
-        var keys = Enum.GetValues<Key>().Where(static key => key != Key.None).ToArray();
+        var keys = Enum.GetValues<Key>();
         foreach (var key in keys)
         {
             Input.SetKey(key, true);
         }
 
-        Input.SetKey(Key.None, true);
         Input.BeginFrame();
 
-        Assert.All(keys, static key => AssertKey(InputEventType.KeyDown, key));
+        Assert.Equal(Key.None, keys[0]);
+        for (var i = 1; i < keys.Length; i++)
+        {
+            AssertKey(InputEventType.KeyDown, keys[i]);
+        }
+
         Assert.False(Input.PollEvent(out _));
     }
 

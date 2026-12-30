@@ -95,6 +95,11 @@ public sealed class TestListGenerator : IIncrementalGenerator
 
     private static string EmitValue(TypedConstant value)
     {
+        if (value.Kind == TypedConstantKind.Enum)
+        {
+            return $"({value.Type!.ToDisplayString()})({value.ToCSharpString()})";
+        }
+
         if (value.Kind == TypedConstantKind.Array && !value.IsNull)
         {
             return $"new {value.Type!.ToDisplayString()} {{ {EmitValues(value)} }}";
