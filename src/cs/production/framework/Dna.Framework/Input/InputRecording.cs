@@ -46,16 +46,15 @@ internal struct InputRecording
         state.Block = block;
         state.Writer = created.Value;
         state.IsText = path.AsUtf8().EndsWith(".txt"u8);
-        state.Buffer = Memory.Allocator.Allocate(Lz4.HistoryBytes + BlockBytes);
+        state.Buffer = ArrayFrozen.Create<byte>(Memory.Allocator, Lz4.HistoryBytes + BlockBytes);
         if (state.IsText)
         {
             state.Text = ArrayBounded.Create<byte>(Memory.Allocator, BlockBytes);
         }
         else
         {
-            state.Compressed = Memory.Allocator.Allocate(InputRecordingFile.BlockHeaderBytes + Lz4.GetMostCompressedBytes(BlockBytes));
-            state.Table = Memory.Allocator.Allocate<int>(Lz4.TableLength);
-            state.Table.Bytes.Clear();
+            state.Compressed = ArrayFrozen.Create<byte>(Memory.Allocator, InputRecordingFile.BlockHeaderBytes + Lz4.GetMostCompressedBytes(BlockBytes));
+            state.Table = ArrayFrozen.Create<int>(Memory.Allocator, Lz4.TableLength);
             Span<byte> header = stackalloc byte[InputRecordingFile.HeaderBytes];
             InputRecordingFile.WriteHeader(header);
             state.IsFailed = state.Writer.Write(header).IsError;
@@ -240,9 +239,9 @@ internal struct InputRecording
         var isWritten = !state.IsFailed;
         state.Writer.Close();
         state.Text.Destroy();
-        Memory.Allocator.Free(state.Table);
-        Memory.Allocator.Free(state.Compressed);
-        Memory.Allocator.Free(state.Buffer);
+        state.Table.Destroy();
+        state.Compressed.Destroy();
+        state.Buffer.Destroy();
         var block = state.Block;
         Memory.Allocator.Free(block);
         this = default;
@@ -262,13 +261,13 @@ internal struct InputRecording
         }
 
         ref var state = ref State;
-        return new InputRecordingWriter(state.Buffer.Bytes[(Lz4.HistoryBytes + state.Length)..], entry);
+        return new InputRecordingWriter(state.Buffer.AsSpan()[(Lz4.HistoryBytes + state.Length)..], entry);
     }
 
     private static void AddText(ref InputRecordingState state)
     {
         Span<byte> line = stackalloc byte[InputRecordingText.MostLineBytes];
-        var entries = new BytesReader(state.Buffer.Bytes.Slice(Lz4.HistoryBytes, state.Length));
+        var entries = new BytesReader(state.Buffer.AsSpan().Slice(Lz4.HistoryBytes, state.Length));
         while (!entries.Rest.IsEmpty)
         {
             if (!state.TextWriter.TryWriteNext(ref entries, line, out var length))
@@ -301,24 +300,24 @@ internal struct InputRecording
     {
         if (state.Position > MostPosition)
         {
-            state.Table.Bytes.Clear();
+            state.Table.AsSpan().Clear();
             state.Position = state.HistoryLength;
         }
 
-        var bytes = state.Buffer.Bytes.Slice(Lz4.HistoryBytes - state.HistoryLength, state.HistoryLength + state.Length);
-        var compressed = state.Compressed.Bytes;
+        var bytes = state.Buffer.AsSpan().Slice(Lz4.HistoryBytes - state.HistoryLength, state.HistoryLength + state.Length);
+        var compressed = state.Compressed.AsSpan();
         var length = Lz4.Compress(
             bytes,
             state.HistoryLength,
             state.Position - state.HistoryLength,
-            state.Table.AsSpan<int>(),
+            state.Table.AsSpan(),
             compressed[InputRecordingFile.BlockHeaderBytes..]);
         return InputRecordingFile.WriteBlock(bytes[state.HistoryLength..], compressed, length);
     }
 
     private static void KeepHistory(ref InputRecordingState state)
     {
-        var buffer = state.Buffer.Bytes;
+        var buffer = state.Buffer.AsSpan();
         var historyLength = Math.Min(state.HistoryLength + state.Length, Lz4.HistoryBytes);
         buffer.Slice(Lz4.HistoryBytes + state.Length - historyLength, historyLength).CopyTo(buffer[(Lz4.HistoryBytes - historyLength)..]);
         state.HistoryLength = historyLength;

@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct InputRecordingState
 {
     public MemoryBlock Block;
-    public MemoryBlock Buffer;
-    public MemoryBlock Compressed;
-    public MemoryBlock Table;
+    public ArrayFrozen<byte> Buffer;
+    public ArrayFrozen<byte> Compressed;
+    public ArrayFrozen<int> Table;
     public ArrayBounded<byte> Text;
     public InputRecordingText TextWriter;
     public FileWriter Writer;
