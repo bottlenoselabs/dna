@@ -122,6 +122,20 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
+    public void GivenASpriteWithoutAGlowMadeBeforeOneWithAGlow_WhenTheyAreDrawn_ThenOnlyTheSecondShines()
+    {
+        InitializeOrSkip();
+        _ = CreateSquare(White).Set(Transform.Create(new Vector2(-20, 0)));
+        _ = CreateSquare(White).Set(new Glow { Strength = Strength });
+
+        var pixels = Draw();
+
+        Assert.True(RedAt(pixels, Middle + 6, Middle) > 0);
+        Assert.Equal(byte.MaxValue, RedAt(pixels, Middle - 20, Middle));
+        Assert.Equal(0, RedAt(pixels, Middle - 26, Middle));
+    }
+
+    [Fact]
     public void GivenAHalfClearSpriteWithAGlow_WhenItIsDrawn_ThenItGlowsLessThanAWholeOne()
     {
         InitializeOrSkip();
