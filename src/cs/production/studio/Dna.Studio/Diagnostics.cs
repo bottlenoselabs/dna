@@ -6,17 +6,16 @@ namespace bottlenoselabs.Dna.Studio;
 internal struct Diagnostics
 {
     public const int MaximumEntryCount = 2048;
-    public const int MaximumTextBytes = 512 * 1024;
     public const int MaximumMessageBytes = 16 * 1024;
 
+    private const int MaximumTextBytes = 512 * 1024;
     private const int MaximumSearchBytes = 256;
 
-    public MemoryBlock Text;
+    public StringBounded Text;
     public ArrayBounded<DiagnosticsEntry> Entries;
     public StringBounded Search;
     public long FirstNumber;
     public long OpenNumber;
-    public int TextBytes;
     public int ErrorCount;
     public int WarningCount;
     public int InfoCount;
@@ -24,13 +23,13 @@ internal struct Diagnostics
     public bool IsShowingWarnings;
     public bool IsShowingInfo;
 
-    public readonly bool IsAlive => !Text.IsEmpty && Entries.IsAlive && Search.IsAlive;
+    public readonly bool IsAlive => Text.IsAlive && Entries.IsAlive && Search.IsAlive;
 
     public static Diagnostics Create()
     {
         return new Diagnostics
         {
-            Text = Memory.Allocator.Allocate<byte>(MaximumTextBytes),
+            Text = StringBounded.Create(Memory.Allocator, MaximumTextBytes),
             Entries = ArrayBounded.Create<DiagnosticsEntry>(Memory.Allocator, MaximumEntryCount),
             Search = StringBounded.Create(Memory.Allocator, MaximumSearchBytes),
             FirstNumber = 1,
@@ -44,7 +43,7 @@ internal struct Diagnostics
     {
         Search.Destroy();
         Entries.Destroy();
-        Memory.Allocator.Free(Text);
+        Text.Destroy();
         this = default;
     }
 }

@@ -48,7 +48,7 @@ internal static class RecordingListFunctions
 
     public static StringSpan GetName(in RecordingList list, in Recording recording)
     {
-        return list.Names.Bytes.Slice(recording.NameStart, recording.NameLength);
+        return list.Names.AsSpan().Slice(recording.NameStart, recording.NameLength);
     }
 
     public static bool CanSaveAsText(in RecordingList list)
@@ -99,15 +99,12 @@ internal static class RecordingListFunctions
 
     private static void Read(ref RecordingList list, bool isChanged)
     {
-        var length = ReadNames(ref list);
-        var names = list.NewNames.Bytes[..length];
-        if (!isChanged && names.SequenceEqual(list.Names.Bytes[..list.NamesLength]))
+        var hasNewNames = ReadNames(list);
+        if (!hasNewNames && !isChanged)
         {
             return;
         }
 
-        (list.Names, list.NewNames) = (list.NewNames, list.Names);
-        list.NamesLength = length;
         list.Recordings.Clear();
         AddRecordings(list);
         foreach (ref var recording in list.Recordings)
@@ -121,7 +118,23 @@ internal static class RecordingListFunctions
         }
     }
 
-    private static int ReadNames(ref RecordingList list)
+    private static bool ReadNames(in RecordingList list)
+    {
+        var names = Memory.LocalStack.CreateArrayFrozen<byte>(list.Names.Capacity);
+        var length = ListNames(list, names.AsSpan());
+        var read = names.AsSpan()[..length];
+        var hasNewNames = !read.SequenceEqual(list.Names.AsSpan());
+        if (hasNewNames)
+        {
+            list.Names.Clear();
+            _ = list.Names.AddRange(read);
+        }
+
+        names.Destroy();
+        return hasNewNames;
+    }
+
+    private static int ListNames(in RecordingList list, Span<byte> names)
     {
         list.Problem.Clear();
         if (list.Project.IsEmpty)
@@ -134,7 +147,7 @@ internal static class RecordingListFunctions
         var listed = Files.ListFiles(
             FileFolder.System,
             folder,
-            list.NewNames.Bytes);
+            names);
         folder.Destroy();
         if (!listed.IsError)
         {
@@ -151,7 +164,7 @@ internal static class RecordingListFunctions
 
     private static void AddRecordings(in RecordingList list)
     {
-        var names = list.Names.Bytes[..list.NamesLength];
+        var names = list.Names.AsSpan();
         var start = 0;
         while (start < names.Length)
         {

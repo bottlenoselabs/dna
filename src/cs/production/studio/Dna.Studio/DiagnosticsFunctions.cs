@@ -7,12 +7,12 @@ internal static class DiagnosticsFunctions
 {
     public static StringSpan GetSource(in Diagnostics diagnostics, in DiagnosticsEntry entry)
     {
-        return diagnostics.Text.Bytes.Slice(entry.TextStart, entry.SourceBytes);
+        return diagnostics.Text.AsUtf8().Slice(entry.TextStart, entry.SourceBytes);
     }
 
     public static StringSpan GetMessage(in Diagnostics diagnostics, in DiagnosticsEntry entry)
     {
-        return diagnostics.Text.Bytes.Slice(entry.TextStart + entry.SourceBytes, entry.MessageBytes);
+        return diagnostics.Text.AsUtf8().Slice(entry.TextStart + entry.SourceBytes, entry.MessageBytes);
     }
 
     public static void AddLine(
@@ -47,7 +47,7 @@ internal static class DiagnosticsFunctions
     {
         diagnostics.FirstNumber += diagnostics.Entries.Count;
         diagnostics.Entries.Clear();
-        diagnostics.TextBytes = 0;
+        diagnostics.Text.Clear();
         diagnostics.ErrorCount = 0;
         diagnostics.WarningCount = 0;
         diagnostics.InfoCount = 0;
@@ -99,20 +99,20 @@ internal static class DiagnosticsFunctions
         var entry = new DiagnosticsEntry
         {
             Time = line.Time,
-            TextStart = diagnostics.TextBytes,
+            TextStart = diagnostics.Text.Length,
             SourceBytes = sourceBytes,
             MessageBytes = line.Message.Length,
             Count = 1,
             Level = line.Level
         };
-        Append(ref diagnostics, line.Source);
+        _ = diagnostics.Text.Append(line.Source);
         if (!line.SourceLine.IsEmpty)
         {
-            Append(ref diagnostics, ":"u8);
-            Append(ref diagnostics, line.SourceLine);
+            _ = diagnostics.Text.Append(":"u8);
+            _ = diagnostics.Text.Append(line.SourceLine);
         }
 
-        Append(ref diagnostics, line.Message);
+        _ = diagnostics.Text.Append(line.Message);
         _ = diagnostics.Entries.Add(entry);
     }
 
@@ -130,8 +130,8 @@ internal static class DiagnosticsFunctions
             bytes,
             0);
         ref var last = ref diagnostics.Entries[diagnostics.Entries.Count - 1];
-        Append(ref diagnostics, "\n"u8);
-        Append(ref diagnostics, text);
+        _ = diagnostics.Text.Append("\n"u8);
+        _ = diagnostics.Text.Append(text);
         last.MessageBytes += bytes;
     }
 
@@ -152,13 +152,13 @@ internal static class DiagnosticsFunctions
         var entry = new DiagnosticsEntry
         {
             Time = repeated.Time,
-            TextStart = diagnostics.TextBytes,
+            TextStart = diagnostics.Text.Length,
             SourceBytes = repeated.SourceBytes,
             MessageBytes = repeated.MessageBytes,
             Count = 1,
             Level = repeated.Level
         };
-        Append(ref diagnostics, diagnostics.Text.Bytes.Slice(repeated.TextStart, repeated.SourceBytes + repeated.MessageBytes));
+        _ = diagnostics.Text.Append(diagnostics.Text.AsUtf8().Slice(repeated.TextStart, repeated.SourceBytes + repeated.MessageBytes));
         _ = diagnostics.Entries.Add(entry);
     }
 
@@ -167,18 +167,12 @@ internal static class DiagnosticsFunctions
         return line.Source.Length + (line.SourceLine.IsEmpty ? 0 : 1 + line.SourceLine.Length);
     }
 
-    private static void Append(ref Diagnostics diagnostics, ReadOnlySpan<byte> text)
-    {
-        text.CopyTo(diagnostics.Text.Bytes[diagnostics.TextBytes..]);
-        diagnostics.TextBytes += text.Length;
-    }
-
     private static void MakeRoom(
         ref Diagnostics diagnostics,
         int bytes,
         int entryCount)
     {
-        while (diagnostics.Entries.Count + entryCount > Diagnostics.MaximumEntryCount || diagnostics.TextBytes + bytes > Diagnostics.MaximumTextBytes)
+        while (diagnostics.Entries.Count + entryCount > Diagnostics.MaximumEntryCount || diagnostics.Text.Length + bytes > diagnostics.Text.Capacity)
         {
             DropOlderHalf(ref diagnostics);
         }
@@ -189,9 +183,7 @@ internal static class DiagnosticsFunctions
         var entries = diagnostics.Entries.AsSpan();
         var droppedCount = entries.Length / 2;
         var droppedBytes = entries[droppedCount].TextStart;
-        var text = diagnostics.Text.Bytes;
-        text[droppedBytes..diagnostics.TextBytes].CopyTo(text);
-        diagnostics.TextBytes -= droppedBytes;
+        diagnostics.Text.Remove(0, droppedBytes);
         diagnostics.FirstNumber += droppedCount;
         entries[droppedCount..].CopyTo(entries);
         for (var i = 0; i < droppedCount; i++)
