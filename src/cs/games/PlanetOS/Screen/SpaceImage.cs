@@ -16,7 +16,7 @@ internal struct SpaceImage
 
     private GpuHeap _heap;
     private GpuRenderPipeline _bodiesPipeline;
-    private ShapeList _orbits;
+    private ShapeBatch _orbits;
     private long _drawCount;
 
     public static Result<SpaceImage> Create()
@@ -45,12 +45,12 @@ internal struct SpaceImage
             return bodiesPipeline.Error;
         }
 
-        var orbitsOptions = new ShapeListOptions
+        var orbitsOptions = new ShapeBatchOptions
         {
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater
         };
-        var orbits = ShapeList.Create(orbitsOptions);
+        var orbits = ShapeBatch.Create(orbitsOptions);
         if (orbits.IsError)
         {
             bodiesPipeline.Value.Destroy();

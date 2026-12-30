@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public struct ShapeList
+public struct ShapeBatch
 {
     public const int DefaultMaximumShapeCount = 4096;
     public const int DefaultMaximumPlaneCount = 256;
@@ -31,13 +31,13 @@ public struct ShapeList
 
     private readonly long ShapesSize => (long)_shapes.Capacity * sizeof(Shape);
 
-    public static Result<ShapeList> Create(in ShapeListOptions options)
+    public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
         var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
         var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
         if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A ShapeList can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
+            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
         }
 
         var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
@@ -69,7 +69,7 @@ public struct ShapeList
 
         var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, planeCapacity);
         _ = planes.Add(GetAxes(Matrix4x4.Identity));
-        return new ShapeList
+        return new ShapeBatch
         {
             _heap = heap.Value,
             _pipeline = pipeline.Value,
@@ -226,7 +226,7 @@ public struct ShapeList
 
         if (plane.Index >= _planes.Count)
         {
-            Checks.Fail("A shape is on a ShapePlane that isn't in this ShapeList now: add the planes again after each ShapeList.Draw."u8);
+            Checks.Fail("A shape is on a ShapePlane that isn't in this ShapeBatch now: add the planes again after each ShapeBatch.Draw."u8);
             return;
         }
 
@@ -252,6 +252,6 @@ public struct ShapeList
         }
 
         _isFullLogged = true;
-        Log.Warning("A ShapeList has {0} shapes or {1} planes in a frame, as many as it was made for, so it leaves out the rest: give ShapeList.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1);
+        Log.Warning("A ShapeBatch has {0} shapes or {1} planes in a frame, as many as it was made for, so it leaves out the rest: give ShapeBatch.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1);
     }
 }
