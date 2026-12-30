@@ -549,13 +549,13 @@ public sealed class StudioUiTableTests : IDisposable
             StudioUi.TableCell("Short"u8);
         }
 
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         var width = StudioUi.State.Table.WidestTextOfSharedColumns;
 
         StudioUi.TableRow();
         StudioUi.TableCell("A longer text than every other row has"u8, UiIcon.Error);
 
-        Assert.Equal(quadCount, Ui.State.Quads.Count);
+        Assert.Equal(quadCount, Ui.State.Shapes.Count);
         Assert.Equal(isFitted, StudioUi.State.Table.WidestTextOfSharedColumns > width);
         StudioUi.EndTable();
         StudioUi.EndWindow();
@@ -576,11 +576,11 @@ public sealed class StudioUiTableTests : IDisposable
         for (var i = 0; i < 20; i++)
         {
             StudioUi.TableRow();
-            var quadCount = Ui.State.Quads.Count;
+            var quadCount = Ui.State.Shapes.Count;
             StudioUi.TableCell("Short"u8);
             var textTop = GetLineTop(i + 1) + TextTop;
-            Assert.Equal(textTop + 4 < bottom, Ui.State.Quads.Count > quadCount);
-            drawnBelow += Ui.State.Quads.Count > quadCount ? 0 : 1;
+            Assert.Equal(textTop + 4 < bottom, Ui.State.Shapes.Count > quadCount);
+            drawnBelow += Ui.State.Shapes.Count > quadCount ? 0 : 1;
         }
 
         Assert.InRange(drawnBelow, 1, 19);
@@ -603,14 +603,14 @@ public sealed class StudioUiTableTests : IDisposable
         StudioUi.TableColumn("NOTE"u8);
         Ui.PushClip(clip);
         StudioUi.TableRow();
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         StudioUi.TableCell("Above"u8);
-        Assert.Equal(quadCount, Ui.State.Quads.Count);
+        Assert.Equal(quadCount, Ui.State.Shapes.Count);
 
         StudioUi.TableRow();
-        quadCount = Ui.State.Quads.Count;
+        quadCount = Ui.State.Shapes.Count;
         StudioUi.TableCell("Cut off"u8);
-        Assert.True(Ui.State.Quads.Count > quadCount);
+        Assert.True(Ui.State.Shapes.Count > quadCount);
         Ui.PopClip();
         StudioUi.EndTable();
         StudioUi.EndWindow();
@@ -628,12 +628,12 @@ public sealed class StudioUiTableTests : IDisposable
         StudioUi.BeginTable();
         StudioUi.TableColumn("LEVEL"u8);
         StudioUi.TableRow();
-        var firstQuad = Ui.State.Quads.Count;
+        var firstQuad = Ui.State.Shapes.Count;
 
         StudioUi.TableCell("Word"u8, icon);
 
-        ref readonly var mark = ref Ui.State.Quads[firstQuad];
-        ref readonly var letter = ref Ui.State.Quads[firstQuad + 1];
+        ref readonly var mark = ref Ui.State.Shapes.Items[firstQuad];
+        ref readonly var letter = ref Ui.State.Shapes.Items[firstQuad + 1];
         var color = icon == UiIcon.Error ? UiColors.Error : icon == UiIcon.Warning ? UiColors.Warning : UiColors.TextMuted;
         Assert.Equal(color, mark.Color);
         Assert.Equal(UiColors.Text, letter.Color);

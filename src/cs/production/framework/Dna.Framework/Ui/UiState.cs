@@ -42,10 +42,10 @@ public struct UiState
     public bool IsFullScreenKept;
     public StringBounded Typed;
 
-    internal GpuRenderPipeline Pipeline;
     internal ArrayBoundedInline<UiRectangle, UiClips> Clips;
-    internal ArrayBounded<UiQuad> Quads;
-    internal ArrayBoundedInline<UiQuadRun, UiQuadRuns> QuadRuns;
+    internal ShapeBatch Shapes;
+    internal GpuSampler Sampler;
+    internal ArrayBoundedInline<UiShapeRun, UiShapeRuns> ShapeRuns;
     internal UiSettings Settings;
     internal UiSettings FrameSettings;
     internal Vector2 ScreenSize;
@@ -85,5 +85,4 @@ public struct UiState
     internal StringBounded Text;
     internal UiFontState Font;
     internal UiIconAtlasState Icons;
-    internal GpuSampler Sampler;
 }

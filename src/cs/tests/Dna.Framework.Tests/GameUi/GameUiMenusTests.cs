@@ -462,12 +462,12 @@ public sealed class GameUiMenusTests : IDisposable
     {
         InitializeOrSkip();
         ShowMainMenuOrPause(true);
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         _hostPort = 36210;
 
         Show();
 
-        Assert.Equal(quadCount + "Hostingonport36210".Length - "Game".Length, Ui.State.Quads.Count);
+        Assert.Equal(quadCount + "Hostingonport36210".Length - "Game".Length, Ui.State.Shapes.Count);
     }
 
     private static void InitializeOrSkip()
@@ -496,7 +496,7 @@ public sealed class GameUiMenusTests : IDisposable
 
     private static bool IsDrawnUpTo(Vector2 corner)
     {
-        foreach (ref readonly var quad in Ui.State.Quads)
+        foreach (ref readonly var quad in Ui.State.Shapes.Items)
         {
             var fromCorner = corner - quad.BottomRight;
             if (fromCorner.X is >= -2 and <= 4 && fromCorner.Y is >= -2 and <= 16)

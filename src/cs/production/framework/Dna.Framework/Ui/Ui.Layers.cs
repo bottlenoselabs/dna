@@ -31,7 +31,7 @@ public static partial class Ui
         layer.OuterIndex = state.LayerIndex;
         state.LayerIndex = index;
         PushHash(id);
-        StartQuadRun(index);
+        StartShapeRun(index);
     }
 
     public static void EndLayer(in UiRectangle rectangle)
@@ -47,7 +47,7 @@ public static partial class Ui
         layer.Rectangle = rectangle;
         state.LayerIndex = layer.OuterIndex;
         state.Ids.RemoveAt(state.Ids.Count - 1);
-        StartQuadRun(state.LayerIndex);
+        StartShapeRun(state.LayerIndex);
     }
 
     public static bool IsLayerCancelled(uint id, UiLayerLevel level)
@@ -252,7 +252,7 @@ public static partial class Ui
         return false;
     }
 
-    private static int CopyLayerQuads(Span<UiQuad> destination, int count)
+    private static void AddLayerRuns(ref ArrayBoundedInline<ShapeRun, UiShapeOrder> order)
     {
         ref var state = ref State;
         var previous = -1;
@@ -272,13 +272,10 @@ public static partial class Ui
 
             if (next < 0)
             {
-                return count;
+                return;
             }
 
-            count = CopyQuadRuns(
-                destination,
-                count,
-                next);
+            AddRuns(ref order, next);
             previous = next;
         }
     }

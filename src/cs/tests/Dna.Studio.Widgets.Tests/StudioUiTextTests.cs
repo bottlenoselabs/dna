@@ -43,7 +43,7 @@ public sealed class StudioUiTextTests : IDisposable
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         var top = StudioUi.State.WindowLayout.Cursor;
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
 
         StudioUi.Text("L\nL"u8, style);
 
@@ -53,7 +53,7 @@ public sealed class StudioUiTextTests : IDisposable
             "L\nL"u8,
             style,
             UiColors.Text);
-        var quads = Ui.State.Quads.AsSpan()[quadCount..];
+        var quads = Ui.State.Shapes.Items[quadCount..];
         Assert.Equal(4, quads.Length);
         Assert.Equal(quads[2].ShapeTopLeft, quads[0].ShapeTopLeft);
         Assert.Equal(quads[3].ShapeTopLeft, quads[1].ShapeTopLeft);
@@ -71,7 +71,7 @@ public sealed class StudioUiTextTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         var options = new StudioUiTextOptions
         {
             Color = color,
@@ -92,7 +92,7 @@ public sealed class StudioUiTextTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         var options = new StudioUiTextOptions
         {
             Color = StudioUiTextColor.Error,
@@ -156,13 +156,13 @@ public sealed class StudioUiTextTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
 
         StudioUi.Tag("L"u8);
 
         var tag = StudioUi.State.WindowLayout.LastItem.Rectangle;
-        var border = Ui.State.Quads[quadCount];
-        var text = Ui.State.Quads[quadCount + 1];
+        var border = Ui.State.Shapes.Items[quadCount];
+        var text = Ui.State.Shapes.Items[quadCount + 1];
         Assert.Equal(top, tag.Position);
         Assert.InRange(tag.Size.X, Ui.MeasureText("L"u8, UiTextStyle.Value).X + (UiSizes.Space1 * 2), float.MaxValue);
         Assert.Equal(UiColors.BorderStrong, border.BorderColor);
@@ -197,7 +197,7 @@ public sealed class StudioUiTextTests : IDisposable
 
     private static void AssertDrawnAsExpected(int quadCount)
     {
-        var quads = Ui.State.Quads.AsSpan()[quadCount..];
+        var quads = Ui.State.Shapes.Items[quadCount..];
         var half = quads.Length / 2;
         Assert.InRange(half, 2, int.MaxValue);
         for (var i = 0; i < half; i++)

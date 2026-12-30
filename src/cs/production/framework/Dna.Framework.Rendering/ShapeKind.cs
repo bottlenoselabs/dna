@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[StructLayout(LayoutKind.Sequential)]
-internal struct UiArguments
+internal enum ShapeKind : uint
 {
-    public Vector2 ScreenSize;
-    public GpuSpan<UiQuad> Quads;
-    public ulong Sampler;
-    public float ConvertsToLinear;
-    public float ShadowDeviation;
+    Rectangle,
+    Symbol,
+    Shadow,
+    Image,
+    ColorSquare,
+    HueStrip
 }

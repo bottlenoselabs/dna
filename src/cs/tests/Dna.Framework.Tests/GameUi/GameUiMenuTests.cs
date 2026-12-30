@@ -11,6 +11,7 @@ public sealed class GameUiMenuTests : IDisposable
     private const int RowLeft = 104;
     private const int FirstRowTop = 142;
     private const int RowHeight = 64;
+    private const int PanelPadding = 8;
     private const int PlayRow = 1;
     private const int MusicRow = 2;
     private const int MapRow = 3;
@@ -235,7 +236,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         ShowUntilFaded();
 
-        var scrim = Ui.State.Quads[0];
+        var scrim = Ui.State.Shapes.Items[0];
         Assert.Equal(new Vector2(Width, Height), scrim.BottomRight - scrim.TopLeft);
         Assert.Equal(opacity, scrim.Color.W, 0.001f);
     }
@@ -401,7 +402,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         GameUi.KeyPrompt(Ui.Size / 2, "Esc"u8, "Pause"u8);
 
-        var plate = Ui.State.Quads[0];
+        var plate = Ui.State.Shapes.Items[0];
         var center = (plate.TopLeft + plate.BottomRight) / 2;
         Assert.Equal(width / 2f, center.X, 0.01f);
         Assert.Equal(height / 2f, center.Y, 0.01f);
@@ -464,6 +465,18 @@ public sealed class GameUiMenuTests : IDisposable
         Show();
 
         Assert.Equal(Outside / 2, Ui.State.MousePosition);
+    }
+
+    [Fact]
+    public void WhenAMenuEnds_ThenItsPanelIsAroundItsRows()
+    {
+        InitializeOrSkip();
+
+        Show();
+
+        var panel = Ui.State.Shapes.Items[Ui.State.GameScreen.ListShape];
+        Assert.Equal(FirstRowTop - PanelPadding, panel.TopLeft.Y);
+        Assert.Equal(FirstRowTop + ((QuitRow + 1) * RowHeight) + PanelPadding, panel.BottomRight.Y);
     }
 
     [Fact]
@@ -729,12 +742,12 @@ public sealed class GameUiMenuTests : IDisposable
         AssertProblem("without a GameUi.BeginScreen");
     }
 
-    private static float Dim => Ui.State.Quads[0].Color.W;
+    private static float Dim => Ui.State.Shapes.Items[0].Color.W;
 
     private static float[] GetFocusBars()
     {
         var bars = new List<float>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (quad.Color with { W = 1 } == UiColors.Accent)
             {

@@ -77,10 +77,10 @@ public sealed class StudioUiCardTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         BeginWindow();
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
 
         StudioUi.BeginCard(height);
-        var drawnCount = Ui.State.Quads.Count - quadCount;
+        var drawnCount = Ui.State.Shapes.Count - quadCount;
         _ = StudioUi.EndCard();
         StudioUi.EndWindow();
 

@@ -10,7 +10,7 @@ public sealed class UiQuadCountTests : IDisposable
     private const int BytesPerPixel = 4;
     private const int MoreThanTheDefault = 10_000;
     private const int Few = 100;
-    private const int OneMoreThanTheLargest = (int.MaxValue / 92) + 1;
+    private const int OneMoreThanTheLargest = 1_000_001;
     private const uint Red = 0xFF0000FF;
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;

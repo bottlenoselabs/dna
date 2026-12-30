@@ -614,12 +614,12 @@ public sealed class StudioUiDocksTests : IDisposable
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         var plain = MeasureTab(0);
-        var plainQuadCount = Ui.State.Quads.Count;
+        var plainQuadCount = Ui.State.Shapes.Count;
 
         var width = MeasureTab(count);
 
         Assert.Equal(room, width - plain);
-        Assert.Equal(count > 0, Ui.State.Quads.Count > plainQuadCount);
+        Assert.Equal(count > 0, Ui.State.Shapes.Count > plainQuadCount);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -668,9 +668,9 @@ public sealed class StudioUiDocksTests : IDisposable
     private static bool IsEdgeLit()
     {
         var edge = new Vector2(Gap, Height - BottomSize);
-        for (var i = 0; i < Ui.State.Quads.Count; i++)
+        for (var i = 0; i < Ui.State.Shapes.Count; i++)
         {
-            ref readonly var quad = ref Ui.State.Quads[i];
+            ref readonly var quad = ref Ui.State.Shapes.Items[i];
             if (quad.Color == UiColors.Accent && quad.BottomRight - quad.TopLeft == edge)
             {
                 return true;

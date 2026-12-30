@@ -104,19 +104,19 @@ public sealed class StudioUiProgressTests : IDisposable
         Assert.Equal(new Vector2(width, UiTextStyles.LabelLineHeight), LastItem.Size);
     }
 
-    private static Vector2 GetMiddle(in UiQuad quad)
+    private static Vector2 GetMiddle(in Shape quad)
     {
         return (quad.ShapeTopLeft + quad.ShapeBottomRight) / 2;
     }
 
-    private static UiQuad[] ShowProgressBar(double seconds, bool isMotionReduced)
+    private static Shape[] ShowProgressBar(double seconds, bool isMotionReduced)
     {
         var quadCount = BeginWindow(seconds, isMotionReduced);
         StudioUi.ProgressBar();
         return EndWindow(quadCount);
     }
 
-    private static UiQuad[] ShowSpinner(double seconds, bool isMotionReduced)
+    private static Shape[] ShowSpinner(double seconds, bool isMotionReduced)
     {
         var quadCount = BeginWindow(seconds, isMotionReduced);
         StudioUi.Spinner("Thinking..."u8);
@@ -129,12 +129,12 @@ public sealed class StudioUiProgressTests : IDisposable
         Ui.State.Time = TimeSpan.FromSeconds(seconds);
         Ui.State.IsMotionReduced = isMotionReduced;
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
-        return Ui.State.Quads.Count;
+        return Ui.State.Shapes.Count;
     }
 
-    private static UiQuad[] EndWindow(int quadCount)
+    private static Shape[] EndWindow(int quadCount)
     {
-        var quads = Ui.State.Quads.AsSpan()[quadCount..].ToArray();
+        var quads = Ui.State.Shapes.Items[quadCount..].ToArray();
         StudioUi.EndWindow();
         return quads;
     }

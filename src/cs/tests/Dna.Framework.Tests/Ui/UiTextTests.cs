@@ -261,8 +261,8 @@ public sealed class UiTextTests : IDisposable
 
         AddValue(Inset, " L L "u8, WhiteColor);
 
-        Assert.Equal(2, Ui.State.Quads.Count);
-        Assert.Equal(Ui.State.Quads[0].ShapeTopLeft + new Vector2(2 * Advance, 0), Ui.State.Quads[1].ShapeTopLeft);
+        Assert.Equal(2, Ui.State.Shapes.Count);
+        Assert.Equal(Ui.State.Shapes.Items[0].ShapeTopLeft + new Vector2(2 * Advance, 0), Ui.State.Shapes.Items[1].ShapeTopLeft);
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public sealed class UiTextTests : IDisposable
         AddValue(Inset, "≈語"u8, WhiteColor);
         AddValue(Inset, "?"u8, WhiteColor);
 
-        var quads = Ui.State.Quads.AsSpan();
+        var quads = Ui.State.Shapes.Items;
         Assert.Equal(4, quads.Length);
         Assert.Equal(UiFont.GetCell(UiTextStyle.Value, new Rune('?')), quads[0].Cell);
         Assert.Equal(quads[3].Cell, quads[0].Cell);

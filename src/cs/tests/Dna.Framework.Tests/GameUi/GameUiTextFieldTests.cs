@@ -203,7 +203,7 @@ public sealed class GameUiTextFieldTests : IDisposable
     private static int CountCarets()
     {
         var count = 0;
-        foreach (ref readonly var quad in Ui.State.Quads)
+        foreach (ref readonly var quad in Ui.State.Shapes.Items)
         {
             count += quad.ShapeBottomRight - quad.ShapeTopLeft == new Vector2(2, 28) ? 1 : 0;
         }

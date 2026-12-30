@@ -12,19 +12,16 @@ public static partial class Ui
     public const int DefaultMaximumQuadCount = 8192;
     public const int DefaultMaximumStateCount = 4096;
 
-    internal const int MaximumQuadRunCount = 128;
+    internal const int MaximumShapeRunCount = 128;
     internal const int MaximumClipDepth = 32;
 
-    private const int VerticesPerQuad = 6;
-    private const int QuadSize = 120;
-    private const int LargestMaximumQuadCount = int.MaxValue / QuadSize;
     private const int LargestMaximumStateCount = 1_000_000;
 
     private static UiState* _state;
 
-    public static bool IsInitialized => State.Quads.IsAlive;
+    public static bool IsInitialized => State.Shapes.Capacity > 0;
 
-    public static int MaximumQuadCount => IsInitialized ? State.Quads.Capacity : 0;
+    public static int MaximumQuadCount => IsInitialized ? State.Shapes.Capacity : 0;
 
     public static int MaximumStateCount => IsInitialized ? State.WidgetStates.Capacity : 0;
 
@@ -70,9 +67,9 @@ public static partial class Ui
     public static Result Initialize(GpuFormat colorFormat, in UiOptions options)
     {
         var maximumQuadCount = options.MaximumQuadCount == 0 ? DefaultMaximumQuadCount : options.MaximumQuadCount;
-        if (maximumQuadCount is < 1 or > LargestMaximumQuadCount)
+        if (maximumQuadCount is < 1 or > ShapeBatch.LargestMaximumCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The Ui can have from 1 to {0} shapes in a frame, and {1} were asked for."u8, LargestMaximumQuadCount, maximumQuadCount);
+            return Error.Create(ErrorCode.OutOfRange, "The Ui can have from 1 to {0} shapes in a frame, and {1} were asked for."u8, ShapeBatch.LargestMaximumCount, maximumQuadCount);
         }
 
         var maximumStateCount = options.MaximumStateCount == 0 ? DefaultMaximumStateCount : options.MaximumStateCount;
@@ -103,28 +100,22 @@ public static partial class Ui
             return sampler.Error;
         }
 
-        var shader = GpuShader.ReadFromFile("Dna/Ui/Ui.shader"u8);
-        var pipelineOptions = new GpuRenderPipelineOptions
+        var shapeOptions = new ShapeBatchOptions
         {
-            Shader = shader,
-            VertexEntryPoint = "vertexMain"u8,
-            FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = colorFormat,
-            Blend = GpuBlend.Alpha
+            MaximumShapeCount = maximumQuadCount
         };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
-        shader.Destroy();
-        if (pipeline.IsError)
+        var shapes = ShapeBatch.Create(shapeOptions);
+        if (shapes.IsError)
         {
             sampler.Value.Destroy();
             UiIconAtlas.Unload();
             UiFont.Unload();
-            return pipeline.Error;
+            return shapes.Error;
         }
 
-        state.Pipeline = pipeline.Value;
+        state.Shapes = shapes.Value;
         state.Sampler = sampler.Value;
-        state.Quads = ArrayBounded.Create<UiQuad>(Memory.Allocator, maximumQuadCount);
         state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
         state.FrameCount = 0;
         state.IsFullLogged = false;
@@ -147,16 +138,13 @@ public static partial class Ui
         ShutdownWidgetStates();
         state.Ids = default;
         state.Layers = default;
-        state.Quads.Destroy();
+        state.Shapes.Destroy();
+        state.Sampler.Destroy();
         UiIconAtlas.Unload();
         UiFont.Unload();
-        state.Sampler.Destroy();
-        state.Pipeline.Destroy();
-        state.QuadRuns = default;
-        state.Quads = default;
-        state.Clips = default;
+        state.ShapeRuns = default;
         state.Sampler = default;
-        state.Pipeline = default;
+        state.Clips = default;
     }
 
     public static void BeginFrame(
@@ -172,15 +160,15 @@ public static partial class Ui
         state.Time += elapsedTime;
         state.ElapsedTime = elapsedTime;
         state.FrameCount++;
-        state.Quads.Clear();
-        state.QuadRuns.Clear();
+        state.Shapes.Clear();
+        state.ShapeRuns.Clear();
         state.Clips.Clear();
         GameUi.KeepFullScreen(ref state);
         BeginTyping(ref state);
         BeginInput();
         BeginLayers(ref state);
         state.FreeArea = new GpuViewport { Size = state.ScreenSize };
-        StartQuadRun(-1);
+        StartShapeRun(-1);
     }
 
     public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
@@ -195,7 +183,7 @@ public static partial class Ui
     {
         ref var state = ref State;
         var topLeft = rectangle.Position * state.Scale;
-        ref var quad = ref AddQuad(
+        ref var shape = ref AddShape(
             ref state,
             topLeft,
             topLeft + (rectangle.Size * state.Scale),
@@ -206,11 +194,10 @@ public static partial class Ui
         }
 
         var corners = options.Corners;
-        quad.CornerRadii = new Vector4(corners.TopLeft, corners.TopRight, corners.BottomRight, corners.BottomLeft) * state.Scale;
-        quad.Color = color;
-        quad.BorderColor = options.BorderColor;
-        quad.BorderWidth = options.BorderWidth * state.Scale;
-        quad.Kind = UiQuadKind.Rectangle;
+        shape.CornerRadii = new Vector4(corners.TopLeft, corners.TopRight, corners.BottomRight, corners.BottomLeft) * state.Scale;
+        shape.Color = color;
+        shape.BorderColor = options.BorderColor;
+        shape.BorderWidth = options.BorderWidth * state.Scale;
     }
 
     public static void AddIcon(
@@ -246,7 +233,7 @@ public static partial class Ui
     {
         ref var state = ref State;
         var topLeft = rectangle.Position * state.Scale;
-        ref var quad = ref AddQuad(
+        ref var shape = ref AddShape(
             ref state,
             topLeft,
             topLeft + (rectangle.Size * state.Scale),
@@ -256,8 +243,8 @@ public static partial class Ui
             return;
         }
 
-        quad.Image = image.GpuId;
-        quad.Kind = UiQuadKind.Image;
+        shape.Image = image.GpuId;
+        shape.Kind = ShapeKind.Image;
     }
 
     public static void AddText(
@@ -395,7 +382,7 @@ public static partial class Ui
     {
         AddGradient(
             rectangle,
-            UiQuadKind.ColorSquare,
+            ShapeKind.ColorSquare,
             hue,
             inset);
     }
@@ -404,7 +391,7 @@ public static partial class Ui
     {
         AddGradient(
             rectangle,
-            UiQuadKind.HueStrip,
+            ShapeKind.HueStrip,
             0,
             inset);
     }
@@ -439,39 +426,16 @@ public static partial class Ui
     public static void Draw(GpuCommands commands)
     {
         ref var state = ref State;
-        if (state.Quads.IsEmpty)
-        {
-            return;
-        }
-
-        var quads = commands.MemoryGpu.CreateArray<UiQuad>(state.Quads.Count);
-        if (!quads.IsAlive)
-        {
-            return;
-        }
-
-        var destination = quads.AsSpan();
-        var count = CopyQuadRuns(
-            destination,
-            0,
-            -1);
-        count = CopyLayerQuads(destination, count);
-        var values = new UiArguments
-        {
-            ScreenSize = state.ScreenSize,
-            Quads = quads.GetGpuSpan(0, count),
-            Sampler = state.Sampler.GpuId,
-            ConvertsToLinear = state.ConvertsToLinear ? 1 : 0,
-            ShadowDeviation = UiShadow.Deviation * state.Scale
-        };
-        var arguments = commands.MemoryGpu.CreateArguments(values);
-        if (!arguments.IsAlive)
-        {
-            return;
-        }
-
-        commands.BindPipeline(state.Pipeline);
-        commands.Draw(arguments.GpuAddress, count * VerticesPerQuad);
+        var order = default(ArrayBoundedInline<ShapeRun, UiShapeOrder>);
+        AddRuns(ref order, -1);
+        AddLayerRuns(ref order);
+        var pixelsToClip = Matrix4x4.CreateScale(2 / state.ScreenSize.X, -2 / state.ScreenSize.Y, 1) * Matrix4x4.CreateTranslation(-1, 1, 0);
+        state.Shapes.DrawRuns(
+            commands,
+            pixelsToClip,
+            state.ScreenSize,
+            state.Sampler.GpuId,
+            order.AsSpan());
     }
 
     public static void AddShadow(in UiRectangle caster)
@@ -479,21 +443,20 @@ public static partial class Ui
         ref var state = ref State;
         var topLeft = (caster.Position + new Vector2(0, UiShadow.OffsetY)) * state.Scale;
         var bottomRight = topLeft + (caster.Size * state.Scale);
-        var reach = new Vector2(UiShadow.Reach * state.Scale);
-        ref var quad = ref AddQuad(
+        ref var shape = ref AddShape(
             ref state,
-            topLeft - reach,
-            bottomRight + reach,
+            topLeft,
+            bottomRight,
+            UiShadow.Reach * state.Scale,
             out var isAdded);
         if (!isAdded)
         {
             return;
         }
 
-        quad.ShapeTopLeft = topLeft;
-        quad.ShapeBottomRight = bottomRight;
-        quad.Color = UiShadow.Color;
-        quad.Kind = UiQuadKind.Shadow;
+        shape.Deviation = UiShadow.Deviation * state.Scale;
+        shape.Color = UiShadow.Color;
+        shape.Kind = ShapeKind.Shadow;
     }
 
     private static void AddSymbol(
@@ -504,7 +467,7 @@ public static partial class Ui
         in Vector4 texels,
         Vector4 color)
     {
-        ref var quad = ref AddQuad(
+        ref var shape = ref AddShape(
             ref state,
             topLeft,
             topLeft + size,
@@ -515,22 +478,22 @@ public static partial class Ui
         }
 
         var pixelsPerTexel = size.X / (texels.Z - texels.X);
-        quad.Color = color;
-        quad.Cell = UiAtlas.GetCell(atlas, texels);
-        quad.Image = atlas.Texture.GpuId;
-        quad.DistanceRange = atlas.DistanceRange * pixelsPerTexel;
-        quad.Kind = UiQuadKind.Symbol;
+        shape.Color = color;
+        shape.Cell = UiAtlas.GetCell(atlas, texels);
+        shape.Image = atlas.Texture.GpuId;
+        shape.DistanceRange = atlas.DistanceRange * pixelsPerTexel;
+        shape.Kind = ShapeKind.Symbol;
     }
 
     private static void AddGradient(
         in UiRectangle rectangle,
-        UiQuadKind kind,
+        ShapeKind kind,
         float hue,
         float inset)
     {
         ref var state = ref State;
         var topLeft = rectangle.Position * state.Scale;
-        ref var quad = ref AddQuad(
+        ref var shape = ref AddShape(
             ref state,
             topLeft,
             topLeft + (rectangle.Size * state.Scale),
@@ -540,54 +503,71 @@ public static partial class Ui
             return;
         }
 
-        quad.CornerRadii = new Vector4(state.FrameSettings.RadiusSmall * state.Scale);
-        quad.Color = new Vector4(0, 0, 0, hue);
-        quad.BorderWidth = inset * state.Scale;
-        quad.Kind = kind;
+        shape.CornerRadii = new Vector4(state.FrameSettings.RadiusSmall * state.Scale);
+        shape.Color = new Vector4(0, 0, 0, hue);
+        shape.BorderWidth = inset * state.Scale;
+        shape.Kind = kind;
     }
 
-    private static ref UiQuad AddQuad(
+    private static ref Shape AddShape(
         ref UiState state,
-        Vector2 shapeTopLeft,
-        Vector2 shapeBottomRight,
+        Vector2 topLeft,
+        Vector2 bottomRight,
         out bool isAdded)
     {
-        var topLeft = shapeTopLeft;
-        var bottomRight = shapeBottomRight;
-        isAdded = false;
+        return ref AddShape(
+            ref state,
+            topLeft,
+            bottomRight,
+            0,
+            out isAdded);
+    }
+
+    private static ref Shape AddShape(
+        ref UiState state,
+        Vector2 topLeft,
+        Vector2 bottomRight,
+        float reach,
+        out bool isAdded)
+    {
+        var clipMinimum = Shape.LowestClip;
+        var clipMaximum = Shape.HighestClip;
         if (!state.Clips.IsEmpty)
         {
             ref readonly var clip = ref state.Clips[^1];
-            var clipTopLeft = clip.Position * state.Scale;
-            var clipBottomRight = clipTopLeft + (clip.Size * state.Scale);
-            topLeft = Vector2.Max(topLeft, clipTopLeft);
-            bottomRight = Vector2.Min(bottomRight, clipBottomRight);
+            clipMinimum = clip.Position * state.Scale;
+            clipMaximum = clipMinimum + (clip.Size * state.Scale);
         }
 
-        if (topLeft.X >= bottomRight.X || topLeft.Y >= bottomRight.Y)
+        isAdded = false;
+        var visibleTopLeft = Vector2.Max(topLeft - new Vector2(reach), clipMinimum);
+        var visibleBottomRight = Vector2.Min(bottomRight + new Vector2(reach), clipMaximum);
+        if (visibleTopLeft.X >= visibleBottomRight.X || visibleTopLeft.Y >= visibleBottomRight.Y)
         {
-            return ref Unsafe.NullRef<UiQuad>();
+            return ref Unsafe.NullRef<Shape>();
         }
 
-        if (state.Quads.Count >= state.Quads.Capacity)
+        if (state.Shapes.IsFull)
         {
             if (!state.IsFullLogged)
             {
                 state.IsFullLogged = true;
-                Log.Warning("The Ui has {0} shapes in a frame, as many as it was initialized for, so it leaves out the rest: give Ui.Initialize a larger count."u8, state.Quads.Capacity);
+                Log.Warning("The Ui has {0} shapes in a frame, as many as it was initialized for, so it leaves out the rest: give Ui.Initialize a larger count."u8, state.Shapes.Capacity);
             }
 
-            return ref Unsafe.NullRef<UiQuad>();
+            return ref Unsafe.NullRef<Shape>();
         }
 
-        _ = state.Quads.Add(default);
-        ref var quad = ref state.Quads[state.Quads.Count - 1];
-        quad.TopLeft = topLeft;
-        quad.BottomRight = bottomRight;
-        quad.ShapeTopLeft = shapeTopLeft;
-        quad.ShapeBottomRight = shapeBottomRight;
+        var shape = new Shape
+        {
+            Center = (topLeft + bottomRight) / 2,
+            HalfSize = (bottomRight - topLeft) / 2,
+            ClipMinimum = clipMinimum,
+            ClipMaximum = clipMaximum,
+            Right = Vector2.UnitX
+        };
         isAdded = true;
-        return ref quad;
+        return ref state.Shapes.AddShape(shape);
     }
 
     public static void AddClip(in UiRectangle clip)
@@ -598,28 +578,24 @@ public static partial class Ui
         }
     }
 
-    internal static void StartQuadRun(int layerIndex)
+    internal static void StartShapeRun(int layerIndex)
     {
         ref var state = ref State;
-        var run = new UiQuadRun
+        var run = new UiShapeRun
         {
             LayerIndex = layerIndex,
-            QuadStart = state.Quads.Count
+            ShapeStart = state.Shapes.Count
         };
-        if (!state.QuadRuns.Add(run))
+        if (!state.ShapeRuns.Add(run))
         {
-            Checks.Fail("The Ui began and ended layers {0} times in a frame, more than it can hold."u8, MaximumQuadRunCount);
+            Checks.Fail("The Ui began and ended layers {0} times in a frame, more than it can hold."u8, MaximumShapeRunCount);
         }
     }
 
-    private static int CopyQuadRuns(
-        Span<UiQuad> destination,
-        int count,
-        int layerIndex)
+    private static void AddRuns(ref ArrayBoundedInline<ShapeRun, UiShapeOrder> order, int layerIndex)
     {
         ref var state = ref State;
-        var quads = state.Quads.AsSpan();
-        var runs = state.QuadRuns.AsSpan();
+        var runs = state.ShapeRuns.AsSpan();
         for (var i = 0; i < runs.Length; i++)
         {
             if (runs[i].LayerIndex != layerIndex)
@@ -627,13 +603,14 @@ public static partial class Ui
                 continue;
             }
 
-            var end = i + 1 < runs.Length ? runs[i + 1].QuadStart : quads.Length;
-            var run = quads[runs[i].QuadStart..end];
-            run.CopyTo(destination[count..]);
-            count += run.Length;
+            var end = i + 1 < runs.Length ? runs[i + 1].ShapeStart : state.Shapes.Count;
+            var run = new ShapeRun
+            {
+                Start = runs[i].ShapeStart,
+                Count = end - runs[i].ShapeStart
+            };
+            _ = order.Add(run);
         }
-
-        return count;
     }
 
     private static UiState* FindState()

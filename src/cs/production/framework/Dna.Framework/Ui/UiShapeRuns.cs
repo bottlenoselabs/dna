@@ -3,8 +3,5 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct UiQuadRun
-{
-    public int LayerIndex;
-    public int QuadStart;
-}
+[ArrayFixed<UiShapeRun>(Ui.MaximumShapeRunCount)]
+internal partial struct UiShapeRuns;

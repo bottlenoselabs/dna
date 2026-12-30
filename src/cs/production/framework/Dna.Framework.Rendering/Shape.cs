@@ -8,13 +8,24 @@ internal struct Shape
 {
     public Vector2 Center;
     public Vector2 HalfSize;
-    public Vector2 Right;
-    public float CornerRadius;
-    public float OutsetPixels;
+    public Vector2 ClipMinimum;
+    public Vector2 ClipMaximum;
+    public Vector4 CornerRadii;
     public Vector4 Color;
     public Vector4 BorderColor;
+    public Vector4 Cell;
+    public ulong Image;
+    public Vector2 Right;
     public float BorderWidth;
+    public float OutsetPixels;
     public ShapeWidthUnit WidthUnit;
     public int PlaneIndex;
     public int RingSlice;
+    public ShapeKind Kind;
+    public float DistanceRange;
+    public float Deviation;
+
+    public static Vector2 LowestClip => new(float.MinValue);
+
+    public static Vector2 HighestClip => new(float.MaxValue);
 }
