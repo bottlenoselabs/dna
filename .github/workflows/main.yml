@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      VK_LOADER_DRIVERS_SELECT: "lvp*"
+      VK_DRIVER_FILES: "/usr/share/vulkan/icd.d/lvp_icd.json"
     defaults:
       run:
         shell: bash
@@ -144,7 +144,7 @@ jobs:
       - name: "Install Vulkan"
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
 
       - name: "Cook the assets"
         run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs
@@ -154,12 +154,11 @@ jobs:
 
       - name: "Test"
         run: |
-          tests=()
-          for project in Dna.Framework Dna.Studio.Widgets Dna.Engine2D; do
-            dotnet test --project "./src/cs/tests/$project.Tests" --no-build &
-            tests+=($!)
-          done
-          for test in "${tests[@]}"; do wait "$test"; done
+          bin=artifacts/bin
+          .github/scripts/vulkan-test.sh \
+            $bin/Dna.Framework.Tests/debug/Dna.Framework.Tests \
+            $bin/Dna.Studio.Widgets.Tests/debug/Dna.Studio.Widgets.Tests \
+            $bin/Dna.Engine2D.Tests/debug/Dna.Engine2D.Tests
 
       - name: "Publish the Triangle"
         run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal
