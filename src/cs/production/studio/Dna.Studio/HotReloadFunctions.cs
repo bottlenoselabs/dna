@@ -44,11 +44,14 @@ internal static class HotReloadFunctions
         hotReload.Assetyard.HasFailed = false;
         hotReload.WatchCode.HasFailed = false;
 
-        var outputFolder = GameListFunctions.GetFolder(run.ProgramPath);
+        var outputFolder = run.ProgramPath.IsAlive && !run.ProgramPath.IsEmpty ? GameListFunctions.GetFolder(run.ProgramPath) : default;
         _ = hotReload.OutputFolder.Append(outputFolder);
         hotReload.Assetyard.CanStart = HasFile(outputFolder, BuildAssetyardFile) && HasFile(outputFolder, WatchAssetsFile);
         hotReload.WatchCode.CanStart = HasFile(outputFolder, BuildWatchCodeFile) && HasFile(outputFolder, WatchCodeFile);
-        FindAssetListPath(ref hotReload, outputFolder);
+        if (!outputFolder.IsEmpty)
+        {
+            FindAssetListPath(ref hotReload, outputFolder);
+        }
         RunLogFunctions.Open(ref hotReload.ToolLog, "hot-reload-assetyard.txt"u8);
         hotReload.IsActive = true;
     }
@@ -88,7 +91,7 @@ internal static class HotReloadFunctions
             Stop(ref hotReload);
         }
 
-        var gameFolder = GameListFunctions.GetFolder(run.Project);
+        var gameFolder = run.Project.IsAlive && !run.Project.IsEmpty ? GameListFunctions.GetFolder(run.Project) : default;
         var isAnyBuilding = hotReload.Assetyard.IsBuilding || hotReload.WatchCode.IsBuilding;
         UpdateTool(
             ref hotReload,
@@ -796,6 +799,11 @@ internal static class HotReloadFunctions
 
     private static bool HasFile(StringSpan folder, StringSpan fileName)
     {
+        if (folder.IsEmpty)
+        {
+            return false;
+        }
+
         var path = MakePath(folder, fileName);
         var exists = Files.Exists(FileFolder.System, path);
         path.Destroy();

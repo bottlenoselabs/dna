@@ -210,6 +210,25 @@ public sealed class HotReloadFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void GivenNoGameHasStarted_WhenUpdated_ThenItDoesNotFail()
+    {
+        var run = GameRun.Create();
+
+        HotReloadFunctions.Update(
+            ref _hotReload,
+            run,
+            ref _diagnostics,
+            true,
+            StartTime);
+
+        var isActive = _hotReload.IsActive;
+        var isRunning = _hotReload.IsRunning;
+        run.Destroy();
+        Assert.False(isActive);
+        Assert.False(isRunning);
+    }
+
+    [Fact]
     public void GivenSuccessFlash_WhenFiveSecondsPass_ThenItReturnsToHotReloadOn()
     {
         _hotReload.IsActive = true;
