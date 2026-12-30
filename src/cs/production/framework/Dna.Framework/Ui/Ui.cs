@@ -159,6 +159,7 @@ public static partial class Ui
             return;
         }
 
+        DevUi.SwitchTimeline(ref state.Timeline, false);
         ShutdownWidgetStates();
         state.Ids = default;
         state.Layers = default;

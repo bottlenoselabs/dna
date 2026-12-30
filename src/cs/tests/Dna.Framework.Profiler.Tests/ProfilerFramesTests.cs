@@ -1,0 +1,317 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+using System.Diagnostics;
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+[Collection(nameof(Checks))]
+public sealed class ProfilerFramesTests : IDisposable
+{
+    private const int GameThread = 0;
+    private const int Worker = 3;
+    private const int WorkerCount = 4;
+
+    private static readonly TimeSpan SlowTime = TimeSpan.FromMinutes(30);
+
+    public ProfilerFramesTests()
+    {
+        LogMessages.Capture();
+        TestMemory.InitializeShared();
+        Profiler.SetWorkerCount(WorkerCount);
+    }
+
+    public void Dispose()
+    {
+        Profiler.Stop();
+        Profiler.RecordForTimeline(false);
+        Profiler.MarkFrame();
+        Profiler.SetWorkerCount(0);
+        LogMessages.Release();
+    }
+
+    [Fact]
+    public void WhenAFrameEnds_ThenEachOfItsBlocksIsKeptAsItEndedWithItsDepth()
+    {
+        Start();
+
+        Profiler.Begin("Step"u8);
+        Profiler.Begin("Air"u8);
+        Profiler.End();
+        Profiler.Begin("Air"u8);
+        Profiler.End();
+        Profiler.End();
+        Profiler.MarkFrame();
+        Profiler.Begin("Draw"u8);
+        Profiler.End();
+        Profiler.MarkFrame();
+
+        Assert.Equal(["Air 1", "Air 1", "Step 0"], ListEvents(1, GameThread));
+        Assert.Equal(["Draw 0"], ListEvents(2, GameThread));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenABlockEnds_ThenItsStartAndEndAreInItsFrame()
+    {
+        Start();
+
+        Profiler.Begin("Step"u8);
+        ProfilerClock.Advance(SlowTime);
+        Profiler.End();
+        Profiler.MarkFrame();
+
+        Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
+        Assert.Equal(1, Profiler.FindEvents(1, GameThread, out var first, out _));
+        ref readonly var step = ref Profiler.GetEvent(GameThread, first);
+        Assert.InRange(startTicks, 1, endTicks);
+        Assert.InRange(step.StartTicks, startTicks, endTicks);
+        Assert.InRange(step.EndTicks, step.StartTicks + (long)(SlowTime.TotalSeconds * Stopwatch.Frequency), endTicks);
+    }
+
+    [Fact]
+    public void WhenTheProfilerStarts_ThenThereIsNoFrameYet()
+    {
+        Start();
+
+        Assert.False(Profiler.TryGetFrame(0, out _, out _));
+        Assert.False(Profiler.TryGetFrame(1, out _, out _));
+    }
+
+    [Fact]
+    public void GivenABatchInAnother_WhenTheBusyTimeIsAskedFor_ThenItCountsOnce()
+    {
+        Start();
+        Profiler.MarkFrame();
+        _ = Profiler.TryGetFrame(1, out _, out var frameStart);
+        ProfilerClock.WaitForTicks(frameStart + 1000);
+
+        AddBatch(frameStart + 200, frameStart + 400);
+        AddBatch(frameStart + 100, frameStart + 600);
+        AddBatch(frameStart + 700, frameStart + 800);
+        Profiler.MarkFrame();
+
+        Assert.Equal(600, Profiler.GetBusyTicks(2, Worker));
+        Assert.Equal(0, Profiler.GetBusyTicks(2, Worker - 1));
+    }
+
+    [Fact]
+    public void GivenABatchThatBeganBeforeTheFrame_WhenTheBusyTimeIsAskedFor_ThenOnlyItsPartInTheFrameCounts()
+    {
+        Start();
+        Profiler.MarkFrame();
+        _ = Profiler.TryGetFrame(1, out _, out var frameStart);
+        ProfilerClock.WaitForTicks(frameStart + 1000);
+
+        AddBatch(frameStart - 500, frameStart + 300);
+        Profiler.MarkFrame();
+
+        Assert.Equal(300, Profiler.GetBusyTicks(2, Worker));
+    }
+
+    [Fact]
+    public void GivenAProfilerThatRecordsForTheTimeline_WhenOneOfTheTwoStops_ThenItGoesOnForTheOther()
+    {
+        Start();
+        Profiler.RecordForTimeline(true);
+
+        Profiler.Stop();
+        Profiler.MarkFrame();
+        var isRecordingForTheTimeline = Profiler.IsRecording;
+        Profiler.Start();
+        Profiler.RecordForTimeline(false);
+        Profiler.MarkFrame();
+        var isRecordingForTheGame = Profiler.IsRecording;
+        Profiler.Stop();
+        Profiler.MarkFrame();
+
+        Assert.True(isRecordingForTheTimeline);
+        Assert.True(isRecordingForTheGame);
+        Assert.False(Profiler.IsRecording);
+    }
+
+    [Fact]
+    public void WhenABatchEnds_ThenItIsKeptOnItsWorkerInTheFrameThatItEndedIn()
+    {
+        Start();
+        Profiler.MarkFrame();
+
+        AddBatch(Worker, "Cells"u8);
+        Profiler.MarkFrame();
+        Profiler.MarkFrame();
+
+        Assert.Empty(ListEvents(1, Worker));
+        Assert.Equal(["Cells 0"], ListEvents(2, Worker));
+        Assert.Empty(ListEvents(2, Worker - 1));
+        Assert.Empty(ListEvents(2, GameThread));
+        Assert.Empty(ListEvents(3, Worker));
+    }
+
+    [Fact]
+    public void GivenAnOpenBlock_WhenABatchEndsOnTheGamesThread_ThenItIsKeptUnderTheBlock()
+    {
+        Start();
+
+        Profiler.Begin("Step"u8);
+        AddBatch(GameThread, "Cells"u8);
+        Profiler.End();
+        Profiler.MarkFrame();
+
+        Assert.Equal(["Cells 1", "Step 0"], ListEvents(1, GameThread));
+    }
+
+    [Fact]
+    public void WhenAnotherThreadOfTheGameRunsABatch_ThenItIsNotKept()
+    {
+        Start();
+
+        var threads = TestThreads.Start(1, _ => AddBatch(GameThread, "Loading"u8));
+        TestThreads.Join(threads);
+        Profiler.MarkFrame();
+
+        Assert.Empty(ListEvents(1, GameThread));
+    }
+
+    [Fact]
+    public void GivenMoreFramesThanAreKept_WhenOneIsAskedFor_ThenOnlyTheLastOnesAreFound()
+    {
+        const int FrameCount = Profiler.KeptFrameCount + 5;
+        Start();
+        for (var frame = 0; frame < FrameCount; frame++)
+        {
+            Profiler.Begin("Step"u8);
+            Profiler.End();
+            Profiler.MarkFrame();
+        }
+
+        Assert.False(Profiler.TryGetFrame(0, out _, out _));
+        Assert.False(Profiler.TryGetFrame(FrameCount - Profiler.KeptFrameCount, out _, out _));
+        Assert.Empty(ListEvents(FrameCount - Profiler.KeptFrameCount, GameThread));
+        Assert.Equal(["Step 0"], ListEvents(FrameCount - Profiler.KeptFrameCount + 1, GameThread));
+        Assert.Equal(["Step 0"], ListEvents(FrameCount, GameThread));
+        Assert.False(Profiler.TryGetFrame(FrameCount + 1, out _, out _));
+    }
+
+    [Fact]
+    public void WhenAFrameHasMoreBatchesThanThereIsRoomFor_ThenItsLastOnesAreKeptAndTheRestAreCounted()
+    {
+        const int BatchCount = Profiler.EventsPerThread + 1;
+        Start();
+
+        for (var batch = 0; batch < BatchCount - 1; batch++)
+        {
+            AddBatch(Worker, "Cells"u8);
+        }
+
+        AddBatch(Worker, "Last"u8);
+        Profiler.MarkFrame();
+
+        var count = Profiler.FindEvents(1, Worker, out var first, out var lostCount);
+        Assert.InRange(count, Profiler.EventsPerThread / 2, Profiler.EventsPerThread - 1);
+        Assert.Equal(BatchCount, count + lostCount);
+        Assert.Equal("Last", Utf8Strings.ToString(Profiler.GetEvent(Worker, first + count - 1).Name));
+    }
+
+    [Fact]
+    public void GivenAFrame_WhenLaterOnesFillItsRoom_ThenNoneOfItsBatchesAreFound()
+    {
+        Start();
+        AddBatch(Worker, "Cells"u8);
+        Profiler.MarkFrame();
+
+        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        {
+            AddBatch(Worker, "Later"u8);
+        }
+
+        Assert.Equal(0, Profiler.FindEvents(1, Worker, out _, out var lostCount));
+        Assert.Equal(1, lostCount);
+    }
+
+    [Fact]
+    public void GivenAStoppedProfiler_WhenItStartsAgain_ThenItForgetsTheFrames()
+    {
+        Start();
+        Profiler.Begin("Step"u8);
+        Profiler.End();
+        Profiler.MarkFrame();
+        Profiler.Stop();
+        Profiler.MarkFrame();
+        var eventsWhileStopped = ListEvents(1, GameThread);
+
+        Start();
+        var isFoundAfterStart = Profiler.TryGetFrame(1, out _, out _);
+        Profiler.MarkFrame();
+
+        Assert.Equal(["Step 0"], eventsWhileStopped);
+        Assert.False(isFoundAfterStart);
+        Assert.Empty(ListEvents(1, GameThread));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(ProfilerThreads.Length)]
+    public void WhenAThreadThatCannotBeIsAskedFor_ThenItHasNoBatches(int thread)
+    {
+        Start();
+        Profiler.MarkFrame();
+
+        Assert.Equal(0, Profiler.FindEvents(1, thread, out _, out _));
+    }
+
+    [Fact]
+    public void WhenBlocksAndBatchesAreKept_ThenNoGarbageIsMade()
+    {
+        Start();
+        Profiler.MarkFrame();
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            Profiler.Begin("Step"u8);
+            AddBatch(Worker, "Cells"u8);
+            Profiler.End();
+            Profiler.MarkFrame();
+        }
+
+        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private static void Start()
+    {
+        Profiler.Start();
+        Profiler.MarkFrame();
+    }
+
+    private static void AddBatch(int worker, ReadOnlySpan<byte> name)
+    {
+        var endTicks = Stopwatch.GetTimestamp();
+        Profiler.AddBatchEvent(
+            worker,
+            new StringInline(name),
+            endTicks - 1,
+            endTicks);
+    }
+
+    private static void AddBatch(long startTicks, long endTicks)
+    {
+        Profiler.AddBatchEvent(
+            Worker,
+            new StringInline("Cells"u8),
+            startTicks,
+            endTicks);
+    }
+
+    private static string[] ListEvents(long frame, int thread)
+    {
+        var count = Profiler.FindEvents(frame, thread, out var first, out _);
+        var lines = new string[count];
+        for (var i = 0; i < count; i++)
+        {
+            ref readonly var added = ref Profiler.GetEvent(thread, first + i);
+            lines[i] = Utf8Strings.ToString(added.Name) + " " + Utf8Strings.ToString(added.Depth);
+        }
+
+        return lines;
+    }
+}

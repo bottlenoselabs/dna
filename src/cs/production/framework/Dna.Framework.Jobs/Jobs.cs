@@ -597,7 +597,12 @@ public static partial class Jobs
         var start = batch * slot.BatchSize;
         var end = start + Math.Min(slot.BatchSize, slot.ItemCount - start);
         var isTimed = Profiler.IsRecording;
-        var timing = isTimed ? BeginTimingBatch() : default;
+        var timing = default(JobBatchTiming);
+        if (isTimed)
+        {
+            BeginTimingBatch(ref timing);
+        }
+
         var priorityBefore = GetCurrentFiber().Priority;
         GetCurrentFiber().Priority = slot.Priority;
         unsafe
@@ -629,24 +634,34 @@ public static partial class Jobs
         FinishAndExit(index);
     }
 
-    private static JobBatchTiming BeginTimingBatch()
+    private static void BeginTimingBatch(ref JobBatchTiming timing)
     {
-        var timing = default(JobBatchTiming);
-        timing.OtherTicksBefore = GetCurrentFiber().OtherTicks;
+        ref var thread = ref GetThread();
+        timing.WorkerNumber = thread.WorkerNumber;
+        timing.OtherTicksBefore = GetFiber(ref thread).OtherTicks;
         timing.StartTicks = Stopwatch.GetTimestamp();
-        return timing;
     }
 
     private static void EndTimingBatch(
         ref JobSlot slot,
-        JobBatchTiming timing)
+        in JobBatchTiming timing)
     {
-        var ticks = Stopwatch.GetTimestamp() - timing.StartTicks;
-        ref var fiber = ref GetCurrentFiber();
+        var endTicks = Stopwatch.GetTimestamp();
+        var ticks = endTicks - timing.StartTicks;
+        ref var thread = ref GetThread();
+        ref var fiber = ref GetFiber(ref thread);
         var ownTicks = ticks - (fiber.OtherTicks - timing.OtherTicksBefore);
         fiber.OtherTicks = timing.OtherTicksBefore + ticks;
         _ = Interlocked.Add(ref slot.Ticks, ownTicks);
-        Profiler.AddBatch(GetThread().WorkerNumber, ownTicks);
+        Profiler.AddBatch(thread.WorkerNumber, ownTicks);
+        if (thread.WorkerNumber == timing.WorkerNumber)
+        {
+            Profiler.AddBatchEvent(
+                thread.WorkerNumber,
+                slot.Name,
+                timing.StartTicks,
+                endTicks);
+        }
     }
 
     private static void FinishAndExit(int index)

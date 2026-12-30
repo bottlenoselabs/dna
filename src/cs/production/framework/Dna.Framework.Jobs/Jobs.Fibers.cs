@@ -330,7 +330,11 @@ public static partial class Jobs
 
     private static ref JobFiber GetCurrentFiber()
     {
-        ref var thread = ref GetThread();
+        return ref GetFiber(ref GetThread());
+    }
+
+    private static ref JobFiber GetFiber(ref JobThread thread)
+    {
         return ref thread.Fiber == 0 ? ref thread.OwnStack : ref GetFiber(thread.Fiber);
     }
 
