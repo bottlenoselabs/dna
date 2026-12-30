@@ -26,7 +26,7 @@ on:
         type: boolean
         default: false
       dry-run:
-        description: "Publish only, and push nothing to itch.io"
+        description: "Push nothing to itch.io"
         type: boolean
         default: false
 
@@ -102,6 +102,23 @@ jobs:
           path: "artifacts/symbols"
           if-no-files-found: "error"
           retention-days: 90
+
+      - name: "Install Vulkan"
+        if: matrix.os == 'windows-latest'
+        run: .github/scripts/install-vulkan-on-windows.sh
+
+      - name: "Play the game"
+        timeout-minutes: 5
+        env:
+          CHROME_OPTIONS: "--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader"
+          FOLDER: ${{ steps.publish.outputs.folder }}
+        run: |
+          name=$(basename "$GAME"/*.csproj .csproj)
+          case "$RUNNER_OS" in
+            Windows) .github/scripts/play-test.sh "$name" "$(cygpath "$FOLDER")"/*.exe ;;
+            macOS) .github/scripts/play-test.sh "$name" "$FOLDER"/*.app/Contents/MacOS/"$name" --no-gpu ;;
+            Linux) dotnet src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome "$FOLDER" game.png $CHROME_OPTIONS ;;
+          esac
 
   push-job:
     name: "Push to itch.io"

@@ -110,6 +110,7 @@ dotnet src/cs/production/tools/Itch/Itch.cs src/cs/games/PlanetOS bottlenoselabs
 To push several platforms from one place, run the workflow `itch.io` from GitHub's Actions tab, with the game's folder and page, which are planetOS's unless you change them:
 
 - **It pushes each platform that's ticked:** Windows and macOS, unless you change them, and a browser.
+- **It plays the game on each platform first.** If one fails, nothing is pushed.
 - **A browser's channel is `browser`.** After the first push, edit the game's page on itch.io: its kind of project is HTML, and the file `browser` has "This file will be played in the browser" ticked. The other platforms' files stay downloads.
 - **With "dry run" ticked,** it publishes and pushes nothing.
 - **It needs the secret `BUTLER_API_KEY`,** an [API key](https://itch.io/user/settings/api-keys) of an account that can edit the page, in the repository's environment `itch`.
