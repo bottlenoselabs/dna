@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
@@ -9,17 +11,17 @@ public struct CollisionLevel
 {
     public const int LargestCellCount = 1_048_576;
 
-    private static int LargestShapeInCellCount => int.MaxValue / sizeof(CollisionShape);
+    private const int LargestShapeInCellCount = 32 * LargestCellCount;
 
-    private MemoryBlock _shapes;
-    private MemoryBlock _cellStarts;
-    private MemoryBlock _shapesInCells;
+    private ArrayFrozen<CollisionShape> _shapes;
+    private ArrayFrozen<int> _cellStarts;
+    private ArrayFrozen<CollisionShape> _shapesInCells;
     private CollisionGrid _grid;
-    private int _shapeCount;
 
-    public readonly bool IsAlive => !_cellStarts.IsEmpty;
+    public readonly bool IsAlive => _shapes.IsAlive;
 
-    public readonly ReadOnlySpan<CollisionShape> Shapes => _shapes.AsSpan<CollisionShape>()[.._shapeCount];
+    [UnscopedRef]
+    public readonly ReadOnlySpan<CollisionShape> Shapes => IsAlive ? _shapes.AsSpan() : default;
 
     public static Result<CollisionLevel> Create(ReadOnlySpan<Aabb> boxes, float cellSize)
     {
@@ -52,8 +54,7 @@ public struct CollisionLevel
             }
         }
 
-        var shapesBlock = Memory.Allocator.Allocate<CollisionShape>(Math.Max(boxes.Length + slopes.Length, 1));
-        var shapes = shapesBlock.AsSpan<CollisionShape>()[..(boxes.Length + slopes.Length)];
+        var shapes = ArrayFrozen.Create<CollisionShape>(Memory.Allocator, boxes.Length + slopes.Length);
         for (var i = 0; i < boxes.Length; i++)
         {
             shapes[i] = CollisionShape.CreateBox(boxes[i]);
@@ -64,7 +65,7 @@ public struct CollisionLevel
             shapes[boxes.Length + i] = CollisionShape.CreateSlope(slopes[i]);
         }
 
-        return CreateFromShapes(shapesBlock, shapes.Length, cellSize);
+        return CreateFromShapes(shapes, cellSize);
     }
 
     public readonly bool TryHitSegment(
@@ -110,8 +111,8 @@ public struct CollisionLevel
 
         var sweep = CollisionSweep.CreateForTurnedBox(center, halfSize, across, Vector2.Zero);
         var cells = _grid.GetCells(sweep.Bounds);
-        ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan<int>();
-        ReadOnlySpan<CollisionShape> shapesInCells = _shapesInCells.AsSpan<CollisionShape>();
+        ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan();
+        ReadOnlySpan<CollisionShape> shapesInCells = _shapesInCells.AsSpan();
         for (var row = cells.FirstRow; row < cells.FirstRow + cells.RowCount; row++)
         {
             for (var column = cells.FirstColumn; column < cells.FirstColumn + cells.ColumnCount; column++)
@@ -134,9 +135,9 @@ public struct CollisionLevel
     [EndsRef]
     public void Destroy()
     {
-        Memory.Allocator.Free(_shapesInCells);
-        Memory.Allocator.Free(_cellStarts);
-        Memory.Allocator.Free(_shapes);
+        _shapesInCells.Destroy();
+        _cellStarts.Destroy();
+        _shapes.Destroy();
         this = default;
     }
 
@@ -146,12 +147,9 @@ public struct CollisionLevel
         return size.X > 0 && size.Y > 0;
     }
 
-    private static Result<CollisionLevel> CreateFromShapes(
-        MemoryBlock shapesBlock,
-        int shapeCount,
-        float cellSize)
+    private static Result<CollisionLevel> CreateFromShapes(ArrayFrozen<CollisionShape> ownShapes, float cellSize)
     {
-        ReadOnlySpan<CollisionShape> shapes = shapesBlock.AsSpan<CollisionShape>()[..shapeCount];
+        ReadOnlySpan<CollisionShape> shapes = ownShapes.AsSpan();
         var bottomLeft = shapes.IsEmpty ? Vector2.Zero : shapes[0].Bounds.Minimum;
         var topRight = bottomLeft;
         for (var i = 0; i < shapes.Length; i++)
@@ -165,7 +163,7 @@ public struct CollisionLevel
         var rowCount = Math.Max(MathF.Ceiling(cellsAcrossAndUp.Y), 1);
         if (!(columnCount * rowCount <= LargestCellCount))
         {
-            Memory.Allocator.Free(shapesBlock);
+            ownShapes.Destroy();
             return Error.Create(ErrorCode.OutOfRange, "A CollisionLevel has {0} cells at most, and its boxes need more with a cell size of {1}: make it larger."u8, LargestCellCount, cellSize);
         }
 
@@ -179,21 +177,20 @@ public struct CollisionLevel
         var shapeInCellCount = CountShapesInCells(grid, shapes);
         if (shapeInCellCount > LargestShapeInCellCount)
         {
-            Memory.Allocator.Free(shapesBlock);
+            ownShapes.Destroy();
             return Error.Create(ErrorCode.OutOfRange, "A CollisionLevel's boxes are in {0} cells in all, which is more than it holds: make its cell size larger than {1}."u8, shapeInCellCount, cellSize);
         }
 
-        var cellStarts = Memory.Allocator.Allocate<int>(grid.CellCount + 1);
-        var shapesInCells = Memory.Allocator.Allocate<CollisionShape>(Math.Max((int)shapeInCellCount, 1));
+        var cellStarts = ArrayFrozen.Create<int>(Memory.Allocator, grid.CellCount + 1);
+        var shapesInCells = ArrayFrozen.Create<CollisionShape>(Memory.Allocator, (int)shapeInCellCount);
         Fill(
             grid,
             shapes,
-            cellStarts.AsSpan<int>(),
-            shapesInCells.AsSpan<CollisionShape>());
+            cellStarts.AsSpan(),
+            shapesInCells.AsSpan());
         return new CollisionLevel
         {
-            _shapes = shapesBlock,
-            _shapeCount = shapeCount,
+            _shapes = ownShapes,
             _cellStarts = cellStarts,
             _shapesInCells = shapesInCells,
             _grid = grid
@@ -218,7 +215,6 @@ public struct CollisionLevel
         Span<int> cellStarts,
         Span<CollisionShape> shapesInCells)
     {
-        cellStarts.Clear();
         for (var i = 0; i < shapes.Length; i++)
         {
             var cells = grid.GetCells(shapes[i].Bounds);
@@ -237,8 +233,8 @@ public struct CollisionLevel
             cellStarts[cell + 1] += cellStarts[cell];
         }
 
-        var nextInCellsBlock = Memory.Allocator.Allocate<int>(grid.CellCount);
-        var nextInCells = nextInCellsBlock.AsSpan<int>();
+        var ownNextInCells = ArrayFrozen.Create<int>(Memory.Allocator, grid.CellCount);
+        var nextInCells = ownNextInCells.AsSpan();
         cellStarts[..grid.CellCount].CopyTo(nextInCells);
         for (var i = 0; i < shapes.Length; i++)
         {
@@ -254,7 +250,7 @@ public struct CollisionLevel
             }
         }
 
-        Memory.Allocator.Free(nextInCellsBlock);
+        ownNextInCells.Destroy();
     }
 
     private readonly bool TryHit(ref CollisionSweep sweep, out CollisionHit hit)
@@ -267,8 +263,8 @@ public struct CollisionLevel
         }
 
         var cells = _grid.GetCells(sweep.Bounds);
-        ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan<int>();
-        ReadOnlySpan<CollisionShape> shapesInCells = _shapesInCells.AsSpan<CollisionShape>();
+        ReadOnlySpan<int> cellStarts = _cellStarts.AsSpan();
+        ReadOnlySpan<CollisionShape> shapesInCells = _shapesInCells.AsSpan();
         for (var row = cells.FirstRow; row < cells.FirstRow + cells.RowCount; row++)
         {
             for (var column = cells.FirstColumn; column < cells.FirstColumn + cells.ColumnCount; column++)

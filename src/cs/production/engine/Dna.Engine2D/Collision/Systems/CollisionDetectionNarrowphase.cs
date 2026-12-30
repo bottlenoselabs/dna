@@ -20,6 +20,7 @@ internal readonly struct CollisionDetectionNarrowphase : IParallelSystem
         ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
         var points = table.GetSpan<CollisionPoint>();
         var entitiesOfTable = table.GetEntities();
+        var hasLevel = level.IsAlive;
         for (var row = start; row < end; row++)
         {
             ref readonly var worldTransform = ref worldTransforms[row];
@@ -40,7 +41,7 @@ internal readonly struct CollisionDetectionNarrowphase : IParallelSystem
             var count = 0;
             var displacement = position - pathStart;
             var levelHit = default(CollisionHit);
-            var isStopped = level.IsAlive && level.TryHitSegment(pathStart, displacement, out levelHit);
+            var isStopped = hasLevel && level.TryHitSegment(pathStart, displacement, out levelHit);
             var startToStop = isStopped ? levelHit.Position - pathStart : displacement;
             if (entities.TryHitSegment(pathStart, startToStop, out var entityHit))
             {

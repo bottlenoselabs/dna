@@ -62,14 +62,31 @@ public sealed class CollisionLevelTests : IDisposable
     }
 
     [Fact]
-    public void WhenALevelIsDestroyed_ThenItIsNoLongerAlive()
+    public void WhenALevelIsMadeWithBoxesInMoreCellsThanItHolds_ThenItIsAnError()
     {
-        var boxes = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], CellSize).Value;
-        Assert.True(boxes.IsAlive);
+        var boxes = new Aabb[34];
+        boxes.AsSpan().Fill(CreateBox(0, 0, 1000, 1000));
 
-        boxes.Destroy();
+        var result = CollisionLevel.Create(boxes, 1);
 
-        Assert.False(boxes.IsAlive);
+        Assert.True(result.IsError);
+        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+    }
+
+    [Fact]
+    public void GivenACopyOfALevel_WhenTheLevelIsDestroyed_ThenNeitherIsAliveNorHasShapes()
+    {
+        var level = CollisionLevel.Create([CreateBox(0, 0, 10, 10)], CellSize).Value;
+        var copy = level;
+        Assert.True(copy.IsAlive);
+        Assert.Equal(1, copy.Shapes.Length);
+
+        level.Destroy();
+
+        Assert.False(level.IsAlive);
+        Assert.False(copy.IsAlive);
+        Assert.True(level.Shapes.IsEmpty);
+        Assert.True(copy.Shapes.IsEmpty);
     }
 
     [Fact]
