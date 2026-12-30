@@ -39,6 +39,8 @@ public static class App
 
     public static bool IsRunning { get; private set; }
 
+    internal static bool IsRunByTests { get; set; }
+
     public static bool HasWindow => SharedState.HasWindow;
 
     public static bool IsPlayerDataKept => IsShown && !IsRecordingOrReplaying;
@@ -445,14 +447,15 @@ public static class App
 
     private static Result Initialize(scoped in AppOptions options)
     {
-        Span<byte> arguments = stackalloc byte[Process.MaximumArgumentsLength];
-        var argumentsLength = Process.ReadArguments(arguments);
-        if (argumentsLength < 0)
+        Span<byte> rawArguments = stackalloc byte[Process.MaximumArgumentsLength];
+        var rawArgumentsLength = Process.ReadArguments(rawArguments);
+        if (rawArgumentsLength < 0)
         {
             return Error.Create(ErrorCode.OutOfRange, "The command line is longer than {0} bytes."u8, Process.MaximumArgumentsLength);
         }
 
-        var commandLineRead = AppCommandLine.Read(arguments[..argumentsLength], out var commandLine);
+        var appArguments = Files.GetAppArguments(rawArguments[..rawArgumentsLength]);
+        var commandLineRead = AppCommandLine.Read(appArguments, out var commandLine);
         if (commandLineRead.IsError)
         {
             return commandLineRead.Error;
@@ -479,6 +482,11 @@ public static class App
         SharedState.IsSafeMode = commandLine.IsSafeMode;
         Log.IsReadByAProgram = commandLine.IsStartedByStudio;
         SharedState.AfterCrash = SafeModeQuestion.AfterCrash;
+
+        if (!commandLine.UnknownArgument.IsEmpty && !IsRunByTests)
+        {
+            return Error.Create(ErrorCode.NotParsed, "The command line's '{0}' isn't an option that DNA knows."u8, commandLine.UnknownArgument);
+        }
 
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)

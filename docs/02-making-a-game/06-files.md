@@ -15,7 +15,7 @@ if (replaced.IsError)
 - **Each call names the folder that the path starts in:**
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Levels/First.level`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.PlayerData` is the [player's folder](#the-players-folder), for settings and saved games.
-  - `FileFolder.System` takes the operating system's own path, relative to the working directory, such as one from the game's command line.
+  - `FileFolder.System` takes the operating system's own path, relative to the working directory.
 - **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one.
 - **Replacing a file:** `Files.Replace(folder, path, bytes)` writes the whole file, and keeps the old one if that fails, such as on a full disk. Use it for what someone made.
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.

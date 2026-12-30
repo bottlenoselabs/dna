@@ -166,7 +166,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--image-folder` and `--image-interval` [write images of the frames](#images-of-the-frames).
 - `--hard-budgets` makes the profiler's [budgets hard](15-profiler.md#hard-budgets), as `AreBudgetsHard`.
 - `--host` and `--join` [play with others](19-multiplayer.md#hosting-and-joining), in a game that has multiplayer.
-- They win over the options, and each one can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error. The game can use the command line's other arguments as it likes.
+- They win over the options, and one with a value can also be written as `--frame-count=600`. A value that isn't a number of 0 or more stops the game before it starts, with an error, and so does anything that isn't one of DNA's options.
 
 ## When the game stops because of a problem
 

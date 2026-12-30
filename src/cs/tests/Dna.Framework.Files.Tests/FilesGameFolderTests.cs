@@ -93,15 +93,19 @@ public sealed class FilesGameFolderTests : IDisposable
     }
 
     [Theory]
-    [InlineData("bin/Game.dll\0--no-window\0", "bin/Game.dll")]
-    [InlineData("exec\0--runtimeconfig\0Game.runtimeconfig.json\0C:\\Games\\Game.DLL\0", "C:\\Games\\Game.DLL")]
-    [InlineData("--no-window\0", "")]
-    [InlineData("", "")]
-    public void WhenTheGamesAssemblyIsLookedFor_ThenItIsTheFirstDllOnTheCommandLine(string arguments, string expected)
+    [InlineData("bin/Game.dll\0--no-window\0", "bin/Game.dll", "--no-window\0")]
+    [InlineData("exec\0--runtimeconfig\0Game.runtimeconfig.json\0C:\\Games\\Game.DLL\0", "C:\\Games\\Game.DLL", "")]
+    [InlineData("--no-window\0", "", "")]
+    [InlineData("", "", "")]
+    public void WhenTheGamesAssemblyIsLookedFor_ThenItIsTheFirstDllAndTheAppsArgumentsFollowIt(
+        string arguments,
+        string expected,
+        string expectedArguments)
     {
-        var assembly = Files.FindAssembly(Encoding.UTF8.GetBytes(arguments));
+        var assembly = Files.FindAssembly(Encoding.UTF8.GetBytes(arguments), out var appArguments);
 
         Assert.Equal(expected, Encoding.UTF8.GetString(assembly));
+        Assert.Equal(expectedArguments, Encoding.UTF8.GetString(appArguments));
     }
 
     [Fact]

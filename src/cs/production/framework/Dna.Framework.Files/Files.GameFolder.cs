@@ -70,20 +70,35 @@ public static partial class Files
         return name.SequenceEqual("dotnet"u8) || IsSameIgnoringCase(name, "dotnet.exe"u8);
     }
 
-    internal static ReadOnlySpan<byte> FindAssembly(ReadOnlySpan<byte> arguments)
+    internal static ReadOnlySpan<byte> GetAppArguments(ReadOnlySpan<byte> rawArguments)
     {
-        while (!arguments.IsEmpty)
+        Span<byte> executable = stackalloc byte[MaximumPathLength];
+        var executableLength = ReadExecutablePath(executable);
+        if (executableLength <= 0 || !IsDotNetHost(executable[..executableLength]))
         {
-            var end = arguments.IndexOf((byte)0);
-            var argument = end < 0 ? arguments : arguments[..end];
-            if (argument.Length > 4 && IsSameIgnoringCase(argument[^4..], ".dll"u8))
-            {
-                return argument;
-            }
-
-            arguments = end < 0 ? default : arguments[(end + 1)..];
+            return rawArguments;
         }
 
+        _ = FindAssembly(rawArguments, out var appArguments);
+        return appArguments;
+    }
+
+    internal static ReadOnlySpan<byte> FindAssembly(ReadOnlySpan<byte> rawArguments, out ReadOnlySpan<byte> appArguments)
+    {
+        var rest = rawArguments;
+        while (!rest.IsEmpty)
+        {
+            var end = rest.IndexOf((byte)0);
+            var argument = end < 0 ? rest : rest[..end];
+            rest = end < 0 ? default : rest[(end + 1)..];
+            if (argument.Length > 4 && IsSameIgnoringCase(argument[^4..], ".dll"u8))
+            {
+                appArguments = rest;
+                return argument;
+            }
+        }
+
+        appArguments = default;
         return default;
     }
 
@@ -164,7 +179,7 @@ public static partial class Files
         if (IsDotNetHost(executable[..executableLength]))
         {
             var argumentsLength = Process.ReadArguments(arguments);
-            directory = GetDirectory(FindAssembly(arguments[..Math.Max(argumentsLength, 0)]));
+            directory = GetDirectory(FindAssembly(arguments[..Math.Max(argumentsLength, 0)], out _));
         }
 
         var length = Join(directory, path.AsUtf8(), TargetPlatform.IsWindows, destination);

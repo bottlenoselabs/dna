@@ -1,7 +1,9 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
 using System.Text;
+using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -22,6 +24,7 @@ public sealed class AppCommandLineTests
         Assert.False(commandLine.IsCrashed);
         Assert.False(commandLine.IsStartedByStudio);
         Assert.False(commandLine.IsShownInStudio);
+        Assert.True(commandLine.UnknownArgument.IsEmpty);
     }
 
     [Fact]
@@ -77,12 +80,12 @@ public sealed class AppCommandLineTests
     [Theory]
     [InlineData("--frame-count 600 --frame-time 0.5 --no-window")]
     [InlineData("--no-window --frame-time=0.5 --frame-count=600")]
-    [InlineData("--level 3 --frame-count 600 x --frame-time 0.50 --no-window")]
     public void WhenTheCommandLineChoosesTheFramesAndNoWindow_ThenItHasThem(string arguments)
     {
         var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
         Assert.False(result.IsError);
+        Assert.True(commandLine.UnknownArgument.IsEmpty);
         Assert.True(commandLine.IsWithoutWindow);
         Assert.True(commandLine.HasFrameCount);
         Assert.Equal(600, commandLine.FrameCount);
@@ -212,6 +215,38 @@ public sealed class AppCommandLineTests
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.NotParsed, result.Error.Code);
+    }
+
+    [Theory]
+    [InlineData("--frame-cuont 600 --no-window", "--frame-cuont")]
+    [InlineData("--no-window --frame-cuont=600", "--frame-cuont=600")]
+    [InlineData("--no-window 600", "600")]
+    [InlineData("--no-window=false", "--no-window=false")]
+    [InlineData("--No-Window --no-windows", "--No-Window")]
+    public void WhenAnArgumentIsNotAnOption_ThenTheFirstOneIsKept(string arguments, string expected)
+    {
+        var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal(expected, Encoding.UTF8.GetString(commandLine.UnknownArgument.AsUtf8()));
+    }
+
+    [Fact]
+    public async Task WhenAGameIsStartedWithAMistypedOption_ThenItStopsWithAnErrorThatNamesIt()
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--no-gpu", "--frame-cuont", "600"])
+        {
+            RedirectStandardError = true,
+            UseShellExecute = false
+        };
+        start.Environment[WithoutGpuProcess.Variable] = "1";
+
+        using var process = SystemProcess.Start(start)!;
+        var log = await process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, process.ExitCode);
+        Assert.Contains("'--frame-cuont'", log, StringComparison.Ordinal);
     }
 
     private static byte[] ToArguments(params string[] arguments)
