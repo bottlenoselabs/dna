@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
 [CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-public sealed class ShapeListTests : IDisposable
+public sealed class ShapeBatchTests : IDisposable
 {
     private const int Size = 64;
     private const int BytesPerPixel = 4;
@@ -24,10 +24,10 @@ public sealed class ShapeListTests : IDisposable
     private GpuCommandPool _commandPool;
     private GpuTexture _color;
     private GpuTexture _depth;
-    private ShapeList _shapes;
+    private ShapeBatch _shapes;
     private ulong _completionValue;
 
-    public ShapeListTests()
+    public ShapeBatchTests()
     {
         LogMessages.Capture();
     }
@@ -366,9 +366,9 @@ public sealed class ShapeListTests : IDisposable
     [Theory]
     [InlineData(0.25f, White)]
     [InlineData(0.75f, Black)]
-    public void GivenAListThatTestsTheDepth_WhenAShapeIsDrawn_ThenItIsHiddenBehindWhatIsNearer(float depth, uint expected)
+    public void GivenABatchThatTestsTheDepth_WhenAShapeIsDrawn_ThenItIsHiddenBehindWhatIsNearer(float depth, uint expected)
     {
-        InitializeOrSkip(new ShapeListOptions { DepthCompare = GpuCompare.Greater });
+        InitializeOrSkip(new ShapeBatchOptions { DepthCompare = GpuCompare.Greater });
         var plane = _shapes.AddPlane(Matrix4x4.CreateTranslation(0, 0, depth));
         _shapes.AddRectangle(plane, Middle, new Vector2(Size), 0, Filled);
 
@@ -392,9 +392,9 @@ public sealed class ShapeListTests : IDisposable
     }
 
     [Fact]
-    public void GivenAPlaneInEachFrame_WhenMoreFramesAreDrawnThanTheListHasPlanes_ThenNoneIsLeftOut()
+    public void GivenAPlaneInEachFrame_WhenMoreFramesAreDrawnThanTheBatchHasPlanes_ThenNoneIsLeftOut()
     {
-        InitializeOrSkip(new ShapeListOptions { MaximumPlaneCount = 1 });
+        InitializeOrSkip(new ShapeBatchOptions { MaximumPlaneCount = 1 });
 
         for (var frame = 0; frame < 3; frame++)
         {
@@ -429,7 +429,7 @@ public sealed class ShapeListTests : IDisposable
     [InlineData(GpuFormat.Rgba8Srgb)]
     public void GivenAnImagesFormat_WhenAShapeIsDrawn_ThenThePixelsHaveItsColor(GpuFormat format)
     {
-        InitializeOrSkip(new ShapeListOptions { ColorFormat = format });
+        InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
         _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, new ShapeOptions { Color = new Vector4(0.5f, 0.5f, 0.5f, 1) });
 
         var pixels = DrawAndRead();
@@ -440,7 +440,7 @@ public sealed class ShapeListTests : IDisposable
     [Fact]
     public void GivenAMaximumNumberOfShapes_WhenMoreAreAdded_ThenTheyAreLeftOutWithOneWarning()
     {
-        InitializeOrSkip(new ShapeListOptions { MaximumShapeCount = 1 });
+        InitializeOrSkip(new ShapeBatchOptions { MaximumShapeCount = 1 });
 
         for (var i = 0; i < 3; i++)
         {
@@ -449,13 +449,13 @@ public sealed class ShapeListTests : IDisposable
 
         Assert.Equal(1, _shapes.Count);
         var warning = Assert.Single(LogMessages.Messages);
-        Assert.Contains("ShapeList.Create a larger count", warning, StringComparison.Ordinal);
+        Assert.Contains("ShapeBatch.Create a larger count", warning, StringComparison.Ordinal);
     }
 
     [Fact]
     public void GivenAMaximumNumberOfPlanes_WhenMoreAreAdded_ThenTheirShapesAreLeftOutWithOneWarning()
     {
-        InitializeOrSkip(new ShapeListOptions { MaximumPlaneCount = 1 });
+        InitializeOrSkip(new ShapeBatchOptions { MaximumPlaneCount = 1 });
         var fitting = _shapes.AddPlane(Matrix4x4.Identity);
         var plane = _shapes.AddPlane(Matrix4x4.Identity);
 
@@ -483,24 +483,24 @@ public sealed class ShapeListTests : IDisposable
     [Theory]
     [InlineData(-1, 0)]
     [InlineData(0, 1_000_001)]
-    public void WhenAListIsMadeWithACountOutOfRange_ThenItIsAnError(int maximumShapeCount, int maximumPlaneCount)
+    public void WhenABatchIsMadeWithACountOutOfRange_ThenItIsAnError(int maximumShapeCount, int maximumPlaneCount)
     {
-        var options = new ShapeListOptions
+        var options = new ShapeBatchOptions
         {
             MaximumShapeCount = maximumShapeCount,
             MaximumPlaneCount = maximumPlaneCount
         };
 
-        var result = ShapeList.Create(options);
+        var result = ShapeBatch.Create(options);
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
     }
 
     [Fact]
-    public void GivenAListThatIsNotMade_WhenItIsDestroyed_ThenNothingHappens()
+    public void GivenABatchThatIsNotMade_WhenItIsDestroyed_ThenNothingHappens()
     {
-        ShapeList shapes = default;
+        ShapeBatch shapes = default;
 
         shapes.Destroy();
 
@@ -582,7 +582,7 @@ public sealed class ShapeListTests : IDisposable
         return coverages.Sum();
     }
 
-    private void InitializeOrSkip(ShapeListOptions options)
+    private void InitializeOrSkip(ShapeBatchOptions options)
     {
         TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);
@@ -593,14 +593,14 @@ public sealed class ShapeListTests : IDisposable
         var format = options.ColorFormat == GpuFormat.Rgba8Srgb ? GpuFormat.Rgba8Srgb : GpuFormat.Rgba8Unorm;
         _color = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
         _depth = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
-        var listOptions = new ShapeListOptions
+        var batchOptions = new ShapeBatchOptions
         {
             ColorFormat = format,
             DepthCompare = options.DepthCompare,
             MaximumShapeCount = options.MaximumShapeCount,
             MaximumPlaneCount = options.MaximumPlaneCount
         };
-        var created = ShapeList.Create(listOptions);
+        var created = ShapeBatch.Create(batchOptions);
         Assert.False(created.IsError, Utf8Strings.ToString(created.Error));
         _shapes = created.Value;
     }

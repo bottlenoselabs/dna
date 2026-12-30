@@ -317,15 +317,15 @@ image.Store(position, color);
 
 ## Shapes
 
-A `ShapeList` draws circles, rings, lines and rectangles with smooth edges. A shape is flat, and lies on a plane that can be anywhere in the world:
+A `ShapeBatch` draws circles, rings, lines and rectangles with smooth edges. A shape is flat, and lies on a plane that can be anywhere in the world:
 
 ```csharp
-var listOptions = new ShapeListOptions
+var batchOptions = new ShapeBatchOptions
 {
     ColorFormat = GpuFormat.Bgra8Srgb,
     DepthCompare = GpuCompare.Greater
 };
-var shapes = ShapeList.Create(listOptions).Value;
+var shapes = ShapeBatch.Create(batchOptions).Value;
 
 var ring = new ShapeOptions
 {
@@ -337,7 +337,7 @@ shapes.AddCircle(plane, Vector2.Zero, 10, ring);
 shapes.Draw(commands, worldToClip, imageSize);
 ```
 
-- **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a list once in a frame, and make another list for a second draw.
+- **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a batch once in a frame, and make another batch for a second draw.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, unlike a `ClearColor`.
 - **A `default` plane** is the world's X and Y.

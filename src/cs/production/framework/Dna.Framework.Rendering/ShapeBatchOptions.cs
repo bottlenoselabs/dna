@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct ShapeListOptions
+public readonly struct ShapeBatchOptions
 {
     public GpuFormat ColorFormat { get; init; }
 
