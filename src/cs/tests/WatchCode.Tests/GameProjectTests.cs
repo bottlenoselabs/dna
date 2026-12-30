@@ -27,9 +27,23 @@ public sealed class GameProjectTests
     }
 
     [Fact]
-    public void GivenAGameWithOnlyAPlugin_WhenItsProjectIsRead_ThenItHasALibrary()
+    public void WhenAGamesProjectIsRead_ThenItsReferencesAreItsEngineItsPluginsAndAllOfTheFramework()
     {
-        Assert.NotNull(Parse(string.Empty, [], ["Sample/Sample.Plugin.csproj"]));
+        var game = Parse("true", ["Engine2D/Dna.Engine2D.csproj", "framework/Dna.Framework/Dna.Framework.csproj", "Sample/Sample.Plugin.csproj"], ["Sample/Sample.Plugin.csproj"]);
+
+        Assert.Equal([GetPath("Engine2D"), GetPath("framework"), GetPath("Sample")], game!.ReferenceFolders);
+    }
+
+    [Fact]
+    public void GivenAGameWithOnlyAPlugin_WhenItsProjectIsRead_ThenItHasPlugins()
+    {
+        Assert.True(Parse(string.Empty, [], ["Sample/Sample.Plugin.csproj"])!.HasPlugins);
+    }
+
+    [Fact]
+    public void GivenAGameWithOnlyItsOwnLibrary_WhenItsProjectIsRead_ThenItHasNoPlugins()
+    {
+        Assert.False(Parse("true", ["Dna.Framework/Dna.Framework.csproj"], [])!.HasPlugins);
     }
 
     [Fact]
@@ -47,6 +61,7 @@ public sealed class GameProjectTests
             ProjectPath = string.Empty,
             BuildOptions = [],
             CodeFolders = [],
+            ReferenceFolders = [],
             LibrariesFolder = Path.Combine(folder.FullName, "Plugins")
         };
         var path = Path.Combine(folder.FullName, "CodeState.txt");

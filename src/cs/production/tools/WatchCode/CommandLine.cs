@@ -51,6 +51,7 @@ internal static class CommandLine
             return Failure;
         }
 
+        var builder = new LibraryBuilder(game, Dotnet.TryRead);
         using var inputToEndWith = arguments.Contains(UntilInputEndsOption) ? Console.OpenStandardInput() : null;
         FolderWatcher.Watch(
             game.CodeFolders,
@@ -62,7 +63,7 @@ internal static class CommandLine
                 var names = string.Join(", ", game.CodeFolders.Select(Path.GetFileName));
                 Console.WriteLine($"watchcode: Watching the code in {names}, to build the libraries in {game.LibrariesFolder}.{(inputToEndWith == null ? " Press Ctrl+C to stop." : string.Empty)}");
             },
-            () => Console.WriteLine($"watchcode: {LibraryBuilder.Build(game)}"));
+            () => Console.WriteLine($"watchcode: {builder.Build()}"));
         game.WriteCodeState(CodeState.Ready);
         Console.WriteLine("watchcode: Stopped watching.");
         return Success;
