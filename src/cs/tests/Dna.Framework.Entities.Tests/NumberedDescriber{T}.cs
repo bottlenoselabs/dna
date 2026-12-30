@@ -8,17 +8,15 @@ internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
 {
     public static ulong Number { get; set; }
 
-    public static ulong Key { get; set; }
-
     public StringSpan Name => "Numbered"u8;
 
     public ulong NameHash => Number;
 
-    public ulong LayoutKey => Key;
+    public bool IsOwn => true;
 
-    public ulong LayoutHash => Key;
+    public ulong LayoutHash => Number;
 
-    public ulong StateLayoutHash => Key;
+    public ulong StateLayoutHash => Number;
 
     public bool IsState => false;
 

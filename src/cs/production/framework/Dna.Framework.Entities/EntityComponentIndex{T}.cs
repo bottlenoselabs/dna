@@ -21,8 +21,13 @@ internal static class EntityComponentIndex<T>
     public static int Register(ulong nameHash)
     {
         var index = EntityComponents.FindOrAdd(nameHash, Volatile.Read(ref _number) - 1);
-        Volatile.Write(ref _number, index + 1);
+        Set(index);
         return index;
+    }
+
+    public static void Set(int index)
+    {
+        Volatile.Write(ref _number, index + 1);
     }
 
     private static int Add()

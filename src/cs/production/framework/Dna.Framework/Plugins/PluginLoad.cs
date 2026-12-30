@@ -29,9 +29,11 @@ public readonly struct PluginLoad
                 return;
             }
 
+            var registry = EntityRegistry.Current;
             if (ShareRegistry())
             {
-                TPlugin.RegisterEntityTypes();
+                *registry = default;
+                TPlugin.RegisterEntityTypes(new EntityRegistry(registry));
             }
 
             ref var plugin = ref *_state->Plugin;
@@ -50,14 +52,18 @@ public readonly struct PluginLoad
                 return;
             }
 
-            _ = ShareRegistry();
-            if (!_state->GameSystems.IsAlive)
+            if (ShareRegistry())
+            {
+                EntityRegistry.Forget();
+            }
+
+            if (_state->GameBuild == null)
             {
                 _state->Result = new Error(ErrorCode.NotSupported, "It's a game's library, and the game loaded it as a plugin."u8);
                 return;
             }
 
-            _state->Result = SystemLibrary.Register<TLibrary>(_state->GameSystems, _state->GameLayouts);
+            TLibrary.RegisterEntityTypes(new EntityRegistry(_state->GameBuild));
         }
     }
 

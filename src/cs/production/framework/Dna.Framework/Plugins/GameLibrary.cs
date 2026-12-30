@@ -5,7 +5,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GameLibrary
 {
-    private static ArrayBounded<EntityTypeLayout> _layouts;
     private static StringInline _build;
     private static int _framesUntilBuildRead;
 
@@ -23,7 +22,7 @@ internal static class GameLibrary
             return;
         }
 
-        Log.Info("The game runs {0} systems from its library"u8, SystemLibrary.Count);
+        Log.Info("The game runs {0} systems from its library"u8, result.Value);
     }
 
     public static void SwapWhenBuilt()
@@ -47,54 +46,43 @@ internal static class GameLibrary
             return;
         }
 
-        Log.Info("The game runs {0} systems from its library's new build"u8, SystemLibrary.Count);
+        Log.Info("The game runs {0} systems from its library's new build"u8, result.Value);
     }
 
     public static void Unload()
     {
-        SystemLibrary.Clear();
-        _layouts.Destroy();
-        _layouts = default;
         _build = default;
         _framesUntilBuildRead = 0;
     }
 
-    private static Result LoadBuild()
+    private static Result<int> LoadBuild()
     {
-        if (!_layouts.IsAlive)
+        var block = Memory.Allocator.Allocate<EntityRegistryState>(1);
+        if (block.IsEmpty)
         {
-            _layouts = ArrayBounded.Create<EntityTypeLayout>(Memory.Allocator, SystemLibrary.MaximumLayoutCount);
-            if (!_layouts.IsAlive)
-            {
-                return SystemLibrary.OutOfMemory;
-            }
-
-            var listed = SystemLibrary.List(_layouts);
-            if (listed.IsError)
-            {
-                _layouts.Destroy();
-                _layouts = default;
-                return listed.Error;
-            }
+            return new Error(ErrorCode.OutOfMemory, "There's no memory left for the systems of the game's library."u8);
         }
 
-        var systems = ArrayBounded.Create<SystemState>(Memory.Allocator, SystemLibrary.MaximumSystemKindCount);
-        if (!systems.IsAlive)
-        {
-            return SystemLibrary.OutOfMemory;
-        }
-
-        var result = PluginLibrary.LoadGame(
-            _build,
-            systems,
-            _layouts);
+        ref var registry = ref block.GetRef<EntityRegistryState>(0);
+        registry.StartBuild();
+        var result = TakeBuild(block);
+        var systemCount = registry.SystemCount;
+        Memory.Allocator.Free(block);
         if (result.IsError)
         {
-            systems.Destroy();
             return result.Error;
         }
 
-        SystemLibrary.Use(systems);
-        return Result.Success;
+        return new Result<int>(systemCount);
+    }
+
+    private static Result TakeBuild(in MemoryBlock block)
+    {
+        unsafe
+        {
+            var registry = (EntityRegistryState*)block.Address;
+            var result = PluginLibrary.LoadGame(_build, registry);
+            return result.IsError ? result.Error : EntityRegistry.Current->Take(*registry);
+        }
     }
 }

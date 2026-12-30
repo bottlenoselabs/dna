@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal readonly struct RepeatingGameLibrary<TLibrary> : IGameLibrary
     where TLibrary : IGameLibrary
 {
-    public static void RegisterEntityTypes()
+    public static void RegisterEntityTypes(EntityRegistry registry)
     {
-        TLibrary.RegisterEntityTypes();
-        TLibrary.RegisterEntityTypes();
+        TLibrary.RegisterEntityTypes(registry);
+        TLibrary.RegisterEntityTypes(registry);
     }
 }

@@ -446,10 +446,10 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         {
             _ = source.Append("\nnamespace ").Append(plugin!.Namespace).Append("\n{\n")
                 .Append("    partial struct ").Append(plugin.Name).Append("\n    {\n")
-                .Append("        public static void RegisterEntityTypes()\n        {\n");
+                .Append("        public static void RegisterEntityTypes(").Append(FrameworkPrefix).Append("EntityRegistry registry)\n        {\n");
             foreach (var name in names)
             {
-                _ = source.Append(Indent).Append("global::").Append(CallSiteGenerator.GeneratedNamespace).Append('.').Append(name).Append(".Initialize();\n");
+                _ = source.Append(Indent).Append("global::").Append(CallSiteGenerator.GeneratedNamespace).Append('.').Append(name).Append(".Register(registry);\n");
             }
 
             _ = source.Append("        }\n    }\n}\n");
@@ -504,7 +504,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("    {\n")
                 .Append("        public ").Append(StringSpanName).Append(" Name => \"").Append(name).Append("\"u8;\n\n")
                 .Append("        public ulong NameHash => ").Append(nameHash).Append(";\n\n")
-                .Append("        public ulong LayoutKey => ").Append(GetHashLiteral((first.IsOwn ? "own;" : "referenced;") + first.Type)).Append(";\n\n")
+                .Append("        public bool IsOwn => ").Append(first.IsOwn ? "true" : "false").Append(";\n\n")
                 .Append("        public ulong LayoutHash => ").Append(GetHashLiteral(kind + ";" + first.Layout)).Append(";\n\n")
                 .Append("        public bool IsState => ").Append(first.State.IsState ? "true" : "false").Append(";\n\n")
                 .Append("        public int StateSizeBytes => ").Append(first.State.SizeBytes).Append(";\n\n")
@@ -531,12 +531,16 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             .Append("        [global::System.Runtime.CompilerServices.ModuleInitializer]\n")
             .Append("        public static void Initialize()\n")
             .Append("        {\n")
-            .Append("            ").Append(FrameworkPrefix).Append("EntityTypes.Register<EntityTypeRegistration>();\n")
+            .Append("            ").Append(FrameworkPrefix).Append("EntityRegistry.Register<EntityTypeRegistration>();\n")
+            .Append("        }\n\n")
+            .Append("        public static void Register(").Append(FrameworkPrefix).Append("EntityRegistry registry)\n")
+            .Append("        {\n")
+            .Append("            default(EntityTypeRegistration).Register(registry);\n")
             .Append("        }\n")
             .Append("    }\n\n")
             .Append("    file readonly struct EntityTypeRegistration : ").Append(FrameworkPrefix).Append("IEntityTypeRegistration\n")
             .Append("    {\n")
-            .Append("        public void Register(").Append(FrameworkPrefix).Append("EntityTypeRegistry registry)\n")
+            .Append("        public void Register(").Append(FrameworkPrefix).Append("EntityRegistry registry)\n")
             .Append("        {\n")
             .Append(registrations)
             .Append("        }\n")

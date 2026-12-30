@@ -5,12 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct SystemState
 {
-    public ulong NameHash;
     public MemoryBlock Data;
     public SystemPhase Phase;
-    public float BudgetShare;
-    public int ProgressesPerRun;
-    public delegate*<nint, World, void> Run;
-    public delegate*<nint, void> Destroy;
-    public EntityTypeFunctions Describer;
+    public SystemCode Code;
 }

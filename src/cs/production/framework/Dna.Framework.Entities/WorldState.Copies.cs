@@ -45,7 +45,7 @@ internal partial struct WorldState
 
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            _ = system.Describer.CheckNamed();
+            _ = system.Code.Describer.CheckNamed();
             _ = copy.AddRange(system.Data.Bytes);
         }
     }
@@ -86,7 +86,7 @@ internal partial struct WorldState
         RestoreSingletons(ref reader, header.Singletons);
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            RestoreData(system.Describer, reader.Read(system.Data.Length), system.Data);
+            RestoreData(system.Code.Describer, reader.Read(system.Data.Length), system.Data);
         }
     }
 

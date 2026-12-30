@@ -54,14 +54,14 @@ internal static partial class PluginLibrary
         return TryReadBuild(GameName, out build);
     }
 
-    public static Result LoadGame(
-        in StringInline build,
-        ArrayBounded<SystemState> systems,
-        ArrayBounded<EntityTypeLayout> layouts)
+    public static Result LoadGame(in StringInline build, EntityRegistryState* registry)
     {
         var load = default(PluginLoadState);
-        load.GameSystems = systems;
-        load.GameLayouts = layouts;
+        unsafe
+        {
+            load.GameBuild = registry;
+        }
+
         return LoadBuild(GameName, build, ref load);
     }
 

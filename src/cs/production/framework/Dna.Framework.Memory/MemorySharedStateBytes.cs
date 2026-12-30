@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [ArrayFixed<byte>(SizeBytes)]
 internal partial struct MemorySharedStateBytes
 {
-    public const int SizeBytes = 256 * 1024;
+    public const int SizeBytes = 320 * 1024;
 }

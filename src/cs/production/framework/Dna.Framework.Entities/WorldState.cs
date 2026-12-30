@@ -18,7 +18,7 @@ internal partial struct WorldState
     private HashMapBounded<EntityTableMove, int> _moves;
     private ArrayBounded<EntityQueryState> _queries;
     private ArrayDynamic<int> _queryTables;
-    private MemoryBlock _describers;
+    private EntityRegistryState* _registry;
     private ArrayBounded<SystemState> _systems;
     private EntityCommandList _commands;
     private MemoryBlock _jobCommands;
@@ -51,11 +51,11 @@ internal partial struct WorldState
         _moves = HashMapBounded.Create<EntityTableMove, int>(_allocator, MaximumRememberedMoveCount);
         _queries = ArrayBounded.Create<EntityQueryState>(_allocator, World.MaximumQueryCount);
         _queryTables = ArrayDynamic.Create<int>(_allocator);
-        _describers = _allocator.Allocate<EntityTypeFunctions>(World.MaximumComponentCount);
-        if (!_describers.IsEmpty)
+        unsafe
         {
-            EntityTypes.WriteDescribers(_describers.AsSpan<EntityTypeFunctions>());
+            _registry = EntityRegistry.Current;
         }
+
         _systems = ArrayBounded.Create<SystemState>(_allocator, World.MaximumSystemCount);
         _commands = default;
         _jobCommands = default;
@@ -69,7 +69,7 @@ internal partial struct WorldState
         _progressCount = 0;
         _singletons = default;
         var empty = default(EntityMask);
-        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && !_describers.IsEmpty && _systems.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
+        return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _systems.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
 
     public void Destroy()
@@ -85,7 +85,7 @@ internal partial struct WorldState
             {
                 unsafe
                 {
-                    system.Destroy((nint)system.Data.Address);
+                    system.Code.Destroy((nint)system.Data.Address);
                 }
 
                 _allocator.Free(system.Data);
@@ -113,14 +113,12 @@ internal partial struct WorldState
             _allocator.Free(singleton);
         }
 
-        _allocator.Free(_describers);
         _queryTables.Destroy();
         _queries.Destroy();
         _moves.Destroy();
         _tables.Destroy();
         _records.Destroy();
         _singletons = default;
-        _describers = default;
         _queryTables = default;
         _queries = default;
         _tables = default;
@@ -497,10 +495,17 @@ internal partial struct WorldState
         }
 
         data.GetRef<T>(0) = system;
-        SystemFunctions<T>.CreateState(out var added);
-        added.Data = data;
-        added.Phase = phase;
-        SystemLibrary.Replace(ref added);
+        var added = new SystemState
+        {
+            Data = data,
+            Phase = phase
+        };
+        SystemFunctions<T>.CreateCode(out added.Code);
+        unsafe
+        {
+            EntityRegistry.Current->UseSystem(ref added);
+        }
+
         InsertSystem(added);
     }
 
@@ -533,10 +538,17 @@ internal partial struct WorldState
             System = system,
             Query = query
         };
-        ParallelSystemFunctions<T>.CreateState(out var added);
-        added.Data = data;
-        added.Phase = phase;
-        SystemLibrary.Replace(ref added);
+        var added = new SystemState
+        {
+            Data = data,
+            Phase = phase
+        };
+        ParallelSystemFunctions<T>.CreateCode(out added.Code);
+        unsafe
+        {
+            EntityRegistry.Current->UseSystem(ref added);
+        }
+
         InsertSystem(added);
     }
 
@@ -544,13 +556,16 @@ internal partial struct WorldState
     {
         foreach (ref var system in _systems.AsSpan())
         {
-            SystemLibrary.Replace(ref system);
+            unsafe
+            {
+                _registry->UseSystem(ref system);
+            }
         }
     }
 
     private void InsertSystem(in SystemState added)
     {
-        if (added.ProgressesPerRun < 1)
+        if (added.Code.ProgressesPerRun < 1)
         {
             Checks.Fail("A system was added that runs once in fewer than one progress."u8);
             _allocator.Free(added.Data);
@@ -615,7 +630,7 @@ internal partial struct WorldState
         for (var index = 0; index < _systems.Count; index++)
         {
             ref readonly var system = ref _systems[index];
-            if (_progressCount % system.ProgressesPerRun != 0)
+            if (_progressCount % system.Code.ProgressesPerRun != 0)
             {
                 continue;
             }
@@ -629,7 +644,7 @@ internal partial struct WorldState
             _isDeferring = true;
             unsafe
             {
-                var run = system.Run;
+                var run = system.Code.Run;
                 run(data, world);
             }
 
@@ -680,7 +695,7 @@ internal partial struct WorldState
             Profiler.Begin(SystemPhaseFunctions.GetName(system.Phase));
         }
 
-        Profiler.Begin(system.Describer.GetName(), system.BudgetShare);
+        Profiler.Begin(system.Code.Describer.GetName(), system.Code.BudgetShare);
         return phase;
     }
 
@@ -883,7 +898,7 @@ internal partial struct WorldState
         var hash = 0UL;
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            hash += system.Describer.Hash((nint)system.Data.Address, 1);
+            hash += system.Code.Describer.Hash((nint)system.Data.Address, 1);
         }
 
         return hash;
@@ -900,7 +915,7 @@ internal partial struct WorldState
 
     internal readonly StringSpan GetSystemName(int system)
     {
-        return _systems[system].Describer.GetName();
+        return _systems[system].Code.Describer.GetName();
     }
 
     internal readonly void InspectSystem(
@@ -908,7 +923,7 @@ internal partial struct WorldState
         EntityFields fields)
     {
         ref readonly var found = ref _systems[system];
-        found.Describer.Inspect((nint)found.Data.Address, fields);
+        found.Code.Describer.Inspect((nint)found.Data.Address, fields);
     }
 
     internal readonly StringSpan GetComponentName(int component)
@@ -1014,7 +1029,10 @@ internal partial struct WorldState
 
     private readonly ref readonly EntityTypeFunctions ReadDescriber(int component)
     {
-        return ref _describers.GetRef<EntityTypeFunctions>(component);
+        unsafe
+        {
+            return ref _registry->Components[component].Functions;
+        }
     }
 
     private static Job Join(

@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IEntityTypeRegistration
 {
-    void Register(EntityTypeRegistry registry);
+    void Register(EntityRegistry registry);
 }
