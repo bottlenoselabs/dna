@@ -66,6 +66,7 @@ public static partial class Display
 
     public static void Shutdown()
     {
+        Settings = default;
         if (!IsInitialized)
         {
             return;

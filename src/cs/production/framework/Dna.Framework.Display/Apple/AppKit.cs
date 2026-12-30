@@ -271,7 +271,7 @@ internal static class AppKit
             if (!state.IsChangingFullScreen)
             {
                 Volatile.Write(ref state.IsChangingFullScreen, true);
-                App.IsFullScreen = isFullScreen;
+                Display.IsFullScreen = isFullScreen;
             }
         }
     }
@@ -471,7 +471,7 @@ internal static class AppKit
         foreach (var entry in Display.Windows)
         {
             ref var state = ref entry.Value;
-            App.IsFullScreen = state.IsFullScreen;
+            Display.IsFullScreen = state.IsFullScreen;
             Volatile.Write(ref state.IsChangingFullScreen, false);
         }
     }

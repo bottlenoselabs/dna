@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Display))]
 public sealed class DisplayClipboardTests : IDisposable
 {
     public void Dispose()

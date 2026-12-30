@@ -30,7 +30,7 @@ internal static class GameControlFunctions
         SendRelease(ref view, program);
         ref readonly var control = ref view.Control;
         Display.MouseArea = control.IsTaken ? control.Picture : default;
-        App.IsMouseKeptInWindow = control.IsTaken;
+        Display.IsMouseKeptInWindow = control.IsTaken;
         Input.IsTextAlwaysWanted = control is { IsTaken: true, IsTyping: true };
     }
 

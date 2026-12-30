@@ -47,10 +47,10 @@ public static partial class GameUi
 
         if (!App.IsSafeMode)
         {
-            App.IsFullScreen = ReadNumber(FullScreenPath, 0) != 0;
+            Display.IsFullScreen = ReadNumber(FullScreenPath, 0) != 0;
         }
 
-        Ui.State.IsFullScreenKept = App.IsFullScreen;
+        Ui.State.IsFullScreenKept = Display.IsFullScreen;
         Ui.State.AreSettingsRead = true;
         if (App.IsSafeMode)
         {
@@ -140,16 +140,16 @@ public static partial class GameUi
         }
 
         var options = new GameUiMenuRowOptions { Hint = "Fills the screen with the game."u8 };
-        var isFullScreen = App.IsFullScreen;
+        var isFullScreen = Display.IsFullScreen;
         if (MenuToggle("Full screen"u8, ref isFullScreen, options))
         {
-            App.IsFullScreen = isFullScreen;
+            Display.IsFullScreen = isFullScreen;
         }
     }
 
     public static void ResetFullScreen()
     {
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
     }
 
     public static bool MenuVolume()
@@ -202,7 +202,7 @@ public static partial class GameUi
 
     internal static void KeepFullScreen(ref UiState state)
     {
-        var isFullScreen = App.IsFullScreen;
+        var isFullScreen = Display.IsFullScreen;
         if (!state.AreSettingsRead || state.IsFullScreenKept == isFullScreen)
         {
             return;

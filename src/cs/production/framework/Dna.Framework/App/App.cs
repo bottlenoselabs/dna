@@ -74,18 +74,6 @@ public static class App
         internal set => SharedState.IsMultiplayer = value;
     }
 
-    public static bool IsFullScreen
-    {
-        get => Volatile.Read(ref SharedState.IsFullScreen);
-        set => Volatile.Write(ref SharedState.IsFullScreen, value);
-    }
-
-    public static bool IsMouseKeptInWindow
-    {
-        get => Volatile.Read(ref SharedState.IsMouseKeptInWindow);
-        set => Volatile.Write(ref SharedState.IsMouseKeptInWindow, value);
-    }
-
     internal static ref InputRecording Recording => ref _recording;
 
     internal static ulong CompletedCount => _completion.CompletedValue;
@@ -572,6 +560,7 @@ public static class App
         SharedState.IsShownInStudio = commandLine.IsShownInStudio;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         SharedState.IsReplaying = _replay.IsAlive;
+        Display.Settings.IsReplaying = _replay.IsAlive;
         if (_hasWindow && _replay.IsAlive)
         {
             Display.RefuseFullScreen();
@@ -889,8 +878,6 @@ public static class App
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
-        SharedState.IsFullScreen = false;
-        SharedState.IsMouseKeptInWindow = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
         StudioView.Shutdown();

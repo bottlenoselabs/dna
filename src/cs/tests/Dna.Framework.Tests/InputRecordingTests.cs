@@ -128,9 +128,32 @@ public sealed class InputRecordingTests : IDisposable
 
         Assert.Equal(isRecording || isReplaying, RecordedGame.WasRecordingOrReplaying);
         Assert.Equal(isReplaying, RecordedGame.WasReplaying);
+        Assert.Equal(isReplaying, RecordedGame.WasDisplayReplaying);
         Assert.False(App.IsRecordingOrReplaying);
         Assert.False(App.IsReplaying);
+        Assert.False(Display.Settings.IsReplaying);
         Assert.False(RecordedGame.HadWindow);
+    }
+
+    [Fact]
+    public void GivenAGameThatChangedTheDisplay_WhenItEnds_ThenTheNextGameStartsWithoutItsSettings()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        Display.IsFullScreen = true;
+        Display.IsMouseKeptInWindow = true;
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions { FrameCount = 1 }
+        };
+
+        Assert.Equal(0, App.Run<RecordedGame>(appOptions));
+
+        Assert.False(Display.IsFullScreen);
+        Assert.False(Display.IsMouseKeptInWindow);
     }
 
     [Fact]

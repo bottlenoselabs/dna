@@ -434,9 +434,9 @@ internal static class Win32
                 KeepMonitorCovered(Display.Windows.Get(id));
                 return 0;
             case SystemKeyDownMessage when WindowsInput.IsFullScreenShortcut(wParam, lParam):
-                if (!WindowsInput.IsRepeated(lParam) && !App.IsReplaying)
+                if (!WindowsInput.IsRepeated(lParam) && !Display.Settings.IsReplaying)
                 {
-                    App.IsFullScreen = !App.IsFullScreen;
+                    Display.IsFullScreen = !Display.IsFullScreen;
                 }
 
                 return 0;

@@ -82,10 +82,10 @@ In a browser, there's no `Text` or `TextCommand` yet.
 | `MouseMovement` | How far it moved, in pixels, right and down |
 | `MouseWheel` | How far the wheel turned, in notches: `Y` is up, and `X` is right. Trackpads give parts of a notch |
 
-`App.IsMouseKeptInWindow` keeps the mouse from leaving the window, such as during a fight:
+`Display.IsMouseKeptInWindow` keeps the mouse from leaving the window, such as during a fight:
 
 ```csharp
-App.IsMouseKeptInWindow = !menus.IsShown;
+Display.IsMouseKeptInWindow = !menus.IsShown;
 ```
 
 - **Let it go in menus,** so that the player can reach the window's title bar and other programs.

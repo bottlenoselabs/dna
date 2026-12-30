@@ -69,7 +69,7 @@ internal static class AppleMouse
         var content = ObjectiveC.SendRectangle(ObjectiveC.Send(Window, Selectors.ContentView), Selectors.Frame);
         var area = Display.MouseArea;
         var pixelsPerPoint = (float)ObjectiveC.SendDouble(Window, Selectors.BackingScaleFactor);
-        var areaInPoints = new GpuViewport
+        var areaInPoints = new DisplayArea
         {
             Position = area.Position / pixelsPerPoint,
             Size = area.Size / pixelsPerPoint

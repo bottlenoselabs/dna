@@ -18,7 +18,7 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
 
     public void Dispose()
     {
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
         Display.Shutdown();
         Input.Shutdown();
     }
@@ -29,10 +29,10 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         var window = CreateWindowOrSkip();
         var before = GetPlace(window);
 
-        App.IsFullScreen = true;
+        Display.IsFullScreen = true;
         _ = Display.PumpEvents();
         var full = GetClientSize(window);
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
         _ = Display.PumpEvents();
         var after = GetPlace(window);
 
@@ -45,7 +45,7 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
     {
         var window = CreateWindowOrSkip();
 
-        App.IsFullScreen = true;
+        Display.IsFullScreen = true;
         _ = Display.PumpEvents();
 
         Display.Window.GetSizeInPixels(out var width, out var height);
@@ -60,10 +60,10 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         _ = Display.PumpEvents();
         var before = GetClientSize(window);
 
-        App.IsFullScreen = true;
+        Display.IsFullScreen = true;
         _ = Display.PumpEvents();
         var full = GetClientSize(window);
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
         _ = Display.PumpEvents();
 
         Assert.Equal(GetMonitorSize(window), full);
@@ -74,12 +74,12 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
     public void GivenAReplay_WhenAltAndEnterArePressed_ThenNothingChanges()
     {
         var window = CreateWindowOrSkip();
-        SetReplaying(true);
+        Display.Settings.IsReplaying = true;
 
         Press(window, AltDown);
 
-        SetReplaying(false);
-        Assert.False(App.IsFullScreen);
+        Display.Settings.IsReplaying = false;
+        Assert.False(Display.IsFullScreen);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
 
         Press(window, 0);
 
-        Assert.False(App.IsFullScreen);
+        Assert.False(Display.IsFullScreen);
     }
 
     [Fact]
@@ -98,14 +98,14 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         var window = CreateWindowOrSkip();
 
         Press(window, AltDown);
-        var isFullScreen = App.IsFullScreen;
+        var isFullScreen = Display.IsFullScreen;
         Press(window, AltDown | RepeatedKey);
-        var isFullScreenWhileHeld = App.IsFullScreen;
+        var isFullScreenWhileHeld = Display.IsFullScreen;
         Press(window, AltDown);
 
         Assert.True(isFullScreen);
         Assert.True(isFullScreenWhileHeld);
-        Assert.False(App.IsFullScreen);
+        Assert.False(Display.IsFullScreen);
         while (Input.PollEvent(out var inputEvent))
         {
             Assert.NotEqual(Key.Enter, inputEvent.Key);
@@ -126,12 +126,6 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         Assert.False(Display.Initialize(options).IsError);
         _ = Display.PumpEvents();
         return Display.Window.Handle;
-    }
-
-    private static void SetReplaying(bool isReplaying)
-    {
-        _ = App.HasWindow;
-        Memory.GetSharedState<AppSharedState>("App"u8, out _)->IsReplaying = isReplaying;
     }
 
     private static void Press(nint window, nint flags)
