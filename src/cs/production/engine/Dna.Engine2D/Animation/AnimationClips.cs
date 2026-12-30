@@ -17,7 +17,7 @@ public partial struct AnimationClips
     private const int CookedKeyBytes = sizeof(int) + (4 * sizeof(float));
 
     private ArrayBounded<AnimationClipState> _clips;
-    private int _cookedCount;
+    private int _assetChangeCount;
 
     public readonly bool IsAlive => _clips.IsAlive;
 

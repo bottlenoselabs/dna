@@ -44,7 +44,7 @@ public static class Modules
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Audio.Shutdown();
-        Assets.StopWatching();
+        HotReload.Shutdown();
         Assets.CloseMainBundle();
         Display.Shutdown();
         Input.Shutdown();
@@ -76,7 +76,12 @@ public static class Modules
         }
 
         GameLibrary.Load();
-        Assets.StartWatching();
+        result = HotReload.Initialize();
+        if (result.IsError)
+        {
+            Log.Warning("Assets won't be reloaded when they're cooked again: {0}"u8, result.Error);
+        }
+
         result = Input.Initialize();
         if (result.IsError)
         {

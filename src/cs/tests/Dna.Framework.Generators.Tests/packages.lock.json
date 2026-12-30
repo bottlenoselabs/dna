@@ -165,6 +165,7 @@
           "bottlenoselabs.Dna.Framework.Entities": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.HotReload": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Inputs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Jobs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
@@ -262,6 +263,18 @@
       },
       "bottlenoselabs.Dna.Framework.Generators": {
         "type": "Project"
+      },
+      "bottlenoselabs.Dna.Framework.HotReload": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Assets": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+        }
       },
       "bottlenoselabs.Dna.Framework.Inputs": {
         "type": "Project",

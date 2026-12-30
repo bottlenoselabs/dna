@@ -277,7 +277,7 @@ public static class App
             return false;
         }
 
-        Assets.PollCooked();
+        HotReload.Poll();
         GpuShaderReloads.Poll();
         GpuTextureReloads.Poll();
         Audio.Poll();

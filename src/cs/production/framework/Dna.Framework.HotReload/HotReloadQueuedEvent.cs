@@ -3,10 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public readonly struct AssetReload
+internal struct HotReloadQueuedEvent
 {
-    public DateTime Time { get; init; }
-
-    public ulong PathHash { get; init; }
+    public HotReloadEventType Type;
+    public StringBounded Path;
 }

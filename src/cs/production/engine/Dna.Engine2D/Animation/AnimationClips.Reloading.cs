@@ -29,8 +29,8 @@ public partial struct AnimationClips
 
     internal bool TakeIsCooked()
     {
-        var isCooked = _cookedCount != Assets.CookedCount;
-        _cookedCount = Assets.CookedCount;
+        var isCooked = _assetChangeCount != HotReload.AssetChangeCount;
+        _assetChangeCount = HotReload.AssetChangeCount;
         return isCooked;
     }
 

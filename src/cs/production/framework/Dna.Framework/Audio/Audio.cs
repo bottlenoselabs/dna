@@ -112,7 +112,7 @@ public static partial class Audio
         state.MusicVolume = new AudioVolume(DefaultVolumePercent);
         state.EffectsVolume = new AudioVolume(DefaultVolumePercent);
         state.IsReloading = Assets.HasRaw();
-        state.CookedCount = Assets.CookedCount;
+        state.AssetChangeCount = HotReload.AssetChangeCount;
         state.Sounds = ObjectPoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
         if (!state.Sounds.IsAlive)
         {
@@ -183,9 +183,9 @@ public static partial class Audio
         ref var state = ref State;
         FreeRetired(false);
         StartNextMusic();
-        if (state.CookedCount != Assets.CookedCount)
+        if (state.AssetChangeCount != HotReload.AssetChangeCount)
         {
-            state.CookedCount = Assets.CookedCount;
+            state.AssetChangeCount = HotReload.AssetChangeCount;
             Reload();
         }
     }
@@ -443,6 +443,6 @@ public static partial class Audio
 
         State.ReloadedCount++;
         Log.Info("The sound '{0}' was reloaded."u8, path);
-        Assets.NoteReload(path);
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, path));
     }
 }

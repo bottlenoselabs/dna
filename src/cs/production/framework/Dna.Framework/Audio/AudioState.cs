@@ -20,7 +20,7 @@ internal struct AudioState
     public AudioVolume Volume;
     public AudioVolume MusicVolume;
     public AudioVolume EffectsVolume;
-    public int CookedCount;
+    public int AssetChangeCount;
     public int IsStopping;
     public int MusicSignal;
     public int IsPlaying;

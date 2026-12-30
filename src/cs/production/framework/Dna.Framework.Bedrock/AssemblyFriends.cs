@@ -11,6 +11,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Entities")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.HotReload")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Jobs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Logs")]
