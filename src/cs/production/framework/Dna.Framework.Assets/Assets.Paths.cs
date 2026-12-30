@@ -7,7 +7,7 @@ public static partial class Assets
 {
     internal static StringSpan CookedAssetsFileName => "CookedAssets.txt"u8;
 
-    private static ReadOnlySpan<byte> RawDirectoryName => TargetPlatform.IsWindows ? "raw\\"u8 : "raw/"u8;
+    private static StringSpan RawDirectoryName => TargetPlatform.IsWindows ? "raw\\"u8 : "raw/"u8;
 
     private static int WriteAssetsPath(
         StringSpan path,
@@ -76,7 +76,7 @@ public static partial class Assets
         }
 
         var assetsDirectory = Files.GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
-        RawDirectoryName.CopyTo(directory[assetsDirectory.Length..]);
+        RawDirectoryName.AsUtf8().CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
             directory[..(assetsDirectory.Length + RawDirectoryName.Length)],
             name[..nameLength],
@@ -97,13 +97,13 @@ public static partial class Assets
     }
 
     private static int JoinAssetPath(
-        ReadOnlySpan<byte> directory,
-        ReadOnlySpan<byte> path,
+        StringSpan directory,
+        StringSpan path,
         Span<byte> destination,
         out Error error)
     {
         error = default;
-        var length = Files.Join(directory, path, TargetPlatform.IsWindows, destination);
+        var length = Files.Join(directory.AsUtf8(), path.AsUtf8(), TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
             error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);

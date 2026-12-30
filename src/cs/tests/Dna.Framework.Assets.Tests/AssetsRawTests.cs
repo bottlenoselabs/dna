@@ -10,7 +10,6 @@ public sealed class AssetsRawTests : IDisposable
 {
     private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
 
-    private readonly string _cookedAssets = File.ReadAllText(CookedAssetsFile);
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("dna-raw-");
 
     public AssetsRawTests()
@@ -23,15 +22,16 @@ public sealed class AssetsRawTests : IDisposable
     public void Dispose()
     {
         LogMessages.Release();
-        File.WriteAllText(CookedAssetsFile, _cookedAssets);
+        File.Delete(CookedAssetsFile);
         _folder.Delete(true);
     }
 
     [Theory]
-    [InlineData("shaders/triangle.slang")]
-    [InlineData("Shaders/Triangle.slang")]
+    [InlineData("map.json")]
+    [InlineData("Map.json")]
     public void GivenABuiltGame_WhenARawAssetIsOpened_ThenItIsOpenWhateverTheCapitals(string path)
     {
+        UseARawAsset("Old");
         Assert.True(Assets.HasRaw());
 
         var reader = Assets.OpenRaw(Encoding.UTF8.GetBytes(path));
@@ -43,7 +43,9 @@ public sealed class AssetsRawTests : IDisposable
     [Fact]
     public void WhenARawAssetsPathLeavesItsFolder_ThenItIsNotOpened()
     {
-        var reader = Assets.OpenRaw("../cooked/triangle.slang"u8);
+        UseARawAsset("Old");
+
+        var reader = Assets.OpenRaw("../raw/map.json"u8);
 
         Assert.False(reader.IsOpen);
         Assert.Equal(ErrorCode.NotParsed, reader.GetSize().Error.Code);
@@ -52,6 +54,8 @@ public sealed class AssetsRawTests : IDisposable
     [Fact]
     public void GivenARawAssetThatIsNotThere_WhenItIsOpened_ThenTheLogNamesItAsTheGameDoes()
     {
+        UseARawAsset("Old");
+
         var reader = Assets.OpenRaw("maps/missing.json"u8);
 
         Assert.Equal(ErrorCode.FileMissing, reader.GetSize().Error.Code);
@@ -103,11 +107,9 @@ public sealed class AssetsRawTests : IDisposable
     [Fact]
     public void GivenAPublishedGame_WhenARawAssetIsUsed_ThenItIsMissing()
     {
-        File.Delete(CookedAssetsFile);
-
         Assert.False(Assets.HasRaw());
-        Assert.Equal(ErrorCode.FileMissing, Assets.OpenRaw("shaders/triangle.slang"u8).GetSize().Error.Code);
-        Assert.Equal(ErrorCode.FileMissing, Assets.ReplaceRaw("shaders/triangle.slang"u8, "New"u8).Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, Assets.OpenRaw("map.json"u8).GetSize().Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, Assets.ReplaceRaw("map.json"u8, "New"u8).Error.Code);
     }
 
     private void UseARawAsset(string text)

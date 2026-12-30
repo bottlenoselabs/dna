@@ -76,7 +76,7 @@ public static partial class Assets
         return file.IsError ? file.Error : new AssetReader(file.Value);
     }
 
-    private static Result<FileReader> OpenFile(ReadOnlySpan<byte> systemPath, StringSpan path)
+    private static Result<FileReader> OpenFile(StringSpan systemPath, StringSpan path)
     {
         var opened = Files.OpenWithoutLog(FileFolder.System, systemPath);
         return opened.IsError

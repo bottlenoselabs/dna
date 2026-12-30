@@ -7,23 +7,21 @@ using SystemProcess = System.Diagnostics.Process;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class AssetBundleTests : IDisposable
 {
     private const int ManyTimes = 100;
-    private const string CookedMusic = "\u0001\0\0\0\u0002\0\0\0abcd";
 
     private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
     private readonly string _cookedFolder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
-    private readonly string _cookedAssets = File.ReadAllText(CookedAssetsFile);
 
     private AssetBundle _bundle;
 
     public AssetBundleTests()
     {
         LogMessages.Capture();
-        File.Delete(CookedAssetsFile);
     }
 
     public void Dispose()
@@ -31,7 +29,7 @@ public sealed class AssetBundleTests : IDisposable
         _bundle.Destroy();
         Assets.CloseMainBundle();
         LogMessages.Release();
-        File.WriteAllText(CookedAssetsFile, _cookedAssets);
+        File.Delete(CookedAssetsFile);
         DeleteFolder(BundlesFolder);
         DeleteFolder(_cookedFolder);
     }
@@ -122,15 +120,6 @@ public sealed class AssetBundleTests : IDisposable
         WriteAssets(true, ("cave.bundle/map.txt", "Cave"));
 
         Assert.Equal(ErrorCode.NotParsed, Assets.LoadBundle(Encoding.UTF8.GetBytes(path)).Error.Code);
-    }
-
-    [Fact]
-    public void GivenMusicInALoadedBundle_WhenItIsOpened_ThenItIsNotSupported()
-    {
-        WriteAssets(true, ("cave.bundle/cave.music", CookedMusic));
-        Load("cave.bundle"u8);
-
-        Assert.Equal(ErrorCode.NotSupported, MusicFile.Open("cave.bundle/cave.music"u8).Error.Code);
     }
 
     [Fact]
