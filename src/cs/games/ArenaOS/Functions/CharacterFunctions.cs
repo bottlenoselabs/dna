@@ -26,13 +26,15 @@ public static class CharacterFunctions
         World world,
         SpriteImage image,
         Vector2 position,
-        int index)
+        int index,
+        int health)
     {
         var character = new Character
         {
             RunUnitsPerSecond = RunUnitsPerSecond,
             JumpUnitsPerSecond = JumpUnitsPerSecond,
-            FullHealth = FullHealth
+            FullHealth = FullHealth,
+            Health = health
         };
         return Create(
             world,
@@ -56,8 +58,7 @@ public static class CharacterFunctions
             GunArm = Parts.Create(world, entity, image),
             AimDirection = Vector2.UnitX,
             Across = Vector2.UnitX,
-            StartPosition = position,
-            Health = values.FullHealth
+            StartPosition = position
         };
         var box = new CollisionBox { Box = Aabb.Create(Vector2.Zero, HalfSize) };
         var playing = AnimationPlaying.Create(world.Get<CharacterClips>().Idle);

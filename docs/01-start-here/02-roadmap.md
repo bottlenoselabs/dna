@@ -12,8 +12,6 @@ The lowest [level](01-getting-started.md#runtime-framework-and-engine) comes fir
 
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then hot reload, performance and memory, entities ([#430](https://github.com/bottlenoselabs/dna/issues/430)), the map editor, the game's code and music.
 
-**DNA Framework's [multiplayer](../02-making-a-game/19-multiplayer.md):** up to four players in arenaOS ([#432](https://github.com/bottlenoselabs/dna/issues/432)).
-
 The games that use them:
 
 - **[arenaOS](../03-working-on-dna/06-arenaos.md).** A 2D arena shooter: the game that DNA Engine 2D is made for.

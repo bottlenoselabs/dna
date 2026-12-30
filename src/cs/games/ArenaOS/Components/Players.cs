@@ -7,7 +7,7 @@ public struct Players
 {
     public SpriteImage Image;
     public PlayerPlaces IsPlaying;
-    public PlayerPlaces IsOut;
+    public PlayerHealth HealthLost;
 
     public readonly int Count
     {

@@ -14,7 +14,7 @@ public static class PlayerFunctions
         ref var players = ref world.Get<Players>();
         if (world.Get<Match>().IsStarting || !MatchFunctions.IsCounted(world))
         {
-            players.IsOut = default;
+            players.HealthLost = default;
         }
 
         for (var index = 0; index < MostPlayers; index++)
@@ -22,16 +22,20 @@ public static class PlayerFunctions
             var player = Find(world, index);
             if (!players.IsPlaying[index])
             {
-                players.IsOut[index] |= player.IsAlive && !IsInMatch(player);
-                player.Destroy();
+                if (player.IsAlive)
+                {
+                    players.HealthLost[index] = CharacterFunctions.FullHealth - player.Get<Character>().Health;
+                    player.Destroy();
+                }
             }
-            else if (!player.IsAlive && !players.IsOut[index])
+            else if (!player.IsAlive && players.HealthLost[index] < CharacterFunctions.FullHealth)
             {
                 _ = CharacterFunctions.CreatePlayer(
                     world,
                     players.Image,
                     GetStart(world, index),
-                    index);
+                    index,
+                    CharacterFunctions.FullHealth - players.HealthLost[index]);
             }
         }
     }
