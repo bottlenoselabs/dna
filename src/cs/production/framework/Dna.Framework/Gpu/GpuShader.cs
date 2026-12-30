@@ -1,24 +1,24 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly struct GpuShader
+public struct GpuShader
 {
-    private readonly MemoryBlock _block;
-    private readonly int _pathLength;
+    private ArrayFrozen<byte> _bytesAndPath;
+    private int _pathLength;
 
-    private GpuShader(MemoryBlock block, int pathLength)
-    {
-        _block = block;
-        _pathLength = pathLength;
-    }
+    public readonly bool IsAlive => _bytesAndPath.IsAlive;
 
-    public ReadOnlySpan<byte> Bytes => _block.IsEmpty ? default : _block.Bytes[..^_pathLength];
+    [UnscopedRef]
+    public readonly ReadOnlySpan<byte> Bytes => _bytesAndPath.IsEmpty ? default : _bytesAndPath.AsSpan()[..^_pathLength];
 
-    internal StringSpan Path => _block.IsEmpty ? default : _block.Bytes[^_pathLength..];
+    [UnscopedRef]
+    internal readonly StringSpan Path => _bytesAndPath.IsEmpty ? default : _bytesAndPath.AsSpan()[^_pathLength..];
 
     public static GpuShader ReadFromFile(StringSpan path)
     {
@@ -56,32 +56,36 @@ public readonly struct GpuShader
             return default;
         }
 
-        if (size.Value > int.MaxValue - cookedPath.Length)
+        if (size.Value > int.MaxValue - MemoryStackArray.SizeBytes - cookedPath.Length)
         {
             file.Close();
             Log.Error("The shader '{0}' is {1} bytes, more than can be read."u8, path, size.Value);
             return default;
         }
 
-        var block = Memory.Allocator.Allocate(cookedPath.Length + (int)size.Value);
-        if (block.IsEmpty)
+        var bytesAndPath = ArrayFrozen.Create<byte>(Memory.Allocator, (int)size.Value + cookedPath.Length);
+        if (!bytesAndPath.IsAlive)
         {
             file.Close();
             Log.Error("There's no memory left for the {0} bytes of the shader '{1}'."u8, size.Value, path);
             return default;
         }
 
-        cookedPath.CopyTo(block.Bytes[^cookedPath.Length..]);
-        var read = file.Read(block.Bytes[..^cookedPath.Length], 0);
+        cookedPath.CopyTo(bytesAndPath.AsSpan()[^cookedPath.Length..]);
+        var read = file.Read(bytesAndPath.AsSpan()[..^cookedPath.Length], 0);
         file.Close();
         if (read.IsError || read.Value != size.Value)
         {
-            Memory.Allocator.Free(block);
+            bytesAndPath.Destroy();
             Log.Error("The shader '{0}' couldn't be read to its end."u8, path);
             return default;
         }
 
-        return new GpuShader(block, cookedPath.Length);
+        return new GpuShader
+        {
+            _bytesAndPath = bytesAndPath,
+            _pathLength = cookedPath.Length
+        };
     }
 
     public static GpuShader FromBytes(ReadOnlySpan<byte> bytes)
@@ -91,29 +95,22 @@ public readonly struct GpuShader
             return default;
         }
 
-        var block = Memory.Allocator.Allocate(bytes.Length);
-        if (block.IsEmpty)
+        var copy = ArrayFrozen.Create<byte>(Memory.Allocator, bytes.Length);
+        if (!copy.IsAlive)
         {
             Log.Error("There's no memory left for the {0} bytes of a shader."u8, bytes.Length);
             return default;
         }
 
-        bytes.CopyTo(block.Bytes);
-        return new GpuShader(block, 0);
-    }
-
-    internal static GpuShader FromBlock(MemoryBlock block)
-    {
-        return new GpuShader(block, 0);
+        bytes.CopyTo(copy.AsSpan());
+        return new GpuShader { _bytesAndPath = copy };
     }
 
     [EndsRef]
     public void Destroy()
     {
-        if (!_block.IsEmpty)
-        {
-            Memory.Allocator.Free(_block);
-        }
+        _bytesAndPath.Destroy();
+        this = default;
     }
 
     private static int WriteCookedPath(StringSpan path, Span<byte> destination)

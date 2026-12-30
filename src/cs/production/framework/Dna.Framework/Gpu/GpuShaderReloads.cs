@@ -108,7 +108,8 @@ internal static class GpuShaderReloads
             return;
         }
 
-        var hash = Utf8.GetHash(block.IsEmpty ? default : block.Bytes);
+        var bytes = block.IsEmpty ? default : block.Bytes;
+        var hash = Utf8.GetHash(bytes);
         if (hash == reload.Hash)
         {
             Memory.Allocator.Free(block);
@@ -122,7 +123,8 @@ internal static class GpuShaderReloads
             hasWaited = true;
         }
 
-        var shader = GpuShader.FromBlock(block);
+        var shader = GpuShader.FromBytes(bytes);
+        Memory.Allocator.Free(block);
         var remade = reload.IsCompute ? RemakeComputePipeline(reload, shader) : RemakeRenderPipeline(reload, shader);
         shader.Destroy();
         if (remade.IsError)

@@ -351,7 +351,7 @@ shader.Destroy();
 
 - **slangc,** Slang's compiler, has to be on the `PATH` to [cook shaders](09-assets.md#when-it-cooks), and to publish a game. Get it from [Slang's releases](https://github.com/shader-slang/slang/releases): Homebrew's `slang` is a different program.
 - **`GpuShader.FromBytes`** makes a shader from bytes the game already has, such as a shader in its code.
-- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `None`, shaders aren't read, and the pipeline is made anyway.
+- **A shader that can't be read** is logged as an error, and making a pipeline with it returns an error. With `None`, shaders aren't read, so `IsAlive` is `false`, and the pipeline is made anyway.
 - **Making a pipeline** returns `ErrorCode.NotParsed` for a shader that the graphics API doesn't take, and `ErrorCode.NotFound` for a name that isn't in the shader. For Vulkan, a fragment function has to return on every path, also after `discard`.
 - **The pipeline keeps what it needs,** so call the shader's `Destroy` once the pipelines that use it are made.
 - **A game that's built** [reloads its shaders](09-assets.md#watching-while-a-game-runs) when they're cooked again.

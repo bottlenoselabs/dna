@@ -64,6 +64,61 @@ public sealed class GpuShaderTests : IDisposable
         Assert.Contains("isn't cooked", message, StringComparison.Ordinal);
         Assert.Contains("Assetyard -- cook", message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void WhenAShaderIsMadeFromBytes_ThenItHasACopyOfThem()
+    {
+        byte[] bytes = [1, 2, 3];
+
+        var shader = GpuShader.FromBytes(bytes);
+        bytes[0] = 4;
+        var isAlive = shader.IsAlive;
+        var copied = shader.Bytes.ToArray();
+        shader.Destroy();
+
+        Assert.True(isAlive);
+        Assert.Equal([1, 2, 3], copied);
+    }
+
+    [Fact]
+    public void GivenADestroyedShader_WhenItIsDestroyedAgain_ThenItsMemoryIsFreedOnce()
+    {
+        var liveCount = Memory.Allocator.LiveCount;
+        var shader = GpuShader.FromBytes([1, 2, 3]);
+        shader.Destroy();
+
+        shader.Destroy();
+
+        Assert.False(shader.IsAlive);
+        Assert.True(shader.Bytes.IsEmpty);
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenACopyOfADestroyedShader_WhenItsBytesAreRead_ThenItIsNotAliveAndTheCheckFails()
+    {
+        var shader = GpuShader.FromBytes([1, 2, 3]);
+        var copy = shader;
+        shader.Destroy();
+
+        var isEmpty = copy.Bytes.IsEmpty;
+
+        Assert.False(copy.IsAlive);
+        Assert.True(isEmpty);
+        Assert.Contains("after it was destroyed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenAShaderWasNeverMade_ThenItIsNotAliveAndHasNoBytes()
+    {
+        var shader = default(GpuShader);
+
+        Assert.False(shader.IsAlive);
+        Assert.True(shader.Bytes.IsEmpty);
+        shader.Destroy();
+    }
+
     [Fact]
     public void WhenAShaderWithATooLongPathIsRead_ThenItIsLoggedAndHasNoBytes()
     {
