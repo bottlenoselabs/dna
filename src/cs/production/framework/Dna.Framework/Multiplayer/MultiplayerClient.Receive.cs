@@ -10,7 +10,7 @@ internal partial struct MultiplayerClient
     public void Receive(NetworkAddress from, ReadOnlySpan<byte> packet)
     {
         var reader = new BytesReader(packet);
-        if (from != _host || Status == MultiplayerStatus.Ended || reader.Read<uint>() != MultiplayerPacket.Format)
+        if (from != Host || Status == MultiplayerStatus.Ended || reader.Read<uint>() != MultiplayerPacket.Format)
         {
             return;
         }
