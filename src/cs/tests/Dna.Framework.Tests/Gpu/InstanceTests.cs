@@ -93,6 +93,12 @@ public sealed class InstanceTests : IDisposable
 
         var commands = BeginDrawing();
         commands.Draw(_heap.GpuAddressAt(0), 6, instanceCount: 0);
+        commands.DrawIndexed(
+            _heap.GpuAddressAt(0),
+            _heap.GpuAddressAt(IndicesOffset),
+            6,
+            GpuIndexFormat.UInt16,
+            instanceCount: 0);
         commands.EndRenderPass();
 
         AssertHalves(Finish(commands), Black, Black);

@@ -92,7 +92,7 @@ public readonly struct GpuCommands
         int vertexCount,
         int instanceCount = 1)
     {
-        if (!CheckInstanceCount(instanceCount) || State.IsSkippingDraws)
+        if (!CheckInstanceCount(instanceCount) || instanceCount == 0 || State.IsSkippingDraws)
         {
             return;
         }
@@ -107,7 +107,7 @@ public readonly struct GpuCommands
         GpuIndexFormat indexFormat,
         int instanceCount = 1)
     {
-        if (!CheckInstanceCount(instanceCount) || State.IsSkippingDraws)
+        if (!CheckInstanceCount(instanceCount) || instanceCount == 0 || State.IsSkippingDraws)
         {
             return;
         }
