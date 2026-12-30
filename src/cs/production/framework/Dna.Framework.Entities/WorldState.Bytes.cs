@@ -62,7 +62,7 @@ internal partial struct WorldState
 
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            system.Describer.Write((nint)system.Data.Address, 1, Self, bytes);
+            system.Code.Describer.Write((nint)system.Data.Address, 1, Self, bytes);
         }
 
         WriteHash(bytes.AsSpan()[start..]);
@@ -111,7 +111,7 @@ internal partial struct WorldState
 
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            count += system.Describer.StateBytes;
+            count += system.Code.Describer.StateBytes;
         }
 
         return count;
@@ -208,8 +208,8 @@ internal partial struct WorldState
         ReadSingletons(ref reader, singletons);
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            system.Describer.Read(
-                reader.Read(system.Describer.StateBytes),
+            system.Code.Describer.Read(
+                reader.Read(system.Code.Describer.StateBytes),
                 (nint)system.Data.Address,
                 1,
                 Self);
@@ -252,8 +252,8 @@ internal partial struct WorldState
 
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            _ = system.Describer.CheckNamed();
-            Write(bytes, new WorldBytesType(system.NameHash, system.Describer.StateLayoutHash));
+            _ = system.Code.Describer.CheckNamed();
+            Write(bytes, new WorldBytesType(system.Code.NameHash, system.Code.Describer.StateLayoutHash));
         }
 
         for (var component = FindNext(singletons, 0); component >= 0; component = FindNext(singletons, component + 1))
@@ -339,7 +339,7 @@ internal partial struct WorldState
         foreach (ref readonly var system in _systems.AsSpan())
         {
             var read = reader.Read<WorldBytesType>();
-            isSame &= read.NameHash == system.NameHash && read.StateLayoutHash == system.Describer.StateLayoutHash;
+            isSame &= read.NameHash == system.Code.NameHash && read.StateLayoutHash == system.Code.Describer.StateLayoutHash;
         }
 
         return isSame ? Result.Success : new Error(ErrorCode.WrongVersion, "The world has other systems than the one that reads it: another version of the game wrote it, or it's another kind of world."u8);
@@ -383,7 +383,7 @@ internal partial struct WorldState
 
         foreach (ref readonly var system in _systems.AsSpan())
         {
-            count += system.Describer.StateBytes;
+            count += system.Code.Describer.StateBytes;
         }
 
         return count;

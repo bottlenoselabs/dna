@@ -11,7 +11,7 @@ public interface IEntityTypeDescriber<T>
 
     ulong NameHash { get; }
 
-    ulong LayoutKey { get; }
+    bool IsOwn { get; }
 
     ulong LayoutHash { get; }
 

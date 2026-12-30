@@ -415,7 +415,7 @@ public sealed class EndsRefAnalyzerTests
                 public static bool Command(StringSpan name, StringSpan parameters, out PluginArguments arguments) { arguments = default; return false; }
                 public static void CommandReply(StringSpan utf8) { }
                 public static void CommandError(StringSpan utf8) { }
-                public static void RegisterEntityTypes() { }
+                public static void RegisterEntityTypes(EntityRegistry registry) { }
             }
             """;
 

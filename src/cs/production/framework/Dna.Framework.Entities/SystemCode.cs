@@ -3,7 +3,13 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct EntityRegistrationFunction
+[AllowCopy]
+internal struct SystemCode
 {
-    public delegate*<EntityTypeRegistry, void> Register;
+    public ulong NameHash;
+    public float BudgetShare;
+    public int ProgressesPerRun;
+    public delegate*<nint, World, void> Run;
+    public delegate*<nint, void> Destroy;
+    public EntityTypeFunctions Describer;
 }

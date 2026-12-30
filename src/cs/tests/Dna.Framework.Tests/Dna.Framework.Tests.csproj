@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="../Dna.Framework.Entities.Tests/MovingJob.cs" Link="Entities/MovingJob.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/TestEntityRegistry.cs" Link="Entities/TestEntityRegistry.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestPosition.cs" Link="Entities/TestPosition.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestRecord.cs" Link="Entities/TestRecord.cs" />

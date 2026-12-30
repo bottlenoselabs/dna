@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 internal static class SystemFunctions<T>
     where T : unmanaged, ISystem
 {
-    public static void CreateState(out SystemState state)
+    public static void CreateCode(out SystemCode code)
     {
-        state = new SystemState
+        code = new SystemCode
         {
             NameHash = SystemDescriber<T>.NameHash,
             BudgetShare = T.BudgetShare,
@@ -17,8 +17,8 @@ internal static class SystemFunctions<T>
         };
         unsafe
         {
-            state.Run = &Run;
-            state.Destroy = &Destroy;
+            code.Run = &Run;
+            code.Destroy = &Destroy;
         }
     }
 

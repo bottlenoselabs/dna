@@ -217,7 +217,7 @@ public sealed class EntityTypeGeneratorTests
 
         Assert.Empty(diagnostics);
         Assert.Contains("partial struct Library", source, StringComparison.Ordinal);
-        Assert.Contains("public static void RegisterEntityTypes()", source, StringComparison.Ordinal);
+        Assert.Contains("public static void RegisterEntityTypes(global::bottlenoselabs.Dna.Framework.EntityRegistry registry)", source, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -753,8 +753,8 @@ public sealed class EntityTypeGeneratorTests
         var source = RunGenerator(game, out var output);
 
         Assert.Contains("partial struct GamePlugin", source, StringComparison.Ordinal);
-        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Some_Engine_2D.Initialize();", source, StringComparison.Ordinal);
-        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Snippet.Initialize();", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Some_Engine_2D.Register(registry);", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_Snippet.Register(registry);", source, StringComparison.Ordinal);
         var generated = output.SyntaxTrees.Last();
         Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), x => x.Location.SourceTree == generated && x.Severity >= DiagnosticSeverity.Warning);
     }
@@ -770,7 +770,7 @@ public sealed class EntityTypeGeneratorTests
 
         var (_, source) = Generate(plugin);
 
-        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_bottlenoselabs_Dna_Framework.Initialize();", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_bottlenoselabs_Dna_Framework.Register(registry);", source, StringComparison.Ordinal);
         Assert.DoesNotContain("EntityTypeModule_Snippet", source, StringComparison.Ordinal);
     }
 
@@ -942,7 +942,7 @@ public sealed class EntityTypeGeneratorTests
     private static string[] GetLayoutLines(string source)
     {
         var lines = source.Split('\n').Where(static line => line.Contains("ulong Layout", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(2, lines.Length);
+        _ = Assert.Single(lines);
         return lines;
     }
 }

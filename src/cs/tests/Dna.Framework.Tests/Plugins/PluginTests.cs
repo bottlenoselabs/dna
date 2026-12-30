@@ -191,6 +191,35 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void GivenAPluginsLibrary_WhenItIsAttached_ThenItKeepsARegistryOfItsOwnWithTheGamesNumbers()
+    {
+        const int unused = World.MaximumComponentCount - 1;
+        var speed = EntityComponentIndex<TestSpeed>.Value;
+        var game = (nint)EntityRegistry.Current;
+        var plugin = default(PluginState);
+        var load = CreateLoad(&plugin);
+        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
+        Memory.AttachSharedRegistry((nint)library);
+        EntityComponents.Forget();
+        EntityRegistry.Forget();
+        EntityRegistry.Current->Components[unused].NameHash = 1;
+
+        new PluginLoad(&load).Attach<CountedPlugin>();
+        var own = EntityRegistry.Current;
+        var name = Utf8Strings.ToString(own->Components[speed].Functions.GetName());
+        var unusedNameHash = own->Components[unused].NameHash;
+        EntityRegistry.Forget();
+        var found = (nint)EntityRegistry.Current;
+        NativeMemory.Free(library);
+        plugin.Shutdown();
+
+        Assert.NotEqual(game, (nint)own);
+        Assert.Equal(game, found);
+        Assert.Equal("TestSpeed", name);
+        Assert.Equal(0UL, unusedNameHash);
+    }
+
+    [Fact]
     public void GivenAGameWithALogFile_WhenALibraryIsAttached_ThenItHasTheGamesLogFile()
     {
         const nint gamesFile = 1_000_000;

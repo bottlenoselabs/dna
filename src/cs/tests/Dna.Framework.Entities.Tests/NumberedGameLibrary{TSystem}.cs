@@ -8,18 +8,20 @@ internal readonly struct NumberedGameLibrary<TSystem> : IGameLibrary
 {
     public static int SystemCount { get; set; }
 
-    public static int KeysPerSystem { get; set; }
+    public static int TagCount { get; set; }
 
-    public static void RegisterEntityTypes()
+    public static void RegisterEntityTypes(EntityRegistry registry)
     {
-        NumberedDescriber<NumberedTag<TSystem>>.Number = ulong.MaxValue;
-        NumberedDescriber<NumberedTag<TSystem>>.Key = ulong.MaxValue;
-        default(EntityTypeRegistry).AddTag<NumberedTag<TSystem>, NumberedDescriber<NumberedTag<TSystem>>>();
-        for (var i = 0; i < SystemCount * KeysPerSystem; i++)
+        for (var i = 0; i < TagCount; i++)
         {
-            NumberedDescriber<TSystem>.Number = (ulong)((i / KeysPerSystem) + 1);
-            NumberedDescriber<TSystem>.Key = (ulong)(i + 1);
-            default(EntityTypeRegistry).AddSystem<TSystem, NumberedDescriber<TSystem>>();
+            NumberedDescriber<NumberedTag<TSystem>>.Number = ulong.MaxValue - (ulong)i;
+            registry.AddTag<NumberedTag<TSystem>, NumberedDescriber<NumberedTag<TSystem>>>();
+        }
+
+        for (var i = 0; i < SystemCount; i++)
+        {
+            NumberedDescriber<TSystem>.Number = (ulong)(i + 1);
+            registry.AddSystem<TSystem, NumberedDescriber<TSystem>>();
         }
     }
 }

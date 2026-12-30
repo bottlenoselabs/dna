@@ -7,8 +7,8 @@ namespace bottlenoselabs.Dna.Framework;
 public static class EntityComponents
 {
     private const int Unknown = 0;
-    private const int TagSize = 1;
-    private const int RelationshipCode = -1;
+    internal const int TagSize = 1;
+    internal const int RelationshipCode = -1;
 
     private static EntityComponentsState* _state;
 
@@ -95,6 +95,28 @@ public static class EntityComponents
     {
         var encodedSize = State.Sizes[index];
         return encodedSize == RelationshipCode ? sizeof(Entity) : encodedSize - 1;
+    }
+
+    internal static int GetEncodedSize(int size)
+    {
+        return size + TagSize;
+    }
+
+    internal static void SetKind(int index, int encodedSize)
+    {
+        _ = encodedSize switch
+        {
+            Unknown => true,
+            TagSize => CheckTag(index),
+            RelationshipCode => CheckRelationship(index),
+            _ => CheckData(index, encodedSize - TagSize)
+        };
+    }
+
+    internal static bool IsOtherKind(int index, int encodedSize)
+    {
+        var found = State.Sizes[index];
+        return found != Unknown && encodedSize != Unknown && found != encodedSize;
     }
 
     internal static bool IsData(

@@ -36,5 +36,5 @@ public interface IPlugin
 
     static abstract void CommandError(StringSpan utf8);
 
-    static abstract void RegisterEntityTypes();
+    static abstract void RegisterEntityTypes(EntityRegistry registry);
 }

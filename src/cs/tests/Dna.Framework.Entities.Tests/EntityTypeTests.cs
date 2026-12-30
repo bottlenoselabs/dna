@@ -66,6 +66,19 @@ public sealed class EntityTypeTests : IDisposable
     }
 
     [Fact]
+    public void GivenAWorld_WhenATypeIsRegistered_ThenTheWorldKnowsItsName()
+    {
+        NumberedDescriber<LateTag>.Number = 8;
+
+        unsafe
+        {
+            new EntityRegistry(EntityRegistry.Current).AddTag<LateTag, NumberedDescriber<LateTag>>();
+        }
+
+        Assert.Equal("Numbered", GetName<LateTag>());
+    }
+
+    [Fact]
     public void GivenTypesUsedInCode_WhenTheirKindsAreRead_ThenEachHasItsOwn()
     {
         Assert.True(EntityComponents.IsTag(EntityComponentIndex<TestMarker>.Value));

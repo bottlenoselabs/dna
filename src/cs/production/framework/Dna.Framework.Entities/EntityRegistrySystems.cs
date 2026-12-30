@@ -1,10 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework.Tests;
+namespace bottlenoselabs.Dna.Framework;
 
-internal struct SystemLibraryLoad
-{
-    public ArrayBounded<SystemState> Systems;
-    public ArrayBounded<EntityTypeLayout> Layouts;
-}
+[ArrayFixed<EntityRegistrySystem>(EntityRegistryState.MaximumSystemKindCount)]
+internal partial struct EntityRegistrySystems;

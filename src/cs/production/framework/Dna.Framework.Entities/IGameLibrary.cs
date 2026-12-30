@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IGameLibrary
 {
-    static abstract void RegisterEntityTypes();
+    static abstract void RegisterEntityTypes(EntityRegistry registry);
 }
