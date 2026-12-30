@@ -178,7 +178,7 @@ public static partial class Profiler
         state.CurrentNode = node.Parent;
     }
 
-    internal static void MarkFrame()
+    internal static void MarkFrame(long number)
     {
         if (!IsEnabled)
         {
@@ -193,7 +193,8 @@ public static partial class Profiler
         }
 
         var ticks = Stopwatch.GetTimestamp();
-        if (state.IsRecording)
+        var isInANewRun = number < state.FrameNumber;
+        if (state.IsRecording && !isInANewRun)
         {
             EndFrame(ref state, ticks);
         }
@@ -210,6 +211,7 @@ public static partial class Profiler
         state.IsRecording = isWanted;
         state.ThreadId = Thread.CurrentId;
         state.FrameStartTicks = ticks;
+        state.FrameNumber = number;
         BeginFrameAllocations(ref state);
     }
 
@@ -225,7 +227,7 @@ public static partial class Profiler
         state.AveragedFrameCount = 0;
         state.BlockCount = 0;
         state.FrameCount = 0;
-        state.FrameNumber = 0;
+        state.TimedFrameCount = 0;
         state.Window = 0;
         state.IsFull = false;
         ClearJobs(ref state);
@@ -252,7 +254,7 @@ public static partial class Profiler
         frame.CountInFrame = 1;
         frame.TicksInFrame = frameTicks;
         EndFrameAllocations(ref state, ref frame);
-        state.FrameNumber++;
+        state.TimedFrameCount++;
         KeepFrame(ref state, ticks);
         AddFrameToNodes(ref state);
         AddFrameToJobs(ref state);

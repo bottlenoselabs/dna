@@ -11,7 +11,7 @@ public static partial class Profiler
     private const float RoundingShare = 0.0001f;
     private const float PercentPerShare = 100;
 
-    public static long TimedFrameCount => IsEnabled ? State.FrameNumber : 0;
+    public static long TimedFrameCount => IsEnabled ? State.TimedFrameCount : 0;
 
     internal static void SetFrameTimeBudget(TimeSpan budget)
     {

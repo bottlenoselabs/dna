@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct StudioViewFrame
 {
     public StudioViewState State;
-    public ulong SubmittedCount;
+    public long Number;
 }

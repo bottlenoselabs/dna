@@ -26,7 +26,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.HoldFrames(false);
         Profiler.Stop();
         Profiler.RecordForTimeline(false);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Profiler.SetWorkerCount(0);
         LogMessages.Release();
     }
@@ -42,10 +42,10 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.Begin("Air"u8);
         Profiler.End();
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Profiler.Begin("Draw"u8);
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(["Air 1", "Air 1", "Step 0"], ListEvents(1, GameThread));
         Assert.Equal(["Draw 0"], ListEvents(2, GameThread));
@@ -60,7 +60,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.Begin("Step"u8);
         ProfilerClock.Advance(SlowTime);
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
         Assert.Equal(1, Profiler.FindEvents(1, GameThread, out var first, out _));
@@ -74,8 +74,8 @@ public sealed class ProfilerFramesTests : IDisposable
     {
         Start();
 
-        Profiler.MarkFrame();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
+        ProfiledFrames.MarkNext();
 
         Assert.True(Profiler.TryGetFrame(1, out _, out var firstEnd));
         Assert.True(Profiler.TryGetFrame(2, out var secondStart, out var secondEnd));
@@ -96,14 +96,14 @@ public sealed class ProfilerFramesTests : IDisposable
     public void GivenABatchInAnother_WhenTheBusyTimeIsAskedFor_ThenItCountsOnce()
     {
         Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         _ = Profiler.TryGetFrame(1, out _, out var frameStart);
         ProfilerClock.WaitForTicks(frameStart + 1000);
 
         AddBatch(frameStart + 200, frameStart + 400);
         AddBatch(frameStart + 100, frameStart + 600);
         AddBatch(frameStart + 700, frameStart + 800);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(600, Profiler.GetBusyTicks(2, Worker));
         Assert.Equal(0, Profiler.GetBusyTicks(2, Worker - 1));
@@ -113,12 +113,12 @@ public sealed class ProfilerFramesTests : IDisposable
     public void GivenABatchThatBeganBeforeTheFrame_WhenTheBusyTimeIsAskedFor_ThenOnlyItsPartInTheFrameCounts()
     {
         Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         _ = Profiler.TryGetFrame(1, out _, out var frameStart);
         ProfilerClock.WaitForTicks(frameStart + 1000);
 
         AddBatch(frameStart - 500, frameStart + 300);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(300, Profiler.GetBusyTicks(2, Worker));
     }
@@ -130,14 +130,14 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.RecordForTimeline(true);
 
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var isRecordingForTheTimeline = Profiler.IsRecording;
         Profiler.Start();
         Profiler.RecordForTimeline(false);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var isRecordingForTheGame = Profiler.IsRecording;
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.True(isRecordingForTheTimeline);
         Assert.True(isRecordingForTheGame);
@@ -148,11 +148,11 @@ public sealed class ProfilerFramesTests : IDisposable
     public void WhenABatchEnds_ThenItIsKeptOnItsWorkerInTheFrameThatItEndedIn()
     {
         Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         AddBatch(Worker, "Cells"u8);
-        Profiler.MarkFrame();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
+        ProfiledFrames.MarkNext();
 
         Assert.Empty(ListEvents(1, Worker));
         Assert.Equal(["Cells 0"], ListEvents(2, Worker));
@@ -169,7 +169,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.Begin("Step"u8);
         AddBatch(GameThread, "Cells"u8);
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(["Cells 1", "Step 0"], ListEvents(1, GameThread));
     }
@@ -181,7 +181,7 @@ public sealed class ProfilerFramesTests : IDisposable
 
         var threads = TestThreads.Start(1, _ => AddBatch(GameThread, "Loading"u8));
         TestThreads.Join(threads);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Empty(ListEvents(1, GameThread));
     }
@@ -195,7 +195,7 @@ public sealed class ProfilerFramesTests : IDisposable
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.False(Profiler.TryGetFrame(0, out _, out _));
@@ -218,7 +218,7 @@ public sealed class ProfilerFramesTests : IDisposable
         }
 
         AddBatch(Worker, "Last"u8);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         var count = Profiler.FindEvents(1, Worker, out var first, out var lostCount);
         Assert.InRange(count, Profiler.EventsPerThread / 2, Profiler.EventsPerThread - 1);
@@ -231,7 +231,7 @@ public sealed class ProfilerFramesTests : IDisposable
     {
         Start();
         AddBatch(Worker, "Cells"u8);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
         {
@@ -248,14 +248,14 @@ public sealed class ProfilerFramesTests : IDisposable
         Start();
         Profiler.Begin("Step"u8);
         Profiler.End();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var eventsWhileStopped = ListEvents(1, GameThread);
 
         Start();
         var isFoundAfterStart = Profiler.TryGetFrame(1, out _, out _);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(["Step 0"], eventsWhileStopped);
         Assert.False(isFoundAfterStart);
@@ -287,6 +287,39 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
+    public void GivenKeptFrames_WhenTheNumbersStartAgain_ThenOnlyTheNewFramesAreKept()
+    {
+        Profiler.RecordForTimeline(true);
+        Profiler.MarkFrame(500);
+        Profiler.MarkFrame(501);
+
+        Profiler.MarkFrame(1);
+        var newestAtTheStart = Profiler.NewestFrameNumber;
+        Profiler.MarkFrame(2);
+
+        Assert.Equal(0, newestAtTheStart);
+        Assert.Equal(1, Profiler.NewestFrameNumber);
+        Assert.True(Profiler.TryGetFrame(1, out _, out _));
+        Assert.False(Profiler.TryGetFrame(500, out _, out _));
+        Assert.Equal(1, Profiler.TimedFrameCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenARecordingThatStartsLater_WhenAFrameEnds_ThenItIsKeptUnderItsOwnNumber()
+    {
+        Profiler.RecordForTimeline(true);
+        Profiler.MarkFrame(500);
+        Profiler.Begin("Step"u8);
+        Profiler.End();
+        Profiler.MarkFrame(501);
+
+        Assert.Equal(["Step 0"], ListEvents(500, GameThread));
+        Assert.False(Profiler.TryGetFrame(499, out _, out _));
+        Assert.Equal(1, Profiler.TimedFrameCount);
+    }
+
+    [Fact]
     public void GivenHeldFrames_WhenTheyAreLetGo_ThenTheyStayUntilTheNextIsKept()
     {
         Start();
@@ -315,13 +348,13 @@ public sealed class ProfilerFramesTests : IDisposable
         RunFrame("Held"u8);
         Profiler.HoldFrames(true);
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Start();
         RunFrame("Not kept"u8);
         var newestWhileHeld = Profiler.NewestFrameNumber;
 
         Profiler.HoldFrames(false);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         RunFrame("First"u8);
 
         Assert.Equal(0, newestWhileHeld);
@@ -334,7 +367,7 @@ public sealed class ProfilerFramesTests : IDisposable
     public void WhenAThreadThatCannotBeIsAskedFor_ThenItHasNoBatches(int thread)
     {
         Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(0, Profiler.FindEvents(1, thread, out _, out _));
     }
@@ -343,7 +376,7 @@ public sealed class ProfilerFramesTests : IDisposable
     public void WhenBlocksAndBatchesAreKept_ThenNoGarbageIsMade()
     {
         Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
@@ -351,7 +384,7 @@ public sealed class ProfilerFramesTests : IDisposable
             Profiler.Begin("Step"u8);
             AddBatch(Worker, "Cells"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -360,7 +393,7 @@ public sealed class ProfilerFramesTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void RunFrame(ReadOnlySpan<byte> name)
@@ -368,7 +401,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Profiler.Begin(name);
         Profiler.End();
         AddBatch(Worker, name);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void AddBatch(int worker, ReadOnlySpan<byte> name)

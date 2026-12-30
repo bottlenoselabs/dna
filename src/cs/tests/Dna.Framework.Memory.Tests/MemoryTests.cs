@@ -364,14 +364,13 @@ public sealed class MemoryTests
     }
 
     [Fact]
-    public void WhenAFrameBegins_ThenMemoryCountsIt()
+    public void WhenAFrameBegins_ThenMemoryHasItsNumber()
     {
         using var memory = CreateMemory();
-        var before = Memory.FrameNumber;
 
-        Memory.BeginFrame();
+        Memory.BeginFrame(7);
 
-        Assert.Equal(before + 1, Memory.FrameNumber);
+        Assert.Equal(7, Memory.FrameNumber);
     }
 
     [Fact]
@@ -512,6 +511,6 @@ public sealed class MemoryTests
         pool.Free(pool.Allocate());
         heap.Free(heap.Allocate(200));
         heap.Free(heap.Allocate(100_000));
-        Memory.BeginFrame();
+        Memory.BeginFrame(1);
     }
 }

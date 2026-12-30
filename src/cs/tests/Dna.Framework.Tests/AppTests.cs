@@ -252,8 +252,45 @@ public sealed class AppTests : IDisposable
         Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.LiveFrameCounts.Count);
         Assert.Equal([1, 2, 2, 2, 2, 2], FrameMemoryGame.LiveFrameCounts);
         Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.GpuArrayCount);
+        for (var i = 0; i < FrameMemoryGame.FrameCount; i++)
+        {
+            var number = i + 1;
+            Assert.True(FrameMemoryGame.LastFinishedFrames[i] >= number - App.FramesInFlight);
+        }
+
         Assert.Empty(LogMessages.Messages);
         Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
+    public void GivenAGameThatLeavesFramesUnended_WhenItRunsTwice_ThenEachRunCountsEveryFrameFromOne()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions
+            {
+                FrameCount = NumberedGame.FrameCount
+            }
+        };
+
+        for (var run = 0; run < 2; run++)
+        {
+            Assert.Equal(0, App.Run<NumberedGame>(appOptions));
+
+            Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], NumberedGame.MemoryNumbers);
+            Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], NumberedGame.LastProfiledNumbers);
+        }
+
+        ProfiledFrames.MarkNext();
+        Assert.Equal(2 * NumberedGame.UnendedFrameCount, LogMessages.Messages.Count);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("before the last one was ended", message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -316,7 +353,7 @@ public sealed class AppTests : IDisposable
         var plainBudgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
         var plainGivenShare = BudgetedGame.GivenBudgetShare;
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(0.016f, budgetSeconds, 0.000001f);
         Assert.Equal(0.25f, givenShare, 0.000001f);
@@ -361,7 +398,7 @@ public sealed class AppTests : IDisposable
         var hardExitCode = App.Run<OverBudgetGame>(hardOptions);
         var softExitCode = App.Run<OverBudgetGame>(softOptions);
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.NotEqual(0, hardExitCode);
         Assert.Equal(0, softExitCode);

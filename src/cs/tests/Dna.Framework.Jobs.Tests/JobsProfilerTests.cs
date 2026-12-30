@@ -27,7 +27,7 @@ public sealed class JobsProfilerTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         Jobs.Shutdown();
         LogMessages.Release();
     }
@@ -40,7 +40,7 @@ public sealed class JobsProfilerTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(1, Profiler.Jobs.Length);
@@ -61,7 +61,7 @@ public sealed class JobsProfilerTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(1, Profiler.Jobs.Length);
@@ -98,7 +98,7 @@ public sealed class JobsProfilerTests : IDisposable
             var startTicks = Stopwatch.GetTimestamp();
             Jobs.Schedule(nestingJob).Wait();
             elapsedTime += Stopwatch.GetElapsedTime(startTicks);
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var elapsedSecondsPerFrame = elapsedTime.TotalSeconds / Profiler.AverageFrameCount;
@@ -123,7 +123,7 @@ public sealed class JobsProfilerTests : IDisposable
             Jobs.Schedule(default(UnnamedJob)).Wait();
             Jobs.Schedule(default(UnnamedJob)).Wait();
             RunSpinningJob();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["SpinningJob x1 of 4", "Other jobs x2 of 2"], ListJobs());
@@ -139,7 +139,7 @@ public sealed class JobsProfilerTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             RunSpinningJob();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.False(Profiler.IsRecording);
@@ -172,7 +172,7 @@ public sealed class JobsProfilerTests : IDisposable
         RunSpinningJob();
         MarkFrames(Profiler.AverageFrameCount);
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var jobCountWhileStopped = Profiler.Jobs.Length;
         var workerCountWhileStopped = Profiler.Workers.Length;
 
@@ -193,14 +193,14 @@ public sealed class JobsProfilerTests : IDisposable
         for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
         {
             Jobs.Schedule(nestingJob).Wait();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var frame = 0; frame < 4 * Profiler.AverageFrameCount; frame++)
         {
             Jobs.Schedule(nestingJob).Wait();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -212,7 +212,7 @@ public sealed class JobsProfilerTests : IDisposable
         Start();
 
         RunSpinningJob();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         var batchCount = 0;
         Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
@@ -243,14 +243,14 @@ public sealed class JobsProfilerTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void MarkFrames(int count)
     {
         for (var frame = 0; frame < count; frame++)
         {
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
     }
 

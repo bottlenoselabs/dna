@@ -18,7 +18,7 @@ public sealed class ProfilerTests : IDisposable
     public void Dispose()
     {
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         LogMessages.Release();
     }
 
@@ -31,7 +31,7 @@ public sealed class ProfilerTests : IDisposable
         {
             Profiler.Begin("Not started"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.False(Profiler.IsRecording);
@@ -45,11 +45,11 @@ public sealed class ProfilerTests : IDisposable
     {
         Profiler.Start();
         var isRecordingBeforeTheFrame = Profiler.IsRecording;
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var isRecordingInTheFrame = Profiler.IsRecording;
         Profiler.Stop();
         var isRecordingAfterStop = Profiler.IsRecording;
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.False(isRecordingBeforeTheFrame);
         Assert.True(isRecordingInTheFrame);
@@ -74,7 +74,7 @@ public sealed class ProfilerTests : IDisposable
             Profiler.End();
             Profiler.Begin("Draw"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame x1", "  Step x1", "    Air x2", "    Plants x1", "  Draw x1"], ListBlocks());
@@ -89,11 +89,11 @@ public sealed class ProfilerTests : IDisposable
         {
             Profiler.Begin("Step"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var countBefore = Profiler.Blocks.Length;
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
 
         Assert.Equal(0, countBefore);
         Assert.Equal(["Frame x1", "  Step x1 in 29"], ListBlocks());
@@ -115,7 +115,7 @@ public sealed class ProfilerTests : IDisposable
             }
 
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         var blocks = Profiler.Blocks;
@@ -199,7 +199,7 @@ public sealed class ProfilerTests : IDisposable
         {
             Profiler.Begin("A name that is longer than thirty-one bytes"u8);
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(["Frame x1", "  A name that is longer than thir x1"], ListBlocks());
@@ -262,7 +262,7 @@ public sealed class ProfilerTests : IDisposable
         Start();
 
         Profiler.Begin("Open"u8);
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var messagesAfterTheFrame = LogMessages.Messages;
         Profiler.Begin("Step"u8);
         Profiler.End();
@@ -321,7 +321,7 @@ public sealed class ProfilerTests : IDisposable
         Profiler.End();
         MarkFrames(Profiler.AverageFrameCount);
         Profiler.Stop();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
         var countWhileStopped = Profiler.Blocks.Length;
 
         Start();
@@ -344,7 +344,7 @@ public sealed class ProfilerTests : IDisposable
             Profiler.Begin("Air"u8);
             Profiler.End();
             Profiler.End();
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
@@ -353,14 +353,14 @@ public sealed class ProfilerTests : IDisposable
     private static void Start()
     {
         Profiler.Start();
-        Profiler.MarkFrame();
+        ProfiledFrames.MarkNext();
     }
 
     private static void MarkFrames(int count)
     {
         for (var frame = 0; frame < count; frame++)
         {
-            Profiler.MarkFrame();
+            ProfiledFrames.MarkNext();
         }
     }
 
