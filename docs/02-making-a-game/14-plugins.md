@@ -32,16 +32,15 @@ if (!loaded.TryGetValue(out var plugins))
 | `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the area that the Ui's bars and docks leave for the game |
 | `Destroy()` | Shuts the plugins down |
 
-The list is empty in two games, and then its functions do nothing, and `Show` returns the whole screen:
+The list is empty in three games, and then its functions do nothing, and `Show` returns the whole screen:
 
 - **A published game,** which leaves its plugins out. To publish one, add `IsPublished="true"` to its `Plugin` in the project file.
 - **A game in a browser,** which has no plugins.
-
-The game's code is the same with .NET and Zero C#. Only a game built with Zero C# can [swap a plugin](#changing-one-while-the-game-runs) while it runs.
+- **A game built [with .NET](../03-working-on-dna/04-build-and-ci.md#zero-c),** which has none either.
 
 ## Changing one while the game runs
 
-A game built with Zero C# swaps a plugin for its new build. Start WatchCode in a terminal next to it, with the options that the game was built with:
+A game swaps a plugin for its new build. Start WatchCode in a terminal next to it, with the options that the game was built with:
 
 ```bash
 dotnet run --project src/cs/production/tools/WatchCode -- src/cs/games/ArenaOS -c Release
