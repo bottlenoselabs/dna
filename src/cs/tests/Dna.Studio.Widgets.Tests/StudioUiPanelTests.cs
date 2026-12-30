@@ -48,7 +48,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPanelThatIsNotCollapsible_WhenItsHeaderIsClicked_ThenItStaysOpen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowPanel(out var header);
 
         Click(header.Position + (header.Size / 2));
@@ -61,7 +61,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenACollapsiblePanel_WhenItIsFirstShown_ThenItIsOpen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         var isOpen = StudioUi.BeginPanel("Open"u8, CollapsiblePanel);
@@ -78,7 +78,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPanelThatIsCollapsedAtFirst_WhenItIsFirstShown_ThenItIsCollapsed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         var isCollapsedOpen = StudioUiTestFrame.ShowCollapsedPanel("Collapsed"u8);
@@ -90,7 +90,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPaddedPanel_WhenAWidgetIsShownInside_ThenItIsInsetByThePadding()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         _ = StudioUi.BeginPanel("Panel"u8, PaddedPanel);
@@ -114,7 +114,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPaddedPanel_WhenAWidgetWiderThanItIsShownInside_ThenThePaddingIsKeptRightOfIt()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
         var plotOptions = new StudioUiPlotOptions
         {
@@ -134,7 +134,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAWidgetWiderThanAPaddedPanel_WhenThePanelIsShownAfterIt_ThenTheContentKeepsItsWidth()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
         var plotOptions = new StudioUiPlotOptions
         {
@@ -155,7 +155,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPanelThatIsNotPadded_WhenAWidgetIsShownInside_ThenItIsNotInset()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         _ = StudioUi.BeginPanel("Panel"u8);
@@ -173,7 +173,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenNoOpenPanel_WhenAPanelIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         StudioUi.EndPanel();
@@ -185,7 +185,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAnOpenPanel_WhenItsWindowIsEnded_ThenItIsAProblemThatTheNextFrameDoesNotHave()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
         _ = StudioUi.BeginPanel("Panel"u8, PaddedPanel);
         StudioUi.EndWindow();
@@ -203,7 +203,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAsManyPanelsInEachOtherAsTheUiHolds_WhenAnotherBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
         for (var i = 0; i < StudioUi.MaximumPanelDepth; i++)
         {
@@ -219,7 +219,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAnOpenPanel_WhenTheUiStartsAgain_ThenItIsInNoPanel()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
         Assert.True(StudioUi.BeginPanel("Panel"u8));
 
@@ -234,8 +234,7 @@ public sealed class StudioUiPanelTests : IDisposable
     [Fact]
     public void GivenAPanelInAPanel_WhenItIsDrawn_ThenItsCornersAreSquare()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         BeginFrame();
         _ = StudioUi.BeginPanel("Outer"u8);
         var outer = StudioUi.State.WindowLayout.LastItem.Rectangle;
@@ -299,16 +298,17 @@ public sealed class StudioUiPanelTests : IDisposable
         return (pixels[index] & 0xFFFFFF) == expected;
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

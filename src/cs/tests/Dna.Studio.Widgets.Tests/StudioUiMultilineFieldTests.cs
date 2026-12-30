@@ -49,7 +49,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData(true)]
     public void WhenAFieldHasTwoRows_ThenItIsHighEnoughForThem(bool isInForm)
     {
-        InitializeOrSkip(string.Empty);
+        Initialize(string.Empty);
         _isInForm = isInForm;
 
         Show();
@@ -63,7 +63,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData(Key.KeypadEnter)]
     public void GivenAFocusedField_WhenEnterIsPressedBetweenCharactersInOneFrame_ThenALineStartsThere(Key key)
     {
-        FocusOrSkip(string.Empty);
+        Focus(string.Empty);
 
         Type('a');
         Press(key);
@@ -82,7 +82,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData(Key.RightSuper)]
     public void GivenAFocusedField_WhenEnterIsPressedWithControlOrCommand_ThenItIsTheCommand(Key heldKey)
     {
-        FocusOrSkip("one");
+        Focus("one");
 
         Press(heldKey);
         Press(Key.Enter);
@@ -100,7 +100,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData(Key.RightSuper)]
     public void GivenControlOrCommandWasReleased_WhenEnterIsPressed_ThenALineStarts(Key heldKey)
     {
-        FocusOrSkip("one");
+        Focus("one");
         Press(heldKey);
         Release(heldKey);
 
@@ -126,7 +126,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
         Key key,
         string expected)
     {
-        FocusOrSkip(text);
+        Focus(text);
         Click(GetEndOfRow(row));
 
         Press(key);
@@ -141,7 +141,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenTheStartOfTheLastRow_WhenDownIsPressed_ThenTypingGoesAtTheTextsEnd()
     {
-        FocusOrSkip("one\ntwo");
+        Focus("one\ntwo");
         Click(GetStartOfRow(1));
 
         Press(Key.DownArrow);
@@ -155,7 +155,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenAScrolledField_WhenUpIsPressedInItsFirstRow_ThenItScrollsUp()
     {
-        FocusOrSkip("one\ntwo\nsix");
+        Focus("one\ntwo\nsix");
         Click(GetEndOfRow(1));
         Press(Key.DownArrow);
         Show();
@@ -172,7 +172,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     public void GivenAWordLongerThanARow_WhenMoreThanItsFirstRowIsSelected_ThenNoLineBreakIsShown()
     {
         var word = new string('m', 60);
-        FocusOrSkip(word);
+        Focus(word);
         var charactersInARow = CountCharactersInRow(0);
         var width = Ui.MeasureText(Encoding.UTF8.GetBytes(word[..charactersInARow])).X;
         Click(GetStartOfRow(0));
@@ -191,7 +191,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     public void GivenAWordLongerThanARow_WhenEndIsPressedInItsFirst_ThenTypingStaysInThatRow()
     {
         var word = new string('m', 60);
-        FocusOrSkip(word);
+        Focus(word);
         Click(GetStartOfRow(0));
 
         Press(Key.End);
@@ -210,7 +210,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     {
         var first = new string('m', 20);
         var second = new string('n', 20);
-        FocusOrSkip($"{first} {second}");
+        Focus($"{first} {second}");
         Click(GetStartOfRow(1));
 
         Type('|');
@@ -222,7 +222,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenTextThatEndsWithALineBreak_WhenItHasFocus_ThenTheCaretIsInTheEmptyRow()
     {
-        FocusOrSkip("one\n");
+        Focus("one\n");
         Click(GetEndOfRow(1));
 
         var caret = GetCaret();
@@ -234,7 +234,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenALineWithWords_WhenOneInTheSecondRowIsDoubleClicked_ThenItIsSelected()
     {
-        FocusOrSkip("one\ntwo six");
+        Focus("one\ntwo six");
         var position = GetStartOfRow(1) + new Vector2(Ui.MeasureText("two s"u8).X, 0);
         Click(position);
         Click(position);
@@ -253,7 +253,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
         int row,
         string expected)
     {
-        FocusOrSkip(text);
+        Focus(text);
         Click(GetStartOfRow(0));
         Click(GetStartOfRow(row));
         Click(GetStartOfRow(row));
@@ -267,7 +267,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenALineThatEndsWithADot_WhenTheDotIsDoubleClicked_ThenTheLineBreakIsNotSelected()
     {
-        FocusOrSkip("one.\n.two");
+        Focus("one.\n.two");
         var position = GetStartOfRow(0) + new Vector2(Ui.MeasureText("one."u8).X - 1, 0);
         Click(position);
         Click(position);
@@ -281,7 +281,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithLines_WhenUpIsPressedWithShift_ThenWhatIsBetweenIsSelected()
     {
-        FocusOrSkip("one\ntwo");
+        Focus("one\ntwo");
         Click(GetEndOfRow(1));
 
         Press(Key.LeftShift);
@@ -297,7 +297,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenASelectionOverTwoRows_WhenItIsShown_ThenEachRowHasItsPart()
     {
-        FocusOrSkip("one\ntwo");
+        Focus("one\ntwo");
         Send(InputEventType.MouseButtonDown, GetStartOfRow(0) + new Vector2(Ui.MeasureText("o"u8).X, 0));
         Show();
         Send(InputEventType.MouseMove, GetEndOfRow(1));
@@ -314,7 +314,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenMoreLinesThanRows_WhenTypingGoesInTheLast_ThenTheFieldIsScrolledToIt()
     {
-        FocusOrSkip("one\ntwo");
+        Focus("one\ntwo");
         Click(GetEndOfRow(1));
 
         Press(Key.Enter);
@@ -328,7 +328,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenAScrolledField_WhenItsLastLineIsRemoved_ThenItHasNoEmptyRow()
     {
-        FocusOrSkip("one\ntwo\n");
+        Focus("one\ntwo\n");
         Click(GetEndOfRow(1));
         Press(Key.DownArrow);
         Show();
@@ -344,7 +344,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenAScrolledField_WhenItsFirstRowIsClicked_ThenTypingGoesInTheLineShownThere()
     {
-        FocusOrSkip("one\ntwo\nsix");
+        Focus("one\ntwo\nsix");
         Click(GetEndOfRow(1));
         Press(Key.DownArrow);
         Show();
@@ -359,7 +359,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void WhenALineBreakIsPasted_ThenItIsKept()
     {
-        FocusOrSkip(string.Empty);
+        Focus(string.Empty);
 
         Type('a');
         Type('\n');
@@ -373,7 +373,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     public void GivenAFullText_WhenEnterIsPressed_ThenNoLineStarts()
     {
         var full = new string('a', Capacity);
-        FocusOrSkip(full);
+        Focus(full);
 
         Press(Key.Enter);
         Show();
@@ -387,7 +387,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData(true)]
     public void GivenMoreLinesThanRows_WhenTheMouseIsHeldAtTheFieldsEdge_ThenItDoesNotScroll(bool isAtTheTop)
     {
-        FocusOrSkip("1\n2\n3\n4\n5\n6");
+        Focus("1\n2\n3\n4\n5\n6");
         Click(GetEndOfRow(1));
         Press(Key.DownArrow);
         Press(Key.DownArrow);
@@ -409,7 +409,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenMoreLinesThanRows_WhenTheMouseIsDraggedUnderTheField_ThenEachMoveSelectsOneMore()
     {
-        FocusOrSkip("1\n2\n3\n4\n5");
+        Focus("1\n2\n3\n4\n5");
         Send(InputEventType.MouseButtonDown, GetEndOfRow(1));
         Show();
 
@@ -431,7 +431,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [InlineData("one\n\ntwo")]
     public void GivenTheEndOfARow_WhenOnlyItsLineBreakIsSelected_ThenThatIsShown(string text)
     {
-        FocusOrSkip(text);
+        Focus(text);
 
         Press(Key.LeftShift);
         Press(Key.RightArrow);
@@ -446,7 +446,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenTheMiddleOfAText_WhenEnterIsPressedWithControl_ThenTypingStaysThere()
     {
-        FocusOrSkip("one\ntwo");
+        Focus("one\ntwo");
         Click(GetStartOfRow(1));
         Press(Key.LeftControl);
         Press(Key.Enter);
@@ -463,7 +463,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     public void GivenAWordOfCharactersWithTwoBytes_WhenItWraps_ThenTypingGoesBetweenThem()
     {
         var word = new string('é', 60);
-        FocusOrSkip(word);
+        Focus(word);
         Click(GetStartOfRow(1));
 
         Type('|');
@@ -477,7 +477,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     [Fact]
     public void GivenAFieldWithText_WhenTabIsPressed_ThenTheFieldIsLeft()
     {
-        FocusOrSkip("one");
+        Focus("one");
 
         Press(Key.Tab);
         Show();
@@ -601,20 +601,16 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void FocusOrSkip(string text)
+    private void Focus(string text)
     {
-        InitializeOrSkip(text);
+        Initialize(text);
         Show();
         Click(GetEndOfRow(0));
     }
 
-    private void InitializeOrSkip(string text)
+    private void Initialize(string text)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _text = StringBounded.Create(Memory.Allocator, Capacity);
         _ = _text.Append(Encoding.UTF8.GetBytes(text));
     }

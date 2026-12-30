@@ -40,7 +40,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAMenuBar_WhenAToolbarIsShown_ThenItsWidgetsAreInARowInTheMiddleUnderTheMenuBar()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Assert.True(StudioUi.State.Windows[ToolbarIndex].IsHidden);
         Show();
@@ -60,7 +60,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenNoMenuBar_WhenAToolbarIsShown_ThenItIsAtTheTop()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasMenuBar = false;
 
         Show();
@@ -80,7 +80,7 @@ public sealed class StudioUiToolbarTests : IDisposable
         float space,
         float height)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Ui.Settings.RowHeight = rowHeight;
         Ui.Settings.Space1 = space;
 
@@ -106,7 +106,7 @@ public sealed class StudioUiToolbarTests : IDisposable
         bool hasToolbar,
         int barsHeight)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         _hasMenuBar = hasMenuBar;
@@ -120,7 +120,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAScaleOfThree_WhenTheBarsAreShown_ThenTheFreeAreaIsInTheScreensPixels()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         StudioUiTestFrame.Begin(1000, 701, 3);
         ShowBars();
@@ -132,7 +132,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAScreenLowerThanTheBars_WhenTheyAreShown_ThenTheFreeAreaIsNotEmpty()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         StudioUiTestFrame.Begin(Size, 40, 1);
         ShowBars();
@@ -144,7 +144,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAToolbar_WhenAButtonInItIsClicked_ThenTheButtonSaysSo()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -156,7 +156,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAWindowBehindAToolbar_WhenTheMouseIsOnBoth_ThenTheToolbarIsOverItAndNotLevelWithTheMenuBar()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Show();
         StudioUiTestFrame.GetLayer(Window.Id).Rectangle = new UiRectangle { Size = new Vector2(Size) };
@@ -177,7 +177,7 @@ public sealed class StudioUiToolbarTests : IDisposable
         bool hasToolbar,
         float top)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasMenuBar = hasMenuBar;
         _hasToolbar = hasToolbar;
 
@@ -190,7 +190,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenATallWindow_WhenItIsShownUnderTheBars_ThenItEndsAboveTheScreensBottom()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         for (var frame = 0; frame < 4; frame++)
         {
@@ -204,7 +204,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void WhenAStatusBarIsShown_ThenADockAndTheFreeAreaEndAboveIt()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginStatusBar();
         StudioUi.EndStatusBar();
@@ -221,7 +221,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void WhenTextsAndAButtonAreShownInAStatusBar_ThenAllAreInTheMiddleOfItsRow()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginStatusBar();
         StudioUi.Text("Ready"u8);
@@ -243,7 +243,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenAToolbarBeginsInsideOfIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, default));
 
@@ -256,7 +256,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenNoToolbar_WhenAToolbarIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.EndToolbar();
@@ -267,7 +267,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAToolbarThatBegan_WhenAWindowIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginToolbar();
 
@@ -283,7 +283,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [InlineData(20, 16)]
     public void GivenALeadingZone_WhenAToolbarIsShown_ThenTheOtherWidgetsAreInTheMiddleOrRightOfIt(int leadingCount, int spaceAfter)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _leadingCount = leadingCount;
 
         Show();
@@ -302,7 +302,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenAToolbarWithAWidget_WhenItsLeadingZoneBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginToolbar();
         _ = StudioUi.Button("First"u8);
@@ -316,7 +316,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenNoLeadingZone_WhenOneIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginToolbar();
 
@@ -329,7 +329,7 @@ public sealed class StudioUiToolbarTests : IDisposable
     [Fact]
     public void GivenALeadingZoneThatBegan_WhenTheToolbarIsEnded_ThenItIsAProblemAndTheNextFrameHasNone()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginToolbar();
         StudioUi.BeginToolbarLeading();
@@ -443,14 +443,5 @@ public sealed class StudioUiToolbarTests : IDisposable
             MousePosition = position
         };
         return Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

@@ -53,7 +53,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [InlineData(2)]
     public void WhenAMenuBarAndDocksAreShown_ThenTheFreeAreaIsWhatTheyLeaveInPixels(int scale)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width * scale, Height * scale, scale);
         StudioUi.BeginMenuBar();
         StudioUi.EndMenuBar();
@@ -69,7 +69,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenDocksInTheFrameBefore_WhenAFrameBeginsWithoutThem_ThenTheFreeAreaIsTheWholeScreen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         ShowEveryDock();
 
@@ -82,7 +82,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenDocks_WhenAWindowIsShownInEach_ThenItFillsItsDockUnderTheTabs()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         ShowEveryDock();
 
@@ -109,7 +109,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [InlineData(2)]
     public void GivenDocks_WhenAWindowIsFilling_ThenItIsWhatTheyLeaveWithoutATitle(int scale)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width * scale, Height * scale, scale);
         ShowEveryDock();
         var options = new StudioUiWindowOptions { IsFilling = true };
@@ -131,7 +131,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [InlineData(3, 1)]
     public void GivenASmallScreen_WhenDocksAreShown_ThenTheyLeaveRoomForTheGame(int width, int height)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         StudioUiTestFrame.Begin(width, height, 1);
         ShowEveryDock();
@@ -144,7 +144,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockWithTabs_WhenATabIsClicked_ThenItIsChosen()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Click(GetCenter(_tabs[1]));
@@ -158,7 +158,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [InlineData(1)]
     public void GivenADockWithTabs_WhenATabsCloseButtonIsClicked_ThenItClosesWithoutBeingChosen(int tab)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Click(GetCloseButton(_tabs[tab]));
@@ -171,7 +171,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenAFocusedTab_WhenTheArrowsArePressed_ThenTheyChooseTheTabsNextToTheActiveOne()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         KeyDown(Key.Tab);
 
@@ -196,7 +196,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenTheActiveTabsCloseButtonIsFocused_WhenEnterIsPressed_ThenTheTabCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _active = 1;
         Show();
         KeyDown(Key.Tab);
@@ -210,7 +210,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockWithTabs_WhenTheyDoNotFit_ThenTheyGetNarrower()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowTabs(LeftSize);
         ShowTabs(LeftSize);
         var width = _tabs[2].Position.X + _tabs[2].Size.X;
@@ -234,7 +234,7 @@ public sealed class StudioUiDocksTests : IDisposable
         float movedX,
         float movedY)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var position = new Vector2(x, y);
         ShowFloating(position, false);
         Assert.Equal((x, y), (Floating.Position.X, Floating.Position.Y));
@@ -251,7 +251,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenAUiThatHadDocks_WhenANewOneIsInitialized_ThenItForgetsThem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowFloating(FloatingPosition, true);
         StudioUi.Shutdown();
         Ui.Shutdown();
@@ -266,7 +266,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void WhenADockedWindowIsShown_ThenWhatIsInItStartsUnderTheTabs()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
 
         Show();
 
@@ -276,7 +276,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenAClickedDockedWindow_WhenTheMouseIsOnAFloatingOneOverIt_ThenItIsOnTheFloatingOne()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _hasFloating = true;
         Show();
         Show();
@@ -300,7 +300,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADock_WhenTheMouseMovesOnIt_ThenTheMouseIsTakenFromTheGame()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -312,7 +312,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockedWindow_WhenWhatIsInItGetsTaller_ThenItScrolls()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Show();
         Assert.False(Docked.IsScrolling);
@@ -340,7 +340,7 @@ public sealed class StudioUiDocksTests : IDisposable
         float rightSize,
         float bottomSize)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowDocks(1);
 
         DragSplitter(dock, new Vector2(movementX, movementY), 1);
@@ -353,7 +353,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenAScaleOfTwo_WhenADocksInnerEdgeIsDragged_ThenItFollowsTheMouse()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowDocks(2);
 
         DragSplitter(StudioUiDock.Left, new Vector2(50, 0), 2);
@@ -370,7 +370,7 @@ public sealed class StudioUiDocksTests : IDisposable
         float movement,
         float size)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _width = width;
         ShowDocks(1);
 
@@ -382,7 +382,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockDraggedPastItsSmallestSize_WhenTheMouseComesBack_ThenItWaitsForTheMouse()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowDocks(1);
         var splitter = GetSplitterCenter(StudioUiDock.Left);
         Drag(splitter, splitter - new Vector2(250, 0), 1);
@@ -400,7 +400,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockThatASmallScreenMakesSmaller_WhenItIsDragged_ThenItKeepsItsSizeUntilTheEdgeMoves()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _width = 600;
         ShowDocks(1);
         DragSplitter(StudioUiDock.Left, Vector2.Zero, 1);
@@ -414,7 +414,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenAFocusedInnerEdgeAfterTheTabs_WhenTheArrowsArePressed_ThenTheDockIsResized()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         KeyDown(Key.Tab);
         KeyDown(Key.Tab);
@@ -436,7 +436,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADock_WhenTheMouseMovesOnItsInnerEdgeAndAway_ThenTheEdgeIsLitMeanwhile()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         ShowDocks(1);
         Assert.False(IsEdgeLit());
 
@@ -452,7 +452,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenNoDock_WhenAWindowIsShownInOne_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         var dock = StudioUiDock.Left;
 
@@ -462,7 +462,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenNoDock_WhenATabIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         var isOpen = true;
         var dock = StudioUiDock.Left;
@@ -473,7 +473,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenNoDock_WhenADockIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
 
         AssertProblem("without an StudioUi.BeginDock", StudioUi.EndDock);
@@ -482,7 +482,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void WhenADockBeginsAtNoSideOfTheScreen_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
 
         AssertProblem("takes a side of the screen", () => StudioUi.BeginDock(StudioUiDock.None, ref _leftSize));
@@ -491,7 +491,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockThatBegan_WhenAnotherBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         StudioUi.BeginDock(StudioUiDock.Left, ref _leftSize);
 
@@ -501,7 +501,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockThatBegan_WhenAWindowIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         StudioUi.BeginDock(StudioUiDock.Left, ref _leftSize);
 
@@ -511,7 +511,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockThatEnded_WhenAnotherBeginsAtItsSide_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         StudioUi.BeginDock(StudioUiDock.Left, ref _leftSize);
         StudioUi.EndDock();
@@ -522,7 +522,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [Fact]
     public void GivenADockWithTabs_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         KeyDown(Key.Tab);
         Show();
@@ -612,7 +612,7 @@ public sealed class StudioUiDocksTests : IDisposable
     [InlineData(3, 20)]
     public void WhenATabIsShownWithABadgeCount_ThenItMakesRoomForItsBadge(int count, float room)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var plain = MeasureTab(0);
         var plainQuadCount = Ui.State.Quads.Count;
 
@@ -823,14 +823,5 @@ public sealed class StudioUiDocksTests : IDisposable
             MousePosition = position
         };
         return Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

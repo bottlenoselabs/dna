@@ -76,8 +76,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenAnIconOnlyButton_WhenTheMouseRestsOnIt_ThenItsTooltipShowsAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButton(WindowOptions, OneFrame);
         ShowButton(WindowOptions, OneFrame);
         Move(OnTheButton);
@@ -93,8 +92,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenADisabledIconOnlyButton_WhenTheMouseRestsOnIt_ThenItsTooltipStillShows()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowDisabledButton(OneFrame);
         ShowDisabledButton(OneFrame);
         Move(OnTheButton);
@@ -108,8 +106,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltip_WhenTheMouseLeavesAndComesBack_ThenItGoesAwayAndWaitsAgain()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         RestOnTheButton();
         Assert.True(IsTooltipAt(DrawAndRead(), ButtonMiddle, Top));
 
@@ -128,8 +125,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenTwoButtons_WhenTheMouseMovesToTheNext_ThenTheTooltipWaitsAgain()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowTwoButtons(OneFrame);
         ShowTwoButtons(OneFrame);
         Move(OnTheButton);
@@ -148,8 +144,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltip_WhenItsButtonIsPressed_ThenItIsHiddenUntilTheMouseLeaves()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         RestOnTheButton();
 
         Press(OnTheButton);
@@ -171,8 +166,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipThatDoesNotShowYet_WhenItsButtonIsClicked_ThenItStaysAway()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButton(WindowOptions, OneFrame);
         ShowButton(WindowOptions, OneFrame);
         Move(OnTheButton);
@@ -189,8 +183,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAButton_WhenItGetsKeyboardFocusAndEscapeIsPressed_ThenItsTooltipShowsAtOnceAndGoesAway()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButton(WindowOptions, OneFrame);
         Assert.True(Down(Key.Tab));
         ShowButton(WindowOptions, OneFrame);
@@ -208,8 +201,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenFocusesTooltip_WhenTheMouseIsOnALaterControlWithATooltip_ThenItIsHidden()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var onlyInPauses = MathF.Floor(ButtonMiddle - (GetTooltipWidth("Pause"u8) / 2)) + CornerRadius + 1;
         Assert.True(onlyInPauses < MathF.Floor(SecondButtonMiddle - (GetTooltipWidth("Step Forward"u8) / 2)));
         ShowTwoButtons(OneFrame);
@@ -237,8 +229,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenFocusesTooltip_WhenTheMouseIsOnAnEarlierControlWithATooltip_ThenItIsHidden()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var stepsWidth = GetTooltipWidth("Step Forward"u8);
         var onlyInSteps = MathF.Floor(SecondButtonMiddle - (stepsWidth / 2)) + stepsWidth - CornerRadius - 2;
         Assert.True(onlyInSteps > ButtonMiddle + (GetTooltipWidth("Pause"u8) / 2));
@@ -260,8 +251,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenFocusesTooltip_WhenTheMouseMovesToTheControlWithFocus_ThenItStays()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowTwoButtons(OneFrame);
         Assert.True(Down(Key.Tab));
         ShowTwoButtons(OneFrame);
@@ -278,8 +268,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltip_WhenItIsDrawn_ThenItIsUnderItsControlsMiddleAndNotCutOffByItsWindow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var width = GetTooltipWidth("Step Forward"u8);
         var left = MathF.Floor(ButtonMiddle - (width / 2));
         var right = left + width - 1;
@@ -306,8 +295,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipWithAnOddWidth_WhenItIsDrawn_ThenItStartsOnAWholePixel()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var width = GetTooltipWidth("Pause"u8);
         var left = MathF.Floor(ButtonMiddle - (width / 2));
         var right = left + width - 1;
@@ -331,8 +319,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltip_WhenItIsDrawn_ThenItIsARoundRectangleWithABorderAndItsNameInside()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var width = GetTooltipWidth("Step Forward"u8);
         var left = MathF.Floor(ButtonMiddle - (width / 2));
         RestOnTheButton();
@@ -359,8 +346,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipOverAWindowInFront_WhenItIsDrawn_ThenWhatFollowsItsButtonIsStillUnderThatWindow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButtonUnderAWindow(OneFrame);
         ShowButtonUnderAWindow(OneFrame);
         Move(OnTheButton);
@@ -376,8 +362,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipWiderThanTheScreen_WhenItIsDrawn_ThenItStartsAtTheScreensLeftEdge()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var label = "A label that is so long that its tooltip is wider than the whole screen is"u8;
         Assert.True(GetTooltipWidth(label) > Size);
         ShowField(label, OneFrame);
@@ -396,8 +381,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipAtTheScreensLeftEdge_WhenItIsDrawn_ThenItStaysOnTheScreen()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButton(LeftWindowOptions, OneFrame);
         ShowButton(LeftWindowOptions, OneFrame);
         Move(new Vector2(34, 62));
@@ -414,8 +398,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenATooltipAtTheScreensRightEdge_WhenItIsDrawn_ThenItStaysOnTheScreen()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButton(RightWindowOptions, OneFrame);
         ShowButton(RightWindowOptions, OneFrame);
         Move(new Vector2(214, 62));
@@ -435,8 +418,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [InlineData(157, 165)]
     public void GivenAControlNearTheScreensBottom_WhenItsTooltipIsDrawn_ThenItIsOverItOnlyWithoutRoomUnderIt(float windowTop, float tooltipTop)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var windowOptions = new StudioUiWindowOptions { Position = new Vector2(100, windowTop) };
         ShowButton(windowOptions, OneFrame);
         ShowButton(windowOptions, OneFrame);
@@ -454,8 +436,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAWindowInFront_WhenATooltipShowsUnderIt_ThenItIsDrawnOverThatWindow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButtonUnderAWindow(OneFrame);
         ShowButtonUnderAWindow(OneFrame);
         Move(OnTheButton);
@@ -470,8 +451,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAButtonsNameWithTwoHashes_WhenItsTooltipShows_ThenWhatFollowsThemIsLeftOut()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         RestOnTheButton();
         var named = DrawAndRead();
 
@@ -486,8 +466,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAButtonWithACaption_WhenItHasFocusAndTheMouseRestsOnIt_ThenItHasNoTooltip()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowButtonWithACaption(OneFrame);
         Assert.True(Down(Key.Tab));
         ShowButtonWithACaption(OneFrame);
@@ -505,8 +484,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAUiThatStartedAgain_WhenTheMouseMovesToAButton_ThenItsTooltipWaitsAgain()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         RestOnTheButton();
         StudioUi.Shutdown();
         Ui.Shutdown();
@@ -529,8 +507,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [InlineData(Rest, true)]
     public void GivenAFormsLabelThatDoesNotFit_WhenTheMouseRestsOnIt_ThenATooltipShowsItWholeAfterHalfASecond(double seconds, bool isShown)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         var right = ScreenMargin + GetTooltipWidth("A label that doesn't fit"u8) - 1;
         ShowField("A label that doesn't fit"u8, OneFrame);
         ShowField("A label that doesn't fit"u8, OneFrame);
@@ -550,8 +527,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAFormsLabelThatFits_WhenTheMouseRestsOnIt_ThenItHasNoTooltip()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowField("Steps"u8, OneFrame);
         ShowField("Steps"u8, OneFrame);
         Move(OnTheLabel);
@@ -567,8 +543,7 @@ public sealed class StudioUiTooltipTests : IDisposable
     [Fact]
     public void GivenAFormsLabelThatDoesNotFit_WhenTheMouseRestsOnTheFieldsValue_ThenItsTooltipDoesNotShow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize();
         ShowField("A label that doesn't fit"u8, OneFrame);
         ShowField("A label that doesn't fit"u8, OneFrame);
         Move(OnTheFieldsValue);
@@ -784,16 +759,12 @@ public sealed class StudioUiTooltipTests : IDisposable
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
 
-    private void InitializeOrSkip()
+    private void Initialize()
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn: true);
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

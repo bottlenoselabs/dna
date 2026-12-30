@@ -66,7 +66,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
     [InlineData("TimelineKey", true)]
     public void WhenAWidgetIsClickedDraggedAndTypedInto_ThenItIsUsedOnlyIfItIsNotReadOnly(string widget, bool isReadOnly)
     {
-        InitializeOrSkip();
+        Initialize();
         _isReadOnly = isReadOnly;
         Show(widget);
         var position = _widget.Position + InsideOfTheWidget;
@@ -108,7 +108,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
     [InlineData("ColorField", true)]
     public void GivenAFocusedWidget_WhenItBecomesReadOnlyAndAKeyIsPressed_ThenItIsNotUsed(string widget, bool isReadOnly)
     {
-        InitializeOrSkip();
+        Initialize();
         _number = 0.5f;
         Show(widget);
         PressKey(Key.Tab);
@@ -134,7 +134,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
     [InlineData("ContextMenu", true)]
     public void GivenAnOpenList_WhenItBecomesReadOnlyAndAnOptionIsClicked_ThenItIsNotChosen(string widget, bool isReadOnly)
     {
-        InitializeOrSkip();
+        Initialize();
         Show(widget);
         OpenList(widget);
         Assert.NotEqual(0u, StudioUi.State.OpenPopupId);
@@ -150,7 +150,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
     [InlineData("CheckboxContextMenu")]
     public void GivenAReadOnlyWidget_WhenItIsRightClicked_ThenItsContextMenuOpens(string widget)
     {
-        InitializeOrSkip();
+        Initialize();
         _isReadOnly = true;
         Show(widget);
 
@@ -162,7 +162,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
     [Fact]
     public void GivenAReadOnlyWidgetBeforeAFocusedOne_WhenAKeyIsPressed_ThenTheFocusedOneTakesIt()
     {
-        InitializeOrSkip();
+        Initialize();
         ShowReadOnlyThenCheckbox();
         PressKey(Key.Tab);
         ShowReadOnlyThenCheckbox();
@@ -181,7 +181,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
         const int number = (1 << 24) + 1;
         var scrubbed = number;
         var slid = number;
-        InitializeOrSkip();
+        Initialize();
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -414,13 +414,9 @@ public sealed class StudioUiReadOnlyTests : IDisposable
         return isScrubbed;
     }
 
-    private void InitializeOrSkip()
+    private void Initialize()
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _text = StringBounded.Create(Memory.Allocator, 16);
     }
 }

@@ -66,7 +66,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAButton_WhenTheMouseIsPressedAndReleasedOnIt_ThenItIsClickedOnce()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButton();
 
         Assert.False(ShowButton());
@@ -79,7 +79,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAButton_WhenTheMouseIsPressedElsewhereAndReleasedOnIt_ThenItIsNotClicked()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButton();
         _ = ShowButton();
 
@@ -94,7 +94,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenTwoButtonsWithTheSameLabel_WhenOneIsClicked_ThenTheirIdsTellThemApart()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowTwoButtons(out _);
         _ = ShowTwoButtons(out _);
 
@@ -107,7 +107,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenACheckbox_WhenItIsClicked_ThenItChanges()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var isOn = false;
         _ = ShowCheckbox(ref isOn);
         _ = ShowCheckbox(ref isOn);
@@ -123,8 +123,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenACheckbox_WhenItIsOn_ThenItShowsACheckMark()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var isOn = false;
         _ = ShowCheckbox(ref isOn);
         _ = ShowCheckbox(ref isOn);
@@ -146,7 +145,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [InlineData(141, 10f)]
     public void GivenASlider_WhenItIsPressed_ThenItTakesTheValueThere(float x, float expected)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var value = 2.5f;
         _ = ShowSlider(ref value);
         _ = ShowSlider(ref value);
@@ -161,7 +160,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenASlider_WhenAnotherIsShown_ThenItsNumberIsAValueThatEndsAtTheSamePlace()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var value = 2.5f;
         var whole = 2;
         var two = (uint)UiFont.GetCell(UiTextStyle.Value, new Rune('2'));
@@ -181,7 +180,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAHeldSlider_WhenTheMouseMoves_ThenItFollowsTheMouseUntilTheRelease()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var value = 0;
         _ = ShowWholeSlider(ref value);
         _ = ShowWholeSlider(ref value);
@@ -204,7 +203,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenItsTitleIsDragged_ThenItMoves()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButton();
         _ = ShowButton();
 
@@ -225,7 +224,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAnOpenWindow_WhenItsArrowIsClickedTwice_ThenItCollapsesAndOpens()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowWindow();
         Assert.True(ShowWindow());
 
@@ -239,8 +238,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAnOpenWindow_WhenItIsCollapsed_ThenItsArrowPointsRightAndNoLongerDown()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowWindow();
         _ = ShowWindow();
         var open = DrawAndRead();
@@ -260,7 +258,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAClosedPanel_WhenItsHeaderIsClickedTwice_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowHeader();
         Assert.False(ShowHeader());
 
@@ -274,8 +272,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAClosedPanel_WhenItIsOpened_ThenItsArrowPointsDownAndNoLongerRight()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowHeader();
         _ = ShowHeader();
         var closed = DrawAndRead();
@@ -294,7 +291,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenTheMouseMoves_ThenTheUiSaysWhetherItIsOnTheWindow()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButton();
         _ = ShowButton();
 
@@ -306,7 +303,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenTheMouseOnAWindow_WhenAKeyIsPressed_ThenItIsTheGames()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButton();
         _ = ShowButton();
         var keyDown = new InputEvent
@@ -321,8 +318,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenTwoOverlappingWindows_WhenTheLowerIsClicked_ThenItIsDrawnOnTop()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var whereTheyOverlap = new Vector2(39, 60);
 
         Assert.True(IsBorder(ShowOverlappingWindows(), whereTheyOverlap));
@@ -335,8 +331,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenAShapeIsAddedAfterIt_ThenTheShapeIsDrawnUnderTheWindow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var insideTheWindow = new Vector2(40, 60);
         var outsideTheWindow = new Vector2(100, 60);
 
@@ -349,8 +344,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void WhenAFittedWindowIsShown_ThenItIsDrawnFromItsSecondFrame()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var insideTheWindow = new Vector2(20, 20);
 
         Assert.False(IsWindow(ShowFittedWindow(), insideTheWindow));
@@ -360,8 +354,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void WhenAPlotIsDrawn_ThenItsLineGoesThroughItsValues()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var pixels = ShowPlot([0, 1], default);
 
@@ -373,8 +366,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithARangeInItsOptions_WhenItIsDrawn_ThenItsLineIsInThatRange()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions
         {
             Minimum = 0,
@@ -391,8 +383,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithAnOffset_WhenItIsDrawn_ThenItStartsAtTheOffset()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions { Offset = 1 };
 
         var pixels = ShowPlot([1, 0], options);
@@ -404,8 +395,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAQueueThatLostItsFirstValue_WhenItIsPlotted_ThenThePlotStartsAtItsFront()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var values = default(QueueBoundedInline<float, TwoValues>);
         _ = values.Enqueue(9);
         _ = values.Enqueue(0);
@@ -422,8 +412,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void WhenAValueThatIsNotANumberIsPlotted_ThenThePlotHasAGap()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var pixels = ShowPlot([0, float.NaN, 1], default);
 
@@ -435,8 +424,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithAColumnPerValue_WhenItIsDrawn_ThenItEndsAtTheRightAndNothingIsBeforeItsFirst()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions { HasColumnPerValue = true };
 
         var pixels = ShowPlot([0, 1], options);
@@ -450,8 +438,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithMoreValuesThanColumns_WhenItIsDrawn_ThenTheFirstValuesAreLeftOut()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions { HasColumnPerValue = true };
         var values = new float[PlotColumnCount + 1];
         values[0] = 1;
@@ -465,8 +452,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithAGap_WhenTheMouseIsOnTheGap_ThenNoValueIsShown()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions { HasColumnPerValue = true };
         _ = ShowPlot([0, 1], options);
 
@@ -484,8 +470,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlotWithANameAndAnOverlay_WhenItIsDrawn_ThenTheyAreAtItsTopLeftAndTopRight()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions { Overlay = "9"u8 };
 
         var named = ShowPlot(
@@ -503,8 +488,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void WhenAPlotOfBarsIsDrawn_ThenItFillsUnderEachValue()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var bars = new StudioUiPlotOptions { Kind = StudioUiPlotKind.Bars };
 
         var barPixels = ShowPlot([0, 1], bars);
@@ -518,8 +502,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAThresholdWithALabel_WhenItsPlotIsDrawn_ThenItIsADashedLineInTheWarningColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var labelled = new StudioUiPlotOptions
         {
             Threshold = 0.5f,
@@ -538,8 +521,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAThresholdAboveTheValues_WhenItsPlotIsDrawn_ThenTheRangeIsWider()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         var options = new StudioUiPlotOptions
         {
             Threshold = 2,
@@ -556,8 +538,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAPlot_WhenTheMouseIsOnIt_ThenThePlotShowsWhereItIs()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowPlot([0, 1], default);
         _ = Move(PlotNearBottomLeft);
         _ = ShowPlot([0, 1], default);
@@ -571,7 +552,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAWidgetIsShown_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Assert.False(StudioUi.Button("Go"u8));
@@ -582,7 +563,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenAnotherBeginsInsideOfIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Assert.True(StudioUi.BeginWindow("Outer"u8, WindowOptions));
@@ -595,7 +576,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenNoWindow_WhenAWindowIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.EndWindow();
@@ -606,7 +587,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAsManyIdsAsTheUiHolds_WhenOneMoreIsPushed_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         for (var i = 0; i < Ui.MaximumIdDepth; i++)
         {
@@ -623,7 +604,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAnIndentedButton_WhenItIsClicked_ThenItIsFurtherRight()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowIndentedButton();
 
         Click(ButtonCenter);
@@ -636,7 +617,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsNotIndented_WhenItIsUnindented_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -649,7 +630,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsStillIndented_WhenItEnds_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -662,7 +643,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowTallerThanTheScreen_WhenTheWheelTurns_ThenItScrolls()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(ManyButtons, WindowOptions);
         _ = ShowButtons(ManyButtons, WindowOptions);
         Assert.Equal(0, ClickAfterAFrame(ManyButtons, WindowOptions, InsideFirstButton));
@@ -677,7 +658,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowThatFits_WhenTheWheelTurns_ThenItStaysWhereItIs()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(FewButtons, WindowOptions);
         _ = ShowButtons(FewButtons, WindowOptions);
 
@@ -691,7 +672,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowWithAScrollbar_WhenTheScrollbarIsDraggedDown_ThenTheWindowScrollsToTheEnd()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var options = new StudioUiWindowOptions
         {
             Position = new Vector2(10, 10),
@@ -714,8 +695,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAFittedWindowTallerThanTheScreen_WhenItIsDrawn_ThenItStopsAboveTheScreensBottom()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowButtons(ManyButtons, WindowOptions);
         _ = ShowButtons(ManyButtons, WindowOptions);
 
@@ -728,7 +708,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAFittedWindowTallerThanTheScreen_WhenItIsDraggedDown_ThenItKeepsItsHeight()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowButtons(ManyButtons, WindowOptions);
         _ = ShowButtons(ManyButtons, WindowOptions);
 
@@ -747,8 +727,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAButton_WhenTextIsOnTheSameLine_ThenItIsLevelWithTheButtonsLabel()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowButtonWithTextBesideIt();
 
         var pixels = ShowButtonWithTextBesideIt();
@@ -761,7 +740,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     [Fact]
     public void GivenAWindowWithWidgets_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var isOn = false;
         var value = 0.5f;
         ShowEverything(ref isOn, ref value);
@@ -1184,16 +1163,17 @@ public sealed class StudioUiWidgetTests : IDisposable
         return IsColor(pixels, position, UiColors.BorderStrong);
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] ShowOverlappingWindows()

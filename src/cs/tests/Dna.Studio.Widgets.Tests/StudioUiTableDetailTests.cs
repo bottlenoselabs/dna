@@ -40,7 +40,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenAClosedRow_WhenItIsClickedTwice_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
 
         Click(GetFirstRow());
@@ -54,7 +54,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenAClosedRowWithFocus_WhenEnterAndTheArrowKeysArePressed_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         while (Ui.State.FocusedId == 0 || Ui.State.FocusedId != StudioUi.State.Table.RowId)
         {
@@ -74,7 +74,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenATable_WhenARowOpens_ThenItsDetailIsUnderItAndTheNextRowMovesDown()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         Show();
         Assert.Equal(TableTop + 1 + (Line * 2), _secondRowTop);
         var closedCursor = StudioUi.State.WindowLayout.Cursor;
@@ -92,7 +92,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenTheSameButtonInTwoDetails_WhenOneIsClicked_ThenOnlyThatOneIsPressed()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _isOpen[0] = true;
         _isOpen[1] = true;
         Show();
@@ -106,7 +106,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenADetail_WhenATextIsShownInIt_ThenItIsAsWideAsTheTableLeavesRoomFor()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginOpenRow();
         StudioUi.BeginTableDetail();
 
@@ -125,7 +125,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenAClosedRow_WhenItsDetailBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginRow(false);
 
         StudioUi.BeginTableDetail();
@@ -137,7 +137,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenARowWithADetail_WhenASecondDetailBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginOpenRow();
         StudioUi.BeginTableDetail();
         StudioUi.EndTableDetail();
@@ -150,7 +150,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenADetail_WhenARowAndACellAreShownInIt_ThenEachIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginOpenRow();
         StudioUi.BeginTableDetail();
 
@@ -164,7 +164,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [Fact]
     public void GivenADetailThatWasNotBegun_WhenItIsEnded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginOpenRow();
 
         StudioUi.EndTableDetail();
@@ -177,7 +177,7 @@ public sealed class StudioUiTableDetailTests : IDisposable
     [InlineData(true)]
     public void GivenADetailThatIsNotEnded_WhenItsWindowIsEnded_ThenItIsAProblemAndTheNextWindowIsAsItWas(bool isTableEnded)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         BeginOpenRow();
         var idCount = Ui.State.Ids.Count;
         StudioUi.BeginTableDetail();
@@ -291,14 +291,5 @@ public sealed class StudioUiTableDetailTests : IDisposable
             MousePosition = position
         };
         _ = Ui.HandleEvent(inputEvent);
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

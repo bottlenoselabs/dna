@@ -52,7 +52,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAStep_WhenTheGripIsDraggedAlsoWithShiftAndAlt_ThenTheValueChangesByItForEachPixel()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 100;
         _step = 2;
         Show();
@@ -85,7 +85,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenLimits_WhenTheGripIsDraggedPastThem_ThenTheValueStopsAtThem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 40;
         _minimum = 35;
         _maximum = 50;
@@ -110,7 +110,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAFraction_WhenItsGripIsDragged_ThenItIsRoundedToItsPrecision()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _isFraction = true;
         _fraction = 1;
         _step = 0.01f;
@@ -132,7 +132,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAClickedField_WhenANumberIsTypedAndEnterIsPressed_ThenItIsCommitted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 5;
         Show();
         Click(Middle(_field));
@@ -154,7 +154,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenATypedNumber_WhenTheFieldIsLeft_ThenItIsCommitted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 5;
         Show();
         Click(Middle(_field));
@@ -172,7 +172,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenATypedNumber_WhenEscapeIsPressed_ThenItIsDiscarded()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 7;
         Show();
         Click(Middle(_field));
@@ -192,7 +192,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenANumberWithFocusFromTheKeys_WhenAnotherIsTyped_ThenItReplacesTheNumber()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 123;
         Show();
         FocusWithTheKeys();
@@ -208,7 +208,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAFocusedNumberWithAMaximum_WhenUpAndDownArePressed_ThenItStepsOnceWithinTheLimits()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 48;
         _step = 1;
         _maximum = 50;
@@ -231,7 +231,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAMaximum_WhenALargerNumberIsTypedAndEnterIsPressed_ThenItIsLimited()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 5;
         _maximum = 50;
         Show();
@@ -250,7 +250,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAMaximum_WhenALargerNumberIsTypedAndTheFieldIsLeft_ThenItIsLimited()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 5;
         _maximum = 50;
         Show();
@@ -270,7 +270,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAFocusedNumber_WhenTextThatIsNotANumberIsTyped_ThenTheValueIsKept()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 50;
         _maximum = 50;
         Show();
@@ -288,7 +288,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenATypedNumber_WhenTabMovesToAnother_ThenTheFirstIsCommittedAndTheSecondIsTypedIn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 1;
         _second = 2;
         _isSecondShown = true;
@@ -314,7 +314,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenATypedNumber_WhenShiftAndTabMoveToAnEarlierOne_ThenItIsCommittedAndTheEarlierIsTypedIn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 1;
         _second = 2;
         _isSecondShown = true;
@@ -342,7 +342,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAFocusedNumberThatIsNotShownAnymore_WhenAnotherIsClicked_ThenThatOneCanBeTyped()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 1;
         _second = 2;
         _isSecondShown = true;
@@ -367,8 +367,7 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
     [Fact]
     public void GivenAMutedGrip_WhenTheMouseMovesOverIt_ThenItIsNotMuted()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Show();
         var dot = _field.Position + new Vector2(6, 8);
 
@@ -507,16 +506,17 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

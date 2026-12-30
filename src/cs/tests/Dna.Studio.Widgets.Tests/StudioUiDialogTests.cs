@@ -53,7 +53,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogOpens_ThenItIsHiddenInItsFirstFrameThenCenteredOnTheScreen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         _isOpen = true;
 
@@ -71,7 +71,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogOpens_ThenItsButtonsAreAtTheBottomRightInTheOrderTheyAreShown()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
 
         Open();
 
@@ -87,7 +87,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogOpens_ThenItIsAsWideAsItsWidestPart()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
 
         Open();
 
@@ -99,7 +99,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialog_WhenOneOfItsButtonsIsClicked_ThenOnlyThatOneSaysSo()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Click(Middle(_action));
@@ -112,7 +112,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialog_WhenAButtonUnderItIsClicked_ThenNothingHappens()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Click(Middle(_under));
@@ -125,7 +125,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogOpensAndCloses_ThenTheUiTakesTheMouseAndTheKeysOnlyWhileItIsShown()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Assert.False(Move(Outside));
         Assert.False(Down(Key.A));
@@ -142,7 +142,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialog_WhenEscapeIsPressed_ThenItCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Assert.True(Down(Key.Escape));
@@ -156,7 +156,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialogWithAPrimaryButton_WhenEnterIsPressed_ThenTheButtonHasFocusAndIsClicked()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _actionKind = StudioUiButtonKind.Primary;
         Open();
 
@@ -169,7 +169,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialogWithoutAPrimaryButton_WhenEnterIsPressed_ThenNothingIsClicked()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Assert.True(Down(Key.Enter));
@@ -183,7 +183,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenDialog_WhenTabIsPressedAgainAndAgain_ThenItGoesRoundTheDialogsButtonsOnly()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Assert.True(Down(Key.Tab));
@@ -205,7 +205,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAFocusedWidgetUnderADialog_WhenTheDialogCloses_ThenTheWidgetHasFocusAgain()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Assert.True(Down(Key.Tab));
         Show();
@@ -225,7 +225,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenADialogOpens_ThenTheMenuCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         RightClick(Middle(_under));
         Show();
@@ -239,8 +239,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogOpens_ThenItsScrimDimsWhatIsUnderIt()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Show();
         var undimmed = DrawAndRead();
 
@@ -256,7 +255,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenADialogBeginsInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         var isOpen = true;
@@ -270,7 +269,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void GivenADialogInAFrame_WhenASecondOneBegins_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         var isOpen = true;
         Assert.True(StudioUi.BeginDialog("First"u8, ref isOpen));
@@ -286,7 +285,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [InlineData(StudioUiButtonKind.Primary, StudioUiButtonKind.Danger)]
     public void GivenADialogWithADangerOrAPrimaryButton_WhenTheOtherIsAdded_ThenItIsAProblem(StudioUiButtonKind first, StudioUiButtonKind second)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         var isOpen = true;
         Assert.True(StudioUi.BeginDialog("Destroy it?"u8, ref isOpen));
@@ -304,7 +303,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogButtonIsAddedOutsideADialog_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -317,7 +316,7 @@ public sealed class StudioUiDialogTests : IDisposable
     [Fact]
     public void WhenADialogEndsWithoutABegin_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         StudioUi.EndDialog();
@@ -437,16 +436,17 @@ public sealed class StudioUiDialogTests : IDisposable
         StudioUi.EndDialog();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

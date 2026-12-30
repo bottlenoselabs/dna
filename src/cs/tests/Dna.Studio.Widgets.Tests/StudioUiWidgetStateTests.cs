@@ -35,7 +35,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void WhenAUiIsInitializedWithoutACount_ThenItsCountIsTheDefault()
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
         Assert.Equal(0, Ui.MaximumStateCount);
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
@@ -47,7 +47,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void WhenAUiIsInitializedWithACount_ThenItHasThatCountUntilItIsShutDown()
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
 
         Assert.False(InitializeUi(MoreThanTheDefault).IsError);
         Assert.Equal(MoreThanTheDefault, Ui.MaximumStateCount);
@@ -61,7 +61,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAStateCountLeftAtZero_WhenAUiIsInitialized_ThenItIsTheDefault()
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
         var onlyShapes = new UiOptions { MaximumQuadCount = MoreThanTheDefault };
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyShapes).IsError);
@@ -74,7 +74,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAShapeCountLeftAtZero_WhenAUiIsInitialized_ThenItIsTheDefault()
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
         var onlyStates = new UiOptions { MaximumStateCount = MoreThanTheDefault };
 
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyStates).IsError);
@@ -89,7 +89,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [InlineData(OneMoreThanTheLargest)]
     public void WhenAUiIsInitializedWithACountOutOfRange_ThenItIsAnError(int maximumStateCount)
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
 
         var initialized = InitializeUi(maximumStateCount);
 
@@ -103,7 +103,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenTheDefaultCount_WhenItsMemoryIsCounted_ThenItIs160Kilobytes()
     {
-        InitializeOrSkip(Ui.DefaultMaximumStateCount);
+        Initialize(Ui.DefaultMaximumStateCount);
         var slotSize = Unsafe.SizeOf<HashMapEntry<HashKey<uint>, Vector2>>();
 
         var slotCount = HashMapFunctions.GetSlotCount(Ui.MaximumStateCount, slotSize);
@@ -114,7 +114,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void WhenHeadersThatWereNotClickedAreShown_ThenTheyHaveNoState()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
 
         for (var index = 0; index < MoreHeadersThanAUiOnceHeld; index++)
         {
@@ -128,7 +128,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAHeader_WhenItIsOpenedAndClosed_ThenItKeepsItsState()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         _ = ShowHeader(0);
 
         Click(OnTheHeader);
@@ -144,7 +144,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenMoreHeadersThanAUiOnceHeld_WhenEveryOtherIsOpened_ThenEachKeepsWhetherItIsOpen()
     {
-        InitializeOrSkip(Ui.DefaultMaximumStateCount);
+        Initialize(Ui.DefaultMaximumStateCount);
 
         for (var index = 0; index < MoreHeadersThanAUiOnceHeld; index += 2)
         {
@@ -162,7 +162,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenTwoOpenHeaders_WhenOneIsClosed_ThenTheOtherStaysOpen()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         Open(0);
         Open(1);
 
@@ -178,7 +178,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAFullUi_WhenAnotherHeaderIsClicked_ThenItIsAProblemAndTheUiKeepsWhatItHas()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         for (var index = 0; index < Few; index++)
         {
             Open(index);
@@ -201,7 +201,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAFullUi_WhenAHeaderItHasIsClicked_ThenItsStateStillChanges()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         for (var index = 0; index < Few; index++)
         {
             Open(index);
@@ -219,7 +219,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAUiThatWasShutDown_WhenItIsInitializedAgain_ThenItHasForgottenItsState()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         Open(0);
         StudioUi.Shutdown();
         Ui.Shutdown();
@@ -235,7 +235,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void GivenAClosedHeader_WhenItIsOpenedAndShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip(Few);
+        Initialize(Few);
         Open(0);
         _ = ShowHeader(1);
 
@@ -252,7 +252,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     [Fact]
     public void WhenAllTheWidgetsAUiWasInitializedForHaveState_ThenAllOfItIsKept()
     {
-        InitializeOrSkip(MoreThanTheDefault);
+        Initialize(MoreThanTheDefault);
 
         FillWithEveryOtherOpen(MoreThanTheDefault);
 
@@ -327,16 +327,14 @@ public sealed class StudioUiWidgetStateTests : IDisposable
         return initialized.IsError ? initialized.Error : StudioUi.Initialize();
     }
 
-    private static void InitializeGpuOrSkip()
+    private static void InitializeWithoutGpu()
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        Assert.False(GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
     }
 
-    private static void InitializeOrSkip(int maximumStateCount)
+    private static void Initialize(int maximumStateCount)
     {
-        InitializeGpuOrSkip();
+        InitializeWithoutGpu();
         Assert.False(InitializeUi(maximumStateCount).IsError);
         PlaceTheWindow();
     }

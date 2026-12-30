@@ -92,7 +92,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedSlider_WhenRightAndLeftArePressed_ThenItMovesByAHundredthOfItsRange()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         FocusTheSlider();
 
@@ -113,7 +113,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.RightShift)]
     public void GivenAFocusedSlider_WhenArrowsArePressedWithShift_ThenItMovesByATenthOfItsRange(Key shift)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         FocusTheSlider();
 
@@ -135,7 +135,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedSlider_WhenEndAndHomeArePressed_ThenItMovesToItsEnds()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         FocusTheSlider();
 
@@ -153,7 +153,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedSlider_WhenArrowsArePressedPastItsEnds_ThenItStopsThere()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 9.95f;
         FocusTheSlider();
 
@@ -174,7 +174,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedSlider_WhenAnArrowIsHeldOrPressedTwiceInAFrame_ThenItMovesEachTime()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         FocusTheSlider();
 
@@ -197,7 +197,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAFocusedSlider_WhenAKeyItDoesNotUseIsPressed_ThenTheKeyIsTheUisAndItDoesNotMove(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         FocusTheSlider();
 
@@ -212,7 +212,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(5, 1)]
     public void GivenAFocusedSliderWithoutARange_WhenRightAndEndArePressed_ThenItDoesNotMove(float minimum, float maximum)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 3;
         _ = ShowSlider(minimum, maximum);
         Assert.True(Down(Key.Tab));
@@ -232,7 +232,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedWholeSlider_WhenArrowsArePressed_ThenItMovesByOneAndByTenWithShift()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _whole = 50;
         _ = ShowWholeSlider();
         Assert.True(Down(Key.Tab));
@@ -263,7 +263,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenTwoSliders_WhenAnArrowAndThenTabArePressedInAFrame_ThenTheSliderThatHadFocusMoves()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         _otherValue = 5;
         ShowTwoSliders();
@@ -287,7 +287,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenTwoSliders_WhenBothGetAnArrowInAFrame_ThenOnlyTheLastMoves()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         _otherValue = 5;
         ShowTwoSliders();
@@ -308,7 +308,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedSlider_WhenArrowsArePressed_ThenTheDropdownAndTheHeaderInItsWindowStayClosed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         ShowEveryWidget();
         Assert.True(Down(Key.Tab));
@@ -330,7 +330,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenASliderBetweenTwoButtons_WhenTabIsPressed_ThenItStopsOnTheSlider()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         _ = ShowButtonsAroundASlider();
         Assert.True(Down(Key.Tab));
@@ -353,8 +353,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenASlider_WhenItGetsFocus_ThenItHasAnOutlineTwoPixelsAroundItsThumb()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowSlider(0, 10);
         _ = ShowSlider(0, 10);
         var before = DrawAndRead();
@@ -385,7 +384,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.End)]
     public void GivenAFocusedDropdown_WhenAnotherKeyAndThenDownArePressed_ThenOnlyDownOpensItsList(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
 
         Assert.True(Down(key));
@@ -404,7 +403,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAnOpenList_WhenDownAndThenAKeyThatChoosesArePressed_ThenTheNextOptionIsChosenAndItCloses(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
         OpenTheList();
 
@@ -427,7 +426,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAFocusedDropdown_WhenAKeyOpensItsList_ThenTheCurrentOptionIsHighlighted(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 2;
         FocusTheDropdown();
 
@@ -445,7 +444,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenUpIsPressedPastTheFirstOption_ThenTheHighlightStopsThere()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 1;
         FocusTheDropdown();
         OpenTheList();
@@ -462,7 +461,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenDownIsPressedPastTheLastOption_ThenTheHighlightStopsThere()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 1;
         FocusTheDropdown();
         OpenTheList();
@@ -479,7 +478,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenUpIsPressed_ThenTheOptionBeforeIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 2;
         FocusTheDropdown();
         OpenTheList();
@@ -493,7 +492,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenEndIsPressed_ThenTheLastOptionIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 1;
         FocusTheDropdown();
         OpenTheList();
@@ -507,7 +506,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenHomeIsPressed_ThenTheFirstOptionIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = 1;
         FocusTheDropdown();
         OpenTheList();
@@ -521,7 +520,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenList_WhenDownIsPressedTwiceInAFrameAndHeld_ThenTheHighlightMovesOnceAFrame()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
         Assert.True(ShowManyOptions());
@@ -543,7 +542,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAMovedHighlight_WhenEscapeClosesTheList_ThenTheValueIsKeptAndTheNextListStartsAtIt()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
         OpenTheList();
         Assert.True(Down(Key.DownArrow));
@@ -561,7 +560,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenListWithoutACurrentOption_WhenDownIsPressed_ThenTheFirstOptionIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = NoOption;
         FocusTheDropdown();
         OpenTheList();
@@ -575,7 +574,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenListWithoutACurrentOption_WhenUpIsPressed_ThenTheLastOptionIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = NoOption;
         FocusTheDropdown();
         OpenTheList();
@@ -589,7 +588,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAnOpenListWithoutACurrentOption_WhenEnterIsPressed_ThenItClosesAndNoneIsChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = NoOption;
         FocusTheDropdown();
         OpenTheList();
@@ -604,7 +603,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAListThatAKeyOpened_WhenAnOptionIsClicked_ThenItIsChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
         OpenTheList();
 
@@ -618,8 +617,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAListThatAKeyOpened_WhenTheMouseMovesAndDownIsPressed_ThenTheHighlightFollowsOnlyTheKey()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         FocusTheDropdown();
         OpenTheList();
         var opened = DrawAndRead();
@@ -643,8 +641,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAListThatTheMouseOpened_WhenTheMouseMoves_ThenTheOptionUnderItIsHighlighted()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowDropdown();
         _ = ShowDropdown();
         Click(new Vector2(60, 62));
@@ -662,7 +659,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenATallList_WhenItOpensAtItsLastOption_ThenItScrollsToThatOption()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = ManyOptions - 1;
         FocusManyOptions();
 
@@ -681,7 +678,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenATallListAtItsLastOption_WhenHomeIsPressed_ThenItScrollsToTheFirstOption()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = ManyOptions - 1;
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
@@ -703,7 +700,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(245)]
     public void GivenATallList_WhenItOpensAtAMiddleOption_ThenItScrollsUntilThatOptionIsItsLastRow(float insideOfTheLastRow)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = ManyOptions / 2;
         FocusManyOptions();
 
@@ -723,7 +720,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(103)]
     public void GivenATallListAtItsLastOption_WhenUpIsPressedOften_ThenItScrollsUntilTheHighlightIsItsFirstRow(float insideOfTheFirstRow)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = ManyOptions - 1;
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
@@ -746,7 +743,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAListThatAKeyOpened_WhenTheWheelScrollsItAndAKeyIsPressed_ThenItScrollsBackToTheHighlight()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
         Assert.True(ShowManyOptions());
@@ -766,7 +763,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAHighlightedOption_WhenItIsNotShownAnymore_ThenItIsForgotten()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheDropdown();
         OpenTheList();
         Assert.True(Down(Key.DownArrow));
@@ -785,7 +782,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAHighlightedOption_WhenTheUiStartsAgain_ThenItIsForgotten()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _current = ManyOptions - 1;
         FocusManyOptions();
         Assert.True(Down(Key.DownArrow));
@@ -811,7 +808,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedHeader_WhenRightAndLeftArePressed_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheHeader();
 
         Assert.True(Down(Key.RightArrow));
@@ -836,7 +833,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.End)]
     public void GivenAFocusedHeader_WhenAKeyThatDoesNotOpenItIsPressed_ThenNoStateIsKeptForIt(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheHeader();
 
         Assert.True(Down(key));
@@ -851,7 +848,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.Space)]
     public void GivenAWindowWhoseTitleHasFocus_WhenEnterOrSpaceIsPressedTwice_ThenItCollapsesAndOpensAgain(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
 
         Assert.True(Down(key));
@@ -876,7 +873,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
         float x,
         float y)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
 
         Assert.True(Down(key));
@@ -892,7 +889,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.RightShift)]
     public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowIsPressedWithShift_ThenItMovesByThirtyTwoPixels(Key shift)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
 
         Assert.False(Down(shift));
@@ -910,7 +907,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowIsHeldOrPressedTwiceInAFrame_ThenItMovesEachTime()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
 
         Assert.True(Repeat(Key.RightArrow));
@@ -930,7 +927,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [InlineData(Key.End)]
     public void GivenAWindowWhoseTitleHasFocus_WhenHomeOrEndIsPressed_ThenItDoesNotMove(Key key)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
 
         Assert.True(Down(key));
@@ -942,7 +939,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAFocusedWidget_WhenArrowsArePressed_ThenItsWindowDoesNotMove()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         FocusTheTitle();
         Assert.True(Down(Key.Tab));
         Assert.True(ShowWindow());
@@ -957,7 +954,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenATallWindow_WhenAnArrowMovesItUp_ThenItIsAsTallAsTheScreenUnderItsNewTop()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowATallWindow();
         ShowATallWindow();
         Assert.True(Down(Key.Tab));
@@ -975,8 +972,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAWindowWhoseTitleHasFocus_WhenAnArrowMovesIt_ThenItIsDrawnWhereItMovedTo()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         FocusTheTitle();
         var before = DrawAndRead();
 
@@ -992,8 +988,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenItsTitleGetsFocus_ThenTheTitleHasAnOutlineInsideOfItsEdge()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Assert.True(ShowWindow());
         Assert.True(ShowWindow());
         var before = DrawAndRead();
@@ -1030,7 +1025,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     [Fact]
     public void GivenAWindowWithWidgets_WhenTheArrowKeysAreUsed_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _value = 5;
         ShowEveryWidget();
         Assert.True(Down(Key.Tab));
@@ -1336,16 +1331,17 @@ public sealed class StudioUiArrowKeyTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

@@ -43,8 +43,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenAHeader_WhenABadgeIsAdded_ThenItIsAfterTheTitleInItsStatusColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var pixels = ShowHeader(3, StudioUiBadgeStatus.Error);
 
@@ -62,8 +61,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenAButton_WhenABadgeIsAdded_ThenItIsAtTheButtonsTopRightCorner()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Button("Go"u8, new StudioUiButtonOptions { Kind = StudioUiButtonKind.Primary });
@@ -81,8 +79,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenACountOfZero_WhenABadgeIsShown_ThenNothingIsDrawn()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var pixels = ShowHeader(0, StudioUiBadgeStatus.Error);
 
@@ -92,8 +89,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenACountAboveNinetyNine_WhenABadgeIsShown_ThenItShowsNinetyNineAndAPlus()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var ninetyNine = FindBounds(ShowHeader(99, StudioUiBadgeStatus.Warning), UiColors.Warning);
         var hundred = FindBounds(ShowHeader(100, StudioUiBadgeStatus.Warning), UiColors.Warning);
@@ -106,8 +102,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void WhenANeutralBadgeIsShown_ThenItIsInTheTextColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var neutral = FindBounds(ShowHeader(5, StudioUiBadgeStatus.Neutral), UiColors.Text);
 
@@ -117,8 +112,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void WhenABadgeDotIsShown_ThenItIsADotWithoutANumber()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
 
         var dot = FindBounds(ShowHeaderWithADot(), UiColors.Warning);
 
@@ -129,8 +123,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenNoWidget_WhenABadgeIsAdded_ThenItIsAProblem()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -144,8 +137,7 @@ public sealed class StudioUiBadgeTests : IDisposable
     [Fact]
     public void GivenAWidgetWithABadge_WhenASecondIsAdded_ThenItIsAProblem()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUiTestFrame.ShowCollapsedPanel("Header"u8);
@@ -222,16 +214,17 @@ public sealed class StudioUiBadgeTests : IDisposable
         return DrawAndRead();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

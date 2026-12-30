@@ -55,7 +55,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     [InlineData(2)]
     public void WhenAPictureHasTheFramesPixels_ThenItFillsTheFrameUnderItsHeader(int scale)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width * scale, Height * scale, scale);
         var pixels = StudioUi.PictureFramePixels;
         var picture = GpuDevice.CreateRenderTexture((int)pixels.X, (int)pixels.Y, GpuFormat.Rgba8Srgb).Value;
@@ -75,7 +75,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     [InlineData(StudioUiPictureState.Paused, 2)]
     public void WhenTheStateIsShown_ThenItsMarkHasItsColor(StudioUiPictureState state, int color)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
 
         _ = Show(default, state);
@@ -90,7 +90,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     [Fact]
     public void GivenNoPicture_WhenItsActionIsClicked_ThenItIsPressedOnce()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         var isPressedAtFirst = Show(default, StudioUiPictureState.NotRunning);
         var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
@@ -108,7 +108,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     [Fact]
     public void WhenAPictureFrameIsInAWindowThatDoesNotFill_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width, Height, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, new StudioUiWindowOptions { Size = new Vector2(100, 100) }));
 
@@ -154,14 +154,5 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         var isPressed = StudioUi.PictureFrame("Game"u8, picture, options);
         StudioUi.EndWindow();
         return isPressed;
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

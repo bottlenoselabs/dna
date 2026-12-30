@@ -52,7 +52,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenTwoTracks_WhenTheirTimelineIsShown_ThenItIsARulerAndARowForEachTrack()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Assert.Equal(UiSizes.RowHeight, _box.Size.Y);
 
@@ -67,7 +67,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenATimeline_WhenTheMouseIsDraggedOnItsRuler_ThenItScrubsToTheFrameUnderTheMouse()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -91,7 +91,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenATimeline_WhenTheMouseIsPressedOnALane_ThenItScrubsToo()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -106,7 +106,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenATimeline_WhenTheMouseIsDraggedBeyondItsEnds_ThenItStopsAtThem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -126,7 +126,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenATimeline_WhenAKeyIsClicked_ThenItIsSelectedWithoutScrubbing()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Show();
 
@@ -142,7 +142,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenAFocusedTimeline_WhenItsKeysArePressed_ThenArrowsMoveAFrameWithShiftTenAndHomeAndEndJump()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Show();
         Assert.True(Down(Key.Tab));
         Show();
@@ -170,8 +170,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenASelectedKey_WhenItsTimelineIsDrawn_ThenItAndThePlayheadAreInTheAccentColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _seconds = 0.7f;
         _selectedTrack = 0;
         _selectedKey = 1;
@@ -191,7 +190,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenAnOpenTimeline_WhenAWidgetIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginTimeline("Clip"u8, ref _seconds, TimelineOptions));
@@ -206,7 +205,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenAnOpenTimelineWithoutATrack_WhenAKeyIsAdded_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginTimeline("Clip"u8, ref _seconds, TimelineOptions));
@@ -221,7 +220,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void WhenATrackIsAddedOutsideATimeline_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
 
@@ -234,7 +233,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenAnOpenTimeline_WhenAnotherBeginsInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginTimeline("Outer"u8, ref _seconds, TimelineOptions));
@@ -249,7 +248,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void WhenATimelineEndsWithoutABegin_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
 
@@ -262,7 +261,7 @@ public sealed class StudioUiTimelineTests : IDisposable
     [Fact]
     public void GivenAnOpenTimeline_WhenItsWindowEnds_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions()));
         Assert.True(StudioUi.BeginTimeline("Clip"u8, ref _seconds, TimelineOptions));
@@ -406,16 +405,17 @@ public sealed class StudioUiTimelineTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

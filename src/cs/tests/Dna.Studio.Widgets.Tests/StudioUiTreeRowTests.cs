@@ -40,7 +40,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenANewBranch_WhenItIsClickedTwice_ThenItStartsClosedThenOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowBranch(out var row));
 
         Click(row.Position + (row.Size / 2));
@@ -55,7 +55,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenALeaf_WhenItIsClicked_ThenItSaysSoOnce()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowLeaf(out var row));
 
         Click(row.Position + (row.Size / 2));
@@ -67,7 +67,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenAFocusedBranch_WhenRightAndLeftArePressed_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowBranch(out _);
         Assert.True(Down(Key.Tab));
         _ = ShowBranch(out _);
@@ -84,7 +84,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenABranch_WhenItOpens_ThenRowsUnderItSpanItsWidthAndWhatIsUnderItIsIndented()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowBranchWithALeaf(out var branch, out _, out _));
         Click(branch.Position + (branch.Size / 2));
 
@@ -99,7 +99,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenATreeInAPanel_WhenItsBranchOpens_ThenItStartsALevelInAndItsRowsSpanThePanel()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowBranchInAPanel(out var header, out var branch, out _));
         Click(branch.Position + (branch.Size / 2));
 
@@ -114,7 +114,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenBranchesWithTheSameLabelUnderTwoBranches_WhenOneIsClicked_ThenOnlyThatOneOpens()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowTwoBranches(out var first, out var second, out _);
         Click(first.Position + (first.Size / 2));
         _ = ShowTwoBranches(out _, out second, out _);
@@ -130,8 +130,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenASelectedRow_WhenItIsDrawn_ThenOnlyItIsFilledWithTheToggleColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         BeginFrame();
         var options = new StudioUiTreeRowOptions
         {
@@ -152,8 +151,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenARowWithATrailingText_WhenItIsDrawn_ThenTheTextIsAtItsRightEnd()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         BeginFrame();
         var options = new StudioUiTreeRowOptions
         {
@@ -173,7 +171,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void WhenATreeRowEndsWithoutABegin_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginFrame();
 
         StudioUi.EndTreeRow();
@@ -185,7 +183,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     [Fact]
     public void GivenABranchThatWasNotEnded_WhenTheNextFrameIsShown_ThenItDoesNotHaveTheProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowBranch(out var row));
         Click(row.Position + (row.Size / 2));
         BeginFrame();
@@ -383,16 +381,17 @@ public sealed class StudioUiTreeRowTests : IDisposable
         return false;
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

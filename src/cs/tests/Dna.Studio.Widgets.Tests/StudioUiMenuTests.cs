@@ -52,7 +52,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAClosedMenu_WhenItsTitleIsClickedTwice_ThenItOpensAndCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowBar();
         Assert.False(_isFileOpen);
 
@@ -71,7 +71,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenuOverAWindow_WhenAnItemIsClicked_ThenTheItemSaysSoAndTheMenuCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
         Assert.True(Contains(_window, Middle(_open)));
 
@@ -88,7 +88,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenTheMouseMovesOverAnItem_ThenItIsHighlighted()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
         Assert.Equal(0u, StudioUi.State.HighlightedId);
 
@@ -101,7 +101,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenADisabledItemIsClicked_ThenItIsNotChosenAndTheMenuStaysOpen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
 
         Click(Middle(_disabled));
@@ -115,7 +115,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenTheMouseMovesOverAnotherTitle_ThenThatMenuOpensInstead()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Move(Middle(_edit));
         ShowBar();
         ShowBar();
@@ -134,7 +134,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAFocusedMenu_WhenDownAndEnterArePressed_ThenItOpensAndTheItemAfterADisabledOneIsChosen()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowBar();
         Assert.True(Down(Key.Tab));
         ShowBar();
@@ -156,7 +156,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenRightAndLeftArePressed_ThenTheySwitchMenusAndGoRoundTheBar()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
 
         Assert.True(Down(Key.RightArrow));
@@ -178,7 +178,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenu_WhenEscapeIsPressed_ThenItCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
 
         Assert.True(Down(Key.Escape));
@@ -190,7 +190,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAMenuBar_WhenAWindowIsShown_ThenItStaysUnderTheBar()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowBar();
 
         ShowBar();
@@ -201,8 +201,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAWindowUnderTheMenuBar_WhenTheyAreDrawn_ThenTheBarsLineIsOverTheWindowsShadow()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowBar();
         ShowBar();
 
@@ -215,7 +214,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenNoMenuBar_WhenAWindowIsShown_ThenItStaysWhereItIs()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -228,8 +227,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenACheckedItemWithAShortcut_WhenItsMenuIsDrawn_ThenItHasAMarkAndTheShortcutIsAtTheRight()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         OpenFile();
         ShowCheckedMenu(out _, out _);
         ShowCheckedMenu(out var checkedItem, out var uncheckedItem);
@@ -246,8 +244,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnItemWithAShortcut_WhenItsMenuIsDrawn_ThenTheShortcutIsInMonoAtTheRight()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         OpenFile();
         ShowCheckedMenu(out _, out _);
         ShowCheckedMenu(out var item, out _);
@@ -278,7 +275,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAMenuWithoutCheckableItems_WhenItIsShown_ThenItHasNoCheckColumn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
 
         ShowLongItemMenu(false, out _);
@@ -291,7 +288,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenACheckableItemThatIsUnchecked_WhenItsMenuIsShown_ThenItKeepsTheCheckColumn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
 
         ShowLongItemMenu(true, out _);
@@ -304,7 +301,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAMenuWithACheckableItem_WhenItIsFirstShown_ThenItFitsItsItems()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowBar();
         Click(Middle(_file));
         ShowLongItemMenu(true, out _);
@@ -320,7 +317,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAnOpenMenuThatIsWider_WhenAnotherMenuOpens_ThenItIsNoWiderThanItsOwnItems()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenFile();
         ShowLongItemMenu(false, out _);
         ShowLongItemMenu(false, out var longItem);
@@ -337,8 +334,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAMenuWithoutCheckableItems_WhenItIsDrawn_ThenItsLabelIsAtThePadding()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         OpenFile();
         ShowLongItemMenu(false, out _);
         ShowLongItemMenu(false, out var item);
@@ -353,7 +349,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void WhenAMenuItemIsAddedOutsideAMenu_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -366,7 +362,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void WhenAMenuBeginsOutsideTheMenuBar_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
 
         Assert.False(StudioUi.BeginMenu("File"u8));
@@ -377,7 +373,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void GivenAWindow_WhenAMenuBarBeginsInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
 
@@ -390,7 +386,7 @@ public sealed class StudioUiMenuTests : IDisposable
     [Fact]
     public void WhenAMenuEndsWithoutABegin_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         StudioUi.BeginMenuBar();
 
@@ -565,16 +561,17 @@ public sealed class StudioUiMenuTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

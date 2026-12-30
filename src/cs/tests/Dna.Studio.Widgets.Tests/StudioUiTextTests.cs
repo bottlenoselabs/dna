@@ -39,7 +39,7 @@ public sealed class StudioUiTextTests : IDisposable
         float spaceAbove,
         float lineHeight)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         var top = StudioUi.State.WindowLayout.Cursor;
@@ -69,7 +69,7 @@ public sealed class StudioUiTextTests : IDisposable
     [InlineData(StudioUiTextColor.Error)]
     public void WhenTextHasAnIconAndAColor_ThenBothAreInThatColorAndTheIconIsBeforeIt(StudioUiTextColor color)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
         var quadCount = Ui.State.Quads.Count;
         var options = new StudioUiTextOptions
@@ -90,7 +90,7 @@ public sealed class StudioUiTextTests : IDisposable
     [Fact]
     public void WhenWrappedTextHasAnIcon_ThenItsLinesAreBesideTheIcon()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
         var quadCount = Ui.State.Quads.Count;
         var options = new StudioUiTextOptions
@@ -113,7 +113,7 @@ public sealed class StudioUiTextTests : IDisposable
     [Fact]
     public void GivenALongTextWithAnIcon_WhenItIsWrapped_ThenItStaysInTheWindow()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = BeginWindow();
         var options = new StudioUiTextOptions { Icon = UiIcon.Error };
         var contentWidth = StudioUi.State.WindowLayout.ContentWidth;
@@ -127,7 +127,7 @@ public sealed class StudioUiTextTests : IDisposable
     [Fact]
     public void WhenWrappedTextIsInAStyle_ThenItsLinesAreAsHighAsTheStyles()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = BeginWindow();
         var options = new StudioUiTextOptions { Style = UiTextStyle.Body };
 
@@ -141,7 +141,7 @@ public sealed class StudioUiTextTests : IDisposable
     [Fact]
     public void WhenOnlyAnIconIsShown_ThenItTakesNoRoomForText()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         _ = BeginWindow();
         var options = new StudioUiTextOptions { Icon = UiIcon.Assistant };
 
@@ -154,7 +154,7 @@ public sealed class StudioUiTextTests : IDisposable
     [Fact]
     public void WhenATagIsShown_ThenItHasABorderAroundMutedText()
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         var top = BeginWindow();
         var quadCount = Ui.State.Quads.Count;
 
@@ -204,14 +204,5 @@ public sealed class StudioUiTextTests : IDisposable
         {
             Assert.Equal(quads[half + i], quads[i]);
         }
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }

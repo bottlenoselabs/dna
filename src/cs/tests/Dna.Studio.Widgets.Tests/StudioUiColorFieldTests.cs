@@ -58,7 +58,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void WhenTheFieldIsClickedTwice_ThenThePickerOpensAndClosesWithoutAChange()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         Assert.False(_isChanged);
 
@@ -74,7 +74,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPicker_WhenTheMouseIsDraggedInTheSquare_ThenTheSaturationAndBrightnessFollowIt()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Send(InputEventType.MouseMove, PickerTopLeft + new Vector2(50, 50));
@@ -97,7 +97,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPicker_WhenTheHueSliderIsClicked_ThenTheHueIsSet()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
 
         Click(HueLeft + new Vector2((ThumbSize / 2) + ((SquareWidth - ThumbSize) / 3), 0));
@@ -109,7 +109,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAColor_WhenItIsMadeBlackAndBrightAgain_ThenItsHueIsKept()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _color = Blue;
         Open();
 
@@ -126,7 +126,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAColorTheGameChanged_WhenTheSquareIsClicked_ThenThePickerGoesOnFromThatColor()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         _color = Blue;
         Show();
@@ -140,7 +140,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAPickerOpenedWithKeys_WhenAnArrowIsPressed_ThenItMovesInTheSquareAndFurtherWithShift()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
 
         Assert.True(Down(Key.LeftArrow));
@@ -158,7 +158,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAFocusedHueSlider_WhenAnArrowIsPressed_ThenTheHueMoves()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
         Assert.True(Down(Key.Tab));
         Show();
@@ -172,7 +172,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPicker_WhenItBecomesReadOnlyAndIsClicked_ThenTheColorStays()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         _isReadOnly = true;
 
@@ -189,7 +189,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [InlineData(true)]
     public void GivenAPickerOpenedWithKeys_WhenItBecomesReadOnlyAndAnArrowIsPressed_ThenTheColorStays(bool isHueFocused)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
         if (isHueFocused)
         {
@@ -207,7 +207,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAPickerOpenedWithKeys_WhenEscapeIsPressed_ThenItCloses()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         OpenWithKeys();
 
         Assert.True(Down(Key.Escape));
@@ -219,7 +219,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPicker_WhenAHexIsTyped_ThenItIsTheColorOnceItIsWhole()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         Click(Hex);
         Show();
@@ -238,7 +238,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAHexThatIsNotAColor_WhenItIsLeft_ThenTheColorIsAsBeforeAndTypingEnds()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         Click(Hex);
         Show();
@@ -257,7 +257,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAHexThatIsNotAColor_WhenTheSquareIsClicked_ThenTypingEnds()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         Click(Hex);
         Show();
@@ -275,7 +275,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAHexThatWasLeftWhenItWasNotAColor_WhenItIsClickedAgain_ThenItIsTheColorsHex()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Open();
         Click(Hex);
         Show();
@@ -295,7 +295,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenNoOpacityOption_WhenAColorIsPicked_ThenTheOpacityStaysAsItIs()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _color = Red with { W = 0x99 / 255f };
         Open();
 
@@ -308,7 +308,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenTheOpacityOption_WhenAHexOfEightDigitsIsTyped_ThenItSetsTheColorAndTheOpacity()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _hasOpacity = true;
         Open();
         Click(Hex + new Vector2(0, UiSizes.RowHeight + UiSizes.Space1));
@@ -324,7 +324,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenTheOpacityOption_WhenTheOpacitySliderIsClicked_ThenTheOpacityIsSet()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _hasOpacity = true;
         Open();
 
@@ -337,7 +337,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPopover_WhenAColorFieldIsShownInIt_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         for (var frame = 0; frame < 3; frame++)
         {
             StudioUiTestFrame.Begin(Size, Size, 1);
@@ -367,8 +367,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [InlineData(150, 110)]
     public void GivenAnOpenPicker_WhenTheSquareIsPressed_ThenTheColorIsTheOneShownThere(int x, int y)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _color = Blue;
         Open();
         var pixels = DrawAndRead();
@@ -386,8 +385,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [InlineData(150)]
     public void GivenAnOpenPicker_WhenTheHueSliderIsPressed_ThenTheHueIsTheOneShownThere(int x)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Open();
         var pixels = DrawAndRead();
         var position = HueLeft + new Vector2(x + 0.5f, 0.5f);
@@ -401,7 +399,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
     [Fact]
     public void GivenAnOpenPicker_WhenItIsShown_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _hasOpacity = true;
         Open();
         Show();
@@ -530,16 +528,17 @@ public sealed class StudioUiColorFieldTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

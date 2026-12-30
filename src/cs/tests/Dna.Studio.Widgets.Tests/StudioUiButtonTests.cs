@@ -70,8 +70,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(StudioUiButtonKind.Danger, true)]
     public void GivenAButtonOfAKind_WhenItIsDrawn_ThenItIsInItsKindsColors(StudioUiButtonKind kind, bool isLit)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Move(isLit ? OnTheButton : Outside);
         var fill = GetFill(kind, isLit);
         _ = ShowButton(kind);
@@ -98,8 +97,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(StudioUiButtonKind.Danger, StudioUiButtonKind.Danger)]
     public void GivenADisabledButtonUnderTheMouse_WhenItIsDrawn_ThenItIsDimmedAndUnlit(StudioUiButtonKind kind, StudioUiButtonKind drawnKind)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Move(OnTheButton);
         _ = ShowDisabledButton(kind);
         _ = ShowDisabledButton(kind);
@@ -120,7 +118,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAButtonWithAnIcon_WhenItIsShown_ThenItHasRoomForTheIconBeforeItsLabel()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginWindow();
         _ = StudioUi.Button("Send"u8);
         var plain = StudioUi.State.WindowLayout.LastItem.Rectangle;
@@ -143,7 +141,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(true)]
     public void GivenATrailingButton_WhenItIsShown_ThenItIsAtTheEndOfItsRow(bool isOnTheSameLine)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginWindow();
         _ = StudioUi.Button("New"u8);
         var first = StudioUi.State.WindowLayout.LastItem.Rectangle;
@@ -166,7 +164,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenARowThatIsFull_WhenATrailingButtonIsShown_ThenItIsAfterTheRowsOtherWidgets()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         BeginWindow();
         StudioUi.Text("A text that is as wide as the window that it's in"u8);
         var text = StudioUi.State.WindowLayout.LastItem.Rectangle;
@@ -183,7 +181,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenADisabledButton_WhenItIsClicked_ThenItIsNotPressed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDisabledButton(StudioUiButtonKind.Default);
         _ = ShowDisabledButton(StudioUiButtonKind.Default);
 
@@ -198,8 +196,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(true)]
     public void GivenADisabledToggleButton_WhenItIsDrawn_ThenItIsDimmed(bool isOn)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _isOn = isOn;
         Move(OnTheButton);
         _ = ShowDisabledToggleButton();
@@ -225,7 +222,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(true)]
     public void GivenADisabledToggleButton_WhenItIsClicked_ThenItDoesNotChange(bool isOn)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _isOn = isOn;
         _ = ShowDisabledToggleButton();
         _ = ShowDisabledToggleButton();
@@ -239,7 +236,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenADisabledButtonBeforeAnEnabledOne_WhenTabAndEnterArePressed_ThenTheEnabledOneIsPressed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowDisabledThenEnabledButton();
         Assert.True(Down(Key.Tab));
         _ = ShowDisabledThenEnabledButton();
@@ -254,8 +251,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAButtonThatIsHeld_WhenTheMouseLeavesIt_ThenItStaysLitUntilItIsReleased()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowButton(StudioUiButtonKind.Default);
         _ = ShowButton(StudioUiButtonKind.Default);
         Press(OnTheButton);
@@ -279,8 +275,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(true)]
     public void GivenAToggleButtonThatIsOn_WhenItIsDrawn_ThenItIsFilledAsWhatIsOn(bool isLit)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         Move(isLit ? OnTheButton : Outside);
         var fill = isLit ? UiColors.Text : UiColors.ToggleOn;
         _isOn = true;
@@ -304,8 +299,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAToggleButtonThatIsOff_WhenItIsDrawn_ThenItLooksLikeAButton()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowToggleButton();
         _ = ShowToggleButton();
 
@@ -321,7 +315,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAToggleButtonThatIsOff_WhenItIsClickedTwice_ThenItTurnsOnAndOffAgain()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowToggleButton());
         Assert.False(ShowToggleButton());
 
@@ -339,7 +333,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAnIconOnlyToggleButtonThatIsOff_WhenItIsClicked_ThenItTurnsOn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowIconToggleButton());
         Assert.False(ShowIconToggleButton());
 
@@ -352,7 +346,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAFocusedToggleButton_WhenEnterIsPressed_ThenItTurnsOn()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowToggleButton();
         Assert.True(Down(Key.Tab));
         _ = ShowToggleButton();
@@ -377,7 +371,7 @@ public sealed class StudioUiButtonTests : IDisposable
         float y,
         bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowIconButton(StudioUiButtonKind.Default));
         Assert.False(ShowIconButton(StudioUiButtonKind.Default));
 
@@ -390,8 +384,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAnIconOnlyButton_WhenItIsDrawn_ThenItsIconIsInTheMiddleWithoutItsName()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowIconButtonWithoutAKind();
         ShowIconButtonWithoutAKind();
 
@@ -407,8 +400,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAnIconOnlyButtonOfAKind_WhenItIsDrawn_ThenItsIconIsInThatKindsColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowIconButton(StudioUiButtonKind.Danger);
         _ = ShowIconButton(StudioUiButtonKind.Danger);
 
@@ -423,8 +415,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAnIconOnlyToggleButtonThatIsOn_WhenItIsDrawn_ThenItsIconIsInTheColorOnWhatIsOn()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _isOn = true;
         _ = ShowIconToggleButton();
         _ = ShowIconToggleButton();
@@ -443,7 +434,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(54, true)]
     public void GivenTwoIconOnlyButtonsOnALine_WhenAPointIsClicked_ThenTheSecondStartsEightPixelsAfterTheFirst(float x, bool isOnTheSecond)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowTwoIconButtons());
         Assert.False(ShowTwoIconButtons());
 
@@ -455,7 +446,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenAnIconOnlyButtonIsShown_ThenItTakesAsMuchRoomAsARowIsHigh()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
 
         ShowIconButtonInAFittedWindow();
         ShowIconButtonInAFittedWindow();
@@ -466,7 +457,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAFocusedIconOnlyButton_WhenEnterIsPressed_ThenItIsPressed()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         _ = ShowIconButton(StudioUiButtonKind.Default);
         Assert.True(Down(Key.Tab));
         _ = ShowIconButton(StudioUiButtonKind.Default);
@@ -485,8 +476,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(StudioUiButtonKind.Primary, true)]
     public void GivenAFocusedButton_WhenItIsDrawn_ThenItsOutlineIsInTheAccentColorOrInTheTextColorIfPrimary(StudioUiButtonKind kind, bool isInTheTextColor)
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowButton(kind);
         Assert.True(Down(Key.Tab));
         _ = ShowButton(kind);
@@ -501,8 +491,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAFocusedToggleButtonThatIsOn_WhenItIsDrawn_ThenItsOutlineIsInTheAccentColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _isOn = true;
         _ = ShowToggleButton();
         Assert.True(Down(Key.Tab));
@@ -522,7 +511,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(234, false)]
     public void GivenAWideButton_WhenAPointNearItsEndIsClicked_ThenItGoesFromTheLeftToItsRowsRightEnd(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowWideButton(WindowOptions));
         Assert.False(ShowWideButton(WindowOptions));
 
@@ -535,8 +524,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAWideButton_WhenItIsDrawn_ThenItsCaptionIsInItsMiddle()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowWideButton(WindowOptions);
         _ = ShowWideButton(WindowOptions);
 
@@ -552,8 +540,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAWideButtonOfAKind_WhenItIsDrawn_ThenItIsFilledInThatKindsColor()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         ShowWidePrimaryButton();
         ShowWidePrimaryButton();
 
@@ -570,7 +557,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(234, false)]
     public void GivenAWideButtonOnAWidgetsLine_WhenAPointNearItsEndIsClicked_ThenItGoesFromTheWidgetToTheRightEnd(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowWideButtonAfterAnIconButton());
         Assert.False(ShowWideButtonAfterAnIconButton());
 
@@ -586,7 +573,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [InlineData(233, true)]
     public void GivenAnIndentedWideButton_WhenAPointNearItsEndIsClicked_ThenItStartsAtTheIndent(float x, bool isOnTheButton)
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         Assert.False(ShowIndentedWideButton());
         Assert.False(ShowIndentedWideButton());
 
@@ -598,8 +585,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAWindowThatIsTooNarrow_WhenAWideButtonIsDrawn_ThenItIsAsWideAsItsCaption()
     {
-        TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip();
+        Initialize(isDrawn: true);
         _ = ShowWideButton(NarrowWindowOptions);
         _ = ShowWideButton(NarrowWindowOptions);
 
@@ -615,7 +601,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAFittedWindow_WhenAWideButtonIsShown_ThenTheWindowIsAsWideAsTheCaptionAndStaysThatWide()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         var width = Ui.MeasureText("Add component"u8).X + (PaddingX * 2) + (WindowPadding * 2);
 
         _ = ShowWideButton(FittedWindowOptions);
@@ -630,7 +616,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAWideButtonThatFillsItsRow_WhenSameLineIsCalled_ThenItIsAProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.WideButton("Add component"u8);
@@ -644,7 +630,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenAButtonOfEachOtherKind_WhenSameLineIsCalledAfterIt_ThenItIsNoProblem()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
         _ = StudioUi.Button("Go"u8, new StudioUiButtonOptions { Kind = StudioUiButtonKind.Primary });
@@ -667,7 +653,7 @@ public sealed class StudioUiButtonTests : IDisposable
     [Fact]
     public void GivenButtonsThatWereShown_WhenTheyAreShownAgain_ThenNoGarbageIsMade()
     {
-        InitializeOrSkip();
+        Initialize(isDrawn: false);
         ShowEveryButton();
         Assert.True(Down(Key.Tab));
         ShowEveryButton();
@@ -1031,16 +1017,17 @@ public sealed class StudioUiButtonTests : IDisposable
         StudioUi.EndWindow();
     }
 
-    private void InitializeOrSkip()
+    private void Initialize(bool isDrawn)
     {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
+        StudioUiTestFrame.Initialize(isDrawn);
+        if (!isDrawn)
+        {
+            return;
+        }
+
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 
     private uint[] DrawAndRead()

@@ -38,7 +38,7 @@ public sealed class StudioUiSettingsTests : IDisposable
     [MemberData(nameof(Sizes))]
     public void WhenASizeIsChanged_ThenWhatIsDrawnChangesFromTheNextFrame(string name)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         FocusTheFirstWidget();
         var before = GetQuads();
 
@@ -57,7 +57,7 @@ public sealed class StudioUiSettingsTests : IDisposable
     [MemberData(nameof(Colors))]
     public void WhenAColorIsChanged_ThenWhatIsDrawnChangesFromTheNextFrame(string name)
     {
-        InitializeOrSkip();
+        StudioUiTestFrame.Initialize(isDrawn: false);
         for (var frame = 0; frame < 3; frame++)
         {
             Begin();
@@ -185,14 +185,5 @@ public sealed class StudioUiSettingsTests : IDisposable
         Assert.True(StudioUi.BeginDialog("Sure?"u8, ref _isDialogOpen));
         _ = StudioUi.DialogButton("Yes"u8, new StudioUiButtonOptions { Kind = StudioUiButtonKind.Primary });
         StudioUi.EndDialog();
-    }
-
-    private static void InitializeOrSkip()
-    {
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        Assert.False(StudioUi.Initialize().IsError);
     }
 }
