@@ -3,12 +3,15 @@
 
 using bottlenoselabs.Dna.Studio;
 
+const int GeneralMegabytes = 512;
+
 var appOptions = new AppOptions
 {
     Id = "bottlenoselabs.dna.studio"u8,
     Version = GameBuild.Version,
     Title = "DNA Studio"u8,
     Width = 1280,
-    Height = 800
+    Height = 800,
+    Memory = new MemoryOptions { GeneralBudget = GeneralMegabytes * MemoryOptions.Megabyte }
 };
 return App.Run<StudioGame>(appOptions);

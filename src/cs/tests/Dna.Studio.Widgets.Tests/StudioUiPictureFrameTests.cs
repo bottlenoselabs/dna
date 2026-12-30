@@ -189,6 +189,39 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     }
 
     [Fact]
+    public void WhenACapturedFrameIsShown_ThenItsPictureKeepsItsShapeUnderTheHeaderAndTheNextWidgetIsBelow()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        var picture = GpuDevice.CreateRenderTexture(160, 80, GpuFormat.Rgba8Srgb).Value;
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        Assert.True(StudioUi.BeginWindow("Test"u8, new StudioUiWindowOptions { Size = new Vector2(300, 280) }));
+        var options = new StudioUiPictureFrameOptions
+        {
+            State = StudioUiPictureState.Captured,
+            StateNote = "12:04:11"u8
+        };
+
+        StudioUi.CapturedFrame(
+            "Game"u8,
+            picture,
+            100,
+            options);
+        var frame = StudioUi.State.WindowLayout.LastItem.Rectangle;
+        StudioUi.Text("Next"u8);
+        var next = StudioUi.State.WindowLayout.LastItem.Rectangle;
+        StudioUi.EndWindow();
+
+        var image = Assert.Single(GetQuads(), static quad => quad.Kind == UiQuadKind.Image);
+        Assert.Equal(new Vector2(200, 100), image.BottomRight - image.TopLeft);
+        Assert.Equal(frame.Position.Y + UiSizes.HeaderHeight, image.TopLeft.Y);
+        Assert.Equal(frame.Position.X + (frame.Size.X / 2), (image.TopLeft.X + image.BottomRight.X) / 2);
+        Assert.True(next.Position.Y >= frame.Position.Y + frame.Size.Y);
+        var mark = Assert.Single(GetQuads(), static quad => quad.ShapeBottomRight - quad.ShapeTopLeft == new Vector2(8, 8));
+        Assert.Equal((Ui.Colors.Text, 1), (mark.Color, mark.CornerRadii.X));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void WhenAPictureFrameIsInAWindowThatDoesNotFill_ThenItIsAProblem()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);

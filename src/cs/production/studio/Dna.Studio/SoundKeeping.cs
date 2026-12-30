@@ -93,9 +93,9 @@ internal static class SoundKeeping
     private static void WriteOrigin(in SoundDraft draft, StringBounded origin)
     {
         _ = origin.Append("{\n  \"prompt\": \""u8);
-        _ = JsonFunctions.AppendEscaped(origin, draft.Prompt);
+        JsonFunctions.AppendEscaped(origin, draft.Prompt);
         _ = origin.Append("\",\n  \"service\": \"Claude Code\",\n  \"model\": \""u8);
-        _ = JsonFunctions.AppendEscaped(origin, draft.Model);
+        JsonFunctions.AppendEscaped(origin, draft.Model);
         _ = origin.AppendFormat("\",\n  \"date\": \"{0:yyyy-MM-dd}\",\n"u8, DateTime.Now);
         _ = origin.AppendFormat("  \"hash\": \"{0:x16}\"\n"u8, Utf8.GetHash(draft.Recipe.AsUtf8()));
         _ = origin.Append("}\n"u8);

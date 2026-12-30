@@ -55,6 +55,38 @@ internal static class JsonFunctions
         return default;
     }
 
+    public static void AppendEscaped(StringBounded json, StringSpan text)
+    {
+        var rest = text.AsUtf8();
+        while (!rest.IsEmpty)
+        {
+            var plainLength = 0;
+            while (plainLength < rest.Length && !IsEscaped(rest[plainLength]))
+            {
+                plainLength++;
+            }
+
+            _ = json.Append(rest[..plainLength]);
+            rest = rest[plainLength..];
+            if (rest.IsEmpty)
+            {
+                return;
+            }
+
+            if (rest[0] is (byte)'"' or (byte)'\\')
+            {
+                _ = json.Append("\\"u8);
+                _ = json.Append(rest[..1]);
+            }
+            else
+            {
+                _ = json.AppendFormat("\\u{0:x4}"u8, rest[0]);
+            }
+
+            rest = rest[1..];
+        }
+    }
+
     public static bool AppendUnescaped(StringBounded text, ReadOnlySpan<byte> escapedText)
     {
         var rest = escapedText;
@@ -82,24 +114,6 @@ internal static class JsonFunctions
         }
 
         return true;
-    }
-
-    public static bool AppendEscaped(StringBounded json, StringSpan text)
-    {
-        var isWhole = true;
-        foreach (var character in text.AsUtf8())
-        {
-            isWhole &= character switch
-            {
-                (byte)'"' => json.Append("\\\""u8),
-                (byte)'\\' => json.Append("\\\\"u8),
-                (byte)'\n' => json.Append("\\n"u8),
-                < (byte)' ' => json.Append(" "u8),
-                _ => json.Append(new ReadOnlySpan<byte>(in character))
-            };
-        }
-
-        return isWhole;
     }
 
     private static bool TryAppend(StringBounded text, ReadOnlySpan<byte> utf8)
@@ -232,6 +246,11 @@ internal static class JsonFunctions
         }
 
         return i;
+    }
+
+    private static bool IsEscaped(byte character)
+    {
+        return character is < (byte)' ' or (byte)'"' or (byte)'\\';
     }
 
     private static int GetDepthChange(byte character)

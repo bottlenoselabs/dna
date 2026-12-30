@@ -3,7 +3,8 @@
 
 namespace bottlenoselabs.Dna.Runtime;
 
-internal static class Png
+[PublicAPI]
+public static class Png
 {
     private const int StoredBlockLength = 65535;
     private const int BytesPerPixel = 3;
@@ -31,6 +32,13 @@ internal static class Png
         bool isBgra,
         Span<byte> destination)
     {
+        var isWhole = width > 0 && height > 0 && height <= pixels.Length / TextureBytesPerPixel / width;
+        if (!isWhole || destination.Length < GetLength(width, height))
+        {
+            Checks.Fail("An image of {0} × {1} pixels doesn't fit in the bytes that Png.Write was given."u8, width, height);
+            return 0;
+        }
+
         Span<uint> crcTable = stackalloc uint[CrcTableLength];
         MakeCrcTable(crcTable);
         destination[0] = 0x89;

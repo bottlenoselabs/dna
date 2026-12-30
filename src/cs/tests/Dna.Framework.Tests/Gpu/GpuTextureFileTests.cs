@@ -43,6 +43,37 @@ public sealed class GpuTextureFileTests : IDisposable
         AssertPixels(texture, 10);
     }
 
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(-1, false, false)]
+    [InlineData(1, false, false)]
+    [InlineData(0, true, false)]
+    public void WhenATextureIsCreatedFromPixels_ThenItNeedsExactlyTheOnesOfItsSize(
+        int extraBytes,
+        bool hasMipmaps,
+        bool isCreated)
+    {
+        InitializeOrSkip();
+        var pixels = Enumerable.Range(1, (Width * Height * 4) + extraBytes).Select(static value => (byte)value).ToArray();
+        var options = new GpuTextureOptions
+        {
+            Width = Width,
+            Height = Height,
+            Format = GpuFormat.Bgra8Srgb,
+            HasMipmaps = hasMipmaps
+        };
+
+        var created = GpuTexture.CreateFromPixels(pixels, options);
+
+        Assert.Equal(isCreated, !created.IsError);
+        if (isCreated && TestGpu.Draws)
+        {
+            var read = new byte[pixels.Length];
+            created.Value.ReadPixels(read);
+            Assert.Equal(pixels, read);
+        }
+    }
+
     [Fact]
     public void WhenAFileThatIsNotThereIsRead_ThenItIsAnError()
     {

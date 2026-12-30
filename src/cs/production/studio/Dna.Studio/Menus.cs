@@ -138,6 +138,13 @@ internal static class Menus
         }
 
         ref var chat = ref workspace.Chat;
+        var captureOptions = new StudioUiMenuItemOptions
+        {
+            IsDisabled = !CapturedFrameFunctions.CanCapture(workspace.GameRun),
+            Shortcut = "F1"u8
+        };
+        chat.Frame.IsCaptureAsked |= StudioUi.MenuItem("Capture Frame"u8, captureOptions);
+
         var sendOptions = new StudioUiMenuItemOptions { IsDisabled = !ChatFunctions.CanSend(chat) };
         if (StudioUi.MenuItem("Send Message"u8, sendOptions))
         {

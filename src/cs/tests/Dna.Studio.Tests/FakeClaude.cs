@@ -4,6 +4,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
@@ -28,6 +29,17 @@ internal sealed class FakeClaude : IDisposable
     public byte[] ProgramPath { get; }
 
     public string Question => File.ReadAllText(Path.Combine(_folder.FullName, "question"));
+
+    public string ChatQuestion => ReadChatContent().Last().GetProperty("text").GetString()!;
+
+    public byte[] ChatPicture
+    {
+        get
+        {
+            var picture = ReadChatContent().First();
+            return picture.GetProperty("type").GetString() == "image" ? picture.GetProperty("source").GetProperty("data").GetBytesFromBase64() : [];
+        }
+    }
 
     public string[] Arguments => File.ReadAllLines(Path.Combine(_folder.FullName, "arguments"));
 
@@ -66,5 +78,11 @@ internal sealed class FakeClaude : IDisposable
     public void Dispose()
     {
         _folder.Delete(true);
+    }
+
+    private JsonElement[] ReadChatContent()
+    {
+        var message = JsonElement.Parse(Question).GetProperty("message");
+        return [.. message.GetProperty("content").EnumerateArray()];
     }
 }
