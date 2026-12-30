@@ -129,7 +129,7 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="_DnaDeleteOldPublishedPlugins" BeforeTargets="CopyFilesToPublishDirectory" Condition=" '$(_DnaIsGame)' == 'true' ">
+  <Target Name="_DnaDeleteOldPublishedPlugins" AfterTargets="ComputeResolvedFilesToPublishList" Condition=" '$(_DnaIsGame)' == 'true' ">
     <ItemGroup>
       <_DnaOldPublishedPlugin Include="$(PublishDir)Plugins/*" />
     </ItemGroup>
