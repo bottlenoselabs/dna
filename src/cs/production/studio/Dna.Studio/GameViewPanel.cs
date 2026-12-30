@@ -41,7 +41,7 @@ internal static class GameViewPanel
             picture,
             options,
             out var area);
-        run.View.Control.Picture = new GpuViewport
+        run.View.Control.Picture = new DisplayArea
         {
             Position = area.Position * Ui.Scale,
             Size = area.Size * Ui.Scale

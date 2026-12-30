@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Display
 {
-    private static bool IsFullScreenToChange => !App.IsReplaying && Window.IsAlive && Window.IsFullScreenToChange;
+    private static bool IsFullScreenToChange => !Settings.IsReplaying && Window.IsAlive && Window.IsFullScreenToChange;
 
     internal static void RefuseFullScreen()
     {
@@ -27,7 +27,7 @@ public static partial class Display
             return;
         }
 
-        var isFullScreen = App.IsFullScreen;
+        var isFullScreen = IsFullScreen;
         foreach (var entry in Windows)
         {
             if (entry.Value.IsFullScreen == isFullScreen)

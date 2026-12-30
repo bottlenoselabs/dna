@@ -32,7 +32,7 @@ public sealed class GameControlTests : IDisposable
         _program.Destroy();
         _connection.Destroy();
         _view.Destroy();
-        App.IsMouseKeptInWindow = false;
+        Display.IsMouseKeptInWindow = false;
         Display.MouseArea = default;
         Input.IsTextAlwaysWanted = false;
         Ui.Shutdown();
@@ -222,12 +222,12 @@ public sealed class GameControlTests : IDisposable
         Assert.True(GameConnectionFunctions.TryReadTyping(ref _view, "typing 1"u8));
 
         GameControlFunctions.Update(ref _view, _program);
-        var taken = (App.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size);
+        var taken = (Display.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size);
         GameControlFunctions.GiveBack(ref _view, _program);
         GameControlFunctions.Update(ref _view, _program);
 
         Assert.Equal((true, true, new Vector2(40, 20)), taken);
-        Assert.Equal((false, false, Vector2.Zero), (App.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size));
+        Assert.Equal((false, false, Vector2.Zero), (Display.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size));
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public sealed class GameControlTests : IDisposable
         GameControlFunctions.Update(ref _view, _program);
 
         Assert.False(Handle(InputEventType.KeyDown, Key.W));
-        Assert.Equal((false, false, Vector2.Zero), (App.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size));
+        Assert.Equal((false, false, Vector2.Zero), (Display.IsMouseKeptInWindow, Input.IsTextAlwaysWanted, Display.MouseArea.Size));
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public sealed class GameControlTests : IDisposable
         CreateViewOrSkip();
         StartGame();
         _view.ShownFrame = 1;
-        _view.Control.Picture = new GpuViewport
+        _view.Control.Picture = new DisplayArea
         {
             Position = new Vector2(100, 50),
             Size = new Vector2(Width / 2, Height / 2)

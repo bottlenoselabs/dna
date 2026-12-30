@@ -8,11 +8,11 @@ public static partial class Display
     private const float PointsFromEdge = 12;
 
     private static MemoryLock _mouseAreaLock;
-    private static GpuViewport _mouseArea;
+    private static DisplayArea _mouseArea;
     private static bool _isMouseAreaChanged;
     private static bool _wasMouseToKeep;
 
-    public static GpuViewport MouseArea
+    public static DisplayArea MouseArea
     {
         get
         {
@@ -35,14 +35,14 @@ public static partial class Display
         }
     }
 
-    private static bool IsMouseToKeep => App.IsMouseKeptInWindow && !App.IsReplaying;
+    private static bool IsMouseToKeep => IsMouseKeptInWindow && !Settings.IsReplaying;
 
     private static bool IsMouseToChange => Volatile.Read(ref _wasMouseToKeep) != IsMouseToKeep || Volatile.Read(ref _isMouseAreaChanged);
 
     internal static Vector2 KeepInside(
         Vector2 position,
         Vector2 size,
-        GpuViewport area)
+        DisplayArea area)
     {
         var closest = Vector2.Min(new Vector2(PointsFromEdge), size / 2);
         var topLeft = closest;

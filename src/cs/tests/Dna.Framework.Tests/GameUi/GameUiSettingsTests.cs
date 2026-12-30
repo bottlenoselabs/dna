@@ -235,11 +235,11 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFullScreen();
 
-        var chosen = App.IsFullScreen;
+        var chosen = Display.IsFullScreen;
         ShowFullScreen();
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
         GameUi.ReadSettings();
-        var read = App.IsFullScreen;
+        var read = Display.IsFullScreen;
         GameUi.ResetFullScreen();
         ShowFullScreen();
         var reset = GameUi.ReadNumber("full-screen.txt"u8, 90);
@@ -263,7 +263,7 @@ public sealed class GameUiSettingsTests : IDisposable
         ShowFullScreen();
 
         SetSafeMode(false);
-        var isFullScreen = App.IsFullScreen;
+        var isFullScreen = Display.IsFullScreen;
         var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
@@ -277,12 +277,12 @@ public sealed class GameUiSettingsTests : IDisposable
         InitializeOrSkip();
         SetTestGameId();
         SetDisplay(true, 120);
-        App.IsFullScreen = true;
+        Display.IsFullScreen = true;
 
         ShowFullScreen();
 
         var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
-        App.IsFullScreen = false;
+        Display.IsFullScreen = false;
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
         Assert.Equal(90, kept);

@@ -3,6 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Collections")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Display")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Entities")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs")]

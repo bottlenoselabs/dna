@@ -39,7 +39,7 @@ public readonly struct Window
             ref var state = ref State;
             return Volatile.Read(ref state.IsVisible) &&
                 !Volatile.Read(ref state.IsChangingFullScreen) &&
-                Volatile.Read(ref state.IsFullScreen) != App.IsFullScreen;
+                Volatile.Read(ref state.IsFullScreen) != Display.IsFullScreen;
         }
     }
 

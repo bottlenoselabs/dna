@@ -10,5 +10,5 @@ internal struct GameControl
     public bool IsTyping;
     public bool IsLeftShiftDown;
     public bool IsRightShiftDown;
-    public GpuViewport Picture;
+    public DisplayArea Picture;
 }

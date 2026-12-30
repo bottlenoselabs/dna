@@ -83,10 +83,10 @@ Begin and end frames on the game's thread. The window is `Display.Window`. Any t
 
 ## Full screen
 
-`App.IsFullScreen` asks for the window to fill the screen that it's on:
+`Display.IsFullScreen` asks for the window to fill the screen that it's on:
 
 ```csharp
-App.IsFullScreen = true;
+Display.IsFullScreen = true;
 ```
 
 - **The player can change it too,** with Alt+Enter on Windows, or Control+Command+F or the window's green button on macOS. A game's menu has [a row for it](10-ui.md#safe-area-full-screen-frame-rate-volume-and-reduced-motion).
