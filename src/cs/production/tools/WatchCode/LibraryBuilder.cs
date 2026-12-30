@@ -6,15 +6,25 @@ using System.Globalization;
 
 namespace bottlenoselabs.WatchCode;
 
-internal static class LibraryBuilder
+internal sealed class LibraryBuilder(GameProject game, DotnetCommand runDotnet)
 {
-    public static string Build(GameProject game)
+    private (string Path, DateTime Time)[] _builtReferences = [];
+
+    public string Build()
     {
         game.WriteCodeState(CodeState.Building);
         var before = ReadBuilds(game.LibrariesFolder);
         var time = Stopwatch.StartNew();
-        string[] arguments = ["build", game.ProjectPath, .. game.BuildOptions, "-t:BuildPlugins", "--nologo", "--verbosity", "quiet", "-terminalLogger:off"];
-        if (!Dotnet.TryRead(arguments, out var output))
+        var references = game.ReadReferences();
+        string[] gameOnlyOptions = ["--no-restore", "-p:BuildProjectReferences=false"];
+        if (game.HasPlugins || !references.SequenceEqual(_builtReferences))
+        {
+            gameOnlyOptions = [];
+            _builtReferences = [];
+        }
+
+        string[] arguments = ["build", game.ProjectPath, .. game.BuildOptions, .. gameOnlyOptions, "-t:BuildPlugins", "--nologo", "--verbosity", "quiet", "-terminalLogger:off"];
+        if (!runDotnet(arguments, out var output))
         {
             var errors = ReadErrors(output);
             game.WriteCodeErrors(DateTime.Now, errors.Select(CodeError.Parse));
@@ -22,6 +32,7 @@ internal static class LibraryBuilder
             return "The code didn't build, so the game keeps what it has.";
         }
 
+        _builtReferences = references;
         var changed = GetChanged(before, ReadBuilds(game.LibrariesFolder));
         game.WriteCodeState(changed.Length == 0 ? CodeState.Unchanged : CodeState.Ready);
         return Describe(changed, time.Elapsed);

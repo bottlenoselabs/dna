@@ -57,10 +57,11 @@ public sealed class LibraryBuilderTests
             ProjectPath = Path.Combine(folder.FullName, "Missing.csproj"),
             BuildOptions = [],
             CodeFolders = [],
+            ReferenceFolders = [],
             LibrariesFolder = Path.Combine(folder.FullName, "Plugins")
         };
 
-        _ = LibraryBuilder.Build(game);
+        _ = new LibraryBuilder(game, Dotnet.TryRead).Build();
         var lines = File.ReadAllLines(game.CodeStatePath);
         folder.Delete(true);
 

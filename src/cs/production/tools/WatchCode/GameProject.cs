@@ -17,6 +17,10 @@ internal sealed class GameProject
 
     public required IReadOnlyList<string> CodeFolders { get; init; }
 
+    public required IReadOnlyList<string> ReferenceFolders { get; init; }
+
+    public bool HasPlugins { get; init; }
+
     public required string LibrariesFolder { get; init; }
 
     public string CodeStatePath => Path.Combine(Path.GetDirectoryName(LibrariesFolder)!, "CodeState.txt");
@@ -39,6 +43,18 @@ internal sealed class GameProject
         }
 
         return game;
+    }
+
+    public (string Path, DateTime Time)[] ReadReferences()
+    {
+        return ReferenceFolders
+            .Where(Directory.Exists)
+            .SelectMany(static x => Directory.GetFiles(x, "*", SearchOption.AllDirectories))
+            .Where(static x => Path.GetExtension(x) is ".cs" or ".csproj")
+            .Prepend(ProjectPath)
+            .Select(static x => (x, File.GetLastWriteTimeUtc(x)))
+            .Order()
+            .ToArray();
     }
 
     public void WriteCodeState(CodeState state)
@@ -71,6 +87,9 @@ internal sealed class GameProject
             .Where(static x => !x.TryGetProperty("OutputItemType", out var type) || type.GetString() != "Analyzer");
         var projects = references.Concat(plugins)
             .Select(static x => Path.GetFullPath(x.GetProperty("FullPath").GetString()!))
+            .Distinct()
+            .ToArray();
+        var watchedProjects = projects
             .Where(static x => Path.GetFileName(x) != FrameworkProject)
             .Prepend(path);
         var outputFolder = properties.GetProperty("OutDir").GetString() + properties.GetProperty("ZeroTargetFolder").GetString();
@@ -78,8 +97,16 @@ internal sealed class GameProject
         {
             ProjectPath = path,
             BuildOptions = buildOptions,
-            CodeFolders = [.. projects.Select(static x => Path.GetDirectoryName(x)!).Distinct()],
+            CodeFolders = [.. watchedProjects.Select(static x => Path.GetDirectoryName(x)!).Distinct()],
+            ReferenceFolders = [.. projects.Select(GetReferenceFolder)],
+            HasPlugins = plugins.Length != 0,
             LibrariesFolder = Path.Combine(Path.GetDirectoryName(path)!, outputFolder, "Plugins")
         };
+    }
+
+    private static string GetReferenceFolder(string project)
+    {
+        var folder = Path.GetDirectoryName(project)!;
+        return Path.GetFileName(project) == FrameworkProject ? Path.GetDirectoryName(folder)! : folder;
     }
 }
