@@ -72,6 +72,7 @@ near.Destroy();
 - A stack is for one thread at a time. Each thread has its own `Memory.LocalStack`, so a [parallel system](12-entities.md#systems) can use that.
 - Text whose length isn't known before is a `StringBuilder`, from `Memory.LocalStack.CreateStringBuilder()`. Add to it only while it's on top: otherwise a check fails.
 - `Memory.LocalStack` keeps its memory until the game ends, so make a large array that's only needed once with an allocator.
+- What's needed until the frame is finished goes in [`frame.MemoryCpu`](01-game.md), which is emptied then.
 - What lives longer can share a stack of its own, from `MemoryStack.Create(Memory.Allocator)`. Destroying it destroys what is on it.
 - `Clear()` on such a stack destroys what is on it but keeps the memory, for what's made again in each frame.
 

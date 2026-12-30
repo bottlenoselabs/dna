@@ -7,4 +7,5 @@ internal struct GpuDeviceState
 {
     public ObjectPoolBounded<GpuTextureState> Textures;
     public bool IsWithoutGpu;
+    public bool IsFrameMemoryFullLogged;
 }

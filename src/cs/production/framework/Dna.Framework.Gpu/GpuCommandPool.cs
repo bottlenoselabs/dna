@@ -29,9 +29,12 @@ public readonly struct GpuCommandPool
         }
     }
 
+    [EndsRef]
     public void Reset()
     {
-        GpuBackend.ResetCommandPool(State);
+        ref var state = ref State;
+        GpuBackend.ResetCommandPool(state);
+        state.FrameMemoryUsedBytes = 0;
     }
 
     public GpuCommands Begin()
@@ -40,11 +43,13 @@ public readonly struct GpuCommandPool
         return new GpuCommands(_id);
     }
 
+    [EndsRef]
     public void Destroy()
     {
         if (GpuDevice.Remove(GpuDevice.CommandPools, _id, out var state))
         {
             GpuBackend.DestroyCommandPool(state);
+            state.FrameMemory.Destroy();
         }
     }
 }

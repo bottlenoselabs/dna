@@ -11,4 +11,7 @@ internal partial struct GpuCommandPoolState
     public bool HasDepth;
     public bool IsSkippingDraws;
     public float ClearDepth;
+    public GpuHeap FrameMemory;
+    public long FrameMemoryBytes;
+    public long FrameMemoryUsedBytes;
 }

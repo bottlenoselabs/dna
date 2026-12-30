@@ -48,6 +48,7 @@ internal struct MyGame : IApp
 - When the game's `Run` returns, `App.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. In a [replay](02-input.md#recording-and-replaying), it's as in the recording. `Commands` can still be used, for work that doesn't draw to the window.
+- `MemoryCpu` is for what the game makes in this frame and uses later in it, such as text. It makes the same collections as a [stack](05-collections.md#arrays-on-a-stack), for the game's thread, and is emptied when the frame is finished, so nothing in it needs a `Destroy`. What the GPU reads goes in [`MemoryGpu`](08-gpu.md#the-frames-gpu-memory).
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`.
 

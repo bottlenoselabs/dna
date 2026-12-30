@@ -28,6 +28,8 @@ public readonly ref struct AppOptions
 
     public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
 
+    public long FrameMemoryGpuBytes { get; init; } = MemoryAllocatorLinearGpu.DefaultBytes;
+
     public TimeSpan FrameTimeBudget { get; init; }
 
     public AppAutomationOptions Automation { get; init; } = new();

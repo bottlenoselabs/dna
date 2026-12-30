@@ -28,7 +28,6 @@ internal struct PlanetOSGame : IApp
         var menus = Menus.Create();
         GameUi.ReadSettings();
         BlockKinds.Set();
-        var numbers = Numbers.Create();
         world.Set(default(History));
         world.Set(View.CreateDefault());
         world.Get<History>().Record(world);
@@ -97,7 +96,8 @@ internal struct PlanetOSGame : IApp
             frame.AddToStateHash(lookingAt);
             Profiler.End();
 
-            numbers.Write(
+            var numbers = Numbers.Write(
+                frame.MemoryCpu,
                 world,
                 clock,
                 lookingAt);
@@ -141,21 +141,9 @@ internal struct PlanetOSGame : IApp
             }
         }
 
-        Destroy(
-            ref planet,
-            ref image,
-            ref numbers);
-        return 0;
-    }
-
-    private static void Destroy(
-        ref Planet planet,
-        ref Image image,
-        ref Numbers numbers)
-    {
         GpuDevice.WaitIdle();
         image.Destroy();
-        numbers.Destroy();
         planet.Destroy();
+        return 0;
     }
 }

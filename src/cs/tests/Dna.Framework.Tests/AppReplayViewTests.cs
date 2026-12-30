@@ -67,6 +67,18 @@ public sealed class AppReplayViewTests : IDisposable
         Assert.Equal(Bar, GetPixel(pixels, 8, 8));
     }
 
+    [Fact]
+    public void GivenFrameMemoryWithoutRoom_WhenAnImageIsDrawn_ThenTheWindowIsBlack()
+    {
+        InitializeOrSkip();
+        var image = GpuDevice.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
+
+        var pixels = Draw(image, 0);
+
+        Assert.Equal(Bar, GetPixel(pixels, 0, 4));
+        Assert.Equal(Bar, GetPixel(pixels, 8, 8));
+    }
+
     private static void InitializeOrSkip()
     {
         TestGpu.SkipUnlessItDraws();
@@ -75,12 +87,12 @@ public sealed class AppReplayViewTests : IDisposable
         Assert.False(initialized.IsError);
     }
 
-    private static byte[] Draw(GpuTexture image)
+    private static byte[] Draw(GpuTexture image, long frameMemoryBytes = 256)
     {
         var window = GpuDevice.CreateRenderTexture(WindowSize, WindowSize, GpuFormat.Rgba8Srgb).Value;
         Assert.False(AppReplayView.Create(GpuFormat.Rgba8Srgb, out var view).IsError);
         var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
         var commands = commandPool.Begin();
         if (image.IsAlive)
         {
@@ -93,11 +105,7 @@ public sealed class AppReplayViewTests : IDisposable
             commands.EndRenderPass();
         }
 
-        view.Draw(
-            commands,
-            image,
-            window,
-            1);
+        view.Draw(commands, image, window);
         commands.End();
         GpuDevice.Submit(commands, completion, 1);
         completion.Wait(1);

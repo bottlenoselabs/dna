@@ -9,14 +9,8 @@ public partial struct Renderer
     public const int DefaultMaximumSpriteCount = 16_384;
 
     private const int LargestMaximumSpriteCount = 1_000_000;
-    private const int FramesInFlight = 2;
     private const int VerticesPerSprite = 6;
-    private const int DrawsPerFrame = 3;
-    private const long GlowArgumentsOffset = 2 * ArgumentsSize;
-    private const long ArgumentsSize = 256;
-    private const long SpritesOffset = TileMapArgumentsOffset + (FramesInFlight * MaximumTileMapCount * ArgumentsSize);
 
-    private GpuHeap _heap;
     private GpuRenderPipeline _cutOutPipeline;
     private GpuRenderPipeline _blendedPipeline;
     private GpuRenderPipeline _tileMapPipeline;
@@ -28,13 +22,12 @@ public partial struct Renderer
     private ArrayFrozen<uint> _orderScratch;
     private ArrayFrozen<float> _glowShares;
     private int _glowingCount;
-    private long _glowingArgumentsOffset;
+    private ulong _glowingArguments;
     private int _maximumSpriteCount;
-    private long _drawCount;
     private bool _isFullLogged;
     private bool _isTileMapsFullLogged;
 
-    public readonly bool IsAlive => _heap.IsAlive;
+    public readonly bool IsAlive => _sampler.IsAlive;
 
     public readonly int MaximumSpriteCount => _maximumSpriteCount;
 
@@ -59,15 +52,6 @@ public partial struct Renderer
             return sampler.Error;
         }
 
-        var spritesSize = (long)maximumSpriteCount * SpriteInstance.Size;
-        var orderSize = (long)maximumSpriteCount * sizeof(uint);
-        var heap = GpuDevice.CreateHeap(SpritesOffset + (FramesInFlight * (spritesSize + (2 * orderSize))));
-        if (heap.IsError)
-        {
-            sampler.Value.Destroy();
-            return heap.Error;
-        }
-
         var shader = GpuShader.ReadFromFile("Dna/Engine2D/Rendering/Sprites.shader"u8);
         var cutOutOptions = new GpuRenderPipelineOptions
         {
@@ -82,7 +66,6 @@ public partial struct Renderer
         if (cutOutPipeline.IsError)
         {
             shader.Destroy();
-            heap.Value.Destroy();
             sampler.Value.Destroy();
             return cutOutPipeline.Error;
         }
@@ -101,7 +84,6 @@ public partial struct Renderer
         if (blendedPipeline.IsError)
         {
             cutOutPipeline.Value.Destroy();
-            heap.Value.Destroy();
             sampler.Value.Destroy();
             return blendedPipeline.Error;
         }
@@ -113,14 +95,12 @@ public partial struct Renderer
         {
             blendedPipeline.Value.Destroy();
             cutOutPipeline.Value.Destroy();
-            heap.Value.Destroy();
             sampler.Value.Destroy();
             return tileMapPipeline.Error;
         }
 
         return new Renderer
         {
-            _heap = heap.Value,
             _cutOutPipeline = cutOutPipeline.Value,
             _blendedPipeline = blendedPipeline.Value,
             _tileMapPipeline = tileMapPipeline.Value,
@@ -151,7 +131,6 @@ public partial struct Renderer
         _tileMapPipeline.Destroy();
         _blendedPipeline.Destroy();
         _cutOutPipeline.Destroy();
-        _heap.Destroy();
         this = default;
     }
 
@@ -180,89 +159,63 @@ public partial struct Renderer
             return;
         }
 
-        var frame = _drawCount % FramesInFlight;
-        _drawCount++;
-        var spritesOffset = SpritesOffset + (frame * _maximumSpriteCount * SpriteInstance.Size);
-        var ordersOffset = SpritesOffset + ((long)FramesInFlight * _maximumSpriteCount * SpriteInstance.Size);
-        var orderOffset = ordersOffset + (frame * _maximumSpriteCount * sizeof(uint));
-        var keys = _keys.AsSpan();
-        var order = _order.AsSpan();
-
         Profiler.Begin("Sprites"u8, budgetShare: 0.06f);
+        var sprites = commands.MemoryGpu.CreateArray<SpriteInstance>(CountSprites(world));
         var spriteCount = WriteSprites(
             world,
             camera.Position,
             stepFraction,
-            _heap.GetSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
-            keys,
-            order,
+            sprites.AsSpan(),
             out var cutOutCount);
         Profiler.End();
-        if (spriteCount > 0)
+        var order = commands.MemoryGpu.CreateArray<uint>(spriteCount);
+        if (!order.IsAlive)
+        {
+            _glowingCount = 0;
+        }
+        else if (spriteCount > 0)
         {
             Profiler.Begin("Draw order"u8, budgetShare: 0.018f);
             Sorting.SortByKey(
-                keys[..spriteCount],
-                order[..spriteCount],
+                _keys.AsSpan()[..spriteCount],
+                _order.AsSpan()[..spriteCount],
                 _keysScratch.AsSpan(),
                 _orderScratch.AsSpan());
-            order[..spriteCount].CopyTo(_heap.GetSpan<uint>(orderOffset, spriteCount));
+            _order.AsSpan()[..spriteCount].CopyTo(order.AsSpan());
             Profiler.End();
-        }
-
-        if (_glowingCount > 0)
-        {
-            var glowingOrderOffset = orderOffset + ((long)FramesInFlight * _maximumSpriteCount * sizeof(uint));
-            WriteGlowingOrder(order[..spriteCount], _heap.GetSpan<uint>(glowingOrderOffset, _glowingCount));
-            _glowingArgumentsOffset = (frame * DrawsPerFrame * ArgumentsSize) + GlowArgumentsOffset;
-            WriteArguments(
-                _glowingArgumentsOffset,
-                spritesOffset,
-                glowingOrderOffset,
-                _glowingCount,
+            WriteGlowing(
+                commands,
+                sprites.GetGpuSpan(),
+                spriteCount,
                 camera);
-            _heap.Get<SpriteArguments>(_glowingArgumentsOffset).WorldDepth = _depthTarget.GpuId;
-        }
-
-        var argumentsOffset = frame * DrawsPerFrame * ArgumentsSize;
-        if (cutOutCount > 0)
-        {
-            WriteArguments(
-                argumentsOffset,
-                spritesOffset,
-                orderOffset,
-                cutOutCount,
+            DrawSprites(
+                commands,
+                _cutOutPipeline,
+                sprites.GetGpuSpan(),
+                order.GetGpuSpan(0, cutOutCount),
                 camera);
-            commands.BindPipeline(_cutOutPipeline);
-            commands.Draw(_heap.GpuAddressAt(argumentsOffset), VerticesPerSprite, cutOutCount);
         }
 
         DrawTileMaps(
             commands,
             world,
             camera,
-            stepFraction,
-            frame);
-
-        var blendedCount = spriteCount - cutOutCount;
-        if (blendedCount > 0)
+            stepFraction);
+        if (order.IsAlive)
         {
-            var blendedArgumentsOffset = argumentsOffset + ArgumentsSize;
-            WriteArguments(
-                blendedArgumentsOffset,
-                spritesOffset,
-                orderOffset + (cutOutCount * sizeof(uint)),
-                blendedCount,
+            DrawSprites(
+                commands,
+                _blendedPipeline,
+                sprites.GetGpuSpan(),
+                order.GetGpuSpan(cutOutCount, spriteCount - cutOutCount),
                 camera);
-            commands.BindPipeline(_blendedPipeline);
-            commands.Draw(_heap.GpuAddressAt(blendedArgumentsOffset), VerticesPerSprite, blendedCount);
         }
     }
 
     internal void DrawGlowing(GpuCommands commands, GpuRenderPipeline pipeline)
     {
         commands.BindPipeline(pipeline);
-        commands.Draw(_heap.GpuAddressAt(_glowingArgumentsOffset), VerticesPerSprite, _glowingCount);
+        commands.Draw(_glowingArguments, VerticesPerSprite, _glowingCount);
         _glowingCount = 0;
     }
 
@@ -286,20 +239,25 @@ public partial struct Renderer
         instance.Image = image;
     }
 
+    private readonly int CountSprites(World world)
+    {
+        return Math.Min(world.Query<WorldTransform, Sprite>().Count, _maximumSpriteCount);
+    }
+
     private int WriteSprites(
         World world,
         Vector2 cameraPosition,
         float stepFraction,
         Span<SpriteInstance> instances,
-        Span<ulong> keys,
-        Span<uint> order,
         out int cutOutCount)
     {
         var spriteCount = 0;
         var glowShares = _glowShares.AsSpan();
+        var keys = _keys.AsSpan();
+        var order = _order.AsSpan();
         _glowingCount = 0;
         cutOutCount = 0;
-        if (!world.Has<SpriteImages>())
+        if (instances.IsEmpty || !world.Has<SpriteImages>())
         {
             return 0;
         }
@@ -348,6 +306,32 @@ public partial struct Renderer
         return spriteCount;
     }
 
+    private void WriteGlowing(
+        GpuCommands commands,
+        GpuSpan<SpriteInstance> sprites,
+        int spriteCount,
+        Camera camera)
+    {
+        if (_glowingCount == 0)
+        {
+            return;
+        }
+
+        var glowingOrder = commands.MemoryGpu.CreateArray<uint>(_glowingCount);
+        if (!glowingOrder.IsAlive)
+        {
+            _glowingCount = 0;
+            return;
+        }
+
+        WriteGlowingOrder(_order.AsSpan()[..spriteCount], glowingOrder.AsSpan());
+        var values = CreateArguments(sprites, glowingOrder.GetGpuSpan(), camera);
+        values.WorldDepth = _depthTarget.GpuId;
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        _glowingArguments = arguments.GpuAddress;
+        _glowingCount = arguments.IsAlive ? _glowingCount : 0;
+    }
+
     private readonly void WriteGlowingOrder(ReadOnlySpan<uint> order, Span<uint> glowingOrder)
     {
         ReadOnlySpan<float> glowShares = _glowShares.AsSpan();
@@ -362,17 +346,35 @@ public partial struct Renderer
         }
     }
 
-    private readonly void WriteArguments(
-        long argumentsOffset,
-        long spritesOffset,
-        long orderOffset,
-        int drawnCount,
+    private readonly void DrawSprites(
+        GpuCommands commands,
+        GpuRenderPipeline pipeline,
+        GpuSpan<SpriteInstance> sprites,
+        GpuSpan<uint> order,
         Camera camera)
     {
-        _heap.Get<SpriteArguments>(argumentsOffset) = new SpriteArguments
+        if (order.Count == 0)
         {
-            Sprites = _heap.GetGpuSpan<SpriteInstance>(spritesOffset, _maximumSpriteCount),
-            Order = _heap.GetGpuSpan<uint>(orderOffset, drawnCount),
+            return;
+        }
+
+        var arguments = commands.MemoryGpu.CreateArguments(CreateArguments(sprites, order, camera));
+        if (arguments.IsAlive)
+        {
+            commands.BindPipeline(pipeline);
+            commands.Draw(arguments.GpuAddress, VerticesPerSprite, order.Count);
+        }
+    }
+
+    private readonly SpriteArguments CreateArguments(
+        GpuSpan<SpriteInstance> sprites,
+        GpuSpan<uint> order,
+        Camera camera)
+    {
+        return new SpriteArguments
+        {
+            Sprites = sprites,
+            Order = order,
             CameraPosition = camera.Position,
             WorldToScreen = new Vector2(2) / camera.Size,
             Sampler = _sampler.GpuId

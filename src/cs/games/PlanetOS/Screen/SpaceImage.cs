@@ -5,28 +5,17 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct SpaceImage
 {
-    private const int FramesInFlight = 2;
     private const int MostBodies = 64;
     private const int VerticesPerBody = 6 * 24 * 24 * 6;
-    private const long BodiesOffset = 256;
-    private const long FrameSize = BodiesOffset + (MostBodies * 48);
     private const float OrbitWidthOfImageHeight = 0.0027f;
 
     private static readonly Vector3 OrbitColor = new(0.63f, 0.7f, 0.83f);
 
-    private GpuHeap _heap;
     private GpuRenderPipeline _bodiesPipeline;
     private ShapeBatch _orbits;
-    private long _drawCount;
 
     public static Result<SpaceImage> Create()
     {
-        var heap = GpuDevice.CreateHeap(FramesInFlight * FrameSize);
-        if (heap.IsError)
-        {
-            return heap.Error;
-        }
-
         var shader = GpuShader.ReadFromFile("shaders/space.shader"u8);
         var bodiesOptions = new GpuRenderPipelineOptions
         {
@@ -41,7 +30,6 @@ internal struct SpaceImage
         shader.Destroy();
         if (bodiesPipeline.IsError)
         {
-            heap.Value.Destroy();
             return bodiesPipeline.Error;
         }
 
@@ -54,13 +42,11 @@ internal struct SpaceImage
         if (orbits.IsError)
         {
             bodiesPipeline.Value.Destroy();
-            heap.Value.Destroy();
             return orbits.Error;
         }
 
         return new SpaceImage
         {
-            _heap = heap.Value,
             _bodiesPipeline = bodiesPipeline.Value,
             _orbits = orbits.Value
         };
@@ -70,7 +56,6 @@ internal struct SpaceImage
     {
         _orbits.Destroy();
         _bodiesPipeline.Destroy();
-        _heap.Destroy();
     }
 
     public void Draw(
@@ -80,20 +65,24 @@ internal struct SpaceImage
         in Camera camera,
         Vector2 imageSize)
     {
-        var frameOffset = _drawCount % FramesInFlight * FrameSize;
-        _drawCount++;
+        var bodies = commands.MemoryGpu.CreateArray<SpaceBody>(MostBodies);
         var bodyCount = WriteBodies(
             world,
             sky,
-            _heap.GetSpan<SpaceBody>(frameOffset + BodiesOffset, MostBodies));
-        _heap.Get<Space>(frameOffset) = new Space
+            bodies.AsSpan());
+        var values = new Space
         {
             SpaceToScreen = GetSpaceToScreen(sky, camera, imageSize),
             SunPosition = new Vector4(-sky.HomePosition, 0),
-            Bodies = _heap.GetGpuSpan<SpaceBody>(frameOffset + BodiesOffset, MostBodies)
+            Bodies = bodies.GetGpuSpan()
         };
-        commands.BindPipeline(_bodiesPipeline);
-        commands.Draw(_heap.GpuAddressAt(frameOffset), VerticesPerBody, bodyCount);
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (arguments.IsAlive)
+        {
+            commands.BindPipeline(_bodiesPipeline);
+            commands.Draw(arguments.GpuAddress, VerticesPerBody, bodyCount);
+        }
+
         if (camera.OrbitOpacity > 0)
         {
             AddOrbits(

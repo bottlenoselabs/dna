@@ -480,6 +480,50 @@ public sealed class ShapeBatchTests : IDisposable
         Assert.Contains("add the planes again", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void WhenABatchIsDrawnThreeTimesInAFrame_ThenEachDrawKeepsItsOwnShapes()
+    {
+        InitializeOrSkip(default);
+        var commands = _commandPool.Begin();
+        BeginRenderPass(commands);
+        for (var x = 10; x < Size; x += 20)
+        {
+            _shapes.AddCircle(default, new Vector2(x, 32), 5, Filled);
+            _shapes.Draw(commands, PixelsToClip, new Vector2(Size));
+        }
+
+        Submit(commands);
+
+        var pixels = ReadPixels();
+        Assert.Equal(Black, GetPixel(pixels, 10, 32));
+        Assert.Equal(Black, GetPixel(pixels, 30, 32));
+        Assert.Equal(Black, GetPixel(pixels, 50, 32));
+    }
+
+    [Theory]
+    [InlineData(32, 0)]
+    [InlineData(256, 0)]
+    [InlineData(512, 0)]
+    [InlineData(512, 20)]
+    public void GivenFrameMemoryWithoutRoom_WhenAShapeIsDrawn_ThenItIsLeftOutAndForgotten(int frameMemoryBytes, int planeCount)
+    {
+        InitializeOrSkip(default);
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        for (var plane = 0; plane < planeCount; plane++)
+        {
+            _ = _shapes.AddPlane(Matrix4x4.Identity);
+        }
+
+        _shapes.AddCircle(default, Middle, 10, Filled);
+
+        var pixels = DrawAndRead();
+
+        Assert.All(pixels, static pixel => Assert.Equal(White, pixel));
+        Assert.Equal(0, _shapes.Count);
+        Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(-1, 0)]
     [InlineData(0, 1_000_001)]

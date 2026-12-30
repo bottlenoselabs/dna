@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.CompilerServices;
-
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
@@ -82,21 +80,6 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
-    public void GivenAHigherCount_WhenAUiIsInitialized_ThenItsHeapHasEachShapesBytesForEachFrameInFlight()
-    {
-        InitializeGpuOrSkip();
-        Assert.False(InitializeUi(Few).IsError);
-        var sizeWithFew = Ui.State.Heap.Size;
-        Ui.Shutdown();
-
-        Assert.False(InitializeUi(MoreThanTheDefault).IsError);
-
-        var bytesPerShape = Unsafe.SizeOf<UiQuad>() * GpuDevice.FramesInFlight;
-        Assert.Equal((MoreThanTheDefault - Few) * bytesPerShape, Ui.State.Heap.Size - sizeWithFew);
-        Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
     public void GivenACountAboveTheDefault_WhenThatManyShapesAreDrawn_ThenAllAreDrawn()
     {
         TestGpu.SkipUnlessItDraws();
@@ -164,6 +147,52 @@ public sealed class UiQuadCountTests : IDisposable
     }
 
     [Fact]
+    public void WhenAUiIsDrawnThreeTimesInAFrame_ThenEachDrawKeepsItsOwnShapes()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip(Few);
+        var commands = _commandPool.Begin();
+        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = _color });
+        for (var row = 0; row < 3; row++)
+        {
+            UiTestFrame.Begin(Size, Size, 1);
+            var pixel = new UiRectangle
+            {
+                Position = new Vector2(0, row),
+                Size = Vector2.One
+            };
+            Ui.AddRectangle(pixel, RedColor);
+            Ui.Draw(commands);
+        }
+
+        commands.EndRenderPass();
+        commands.End();
+        Submit(commands);
+        _completion.Wait(_completionValue);
+
+        var pixels = Read(_color);
+        Assert.Equal(Red, pixels[0]);
+        Assert.Equal(Red, pixels[Size]);
+        Assert.Equal(Red, pixels[2 * Size]);
+    }
+
+    [Fact]
+    public void GivenFrameMemoryWithoutRoom_WhenAUiIsDrawn_ThenItIsLeftOutWithOneWarning()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip(Few);
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(1024).Value;
+        UiTestFrame.Begin(Size, Size, 1);
+        AddPixels(Few, RedColor);
+
+        var pixels = DrawAndRead();
+
+        AssertTheFirstPixels(pixels, 0, Red);
+        Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void WhenTheFontsFirstCharactersAreDrawn_ThenTheyAreItsPixelsInEachFrameInFlight()
     {
         TestGpu.SkipUnlessItDraws();
@@ -176,7 +205,7 @@ public sealed class UiQuadCountTests : IDisposable
             1,
             Size);
 
-        for (var frame = 0; frame < GpuDevice.FramesInFlight; frame++)
+        for (var frame = 0; frame < App.FramesInFlight; frame++)
         {
             UiTestFrame.Begin(Size, Size, 1);
             Ui.AddText(Vector2.Zero, FirstCharacters, WhiteColor);

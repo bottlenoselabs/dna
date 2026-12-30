@@ -13,6 +13,8 @@ public readonly struct GpuCommands
         _id = id;
     }
 
+    public MemoryAllocatorLinearGpu MemoryGpu => new(_id);
+
     internal ref GpuCommandPoolState State
     {
         get

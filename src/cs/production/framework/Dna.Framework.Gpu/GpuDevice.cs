@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class GpuDevice
 {
-    internal const int FramesInFlight = 2;
     private const int MaximumGroupSize = 1024;
     internal const int MaximumTextureSize = 16384;
 
@@ -80,6 +79,7 @@ public static class GpuDevice
         }
 
         State.IsWithoutGpu = options.IsWithoutGpu;
+        State.IsFrameMemoryFullLogged = false;
         var initialized = CreatePools(out var error) ? GpuBackend.Initialize(options) : Result.FromError(error);
         if (initialized.IsError)
         {
@@ -271,16 +271,42 @@ public static class GpuDevice
 
     public static Result<GpuCommandPool> CreateCommandPool()
     {
+        return CreateCommandPool(MemoryAllocatorLinearGpu.DefaultBytes);
+    }
+
+    public static Result<GpuCommandPool> CreateCommandPool(long frameMemoryBytes)
+    {
+        if (frameMemoryBytes < 0)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A frame's GPU memory can't have {0} bytes."u8, frameMemoryBytes);
+        }
+
+        var frameMemory = default(GpuHeap);
+        if (frameMemoryBytes != 0)
+        {
+            var createdHeap = CreateHeap(frameMemoryBytes);
+            if (createdHeap.IsError)
+            {
+                return createdHeap.Error;
+            }
+
+            frameMemory = createdHeap.Value;
+        }
+
         var created = GpuBackend.CreateCommandPool(out var state);
         if (created.IsError)
         {
+            frameMemory.Destroy();
             return created.Error;
         }
 
+        state.FrameMemory = frameMemory;
+        state.FrameMemoryBytes = frameMemoryBytes;
         var id = Add(CommandPools, state);
         if (id.IsNone)
         {
             GpuBackend.DestroyCommandPool(state);
+            frameMemory.Destroy();
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU command pools at most."u8, MaximumCommandPoolCount);
         }
 
@@ -350,6 +376,17 @@ public static class GpuDevice
         }
 
         return !isInLibrary;
+    }
+
+    internal static void LogFrameMemoryFull(in GpuCommandPoolState state, long sizeBytes)
+    {
+        if (State.IsFrameMemoryFullLogged)
+        {
+            return;
+        }
+
+        State.IsFrameMemoryFullLogged = true;
+        Log.Warning("A frame's GPU memory holds {0} bytes and has {1} in use, so {2} more don't fit, and what needs them isn't drawn: give AppOptions.FrameMemoryGpuBytes a larger size."u8, state.FrameMemoryBytes, state.FrameMemoryUsedBytes, sizeBytes);
     }
 
     internal static GpuRenderPipelineState GetRenderPipelineState(scoped in GpuRenderPipelineOptions options)

@@ -335,7 +335,7 @@ renderer.Destroy();
 - **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite and tile map of the world that has a `WorldTransform` and isn't hidden.
 - **A renderer draws once a frame.** A second view of a world, such as a map with its own camera, has its own `Renderer`, and a render pass with that renderer's depth target.
 - **The render pass needs a depth target,** which `GetDepthTarget` gives. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
-- **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once.
+- **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once. A higher count can need a larger [GPU memory for each frame](08-gpu.md#the-frames-gpu-memory).
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
 - **`RendererOptions.Filter`** is `Nearest`, for images made of pixels that stay sharp, or `Linear`, to blend them.
 

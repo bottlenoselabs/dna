@@ -32,6 +32,20 @@ public sealed partial class RendererTests
         }
     }
 
+    [Fact]
+    public void GivenFrameMemoryWithoutRoom_WhenATileMapIsDrawn_ThenItIsLeftOut()
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
+        tileMap.SetTile(0, 0, 1);
+        _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage)).Set(tileMap);
+        Assert.All(Draw(), pixel => Assert.Equal(Red, pixel));
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(64).Value;
+
+        Assert.All(Draw(), pixel => Assert.Equal(Black, pixel));
+    }
+
     [Theory]
     [InlineData(0, -4)]
     [InlineData(0.5f, -2)]
