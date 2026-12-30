@@ -108,6 +108,8 @@ jobs:
     if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      VK_LOADER_DRIVERS_SELECT: "lvp*"
     defaults:
       run:
         shell: bash
@@ -137,9 +139,12 @@ jobs:
 
       - name: "Test"
         run: |
-          dotnet test --project ./src/cs/tests/Dna.Framework.Tests --no-build
-          dotnet test --project ./src/cs/tests/Dna.Studio.Widgets.Tests --no-build
-          dotnet test --project ./src/cs/tests/Dna.Engine2D.Tests --no-build
+          tests=()
+          for project in Dna.Framework Dna.Studio.Widgets Dna.Engine2D; do
+            dotnet test --project "./src/cs/tests/$project.Tests" --no-build &
+            tests+=($!)
+          done
+          for test in "${tests[@]}"; do wait "$test"; done
 
       - name: "Publish the Triangle"
         run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal
