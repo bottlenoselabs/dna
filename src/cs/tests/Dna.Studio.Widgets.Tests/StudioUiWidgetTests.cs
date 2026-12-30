@@ -1198,6 +1198,7 @@ public sealed class StudioUiWidgetTests : IDisposable
 
     private uint[] DrawAndRead()
     {
+        _commandPool.Reset();
         var commands = _commandPool.Begin();
         var renderPass = new GpuRenderPass
         {
