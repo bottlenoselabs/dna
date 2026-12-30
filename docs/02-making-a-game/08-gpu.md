@@ -315,6 +315,37 @@ A compute shader can also write a texture that was created with `IsWrittenByShad
 image.Store(position, color);
 ```
 
+## Shapes
+
+A `ShapeList` draws circles, rings, lines and rectangles with smooth edges. A shape is flat, and lies on a plane that can be anywhere in the world:
+
+```csharp
+var listOptions = new ShapeListOptions
+{
+    ColorFormat = GpuFormat.Bgra8Srgb,
+    DepthCompare = GpuCompare.Greater
+};
+var shapes = ShapeList.Create(listOptions).Value;
+
+var ring = new ShapeOptions
+{
+    BorderColor = new Vector4(1, 1, 1, 0.5f),
+    BorderWidth = 2
+};
+var plane = shapes.AddPlane(planeToWorld);
+shapes.AddCircle(plane, Vector2.Zero, 10, ring);
+shapes.Draw(commands, worldToClip, imageSize);
+```
+
+- **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a list once in a frame, and make another list for a second draw.
+- **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
+- **Colors** are in sRGB, unlike a `ClearColor`.
+- **A `default` plane** is the world's X and Y.
+- **`WidthUnit`** says whether borders and lines have a width in pixels or in the plane's units. A border is inside its shape.
+- **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
+- **A ring,** which is a circle without a `Color`, counts as 16 shapes in `MaximumShapeCount`.
+- **A plane that's seen exactly from its side** shows nothing.
+
 ## Where it runs
 
 A game uses its platform's graphics API, or `None` when it's started with `--no-gpu`. `GpuDevice.Api` says which one it uses:

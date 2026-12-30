@@ -7,6 +7,11 @@ internal struct DepthTexture
 {
     private GpuTexture _texture;
 
+    public void Destroy()
+    {
+        _texture.Destroy();
+    }
+
     public GpuTexture GetMatching(GpuTexture renderTarget)
     {
         if (_texture.IsAlive && _texture.Width == renderTarget.Width && _texture.Height == renderTarget.Height)

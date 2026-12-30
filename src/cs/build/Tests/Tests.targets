@@ -13,7 +13,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)TestProcess.cs" Visible="false" />
   </ItemGroup>
 
-  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Gpu.Tests' OR '$(MSBuildProjectName)' == 'Dna.Framework.Tests' OR '$(MSBuildProjectName)' == 'Dna.Studio.Widgets.Tests' OR '$(MSBuildProjectName)' == 'Dna.Engine2D.Tests' ">
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Gpu.Tests' OR '$(MSBuildProjectName)' == 'Dna.Framework.Rendering.Tests' OR '$(MSBuildProjectName)' == 'Dna.Framework.Tests' OR '$(MSBuildProjectName)' == 'Dna.Studio.Widgets.Tests' OR '$(MSBuildProjectName)' == 'Dna.Engine2D.Tests' ">
     <Compile Include="$(MSBuildThisFileDirectory)TestGpuProcess.cs" Visible="false" />
   </ItemGroup>
 

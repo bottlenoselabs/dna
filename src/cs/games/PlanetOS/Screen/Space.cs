@@ -8,8 +8,5 @@ internal struct Space
 {
     public Matrix4x4 SpaceToScreen;
     public Vector4 SunPosition;
-    public Vector4 CameraPosition;
     public GpuSpan<SpaceBody> Bodies;
-    public GpuSpan<Vector4> Orbits;
-    public float OrbitOpacity;
 }

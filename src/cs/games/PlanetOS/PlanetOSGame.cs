@@ -141,12 +141,20 @@ internal struct PlanetOSGame : IApp
             }
         }
 
-        Destroy(ref planet, ref numbers);
+        Destroy(
+            ref planet,
+            ref image,
+            ref numbers);
         return 0;
     }
 
-    private static void Destroy(ref Planet planet, ref Numbers numbers)
+    private static void Destroy(
+        ref Planet planet,
+        ref Image image,
+        ref Numbers numbers)
     {
+        GpuDevice.WaitIdle();
+        image.Destroy();
         numbers.Destroy();
         planet.Destroy();
     }

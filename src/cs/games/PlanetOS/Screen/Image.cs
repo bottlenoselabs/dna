@@ -161,6 +161,17 @@ internal struct Image
         };
     }
 
+    public void Destroy()
+    {
+        _space.Destroy();
+        _depthTexture.Destroy();
+        _grazersPipeline.Destroy();
+        _windPipeline.Destroy();
+        _cloudsPipeline.Destroy();
+        _pipeline.Destroy();
+        _heap.Destroy();
+    }
+
     public void Draw(
         GpuCommands commands,
         GpuTexture renderTarget,
