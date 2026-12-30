@@ -10,9 +10,12 @@ You provide a `title` and `items`, each with an `id`, a `label` and a `kind`, an
 - The focused row is an `accent` fill. "On" is a neutral `toggle-on` chip, never blue.
 - A change applies at once. There is no Apply or Cancel.
 - Give a row a `hint` when its effect is not obvious from its label; it shows under the list while the row has focus.
-- Keep one menu to about ten rows. Group the rest behind `submenu` rows, and pass the parent's name as `path`.
+- A menu has at most 30 rows. It shows 16 at once (`maxVisible`), scrolls to keep the focused row in view, and says "Row 18 of 30". Group the rest behind `submenu` rows, and pass the parent's name as `path`.
+- Put what is used most first. Ten rows or fewer is still the easiest menu to use.
 - Mark an action that loses state (`danger`) in `error`: "Reset save data". It is never first in the list.
-- It opens in the centre of `DevOverlay` with a chord, and the same chord closes it. Say in a row whether the game is paused while it is open.
+- It opens in the top right corner of `DevOverlay` with a chord, and the same chord closes it. The centre of the game stays in view. Say in a row whether the game is paused while it is open.
+- `status` puts a few live values at the right of the title bar: frame time and frame rate, at most three. A value outside a target is `warning` or `error` and says so in words, as the tier's frame-rate targets say.
+- `collapsed` is the closed menu: only the title bar, with `status` and the key that opens it. It goes in the top right corner of `DevOverlay`, where the menu opens, takes no input, and is hidden while a profile view fills the screen. Offer a row that hides it, for a clean screen.
 - It draws its own button hints for the current `device`.
 
 ## Props
@@ -39,8 +42,24 @@ export interface DevMenuItem {
   disabled?: boolean;
 }
 
+export interface DevMenuStatus {
+  label?: string;
+  /** The value with its unit, such as "12.4 ms". */
+  value: string;
+  /** Colours the value. Give `note` with it, so the colour is not the only cue. */
+  status?: 'warning' | 'error';
+  /** Words shown after the value when `status` is set, such as "below 60 FPS". */
+  note?: string;
+}
+
 export interface DevMenuProps {
   title?: string;
+  /** A few live values at the right of the title bar, such as frame time and frame rate. */
+  status?: DevMenuStatus[];
+  /** Only the title bar, with `status` and the key that opens the menu. It takes no input. */
+  collapsed?: boolean;
+  /** Rows shown at once before the list scrolls. Default 16. A menu has at most 30 rows. */
+  maxVisible?: number;
   /** The parent menu's name, shown before the title. */
   path?: string;
   items: DevMenuItem[];

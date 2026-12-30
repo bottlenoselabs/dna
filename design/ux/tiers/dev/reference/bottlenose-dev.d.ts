@@ -34,10 +34,14 @@ export interface DevOverlayProps {
   topRight?: React.ReactNode;
   bottomLeft?: React.ReactNode;
   bottomRight?: React.ReactNode;
-  /** The centre is for the debug menu only. */
-  center?: React.ReactNode;
+  /** The whole safe area. Only the three profile views may use it, one at a time. */
+  fill?: React.ReactNode;
+  /** How solid Dev surfaces are, 0.4 to 1. Text, blocks and the focused row stay fully solid. Sets `--dv-alpha`. */
+  opacity?: number;
   /** Button hints along the bottom edge. */
   hints?: DevHint[];
+  /** The game's clock is stopped. Shows "Paused" at the bottom edge, beside the hints. Not shown under `fill`; give `DevProfileTimeline` its own `paused`. */
+  paused?: boolean;
   device?: DevDevice;
   children?: React.ReactNode;
   className?: string;
@@ -48,6 +52,8 @@ export const DevOverlay: React.FC<DevOverlayProps>;
 export interface DevStatProps {
   label: string;
   value: React.ReactNode;
+  /** The budget, in the same unit: "119.9 of 120 MB". */
+  of?: string;
   unit?: string;
   /** Over budget (`warning`) or far over (`error`). Always shown with words. */
   status?: 'warning' | 'error';
@@ -71,8 +77,10 @@ export interface DevGraphProps {
   values: number[];
   /** How many samples fit across. Defaults to the number of values. */
   samples?: number;
-  /** Drawn as a dashed line; bars above it turn `warning`. */
+  /** The target, drawn as a dashed line; bars above it turn `warning`. */
   budget?: number;
+  /** The acceptable limit, drawn as a second dashed line; bars above it turn `error` and the value reads "too slow". */
+  limit?: number;
   /** Top of the scale. Defaults to twice the budget. */
   max?: number;
   unit?: string;
@@ -115,8 +123,23 @@ export interface DevMenuItem {
   danger?: boolean;
   disabled?: boolean;
 }
+export interface DevMenuStatus {
+  label?: string;
+  /** The value with its unit, such as "12.4 ms". */
+  value: string;
+  /** Colours the value. Give `note` with it, so the colour is not the only cue. */
+  status?: 'warning' | 'error';
+  /** Words shown after the value when `status` is set, such as "below 60 FPS". */
+  note?: string;
+}
 export interface DevMenuProps {
   title?: string;
+  /** A few live values at the right of the title bar, such as frame time and frame rate. */
+  status?: DevMenuStatus[];
+  /** Only the title bar, with `status` and the key that opens the menu. It takes no input. */
+  collapsed?: boolean;
+  /** Rows shown at once before the list scrolls. Default 16. A menu has at most 30 rows. */
+  maxVisible?: number;
   /** The parent menu's name, shown before the title. */
   path?: string;
   items: DevMenuItem[];
@@ -142,31 +165,6 @@ export interface DevMenuProps {
 }
 export const DevMenu: React.FC<DevMenuProps>;
 
-export interface DevProfilerRow {
-  id: string;
-  name: string;
-  /** Time in milliseconds this frame. */
-  ms: number;
-  /** Nesting level, 0 for top-level scopes. Children follow their parent. */
-  depth?: number;
-}
-export interface DevProfilerProps {
-  rows: DevProfilerRow[];
-  /** Whole frame in milliseconds. Defaults to the sum of top-level rows. */
-  total?: number;
-  budget?: number;
-  focus?: string;
-  defaultFocus?: string;
-  onFocus?: (id: string) => void;
-  /** Ids of parent rows that start closed. */
-  defaultCollapsed?: string[];
-  onBack?: () => void;
-  autoFocus?: boolean;
-  label?: string;
-  className?: string;
-}
-export const DevProfiler: React.FC<DevProfilerProps>;
-
 export interface DevConsoleLine {
   text: string;
   level?: 'info' | 'warning' | 'error';
@@ -186,4 +184,162 @@ export interface DevConsoleProps {
   className?: string;
 }
 export const DevConsole: React.FC<DevConsoleProps>;
+export interface DevProfileTimelineRow {
+  /** "Game", "Worker 3", "GPU". */
+  label: string;
+  /** `game` is the game's own thread: its blocks nest, one lane for each level. Every other row has one lane. */
+  kind?: 'game' | 'worker' | 'gpu';
+  /** Share of the frame this thread was running a block, 0 to 1. */
+  busy?: number;
+  /** Shown in place of blocks, such as "not timed yet". */
+  note?: string;
+}
+export interface DevProfileTimelineBlock {
+  /** Index into `rows`. */
+  row: number;
+  /** Nesting level on the game's row, 0 for the outermost. */
+  depth?: number;
+  name: string;
+  /** 1 to 6: which kind of work, as an index into `categories`. Leave out for "Other". */
+  category?: number;
+  /** Milliseconds from the start of the frame. */
+  start: number;
+  /** Milliseconds. */
+  length: number;
+}
+export interface DevProfileTimelineFrame {
+  number: number;
+  /** How long the frame took, in milliseconds. */
+  ms: number;
+  rows: DevProfileTimelineRow[];
+  blocks: DevProfileTimelineBlock[];
+}
+export interface DevProfileTimelineProps {
+  frame: DevProfileTimelineFrame;
+  /** The frame rate the game aims for. Default 60. */
+  target?: number;
+  /** The slowest frame rate that is still acceptable. Default 30. */
+  acceptable?: number;
+  /** Up to sixteen kinds of work, in a fixed order. Each gets one block colour and a place in the legend. */
+  categories?: string[];
+  /** The game's clock is stopped. Shows "Paused" in the header. */
+  paused?: boolean;
+  /** Index into `frame.blocks`, or null. Leave out to let the timeline keep it. */
+  selected?: number | null;
+  defaultSelected?: number;
+  onSelect?: (index: number) => void;
+  /** `frame`: the whole frame. `target`: from zero to just past the acceptable target, so frames compare. `step`: close up on the selected block. */
+  zoom?: 'frame' | 'target' | 'step';
+  defaultZoom?: 'frame' | 'target' | 'step';
+  onZoom?: (zoom: 'frame' | 'target' | 'step') => void;
+  /** Grey out every block that is not the selected kind. */
+  sameKind?: boolean;
+  onSameKind?: (on: boolean) => void;
+  /** Previous (-1) or next (1) recorded frame. */
+  onFrame?: (delta: number) => void;
+  /** Jump to the slowest recorded frame. */
+  onSlowest?: () => void;
+  /** Where this frame is among those recorded: "3 of 6". */
+  position?: string;
+  /** One line under the title, such as why the game paused. */
+  notice?: React.ReactNode;
+  /** Returns input to the game. */
+  onBack?: () => void;
+  onClose?: () => void;
+  device?: DevDevice;
+  /** This timeline has input focus. */
+  focused?: boolean;
+  autoFocus?: boolean;
+  /** Fill the space the parent gives, as in the overlay's `fill` slot. Rows shrink to fit, then scroll. */
+  fill?: boolean;
+  /** Height of the plot in pixels at dev scale 1, when not filling. */
+  height?: number;
+  title?: string;
+  hints?: DevHint[] | false;
+  className?: string;
+}
+export const DevProfileTimeline: React.FC<DevProfileTimelineProps>;
+
+export interface DevProfileScope {
+  name: string;
+  /** 0 for a top-level scope, 1 for its children, and so on. */
+  depth?: number;
+  /** Time in milliseconds. */
+  ms: number;
+  /** The slowest single frame in the period, in milliseconds. */
+  spike?: number;
+  /** How many times it ran in a frame. */
+  calls?: number;
+  /** 1 to 16, an index into `categories`. Leave out for "Other". */
+  category?: number;
+}
+export interface DevProfileAllocator {
+  /** The allocator's name, in the game's own words: "Frame stack". */
+  label: string;
+  /** Bytes in use. */
+  used: number;
+  /** Bytes allowed. At 90% the row is `warning`, "nearly full"; past it, `error`, "over budget". */
+  budget?: number;
+  /** The most bytes in use so far. */
+  peak?: number;
+  /** Bytes allocated in this frame. */
+  frame?: number;
+  /** Allocations made in this frame. */
+  count?: number;
+  note?: string;
+}
+export interface DevProfileStatisticsProps {
+  /** Scopes, parents before their children. */
+  scopes: DevProfileScope[];
+  /** What the numbers cover: "Average of the last 30 frames." */
+  note?: string;
+  /** The same kinds of work, in the same order, as the timeline's. */
+  categories?: string[];
+  /** The row selected at first. */
+  defaultSelected?: number;
+  /** Confirm on a scope. Open `DevProfileTimeline` on it. */
+  onShowInTimeline?: (scope: DevProfileScope) => void;
+  /** The game's clock is stopped. Shows "Paused" in the header. */
+  paused?: boolean;
+  onBack?: () => void;
+  onClose?: () => void;
+  device?: DevDevice;
+  focused?: boolean;
+  autoFocus?: boolean;
+  /** Fill the space the parent gives, as in the overlay's `fill` slot. */
+  fill?: boolean;
+  /** Height of the table in pixels at dev scale 1, when not filling. Leave out to show every row. */
+  height?: number;
+  title?: string;
+  hints?: DevHint[] | false;
+  className?: string;
+}
+export const DevProfileStatistics: React.FC<DevProfileStatisticsProps>;
+
+export interface DevProfileMemoryBudgetsProps {
+  allocators: DevProfileAllocator[];
+  /** The row selected at first. */
+  defaultSelected?: number;
+  /** The frame the "This frame" column is for. Only its `number` is used. */
+  frame?: { number: number };
+  /** Where this frame is among those recorded: "3 of 6". */
+  position?: string;
+  /** Previous (-1) or next (1) recorded frame. */
+  onFrame?: (delta: number) => void;
+  /** The game's clock is stopped. Shows "Paused" in the header. */
+  paused?: boolean;
+  onBack?: () => void;
+  onClose?: () => void;
+  device?: DevDevice;
+  focused?: boolean;
+  autoFocus?: boolean;
+  /** Fill the space the parent gives, as in the overlay's `fill` slot. */
+  fill?: boolean;
+  /** Height of the table in pixels at dev scale 1, when not filling. Leave out to show every row. */
+  height?: number;
+  title?: string;
+  hints?: DevHint[] | false;
+  className?: string;
+}
+export const DevProfileMemoryBudgets: React.FC<DevProfileMemoryBudgetsProps>;
 /* ==== DEV:END ==== */

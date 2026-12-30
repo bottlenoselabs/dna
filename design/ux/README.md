@@ -2,12 +2,12 @@
 
 Bottlenose Labs UI/UX is the design system for everything Bottlenose Labs draws on a screen: websites and web apps, the interface players see in a game, the developer overlays drawn inside a running game, and Studio, the desktop app the whole team uses to build the game. It is dark and quiet, so the thing being made or played is always the brightest and most colourful thing on screen.
 
-> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798600012-86a2`, 2026-12-29). Do not edit it by hand: change the design system, then replace this folder whole.
+> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798651612-7294`, 2026-12-30). Do not edit it by hand: change the design system, then replace this folder whole.
 
 ## Map
 
 ```
-design/
+design/ux/
   README.md            this page
   AGENTS.md            rules for AI coding agents working on UI
   previews.html        open in a browser: every tier's working previews
@@ -42,7 +42,7 @@ Every tier folder has the same shape: `README.md` (the rules), `components/` (on
 | Drawn by | React, or Blazor with MudBlazor in C# only | The engine | The engine, over the game | The engine |
 | Density | 16px text, pages that scroll | 24px text and 48px targets at 1080p | 24px rows and 12px text, times a scale for the screen | 24px rows on a 4px grid |
 | Motion | MudBlazor's defaults | Short and skippable | None; only live data changes | None |
-| Ships to players | Yes | Yes | No. Compiled out of shipping builds | No. A separate app |
+| Ships to players | Yes | Yes | Only if the developer includes it. Off by default, and closed until a chord is pressed | No. A separate app |
 | Prefix | `Web…` | `Game…` | `Dev…` | `Studio…` |
 | Rules | [tiers/web](tiers/web/README.md) | [tiers/game](tiers/game/README.md) | [tiers/dev](tiers/dev/README.md) | [tiers/studio](tiers/studio/README.md) |
 

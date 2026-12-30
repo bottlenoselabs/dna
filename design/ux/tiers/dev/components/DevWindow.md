@@ -10,7 +10,7 @@ You provide a `title` and the content as children.
 - On a controller, the `next` button moves focus to the next window and `back` returns input to the game. It cannot be dragged; it stays in its corner.
 - With a mouse, the close button works. Nothing else needs a pointer.
 - Titles are sentence case and name the content: "Profiler", "Log". `meta` holds a short mono fact such as the frame number.
-- It is opaque, with a `border-strong` edge and no shadow.
+- It has a `border-strong` edge and no shadow. Its surface follows the overlay's opacity; its text does not.
 - This is a Dev-tier component. For windows in the desktop app use `StudioWindow`.
 
 ## Props

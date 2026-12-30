@@ -1,6 +1,6 @@
 # React
 
-`bottlenose-web.js` is the web tier as working React components. It is one classic script that reads `window.React` and adds the components to `window.Bottlenose`. `bottlenose-web.css` styles them using the variables in `design/foundations/tokens.css`. `bottlenose-web.d.ts` documents every prop.
+`bottlenose-web.js` is the web tier as working React components. It is one classic script that reads `window.React` and adds the components to `window.Bottlenose`. `bottlenose-web.css` styles them using the variables in `design/ux/foundations/tokens.css`. `bottlenose-web.d.ts` documents every prop.
 
 Two ways to use it:
 

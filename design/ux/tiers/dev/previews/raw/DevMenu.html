@@ -1,4 +1,4 @@
-<!-- @dsCard group="Dev: Surfaces" height=364 -->
+<!-- @dsCard group="Dev: Surfaces" height=500 -->
 <!doctype html>
 <html data-theme="dark" lang="en">
 <head>
@@ -9,6 +9,7 @@
 <script src="../../../../previews-shared/react.production.min.js"></script>
 <script src="../../../../previews-shared/react-dom.production.min.js"></script>
 <script src="../../reference/bottlenose-dev.js"></script>
+
 
 <meta charset="utf-8">
 <style>
@@ -28,12 +29,12 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 (function () {
 var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
 function Demo(p) {
-  var s = useState({ stats: true, graph: true, profiler: false, scale: '1x', time: 1, wire: false });
+  var s = useState({ stats: true, graph: true, timeline: false, scale: '1x', time: 1, wire: false });
   var v = s[0];
   var items = [
     { id: 'stats', label: 'Stats', kind: 'toggle', value: v.stats },
     { id: 'graph', label: 'Frame graph', kind: 'toggle', value: v.graph },
-    { id: 'profiler', label: 'Profiler', kind: 'toggle', value: v.profiler, hint: 'Opens a window in the bottom left corner.' },
+    { id: 'timeline', label: 'Timeline', kind: 'toggle', value: v.timeline, hint: 'One frame, thread by thread. It fills the screen.' },
     { id: 'wire', label: 'Wireframe', kind: 'toggle', value: v.wire },
     { id: 'scale', label: 'Dev scale', kind: 'option', value: v.scale, options: ['1x', '1.5x', '2x'], hint: 'Size of every Dev surface. 2x for a television.' },
     { id: 'time', label: 'Time scale', kind: 'slider', value: v.time, min: 0, max: 2, step: 0.25, format: function (x) { return x.toFixed(2) + 'x'; } },
@@ -42,9 +43,19 @@ function Demo(p) {
     { id: 'net', label: 'Network', kind: 'submenu', disabled: true },
     { id: 'reset', label: 'Reset save data', kind: 'action', danger: true }
   ];
-  return h(E.DevMenu, { title: 'Debug', items: items, device: p.device, autoFocus: p.autoFocus, onChange: function (id, val) { var n = Object.assign({}, v); n[id] = val; s[1](n); } });
+  return h(E.DevMenu, { title: 'Debug', status: p.status, items: items, device: p.device, autoFocus: p.autoFocus, onChange: function (id, val) { var n = Object.assign({}, v); n[id] = val; s[1](n); } });
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' }, h(Demo, { device: 'keyboard', autoFocus: true }), h(Demo, { device: 'gamepad' })));
+var LONG = ['Rendering', 'System', 'Spawn character', 'Player', 'Net', 'Collision', 'Gameplay', 'Game objects', 'Levels', 'Npc', 'Navigation', 'Profile', 'Memory', 'Actors', 'Process', 'Animation', 'Water', 'Fx', 'Camera', 'Clock', 'Menu', 'Audio', 'Vox', 'Particles', 'Lens flare', 'Language', 'Recorder', 'Scripts', 'Cutscenes', 'Tasks'].map(function (n, i) { return { id: 'm' + i, label: n, kind: 'submenu' }; });
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
+  h(Demo, { device: 'keyboard', autoFocus: true, status: [{ value: '12.4 ms' }, { value: '60 FPS' }] }),
+  h('div', { className: 'col' },
+    h('span', { className: 'lab' }, '30 rows: 16 show, the list scrolls'),
+    h(E.DevMenu, { title: 'Debug', items: LONG, defaultFocus: 'm17', device: 'keyboard', hints: false, width: 240 })),
+  h('div', { className: 'col' },
+    h('span', { className: 'lab' }, 'Collapsed: the closed menu, in the top right corner'),
+    h(E.DevMenu, { title: 'Debug', collapsed: true, device: 'keyboard', items: [], status: [{ value: '12.4 ms' }, { value: '60 FPS' }] }),
+    h(E.DevMenu, { title: 'Debug', collapsed: true, device: 'keyboard', items: [], status: [{ value: '23.8 ms', status: 'warning', note: 'below 60 FPS' }, { value: '42 FPS' }] }),
+    h(E.DevMenu, { title: 'Debug', collapsed: true, device: 'gamepad', items: [], status: [{ value: '40.6 ms', status: 'error', note: 'below 30 FPS' }, { value: '25 FPS' }] }))));
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 # Dev tier
 
-> **For:** Programmers and technical artists, inside the running game. **Components:** 9, all named `Dev…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
+> **For:** Programmers and technical artists, inside the running game. **Components:** 11, all named `Dev…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
 
 ## In this folder
 
@@ -21,8 +21,10 @@
 5. [`DevGraph`](components/DevGraph.md)
 6. [`DevWindow`](components/DevWindow.md)
 7. [`DevMenu`](components/DevMenu.md)
-8. [`DevProfiler`](components/DevProfiler.md)
-9. [`DevConsole`](components/DevConsole.md)
+8. [`DevProfileTimeline`](components/DevProfileTimeline.md)
+9. [`DevProfileStatistics`](components/DevProfileStatistics.md)
+10. [`DevProfileMemoryBudgets`](components/DevProfileMemoryBudgets.md)
+11. [`DevConsole`](components/DevConsole.md)
 
 Mockup: `previews/DevMockup.html`.
 
@@ -50,7 +52,9 @@ On a console devkit there may be no mouse and no keyboard. So:
 - **Nothing needs a pointer.** No hover, no tooltips that hold information, no drag, no right-click, no scrubbing. A mouse may be used where there is one, and it does the same things.
 - **Nothing needs typing.** `DevConsole` takes typed commands when there is a keyboard and offers a list of pinned and recent commands when there is not. Anything that needs real text entry belongs in Studio.
 - **One thing has focus.** At most one Dev surface takes input, and it shows a 2px `accent` outline. Stats and graphs are passive: they never take focus.
-- **Opening is a deliberate chord.** The debug menu opens with a key (`` ` `` for now) or a controller chord a player would not press by accident (both sticks pressed, for now). The same chord closes it.
+- **Opening is a deliberate chord.** The debug menu opens with `` ` `` on a keyboard, or a controller chord a player would not press by accident (both sticks pressed, for now). The same chord closes it.
+- **Everything is reached from the debug menu.** Each overlay is a row in `DevMenu`, and each profile view is its own row under Profile. Nothing else has its own key, and no surface has a button that switches it to another.
+- **A closed menu collapses to its title bar.** The bar sits in the top right corner, where the menu opens, with the frame time, the frame rate and the key that opens the menu, so the essentials stay in view while playing. A row in the menu hides the bar too.
 - **The game keeps its input.** While nothing in the Dev tier has focus, every button goes to the game. While the debug menu is open, input goes to it and the game either pauses or ignores input; say which in the menu.
 - **Show the buttons.** `DevHints` lists what the buttons do, with glyphs for the device in the hand. Switch glyphs when the device changes.
 
@@ -68,29 +72,79 @@ These are starting values. The scale is one setting in the debug menu, and the e
 
 ## Over the game
 
-- **Cover as little as possible.** Passive readouts go in a corner. A window is opened on purpose and closed when done. Nothing sits over the centre of the screen except the debug menu.
+- **Cover as little as possible.** Passive readouts go in a corner. A window is opened on purpose and closed when done. Nothing sits over the centre of the screen: the debug menu opens in the top right corner.
+- **One exception: a profile view may fill the screen.** `DevProfileTimeline`, `DevProfileStatistics` and `DevProfileMemoryBudgets` need the width. One is open at a time; it uses the whole safe area and hides the corners while it is open.
 - **Stay inside the safe area.** Corners are inset 5% from each edge, like the game's HUD.
-- **Opaque.** Every Dev surface is a solid colour, so text reads over any frame. Keep surfaces small instead of making them see-through.
+- **See-through surfaces, solid content.** Every Dev surface has one opacity, set in the debug menu, from 40% to 100%. It starts at 80%, so the game can be played with overlays open, the timeline included. Text, blocks, graphs, outlines and the focused row are always fully solid. Never blur what is behind.
+- **Check the lightest scene.** At the lowest opacity, text must still read over the brightest frame the game draws. If it does not, raise the lowest allowed opacity for that game.
 - **No motion.** Nothing animates. Numbers and graphs change because the data changes.
 - **Readable numbers.** Text readouts update a few times a second, not every frame, so digits can be read. Graphs update every frame.
-- **Do not pause the game** unless asked. Watching must not change what is being watched.
+- **Do not pause the game** unless asked. Watching must not change what is being watched. The one automatic pause is the profile trap, which the developer turns on.
+- **Say when the game is paused.** "Paused" shows at the bottom edge, or in a profile view's header, whenever the game's clock is stopped, whatever stopped it.
+
+## The game's clock
+
+Three rows in the debug menu control the game's clock. The Dev tier, the camera and drawing keep running while it is stopped.
+
+| Row | What it does |
+|---|---|
+| Pause game | Stops the game's clock. Off by default: opening the menu does not pause |
+| Step one frame | Runs one frame, then stops again. Enabled only while paused |
+| Time scale | How fast the game's clock runs, from 0.1x to 2x. It resets to 1x when the game starts |
+
+## Frame-rate targets
+
+A game has two frame-rate targets, set under Profile in the debug menu. They are developer settings; they are not in the player's settings.
+
+| Setting | Meaning | Starts at |
+|---|---|---|
+| Target frame rate | What the game aims for | 60 FPS |
+| Acceptable frame rate | The slowest that is still all right. It can never be faster than the target | 30 FPS |
+| Profile trap | Catches the first frame slower than the frame rate it is set to, the target or the acceptable one: the game pauses and `DevProfileTimeline` opens on that frame, so what made it slow can be read. Its values read "Off", "Below 60 FPS" and "Below 30 FPS", with the rates that are set | Off |
+
+Every Dev component that shows frame time uses the same two targets, so a frame is judged the same way everywhere:
+
+| A frame is | Text | In `DevGraph` | In `DevProfileTimeline` |
+|---|---|---|---|
+| Inside the target | Plain | Neutral bar | `frame-target` band |
+| Between the two | `warning`, "below 60 FPS" | `warning` bar | `frame-acceptable` band |
+| Slower than acceptable | `error`, "below 30 FPS" | `error` bar | `frame-slow` band |
+
+The words use the frame rates the developer set, not fixed numbers.
 
 ## Colour
 
 The shared rules hold. In addition:
 
-- A value inside its budget is plain `text`. Over budget it is `warning`; far over, `error`. The words "over budget" appear beside it, and the budget is drawn on the graph.
-- The focused row in `DevMenu` and `DevProfiler` is an `accent` fill. A setting that is on reads "On" in `toggle-on`, never blue.
+- A value against the targets is coloured as in the table above, and always says in words where it stands.
+- **Bands are the one place a tinted area is allowed.** `frame-target`, `frame-acceptable` and `frame-slow` are dark tints used only behind the timeline, each named in words at its start. They are not status colours and are used nowhere else.
+- **Blocks are coloured by kind of work,** with `block-1` to `block-16` and `block-other`. A game declares at most sixteen kinds, in a fixed order, and a kind keeps its colour.
+- **Sixteen colours cannot all be told apart.** The first six were checked for colour blindness as neighbours in their order and pass. From the seventh on, some neighbours are hard to tell apart for a colour-blind person, and across the whole set some pairs are hard for anyone. So give the first six to the kinds that matter most, and a block's name is always available in words.
+- No block colour is blue. Blue is the selection.
+- The focused row in `DevMenu` is an `accent` fill. A setting that is on reads "On" in `toggle-on`, never blue.
 - The axis colours are not used here.
+
+## Type
+
+Dev text is 12px (11px for mono captions), times the dev scale. The one smaller size is `block-label`, 10px, for a name inside a timeline block, because a block is 11px tall. Use it nowhere else.
+
+## Memory
+
+Memory is shown against a budget, like frame time. An allocator at 90% of its budget is `warning` and says "nearly full"; past it, `error` and "over budget". One number with its budget is a `DevStat` with `of`. Every allocator at once is `DevProfileMemoryBudgets`.
+
+## Menus
+
+- A menu has at most 30 rows, shows 16 at once and scrolls. Past 30, group rows behind a submenu.
+- Submenus go at most three levels deep, and the title bar says where you are.
 
 ## What the Dev tier measures
 
-The overlay is part of the frame it measures. Keep it cheap: no layout when hidden, no allocations per frame, and show its own cost as a row in `DevProfiler`.
+The overlay is part of the frame it measures. Keep it cheap: no layout when hidden, no allocations per frame, and show its own cost as blocks in `DevProfileTimeline`.
 
 ## Shipping
 
-The whole Dev tier is compiled out of shipping builds. Nothing in it needs a "dev" label, and nothing a player needs may depend on it.
+The Dev tier is off in a published game unless the developer chooses to include it. When it is included, it is still closed until the chord is pressed, it is never mentioned in the player's menus, and nothing a player needs may depend on it.
 
 ## What is built
 
-`DevOverlay`, `DevWindow`, `DevMenu`, `DevStat`, `DevGraph`, `DevProfiler`, `DevConsole`, `DevKey` and `DevHints`, and the `DevMockup` page. In the previews, arrow keys, Enter and Escape stand in for the d-pad, confirm and back; a real controller is not wired up.
+`DevOverlay`, `DevWindow`, `DevMenu`, `DevStat`, `DevGraph`, `DevProfileTimeline`, `DevProfileStatistics`, `DevProfileMemoryBudgets`, `DevConsole`, `DevKey` and `DevHints`, and the `DevMockup` page. In the previews, arrow keys, Enter and Escape stand in for the d-pad, confirm and back; a real controller is not wired up.

@@ -17,6 +17,26 @@
   --warning: #f5c04a;
   --error: #f4706a;
   --on-status: #141518;
+  --frame-target: #1f3324;
+  --frame-acceptable: #22284a;
+  --frame-slow: #3b1f22;
+  --block-1: #e76624;
+  --block-2: #00a888;
+  --block-3: #d28e05;
+  --block-4: #e24d8b;
+  --block-5: #0aac23;
+  --block-6: #9887ef;
+  --block-7: #9ca81f;
+  --block-8: #b167ab;
+  --block-9: #b57133;
+  --block-10: #27afbc;
+  --block-11: #db7f67;
+  --block-12: #5a8a3d;
+  --block-13: #d472ac;
+  --block-14: #059488;
+  --block-15: #977e0d;
+  --block-16: #c35e74;
+  --block-other: #8a909c;
   --scrim: rgba(10, 11, 13, 0.6);
   --space-1: 4px;
   --space-2: 8px;
@@ -40,6 +60,7 @@
 .body { font-family: var(--font-sans); font-size: 13px; line-height: 20px; font-weight: 400; }
 .label { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; }
 .panel-title { font-family: var(--font-sans); font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; }
+.block-label { font-family: var(--font-sans); font-size: 10px; line-height: 12px; font-weight: 600; }
 .value { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 400; }
 .game-value { font-family: var(--font-mono); font-size: 24px; line-height: 32px; font-weight: 400; }
 .web-display { font-family: var(--font-sans); font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; }

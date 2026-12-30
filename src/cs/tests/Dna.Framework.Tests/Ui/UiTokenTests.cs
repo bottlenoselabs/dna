@@ -62,6 +62,7 @@ public sealed class UiTokenTests
     [InlineData("body", UiTextStyle.Body)]
     [InlineData("label", UiTextStyle.Label)]
     [InlineData("panel-title", UiTextStyle.PanelTitle)]
+    [InlineData("block-label", UiTextStyle.BlockLabel)]
     [InlineData("value", UiTextStyle.Value)]
     [InlineData("game-display", UiTextStyle.GameDisplay)]
     [InlineData("game-title", UiTextStyle.GameTitle)]

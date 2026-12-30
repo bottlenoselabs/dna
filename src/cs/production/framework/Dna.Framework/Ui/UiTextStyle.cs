@@ -12,6 +12,7 @@ public enum UiTextStyle
     Heading,
     Display,
     PanelTitle,
+    BlockLabel,
     GameDisplay,
     GameTitle,
     GameBody,

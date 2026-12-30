@@ -1,0 +1,72 @@
+<!-- @dsCard group="Dev: Surfaces" height=480 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>DevProfileTimeline</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-dev.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-dev.js"></script>
+
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.lab { color: var(--text-muted); }
+.game { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-md); }
+.game > .world, .game > .world > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
+/* Stand-in frames for the demo, made in the page. In the game they come from the profiler. */
+var KINDS = ['Cells', 'Wind', 'Grazers', 'Image', 'Ui', 'State'];
+function rnd(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+function makeFrame(number, seed, scale, workers) {
+  var r = rnd(seed), rows = [{ label: 'Game', kind: 'game' }], blocks = [], W = workers || 8, t = 0.02, steps = 6, busy = [];
+  for (var w = 1; w <= W; w++) { rows.push({ label: 'Worker ' + w, kind: 'worker' }); busy.push(0); }
+  rows.push({ label: 'GPU', kind: 'gpu', note: 'not timed yet' });
+  function add(row, depth, name, cat, start, len) { blocks.push({ row: row, depth: depth, name: name, category: cat, start: start, length: len }); if (row > 0) busy[row - 1] += len; }
+  var stepsStart = t;
+  for (var i = 0; i < steps; i++) {
+    var len = (1.5 + r() * 0.5) * scale * (i === 3 ? 1.9 : 1), s0 = t;
+    add(0, 1, 'Solar system', 0, s0, len); add(0, 2, 'PreUpdate', 0, s0, len * 0.72);
+    add(0, 3, 'CellsStep', 1, s0, len * 0.72);
+    for (var w = 1; w <= W; w++) { var u = s0 + 0.02 * scale + r() * 0.05 * scale, end = s0 + len * 0.7; while (u < end - 0.05 * scale) { var l = (0.1 + r() * 0.12) * scale * (r() > 0.85 ? 3 : 1); if (u + l > end) break; add(w, 0, 'CellsStep', 1, u, l); u += l + 0.004 * scale + (r() > 0.8 ? r() * 0.2 * scale : 0); } }
+    if (i === 3) {
+      add(0, 2, 'OnUpdate', 0, s0 + len * 0.72, len * 0.16); add(0, 3, 'GrazersStep', 3, s0 + len * 0.72, len * 0.09); add(0, 3, 'WindStep', 2, s0 + len * 0.81, len * 0.07);
+      for (var w = 1; w <= W; w++) { if (r() > 0.3) add(w, 0, 'GrazersStep', 3, s0 + len * 0.725 + r() * 0.01, len * (0.03 + r() * 0.04)); if (r() > 0.3) add(w, 0, 'WindStep', 2, s0 + len * 0.815 + r() * 0.01, len * (0.02 + r() * 0.04)); }
+      add(0, 2, 'OnStore', 0, s0 + len * 0.89, len * 0.1);
+    }
+    t += len + 0.002;
+  }
+  add(0, 0, 'Steps', 0, stepsStart, t - stepsStart);
+  var a = 0.28 * scale; add(0, 0, 'Image', 4, t, a); for (var w = 1; w <= 3; w++) add(w, 0, 'Image', 4, t + 0.01, a * (0.5 + r() * 0.4)); t += a;
+  add(0, 0, 'Ui', 5, t, 0.015 * scale); t += 0.015 * scale; add(0, 0, 'State hash', 6, t, 0.07 * scale); t += 0.07 * scale + 0.01;
+  rows.forEach(function (row, i) { if (i === 0) row.busy = 0.99; else if (row.kind === 'worker') row.busy = Math.min(1, busy[i - 1] / t); });
+  return { number: number, ms: t, rows: rows, blocks: blocks };
+}
+var FRAMES = [makeFrame(903, 1, 1), makeFrame(904, 2, 0.9), makeFrame(905, 3, 1.8), makeFrame(906, 4, 0.85), makeFrame(907, 5, 0.95), makeFrame(908, 6, 3.2)];
+function Demo() {
+  var k = useState(0), sel = useState(function () { return FRAMES[0].blocks.findIndex(function (b) { return b.row === 3 && b.start > 1.2; }); }), dev = useState('keyboard');
+  var f = FRAMES[k[0]];
+  function go(n) { var cur = f.blocks[sel[0]] || { row: 3, start: 1.2 }, nf = FRAMES[n], best = -1; nf.blocks.forEach(function (b, i) { if (b.row === cur.row && (best < 0 || Math.abs(b.start - cur.start) < Math.abs(nf.blocks[best].start - cur.start))) best = i; }); k[1](n); sel[1](Math.max(0, best)); }
+  var slow = FRAMES.reduce(function (a, x, i) { return x.ms > FRAMES[a].ms ? i : a; }, 0);
+  return h(E.DevProfileTimeline, { frame: f, target: 60, acceptable: 30, categories: KINDS, selected: sel[0], onSelect: sel[1], position: (k[0] + 1) + ' of ' + FRAMES.length, device: dev[0], autoFocus: true,
+    onFrame: function (d) { go((k[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { go(slow); }, onBack: function () { dev[1](dev[0] === 'keyboard' ? 'gamepad' : 'keyboard'); },
+    notice: f.ms > 1000 / 30 ? 'Profile trap: frame ' + f.number + ' took ' + f.ms.toFixed(1) + ' ms, below 30 FPS. The game is paused.' : null });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+})();
+</script>
+</body>
+</html>

@@ -59,6 +59,26 @@ Each tier uses its own type styles: Web uses the `web-` styles, Game the `game-`
 | `warning` | `#f5c04a` | Status text and marks on bg-viewport, bg-panel and bg-raised: stale lightmaps, deprecated API, unsaved risk. Always paired with a word or icon. |
 | `error` | `#f4706a` | Status text and marks on bg-viewport, bg-panel and bg-raised: compile errors, missing references, failed builds, always paired with a word or icon. Also the label of a danger Button, the edge of an invalid field, and the fill of an error Badge. Never used for an axis. |
 | `on-status` | `#141518` | Text on a success, warning or error fill. Only a Badge fills with a status colour. |
+| `frame-target` | `#1f3324` | Dev timeline: the band of time inside the target frame rate. Always labelled in words. |
+| `frame-acceptable` | `#22284a` | Dev timeline: the band between the target and the acceptable frame rate. Always labelled in words. |
+| `frame-slow` | `#3b1f22` | Dev timeline: the band past the acceptable frame rate. Always labelled in words. |
+| `block-1` | `#e76624` | Dev timeline: blocks of the first kind of work. A kind keeps its colour; colours are never reused for a seventeenth kind. |
+| `block-2` | `#00a888` | Dev timeline: blocks of the second kind of work. |
+| `block-3` | `#d28e05` | Dev timeline: blocks of the third kind of work. |
+| `block-4` | `#e24d8b` | Dev timeline: blocks of the fourth kind of work. |
+| `block-5` | `#0aac23` | Dev timeline: blocks of the fifth kind of work. |
+| `block-6` | `#9887ef` | Dev timeline: blocks of the sixth kind of work. |
+| `block-7` | `#9ca81f` | Dev timeline: blocks of the 7th kind of work. |
+| `block-8` | `#b167ab` | Dev timeline: blocks of the 8th kind of work. |
+| `block-9` | `#b57133` | Dev timeline: blocks of the 9th kind of work. |
+| `block-10` | `#27afbc` | Dev timeline: blocks of the 10th kind of work. |
+| `block-11` | `#db7f67` | Dev timeline: blocks of the 11th kind of work. |
+| `block-12` | `#5a8a3d` | Dev timeline: blocks of the 12th kind of work. |
+| `block-13` | `#d472ac` | Dev timeline: blocks of the 13th kind of work. |
+| `block-14` | `#059488` | Dev timeline: blocks of the 14th kind of work. |
+| `block-15` | `#977e0d` | Dev timeline: blocks of the 15th kind of work. |
+| `block-16` | `#c35e74` | Dev timeline: blocks of the 16th kind of work. |
+| `block-other` | `#8a909c` | Dev timeline: blocks with no kind, and every kind past the sixteenth. |
 | `scrim` | `rgba(10, 11, 13, 0.6)` | The dimming layer behind a modal Dialog. Nothing else. |
 
 ### Type
@@ -70,6 +90,7 @@ Each tier uses its own type styles: Web uses the `web-` styles, Game the `game-`
 | `body` | IBM Plex Sans | 13px / 20px | 400 | Dialog copy, tooltips, console messages. |
 | `label` | IBM Plex Sans | 12px / 16px | 400 | The workhorse: property labels, tree rows, menu items, buttons. |
 | `panel-title` | IBM Plex Sans | 11px / 16px | 600 | Panel and section headers, set in uppercase. |
+| `block-label` | IBM Plex Sans | 10px / 12px | 600 | Dev timeline only: the name inside a block. The one text size under 11px, used because a block is 11px tall. |
 | `value` | IBM Plex Mono | 12px / 16px | 400 | Numeric fields, vectors, timecodes, asset paths, log timestamps. Digits must align in columns. |
 | `game-value` | IBM Plex Mono | 24px / 32px | 400 | Game tier. HUD numbers: ammo, timers, distance, currency. Also the default face for diegetic screens. |
 | `web-display` | IBM Plex Sans | 40px / 48px | 600 | Web tier. One page title per page: landing hero, docs home. |
