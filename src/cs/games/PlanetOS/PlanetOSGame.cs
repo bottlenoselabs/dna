@@ -27,6 +27,7 @@ internal struct PlanetOSGame : IApp
         var cloudDrift = new CloudDrift();
         var menus = Menus.Create();
         GameUi.ReadSettings();
+        BlockKinds.Set();
         var numbers = Numbers.Create();
         world.Set(default(History));
         world.Set(View.CreateDefault());

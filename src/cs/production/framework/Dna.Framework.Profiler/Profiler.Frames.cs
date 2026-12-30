@@ -11,8 +11,6 @@ public static partial class Profiler
     private const int EventsKeptForWriting = EventsPerThread / 8;
     private const int ReadableEventsPerThread = EventsPerThread - EventsKeptForWriting;
 
-    internal static long FrameTimeBudgetTicks => IsEnabled ? State.FrameTimeBudgetTicks : 0;
-
     internal static int ThreadCount => IsEnabled ? State.WorkerCount + 1 : 0;
 
     private static int KeptThreadCount => TargetPlatform.IsBrowser ? 1 : ProfilerThreads.Length;

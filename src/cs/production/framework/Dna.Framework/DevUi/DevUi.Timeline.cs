@@ -9,36 +9,38 @@ public static partial class DevUi
 {
     private const int GameThread = 0;
     private const int GameLaneCount = 5;
-    private const int BlockColorCount = 12;
-    private const float HeaderHeight = UiSizes.RowHeight;
+    private const int TargetFrameRate = 60;
+    private const int AcceptableFrameRate = 30;
+    private const float SurfaceOpacity = 0.8f;
+    private const float HeaderHeight = 28;
+    private const float BandNamesHeight = 18;
     private const float GameLaneHeight = 12;
-    private const float GameRowHeight = (GameLaneCount * GameLaneHeight) + UiSizes.Space1;
-    private const float WorkerRowHeight = UiSizes.RowHeight;
-    private const float WorkerBlockHeight = 16;
-    private const float TimesHeight = UiSizes.RowHeight;
-    private const float NamesWidth = 80;
-    private const float BusyWidth = 48;
+    private const float GameBlockHeight = 11;
+    private const float GameRowPadding = 3;
+    private const float GameRowHeight = (GameLaneCount * GameLaneHeight) + (GameRowPadding * 2);
+    private const float SmallestThreadRowHeight = 10;
+    private const float SmallestBlockHeight = 6;
+    private const float SmallestNamedBlockHeight = 10;
+    private const float TimesHeight = 20;
+    private const float TimeMarkHeight = 4;
+    private const float NamesWidth = 96;
+    private const float BusyWidth = 44;
     private const float SmallestBlockWidth = 1;
+    private const float SmallestBlockWidthWithAGap = 3;
     private const float BlockGap = 1;
     private const float BlockNamePadding = 3;
-    private const float SmallestNameWidth = 8;
-    private const float BlockNameScale = 10f / 12;
-    private const float SmallestTimeWidth = 72;
+    private const float SmallestNamedBlockWidth = 48;
+    private const float SmallestNamedBandWidth = 40;
+    private const float SmallestTimeWidth = 76;
+    private const float CaptionScale = 11f / 12;
     private const float LineWidth = 1;
-    private const float RoomAfterTheTarget = 1.15f;
+    private const float FrameEndWidth = 2;
     private const float RoomAfterTheFrame = 1.02f;
-    private const double SecondsAt60 = 1.0 / 60;
-    private const double SecondsAt30 = 1.0 / 30;
-    private const double MillisecondsPerSecond = 1000;
+    private const double MicrosecondsPerSecond = 1_000_000;
+    private const double MicrosecondsPerMillisecond = 1000;
     private const double PercentPerShare = 100;
 
     private static readonly TimeSpan TimePerFrameShown = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 4);
-
-    private static Vector4 BandAt60 => new(0x1F / 255f, 0x33 / 255f, 0x24 / 255f, 1);
-
-    private static Vector4 BandAt30 => new(0x22 / 255f, 0x28 / 255f, 0x4A / 255f, 1);
-
-    private static Vector4 BandBelow30 => new(0x3B / 255f, 0x1F / 255f, 0x22 / 255f, 1);
 
     internal static void SwitchTimeline(ref DevUiTimeline timeline, bool isShown)
     {
@@ -68,51 +70,114 @@ public static partial class DevUi
         }
 
         LayOutTimeline(ref layout, gameArea);
-        AddTimelineWindow(ref state, layout);
-        AddBands(layout);
+        AddSurfaces(layout);
+        AddHeader(ref state, layout);
+        AddBands(ref state, layout);
         AddTimes(ref state, layout);
-        AddThread(
-            ref state,
-            layout,
-            GameThread,
-            layout.Tracks.Position.Y);
-        for (var worker = 1; worker <= layout.WorkerCount; worker++)
-        {
-            AddThread(
-                ref state,
-                layout,
-                worker,
-                GetWorkerTop(layout, worker));
-        }
-
-        AddFrameEnd(layout);
+        AddLegend(layout);
+        AddOutline(layout);
+        AddThreads(ref state, layout);
     }
 
     private static void LayOutTimeline(ref DevUiTimelineLayout layout, in GpuViewport gameArea)
     {
         var safeArea = GameUi.GetSafeArea(gameArea);
-        var areaPosition = safeArea.Position / Ui.Scale;
-        var areaSize = safeArea.Size / Ui.Scale;
-        var heightWithoutWorkers = HeaderHeight + GameRowHeight + TimesHeight;
-        var workerRoom = (int)((areaSize.Y - heightWithoutWorkers) / WorkerRowHeight);
-        layout.WorkerCount = Math.Clamp(Profiler.ThreadCount - 1, 0, Math.Max(workerRoom, 0));
-        var height = heightWithoutWorkers + (layout.WorkerCount * WorkerRowHeight);
+        var topLeft = RoundToPixels(safeArea.Position / Ui.Scale);
+        var bottomRight = RoundToPixels((safeArea.Position + safeArea.Size) / Ui.Scale);
         layout.Window = new UiRectangle
         {
-            Position = areaPosition + new Vector2(0, areaSize.Y - height),
-            Size = new Vector2(areaSize.X, height)
+            Position = topLeft,
+            Size = bottomRight - topLeft
         };
+        var smallestHeight = HeaderHeight + BandNamesHeight + GameRowHeight + (SmallestThreadRowHeight * 2) + TimesHeight;
+        var legendHeight = GetLegendHeight(layout.Window.Size.X);
+        layout.LegendHeight = layout.Window.Size.Y >= smallestHeight + legendHeight ? legendHeight : 0;
+        var heightOutsideTracks = HeaderHeight + BandNamesHeight + TimesHeight + layout.LegendHeight;
         layout.Tracks = new UiRectangle
         {
-            Position = layout.Window.Position + new Vector2(NamesWidth, HeaderHeight),
-            Size = new Vector2(Math.Max(areaSize.X - NamesWidth - BusyWidth, 1), height - HeaderHeight - TimesHeight)
+            Position = layout.Window.Position + new Vector2(NamesWidth, HeaderHeight + BandNamesHeight),
+            Size = new Vector2(
+                Math.Max(layout.Window.Size.X - NamesWidth - BusyWidth, 1),
+                Math.Max(layout.Window.Size.Y - heightOutsideTracks, 1))
         };
-        var ticksAt60 = SecondsAt60 * Stopwatch.Frequency;
-        var shownTicks = Math.Max(ticksAt60 * RoomAfterTheTarget, (layout.EndTicks - layout.StartTicks) * RoomAfterTheFrame);
+
+        var threadRoom = Math.Max(layout.Tracks.Size.Y - GameRowHeight, 0);
+        var largestWorkerCount = Math.Max((int)(threadRoom / SmallestThreadRowHeight) - 1, 0);
+        layout.WorkerCount = Math.Clamp(Profiler.ThreadCount - 1, 0, largestWorkerCount);
+        var threadRowHeight = MathF.Floor(threadRoom / (layout.WorkerCount + 1));
+        layout.ThreadRowHeight = Math.Clamp(threadRowHeight, SmallestThreadRowHeight, UiSizes.RowHeight);
+
+        var shownTicks = Math.Max((layout.EndTicks - layout.StartTicks) * RoomAfterTheFrame, 1);
         layout.PixelsPerTick = layout.Tracks.Size.X / shownTicks;
     }
 
-    private static void AddTimelineWindow(ref UiState state, in DevUiTimelineLayout layout)
+    private static Vector2 RoundToPixels(Vector2 position)
+    {
+        return new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
+    }
+
+    private static void AddSurfaces(in DevUiTimelineLayout layout)
+    {
+        var window = layout.Window;
+        var tracks = layout.Tracks;
+        var windowRight = window.Position.X + window.Size.X;
+        var tracksRight = tracks.Position.X + tracks.Size.X;
+        var tracksBottom = tracks.Position.Y + tracks.Size.Y;
+        var plotTop = window.Position.Y + HeaderHeight;
+        var hasLegend = layout.LegendHeight > 0;
+
+        AddSurface(
+            window.Position,
+            new Vector2(windowRight, plotTop),
+            Ui.Colors.BackgroundRaised,
+            UiCorners.CreateRoundTop(UiSizes.RadiusMedium));
+        AddSurface(
+            new Vector2(window.Position.X, plotTop),
+            new Vector2(windowRight, tracks.Position.Y),
+            Ui.Colors.BackgroundViewport,
+            default);
+        AddSurface(
+            new Vector2(window.Position.X, tracks.Position.Y),
+            new Vector2(tracks.Position.X, tracksBottom),
+            Ui.Colors.BackgroundViewport,
+            default);
+        AddSurface(
+            new Vector2(tracksRight, tracks.Position.Y),
+            new Vector2(windowRight, tracksBottom),
+            Ui.Colors.BackgroundViewport,
+            default);
+        AddSurface(
+            new Vector2(window.Position.X, tracksBottom),
+            new Vector2(windowRight, tracksBottom + TimesHeight),
+            Ui.Colors.BackgroundViewport,
+            hasLegend ? default : UiCorners.CreateRoundBottom(UiSizes.RadiusMedium));
+        if (hasLegend)
+        {
+            AddSurface(
+                new Vector2(window.Position.X, tracksBottom + TimesHeight),
+                window.Position + window.Size,
+                Ui.Colors.BackgroundPanel,
+                UiCorners.CreateRoundBottom(UiSizes.RadiusMedium));
+        }
+    }
+
+    private static void AddSurface(
+        Vector2 topLeft,
+        Vector2 bottomRight,
+        Vector4 color,
+        in UiCorners corners)
+    {
+        var surface = new UiRectangle
+        {
+            Position = topLeft,
+            Size = bottomRight - topLeft
+        };
+        var options = new UiRectangleOptions { Corners = corners };
+        color.W = Ui.GetTargetOpacity(SurfaceOpacity);
+        Ui.AddRectangle(surface, color, options);
+    }
+
+    private static void AddOutline(in DevUiTimelineLayout layout)
     {
         var options = new UiRectangleOptions
         {
@@ -120,29 +185,43 @@ public static partial class DevUi
             BorderWidth = UiSizes.BorderWidth,
             BorderColor = Ui.Colors.BorderStrong
         };
-        Ui.AddRectangle(layout.Window, Ui.Colors.BackgroundPanel, options);
+        Ui.AddRectangle(layout.Window, Vector4.Zero, options);
+    }
 
+    private static void AddHeader(ref UiState state, in DevUiTimelineLayout layout)
+    {
         var textTop = (HeaderHeight - UiTextStyles.LabelHeight) / 2;
         var position = layout.Window.Position + new Vector2(UiSizes.Space2, textTop);
+        AddRowLine(layout, layout.Window.Position.Y + HeaderHeight);
         AddHeaderText(ref position, "Timeline"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
-
-        var frameTicks = layout.EndTicks - layout.StartTicks;
-        var budgetTicks = Profiler.FrameTimeBudgetTicks;
         state.Text.Clear();
-        _ = state.Text.AppendFormat("Frame {0}   {1:F2} ms"u8, layout.FrameNumber, GetMilliseconds(frameTicks));
-        if (budgetTicks > 0)
-        {
-            _ = state.Text.AppendFormat(" of {0:F2} ms"u8, GetMilliseconds(budgetTicks));
-        }
-
-        var isOverBudget = budgetTicks > 0 && frameTicks > budgetTicks;
-        AddHeaderText(ref position, state.Text, UiTextStyle.Value, isOverBudget ? Ui.Colors.Warning : Ui.Colors.Text);
-        if (isOverBudget)
-        {
-            AddHeaderText(ref position, "over budget"u8, UiTextStyle.Label, Ui.Colors.Warning);
-        }
-
+        _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
+        AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
         AddWhatIsLeftOut(ref state, ref position, layout);
+
+        var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);
+        var frameRate = Math.Round((double)Stopwatch.Frequency / frameTicks);
+        var milliseconds = frameTicks * MicrosecondsPerSecond / Stopwatch.Frequency / MicrosecondsPerMillisecond;
+        state.Text.Clear();
+        _ = milliseconds >= 10 ? state.Text.AppendFormat("{0:F1} ms"u8, milliseconds) : state.Text.AppendFormat("{0:F2} ms"u8, milliseconds);
+        var color = Ui.Colors.Text;
+        if (frameRate >= TargetFrameRate)
+        {
+            _ = state.Text.AppendFormat(", within {0} FPS"u8, TargetFrameRate);
+        }
+        else if (frameRate >= AcceptableFrameRate)
+        {
+            _ = state.Text.AppendFormat(", below {0} FPS"u8, TargetFrameRate);
+            color = Ui.Colors.Warning;
+        }
+        else
+        {
+            _ = state.Text.AppendFormat(", below {0} FPS"u8, AcceptableFrameRate);
+            color = Ui.Colors.Error;
+        }
+
+        position.X = layout.Window.Position.X + layout.Window.Size.X - UiSizes.Space2 - Ui.MeasureText(state.Text, UiTextStyle.Value).X;
+        Ui.AddText(position, state.Text, UiTextStyle.Value, color);
     }
 
     private static void AddWhatIsLeftOut(
@@ -174,53 +253,127 @@ public static partial class DevUi
         Vector4 color)
     {
         Ui.AddText(position, text, style, color);
-        position.X += Ui.MeasureText(text, style).X + UiSizes.Space4;
+        position.X += Ui.MeasureText(text, style).X + UiSizes.Space3;
     }
 
-    private static void AddBands(in DevUiTimelineLayout layout)
+    private static void AddBands(ref UiState state, in DevUiTimelineLayout layout)
     {
-        var endOf60 = GetLeft(layout, layout.StartTicks + (SecondsAt60 * Stopwatch.Frequency));
-        var endOf30 = GetLeft(layout, layout.StartTicks + (SecondsAt30 * Stopwatch.Frequency));
-        var right = layout.Tracks.Position.X + layout.Tracks.Size.X;
-        AddBand(layout, layout.Tracks.Position.X, Math.Min(endOf60, right), BandAt60);
-        AddBand(layout, endOf60, Math.Min(endOf30, right), BandAt30);
-        AddBand(layout, endOf30, right, BandBelow30);
+        var left = layout.Tracks.Position.X;
+        var right = left + layout.Tracks.Size.X;
+        var endOfTarget = Math.Min(GetLeft(layout, layout.StartTicks + ((double)Stopwatch.Frequency / TargetFrameRate)), right);
+        var endOfAcceptable = Math.Min(GetLeft(layout, layout.StartTicks + ((double)Stopwatch.Frequency / AcceptableFrameRate)), right);
+
+        state.Text.Clear();
+        _ = state.Text.AppendFormat("Within {0} FPS"u8, TargetFrameRate);
+        AddBand(
+            layout,
+            left,
+            endOfTarget,
+            DevUiColors.FrameTarget,
+            state.Text);
+        state.Text.Clear();
+        _ = state.Text.AppendFormat("Within {0} FPS"u8, AcceptableFrameRate);
+        AddBand(
+            layout,
+            endOfTarget,
+            endOfAcceptable,
+            DevUiColors.FrameAcceptable,
+            state.Text);
+        AddBand(
+            layout,
+            endOfAcceptable,
+            right,
+            DevUiColors.FrameSlow,
+            "Too slow"u8);
     }
 
     private static void AddBand(
         in DevUiTimelineLayout layout,
         float left,
         float right,
-        Vector4 color)
+        Vector4 color,
+        StringSpan name)
     {
         if (left >= right)
         {
             return;
         }
 
-        var band = new UiRectangle
+        var tracks = layout.Tracks;
+        AddSurface(
+            new Vector2(left, tracks.Position.Y),
+            new Vector2(right, tracks.Position.Y + tracks.Size.Y),
+            color,
+            default);
+        var top = layout.Window.Position.Y + HeaderHeight;
+        if (left > tracks.Position.X)
         {
-            Position = new Vector2(left, layout.Tracks.Position.Y),
-            Size = new Vector2(right - left, layout.Tracks.Size.Y)
+            var line = new UiRectangle
+            {
+                Position = new Vector2(left, top),
+                Size = new Vector2(LineWidth, BandNamesHeight + tracks.Size.Y)
+            };
+            Ui.AddRectangle(line, Ui.Colors.TextMuted);
+        }
+
+        if (right - left < SmallestNamedBandWidth)
+        {
+            return;
+        }
+
+        var room = new UiRectangle
+        {
+            Position = new Vector2(left, top),
+            Size = new Vector2(right - left, BandNamesHeight)
         };
-        Ui.AddRectangle(band, color);
+        Ui.PushClip(room);
+        AddCaption(room.Position + new Vector2(UiSizes.Space1, (BandNamesHeight - UiTextStyles.LabelHeight) / 2), name);
+        Ui.PopClip();
     }
 
     private static void AddTimes(ref UiState state, in DevUiTimelineLayout layout)
     {
-        var ticksPerMillisecond = Stopwatch.Frequency / MillisecondsPerSecond;
-        var pixelsPerMillisecond = layout.PixelsPerTick * ticksPerMillisecond;
-        var step = GetTimeStep(SmallestTimeWidth / pixelsPerMillisecond);
-        var shownMilliseconds = layout.Tracks.Size.X / pixelsPerMillisecond;
-        var textTop = layout.Tracks.Position.Y + layout.Tracks.Size.Y + ((TimesHeight - UiTextStyles.LabelHeight) / 2);
-        for (var time = 0L; time < shownMilliseconds; time += step)
+        var ticksPerMicrosecond = Stopwatch.Frequency / MicrosecondsPerSecond;
+        var pixelsPerMicrosecond = layout.PixelsPerTick * ticksPerMicrosecond;
+        var step = GetTimeStep(SmallestTimeWidth / pixelsPerMicrosecond);
+        var top = layout.Tracks.Position.Y + layout.Tracks.Size.Y;
+        var right = layout.Tracks.Position.X + layout.Tracks.Size.X;
+        AddRowLine(layout, top);
+        for (var time = 0L; ; time += step)
         {
-            var left = GetLeft(layout, layout.StartTicks + (time * ticksPerMillisecond));
-            AddLine(layout, left, Ui.Colors.Divider);
+            var left = GetLeft(layout, layout.StartTicks + (time * ticksPerMicrosecond));
             state.Text.Clear();
-            _ = state.Text.AppendFormat("{0} ms"u8, time);
-            Ui.AddText(new Vector2(left, textTop), state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
+            AppendTime(ref state, time, step);
+            var width = Ui.MeasureText(state.Text, UiTextStyle.Value).X * CaptionScale;
+            if (left + BlockNamePadding + width > right)
+            {
+                return;
+            }
+
+            var mark = new UiRectangle
+            {
+                Position = new Vector2(left, top),
+                Size = new Vector2(LineWidth, TimeMarkHeight)
+            };
+            Ui.AddRectangle(mark, Ui.Colors.TextMuted);
+            AddCaption(new Vector2(left + BlockNamePadding, top + ((TimesHeight - UiTextStyles.LabelHeight) / 2)), state.Text);
         }
+    }
+
+    private static void AppendTime(
+        ref UiState state,
+        long microseconds,
+        long step)
+    {
+        const long MicrosecondsWithATenth = 100;
+        if (step < MicrosecondsWithATenth)
+        {
+            _ = state.Text.AppendFormat("{0} µs"u8, microseconds);
+            return;
+        }
+
+        var milliseconds = microseconds / MicrosecondsPerMillisecond;
+        _ = step < MicrosecondsPerMillisecond ? state.Text.AppendFormat("{0:F1} ms"u8, milliseconds) : state.Text.AppendFormat("{0:F0} ms"u8, milliseconds);
     }
 
     private static long GetTimeStep(double smallest)
@@ -239,21 +392,23 @@ public static partial class DevUi
         return step * 2 >= smallest ? step * 2 : step * 5;
     }
 
-    private static void AddFrameEnd(in DevUiTimelineLayout layout)
+    private static void AddCaption(Vector2 position, StringSpan text)
     {
-        AddLine(layout, GetLeft(layout, layout.EndTicks), Ui.Colors.Text);
+        Ui.AddText(
+            position,
+            text,
+            UiTextStyle.Value,
+            CaptionScale,
+            Ui.Colors.TextMuted);
     }
 
-    private static void AddLine(
-        in DevUiTimelineLayout layout,
-        float left,
-        Vector4 color)
+    private static void AddRowLine(in DevUiTimelineLayout layout, float top)
     {
         var line = new UiRectangle
         {
-            Position = new Vector2(left, layout.Tracks.Position.Y),
-            Size = new Vector2(LineWidth, layout.Tracks.Size.Y)
+            Position = new Vector2(layout.Window.Position.X + UiSizes.BorderWidth, top),
+            Size = new Vector2(layout.Window.Size.X - (UiSizes.BorderWidth * 2), LineWidth)
         };
-        Ui.AddRectangle(line, color);
+        Ui.AddRectangle(line, Ui.Colors.Divider);
     }
 }

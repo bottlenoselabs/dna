@@ -1,24 +1,52 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
-
 namespace bottlenoselabs.Dna.Framework;
 
 public static partial class DevUi
 {
+    private static void AddThreads(ref UiState state, in DevUiTimelineLayout layout)
+    {
+        var rows = new UiRectangle
+        {
+            Position = new Vector2(layout.Window.Position.X, layout.Tracks.Position.Y),
+            Size = new Vector2(layout.Window.Size.X, layout.Tracks.Size.Y)
+        };
+        Ui.PushClip(rows);
+        AddThread(
+            ref state,
+            layout,
+            GameThread,
+            layout.Tracks.Position.Y);
+        for (var worker = 1; worker <= layout.WorkerCount; worker++)
+        {
+            AddThread(
+                ref state,
+                layout,
+                worker,
+                GetRowTop(layout, worker));
+        }
+
+        AddGpu(layout, GetRowTop(layout, layout.WorkerCount + 1));
+        AddFrameEnd(layout);
+        Ui.PopClip();
+    }
+
+    private static void AddGpu(in DevUiTimelineLayout layout, float top)
+    {
+        AddRowLine(layout, top);
+        var textTop = top + GetTextTop(layout);
+        Ui.AddText(new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop), "GPU"u8, Ui.Colors.TextMuted);
+        Ui.AddText(new Vector2(layout.Tracks.Position.X + UiSizes.Space2, textTop), "not timed yet"u8, Ui.Colors.TextMuted);
+    }
+
     private static void AddThread(
         ref UiState state,
         in DevUiTimelineLayout layout,
         int thread,
         float top)
     {
-        var separator = new UiRectangle
-        {
-            Position = new Vector2(layout.Window.Position.X + UiSizes.BorderWidth, top),
-            Size = new Vector2(layout.Window.Size.X - (UiSizes.BorderWidth * 2), LineWidth)
-        };
-        Ui.AddRectangle(separator, Ui.Colors.Divider);
+        AddRowLine(layout, top);
 
         Span<DevUiTimelineBlock> waiting = stackalloc DevUiTimelineBlock[GameLaneCount];
         waiting.Clear();
@@ -35,6 +63,7 @@ public static partial class DevUi
             }
 
             AddBlock(
+                layout,
                 waiting[lane],
                 thread,
                 lane,
@@ -45,6 +74,7 @@ public static partial class DevUi
         for (var lane = 0; lane < GameLaneCount; lane++)
         {
             AddBlock(
+                layout,
                 waiting[lane],
                 thread,
                 lane,
@@ -65,8 +95,8 @@ public static partial class DevUi
     {
         var tracksLeft = layout.Tracks.Position.X;
         var tracksRight = tracksLeft + layout.Tracks.Size.X;
-        var left = MathF.Round(GetLeft(layout, added.StartTicks));
-        var right = MathF.Round(GetLeft(layout, added.EndTicks));
+        var left = GetLeft(layout, added.StartTicks);
+        var right = GetLeft(layout, added.EndTicks);
         left = Math.Max(Math.Min(left, tracksRight - SmallestBlockWidth), tracksLeft);
         right = Math.Max(Math.Min(right, tracksRight), left + SmallestBlockWidth);
         return new DevUiTimelineBlock
@@ -92,6 +122,7 @@ public static partial class DevUi
     }
 
     private static void AddBlock(
+        in DevUiTimelineLayout layout,
         DevUiTimelineBlock block,
         int thread,
         int lane,
@@ -103,13 +134,13 @@ public static partial class DevUi
         }
 
         var isGameThread = thread == GameThread;
-        var laneTop = isGameThread ? (UiSizes.Space1 / 2) + (lane * GameLaneHeight) : (WorkerRowHeight - WorkerBlockHeight) / 2;
+        var height = isGameThread ? GameBlockHeight : Math.Max(layout.ThreadRowHeight - UiSizes.Space2, SmallestBlockHeight);
+        var laneTop = isGameThread ? GameRowPadding + (lane * GameLaneHeight) : (layout.ThreadRowHeight - height) / 2;
         var width = block.Right - block.Left;
-        var hasGap = width > SmallestBlockWidth * 2;
         var shown = new UiRectangle
         {
             Position = new Vector2(block.Left, top + laneTop),
-            Size = new Vector2(hasGap ? width - BlockGap : width, isGameThread ? GameLaneHeight - BlockGap : WorkerBlockHeight)
+            Size = new Vector2(width > SmallestBlockWidthWithAGap ? width - BlockGap : width, height)
         };
         ref readonly var added = ref Profiler.GetEvent(thread, block.Number);
         Ui.AddRectangle(shown, GetBlockColor(added.Name));
@@ -118,14 +149,13 @@ public static partial class DevUi
 
     private static void AddBlockName(in UiRectangle block, in StringInline name)
     {
-        var room = block.Size.X - (BlockNamePadding * 2);
-        if (room < SmallestNameWidth)
+        if (block.Size.X <= SmallestNamedBlockWidth || block.Size.Y < SmallestNamedBlockHeight)
         {
             return;
         }
 
-        var size = Ui.MeasureText(name, UiTextStyle.Label) * BlockNameScale;
-        if (size.X > room)
+        var size = Ui.MeasureText(name, UiTextStyle.BlockLabel);
+        if (size.X > block.Size.X - (BlockNamePadding * 2))
         {
             return;
         }
@@ -134,9 +164,8 @@ public static partial class DevUi
         Ui.AddText(
             position,
             name,
-            UiTextStyle.Label,
-            BlockNameScale,
-            Ui.Colors.OnStatus);
+            UiTextStyle.BlockLabel,
+            Ui.Colors.OnAccent);
     }
 
     private static void AddThreadTexts(
@@ -145,7 +174,7 @@ public static partial class DevUi
         int thread,
         float top)
     {
-        var textTop = top + ((UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2);
+        var textTop = top + (thread == GameThread ? GameRowPadding : GetTextTop(layout));
         state.Text.Clear();
         _ = thread == GameThread ? state.Text.Append("Game"u8) : state.Text.AppendFormat("Worker {0}"u8, thread);
         Ui.AddText(
@@ -171,42 +200,28 @@ public static partial class DevUi
             Ui.Colors.TextMuted);
     }
 
-    private static float GetWorkerTop(in DevUiTimelineLayout layout, int worker)
+    private static void AddFrameEnd(in DevUiTimelineLayout layout)
     {
-        return layout.Tracks.Position.Y + GameRowHeight + ((worker - 1) * WorkerRowHeight);
+        var line = new UiRectangle
+        {
+            Position = new Vector2(GetLeft(layout, layout.EndTicks), layout.Tracks.Position.Y),
+            Size = new Vector2(FrameEndWidth, layout.Tracks.Size.Y)
+        };
+        Ui.AddRectangle(line, Ui.Colors.Text);
+    }
+
+    private static float GetRowTop(in DevUiTimelineLayout layout, int row)
+    {
+        return layout.Tracks.Position.Y + GameRowHeight + ((row - 1) * layout.ThreadRowHeight);
+    }
+
+    private static float GetTextTop(in DevUiTimelineLayout layout)
+    {
+        return (layout.ThreadRowHeight - UiTextStyles.LabelHeight) / 2;
     }
 
     private static float GetLeft(in DevUiTimelineLayout layout, double ticks)
     {
-        return layout.Tracks.Position.X + (float)((ticks - layout.StartTicks) * layout.PixelsPerTick);
-    }
-
-    private static double GetMilliseconds(long ticks)
-    {
-        return ticks * MillisecondsPerSecond / Stopwatch.Frequency;
-    }
-
-    private static Vector4 GetBlockColor(in StringInline name)
-    {
-        var index = (int)(Utf8.GetHash(name.AsUtf8()) % BlockColorCount);
-        var color = index switch
-        {
-            0 => 0x8FD0A5,
-            1 => 0xD98A8A,
-            2 => 0x9D9BE8,
-            3 => 0xD6CF7A,
-            4 => 0x6FB7C9,
-            5 => 0xC99AD6,
-            6 => 0xA8C97A,
-            7 => 0xE0A98A,
-            8 => 0xE8A33D,
-            9 => 0x8F9BB3,
-            10 => 0xC77DBA,
-            _ => 0x7FC4D6
-        };
-        var red = (color >> 16) & 0xFF;
-        var green = (color >> 8) & 0xFF;
-        var blue = color & 0xFF;
-        return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
+        return MathF.Round(layout.Tracks.Position.X + (float)((ticks - layout.StartTicks) * layout.PixelsPerTick));
     }
 }

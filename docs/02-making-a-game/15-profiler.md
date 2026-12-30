@@ -145,10 +145,19 @@ DevUi.Show(Ui.FreeArea);
 
 - **The `` ` `` key opens and closes it.** The profiler records while it's open.
 - **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
-- **Each row after it is a worker,** with its batches, and how much of the frame it was busy with them.
-- **The colors behind them are the frame rate:** green is 60 frames a second, blue is 30, and red is fewer. A white line is where the frame ended.
+- **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't timed yet.
+- **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
 - **It changes to the newest frame about four times a second.**
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.
+
+A block's color is its kind of work. The game says which blocks are of which kind, each time after `Ui.Initialize`:
+
+```csharp
+DevUi.SetBlockKind("WindStep"u8, "Wind"u8);
+DevUi.SetBlockKind("AirFlowStep"u8, "Wind"u8);
+```
+
+A system's block has the system's name. There are up to 16 kinds, and the first six that the game names are the easiest to tell apart. All other blocks are gray.
 
 ## What it costs
 

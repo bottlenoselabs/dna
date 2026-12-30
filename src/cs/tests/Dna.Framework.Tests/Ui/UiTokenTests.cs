@@ -12,17 +12,19 @@ public sealed class UiTokenTests
 {
     private const int StylesWithoutATokenCount = 1;
 
-    [Fact]
-    public void WhenTheColorsAreRead_ThenEachIsItsDesignToken()
+    [Theory]
+    [InlineData(typeof(UiColors))]
+    [InlineData(typeof(DevUiColors))]
+    public void WhenTheColorsAreRead_ThenEachIsItsDesignToken(Type colors)
     {
         var tokens = ReadTokens("color");
-        var fields = typeof(UiColors).GetFields(BindingFlags.Public | BindingFlags.Static);
+        var fields = colors.GetFields(BindingFlags.Public | BindingFlags.Static);
 
         Assert.NotEmpty(fields);
         foreach (var field in fields)
         {
             var name = GetTokenName(field.Name);
-            Assert.True(tokens.TryGetValue(name, out var value), $"UiColors.{field.Name} has no design token '{name}'.");
+            Assert.True(tokens.TryGetValue(name, out var value), $"{colors.Name}.{field.Name} has no design token '{name}'.");
             Assert.Equal(ParseColor(value), (Vector4)field.GetValue(null)!);
         }
     }
@@ -90,6 +92,9 @@ public sealed class UiTokenTests
     [InlineData("TextMuted", "text-muted")]
     [InlineData("Accent", "accent")]
     [InlineData("Warning", "warning")]
+    [InlineData("FrameTarget", "frame-target")]
+    [InlineData("Block1", "block-1")]
+    [InlineData("Block16", "block-16")]
     public void WhenAColorsNameIsMadeATokensName_ThenItIsItsDesignTokens(string fieldName, string tokenName)
     {
         Assert.Equal(tokenName, GetTokenName(fieldName));
@@ -134,7 +139,8 @@ public sealed class UiTokenTests
         var name = new System.Text.StringBuilder();
         foreach (var character in fieldName)
         {
-            if (char.IsUpper(character) && name.Length > 0)
+            var isFirstDigit = char.IsDigit(character) && !char.IsDigit(name[^1]);
+            if ((char.IsUpper(character) && name.Length > 0) || isFirstDigit)
             {
                 _ = name.Append('-');
             }
