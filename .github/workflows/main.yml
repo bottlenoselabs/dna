@@ -108,6 +108,8 @@ jobs:
     if: ${{ needs.changes-job.outputs.has-more == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      VK_LOADER_DRIVERS_SELECT: "lvp*"
     defaults:
       run:
         shell: bash
