@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Framework.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/framework/Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Dna.Framework.Entities.Tests/TestEntityRegistry.cs" Link="Entities/TestEntityRegistry.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/TestMarker.cs" Link="Entities/TestMarker.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/TestSleeping.cs" Link="Entities/TestSleeping.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
+    <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
+    <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../production/framework/Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" Link="Dna.Framework.Plugins.csproj" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

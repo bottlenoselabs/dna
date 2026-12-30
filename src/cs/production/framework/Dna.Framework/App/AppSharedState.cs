@@ -14,5 +14,4 @@ internal struct AppSharedState
     public bool IsClient;
     public int FrameRateTarget;
     public int DisplayFrameRate;
-    public delegate*<void> AfterCrash;
 }

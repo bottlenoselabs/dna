@@ -18,7 +18,7 @@ public interface IPlugin
 
     static abstract void Update(ref StepClock clock);
 
-    static abstract GpuViewport Show(
+    static abstract void Show(
         Plugin plugin,
         Plugin host,
         ref StepClock clock);

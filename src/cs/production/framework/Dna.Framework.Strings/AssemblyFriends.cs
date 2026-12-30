@@ -11,4 +11,5 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Logs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Memory")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Network")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
 [assembly: InternalsVisibleTo("Dna.Framework.Strings.Tests")]

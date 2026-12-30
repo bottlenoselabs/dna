@@ -29,10 +29,10 @@ if (!loaded.TryGetValue(out var plugins))
 | `HandleEvent(inputEvent)` | Gives the plugins an [input](02-input.md) event, and returns `true` when one used it |
 | `HasInput` | `true` while a plugin has the input |
 | `Update(ref clock)` | Lets the plugins change the game's [clock](03-time.md). Call it on every frame, even one without an image, before the clock's `Advance` |
-| `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. Returns the area that the Ui's bars and docks leave for the game |
+| `Show(ref clock)` | Shows the plugins' [Ui](10-ui.md), with the game's [clock](03-time.md) to show and change. `Ui.FreeArea` is then what the Ui's [bars and docks](10-ui.md#docks) leave for the game |
 | `Destroy()` | Shuts the plugins down |
 
-The list is empty in three games, and then its functions do nothing, and `Show` returns the whole screen:
+The list is empty in three games, and then its functions do nothing:
 
 - **A published game,** which leaves its plugins out. To publish one, add `IsPublished="true"` to its `Plugin` in the project file.
 - **A game in a browser,** which has no plugins.
@@ -82,7 +82,7 @@ public partial struct EditorPlugin : IPlugin
 
     public static void Update(ref StepClock clock)
 
-    public static GpuViewport Show(Plugin plugin, Plugin host, ref StepClock clock)
+    public static void Show(Plugin plugin, Plugin host, ref StepClock clock)
 
     public static bool BeginWindow(StringSpan title)
 
@@ -106,7 +106,7 @@ public partial struct EditorPlugin : IPlugin
   ```
 
 - `HandleEvent` gets every event. `isUsed` says that the Ui or a plugin before it used this one.
-- `Show` gets the plugin itself, and its `host`: the plugin that started it, or a `default` one when the game did. It returns `Ui.FreeArea`, which is what the [bars and docks](10-ui.md#docks) leave of the screen, in its pixels.
+- `Show` gets the plugin itself, and its `host`: the plugin that started it, or a `default` one when the game did.
 - `Attach` initializes the plugin, or gives it the state of the build before it. It gives the game an error instead when the library was built with another DNA Framework than the game's.
 
 ## A game's own plugin

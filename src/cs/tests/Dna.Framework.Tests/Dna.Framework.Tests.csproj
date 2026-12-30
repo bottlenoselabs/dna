@@ -19,8 +19,6 @@
     <Compile Include="../Dna.Framework.Assets.Tests/TestBundle.cs" Link="TestBundle.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/MovingJob.cs" Link="Entities/MovingJob.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestEntityRegistry.cs" Link="Entities/TestEntityRegistry.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestPosition.cs" Link="Entities/TestPosition.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestRecord.cs" Link="Entities/TestRecord.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/TestSpeed.cs" Link="Entities/TestSpeed.cs" />
@@ -40,7 +38,6 @@
     <None Include="../../build/ZeroCSharp/Apple/*.tbd" Link="Apple/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/Game/Browser/dna.js" Link="dna.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" Link="Dna.Framework.csproj" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../../design/ux/foundations/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../production/framework/Dna.Framework/Ui/Ui.icons/*.svg" Link="Ui.icons/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

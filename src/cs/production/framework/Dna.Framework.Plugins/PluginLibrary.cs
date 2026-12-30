@@ -56,7 +56,7 @@ internal static partial class PluginLibrary
 
     public static Result LoadGame(in StringInline build, EntityRegistryState* registry)
     {
-        var load = default(PluginLoadState);
+        CreateLoad(out var load);
         unsafe
         {
             load.GameBuild = registry;
@@ -87,6 +87,17 @@ internal static partial class PluginLibrary
         }
 
         Log.Info("The plugin '{0}' was swapped for its new build"u8, plugin.Name);
+    }
+
+    internal static void CreateLoad(out PluginLoadState load)
+    {
+        load = default;
+        load.GameFrameworkHash = FrameworkBuild.Hash;
+        load.SharedRegistry = Memory.SharedRegistryAddress;
+        unsafe
+        {
+            load.AfterCrash = Process.AfterCrash;
+        }
     }
 
     internal static bool TryParseBuild(ReadOnlySpan<byte> text, out StringInline build)
@@ -142,7 +153,7 @@ internal static partial class PluginLibrary
 
     private static Result LoadBuild(ref PluginState plugin)
     {
-        var load = default(PluginLoadState);
+        CreateLoad(out var load);
         unsafe
         {
             fixed (PluginState* pluginPointer = &plugin)
@@ -164,8 +175,6 @@ internal static partial class PluginLibrary
             return found.Error;
         }
 
-        load.GameFrameworkHash = FrameworkBuild.Hash;
-        load.SharedRegistry = Memory.SharedRegistryAddress;
         unsafe
         {
             fixed (PluginLoadState* loadPointer = &load)

@@ -16,7 +16,7 @@ internal struct PluginState
     public delegate*<bool> HasInput;
     public delegate*<in InputEvent, bool, bool> HandleEvent;
     public delegate*<ref StepClock, void> Update;
-    public delegate*<Plugin, Plugin, ref StepClock, GpuViewport> Show;
+    public delegate*<Plugin, Plugin, ref StepClock, void> Show;
     public delegate*<StringSpan, bool> BeginWindow;
     public delegate*<void> EndWindow;
     public delegate*<StringSpan, StringSpan, out PluginArguments, bool> Command;

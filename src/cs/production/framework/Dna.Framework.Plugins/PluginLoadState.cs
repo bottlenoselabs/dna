@@ -11,4 +11,5 @@ internal struct PluginLoadState
     public PluginState* Plugin;
     public Result Result;
     public EntityRegistryState* GameBuild;
+    public delegate*<void> AfterCrash;
 }

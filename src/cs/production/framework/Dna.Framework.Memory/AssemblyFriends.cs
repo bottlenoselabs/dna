@@ -11,6 +11,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs.Recordings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Jobs")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Logs")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
 [assembly: InternalsVisibleTo("Dna.Framework.Collections.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
@@ -18,4 +19,5 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Recordings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Memory.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Plugins.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Profiler.Tests")]
