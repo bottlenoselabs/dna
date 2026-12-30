@@ -12,7 +12,7 @@ internal struct UiArguments
     public GpuSpan<Vector4> GlyphCells;
     public ulong Font;
     public ulong Icons;
-    public ulong AtlasSampler;
+    public ulong Sampler;
     public float ConvertsToLinear;
     public float FontDistanceRange;
     public float IconCellSize;

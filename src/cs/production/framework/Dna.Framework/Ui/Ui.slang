@@ -9,9 +9,11 @@ struct UiQuad
     float4 cornerRadii;
     float4 color;
     float4 borderColor;
+    Texture2D<float4>.Handle image;
     float borderWidth;
     uint index;
     uint kind;
+    uint unused;
 };
 
 struct UiArguments
@@ -22,7 +24,7 @@ struct UiArguments
     GpuSpan<float4> glyphCells;
     Texture2D<float4>.Handle font;
     Texture2D<float4>.Handle icons;
-    SamplerState.Handle atlasSampler;
+    SamplerState.Handle sampling;
     float convertsToLinear;
     float fontDistanceRange;
     float iconCellSize;
@@ -51,6 +53,7 @@ static const uint iconKind = 2;
 static const uint shadowKind = 3;
 static const uint colorSquareKind = 4;
 static const uint hueStripKind = 5;
+static const uint imageKind = 6;
 static const uint verticesPerQuad = 6;
 static const float brightestDarkText = 0.5;
 static const float2 corners[6] = { float2(0, 0), float2(1, 0), float2(1, 1), float2(0, 0), float2(1, 1), float2(0, 1) };
@@ -62,6 +65,13 @@ float3 toLinear(float3 srgb)
     float3 low = srgb / 12.92;
     float3 high = pow((srgb + 0.055) / 1.055, 2.4);
     return select(srgb <= 0.04045, low, high);
+}
+
+float3 toSrgb(float3 linearColor)
+{
+    float3 low = linearColor * 12.92;
+    float3 high = 1.055 * pow(linearColor, 1 / 2.4) - 0.055;
+    return select(linearColor <= 0.0031308, low, high);
 }
 
 float4 toTargetColor(float4 color)
@@ -111,7 +121,7 @@ float getGlyphCoverage(uint glyph, float2 shapePixel, float2 shapeSize)
 {
     float4 cell = ui.glyphCells[glyph];
     float2 texel = lerp(cell.xy, cell.zw, shapePixel / shapeSize);
-    float3 distances = ui.font.SampleLevel(ui.atlasSampler, texel / ui.fontAtlasSize, 0).rgb;
+    float3 distances = ui.font.SampleLevel(ui.sampling, texel / ui.fontAtlasSize, 0).rgb;
     float pixelsPerTexel = shapeSize.x / (cell.z - cell.x);
     return getCoverage(distances, ui.fontDistanceRange, pixelsPerTexel);
 }
@@ -121,7 +131,7 @@ float getIconCoverage(uint icon, float2 shapePixel, float2 shapeSize)
     float2 cell = float2(icon % ui.iconColumnCount, icon / ui.iconColumnCount);
     float2 cellCount = float2(ui.iconColumnCount, ui.iconRowCount);
     float2 coordinate = (cell + shapePixel / shapeSize) / cellCount;
-    float3 distances = ui.icons.SampleLevel(ui.atlasSampler, coordinate, 0).rgb;
+    float3 distances = ui.icons.SampleLevel(ui.sampling, coordinate, 0).rgb;
     float pixelsPerTexel = shapeSize.x / ui.iconCellSize;
     return getCoverage(distances, ui.iconDistanceRange, pixelsPerTexel);
 }
@@ -155,10 +165,17 @@ float4 getColorSquare(float hue, float2 share)
     return toTargetColor(float4(brightest * (1 - share.y), 1));
 }
 
+float4 getImageColor(uint quadIndex, float2 share)
+{
+    float3 linearColor = ui.quads[quadIndex].image.SampleLevel(ui.sampling, share, 0).rgb;
+    return float4(ui.convertsToLinear != 0 ? linearColor : toSrgb(linearColor), 1);
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
-    UiQuad quad = ui.quads[vertexIndex / verticesPerQuad];
+    uint quadIndex = vertexIndex / verticesPerQuad;
+    UiQuad quad = ui.quads[quadIndex];
     float2 corner = corners[vertexIndex % verticesPerQuad];
     float2 screenPixel = lerp(quad.topLeft, quad.bottomRight, corner);
     float2 clip = screenPixel / ui.screenSize * 2 - 1;
@@ -172,7 +189,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID)
     rasterized.color = toTargetColor(quad.color);
     rasterized.borderColor = toTargetColor(quad.borderColor);
     rasterized.borderWidth = quad.borderWidth;
-    rasterized.index = quad.index;
+    rasterized.index = quad.kind == imageKind ? quadIndex : quad.index;
     rasterized.kind = quad.kind;
     rasterized.darkness = getDarkness(quad.color.rgb);
     return rasterized;
@@ -199,6 +216,11 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
     {
         float shaded = getShadowCoverage(rasterized.shapePixel, rasterized.shapeSize);
         return float4(rasterized.color.rgb, rasterized.color.a * shaded);
+    }
+
+    if (rasterized.kind == imageKind)
+    {
+        return getImageColor(rasterized.index, rasterized.shapePixel / rasterized.shapeSize);
     }
 
     float distance = distanceToEdge(rasterized.shapePixel, rasterized.shapeSize, rasterized.cornerRadii);
