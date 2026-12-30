@@ -9,6 +9,7 @@ namespace bottlenoselabs.Dna.Tools.Tests;
 public sealed class ChildProgramTests
 {
     private const int MostPipeBytes = 1024 * 1024;
+    private const int LongMessageBytes = 48 * 1024;
 
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
 
@@ -236,6 +237,22 @@ public sealed class ChildProgramTests
         }
 
         Assert.InRange(writtenBytes, part.Length, MostPipeBytes - 1);
+        program.Stop();
+        program.Destroy();
+    }
+
+    [Fact]
+    public void GivenAProgramThatDoesNotRead_WhenALongMessageIsWritten_ThenThereIsRoomForAllOfIt()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows waits until there's room.");
+        var program = ChildProgram.Create("ping\n-n\n60\n127.0.0.1"u8).Value;
+        var part = new byte[ChildProgram.MaximumWriteBytes];
+
+        for (var writtenBytes = 0; writtenBytes < LongMessageBytes; writtenBytes += part.Length)
+        {
+            Assert.False(program.WriteInput(part).IsError);
+        }
+
         program.Stop();
         program.Destroy();
     }

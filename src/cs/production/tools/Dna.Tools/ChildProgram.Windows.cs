@@ -8,6 +8,7 @@ namespace bottlenoselabs.Dna.Tools;
 public partial struct ChildProgram
 {
     private const int CommandLineCapacity = MaximumArgumentBytes + (4 * MaximumArgumentCount) + 1;
+    private const int InputPipeBytes = 64 * 1024;
     private const int StandardErrorNumber = -12;
     private const uint InheritFlag = 1;
     private const uint UseStandardHandlesFlag = 0x100;
@@ -43,7 +44,7 @@ public partial struct ChildProgram
         }
 
         commandLine[length] = '\0';
-        if (!TryCreatePipe(options.Input.Length, out var inputToRead, out var inputToWrite))
+        if (!TryCreatePipe(InputPipeBytes, out var inputToRead, out var inputToWrite))
         {
             return new Error(ErrorCode.NativeFunctionFailed, "A pipe to a program couldn't be made."u8);
         }
