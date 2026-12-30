@@ -686,6 +686,20 @@ public sealed unsafe class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenADestroyedEntityWhoseSlotIsTaken_WhenItsComponentIsSet_ThenItIsAProblemAndNothingChanges()
+    {
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        entity.Destroy();
+        var other = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
+
+        _ = entity.Set(new TestSpeed { Value = 3 });
+
+        Assert.Equal(entity.Slot, other.Slot);
+        Assert.Equal(2, other.Get<TestSpeed>().Value);
+        Assert.Contains("An entity that was destroyed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenTwoWorldsWithAComponent_WhenItsNumberIsRead_ThenItIsNotAnotherComponents()
     {
         var other = World.Create("Other"u8);
@@ -913,6 +927,16 @@ public sealed unsafe class WorldTests : IDisposable
         var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
 
         Assert.True(entity.Has<TestSpeed>());
+    }
+
+    [Fact]
+    public void GivenASystemThatSetsAComponentThatAnEntityHas_WhenItRuns_ThenItChangesAtOnce()
+    {
+        var entity = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+
+        _world.Run(new SettingSystem { Entity = entity });
+
+        Assert.Equal(6, entity.Get<TestSpeed>().Value);
     }
 
     [Fact]
