@@ -173,7 +173,7 @@ internal sealed class UiTestFont
         ref var font = ref Ui.State.Font;
         for (var glyph = 0; glyph < font.Cells.Count; glyph++)
         {
-            if (quad.Kind == ShapeKind.Symbol && quad.Cell == UiAtlas.GetCell(font.Atlas, font.Cells[glyph]))
+            if (quad.Kind == ShapeKind.Symbol && quad.KindValues == UiAtlas.GetCell(font.Atlas, font.Cells[glyph]))
             {
                 return glyph;
             }

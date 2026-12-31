@@ -1,0 +1,312 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public partial struct ShapeBatch
+{
+    private const int FewestSides = 3;
+    private const int FewestPoints = 2;
+    private const float HalfAngleOfAWholeTurn = MathF.PI - 1e-5f;
+
+    public void AddEllipse(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 radii,
+        in ShapeOptions options)
+    {
+        var smallestRadius = Math.Min(radii.X, radii.Y);
+        if (smallestRadius <= 0)
+        {
+            return;
+        }
+
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = radii,
+            Right = Vector2.UnitX,
+            HalfThickness = smallestRadius,
+            Kind = ShapeKind.Ellipse
+        };
+        Add(plane, ref shape, options);
+    }
+
+    public void AddRectangleChamfered(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 size,
+        float cornerCut,
+        in ShapeOptions options)
+    {
+        AddRectangleChamfered(
+            plane,
+            center,
+            size,
+            new Vector4(cornerCut),
+            options);
+    }
+
+    public void AddRectangleChamfered(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 size,
+        in ShapeCorners cornerCuts,
+        in ShapeOptions options)
+    {
+        AddRectangleChamfered(
+            plane,
+            center,
+            size,
+            cornerCuts.FromBottomLeft,
+            options);
+    }
+
+    public void AddTriangle(
+        ShapePlane plane,
+        Vector2 first,
+        Vector2 second,
+        Vector2 third,
+        float cornerRadius,
+        in ShapeOptions options)
+    {
+        var firstToSecond = second - first;
+        var firstToThird = third - first;
+        var signedDoubleArea = (firstToSecond.X * firstToThird.Y) - (firstToSecond.Y * firstToThird.X);
+        if (signedDoubleArea == 0)
+        {
+            return;
+        }
+
+        var lengthAcrossFirst = Vector2.Distance(second, third);
+        var lengthAcrossSecond = Vector2.Distance(third, first);
+        var lengthAcrossThird = Vector2.Distance(first, second);
+        var perimeter = lengthAcrossFirst + lengthAcrossSecond + lengthAcrossThird;
+        var middleOfSides = ((first * lengthAcrossFirst) + (second * lengthAcrossSecond) + (third * lengthAcrossThird)) / perimeter;
+        var largestRadius = Math.Abs(signedDoubleArea) / perimeter;
+        var center = (first + second + third) / 3;
+        if (cornerRadius >= largestRadius)
+        {
+            AddCircle(
+                plane,
+                center + Rotate(middleOfSides - center, options.Rotation),
+                largestRadius,
+                options);
+            return;
+        }
+
+        var scale = 1 - (Math.Max(cornerRadius, 0) / largestRadius);
+        var insetCenter = Vector2.Lerp(middleOfSides, center, scale);
+        var centerToFirst = (first - center) * scale;
+        var centerToSecond = (second - center) * scale;
+        var centerToThird = (third - center) * scale;
+        var farthest = Vector2.Max(Vector2.Max(Vector2.Abs(centerToFirst), Vector2.Abs(centerToSecond)), Vector2.Abs(centerToThird));
+        var start = signedDoubleArea > 0 ? centerToFirst : centerToSecond;
+        var end = signedDoubleArea > 0 ? centerToSecond : centerToFirst;
+        var shape = new Shape
+        {
+            Center = center + Rotate(insetCenter - center, options.Rotation),
+            HalfSize = farthest + new Vector2(Math.Max(cornerRadius, 0)),
+            Right = Vector2.UnitX,
+            CornerRadii = new Vector4(Math.Max(cornerRadius, 0)),
+            KindValues = new Vector4(start.X, start.Y, end.X, end.Y),
+            HalfThickness = largestRadius,
+            Kind = ShapeKind.Triangle
+        };
+        Add(plane, ref shape, options);
+    }
+
+    public void AddPolygon(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        int sideCount,
+        float cornerRadius,
+        in ShapeOptions options)
+    {
+        if (sideCount < FewestSides)
+        {
+            Checks.Fail("ShapeBatch.AddPolygon takes 3 sides or more."u8);
+            return;
+        }
+
+        AddPoints(
+            plane,
+            center,
+            radius,
+            radius * Maths.Cos(MathF.PI / sideCount),
+            sideCount,
+            cornerRadius,
+            options);
+    }
+
+    public void AddStar(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        float innerRadius,
+        int pointCount,
+        float cornerRadius,
+        in ShapeOptions options)
+    {
+        if (pointCount < FewestPoints)
+        {
+            Checks.Fail("ShapeBatch.AddStar takes 2 points or more."u8);
+            return;
+        }
+
+        AddPoints(
+            plane,
+            center,
+            radius,
+            innerRadius,
+            pointCount,
+            cornerRadius,
+            options);
+    }
+
+    public void AddArc(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        float startAngle,
+        float endAngle,
+        float width,
+        ShapeCap cap,
+        in ShapeOptions options)
+    {
+        var halfAngle = Math.Abs(endAngle - startAngle) / 2;
+        var isWhole = halfAngle >= HalfAngleOfAWholeTurn;
+        if (cap == ShapeCap.Flat && halfAngle == 0)
+        {
+            return;
+        }
+
+        var halfWidth = width / 2;
+        var halfWidthOnPlane = options.WidthUnit == ShapeWidthUnit.Plane ? halfWidth : 0;
+        var (middleSin, middleCos) = Maths.SinCos((startAngle + endAngle) / 2);
+        var (endSin, endCos) = isWhole ? (0, -1) : Maths.SinCos(halfAngle);
+        var isFlat = cap == ShapeCap.Flat && !isWhole;
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = new Vector2(radius + halfWidthOnPlane),
+            Right = new Vector2(middleCos, middleSin),
+            KindValues = new Vector4(radius, halfWidthOnPlane, endCos, endSin),
+            OutsetPixels = halfWidth - halfWidthOnPlane,
+            HalfThickness = isFlat ? GetHalfChord(radius + halfWidthOnPlane, halfAngle) : halfWidthOnPlane,
+            Kind = isFlat ? ShapeKind.FlatArc : ShapeKind.RoundArc
+        };
+        Add(plane, ref shape, options);
+    }
+
+    public void AddPie(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        float startAngle,
+        float endAngle,
+        in ShapeOptions options)
+    {
+        var halfAngle = Math.Abs(endAngle - startAngle) / 2;
+        if (halfAngle >= HalfAngleOfAWholeTurn)
+        {
+            AddCircle(
+                plane,
+                center,
+                radius,
+                options);
+            return;
+        }
+
+        if (halfAngle == 0)
+        {
+            return;
+        }
+
+        var halfRadius = radius / 2;
+        var (middleSin, middleCos) = Maths.SinCos((startAngle + endAngle) / 2);
+        var (endSin, endCos) = Maths.SinCos(halfAngle);
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = new Vector2(radius),
+            Right = new Vector2(middleCos, middleSin),
+            KindValues = new Vector4(halfRadius, halfRadius, endCos, endSin),
+            HalfThickness = GetHalfChord(radius, halfAngle),
+            Kind = ShapeKind.FlatArc
+        };
+        Add(plane, ref shape, options);
+    }
+
+    private static float GetHalfChord(float radius, float halfAngle)
+    {
+        return radius * Maths.Sin(Math.Min(halfAngle, MathF.PI / 2));
+    }
+
+    private void AddRectangleChamfered(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 size,
+        in Vector4 cornerCuts,
+        in ShapeOptions options)
+    {
+        var halfSize = size / 2;
+        var largestCut = Math.Min(halfSize.X, halfSize.Y);
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = halfSize,
+            Right = Vector2.UnitX,
+            KindValues = Vector4.Clamp(cornerCuts, Vector4.Zero, new Vector4(largestCut)),
+            HalfThickness = largestCut,
+            Kind = ShapeKind.RectangleChamfered
+        };
+        Add(plane, ref shape, options);
+    }
+
+    private void AddPoints(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        float innerRadius,
+        int pointCount,
+        float cornerRadius,
+        in ShapeOptions options)
+    {
+        var pointToNotchAngle = MathF.PI / pointCount;
+        var (sin, cos) = Maths.SinCos(pointToNotchAngle);
+        var point = new Vector2(radius, 0);
+        var notch = new Vector2(cos, sin) * innerRadius;
+        var sideLength = Vector2.Distance(point, notch);
+        var largestRadius = sideLength > 0 ? point.X * notch.Y / sideLength : 0;
+        if (largestRadius <= 0)
+        {
+            return;
+        }
+
+        if (cornerRadius >= largestRadius)
+        {
+            AddCircle(
+                plane,
+                center,
+                largestRadius,
+                options);
+            return;
+        }
+
+        var insetRadius = Math.Max(cornerRadius, 0);
+        var scale = 1 - (insetRadius / largestRadius);
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = new Vector2((Math.Max(radius, innerRadius) * scale) + insetRadius),
+            Right = Vector2.UnitY,
+            CornerRadii = new Vector4(insetRadius),
+            KindValues = new Vector4(point.X * scale, notch.X * scale, notch.Y * scale, pointToNotchAngle),
+            HalfThickness = largestRadius,
+            Kind = ShapeKind.Star
+        };
+        Add(plane, ref shape, options);
+    }
+}

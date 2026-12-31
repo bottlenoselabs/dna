@@ -7,7 +7,7 @@ struct Shape
     float2 clipMinimum;
     float2 clipMaximum;
     float4 cornerRadii;
-    float4 cell;
+    float4 kindValues;
     Texture2D<float4>.Handle image;
     float2 right;
     float borderWidth;
@@ -21,7 +21,7 @@ struct Shape
     uint color;
     uint borderColor;
     float hue;
-    uint padding;
+    float halfThickness;
 };
 
 struct ShapePlaneAxes
@@ -55,7 +55,7 @@ struct Rasterized
     nointerpolation float4 borderColor;
     nointerpolation float borderWidth;
     nointerpolation uint widthUnit;
-    nointerpolation float4 cell;
+    nointerpolation float4 kindValues;
     nointerpolation uint kind;
     nointerpolation float distanceRange;
     nointerpolation float deviation;
@@ -75,16 +75,25 @@ static const uint shadowKind = 2;
 static const uint imageKind = 3;
 static const uint colorSquareKind = 4;
 static const uint hueStripKind = 5;
+static const uint ellipseKind = 6;
+static const uint rectangleChamferedKind = 7;
+static const uint starKind = 8;
+static const uint triangleKind = 9;
+static const uint roundArcKind = 10;
+static const uint flatArcKind = 11;
 static const uint pixelsUnit = 0;
 static const float brightestDarkText = 0.5;
 static const float deviationsInShadow = 3;
 static const float fadePixels = 1;
 static const float smallest = 1e-20;
+static const float farAway = 1e20;
 static const float smallestDepth = 1e-5;
 static const float smallestSlant = 0.01;
 static const float pi = 3.14159265358979323846;
 static const float slicesPerRing = 16;
 static const float ringFadePixels = 2;
+static const uint ellipseSteps = 4;
+static const float2 rectangleCorners[4] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, 1) };
 static const float2 corners[6] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, -1), float2(1, 1), float2(-1, 1) };
 
 DNA_ARGUMENTS(ShapeArguments, drawing);
@@ -186,6 +195,182 @@ Edge getEdge(float2 fromCenter, float2 halfSize, float4 cornerRadii)
     return edge;
 }
 
+Edge getSideEdge(float2 position, float2 start, float2 end)
+{
+    float2 startToEnd = end - start;
+    float2 startToPosition = position - start;
+    float lengthSquared = max(dot(startToEnd, startToEnd), smallest);
+    float share = dot(startToPosition, startToEnd) / lengthSquared;
+    float2 outward = float2(startToEnd.y, -startToEnd.x) / sqrt(lengthSquared);
+    float distanceToLine = dot(startToPosition, outward);
+    float2 nearestToPosition = startToPosition - startToEnd * saturate(share);
+    float distanceToEnd = length(nearestToPosition);
+    bool isNearestToEnd = (share <= 0 || share >= 1) && distanceToEnd > 0;
+
+    Edge edge;
+    edge.distance = isNearestToEnd ? distanceToEnd * (distanceToLine > 0 ? 1 : -1) : distanceToLine;
+    edge.outward = isNearestToEnd ? nearestToPosition / distanceToEnd : outward;
+    return edge;
+}
+
+Edge getNearerEdge(Edge first, Edge second)
+{
+    Edge nearer = second;
+    if (abs(first.distance) < abs(second.distance))
+    {
+        nearer = first;
+    }
+
+    bool isOutside = max(first.distance, second.distance) > 0;
+    nearer.distance = abs(nearer.distance) * (isOutside ? 1 : -1);
+    return nearer;
+}
+
+Edge getEllipseEdge(float2 fromCenter, float2 radii)
+{
+    float largestRadius = max(radii.x, radii.y);
+    float2 unitRadii = radii / largestRadius;
+    float2 position = abs(fromCenter) / largestRadius;
+    float radiiDifference = unitRadii.x * unitRadii.x - unitRadii.y * unitRadii.y;
+    float2 direction = sqrt(0.5);
+    for (uint step = 0; step < ellipseSteps; step++)
+    {
+        float2 curveCenter = float2(radiiDifference, -radiiDifference) * direction * direction * direction / unitRadii;
+        float curveRadius = length(unitRadii * direction - curveCenter);
+        float2 curveCenterToPosition = position - curveCenter;
+        float2 towardPosition = curveCenterToPosition / max(length(curveCenterToPosition), smallest);
+        float2 nextDirection = saturate((curveCenter + towardPosition * curveRadius) / unitRadii);
+        float nextLength = length(nextDirection);
+        direction = nextLength > 0 ? nextDirection / nextLength : direction;
+    }
+
+    float distance = length(position - unitRadii * direction) * largestRadius;
+    bool isOutside = length(position / unitRadii) > 1;
+
+    Edge edge;
+    edge.distance = isOutside ? distance : -distance;
+    edge.outward = normalize(direction / unitRadii) * select(fromCenter < 0, -1, 1);
+    return edge;
+}
+
+Edge getRectangleChamferedEdge(float2 fromCenter, float2 halfSize, float4 cornerCuts)
+{
+    Edge edge;
+    edge.distance = -farAway;
+    edge.outward = float2(1, 0);
+    for (uint index = 0; index < 4; index++)
+    {
+        uint next = (index + 1) % 4;
+        uint previous = (index + 3) % 4;
+        float2 fromPrevious = (rectangleCorners[index] - rectangleCorners[previous]) / 2;
+        float2 toNext = (rectangleCorners[next] - rectangleCorners[index]) / 2;
+        float2 corner = rectangleCorners[index] * halfSize;
+        float2 cutEnd = corner + toNext * cornerCuts[index];
+        float2 nextCutStart = rectangleCorners[next] * halfSize - toNext * cornerCuts[next];
+        edge = getNearerEdge(edge, getSideEdge(fromCenter, corner - fromPrevious * cornerCuts[index], cutEnd));
+        edge = getNearerEdge(edge, getSideEdge(fromCenter, cutEnd, nextCutStart));
+    }
+
+    return edge;
+}
+
+Edge getStarEdge(float2 fromCenter, float2 point, float2 notch, float pointToNotchAngle)
+{
+    float pointToPointAngle = 2 * pointToNotchAngle;
+    float angle = any(fromCenter != 0) ? atan2(fromCenter.y, fromCenter.x) : 0;
+    float nearestPointAngle = round(angle / pointToPointAngle) * pointToPointAngle;
+    float2 towardPoint = float2(cos(nearestPointAngle), sin(nearestPointAngle));
+    float2 besidePoint = float2(-towardPoint.y, towardPoint.x);
+    float2 position = float2(dot(fromCenter, towardPoint), dot(fromCenter, besidePoint));
+    float side = position.y < 0 ? -1 : 1;
+
+    Edge edge = getSideEdge(float2(position.x, abs(position.y)), point, notch);
+    edge.outward = towardPoint * edge.outward.x + besidePoint * edge.outward.y * side;
+    return edge;
+}
+
+Edge getTriangleEdge(float2 fromCenter, float2 first, float2 second)
+{
+    float2 third = -(first + second);
+    Edge firstEdge = getSideEdge(fromCenter, first, second);
+    Edge secondEdge = getSideEdge(fromCenter, second, third);
+    Edge thirdEdge = getSideEdge(fromCenter, third, first);
+    return getNearerEdge(getNearerEdge(firstEdge, secondEdge), thirdEdge);
+}
+
+Edge getRoundArcEdge(float2 fromCenter, float radius, float halfWidth, float2 towardEnd)
+{
+    float side = fromCenter.y < 0 ? -1 : 1;
+    float2 position = float2(fromCenter.x, abs(fromCenter.y));
+    bool isPastEnd = position.y * towardEnd.x > position.x * towardEnd.y;
+    float centerToPosition = length(position);
+    float2 outward = centerToPosition > 0 ? position / centerToPosition : float2(1, 0);
+    float2 nearest = isPastEnd ? towardEnd * radius : outward * radius;
+    float2 nearestToPosition = position - nearest;
+    float distance = length(nearestToPosition);
+
+    Edge edge;
+    edge.distance = distance - halfWidth;
+    edge.outward = (distance > 0 ? nearestToPosition / distance : outward) * float2(1, side);
+    return edge;
+}
+
+Edge getFlatArcEdge(float2 fromCenter, float radius, float halfWidth, float2 towardEnd)
+{
+    float side = fromCenter.y < 0 ? -1 : 1;
+    float2 position = float2(fromCenter.x, abs(fromCenter.y));
+    bool isPastEnd = position.y * towardEnd.x > position.x * towardEnd.y;
+    float centerToPosition = length(position);
+    float innerRadius = max(radius - halfWidth, 0);
+    float outerRadius = radius + halfWidth;
+
+    Edge edge = getSideEdge(position, towardEnd * outerRadius, towardEnd * innerRadius);
+    if (!isPastEnd)
+    {
+        Edge rim;
+        rim.distance = max(centerToPosition - outerRadius, innerRadius - centerToPosition);
+        rim.outward = centerToPosition > 0 ? position / centerToPosition : float2(1, 0);
+        edge = getNearerEdge(rim, edge);
+    }
+
+    edge.outward.y *= side;
+    return edge;
+}
+
+float getUnitsAcrossPixel(float2 outward, float2 acrossPixelX, float2 acrossPixelY)
+{
+    return max(length(float2(dot(outward, acrossPixelX), dot(outward, acrossPixelY))), smallest);
+}
+
+Edge getEdgeOfKind(Rasterized rasterized, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float2 fromCenter = rasterized.fromCenter;
+    float4 values = rasterized.kindValues;
+    float cornerRadius = rasterized.cornerRadii.x;
+    Edge edge;
+    switch (rasterized.kind)
+    {
+        case ellipseKind:
+            return getEllipseEdge(fromCenter, rasterized.halfSize);
+        case rectangleChamferedKind:
+            return getRectangleChamferedEdge(fromCenter, rasterized.halfSize, values);
+        case starKind:
+            edge = getStarEdge(fromCenter, float2(values.x, 0), values.yz, values.w);
+            edge.distance -= cornerRadius;
+            return edge;
+        case triangleKind:
+            edge = getTriangleEdge(fromCenter, values.xy, values.zw);
+            edge.distance -= cornerRadius;
+            return edge;
+        case roundArcKind:
+            return getRoundArcEdge(fromCenter, values.x, values.y, values.zw);
+        default:
+            float2 outward = any(fromCenter != 0) ? normalize(fromCenter) : float2(1, 0);
+            float outset = rasterized.outsetPixels * getUnitsAcrossPixel(outward, acrossPixelX, acrossPixelY);
+            return getFlatArcEdge(fromCenter, values.x, values.y + outset, values.zw);
+    }
+}
+
 float getDarkness(float3 srgb)
 {
     float brightness = dot(srgb, float3(0.2126, 0.7152, 0.0722));
@@ -207,7 +392,7 @@ float getMiddle(float3 values)
 
 float getSymbolCoverage(Rasterized rasterized, float2 share, float unitsPerPixel)
 {
-    float2 coordinate = lerp(rasterized.cell.xy, rasterized.cell.zw, share);
+    float2 coordinate = lerp(rasterized.kindValues.xy, rasterized.kindValues.zw, share);
     float3 distances = drawing.shapes[rasterized.shapeIndex].image.SampleLevel(drawing.sampling, coordinate, 0).rgb;
     float unitsInside = (getMiddle(distances) - 0.5) * rasterized.distanceRange;
     return saturate(0.5 + unitsInside / unitsPerPixel);
@@ -304,7 +489,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
     rasterized.borderColor = toTargetColor(unpackUnorm4x8ToFloat(shape.borderColor));
     rasterized.borderWidth = shape.borderWidth;
     rasterized.widthUnit = shape.widthUnit;
-    rasterized.cell = shape.cell;
+    rasterized.kindValues = shape.kindValues;
     rasterized.kind = shape.kind;
     rasterized.distanceRange = shape.distanceRange;
     rasterized.deviation = shape.deviation;
@@ -313,8 +498,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
     return rasterized;
 }
 
-[shader("fragment")]
-float4 fragmentMain(Rasterized rasterized) : SV_Target
+float4 getColor(Rasterized rasterized, bool isForUi)
 {
     float2 acrossPixelX = ddx(rasterized.fromCenter);
     float2 acrossPixelY = ddy(rasterized.fromCenter);
@@ -344,10 +528,24 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
     }
 
     Edge edge = getEdge(rasterized.fromCenter, rasterized.halfSize, rasterized.cornerRadii);
-    float unitsPerPixel = max(length(float2(dot(edge.outward, acrossPixelX), dot(edge.outward, acrossPixelY))), smallest);
-    float distance = edge.distance / unitsPerPixel - rasterized.outsetPixels;
-    float thickness = 2 * (min(rasterized.halfSize.x, rasterized.halfSize.y) / unitsPerPixel + rasterized.outsetPixels);
-    float coverage = clamp(0.5 - distance, 0, saturate(thickness));
+    float halfThickness = min(rasterized.halfSize.x, rasterized.halfSize.y);
+    if (!isForUi && rasterized.kind >= ellipseKind)
+    {
+        edge = getEdgeOfKind(rasterized, acrossPixelX, acrossPixelY);
+        halfThickness = drawing.shapes[rasterized.shapeIndex].halfThickness;
+    }
+
+    float unitsPerPixel = getUnitsAcrossPixel(edge.outward, acrossPixelX, acrossPixelY);
+    float outsetPixels = !isForUi && rasterized.kind == flatArcKind ? 0 : rasterized.outsetPixels;
+    float distance = edge.distance / unitsPerPixel - outsetPixels;
+    float halfThicknessPixels = halfThickness / unitsPerPixel + rasterized.outsetPixels;
+    if (!isForUi && rasterized.kind == flatArcKind)
+    {
+        float halfWidthPixels = rasterized.kindValues.y / unitsPerPixel + rasterized.outsetPixels;
+        halfThicknessPixels = min(halfWidthPixels, halfThickness / unitsPerPixel);
+    }
+
+    float coverage = clamp(0.5 - distance, 0, saturate(2 * halfThicknessPixels));
 
     if (rasterized.kind == colorSquareKind || rasterized.kind == hueStripKind)
     {
@@ -359,4 +557,16 @@ float4 fragmentMain(Rasterized rasterized) : SV_Target
     float opacity = lerp(rasterized.color.a, rasterized.borderColor.a, border);
     float3 blended = lerp(rasterized.color.rgb * rasterized.color.a, rasterized.borderColor.rgb * rasterized.borderColor.a, border);
     return float4(blended / max(opacity, smallest), opacity * coverage);
+}
+
+[shader("fragment")]
+float4 fragmentMain(Rasterized rasterized) : SV_Target
+{
+    return getColor(rasterized, false);
+}
+
+[shader("fragment")]
+float4 uiFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return getColor(rasterized, true);
 }

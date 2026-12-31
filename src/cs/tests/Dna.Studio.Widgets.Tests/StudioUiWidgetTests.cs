@@ -167,12 +167,12 @@ public sealed class StudioUiWidgetTests : IDisposable
         var widthOfACharacter = Ui.MeasureText("2"u8, UiTextStyle.Value).X;
         _ = ShowSlider(ref value);
         _ = ShowSlider(ref value);
-        var firstOfFour = Assert.Single(Ui.State.Shapes.Items.ToArray(), quad => quad.Kind == ShapeKind.Symbol && quad.Cell == two);
+        var firstOfFour = Assert.Single(Ui.State.Shapes.Items.ToArray(), quad => quad.Kind == ShapeKind.Symbol && quad.KindValues == two);
         _ = ShowWholeSlider(ref whole);
 
         _ = ShowWholeSlider(ref whole);
 
-        var onlyOne = Assert.Single(Ui.State.Shapes.Items.ToArray(), quad => quad.Kind == ShapeKind.Symbol && quad.Cell == two);
+        var onlyOne = Assert.Single(Ui.State.Shapes.Items.ToArray(), quad => quad.Kind == ShapeKind.Symbol && quad.KindValues == two);
         Assert.Equal(firstOfFour.ShapeTopLeft.X + (3 * widthOfACharacter), onlyOne.ShapeTopLeft.X);
         Assert.Equal(firstOfFour.ShapeTopLeft.Y, onlyOne.ShapeTopLeft.Y);
     }

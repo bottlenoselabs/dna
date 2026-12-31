@@ -6,7 +6,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public struct ShapeBatch
+public partial struct ShapeBatch
 {
     public const int DefaultMaximumShapeCount = 4096;
     public const int DefaultMaximumPlaneCount = 256;
@@ -34,39 +34,7 @@ public struct ShapeBatch
 
     public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
-        var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
-        var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
-        if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
-        }
-
-        var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
-        var pipelineOptions = new GpuRenderPipelineOptions
-        {
-            Shader = shader,
-            VertexEntryPoint = "vertexMain"u8,
-            FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = options.ColorFormat,
-            DepthCompare = options.DepthCompare,
-            Blend = GpuBlend.Alpha
-        };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
-        shader.Destroy();
-        if (pipeline.IsError)
-        {
-            return pipeline.Error;
-        }
-
-        var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
-        _ = planes.Add(GetAxes(Matrix4x4.Identity));
-        return new ShapeBatch
-        {
-            _pipeline = pipeline.Value,
-            _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
-            _planes = planes,
-            _convertsToLinear = options.ColorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb
-        };
+        return Create(options, "fragmentMain"u8);
     }
 
     public void Destroy()
@@ -96,14 +64,27 @@ public struct ShapeBatch
         float cornerRadius,
         in ShapeOptions options)
     {
-        var shape = new Shape
-        {
-            Center = center,
-            HalfSize = size / 2,
-            Right = Vector2.UnitX,
-            CornerRadii = new Vector4(cornerRadius)
-        };
-        Add(plane, ref shape, options);
+        AddRectangle(
+            plane,
+            center,
+            size,
+            new Vector4(cornerRadius),
+            options);
+    }
+
+    public void AddRectangle(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 size,
+        in ShapeCorners cornerRadii,
+        in ShapeOptions options)
+    {
+        AddRectangle(
+            plane,
+            center,
+            size,
+            cornerRadii.FromBottomLeft,
+            options);
     }
 
     public void AddCircle(
@@ -174,6 +155,11 @@ public struct ShapeBatch
         Clear();
     }
 
+    internal static Result<ShapeBatch> CreateForUi(in ShapeBatchOptions options)
+    {
+        return Create(options, "uiFragmentMain"u8);
+    }
+
     internal readonly void DrawRuns(
         GpuCommands commands,
         in Matrix4x4 worldToClip,
@@ -241,6 +227,43 @@ public struct ShapeBatch
         _ = AddPlane(Matrix4x4.Identity);
     }
 
+    private static Result<ShapeBatch> Create(in ShapeBatchOptions options, StringSpan fragmentEntryPoint)
+    {
+        var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
+        var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
+        if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount)
+        {
+            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
+        }
+
+        var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = fragmentEntryPoint,
+            ColorFormat = options.ColorFormat,
+            DepthCompare = options.DepthCompare,
+            Blend = GpuBlend.Alpha
+        };
+        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        shader.Destroy();
+        if (pipeline.IsError)
+        {
+            return pipeline.Error;
+        }
+
+        var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
+        _ = planes.Add(GetAxes(Matrix4x4.Identity));
+        return new ShapeBatch
+        {
+            _pipeline = pipeline.Value,
+            _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
+            _planes = planes,
+            _convertsToLinear = options.ColorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb
+        };
+    }
+
     private static ShapePlaneAxes GetAxes(in Matrix4x4 planeToWorld)
     {
         return new ShapePlaneAxes
@@ -249,6 +272,34 @@ public struct ShapeBatch
             Up = new Vector4(planeToWorld.M21, planeToWorld.M22, planeToWorld.M23, 0),
             Origin = new Vector4(planeToWorld.M41, planeToWorld.M42, planeToWorld.M43, 1)
         };
+    }
+
+    private static Vector2 Rotate(Vector2 displacement, float angle)
+    {
+        if (angle == 0)
+        {
+            return displacement;
+        }
+
+        var (sin, cos) = Maths.SinCos(angle);
+        return new Vector2((displacement.X * cos) - (displacement.Y * sin), (displacement.X * sin) + (displacement.Y * cos));
+    }
+
+    private void AddRectangle(
+        ShapePlane plane,
+        Vector2 center,
+        Vector2 size,
+        in Vector4 cornerRadii,
+        in ShapeOptions options)
+    {
+        var shape = new Shape
+        {
+            Center = center,
+            HalfSize = size / 2,
+            Right = Vector2.UnitX,
+            CornerRadii = cornerRadii
+        };
+        Add(plane, ref shape, options);
     }
 
     private void Add(
@@ -273,6 +324,7 @@ public struct ShapeBatch
             return;
         }
 
+        shape.Right = Rotate(shape.Right, options.Rotation);
         shape.ClipMinimum = Shape.LowestClip;
         shape.ClipMaximum = Shape.HighestClip;
         shape.Color = options.Color;

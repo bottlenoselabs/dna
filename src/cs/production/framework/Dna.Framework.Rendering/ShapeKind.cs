@@ -10,5 +10,11 @@ internal enum ShapeKind : uint
     Shadow,
     Image,
     ColorSquare,
-    HueStrip
+    HueStrip,
+    Ellipse,
+    RectangleChamfered,
+    Star,
+    Triangle,
+    RoundArc,
+    FlatArc
 }
