@@ -958,6 +958,162 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
+    public void GivenASelectedBlock_WhenEnterIsPressed_ThenOnlyBlocksWithItsNameKeepTheirColorOnEveryThread()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Cells"u8, "Ground"u8);
+        DevUi.SetBlockKind("Air"u8, "Ground"u8);
+        ShowBlocks();
+        SelectCells();
+        RunFrame();
+        var before = FindBlocks(DevUiColors.Block1);
+
+        _ = Down(Key.Enter);
+        RunFrame();
+
+        Assert.Equal(3, before.Length);
+        Assert.Equal(2, FindBlocks(DevUiColors.Block1).Length);
+        Assert.Empty(FindBlocks(DevUiColors.BlockOther));
+        Assert.Equal(8, FindGrayBlocks().Length);
+        Assert.Contains("EnterShowallnames", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenOnlyOneName_WhenEnterIsPressedAgain_ThenEveryBlockHasItsColor()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        SelectCells();
+        _ = Down(Key.Enter);
+
+        _ = Down(Key.Enter);
+        RunFrame();
+
+        Assert.Empty(FindGrayBlocks());
+        Assert.Contains("EnterShowthisname", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenEnterIsHeldDown_ThenItSwitchesOnce()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        SelectCells();
+
+        _ = Down(Key.Enter);
+        _ = Send(InputEventType.KeyRepeat, Key.Enter);
+
+        Assert.True(DevUi.State.Timeline.IsOnlyThisNameShown);
+    }
+
+    [Fact]
+    public void GivenOnlyOneName_WhenAnotherBlockIsSelected_ThenItsNameIsShown()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Wind"u8, "Air"u8);
+        ShowBlocks();
+        SelectCells();
+        _ = Down(Key.Enter);
+
+        _ = Down(Key.LeftArrow);
+        RunFrame();
+
+        Assert.Equal("Wind", GetSelectedName());
+        _ = Assert.Single(FindBlocks(DevUiColors.Block1));
+        Assert.Empty(FindBlocks(DevUiColors.BlockOther));
+    }
+
+    [Fact]
+    public void GivenOnlyOneName_WhenEscapeIsPressed_ThenEveryBlockHasItsColor()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        SelectCells();
+        _ = Down(Key.Enter);
+
+        _ = Down(Key.Escape);
+        ShowAgain();
+
+        Assert.Empty(FindGrayBlocks());
+        Assert.NotEmpty(FindBlocks(DevUiColors.BlockOther));
+    }
+
+    [Fact]
+    public void GivenNoSelectedBlock_WhenEnterIsPressed_ThenTheNextSelectedBlockIsShownWithAllNames()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        _ = Down(Key.Enter);
+        _ = Down(Key.RightArrow);
+
+        Assert.False(DevUi.State.Timeline.IsOnlyThisNameShown);
+    }
+
+    [Fact]
+    public void GivenOnlyOneName_WhenTheNextFrameHasNothingOnTheThread_ThenEveryBlockHasItsColor()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        AddEvent(2, "Elsewhere"u8, 1, 2, 0);
+        RunFrame();
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber - 1;
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.Enter);
+
+        _ = Down(Key.RightBracket);
+        RunFrame();
+
+        Assert.Empty(FindGrayBlocks());
+        Assert.NotEmpty(FindBlocks(DevUiColors.BlockOther));
+    }
+
+    [Fact]
+    public void GivenTinyBlocksInOnePixel_WhenOnlyOneNameIsShown_ThenItsBlockIsOnTop()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Cells"u8, "Ground"u8);
+        _ = Down(Key.Grave);
+        RunFrame();
+        ProfiledFrames.MarkNext();
+        AddEvent(1, "Air"u8, 5, 5.001, 0);
+        AddEvent(1, "Cells"u8, 5.001, 5.002, 0);
+        AddEvent(1, "Wind"u8, 5.002, 5.003, 0);
+        RunFrame();
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.RightArrow);
+        var name = GetSelectedName();
+
+        _ = Down(Key.Enter);
+        RunFrame();
+
+        var cells = Assert.Single(FindBlocks(DevUiColors.Block1));
+        var gray = FindGrayBlocks();
+        var quads = Ui.State.Shapes.Items.ToArray();
+        Assert.Equal("Cells", name);
+        Assert.Equal(2, gray.Length);
+        Assert.All(gray, quad => Assert.Equal(cells.TopLeft, quad.TopLeft));
+        Assert.All(gray, quad => Assert.True(Array.IndexOf(quads, quad) < Array.IndexOf(quads, cells)));
+    }
+
+    [Fact]
+    public void GivenABlockThatIsWideEnoughForItsName_WhenAnotherNameIsShown_ThenItsNameIsNotWritten()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        SelectCells();
+        RunFrame();
+        var before = ReadText();
+
+        _ = Down(Key.Enter);
+        RunFrame();
+
+        Assert.Contains("Draw", before, StringComparison.Ordinal);
+        Assert.DoesNotContain("Draw", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void WhenZIsPressed_ThenTheZoomGoesRoundAndIsOnlyCloseUpWithASelectedBlock()
     {
         InitializeOrSkip();
@@ -1548,6 +1704,29 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.InRange(shownWorkerCount, 1, MoreWorkers - 2);
         Assert.Equal(MoreWorkers, DevUi.State.Timeline.ShownWorkerCount);
         return shownWorkerCount;
+    }
+
+    private static void SelectCells()
+    {
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.RightArrow);
+        Assert.Equal("Cells", GetSelectedName());
+    }
+
+    private static void ShowAgain()
+    {
+        UiTestFrame.Begin(Width, Height, 1);
+        DevUi.Show(GameArea);
+    }
+
+    private static Shape[] FindBlocks(Vector4 color)
+    {
+        return [.. FindQuads(color).Where(static quad => quad.CornerRadii == Vector4.Zero)];
+    }
+
+    private static Shape[] FindGrayBlocks()
+    {
+        return [.. Ui.State.Shapes.Items.ToArray().Where(static quad => quad.Kind == ShapeKind.Rectangle && quad.Color.W is > 0 and < 1 && quad.Color with { W = 1 } == UiColors.BorderStrong)];
     }
 
     private static void ShowInHalf()

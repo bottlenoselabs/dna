@@ -34,6 +34,9 @@ public static partial class DevUi
             case Key.S:
                 ChooseFrame(ref timeline, Profiler.FindSlowestFrame());
                 break;
+            case Key.Enter when !isRepeated:
+                timeline.IsOnlyThisNameShown = timeline.IsBlockSelected && !timeline.IsOnlyThisNameShown;
+                break;
             case Key.Z when !isRepeated:
                 timeline.Zoom = GetNextZoom(timeline);
                 break;
@@ -67,6 +70,7 @@ public static partial class DevUi
     private static void LetGoOfTheBlock(ref DevUiTimeline timeline)
     {
         timeline.IsBlockSelected = false;
+        timeline.IsOnlyThisNameShown = false;
         if (timeline.Zoom == DevUiTimelineZoom.CloseUp)
         {
             timeline.Zoom = DevUiTimelineZoom.WholeFrame;
@@ -186,6 +190,7 @@ public static partial class DevUi
         HoldShownFrame(timeline);
         timeline.SelectedThread = thread;
         timeline.SelectedIndex = index;
+        timeline.SelectedName = GetSelected(timeline).Name;
         CountSameName(ref timeline);
     }
 
@@ -193,7 +198,6 @@ public static partial class DevUi
     {
         timeline.SameNameCount = 0;
         timeline.SameNameTicks = 0;
-        ref readonly var selected = ref GetSelected(timeline);
         for (var thread = 0; thread < Profiler.ThreadCount; thread++)
         {
             var events = Profiler.GetEvents(timeline.FrameNumber, thread);
@@ -201,7 +205,7 @@ public static partial class DevUi
             for (var i = events.Length - 1; i >= 0; i--)
             {
                 ref readonly var added = ref events[i];
-                if (added.Name == selected.Name)
+                if (added.Name == timeline.SelectedName)
                 {
                     timeline.SameNameCount++;
                     timeline.SameNameTicks += Math.Max(Math.Min(added.EndTicks, countedFrom) - added.StartTicks, 0);

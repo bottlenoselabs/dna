@@ -12,6 +12,7 @@ public static partial class DevUi
     private const int TargetFrameRate = 60;
     private const int AcceptableFrameRate = 30;
     private const float SurfaceOpacity = 0.8f;
+    private const float GrayOpacity = 0.55f;
     private const float HeaderHeight = 28;
     private const float BandNamesHeight = 18;
     private const float GameLaneHeight = 12;
