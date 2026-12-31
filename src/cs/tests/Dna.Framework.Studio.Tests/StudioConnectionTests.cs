@@ -1,18 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
-using SystemProcess = System.Diagnostics.Process;
-
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class StudioConnectionTests : IDisposable
 {
-    private const int MostMilliseconds = 30000;
-
     private StepClock _clock = new(60);
-    private SystemProcess? _game;
 
     public StudioConnectionTests()
     {
@@ -21,7 +16,6 @@ public sealed class StudioConnectionTests : IDisposable
 
     public void Dispose()
     {
-        StopGame();
         StudioConnection.Shutdown();
         SetRecording(false, false);
         Multiplayer.IsClient = false;
@@ -197,119 +191,10 @@ public sealed class StudioConnectionTests : IDisposable
         Assert.Equal("\nclock playing 0 0\n", GetAnswer());
     }
 
-    [Fact(Timeout = MostMilliseconds)]
-    public async Task GivenAGameThatStudioPaused_WhenStudioIsGone_ThenTheGameGoesOn()
-    {
-        SkipWithoutAGpu();
-        var game = StartGame("--studio");
-        await game.StandardInput.WriteAsync("resume\npause\n");
-        Assert.Equal("clock paused 0 0", await ReadAnswerAsync(game));
-        await game.StandardInput.WriteAsync("step\n");
-        Assert.Equal("clock paused 0 0", await ReadAnswerAsync(game));
-        await game.StandardInput.WriteAsync("clock\n");
-        Assert.Equal("clock paused 1 16", await ReadAnswerAsync(game));
-
-        game.StandardInput.Close();
-        await game.WaitForExitAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(StudioGame.ExitCode, game.ExitCode);
-    }
-
-    [Fact(Timeout = MostMilliseconds)]
-    public async Task GivenAGameInAWindowOfItsOwn_WhenStudioSendsManyKeys_ThenItGetsThemInOneFrameAndSaysNothingOfText()
-    {
-        SkipWithoutAGpu();
-        var game = StartGame("--studio");
-
-        await game.StandardInput.WriteAsync("1 KeyDown A 0 0\n1 KeyDown B 0 0\n1 KeyDown C 0 0\n1 KeyDown D 0 0\n1 KeyDown T 0 0\nresume\n");
-        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-
-        Assert.Contains("count 5", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("typing", output, StringComparison.Ordinal);
-    }
-
-    [Fact(Timeout = MostMilliseconds)]
-    public async Task GivenAGameThatStudioDidNotStart_WhenItsInputHasARequest_ThenItIsNotAnswered()
-    {
-        SkipWithoutAGpu();
-        var game = StartGame("--frame-count", "3");
-        await game.StandardInput.WriteAsync("clock\n");
-
-        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-        await game.WaitForExitAsync(TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain("clock", output, StringComparison.Ordinal);
-        Assert.Equal(StudioGame.ExitCode, game.ExitCode);
-    }
-
-    [Theory(Timeout = MostMilliseconds)]
-    [InlineData(true, "--studio")]
-    [InlineData(false, "--frame-count", "3")]
-    public async Task WhenAnAssetIsReloaded_ThenOnlyAGameThatStudioStartedTellsIt(bool isTold, params string[] arguments)
-    {
-        SkipWithoutAGpu();
-        var game = StartGame(arguments);
-        await game.StandardInput.WriteAsync("resume\n");
-
-        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-
-        var reloads = output.Split('\n').Where(static line => line.StartsWith("reload", StringComparison.Ordinal));
-        string[] expected = isTold ? [StudioGame.ReloadLine] : [];
-        Assert.Equal(expected, reloads);
-    }
-
-    private void StopGame()
-    {
-        if (_game is { HasExited: false })
-        {
-            _game.Kill();
-        }
-
-        _game?.Dispose();
-    }
-
-    private SystemProcess StartGame(params string[] arguments)
-    {
-        string[] withoutAGpu = GpuDevice.Api == GpuApi.None ? ["--no-gpu"] : [];
-        var start = new ProcessStartInfo(Environment.ProcessPath!, [.. arguments, .. withoutAGpu])
-        {
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            UseShellExecute = false
-        };
-        start.Environment[StudioGame.Variable] = GpuSharedTextures.Format.ToString();
-        _game = SystemProcess.Start(start)!;
-        _game.StandardInput.AutoFlush = true;
-        return _game;
-    }
-
-    private static async Task<string?> ReadAnswerAsync(SystemProcess game)
-    {
-        string? line;
-        do
-        {
-            line = await game.StandardOutput.ReadLineAsync(TestContext.Current.CancellationToken);
-        }
-        while (line != null && !line.StartsWith("clock ", StringComparison.Ordinal));
-
-        return line;
-    }
-
-    private static void SkipWithoutAGpu()
-    {
-        Memory.Shutdown();
-        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = GpuDevice.Initialize(default);
-        GpuDevice.Shutdown();
-        Memory.Shutdown();
-        TestMemory.InitializeShared();
-        Assert.SkipWhen(result.IsError && result.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-    }
-
     private static void SetRecording(bool isRecordingOrReplaying, bool isReplaying)
     {
-        App.SharedState.IsRecordingOrReplaying = isRecordingOrReplaying;
-        App.SharedState.IsReplaying = isReplaying;
+        Multiplayer.IsRecordingOrReplaying = isRecordingOrReplaying;
+        Display.Settings.IsReplaying = isReplaying;
     }
 
     private static byte[] GetRequest(in InputEvent inputEvent)

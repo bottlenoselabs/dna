@@ -9,6 +9,7 @@ internal static class StudioView
 
     private static GpuSharedTextures _textures;
     private static ArrayBounded<StudioViewFrame> _frames;
+    private static GpuTimeline _finishedFrames;
     private static int _drawnIndex = -1;
 
     public static bool IsAlive => _textures.IsAlive;
@@ -17,7 +18,7 @@ internal static class StudioView
 
     public static GpuTexture First => _textures[0];
 
-    public static Result Initialize()
+    public static Result Initialize(GpuTimeline finishedFrames)
     {
         var opened = GpuSharedTextures.OpenLent(out _textures);
         if (opened.IsError)
@@ -37,6 +38,7 @@ internal static class StudioView
             _ = _frames.Add(default);
         }
 
+        _finishedFrames = finishedFrames;
         return Result.Success;
     }
 
@@ -69,13 +71,14 @@ internal static class StudioView
         _drawnIndex = -1;
     }
 
-    public static void SendFinished(long lastFinishedFrame)
+    public static void SendFinished()
     {
         if (!IsAlive)
         {
             return;
         }
 
+        var lastFinishedFrame = (long)_finishedFrames.CompletedValue;
         while (TryFindOldestFinished(lastFinishedFrame, out var index))
         {
             var answer = Memory.LocalStack.CreateStringBounded(AnswerCapacity);
@@ -105,6 +108,7 @@ internal static class StudioView
         _textures.Destroy();
         _frames.Destroy();
         _frames = default;
+        _finishedFrames = default;
         IsAbandoned = false;
         _drawnIndex = -1;
     }
