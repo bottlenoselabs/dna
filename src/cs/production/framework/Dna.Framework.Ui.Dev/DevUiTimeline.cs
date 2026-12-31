@@ -9,6 +9,7 @@ internal struct DevUiTimeline
     public long FrameNumber;
     public TimeSpan FrameShownAt;
     public bool IsFrameChosen;
+    public long CaughtFrame;
     public bool IsFocused;
     public bool HasHadAKeyDown;
     public bool IsPauseSwitched;

@@ -5,8 +5,9 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class DevUi
 {
-    private static void UpdatePause(ref DevUiTimeline timeline, ref StepClock clock)
+    private static void UpdatePause(ref DevUiState state, ref StepClock clock)
     {
+        ref var timeline = ref state.Timeline;
         timeline.IsPausedByTimeline &= clock.IsPaused;
         var isSwitched = timeline.IsPauseSwitched && !Multiplayer.IsClient;
         var isLeftPaused = !timeline.IsShown && timeline.IsPausedByTimeline;
@@ -14,6 +15,11 @@ public static partial class DevUi
         {
             clock.IsPaused = !clock.IsPaused;
             timeline.IsPausedByTimeline = clock.IsPaused;
+        }
+
+        if (isSwitched && !clock.IsPaused && state.Trap.Rate != DevUiTrapRate.Off)
+        {
+            LetGo(ref timeline);
         }
 
         timeline.IsPauseSwitched = false;

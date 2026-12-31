@@ -30,6 +30,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void Dispose()
     {
         Multiplayer.IsClient = false;
+        Multiplayer.IsRecordingOrReplaying = false;
         DevUi.Shutdown();
         Ui.Shutdown();
         ProfiledFrames.Stop();

@@ -50,8 +50,9 @@ public static partial class DevUi
 
     private static readonly TimeSpan TimePerFrameShown = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 4);
 
-    private static void SwitchTimeline(ref DevUiTimeline timeline, bool isShown)
+    private static void SwitchTimeline(ref DevUiState state, bool isShown)
     {
+        ref var timeline = ref state.Timeline;
         var isPausedByTimeline = timeline.IsPausedByTimeline;
         timeline = default;
         timeline.IsShown = isShown;
@@ -59,7 +60,7 @@ public static partial class DevUi
         timeline.IsPausedByTimeline = isPausedByTimeline;
         Profiler.SetShownFrame(0);
         HoldShownFrame(timeline);
-        Profiler.RecordForTimeline(isShown);
+        RecordIfWanted(state);
     }
 
     private static void ShowTimeline(ref UiState state, in GpuViewport gameArea)
@@ -79,6 +80,7 @@ public static partial class DevUi
         timeline.FirstShownWorker = layout.FirstWorker;
         AddSurfaces(layout);
         AddHeader(ref state, layout);
+        AddNotice(ref state, layout);
         AddBands(ref state, layout);
         AddTimes(ref state, layout);
         AddInfo(ref state, layout);
@@ -112,13 +114,15 @@ public static partial class DevUi
         layout.Window = GetSafeWindow(gameArea);
         var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
+        layout.NoticeHeight = TakeRoom(ref room, IsCaughtFrameShown(timeline) ? NoticeHeight : 0);
         layout.HintsHeight = TakeRoom(ref room, timeline.IsFocused ? HintsHeight : 0);
         layout.InfoHeight = TakeRoom(ref room, timeline.IsFocused ? InfoHeight : 0);
         layout.LegendHeight = TakeRoom(ref room, GetLegendHeight(layout.Window.Size.X));
-        var heightOutsideTracks = HeaderHeight + BandNamesHeight + TimesHeight + GetFooterHeight(layout);
+        var heightAboveTracks = HeaderHeight + layout.NoticeHeight + BandNamesHeight;
+        var heightOutsideTracks = heightAboveTracks + TimesHeight + GetFooterHeight(layout);
         layout.Tracks = new UiRectangle
         {
-            Position = layout.Window.Position + new Vector2(NamesWidth, HeaderHeight + BandNamesHeight),
+            Position = layout.Window.Position + new Vector2(NamesWidth, heightAboveTracks),
             Size = new Vector2(
                 Math.Max(layout.Window.Size.X - NamesWidth - BusyWidth, 1),
                 Math.Max(layout.Window.Size.Y - heightOutsideTracks, 1))
@@ -200,7 +204,7 @@ public static partial class DevUi
 
     private static float GetPlotTop(in DevUiTimelineLayout layout)
     {
-        return layout.Window.Position.Y + HeaderHeight;
+        return layout.Window.Position.Y + HeaderHeight + layout.NoticeHeight;
     }
 
     private static Vector2 RoundToPixels(Vector2 position)
@@ -215,14 +219,24 @@ public static partial class DevUi
         var windowRight = window.Position.X + window.Size.X;
         var tracksRight = tracks.Position.X + tracks.Size.X;
         var tracksBottom = tracks.Position.Y + tracks.Size.Y;
+        var headerBottom = window.Position.Y + HeaderHeight;
         var plotTop = GetPlotTop(layout);
         var hasFooter = GetFooterHeight(layout) > 0;
 
         AddSurface(
             window.Position,
-            new Vector2(windowRight, plotTop),
+            new Vector2(windowRight, headerBottom),
             Ui.Colors.BackgroundRaised,
             UiCorners.CreateRoundTop(UiSizes.RadiusMedium));
+        if (layout.NoticeHeight > 0)
+        {
+            AddSurface(
+                new Vector2(window.Position.X, headerBottom),
+                new Vector2(windowRight, plotTop),
+                Ui.Colors.BackgroundPanel,
+                default);
+        }
+
         AddSurface(
             new Vector2(window.Position.X, plotTop),
             new Vector2(tracks.Position.X, tracksBottom),
@@ -297,7 +311,7 @@ public static partial class DevUi
         AddWhatIsLeftOut(ref state, ref position, layout);
 
         var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);
-        var frameRate = Math.Round((double)Stopwatch.Frequency / frameTicks);
+        var frameRate = GetFrameRate(frameTicks);
         state.Text.Clear();
         AppendLength(ref state, frameTicks);
         var color = Ui.Colors.Text;
@@ -318,6 +332,11 @@ public static partial class DevUi
 
         position.X = layout.Window.Position.X + layout.Window.Size.X - UiSizes.Space2 - Ui.MeasureText(state.Text, UiTextStyle.Value).X;
         Ui.AddText(position, state.Text, UiTextStyle.Value, color);
+    }
+
+    private static double GetFrameRate(long ticks)
+    {
+        return Math.Round((double)Stopwatch.Frequency / Math.Max(ticks, 1));
     }
 
     private static void AddWhatIsLeftOut(

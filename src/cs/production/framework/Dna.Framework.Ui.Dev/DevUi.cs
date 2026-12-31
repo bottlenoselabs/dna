@@ -33,7 +33,8 @@ public static partial class DevUi
 
         ref var state = ref State;
         state.Menu = default;
-        SwitchTimeline(ref state.Timeline, false);
+        state.Trap = default;
+        SwitchTimeline(ref state, false);
         state.Timeline = default;
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
@@ -66,7 +67,10 @@ public static partial class DevUi
             case InputEventType.MouseButtonDown:
                 HandlePress(ref state, inputEvent);
                 return true;
-            case InputEventType.MouseMove or InputEventType.MouseWheel:
+            case InputEventType.MouseMove:
+                FocusMenuRowUnder(ref state.Menu, inputEvent);
+                return true;
+            case InputEventType.MouseWheel:
                 return true;
             default:
                 return false;
@@ -77,7 +81,9 @@ public static partial class DevUi
     {
         if (Profiler.IsEnabled && Ui.IsInitialized)
         {
-            UpdatePause(ref State.Timeline, ref clock);
+            ref var state = ref State;
+            CatchSlowFrame(ref state, ref clock);
+            UpdatePause(ref state, ref clock);
         }
     }
 
@@ -117,7 +123,12 @@ public static partial class DevUi
     {
         if (state.Timeline.IsShown)
         {
-            SwitchTimeline(ref state.Timeline, false);
+            SwitchTimeline(ref state, false);
+            if (state.Trap.Rate != DevUiTrapRate.Off)
+            {
+                ShowProfileInMenu(ref state.Menu, TrapRow);
+            }
+
             return;
         }
 

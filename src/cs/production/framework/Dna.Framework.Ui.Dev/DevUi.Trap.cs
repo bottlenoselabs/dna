@@ -1,0 +1,106 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public static partial class DevUi
+{
+    private const int TrapRateCount = 3;
+    private const float NoticeHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
+
+    private static void ChangeTrap(ref DevUiState state, int direction)
+    {
+        state.Trap.Rate = (DevUiTrapRate)(((int)state.Trap.Rate + direction + TrapRateCount) % TrapRateCount);
+        RecordIfWanted(state);
+    }
+
+    private static void RecordIfWanted(in DevUiState state)
+    {
+        Profiler.RecordForTimeline(state.Timeline.IsShown || state.Trap.Rate != DevUiTrapRate.Off);
+    }
+
+    private static void CatchSlowFrame(ref DevUiState state, ref StepClock clock)
+    {
+        ref var timeline = ref state.Timeline;
+        var number = Profiler.NewestFrameNumber;
+        var isChecked = number == state.Trap.CheckedFrame;
+        state.Trap.CheckedFrame = number;
+        if (isChecked || !IsTrapWaiting(state) || !IsSlow(number, GetTrapFrameRate(state.Trap.Rate)))
+        {
+            return;
+        }
+
+        if (!timeline.IsShown)
+        {
+            SwitchTimeline(ref state, true);
+        }
+
+        var isPausedByTrap = !clock.IsPaused && !Multiplayer.IsClient;
+        clock.IsPaused |= isPausedByTrap;
+        timeline.IsPausedByTimeline |= isPausedByTrap;
+        timeline.IsPauseSwitched = false;
+        timeline.IsFrameChosen = Multiplayer.IsClient;
+        timeline.IsFocused = true;
+        timeline.HasHadAKeyDown = false;
+        timeline.FrameNumber = number;
+        timeline.CaughtFrame = number;
+    }
+
+    private static bool IsTrapWaiting(in DevUiState state)
+    {
+        var isCovered = state.Menu.IsShown || Ui.IsModalShown(ref Ui.State);
+        var isWanted = state.Trap.Rate != DevUiTrapRate.Off && !Multiplayer.IsRecordingOrReplaying;
+        return isWanted && !isCovered && !IsShownFrameHeld(state.Timeline);
+    }
+
+    private static bool IsSlow(long frameNumber, int frameRate)
+    {
+        if (!Profiler.TryGetFrame(frameNumber, out var startTicks, out var endTicks))
+        {
+            return false;
+        }
+
+        var screenWait = Profiler.GetStageTime(frameNumber, ProfilerStage.ScreenWait);
+        var screenWaitTicks = screenWait.IsTimed ? screenWait.EndTicks - screenWait.StartTicks : 0;
+        return GetFrameRate(endTicks - startTicks - screenWaitTicks) < frameRate;
+    }
+
+    private static int GetTrapFrameRate(DevUiTrapRate rate)
+    {
+        return rate == DevUiTrapRate.BelowTarget ? TargetFrameRate : AcceptableFrameRate;
+    }
+
+    private static bool AreFramesAfterTheCaughtMissing(in DevUiTimeline timeline)
+    {
+        return IsCaughtFrameShown(timeline) && Profiler.NewestFrameNumber - timeline.CaughtFrame < Profiler.FramesKeptAroundTheShown;
+    }
+
+    private static bool IsCaughtFrameShown(in DevUiTimeline timeline)
+    {
+        return timeline.CaughtFrame == timeline.FrameNumber;
+    }
+
+    private static void AddNotice(ref UiState state, in DevUiTimelineLayout layout)
+    {
+        if (layout.NoticeHeight == 0)
+        {
+            return;
+        }
+
+        var top = layout.Window.Position.Y + HeaderHeight;
+        state.Text.Clear();
+        _ = state.Text.AppendFormat("Profile trap: frame {0} took "u8, layout.FrameNumber);
+        AppendLength(ref state, layout.EndTicks - layout.StartTicks);
+        _ = state.Text.AppendFormat(", below {0} FPS."u8, GetTrapFrameRate(State.Trap.Rate));
+        if (State.Timeline.IsGamePaused)
+        {
+            _ = state.Text.Append(" The game is paused."u8);
+        }
+
+        AddRowLine(layout.Window, top + layout.NoticeHeight);
+        PushRowClip(layout, top, layout.NoticeHeight);
+        var textTop = top + ((layout.NoticeHeight - UiTextStyles.LabelHeight) / 2);
+        Ui.AddText(new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop), state.Text, Ui.Colors.Error);
+        Ui.PopClip();
+    }
+}
