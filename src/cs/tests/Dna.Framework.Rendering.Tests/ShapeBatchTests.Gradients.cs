@@ -42,7 +42,7 @@ public sealed partial class ShapeBatchTests
 
     [Theory]
     [MemberData(nameof(GetGradients))]
-    public void GivenAGradient_WhenARectangleIsDrawn_ThenEachPixelHasItsMixOfTheColors(
+    public void GivenAGradient_WhenItIsDrawnInEachFormat_ThenEachPixelHasTheMeanOfTheColorsInIt(
         ShapeGradientKind kind,
         ShapeGradientRepeat repeat,
         GpuFormat format)
@@ -61,15 +61,7 @@ public sealed partial class ShapeBatchTests
 
         var pixels = DrawAndRead();
 
-        ForEachPixel((x, y) =>
-        {
-            var share = GetGradientShare(gradient, GetPixelCenter(x, y));
-            var isAtAnEdge = GetEdgeDistance(gradient, GetPixelCenter(x, y)) < 1;
-            if (!isAtAnEdge)
-            {
-                AssertColor(GetMix(gradient, share), GetPixel(pixels, x, y), x, y);
-            }
-        });
+        AssertMeans(gradient, [], pixels);
     }
 
     [Theory]
@@ -161,7 +153,7 @@ public sealed partial class ShapeBatchTests
             var pixelsInside = (1 - GetUnitPosition(x, y).Length()) * PixelsPerUnit;
             if (pixelsInside is > 1 and < 7)
             {
-                AssertColor(GetMix(gradient, GetGradientShare(gradient, GetUnitPosition(x, y))), GetPixel(pixels, x, y), x, y);
+                AssertColor(GetMean(gradient, GetUnitPosition(x, y), PixelsPerUnit), GetPixel(pixels, x, y), x, y);
             }
             else if (pixelsInside is < -1 or > 9)
             {
@@ -236,7 +228,7 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
-    public void GivenARadialGradientThatStartsAgain_WhenItIsDrawn_ThenItsCenterHasItsStartColor()
+    public void GivenARadialGradientThatStartsAgain_WhenItIsDrawn_ThenItsCenterHasNoHardEdge()
     {
         InitializeOrSkip(default);
         var gradient = new ShapeGradientOptions
@@ -252,7 +244,7 @@ public sealed partial class ShapeBatchTests
 
         var pixels = DrawAndRead();
 
-        AssertColor(BlueColor.ToVector4(), GetPixel(pixels, 32, 32), 32, 32);
+        AssertColor(GetMean(gradient, gradient.Start, 1), GetPixel(pixels, 32, 32), 32, 32);
     }
 
     [Fact]
@@ -624,17 +616,6 @@ public sealed partial class ShapeBatchTests
         return gradient.Repeat == ShapeGradientRepeat.Mirror ? 1 - MathF.Abs(1 - intoTwo) : Math.Clamp(turns, 0, 1);
     }
 
-    private static float GetEdgeDistance(in ShapeGradientOptions gradient, Vector2 position)
-    {
-        var turns = GetGradientTurns(gradient, position);
-        var fromEdge = MathF.Abs(turns - MathF.Round(turns));
-        return gradient.Kind switch
-        {
-            ShapeGradientKind.Conical => fromEdge * MathF.Tau * Vector2.Distance(position, gradient.Start),
-            _ => gradient.Repeat == ShapeGradientRepeat.Restart ? fromEdge * Vector2.Distance(gradient.Start, gradient.End) : float.MaxValue
-        };
-    }
-
     private static Vector4 GetMix(in ShapeGradientOptions gradient, float share)
     {
         var start = ToOklab(gradient.StartColor);
@@ -703,7 +684,7 @@ public sealed partial class ShapeBatchTests
     {
         if (GetPixel(solid, x, y) == Black)
         {
-            AssertColor(GetMix(gradient, GetGradientShare(gradient, position)), GetPixel(pixels, x, y), x, y);
+            AssertColor(GetMean(gradient, position, PixelsPerUnit), GetPixel(pixels, x, y), x, y);
         }
         else if (GetPixel(solid, x, y) == White)
         {

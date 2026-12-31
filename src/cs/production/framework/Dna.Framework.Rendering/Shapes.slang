@@ -1432,26 +1432,6 @@ GradientShare getGradientShare(ShapeGradient gradient, GradientPosition position
     return result;
 }
 
-float getShareOfEndColor(ShapeGradient gradient, GradientShare atPixel)
-{
-    float share = atPixel.share;
-    float sharePerPixel = atPixel.sharePerPixel;
-    if (gradient.kind == conicalGradient || gradient.repeat == restartedGradient)
-    {
-        float afterEdge = share - round(share);
-        bool isAtCenter = gradient.kind == radialGradient && share < 0.5;
-        return afterEdge + (isAtCenter ? 0 : saturate(0.5 - afterEdge / min(sharePerPixel, 1)));
-    }
-
-    if (gradient.repeat == mirroredGradient)
-    {
-        float mirrored = abs(share - 2 * round(share / 2));
-        return lerp(mirrored, 0.5, saturate(sharePerPixel - 1));
-    }
-
-    return saturate(0.5 + (share - 0.5) / max(sharePerPixel, 1));
-}
-
 GradientWindow getGradientWindow(ShapeGradient gradient, GradientShare atPixel)
 {
     bool isRadial = gradient.kind == radialGradient;
@@ -1502,6 +1482,24 @@ GradientWindow getGradientWindow(ShapeGradient gradient, GradientShare atPixel)
     }
 
     return window;
+}
+
+float getWidth(float2 part)
+{
+    return part.y - part.x;
+}
+
+float getSumOfShares(float2 part)
+{
+    return getWidth(part) * (part.x + part.y) / 2;
+}
+
+float getShareOfEndColor(ShapeGradient gradient, GradientShare atPixel)
+{
+    GradientWindow window = getGradientWindow(gradient, atPixel);
+    float sum = getSumOfShares(window.inside) + getSumOfShares(window.beforeStart) + getSumOfShares(window.pastEnd) + window.endColorWidth;
+    float width = getWidth(window.inside) + getWidth(window.beforeStart) + getWidth(window.pastEnd) + window.startColorWidth + window.endColorWidth;
+    return sum / width;
 }
 
 float4 getMixOfStops(ShapeGradient gradient, GradientShare atPixel)
