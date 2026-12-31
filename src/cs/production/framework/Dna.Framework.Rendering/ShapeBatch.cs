@@ -11,6 +11,7 @@ public partial struct ShapeBatch
     public const int DefaultMaximumShapeCount = 4096;
     public const int DefaultMaximumPlaneCount = 256;
     public const int DefaultMaximumGradientCount = 256;
+    public const int DefaultMaximumGradientStopCount = 1024;
 
     internal const int LargestMaximumCount = 1_000_000;
     private const int SlicesPerRing = 16;
@@ -22,6 +23,7 @@ public partial struct ShapeBatch
     private ArrayBounded<Shape> _shapes;
     private ArrayBounded<ShapePlaneAxes> _planes;
     private ArrayBounded<ShapeGradientValues> _gradients;
+    private ArrayBounded<ShapeGradientStopValues> _gradientStops;
     private bool _convertsToLinear;
     private bool _isFullLogged;
 
@@ -43,6 +45,7 @@ public partial struct ShapeBatch
 
     public void Destroy()
     {
+        _gradientStops.Destroy();
         _gradients.Destroy();
         _planes.Destroy();
         _shapes.Destroy();
@@ -161,7 +164,12 @@ public partial struct ShapeBatch
 
     internal static Result<ShapeBatch> CreateForUi(in ShapeBatchOptions options)
     {
-        return Create(options, "uiFragmentMain"u8, isForUi: true);
+        var uiOptions = options with
+        {
+            MaximumGradientCount = 1,
+            MaximumGradientStopCount = 1
+        };
+        return Create(uiOptions, "uiFragmentMain"u8, isForUi: true);
     }
 
     internal readonly ShapeFrameDrawer CreateFrameDrawer(
@@ -202,8 +210,10 @@ public partial struct ShapeBatch
         _shapes.Clear();
         _planes.Clear();
         _gradients.Clear();
+        _gradientStops.Clear();
         _ = AddPlane(Matrix4x4.Identity);
         _ = _gradients.Add(default);
+        _ = _gradientStops.Add(default);
     }
 
     private static Result<ShapeBatch> Create(
@@ -214,9 +224,11 @@ public partial struct ShapeBatch
         var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
         var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
         var maximumGradientCount = options.MaximumGradientCount == 0 ? DefaultMaximumGradientCount : options.MaximumGradientCount;
-        if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount || maximumGradientCount is < 1 or > LargestMaximumCount)
+        var maximumGradientStopCount = options.MaximumGradientStopCount == 0 ? DefaultMaximumGradientStopCount : options.MaximumGradientStopCount;
+        var areInRange = IsInRange(maximumShapeCount) && IsInRange(maximumPlaneCount) && IsInRange(maximumGradientCount) && IsInRange(maximumGradientStopCount);
+        if (!areInRange)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes, planes and gradients, and {1} shapes, {2} planes and {3} gradients were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount, maximumGradientCount);
+            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to a million of each, and {0} shapes, {1} planes, {2} gradients and {3} gradient stops were asked for."u8, maximumShapeCount, maximumPlaneCount, maximumGradientCount, maximumGradientStopCount);
         }
 
         var pipelines = default(ShapeBatch);
@@ -237,6 +249,8 @@ public partial struct ShapeBatch
         _ = planes.Add(GetAxes(Matrix4x4.Identity));
         var gradients = ArrayBounded.Create<ShapeGradientValues>(Memory.Allocator, maximumGradientCount + 1);
         _ = gradients.Add(default);
+        var gradientStops = ArrayBounded.Create<ShapeGradientStopValues>(Memory.Allocator, maximumGradientStopCount + 1);
+        _ = gradientStops.Add(default);
         return new ShapeBatch
         {
             _pipeline = pipelines._pipeline,
@@ -246,8 +260,14 @@ public partial struct ShapeBatch
             _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
             _planes = planes,
             _gradients = gradients,
+            _gradientStops = gradientStops,
             _convertsToLinear = options.ColorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb
         };
+    }
+
+    private static bool IsInRange(int maximumCount)
+    {
+        return maximumCount is >= 1 and <= LargestMaximumCount;
     }
 
     private static Result CreatePipeline(
@@ -385,14 +405,16 @@ public partial struct ShapeBatch
 
         var planes = memory.CreateArray<ShapePlaneAxes>(_planes.Count);
         var gradients = memory.CreateArray<ShapeGradientValues>(_gradients.Count);
+        var gradientStops = memory.CreateArray<ShapeGradientStopValues>(_gradientStops.Count);
         var shapes = memory.CreateArray<Shape>(count);
-        if (!planes.IsAlive || !gradients.IsAlive || !shapes.IsAlive)
+        if (!planes.IsAlive || !gradients.IsAlive || !gradientStops.IsAlive || !shapes.IsAlive)
         {
             return false;
         }
 
         _planes.AsSpan().CopyTo(planes.AsSpan());
         _gradients.AsSpan().CopyTo(gradients.AsSpan());
+        _gradientStops.AsSpan().CopyTo(gradientStops.AsSpan());
         var destination = shapes.AsSpan();
         foreach (var run in runs)
         {
@@ -405,6 +427,7 @@ public partial struct ShapeBatch
             Shapes = shapes.GetGpuSpan(),
             Planes = planes.GetGpuSpan(),
             Gradients = gradients.GetGpuSpan(),
+            GradientStops = gradientStops.GetGpuSpan(),
             WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
             WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
             WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
@@ -560,6 +583,6 @@ public partial struct ShapeBatch
         }
 
         _isFullLogged = true;
-        Log.Warning("A ShapeBatch has {0} shapes, {1} planes or {2} gradients in a frame, as many as it was made for, so it leaves out the rest: give ShapeBatch.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1, _gradients.Capacity - 1);
+        Log.Warning("A ShapeBatch has {0} shapes, {1} planes, {2} gradients or {3} gradient stops in a frame, as many as it was made for, so it leaves out the rest: give ShapeBatch.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1, _gradients.Capacity - 1, _gradientStops.Capacity - 1);
     }
 }

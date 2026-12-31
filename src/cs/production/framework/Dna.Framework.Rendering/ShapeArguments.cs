@@ -9,6 +9,7 @@ internal struct ShapeArguments
     public GpuSpan<Shape> Shapes;
     public GpuSpan<ShapePlaneAxes> Planes;
     public GpuSpan<ShapeGradientValues> Gradients;
+    public GpuSpan<ShapeGradientStopValues> GradientStops;
     public Vector4 WorldToClipRow1;
     public Vector4 WorldToClipRow2;
     public Vector4 WorldToClipRow3;

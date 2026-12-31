@@ -85,20 +85,33 @@ internal static partial class Gallery
         ShapeGradientKind kind,
         bool isSeeThrough)
     {
-        var startColor = Color.FromHex("#4c9dff"u8);
-        var endColor = Color.FromHex("#ff5c8a"u8);
+        var blue = Color.FromHex("#4c9dff"u8);
+        var pink = Color.FromHex("#ff5c8a"u8);
         var isLinear = kind == ShapeGradientKind.Linear;
+        var isConical = kind == ShapeGradientKind.Conical;
+        var pinkStop = new ShapeGradientStop
+        {
+            Position = 1 / 3f,
+            Color = pink
+        };
+        var orangeStop = new ShapeGradientStop
+        {
+            Position = 2 / 3f,
+            Color = Color.FromHex("#ffb454"u8)
+        };
+        ReadOnlySpan<ShapeGradientStop> stops = [pinkStop, orangeStop];
+        var endColor = isConical ? blue : pink;
         var gradient = new ShapeGradientOptions
         {
             Kind = kind,
             Repeat = kind == ShapeGradientKind.Radial ? ShapeGradientRepeat.Mirror : ShapeGradientRepeat.None,
             Start = isLinear ? new Vector2(-Radius, 0) : Vector2.Zero,
             End = new Vector2(isLinear ? Radius : Radius / 2, 0),
-            StartColor = isSeeThrough ? Fade(startColor) : startColor,
+            StartColor = isSeeThrough ? Fade(blue) : blue,
             EndColor = isSeeThrough ? Fade(endColor) : endColor,
             IsOnShape = true
         };
-        return shapes.AddGradient(gradient);
+        return shapes.AddGradient(isConical ? stops : default, gradient);
     }
 
     private static ShapeGradient AddBorderGradient(ref ShapeBatch shapes, bool isSeeThrough)

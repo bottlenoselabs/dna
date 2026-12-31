@@ -13,5 +13,9 @@ internal struct ShapeGradientValues
     public ShapeGradientKind Kind;
     public ShapeGradientRepeat Repeat;
     public int IsOnShape;
-    public int Unused;
+    public int FirstStop;
+    public int StopCount;
+    public int Unused1;
+    public int Unused2;
+    public int Unused3;
 }
