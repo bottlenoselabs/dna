@@ -154,7 +154,7 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddBlock("Step"u8, 0, 7, 0);
         RunFrameWithTrap(Slow);
         var caught = DevUi.State.Timeline.FrameNumber;
@@ -197,8 +197,7 @@ public sealed partial class DevUiTimelineTests
         Ui.BeginLayer(1, new UiLayerOptions { IsModal = true });
         Ui.EndLayer(new UiRectangle { Size = new Vector2(Width, Height) });
 
-        ProfiledFrames.MarkNext();
-        SetFrameLength(Slow);
+        MarkFrame(Slow);
         DevUi.Update(ref _clock);
 
         Assert.False(_clock.IsPaused);
@@ -459,13 +458,12 @@ public sealed partial class DevUiTimelineTests
         }
 
         _ = Down(Key.Grave);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
     }
 
     private void RunFrameWithTrap(double milliseconds)
     {
-        ProfiledFrames.MarkNext();
-        SetFrameLength(milliseconds);
+        MarkFrame(milliseconds);
         DevUi.Update(ref _clock);
         ShowAgain();
     }
