@@ -516,6 +516,17 @@ public static class App
             return Error.Create(ErrorCode.NotParsed, "The command line's '{0}' isn't an option that DNA knows."u8, commandLine.UnknownArgument);
         }
 
+        _areBudgetsHard = commandLine.AreBudgetsHard || options.Automation.AreBudgetsHard;
+        if (_areBudgetsHard && !Profiler.IsEnabled)
+        {
+            return new Error(ErrorCode.NotSupported, "The budgets can't be hard, because the game is built without the profiler."u8);
+        }
+
+        if (_areBudgetsHard && options.FrameTimeBudget <= TimeSpan.Zero)
+        {
+            return new Error(ErrorCode.OutOfRange, "The budgets can't be hard, because the game's options have no FrameTimeBudget."u8);
+        }
+
         var frameTime = commandLine.HasFrameTime ? commandLine.FrameTime : options.Automation.FrameTime;
         if (frameTime < TimeSpan.Zero)
         {
@@ -554,7 +565,6 @@ public static class App
         }
 
         Profiler.SetFrameTimeBudget(options.FrameTimeBudget);
-        _areBudgetsHard = commandLine.AreBudgetsHard || options.Automation.AreBudgetsHard;
         if (_areBudgetsHard)
         {
             Profiler.Start();

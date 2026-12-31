@@ -436,6 +436,26 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public void GivenHardBudgetsWithoutAFrameTimeBudget_WhenAGameStarts_ThenItFailsAndInitializesNothing()
+    {
+        Memory.Shutdown();
+        var automation = new AppAutomationOptions
+        {
+            AreBudgetsHard = true
+        };
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Automation = automation
+        };
+
+        AssertCantStart(appOptions, "the game's options have no FrameTimeBudget");
+
+        Assert.False(Memory.IsInitialized);
+    }
+
+    [Fact]
     public void GivenAFrameTimeBelowZero_WhenAGameStarts_ThenItFailsAndInitializesNothing()
     {
         Memory.Shutdown();
