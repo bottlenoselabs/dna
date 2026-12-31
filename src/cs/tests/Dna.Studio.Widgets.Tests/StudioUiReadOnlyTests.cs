@@ -20,7 +20,7 @@ public sealed class StudioUiReadOnlyTests : IDisposable
 
     private StringBounded _text;
     private Vector2 _vector;
-    private Vector4 _color = Vector4.One;
+    private Color _color = new(255, 255, 255);
     private UiRectangle _widget;
     private UiRectangle _option;
     private float _number;

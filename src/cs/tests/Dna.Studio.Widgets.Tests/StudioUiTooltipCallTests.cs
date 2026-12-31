@@ -617,11 +617,11 @@ public sealed class StudioUiTooltipCallTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
-        var red = (uint)MathF.Round(color.X * 255);
-        var green = (uint)MathF.Round(color.Y * 255);
-        var blue = (uint)MathF.Round(color.Z * 255);
+        var red = (uint)color.R;
+        var green = (uint)color.G;
+        var blue = (uint)color.B;
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
@@ -735,7 +735,7 @@ public sealed class StudioUiTooltipCallTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

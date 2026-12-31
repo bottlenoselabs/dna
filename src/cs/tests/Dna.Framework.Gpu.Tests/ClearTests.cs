@@ -54,9 +54,9 @@ public sealed class ClearTests : IDisposable
         }
     }
 
-    private static ColorSrgb GetColor(int index)
+    private static Color GetColor(int index)
     {
         var first = index * 4;
-        return new ColorSrgb((byte)first, (byte)(first + 1), (byte)(first + 2), (byte)(first + 3));
+        return new Color((byte)first, (byte)(first + 1), (byte)(first + 2), (byte)(first + 3));
     }
 }

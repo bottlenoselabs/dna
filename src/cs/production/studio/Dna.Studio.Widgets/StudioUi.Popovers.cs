@@ -29,7 +29,7 @@ public static partial class StudioUi
         StringSpan name,
         StringSpan status,
         UiIcon icon,
-        Vector4 iconColor)
+        Color iconColor)
     {
         ref var state = ref State;
         if (!CanBeginPopover(ref state))
@@ -73,7 +73,7 @@ public static partial class StudioUi
         uint id,
         StringSpan status,
         UiIcon icon,
-        Vector4 iconColor)
+        Color iconColor)
     {
         var textLeft = ButtonPaddingX + Sizes.Icon + Sizes.Space1;
         var width = textLeft + MathF.Ceiling(Ui.MeasureText(status).X) + ButtonPaddingX;

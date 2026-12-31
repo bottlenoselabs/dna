@@ -100,7 +100,7 @@ public struct GlowRenderer
     public GpuRenderPass GetWorldPass(
         ref Renderer renderer,
         GpuViewport area,
-        ColorSrgb clearColor)
+        Color clearColor)
     {
         var width = Math.Max(1, (int)MathF.Round(area.Size.X));
         var height = Math.Max(1, (int)MathF.Round(area.Size.Y));

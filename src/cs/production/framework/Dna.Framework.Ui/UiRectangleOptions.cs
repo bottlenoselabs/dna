@@ -10,5 +10,5 @@ public readonly struct UiRectangleOptions
 
     public float BorderWidth { get; init; }
 
-    public Vector4 BorderColor { get; init; }
+    public Color BorderColor { get; init; }
 }

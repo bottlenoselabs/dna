@@ -239,7 +239,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         var scrim = Ui.State.Shapes.Items[0];
         Assert.Equal(new Vector2(Width, Height), scrim.BottomRight - scrim.TopLeft);
-        Assert.Equal(opacity, scrim.Color.W, 0.001f);
+        Assert.Equal(opacity, scrim.Color.Opacity, 0.002f);
     }
 
     [Fact]
@@ -669,7 +669,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         var bars = GetFocusBars();
         Assert.Equal(2, bars.Length);
-        Assert.Equal(1, bars.Sum(), 0.001f);
+        Assert.Equal(1, bars.Sum(), 0.004f);
         Assert.InRange(bars[1], 0.05f, 0.95f);
         ShowUntilFaded();
         Assert.Equal([1f], GetFocusBars());
@@ -748,6 +748,20 @@ public sealed class GameUiMenuTests : IDisposable
 
         Assert.Equal(isConfirm, _isConfirmed);
         Assert.False(_isDialogOpen);
+    }
+
+    [Fact]
+    public void WhenAGameDialogOpens_ThenItsCancelButtonIsLitAndTheOtherIsNot()
+    {
+        InitializeOrSkip();
+
+        OpenDialog();
+        ShowUntilFaded();
+
+        var shapes = Ui.State.Shapes.Items.ToArray();
+        var cancel = Assert.Single(shapes, static shape => shape.BorderColor == UiColors.Accent && shape.Color == UiColors.BackgroundRaised);
+        var confirm = Assert.Single(shapes, static shape => shape.BorderColor == UiColors.Divider && shape.Color == UiColors.BackgroundPanel);
+        Assert.True(cancel.Center.X < confirm.Center.X);
     }
 
     [Fact]
@@ -836,16 +850,16 @@ public sealed class GameUiMenuTests : IDisposable
         AssertProblem("without a GameUi.BeginScreen");
     }
 
-    private static float Dim => Ui.State.Shapes.Items[0].Color.W;
+    private static float Dim => Ui.State.Shapes.Items[0].Color.Opacity;
 
     private static float[] GetFocusBars()
     {
         var bars = new List<float>();
         foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Color with { W = 1 } == UiColors.Accent)
+            if (quad.Color with { A = byte.MaxValue } == UiColors.Accent)
             {
-                bars.Add(quad.Color.W);
+                bars.Add(quad.Color.Opacity);
             }
         }
 

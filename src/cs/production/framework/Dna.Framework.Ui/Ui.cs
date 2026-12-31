@@ -168,14 +168,14 @@ public static partial class Ui
         StartShapeRun(-1);
     }
 
-    public static void AddRectangle(in UiRectangle rectangle, Vector4 color)
+    public static void AddRectangle(in UiRectangle rectangle, Color color)
     {
         AddRectangle(rectangle, color, default);
     }
 
     public static void AddRectangle(
         in UiRectangle rectangle,
-        Vector4 color,
+        Color color,
         in UiRectangleOptions options)
     {
         ref var state = ref State;
@@ -200,7 +200,7 @@ public static partial class Ui
     public static void AddIcon(
         in UiRectangle rectangle,
         UiIcon icon,
-        Vector4 color)
+        Color color)
     {
         ref var state = ref State;
         if (icon == UiIcon.None)
@@ -247,7 +247,7 @@ public static partial class Ui
     public static void AddText(
         Vector2 position,
         StringSpan utf8,
-        Vector4 color)
+        Color color)
     {
         AddText(
             position,
@@ -260,7 +260,7 @@ public static partial class Ui
         Vector2 position,
         StringSpan utf8,
         UiTextStyle style,
-        Vector4 color)
+        Color color)
     {
         AddText(
             position,
@@ -275,7 +275,7 @@ public static partial class Ui
         StringSpan utf8,
         UiTextStyle style,
         float scale,
-        Vector4 color)
+        Color color)
     {
         ref var state = ref State;
         ref var font = ref state.Font;
@@ -397,7 +397,7 @@ public static partial class Ui
         in UiRectangle box,
         UiIcon icon,
         float size,
-        Vector4 color)
+        Color color)
     {
         var centered = new UiRectangle
         {
@@ -462,7 +462,7 @@ public static partial class Ui
         Vector2 size,
         in UiAtlasState atlas,
         in Vector4 texels,
-        Vector4 color)
+        Color color)
     {
         ref var shape = ref AddShape(
             ref state,
@@ -501,7 +501,7 @@ public static partial class Ui
         }
 
         shape.CornerRadii = new Vector4(state.FrameSettings.RadiusSmall * state.Scale);
-        shape.Color = new Vector4(0, 0, 0, hue);
+        shape.Hue = hue;
         shape.BorderWidth = inset * state.Scale;
         shape.Kind = kind;
     }

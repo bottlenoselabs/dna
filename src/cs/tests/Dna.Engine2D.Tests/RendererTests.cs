@@ -786,7 +786,7 @@ public sealed partial class RendererTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = target,
-            ClearColor = new ColorSrgb(0, 0, 0),
+            ClearColor = new Color(0, 0, 0),
             DepthTarget = renderer.GetDepthTarget(target)
         };
         commands.BeginRenderPass(renderPass);

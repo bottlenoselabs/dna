@@ -9,7 +9,7 @@ public readonly struct GpuRenderPass
 {
     public GpuTexture ColorTarget { get; init; }
 
-    public ColorSrgb ClearColor { get; init; }
+    public Color ClearColor { get; init; }
 
     public GpuTexture DepthTarget { get; init; }
 

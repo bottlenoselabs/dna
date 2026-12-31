@@ -37,6 +37,7 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Audio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Bedrock.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Collections.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Colors.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Display.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]

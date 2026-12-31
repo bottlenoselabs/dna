@@ -988,11 +988,11 @@ public sealed class StudioUiDropdownTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
-        var red = (uint)MathF.Round(color.X * 255);
-        var green = (uint)MathF.Round(color.Y * 255);
-        var blue = (uint)MathF.Round(color.Z * 255);
+        var red = (uint)color.R;
+        var green = (uint)color.G;
+        var blue = (uint)color.B;
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
@@ -1000,12 +1000,12 @@ public sealed class StudioUiDropdownTests : IDisposable
     private static bool IsDarker(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
-        var isRedDarker = (pixel & 0xFF) < (uint)MathF.Round(color.X * 255);
-        var isGreenDarker = ((pixel >> 8) & 0xFF) < (uint)MathF.Round(color.Y * 255);
-        var isBlueDarker = ((pixel >> 16) & 0xFF) < (uint)MathF.Round(color.Z * 255);
+        var isRedDarker = (pixel & 0xFF) < color.R;
+        var isGreenDarker = ((pixel >> 8) & 0xFF) < color.G;
+        var isBlueDarker = ((pixel >> 16) & 0xFF) < color.B;
         return isRedDarker && isGreenDarker && isBlueDarker;
     }
 
@@ -1013,7 +1013,7 @@ public sealed class StudioUiDropdownTests : IDisposable
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         var color = new Vector4(pixel & 0xFF, (pixel >> 8) & 0xFF, (pixel >> 16) & 0xFF, byte.MaxValue) / byte.MaxValue;
-        return Vector4.DistanceSquared(color, UiColors.Text) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised);
+        return Vector4.DistanceSquared(color, UiColors.Text.ToVector4()) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised.ToVector4());
     }
 
     private static int CountTextPixels(
@@ -1056,7 +1056,7 @@ public sealed class StudioUiDropdownTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

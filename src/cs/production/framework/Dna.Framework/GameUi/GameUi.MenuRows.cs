@@ -558,21 +558,21 @@ public static partial class GameUi
         return row.Position.Y + ((row.Size.Y - UiTextStyles.GetLineHeight(UiTextStyle.GameBody)) / 2);
     }
 
-    private static Vector4 GetValueColor(bool isFocused, bool isDisabled)
+    private static Color GetValueColor(bool isFocused, bool isDisabled)
     {
         return ApplyOpacity(isFocused ? Ui.Colors.Text : Ui.Colors.TextMuted, isDisabled ? DisabledOpacity : 1);
     }
 
-    private static Vector4 ApplyOpacity(Vector4 color, float opacity)
+    private static Color ApplyOpacity(Color color, float opacity)
     {
-        return color with { W = color.W * opacity };
+        return color.WithOpacity(color.Opacity * opacity);
     }
 
     private static void AddChevron(
         float left,
         in UiRectangle row,
         UiIcon icon,
-        Vector4 color)
+        Color color)
     {
         var box = new UiRectangle
         {

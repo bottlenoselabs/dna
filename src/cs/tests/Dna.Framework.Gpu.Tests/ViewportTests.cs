@@ -11,7 +11,7 @@ public sealed class ViewportTests : IDisposable
     private const long VerticesOffset = 256;
 
     private static readonly Vector4 Red = new(1, 0, 0, 1);
-    private static readonly ColorSrgb Blue = new(0, 0, 255);
+    private static readonly Color Blue = new(0, 0, 255);
     private static readonly GpuViewport Area = new()
     {
         Position = new Vector2(8, 20),

@@ -112,7 +112,7 @@ public static partial class StudioUi
         };
     }
 
-    private static Vector4 GetBadgeColor(StudioUiBadgeStatus status)
+    private static Color GetBadgeColor(StudioUiBadgeStatus status)
     {
         return status switch
         {

@@ -149,9 +149,9 @@ public static partial class GameUi
         return 1 - (shareLeft * shareLeft);
     }
 
-    private static Vector4 GetScrimColor(float fade)
+    private static Color GetScrimColor(float fade)
     {
-        return Ui.Colors.Scrim with { W = Ui.GetTargetOpacity(Ui.Colors.Scrim.W * fade) };
+        return Ui.Colors.Scrim.WithOpacity(Ui.GetTargetOpacity(Ui.Colors.Scrim.Opacity * fade));
     }
 
     private static bool IsScreenShown(ref UiState state)
@@ -194,7 +194,7 @@ public static partial class GameUi
         Vector2 lineTopLeft,
         StringSpan utf8,
         UiTextStyle style,
-        Vector4 color)
+        Color color)
     {
         AddLine(
             lineTopLeft,
@@ -209,7 +209,7 @@ public static partial class GameUi
         StringSpan utf8,
         UiTextStyle style,
         float scale,
-        Vector4 color)
+        Color color)
     {
         var aboveText = (UiTextStyles.GetLineHeight(style) - UiTextStyles.GetHeight(style)) * scale / 2;
         Ui.AddText(

@@ -39,10 +39,10 @@ public sealed class UiTokenTests
     public void WhenTheShadowIsRead_ThenItIsItsDesignToken()
     {
         var tokens = DesignTokens.Read("shadow");
-        var color = UiShadow.Color;
-        var shadow = string.Create(CultureInfo.InvariantCulture, $"0 {UiShadow.OffsetY}px {UiShadow.Blur}px rgba({color.X}, {color.Y}, {color.Z}, {color.W})");
+        var shadow = string.Create(CultureInfo.InvariantCulture, $"0 {UiShadow.OffsetY}px {UiShadow.Blur}px rgba(0, 0, 0, 0.5)");
 
         Assert.Equal(shadow, tokens["shadow-float"]);
+        Assert.Equal(new Color(0, 0, 0).WithOpacity(0.5f), UiShadow.Color);
         Assert.Equal(UiShadow.Blur / 2, UiShadow.Deviation);
     }
 

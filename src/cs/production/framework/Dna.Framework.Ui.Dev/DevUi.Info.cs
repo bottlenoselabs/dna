@@ -197,7 +197,7 @@ public static partial class DevUi
             BorderWidth = UiSizes.BorderWidth,
             BorderColor = Ui.Colors.BorderStrong
         };
-        Ui.AddRectangle(cap, Vector4.Zero, options);
+        Ui.AddRectangle(cap, default, options);
         var keyTextTop = (KeySize - (UiTextStyles.LabelHeight * CaptionScale)) / 2;
         Ui.AddText(
             cap.Position + new Vector2((cap.Size.X - keyWidth) / 2, keyTextTop),

@@ -19,16 +19,17 @@ public sealed class StudioUiColorFieldTests : IDisposable
     };
 
     private static readonly Vector2 Outside = new(500, 500);
-    private static readonly Vector4 Red = new(1, 0, 0, 1);
-    private static readonly Vector4 Blue = new(0, 0, 1, 1);
-    private static readonly Vector4 Black = new(0, 0, 0, 1);
+    private static readonly Color Red = new(255, 0, 0);
+    private static readonly Color Blue = new(0, 0, 255);
+    private static readonly Color Black = new(0, 0, 0);
+    private static readonly Color White = new(255, 255, 255);
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
     private GpuTexture _target;
     private ulong _completionValue;
 
-    private Vector4 _color = Red;
+    private Color _color = Red;
     private bool _hasOpacity;
     private bool _isChanged;
     private bool _isReadOnly;
@@ -83,13 +84,13 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Assert.True(_isChanged);
         Send(InputEventType.MouseMove, PickerTopLeft - new Vector2(5));
         Show();
-        Assert.Equal(Vector4.One, _color);
+        Assert.Equal(White, _color);
         Send(InputEventType.MouseMove, PickerTopLeft + new Vector2(SquareWidth / 2, 0));
         Show();
         Send(InputEventType.MouseButtonUp, PickerTopLeft + new Vector2(SquareWidth / 2, 0));
         Show();
 
-        Assert.Equal(new Vector4(1, 128 / 255f, 128 / 255f, 1), _color);
+        Assert.Equal(new Color(255, 128, 128), _color);
         Assert.False(_isChanged);
         Assert.True(IsOpen);
     }
@@ -103,7 +104,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Click(HueLeft + new Vector2((ThumbSize / 2) + ((SquareWidth - ThumbSize) / 3), 0));
         Show();
 
-        Assert.Equal(new Vector4(0, 1, 0, 1), _color);
+        Assert.Equal(new Color(0, 255, 0), _color);
     }
 
     [Fact]
@@ -134,7 +135,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Click(PickerTopLeft + new Vector2(SquareWidth / 2, 0));
         Show();
 
-        Assert.Equal(new Vector4(128 / 255f, 128 / 255f, 1, 1), _color);
+        Assert.Equal(new Color(128, 128, 255), _color);
     }
 
     [Fact]
@@ -145,13 +146,13 @@ public sealed class StudioUiColorFieldTests : IDisposable
 
         Assert.True(Down(Key.LeftArrow));
         Show();
-        Assert.Equal(new Vector4(1, 3 / 255f, 3 / 255f, 1), _color);
+        Assert.Equal(new Color(255, 3, 3), _color);
         Hold(Key.LeftShift, true);
         Assert.True(Down(Key.DownArrow));
         Show();
         Hold(Key.LeftShift, false);
 
-        Assert.Equal(230 / 255f, _color.X);
+        Assert.Equal(230, _color.R);
         Assert.True(_isChanged);
     }
 
@@ -166,7 +167,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Assert.True(Down(Key.RightArrow));
         Show();
 
-        Assert.Equal(new Vector4(1, 4 / 255f, 0, 1), _color);
+        Assert.Equal(new Color(255, 4, 0), _color);
     }
 
     [Fact]
@@ -296,13 +297,13 @@ public sealed class StudioUiColorFieldTests : IDisposable
     public void GivenNoOpacityOption_WhenAColorIsPicked_ThenTheOpacityStaysAsItIs()
     {
         Initialize(isDrawn: false);
-        _color = Red with { W = 0x99 / 255f };
+        _color = Red with { A = 0x99 };
         Open();
 
         Click(PickerTopLeft);
         Show();
 
-        Assert.Equal(Vector4.One with { W = 0x99 / 255f }, _color);
+        Assert.Equal(White with { A = 0x99 }, _color);
     }
 
     [Fact]
@@ -318,7 +319,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Type("#0000ff99"u8);
         Show();
 
-        Assert.Equal(Blue with { W = 0x99 / 255f }, _color);
+        Assert.Equal(Blue with { A = 0x99 }, _color);
     }
 
     [Fact]
@@ -331,7 +332,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Click(Hex - new Vector2((SquareWidth / 2) - 1, 0));
         Show();
 
-        Assert.Equal(Red with { W = 0 }, _color);
+        Assert.Equal(Red with { A = 0 }, _color);
     }
 
     [Fact]
@@ -413,11 +414,11 @@ public sealed class StudioUiColorFieldTests : IDisposable
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
     }
 
-    private static void AssertIsNear(Vector4 color, uint pixel)
+    private static void AssertIsNear(Color color, uint pixel)
     {
-        Assert.Equal(color.X * 255, pixel & 0xFF, 2f);
-        Assert.Equal(color.Y * 255, (pixel >> 8) & 0xFF, 2f);
-        Assert.Equal(color.Z * 255, (pixel >> 16) & 0xFF, 2f);
+        Assert.Equal(color.R, pixel & 0xFF, 2f);
+        Assert.Equal(color.G, (pixel >> 8) & 0xFF, 2f);
+        Assert.Equal(color.B, (pixel >> 16) & 0xFF, 2f);
     }
 
     private static Vector2 Middle(in UiRectangle rectangle)
@@ -548,7 +549,7 @@ public sealed class StudioUiColorFieldTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _target,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

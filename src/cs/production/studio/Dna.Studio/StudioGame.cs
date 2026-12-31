@@ -73,7 +73,7 @@ internal struct StudioGame : IApp
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = renderTarget,
-                    ClearColor = new ColorSrgb(0, 0, 0)
+                    ClearColor = new Color(0, 0, 0)
                 };
                 commands.BeginRenderPass(renderPass);
                 Ui.Draw(commands);

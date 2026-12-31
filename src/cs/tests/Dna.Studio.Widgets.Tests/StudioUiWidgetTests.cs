@@ -958,11 +958,11 @@ public sealed class StudioUiWidgetTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
-        var red = (uint)MathF.Round(color.X * 255);
-        var green = (uint)MathF.Round(color.Y * 255);
-        var blue = (uint)MathF.Round(color.Z * 255);
+        var red = (uint)color.R;
+        var green = (uint)color.G;
+        var blue = (uint)color.B;
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
@@ -971,7 +971,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         var color = new Vector4(pixel & 0xFF, (pixel >> 8) & 0xFF, (pixel >> 16) & 0xFF, byte.MaxValue) / byte.MaxValue;
-        return Vector4.DistanceSquared(color, UiColors.TextMuted) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised);
+        return Vector4.DistanceSquared(color, UiColors.TextMuted.ToVector4()) < Vector4.DistanceSquared(color, UiColors.BackgroundRaised.ToVector4());
     }
 
     private static bool IsText(uint[] pixels, Vector2 position)
@@ -1136,7 +1136,7 @@ public sealed class StudioUiWidgetTests : IDisposable
             Position = new Vector2(0, 50),
             Size = new Vector2(Size, 20)
         };
-        Ui.AddRectangle(shape, new Vector4(1, 0, 0, 1));
+        Ui.AddRectangle(shape, new Color(255, 0, 0));
         return DrawAndRead();
     }
 
@@ -1203,7 +1203,7 @@ public sealed class StudioUiWidgetTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

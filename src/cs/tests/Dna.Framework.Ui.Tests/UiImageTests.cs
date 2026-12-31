@@ -57,7 +57,7 @@ public sealed class UiImageTests : IDisposable
             2,
             () =>
             {
-                Ui.AddRectangle(CreateSquare(0, 0, 2), new Vector4(1, 1, 1, 1));
+                Ui.AddRectangle(CreateSquare(0, 0, 2), new Color(255, 255, 255));
                 Ui.AddImage(CreateSquare(2, 2, 4), orange);
                 Ui.AddImage(CreateSquare(8, 2, 4), blue);
             });
@@ -144,7 +144,7 @@ public sealed class UiImageTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = target,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

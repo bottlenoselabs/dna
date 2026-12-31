@@ -15,8 +15,8 @@ public sealed class UiQuadCountTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
 
-    private static readonly Vector4 RedColor = new(1, 0, 0, 1);
-    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly Color RedColor = new(255, 0, 0);
+    private static readonly Color WhiteColor = new(255, 255, 255);
 
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -190,7 +190,7 @@ public sealed class UiQuadCountTests : IDisposable
         Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
-    private static void AddPixels(int count, Vector4 color)
+    private static void AddPixels(int count, Color color)
     {
         for (var i = 0; i < count; i++)
         {
@@ -221,7 +221,7 @@ public sealed class UiQuadCountTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

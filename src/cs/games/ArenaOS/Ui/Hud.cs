@@ -11,9 +11,9 @@ internal static class Hud
     private const float PauseKeyTop = 0.955f;
 
     private static readonly Vector2 HealthBarSize = new(160, 12);
-    private static readonly Vector4 HealthLabelColor = new(1, 1, 1, 1);
-    private static readonly Vector4 HealthColor = new(0.9f, 0.25f, 0.25f, 1);
-    private static readonly Vector4 LostHealthColor = new(0.35f, 0.08f, 0.1f, 1);
+    private static readonly Color HealthLabelColor = Color.FromHex("#ffffff"u8);
+    private static readonly Color HealthColor = Color.FromHex("#e64040"u8);
+    private static readonly Color LostHealthColor = Color.FromHex("#59141a"u8);
 
     public static void BeginUi(GpuTexture renderTarget, TimeSpan elapsedTime)
     {

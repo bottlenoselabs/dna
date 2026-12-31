@@ -5,24 +5,24 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class DevUiColors
 {
-    public static readonly Vector4 FrameTarget = new(0x1F / 255f, 0x33 / 255f, 0x24 / 255f, 1);
-    public static readonly Vector4 FrameAcceptable = new(0x22 / 255f, 0x28 / 255f, 0x4A / 255f, 1);
-    public static readonly Vector4 FrameSlow = new(0x3B / 255f, 0x1F / 255f, 0x22 / 255f, 1);
-    public static readonly Vector4 Block1 = new(0xE7 / 255f, 0x66 / 255f, 0x24 / 255f, 1);
-    public static readonly Vector4 Block2 = new(0x00 / 255f, 0xA8 / 255f, 0x88 / 255f, 1);
-    public static readonly Vector4 Block3 = new(0xD2 / 255f, 0x8E / 255f, 0x05 / 255f, 1);
-    public static readonly Vector4 Block4 = new(0xE2 / 255f, 0x4D / 255f, 0x8B / 255f, 1);
-    public static readonly Vector4 Block5 = new(0x0A / 255f, 0xAC / 255f, 0x23 / 255f, 1);
-    public static readonly Vector4 Block6 = new(0x98 / 255f, 0x87 / 255f, 0xEF / 255f, 1);
-    public static readonly Vector4 Block7 = new(0x9C / 255f, 0xA8 / 255f, 0x1F / 255f, 1);
-    public static readonly Vector4 Block8 = new(0xB1 / 255f, 0x67 / 255f, 0xAB / 255f, 1);
-    public static readonly Vector4 Block9 = new(0xB5 / 255f, 0x71 / 255f, 0x33 / 255f, 1);
-    public static readonly Vector4 Block10 = new(0x27 / 255f, 0xAF / 255f, 0xBC / 255f, 1);
-    public static readonly Vector4 Block11 = new(0xDB / 255f, 0x7F / 255f, 0x67 / 255f, 1);
-    public static readonly Vector4 Block12 = new(0x5A / 255f, 0x8A / 255f, 0x3D / 255f, 1);
-    public static readonly Vector4 Block13 = new(0xD4 / 255f, 0x72 / 255f, 0xAC / 255f, 1);
-    public static readonly Vector4 Block14 = new(0x05 / 255f, 0x94 / 255f, 0x88 / 255f, 1);
-    public static readonly Vector4 Block15 = new(0x97 / 255f, 0x7E / 255f, 0x0D / 255f, 1);
-    public static readonly Vector4 Block16 = new(0xC3 / 255f, 0x5E / 255f, 0x74 / 255f, 1);
-    public static readonly Vector4 BlockOther = new(0x8A / 255f, 0x90 / 255f, 0x9C / 255f, 1);
+    public static readonly Color FrameTarget = Color.FromHex("#1f3324"u8);
+    public static readonly Color FrameAcceptable = Color.FromHex("#22284a"u8);
+    public static readonly Color FrameSlow = Color.FromHex("#3b1f22"u8);
+    public static readonly Color Block1 = Color.FromHex("#e76624"u8);
+    public static readonly Color Block2 = Color.FromHex("#00a888"u8);
+    public static readonly Color Block3 = Color.FromHex("#d28e05"u8);
+    public static readonly Color Block4 = Color.FromHex("#e24d8b"u8);
+    public static readonly Color Block5 = Color.FromHex("#0aac23"u8);
+    public static readonly Color Block6 = Color.FromHex("#9887ef"u8);
+    public static readonly Color Block7 = Color.FromHex("#9ca81f"u8);
+    public static readonly Color Block8 = Color.FromHex("#b167ab"u8);
+    public static readonly Color Block9 = Color.FromHex("#b57133"u8);
+    public static readonly Color Block10 = Color.FromHex("#27afbc"u8);
+    public static readonly Color Block11 = Color.FromHex("#db7f67"u8);
+    public static readonly Color Block12 = Color.FromHex("#5a8a3d"u8);
+    public static readonly Color Block13 = Color.FromHex("#d472ac"u8);
+    public static readonly Color Block14 = Color.FromHex("#059488"u8);
+    public static readonly Color Block15 = Color.FromHex("#977e0d"u8);
+    public static readonly Color Block16 = Color.FromHex("#c35e74"u8);
+    public static readonly Color BlockOther = Color.FromHex("#8a909c"u8);
 }

@@ -632,9 +632,9 @@ public sealed class StudioUiTextFieldTests : IDisposable
         return rectangle.Position + (rectangle.Size / 2);
     }
 
-    private static uint ToPixel(Vector4 color)
+    private static uint ToPixel(Color color)
     {
-        return (uint)MathF.Round(color.X * 255) | ((uint)MathF.Round(color.Y * 255) << 8) | ((uint)MathF.Round(color.Z * 255) << 16);
+        return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
 
     private static void Click(Vector2 position)
@@ -794,7 +794,7 @@ public sealed class StudioUiTextFieldTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

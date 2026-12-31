@@ -11,8 +11,6 @@ internal struct Shape
     public Vector2 ClipMinimum;
     public Vector2 ClipMaximum;
     public Vector4 CornerRadii;
-    public Vector4 Color;
-    public Vector4 BorderColor;
     public Vector4 Cell;
     public ulong Image;
     public Vector2 Right;
@@ -24,6 +22,10 @@ internal struct Shape
     public ShapeKind Kind;
     public float DistanceRange;
     public float Deviation;
+    public Color Color;
+    public Color BorderColor;
+    public float Hue;
+    public uint Padding;
 
     public static Vector2 LowestClip => new(float.MinValue);
 

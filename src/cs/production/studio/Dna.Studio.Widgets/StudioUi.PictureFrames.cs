@@ -289,7 +289,7 @@ public static partial class StudioUi
         Vector2 position,
         StringSpan text,
         UiTextStyle style,
-        Vector4 color)
+        Color color)
     {
         Ui.AddText(
             position,

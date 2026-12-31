@@ -7,7 +7,7 @@ internal struct ArenaOSGame : IApp
 {
     private const int StepsPerSecond = 60;
 
-    private static readonly ColorSrgb BackgroundColor = new(20, 24, 34);
+    private static readonly Color BackgroundColor = Color.FromHex("#141822"u8);
 
     public static int Run()
     {

@@ -291,7 +291,7 @@ public sealed class StudioUiShadowTests : IDisposable
                 var light = 1f;
                 foreach (var frame in frames)
                 {
-                    light *= 1 - (UiShadow.Color.W * GetShade(pixel, frame, scale));
+                    light *= 1 - (UiShadow.Color.Opacity * GetShade(pixel, frame, scale));
                 }
 
                 var apart = MathF.Abs(GetLevel(pixels, pixel) - (light * byte.MaxValue));
@@ -364,11 +364,11 @@ public sealed class StudioUiShadowTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
-        var red = (uint)MathF.Round(color.X * 255);
-        var green = (uint)MathF.Round(color.Y * 255);
-        var blue = (uint)MathF.Round(color.Z * 255);
+        var red = (uint)color.R;
+        var green = (uint)color.G;
+        var blue = (uint)color.B;
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }
@@ -376,12 +376,12 @@ public sealed class StudioUiShadowTests : IDisposable
     private static bool IsDarker(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        Color color)
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
-        var isRedDarker = (pixel & 0xFF) < (uint)MathF.Round(color.X * 255);
-        var isGreenDarker = ((pixel >> 8) & 0xFF) < (uint)MathF.Round(color.Y * 255);
-        var isBlueDarker = ((pixel >> 16) & 0xFF) < (uint)MathF.Round(color.Z * 255);
+        var isRedDarker = (pixel & 0xFF) < color.R;
+        var isGreenDarker = ((pixel >> 8) & 0xFF) < color.G;
+        var isBlueDarker = ((pixel >> 16) & 0xFF) < color.B;
         return isRedDarker && isGreenDarker && isBlueDarker;
     }
 
@@ -405,7 +405,7 @@ public sealed class StudioUiShadowTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(255, 255, 255)
+            ClearColor = new Color(255, 255, 255)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

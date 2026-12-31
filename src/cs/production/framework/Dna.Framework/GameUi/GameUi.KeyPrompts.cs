@@ -72,7 +72,7 @@ public static partial class GameUi
         ref Vector2 position,
         StringSpan key,
         StringSpan verb,
-        Vector4 color)
+        Color color)
     {
         var verbSize = Ui.MeasureText(verb, UiTextStyle.GameLabel);
         var verbLeft = AddKeyCap(position, key, color) + KeyGap;
@@ -87,7 +87,7 @@ public static partial class GameUi
     private static float AddKeyCap(
         Vector2 position,
         StringSpan key,
-        Vector4 color)
+        Color color)
     {
         var keySize = Ui.MeasureText(key, UiTextStyle.GameValue) * KeyTextScale;
         var cap = new UiRectangle
@@ -101,7 +101,7 @@ public static partial class GameUi
             BorderWidth = KeyBorderWidth,
             BorderColor = color
         };
-        Ui.AddRectangle(cap, color with { W = 0 }, options);
+        Ui.AddRectangle(cap, color with { A = 0 }, options);
         Ui.AddText(
             cap.Position + ((cap.Size - keySize) / 2),
             key,

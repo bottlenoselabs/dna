@@ -13,8 +13,8 @@ public sealed class ShapeBatchTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
 
-    private static readonly Vector4 BlackColor = new(0, 0, 0, 1);
-    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly Color BlackColor = new(0, 0, 0);
+    private static readonly Color WhiteColor = new(255, 255, 255);
     private static readonly Vector2 Middle = new(Size / 2f);
     private static readonly ShapeOptions Filled = new() { Color = BlackColor };
 
@@ -117,7 +117,7 @@ public sealed class ShapeBatchTests : IDisposable
         var center = Middle - (new Vector2(MathF.Cos(halfOfASlice), MathF.Sin(halfOfASlice)) * radius);
         var circle = new ShapeOptions
         {
-            Color = new Vector4(0, 0, 0, 1e-6f),
+            Color = new Color(255, 255, 255, 1),
             BorderColor = BlackColor,
             BorderWidth = 3
         };
@@ -148,7 +148,7 @@ public sealed class ShapeBatchTests : IDisposable
         var planeToWorld = Matrix4x4.CreateRotationX(angle) * Matrix4x4.CreateTranslation(0, -0.1f, 0);
         var circle = new ShapeOptions
         {
-            Color = new Vector4(0, 0, 0, 1e-6f),
+            Color = new Color(255, 255, 255, 1),
             BorderColor = BlackColor,
             BorderWidth = width,
             WidthUnit = unit
@@ -159,7 +159,7 @@ public sealed class ShapeBatchTests : IDisposable
 
         var pixels = DrawAndRead(CreatePerspective());
 
-        Assert.Contains(expected, static pixel => pixel != White);
+        Assert.Contains(expected, static pixel => GetCoverage(pixel) > 0.1f);
         Assert.InRange(GetLargestDifference(pixels, expected), 0, mostDifference);
     }
 
@@ -257,7 +257,7 @@ public sealed class ShapeBatchTests : IDisposable
         InitializeOrSkip(default);
         var options = new ShapeOptions
         {
-            Color = new Vector4(0, 0, 0, 0.5f),
+            Color = new Color(0, 0, 0, 128),
             BorderColor = BlackColor,
             BorderWidth = 4
         };
@@ -349,7 +349,7 @@ public sealed class ShapeBatchTests : IDisposable
         var planeToWorld = Matrix4x4.CreateRotationX(-1.3f) * Matrix4x4.CreateTranslation(0, -0.5f, -3);
         var circle = new ShapeOptions
         {
-            Color = new Vector4(0, 0, 0, 1e-6f),
+            Color = new Color(255, 255, 255, 1),
             BorderColor = BlackColor,
             BorderWidth = 3
         };
@@ -359,7 +359,7 @@ public sealed class ShapeBatchTests : IDisposable
 
         var pixels = DrawAndRead(CreatePerspective());
 
-        Assert.Contains(expected, static pixel => pixel != White);
+        Assert.Contains(expected, static pixel => GetCoverage(pixel) > 0.1f);
         Assert.InRange(GetLargestDifference(pixels, expected), 0, 2);
     }
 
@@ -430,11 +430,11 @@ public sealed class ShapeBatchTests : IDisposable
     public void GivenAnImagesFormat_WhenAShapeIsDrawn_ThenThePixelsHaveItsColor(GpuFormat format)
     {
         InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
-        _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, new ShapeOptions { Color = new Vector4(0.5f, 0.5f, 0.5f, 1) });
+        _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, new ShapeOptions { Color = new Color(127, 127, 127) });
 
         var pixels = DrawAndRead();
 
-        Assert.All(pixels, static pixel => Assert.InRange(pixel & 0xFF, 127u, 128u));
+        Assert.All(pixels, static pixel => Assert.Equal(127u, pixel & 0xFF));
     }
 
     [Fact]
@@ -571,7 +571,7 @@ public sealed class ShapeBatchTests : IDisposable
     }
 
     private static ShapeOptions CreateBorder(
-        Vector4 color,
+        Color color,
         float width,
         ShapeWidthUnit unit)
     {
@@ -660,7 +660,7 @@ public sealed class ShapeBatchTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(255, 255, 255),
+            ClearColor = new Color(255, 255, 255),
             DepthTarget = _depth,
             ClearDepth = ClearDepth
         };

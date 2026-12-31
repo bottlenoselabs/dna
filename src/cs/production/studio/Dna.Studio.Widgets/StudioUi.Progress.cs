@@ -41,7 +41,7 @@ public static partial class StudioUi
         AddRoundRectangle(track, Sizes.RadiusSmall, Ui.Colors.Divider);
         if (Ui.State.IsMotionReduced)
         {
-            var stillColor = Ui.Colors.Accent * new Vector4(1, 1, 1, StillProgressBarOpacity);
+            var stillColor = Ui.Colors.Accent.WithOpacity(Ui.Colors.Accent.Opacity * StillProgressBarOpacity);
             AddRoundRectangle(track, Sizes.RadiusSmall, stillColor);
             return;
         }

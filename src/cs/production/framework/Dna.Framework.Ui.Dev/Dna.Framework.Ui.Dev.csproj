@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
+    <ProjectReference Include="../Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
     <ProjectReference Include="../Dna.Framework.Gpu/Dna.Framework.Gpu.csproj" />
     <ProjectReference Include="../Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
