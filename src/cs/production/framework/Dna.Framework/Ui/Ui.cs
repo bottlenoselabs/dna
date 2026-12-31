@@ -133,9 +133,6 @@ public static partial class Ui
             return;
         }
 
-        DevUi.SwitchTimeline(ref state.Timeline, false);
-        state.Timeline = default;
-        DevUi.DestroyKinds(ref state.Kinds);
         ShutdownWidgetStates();
         state.Ids = default;
         state.Layers = default;
@@ -164,7 +161,6 @@ public static partial class Ui
         state.Shapes.Clear();
         state.ShapeRuns.Clear();
         state.Clips.Clear();
-        GameUi.KeepFullScreen(ref state);
         BeginTyping(ref state);
         BeginInput();
         BeginLayers(ref state);

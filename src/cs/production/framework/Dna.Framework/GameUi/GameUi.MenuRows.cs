@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class GameUi
 {
-    internal const int HintCapacity = 256;
+    private const int HintCapacity = 256;
     private const int RowCapacity = 8;
     private const float MenuWidth = 960;
     private const float NarrowMenuWidth = 480;
@@ -35,7 +35,7 @@ public static partial class GameUi
     public static void BeginMenu(in GameUiMenuOptions options)
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInScreen(ref state) || screen.IsMenuOpen || screen.AreTabsOpen)
         {
             Checks.Fail("GameUi.BeginMenu goes between GameUi.BeginScreen and GameUi.EndScreen, once, after GameUi.EndTabs."u8);
@@ -46,6 +46,11 @@ public static partial class GameUi
         screen.RowCount = 0;
         screen.HoveredId = 0;
         screen.IsFocusedRowChangeable = false;
+        if (!screen.Hint.IsAlive)
+        {
+            screen.Hint = StringBounded.Create(Memory.Allocator, HintCapacity);
+        }
+
         screen.Hint.Clear();
         var listId = screen.HasTabs ? screen.ActiveTabId : screen.Id;
         if (screen.ListId != listId)
@@ -75,7 +80,7 @@ public static partial class GameUi
     public static bool EndMenu(StringSpan backLabel)
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInMenu(ref state))
         {
             Checks.Fail("GameUi.EndMenu was called without a GameUi.BeginMenu."u8);
@@ -349,7 +354,7 @@ public static partial class GameUi
         out bool isPressed)
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         row = default;
         id = 0;
         isFocused = false;
@@ -429,7 +434,7 @@ public static partial class GameUi
         in GameUiMenuRowOptions options,
         bool isChangeable)
     {
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (index != screen.FocusedRow)
         {
             screen.FocusedRow = index;
@@ -455,7 +460,7 @@ public static partial class GameUi
         bool isFocused,
         in UiRectangle row)
     {
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         var isLosingFocusNow = !isFocused && id == screen.FocusedRowId;
         var fade = GetFade(ref state, screen.FocusTime, FocusSeconds);
         var share = isFocused ? fade : id == screen.LastFocusedRowId ? 1 - fade : 0;
@@ -485,7 +490,7 @@ public static partial class GameUi
 
     private static bool IsInMenu(ref UiState state)
     {
-        return IsInScreen(ref state) && state.GameScreen.IsMenuOpen;
+        return IsInScreen(ref state) && Screen.IsMenuOpen;
     }
 
     private static bool IsSliderDragged(
@@ -493,7 +498,7 @@ public static partial class GameUi
         uint id,
         in UiRectangle rail)
     {
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         var isHeld = state.HeldId == id && state.IsMouseDown;
         if (isHeld && state.IsPressed && IsOnRail(ref state, rail))
         {
@@ -540,7 +545,7 @@ public static partial class GameUi
             key,
             out _,
             out _);
-        return isClicked || IsCancelled(ref state);
+        return isClicked || IsCancelled();
     }
 
     private static int GetArrows(ref UiState state, uint id)

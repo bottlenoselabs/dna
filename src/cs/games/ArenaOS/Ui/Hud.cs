@@ -32,7 +32,7 @@ internal static class Hud
         bool isOverMenuKeys)
     {
         var hudScale = hudPercent / 100;
-        var safeArea = GameUi.GetSafeArea(gameArea);
+        var safeArea = Ui.GetSafeArea(gameArea);
         var underBar = isOverMenuKeys ? gameArea.Size.Y * ShareUnderMenu : 0;
         var barBottomLeft = (safeArea.Position + new Vector2(0, safeArea.Size.Y - underBar)) / GetScale(renderTarget);
         var size = HealthBarSize * hudScale;
@@ -67,12 +67,12 @@ internal static class Hud
     {
         var text = default(StringInline);
         _ = text.AppendFormat("Enemies {0}"u8, count);
-        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / GetScale(renderTarget), text);
+        GameUi.TextPanel(Ui.GetSafeArea(gameArea).Position / GetScale(renderTarget), text);
     }
 
     public static void ShowPauseKey(GpuTexture renderTarget, in GpuViewport gameArea)
     {
-        var safeArea = GameUi.GetSafeArea(gameArea);
+        var safeArea = Ui.GetSafeArea(gameArea);
         var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
         GameUi.KeyPrompt(center / GetScale(renderTarget), "Esc"u8, App.IsMultiplayer ? "Menu"u8 : "Pause"u8);
     }

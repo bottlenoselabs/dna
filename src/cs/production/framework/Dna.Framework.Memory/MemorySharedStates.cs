@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [ArrayFixed<MemorySharedState>(MaximumCount)]
 internal partial struct MemorySharedStates
 {
-    public const int MaximumCount = 18;
+    public const int MaximumCount = 20;
 }

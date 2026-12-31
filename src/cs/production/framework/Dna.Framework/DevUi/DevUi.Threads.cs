@@ -29,7 +29,7 @@ public static partial class DevUi
 
         AddGpu(layout, GetRowTop(layout, layout.WorkerCount + 1));
         AddFrameEnd(layout);
-        AddSelection(layout, state.Timeline);
+        AddSelection(layout, State.Timeline);
         Ui.PopClip();
     }
 
@@ -237,7 +237,7 @@ public static partial class DevUi
         var textTop = top + (thread == GameThread ? GameRowPadding : GetTextTop(layout));
         state.Text.Clear();
         AppendThread(ref state, thread);
-        var isSelected = state.Timeline.IsBlockSelected && state.Timeline.SelectedThread == thread;
+        var isSelected = State.Timeline.IsBlockSelected && State.Timeline.SelectedThread == thread;
         Ui.AddText(
             new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop),
             state.Text,

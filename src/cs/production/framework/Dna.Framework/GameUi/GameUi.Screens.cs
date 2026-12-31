@@ -35,7 +35,7 @@ public static partial class GameUi
             return;
         }
 
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         var id = Ui.GetId(title);
         var isFirst = screen.Id == 0 || screen.LastFrame != state.FrameCount - 1;
         var isNew = isFirst || screen.Id != id;
@@ -43,7 +43,8 @@ public static partial class GameUi
         {
             Level = UiLayerLevel.GameScreen,
             IsModal = true,
-            IsCancellable = true
+            IsCancellable = true,
+            IsCancelledByBackspace = true
         };
         Ui.BeginLayer(id, layerOptions);
         if (isNew)
@@ -59,6 +60,9 @@ public static partial class GameUi
             screen.DimTime = state.Time;
         }
 
+        var isTabChanged = !isNew && screen.HasTabs && !IsUnderDialog(ref state);
+        screen.TabToChooseId = isTabChanged ? GetTabToChoose(screen.Tabs, state.TabChange) : 0;
+        state.FocusArrows = UiFocusArrows.UpAndDown;
         screen.LastFrame = state.FrameCount;
         screen.UiScale = state.Scale;
         screen.UiMousePosition = state.MousePosition;
@@ -67,7 +71,7 @@ public static partial class GameUi
         screen.Size = state.ScreenSize / state.Scale;
         if (state.HeldId == 0)
         {
-            screen.Margin = GetMargin(ref state, screen.Size);
+            screen.Margin = Ui.GetSafeAreaMargin(screen.Size);
         }
 
         screen.Top = screen.Margin.Y;
@@ -107,21 +111,21 @@ public static partial class GameUi
             return;
         }
 
-        if (state.GameScreen.IsMenuOpen)
+        if (Screen.IsMenuOpen)
         {
             Checks.Fail("GameUi.BeginMenu needs a GameUi.EndMenu before GameUi.EndScreen."u8);
-            state.GameScreen.IsMenuOpen = false;
+            Screen.IsMenuOpen = false;
         }
 
-        if (state.GameScreen.AreTabsOpen)
+        if (Screen.AreTabsOpen)
         {
             Checks.Fail("GameUi.BeginTabs needs a GameUi.EndTabs before GameUi.EndScreen."u8);
-            state.GameScreen.AreTabsOpen = false;
+            Screen.AreTabsOpen = false;
         }
 
         Ui.PopClip();
-        state.Scale = state.GameScreen.UiScale;
-        state.MousePosition = state.GameScreen.UiMousePosition;
+        state.Scale = Screen.UiScale;
+        state.MousePosition = Screen.UiMousePosition;
         Ui.EndLayer(new UiRectangle { Size = Ui.Size });
     }
 
@@ -150,35 +154,19 @@ public static partial class GameUi
         return Ui.Colors.Scrim with { W = Ui.GetTargetOpacity(Ui.Colors.Scrim.W * fade) };
     }
 
-    internal static bool IsScreenShown(ref UiState state)
+    private static bool IsScreenShown(ref UiState state)
     {
-        return state.GameScreen.Id != 0 && state.GameScreen.LastFrame == state.FrameCount;
+        return Screen.Id != 0 && Screen.LastFrame == state.FrameCount;
     }
 
-    private static bool IsCancelled(ref UiState state)
+    private static bool IsCancelled()
     {
-        return Ui.IsLayerCancelled(state.GameScreen.Id, UiLayerLevel.GameScreen);
-    }
-
-    private static bool IsDialogOpen(ref UiState state)
-    {
-        return state.GameScreen.DialogId != 0 && state.GameScreen.DialogFrame == state.FrameCount;
+        return Ui.IsLayerCancelled(Screen.Id, UiLayerLevel.GameScreen);
     }
 
     internal static bool IsInScreen(ref UiState state)
     {
         return state.LayerIndex >= 0 && state.Layers[state.LayerIndex].Level == UiLayerLevel.GameScreen;
-    }
-
-    internal static bool MovesFocus(ref UiState state, Key key)
-    {
-        if (!IsScreenShown(ref state))
-        {
-            return false;
-        }
-
-        var isUpOrDown = key is Key.UpArrow or Key.DownArrow;
-        return isUpOrDown != IsDialogOpen(ref state);
     }
 
     private static void HoverItem(
@@ -189,15 +177,15 @@ public static partial class GameUi
         var isMouseUsed = state.IsPressed || state.MouseMovement != Vector2.Zero;
         if (isHovered && isMouseUsed)
         {
-            state.GameScreen.HoveredId = id;
+            Screen.HoveredId = id;
         }
     }
 
     private static void FocusHoveredItem(ref UiState state)
     {
-        if (state.GameScreen.HoveredId != 0)
+        if (Screen.HoveredId != 0)
         {
-            state.FocusedId = state.GameScreen.HoveredId;
+            state.FocusedId = Screen.HoveredId;
             state.Focusable.IsShown = true;
         }
     }

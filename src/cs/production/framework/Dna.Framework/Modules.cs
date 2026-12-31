@@ -40,6 +40,8 @@ public static class Modules
         }
 
         Jobs.Shutdown();
+        DevUi.Shutdown();
+        GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         Audio.Shutdown();

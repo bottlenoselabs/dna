@@ -14,6 +14,7 @@ internal struct UiLayer
     public bool IsHidden;
     public bool IsModal;
     public bool IsCancellable;
+    public bool IsCancelledByBackspace;
     public bool IsCancelledSoon;
     public bool IsCancelled;
 }

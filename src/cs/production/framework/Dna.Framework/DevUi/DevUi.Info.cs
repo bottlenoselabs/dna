@@ -23,7 +23,7 @@ public static partial class DevUi
         var textTop = UiSizes.Space1 + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + textTop);
         PushRowClip(layout, top, layout.InfoHeight);
-        if (state.Timeline.IsBlockSelected)
+        if (State.Timeline.IsBlockSelected)
         {
             AddSelectedBlock(ref state, layout, position);
         }
@@ -40,7 +40,7 @@ public static partial class DevUi
         in DevUiTimelineLayout layout,
         Vector2 position)
     {
-        ref var timeline = ref state.Timeline;
+        ref var timeline = ref State.Timeline;
         ref readonly var selected = ref Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber);
         var secondLine = position + new Vector2(0, UiTextStyles.LabelLineHeight);
         AddHeaderText(ref position, selected.Name, UiTextStyle.Value, Ui.Colors.Text);

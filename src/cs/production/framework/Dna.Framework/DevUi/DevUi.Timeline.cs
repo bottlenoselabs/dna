@@ -47,7 +47,7 @@ public static partial class DevUi
 
     private static readonly TimeSpan TimePerFrameShown = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 4);
 
-    internal static void SwitchTimeline(ref DevUiTimeline timeline, bool isShown)
+    private static void SwitchTimeline(ref DevUiTimeline timeline, bool isShown)
     {
         var isPausedByTimeline = timeline.IsPausedByTimeline;
         timeline = default;
@@ -60,7 +60,7 @@ public static partial class DevUi
 
     private static void ShowTimeline(ref UiState state, in GpuViewport gameArea)
     {
-        ref var timeline = ref state.Timeline;
+        ref var timeline = ref State.Timeline;
         KeepShownFrame(ref state, ref timeline);
 
         var layout = default(DevUiTimelineLayout);
@@ -111,7 +111,7 @@ public static partial class DevUi
         in DevUiTimeline timeline,
         in GpuViewport gameArea)
     {
-        var safeArea = GameUi.GetSafeArea(gameArea);
+        var safeArea = Ui.GetSafeArea(gameArea);
         var topLeft = RoundToPixels(safeArea.Position / Ui.Scale);
         var bottomRight = RoundToPixels((safeArea.Position + safeArea.Size) / Ui.Scale);
         layout.Window = new UiRectangle
@@ -264,7 +264,7 @@ public static partial class DevUi
         state.Text.Clear();
         _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
-        if (state.Timeline.IsGamePaused)
+        if (State.Timeline.IsGamePaused)
         {
             AddHeaderText(ref position, "Paused"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
         }
@@ -300,7 +300,7 @@ public static partial class DevUi
         ref Vector2 position,
         in DevUiTimelineLayout layout)
     {
-        var lostCount = state.Timeline.LostCount;
+        var lostCount = State.Timeline.LostCount;
         if (lostCount > 0)
         {
             state.Text.Clear();

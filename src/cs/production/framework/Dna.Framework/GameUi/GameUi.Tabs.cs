@@ -12,7 +12,7 @@ public static partial class GameUi
     public static void BeginTabs()
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInScreen(ref state) || screen.IsMenuOpen || screen.HasTabs)
         {
             Checks.Fail("GameUi.BeginTabs goes after GameUi.BeginScreen and before GameUi.BeginMenu, once."u8);
@@ -29,7 +29,7 @@ public static partial class GameUi
     public static bool Tab(StringSpan label, bool isActive)
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInScreen(ref state) || !screen.AreTabsOpen)
         {
             Checks.Fail("GameUi.Tab goes between GameUi.BeginTabs and GameUi.EndTabs."u8);
@@ -79,7 +79,7 @@ public static partial class GameUi
     public static void EndTabs()
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInScreen(ref state) || !screen.AreTabsOpen)
         {
             Checks.Fail("GameUi.EndTabs was called without a GameUi.BeginTabs."u8);
@@ -88,27 +88,17 @@ public static partial class GameUi
 
         AddTabKey(ref screen, NextKey);
         screen.AreTabsOpen = false;
-        screen.TabToChooseId = 0;
         screen.Top += TabHeight + Spacing;
     }
 
-    internal static void ChooseTab(ref UiState state, Key key)
+    private static uint GetTabToChoose(in UiNeighbors tabs, UiTabChange change)
     {
-        ref var screen = ref state.GameScreen;
-        if (!screen.HasTabs || IsDialogOpen(ref state))
+        return change switch
         {
-            return;
-        }
-
-        ref readonly var tabs = ref screen.Tabs;
-        if (key is Key.Q or Key.PageUp)
-        {
-            screen.TabToChooseId = tabs.BeforeId != 0 ? tabs.BeforeId : tabs.LastId;
-        }
-        else if (key is Key.E or Key.PageDown)
-        {
-            screen.TabToChooseId = tabs.AfterId != 0 ? tabs.AfterId : tabs.FirstId;
-        }
+            UiTabChange.Previous => tabs.BeforeId != 0 ? tabs.BeforeId : tabs.LastId,
+            UiTabChange.Next => tabs.AfterId != 0 ? tabs.AfterId : tabs.FirstId,
+            _ => 0
+        };
     }
 
     private static void AddTabKey(ref GameUiScreen screen, StringSpan key)

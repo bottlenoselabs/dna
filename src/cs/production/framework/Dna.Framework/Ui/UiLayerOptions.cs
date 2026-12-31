@@ -13,4 +13,6 @@ public readonly struct UiLayerOptions
     public bool IsModal { get; init; }
 
     public bool IsCancellable { get; init; }
+
+    public bool IsCancelledByBackspace { get; init; }
 }

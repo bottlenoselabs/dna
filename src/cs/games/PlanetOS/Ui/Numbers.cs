@@ -71,13 +71,13 @@ internal readonly struct Numbers
 
     public static void ShowPauseKey(in GpuViewport gameArea, float pixelsPerScreenPixel)
     {
-        var safeArea = GameUi.GetSafeArea(gameArea);
+        var safeArea = Ui.GetSafeArea(gameArea);
         var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
         GameUi.KeyPrompt(center / pixelsPerScreenPixel, "Esc"u8, "Pause"u8);
     }
 
     public void Show(in GpuViewport gameArea, float pixelsPerScreenPixel)
     {
-        GameUi.TextPanel(GameUi.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, _text);
+        GameUi.TextPanel(Ui.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, _text);
     }
 }

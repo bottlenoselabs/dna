@@ -48,6 +48,7 @@ public sealed class GameUiMenuTests : IDisposable
 
     public void Dispose()
     {
+        GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         LogMessages.Release();
@@ -75,7 +76,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         Press(Key.UpArrow);
 
-        Assert.Equal(QuitRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(QuitRow, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -87,7 +88,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         Press(Key.DownArrow);
 
-        Assert.Equal(PlayRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(PlayRow, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public sealed class GameUiMenuTests : IDisposable
         Show();
         Show();
 
-        Assert.Equal(QuitRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(QuitRow, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -114,7 +115,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         Press(Key.UpArrow);
 
-        Assert.Equal(VolumeRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(VolumeRow, GameUi.Screen.FocusedRow);
     }
 
     [Theory]
@@ -148,7 +149,7 @@ public sealed class GameUiMenuTests : IDisposable
         Click(GetRowCenter(0));
 
         Assert.False(_isContinueClicked);
-        Assert.Equal(PlayRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(PlayRow, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -295,6 +296,99 @@ public sealed class GameUiMenuTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void GivenTabs_WhenTwoTabsKeysArePressedInOneFrame_ThenTheLastOneCounts()
+    {
+        InitializeOrSkip();
+        ShowTabs();
+
+        Assert.True(Down(Key.E));
+        Assert.True(Down(Key.Q));
+        ShowTabs();
+
+        Assert.Equal(2, _tab);
+    }
+
+    [Fact]
+    public void GivenTabs_WhenATabsKeyIsHeld_ThenTheTabChangesOnce()
+    {
+        InitializeOrSkip();
+        ShowTabs();
+        Assert.True(Down(Key.E));
+        ShowTabs();
+
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.KeyRepeat,
+            Key = Key.E
+        };
+        _ = Ui.HandleEvent(inputEvent);
+        ShowTabs();
+
+        Assert.Equal(1, _tab);
+    }
+
+    [Fact]
+    public void GivenAScreenWhoseTabsAreGone_WhenATabsKeyIsPressed_ThenTheTabStays()
+    {
+        InitializeOrSkip();
+        ShowTabs();
+        BeginFrame();
+        GameUi.BeginScreen("Settings"u8);
+        GameUi.EndScreen();
+
+        Assert.True(Down(Key.E));
+        ShowTabs();
+
+        Assert.Equal(0, _tab);
+    }
+
+    [Fact]
+    public void GivenTabsThatWereHidden_WhenATabsKeyIsPressedAsTheyOpen_ThenTheTabStays()
+    {
+        InitializeOrSkip();
+        ShowTabs();
+        BeginFrame();
+        BeginFrame();
+
+        _ = Down(Key.E);
+        ShowTabs();
+
+        Assert.Equal(0, _tab);
+    }
+
+    [Fact]
+    public void GivenAGameScreenThatClosed_WhenAnArrowIsPressed_ThenItIsForTheWidgetWithFocus()
+    {
+        InitializeOrSkip();
+        Show();
+        BeginFrame();
+        BeginFrame();
+        Ui.State.FocusedId = 1;
+        _ = Ui.Focus(1, out _);
+        _ = Ui.Focus(2, out _);
+
+        Assert.True(Down(Key.DownArrow));
+        BeginFrame();
+
+        Assert.Equal(1u, Ui.State.FocusedId);
+        Assert.Equal(new Vector2(0, 1), Ui.State.Keys.Arrows);
+    }
+
+    [Fact]
+    public void GivenAGameMenu_WhenTheGameUiShutsDown_ThenItsMemoryIsFreed()
+    {
+        InitializeOrSkip();
+        var liveCount = Memory.Allocator.LiveCount;
+        Show();
+        var shownCount = Memory.Allocator.LiveCount;
+
+        GameUi.Shutdown();
+
+        Assert.Equal(liveCount + 1, shownCount);
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+    }
+
     [Theory]
     [InlineData(Key.Enter)]
     [InlineData(Key.Escape)]
@@ -366,15 +460,15 @@ public sealed class GameUiMenuTests : IDisposable
         ShowTabs();
         Assert.True(Down(Key.DownArrow));
         ShowTabs();
-        Assert.Equal(1, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(1, GameUi.Screen.FocusedRow);
         Assert.True(Down(Key.E));
         ShowTabs();
-        Assert.Equal(0, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(0, GameUi.Screen.FocusedRow);
 
         Assert.True(Down(Key.Q));
         ShowTabs();
 
-        Assert.Equal(1, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(1, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -474,7 +568,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         Show();
 
-        var panel = Ui.State.Shapes.Items[Ui.State.GameScreen.ListShape];
+        var panel = Ui.State.Shapes.Items[GameUi.Screen.ListShape];
         Assert.Equal(FirstRowTop - PanelPadding, panel.TopLeft.Y);
         Assert.Equal(FirstRowTop + ((QuitRow + 1) * RowHeight) + PanelPadding, panel.BottomRight.Y);
     }
@@ -535,12 +629,12 @@ public sealed class GameUiMenuTests : IDisposable
         FocusRow(MapRow);
         _isOtherScreenShown = true;
         Show();
-        Assert.Equal(0, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(0, GameUi.Screen.FocusedRow);
 
         _isOtherScreenShown = false;
         Show();
 
-        Assert.Equal(MapRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(MapRow, GameUi.Screen.FocusedRow);
         Press(Key.RightArrow);
         Assert.Equal(1, _mapChange);
     }
@@ -666,7 +760,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         Assert.False(_isPlayClicked);
         Assert.True(_isDialogOpen);
-        Assert.Equal(QuitRow, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(QuitRow, GameUi.Screen.FocusedRow);
     }
 
     [Fact]
@@ -823,7 +917,7 @@ public sealed class GameUiMenuTests : IDisposable
             Press(Key.DownArrow);
         }
 
-        Assert.Equal(row, Ui.State.GameScreen.FocusedRow);
+        Assert.Equal(row, GameUi.Screen.FocusedRow);
     }
 
     private void OpenDialog()
@@ -885,13 +979,13 @@ public sealed class GameUiMenuTests : IDisposable
         for (var i = 0; i < 3; i++)
         {
             Ui.PushId(i);
-            var tabLeft = Ui.State.GameScreen.TabLeft;
+            var tabLeft = GameUi.Screen.TabLeft;
             if (GameUi.Tab("Tab"u8, _tab == i))
             {
                 _tab = i;
             }
 
-            _tabCenter = new Vector2(tabLeft + 30, Ui.State.GameScreen.Top + 22);
+            _tabCenter = new Vector2(tabLeft + 30, GameUi.Screen.Top + 22);
             Ui.PopId();
         }
 

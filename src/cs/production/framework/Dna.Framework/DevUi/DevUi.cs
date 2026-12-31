@@ -6,6 +6,38 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static partial class DevUi
 {
+    private static DevUiState* _state;
+
+    internal static ref DevUiState State
+    {
+        get
+        {
+            unsafe
+            {
+                if (_state == null)
+                {
+                    _state = Memory.GetSharedState<DevUiState>("DevUi"u8, out _);
+                }
+
+                return ref *_state;
+            }
+        }
+    }
+
+    public static void Shutdown()
+    {
+        if (!Profiler.IsEnabled)
+        {
+            return;
+        }
+
+        ref var state = ref State;
+        SwitchTimeline(ref state.Timeline, false);
+        state.Timeline = default;
+        state.Kinds.Numbers.Destroy();
+        state.Kinds = default;
+    }
+
     public static bool HandleEvent(in InputEvent inputEvent)
     {
         if (!Profiler.IsEnabled || !Ui.IsInitialized)
@@ -13,7 +45,7 @@ public static partial class DevUi
             return false;
         }
 
-        ref var timeline = ref Ui.State.Timeline;
+        ref var timeline = ref State.Timeline;
         if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Grave)
         {
             SwitchTimeline(ref timeline, !timeline.IsShown);
@@ -34,7 +66,7 @@ public static partial class DevUi
     {
         if (Profiler.IsEnabled && Ui.IsInitialized)
         {
-            UpdatePause(ref Ui.State.Timeline, ref clock);
+            UpdatePause(ref State.Timeline, ref clock);
         }
     }
 
@@ -51,7 +83,7 @@ public static partial class DevUi
             return;
         }
 
-        if (!Ui.State.Timeline.IsShown)
+        if (!State.Timeline.IsShown)
         {
             return;
         }

@@ -24,6 +24,7 @@ public sealed class GameUiMenusTests : IDisposable
     {
         var messages = LogMessages.Messages.ToArray();
         App.SharedState.IsRecordingOrReplaying = false;
+        GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         LogMessages.Release();
