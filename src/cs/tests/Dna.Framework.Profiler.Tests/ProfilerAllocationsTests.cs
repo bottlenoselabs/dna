@@ -16,8 +16,7 @@ public sealed class ProfilerAllocationsTests : IDisposable
 
     public void Dispose()
     {
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         LogMessages.Release();
     }
 

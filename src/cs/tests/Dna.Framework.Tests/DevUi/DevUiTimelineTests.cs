@@ -30,8 +30,7 @@ public sealed class DevUiTimelineTests : IDisposable
         Multiplayer.IsClient = false;
         DevUi.Shutdown();
         Ui.Shutdown();
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         Profiler.SetWorkerCount(Jobs.WorkerThreadCount);
         GpuDevice.Shutdown();
         LogMessages.Release();
@@ -164,10 +163,10 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Grave);
         RunFrame();
 
-        for (var batch = 0; batch < 3000; batch++)
+        for (var batch = 0; batch < 1500; batch++)
         {
-            var start = batch * 0.005;
-            AddBatch(TimeSpan.FromMilliseconds(start), TimeSpan.FromMilliseconds(start + 0.004));
+            var start = batch * 0.01;
+            AddBatch(TimeSpan.FromMilliseconds(start), TimeSpan.FromMilliseconds(start + 0.008));
         }
 
         RunFrame();
@@ -179,7 +178,7 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenAShownFrame_WhenItsBatchesAreOverwritten_ThenTheNewestFrameIsShown()
+    public void GivenAShownFrame_WhenMoreRunThanAreKeptBeforeItsTimeIsOver_ThenItStays()
     {
         InitializeOrSkip();
         _ = Down(Key.Grave);
@@ -188,14 +187,15 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         var first = DevUi.State.Timeline.FrameNumber;
 
-        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
-            AddBatch(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(2));
+            ProfiledFrames.MarkNext();
         }
 
-        RunFrame();
+        DevUi.Show(GameArea);
 
-        Assert.Equal(first + 1, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(first, DevUi.State.Timeline.FrameNumber);
+        Assert.True(Profiler.IsFrameKept(first));
     }
 
     [Fact]
@@ -780,16 +780,16 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenAShownFrameThatIsNoLongerKept_WhenAnArrowIsPressed_ThenABlockOfTheNewestIsSelected()
+    public void GivenAShownFrameThatIsForgotten_WhenAnArrowIsPressed_ThenABlockOfTheNewestIsSelected()
     {
         InitializeOrSkip();
         ShowBlocks();
-        for (var frame = 0; frame < Profiler.KeptFrameCount; frame++)
-        {
-            Profiler.Begin("Later"u8);
-            Profiler.End();
-            ProfiledFrames.MarkNext();
-        }
+        ProfiledFrames.MarkNext();
+        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeline(true);
+        Profiler.Begin("Later"u8);
+        Profiler.End();
+        ProfiledFrames.MarkNext();
 
         _ = Down(Key.RightArrow);
 
@@ -880,18 +880,40 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void WhenABlockIsSelected_ThenTheBlocksThatWereLostBeforeAreCounted()
+    public void WhenAFrameHasMoreBatchesThanThereIsRoomFor_ThenHowManyAreLeftOutIsWritten()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        {
+            AddEvent(1, "Cells"u8, 2, 3, 0);
+        }
+
+        RunFrame();
+        var lostCount = Profiler.CountLostEvents(DevUi.State.Timeline.FrameNumber);
+
+        Assert.NotEqual(0, lostCount);
+        Assert.Contains(FormattableString.Invariant($"{lostCount}blocksandbatchesleftout"), ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenItsFrameIsForgottenBeforeAnArrowIsPressed_ThenNothingIsSelected()
     {
         InitializeOrSkip();
         ShowBlocks();
-        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
-        {
-            AddEvent(1, "Later"u8, 17, 18, 0);
-        }
-
         _ = Down(Key.RightArrow);
 
-        Assert.Equal(3, DevUi.State.Timeline.LostCount);
+        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeline(true);
+        _ = Down(Key.RightArrow);
+        var isSelected = DevUi.State.Timeline.IsBlockSelected;
+        RunFrame();
+        RunFrame();
+
+        Assert.False(isSelected);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Theory]
@@ -1229,22 +1251,6 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void WhenTheGameIsPaused_ThenTheBlocksThatWereLostBeforeAreCounted()
-    {
-        InitializeOrSkip();
-        ShowBlocks();
-        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
-        {
-            AddEvent(1, "Later"u8, 17, 18, 0);
-        }
-
-        _ = Down(Key.P);
-        RunFrameWithClock();
-
-        Assert.Equal(3, DevUi.State.Timeline.LostCount);
-    }
-
-    [Fact]
     public void GivenAGameThatTheTimelinePaused_WhenTheUiStartsAgain_ThenALaterPauseIsNotTheTimelines()
     {
         InitializeOrSkip();
@@ -1348,14 +1354,14 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         ref var timeline = ref DevUi.State.Timeline;
         Assert.True(timeline.IsBlockSelected);
-        return Encoding.UTF8.GetString(Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).Name.AsUtf8());
+        return Encoding.UTF8.GetString(Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread)[timeline.SelectedIndex].Name.AsUtf8());
     }
 
     private static double GetSelectedStart()
     {
         ref var timeline = ref DevUi.State.Timeline;
         _ = Profiler.TryGetFrame(timeline.FrameNumber, out var frameStart, out _);
-        var startTicks = Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).StartTicks - frameStart;
+        var startTicks = Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread)[timeline.SelectedIndex].StartTicks - frameStart;
         return Math.Round(startTicks * 1000.0 / Stopwatch.Frequency, 3);
     }
 
@@ -1441,8 +1447,13 @@ public sealed class DevUiTimelineTests : IDisposable
     private static unsafe void SetFrameLength(double milliseconds)
     {
         var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
-        ref var frame = ref state->Frames[(int)((state->FrameNumber - 1) % ProfilerFrames.Length)];
-        frame.EndTicks = frame.StartTicks + (long)(milliseconds * Stopwatch.Frequency / 1000);
+        foreach (ref var frame in state->Frames[..])
+        {
+            if (frame.Number == state->FrameNumber - 1)
+            {
+                frame.EndTicks = frame.StartTicks + (long)(milliseconds * Stopwatch.Frequency / 1000);
+            }
+        }
     }
 
     private static bool Down(Key key)

@@ -14,6 +14,9 @@ public static class App
     private const int FailedExitCode = 1;
 
     private static ArrayFrozen<AppFrameState> _frames;
+    private static ArrayFrozen<AppFrameMemory> _frameMemories;
+    private static MemoryBudget _keptFramesBudget;
+    private static MemoryAllocator _keptFramesAllocator;
     private static GpuTimeline _finishedFrames;
     private static long _frameNumber;
     private static bool _isFrameBegun;
@@ -36,6 +39,8 @@ public static class App
     private static AppSharedState* _sharedState;
 
     public static bool IsRunning { get; private set; }
+
+    private static int FrameMemoryCount => FramesInFlight + (Profiler.IsEnabled ? ProfilerFrames.Length : 0);
 
     internal static bool IsRunByTests { get; set; }
 
@@ -154,7 +159,7 @@ public static class App
 
     public static bool BeginFrame(out AppFrame frame)
     {
-        Profiler.MarkFrame(_frameNumber + 1);
+        MarkFrame();
         Profiler.Begin("App.BeginFrame"u8);
         var isBegun = TryBeginFrame(out frame);
         Profiler.End();
@@ -200,12 +205,13 @@ public static class App
             return default;
         }
 
-        if (!frame.Stack.IsAlive)
+        ref var memory = ref _frameMemories[frame.MemoryIndex];
+        if (!memory.Stack.IsAlive)
         {
-            frame.Stack = MemoryStack.Create(Memory.Allocator);
+            memory.Stack = MemoryStack.Create(GetFrameAllocator(frame.MemoryIndex));
         }
 
-        return frame.Stack;
+        return memory.Stack;
     }
 
     internal static void EndFrame(long number)
@@ -224,6 +230,49 @@ public static class App
     private static ref AppFrameState GetRecord(long number)
     {
         return ref _frames[(int)(number % FramesInFlight)];
+    }
+
+    private static void MarkFrame()
+    {
+        if (_frameNumber == 0)
+        {
+            Profiler.MarkFrame(1);
+            return;
+        }
+
+        var memoryIndex = GetRecord(_frameNumber).MemoryIndex;
+        Profiler.MarkFrame(
+            _frameNumber + 1,
+            ref _frameMemories[memoryIndex].Stack,
+            GetFrameAllocator(memoryIndex));
+    }
+
+    private static MemoryAllocator GetFrameAllocator(int memoryIndex)
+    {
+        return memoryIndex < FramesInFlight ? Memory.Allocator : _keptFramesAllocator;
+    }
+
+    private static int TakeFrameMemory(long frameNumber)
+    {
+        var index = 0;
+        while (IsFrameMemoryUsed(_frameMemories[index].FrameNumber, frameNumber))
+        {
+            index++;
+        }
+
+        ref var memory = ref _frameMemories[index];
+        memory.FrameNumber = frameNumber;
+        if (memory.Stack.IsAlive)
+        {
+            memory.Stack.Clear();
+        }
+
+        return index;
+    }
+
+    private static bool IsFrameMemoryUsed(long usedNumber, long frameNumber)
+    {
+        return usedNumber > 0 && (usedNumber > frameNumber - FramesInFlight || Profiler.IsFrameKept(usedNumber));
     }
 
     private static bool TryBeginFrame(out AppFrame frame)
@@ -330,16 +379,11 @@ public static class App
         GpuMemoryInfo.MeasureBudget();
         MemoryWarnings.LogNewlyOverBudget();
         record.CommandPool.Reset();
-        if (record.Stack.IsAlive)
-        {
-            record.Stack.Clear();
-        }
-
         record = new AppFrameState
         {
             Number = frameNumber,
             CommandPool = record.CommandPool,
-            Stack = record.Stack,
+            MemoryIndex = TakeFrameMemory(frameNumber),
             RenderTexture = record.RenderTexture,
             ElapsedTime = elapsedTime,
             Commands = record.CommandPool.Begin(Profiler.IsRecording),
@@ -773,7 +817,7 @@ public static class App
 
         _finishedFrames = finishedFrames.Value;
         _frames = ArrayFrozen.Create<AppFrameState>(Memory.Allocator, FramesInFlight);
-        if (!_frames.IsAlive)
+        if (!_frames.IsAlive || !CreateFrameMemories())
         {
             return new Error(ErrorCode.OutOfMemory, "There's no memory left for the game's frames."u8);
         }
@@ -790,6 +834,41 @@ public static class App
         }
 
         return Result.Success;
+    }
+
+    private static bool CreateFrameMemories()
+    {
+        _frameMemories = ArrayFrozen.Create<AppFrameMemory>(Memory.Allocator, FrameMemoryCount);
+        if (!Profiler.IsEnabled)
+        {
+            return _frameMemories.IsAlive;
+        }
+
+        _keptFramesBudget = MemoryBudget.Create("Kept frames"u8, long.MaxValue, isMeasured: false);
+        _keptFramesAllocator = Memory.CreateAllocator(_keptFramesBudget, "Kept frames"u8);
+        return _frameMemories.IsAlive && _keptFramesAllocator.IsAlive;
+    }
+
+    private static void DestroyFrameMemories()
+    {
+        if (_frameMemories.IsAlive)
+        {
+            foreach (ref var memory in _frameMemories.AsSpan())
+            {
+                memory.Stack.Destroy();
+            }
+        }
+
+        _frameMemories.Destroy();
+        _frameMemories = default;
+        _keptFramesAllocator.Destroy();
+        _keptFramesAllocator = default;
+        if (_keptFramesBudget.IsAlive)
+        {
+            _keptFramesBudget.Destroy();
+        }
+
+        _keptFramesBudget = default;
     }
 
     private static GpuSwapchainFrame AcquireSwapchainFrame()
@@ -901,10 +980,10 @@ public static class App
         foreach (ref var frame in _frames.AsSpan())
         {
             frame.CommandPool.Destroy();
-            frame.Stack.Destroy();
             frame.RenderTexture.Destroy();
         }
 
+        DestroyFrameMemories();
         _frames.Destroy();
     }
 

@@ -23,10 +23,7 @@ public sealed class ProfilerFramesTests : IDisposable
 
     public void Dispose()
     {
-        Profiler.HoldFrames(false);
-        Profiler.Stop();
-        Profiler.RecordForTimeline(false);
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         Profiler.SetWorkerCount(0);
         LogMessages.Release();
     }
@@ -63,8 +60,8 @@ public sealed class ProfilerFramesTests : IDisposable
         ProfiledFrames.MarkNext();
 
         Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
-        Assert.Equal(1, Profiler.FindEvents(1, GameThread, out var first, out _));
-        ref readonly var step = ref Profiler.GetEvent(GameThread, first);
+        Assert.Equal(1, Profiler.GetEvents(1, GameThread).Length);
+        ref readonly var step = ref Profiler.GetEvents(1, GameThread)[0];
         Assert.InRange(step.StartTicks, startTicks, endTicks);
         Assert.InRange(step.EndTicks, step.StartTicks + (long)(SlowTime.TotalSeconds * Stopwatch.Frequency), endTicks);
     }
@@ -126,8 +123,9 @@ public sealed class ProfilerFramesTests : IDisposable
     [Fact]
     public void GivenAProfilerThatRecordsForTheTimeline_WhenOneOfTheTwoStops_ThenItGoesOnForTheOther()
     {
-        Start();
+        Profiler.Start();
         Profiler.RecordForTimeline(true);
+        ProfiledFrames.MarkNext();
 
         Profiler.Stop();
         ProfiledFrames.MarkNext();
@@ -220,14 +218,14 @@ public sealed class ProfilerFramesTests : IDisposable
         AddBatch(Worker, "Last"u8);
         ProfiledFrames.MarkNext();
 
-        var count = Profiler.FindEvents(1, Worker, out var first, out var lostCount);
-        Assert.InRange(count, Profiler.EventsPerThread / 2, Profiler.EventsPerThread - 1);
-        Assert.Equal(BatchCount, count + lostCount);
-        Assert.Equal("Last", Utf8Strings.ToString(Profiler.GetEvent(Worker, first + count - 1).Name));
+        var kept = Profiler.GetEvents(1, Worker);
+        Assert.InRange(kept.Length, Profiler.EventsPerThread / 2, Profiler.EventsPerThread - 1);
+        Assert.Equal(BatchCount, kept.Length + Profiler.CountLostEvents(1));
+        Assert.Equal("Last", Utf8Strings.ToString(kept[^1].Name));
     }
 
     [Fact]
-    public void GivenAFrame_WhenLaterOnesFillItsRoom_ThenNoneOfItsBatchesAreFound()
+    public void GivenAFrame_WhenALaterOneHasMoreThanThereIsRoomFor_ThenItKeepsItsBatches()
     {
         Start();
         AddBatch(Worker, "Cells"u8);
@@ -238,28 +236,159 @@ public sealed class ProfilerFramesTests : IDisposable
             AddBatch(Worker, "Later"u8);
         }
 
-        Assert.Equal(0, Profiler.FindEvents(1, Worker, out _, out var lostCount));
-        Assert.Equal(1, lostCount);
+        ProfiledFrames.MarkNext();
+
+        Assert.Equal(["Cells 0"], ListEvents(1, Worker));
+        Assert.Equal(0, Profiler.CountLostEvents(1));
+        Assert.NotEqual(0, Profiler.CountLostEvents(2));
     }
 
     [Fact]
-    public void GivenAStoppedProfiler_WhenItStartsAgain_ThenItForgetsTheFrames()
+    public void WhenAThreadsRoomIsUsedAgain_ThenEachFrameHasItsBatchesInOrder()
+    {
+        const int BatchCount = (Profiler.EventsPerThread / 2) + 100;
+        Start();
+
+        for (var frame = 0; frame < 3; frame++)
+        {
+            for (var batch = 0; batch < BatchCount; batch++)
+            {
+                AddBatch(batch, batch + 1);
+            }
+
+            AddBatch(GameThread, "Step"u8);
+            ProfiledFrames.MarkNext();
+        }
+
+        for (var frame = 1; frame <= 3; frame++)
+        {
+            var batches = Profiler.GetEvents(frame, Worker);
+            Assert.Equal(BatchCount, batches.Length);
+            Assert.Equal(["Step 0"], ListEvents(frame, GameThread));
+            for (var batch = 0; batch < BatchCount; batch++)
+            {
+                Assert.Equal(batch, batches[batch].StartTicks);
+            }
+        }
+    }
+
+    [Fact]
+    public void GivenAShownFrame_WhenMoreRunThanAreKept_ThenItAndTheLastOnesAreKept()
     {
         Start();
-        Profiler.Begin("Step"u8);
-        Profiler.End();
-        ProfiledFrames.MarkNext();
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
-        var eventsWhileStopped = ListEvents(1, GameThread);
+        RunFrame("Old"u8);
+        RunFrame("Shown"u8);
+        Profiler.SetShownFrame(2);
 
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame("Later"u8);
+        }
+
+        var oldest = Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1;
+        Assert.Equal(["Shown 0"], ListEvents(2, Worker));
+        Assert.Equal(["Later 0"], ListEvents(oldest, Worker));
+        Assert.False(Profiler.IsFrameKept(1));
+        Assert.False(Profiler.IsFrameKept(oldest - 1));
+    }
+
+    [Fact]
+    public void GivenAShownFrame_WhenItsMemoryIsCleared_ThenItIsNoLongerKept()
+    {
         Start();
-        var isFoundAfterStart = Profiler.TryGetFrame(1, out _, out _);
-        ProfiledFrames.MarkNext();
+        AddBatch(Worker, "Cells"u8);
+        var memory = default(MemoryStack);
+        Profiler.MarkFrame(2, ref memory, Memory.Allocator);
+        Profiler.SetShownFrame(1);
+        var before = ListEvents(1, Worker);
 
-        Assert.Equal(["Step 0"], eventsWhileStopped);
-        Assert.False(isFoundAfterStart);
-        Assert.Empty(ListEvents(1, GameThread));
+        memory.Clear();
+        var isKept = Profiler.IsFrameKept(1);
+        var after = ListEvents(1, Worker);
+        memory.Destroy();
+
+        Assert.Equal(["Cells 0"], before);
+        Assert.False(isKept);
+        Assert.Empty(after);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenAFrameWithoutMemoryEnds_ThenItIsNotKeptAndTheNextHasOnlyItsOwnBatches()
+    {
+        Start();
+        AddBatch(Worker, "Lost"u8);
+        Profiler.MarkFrame(2);
+        AddBatch(Worker, "Kept"u8);
+        ProfiledFrames.Mark(3);
+
+        Assert.False(Profiler.IsFrameKept(1));
+        Assert.Equal(["Kept 0"], ListEvents(2, Worker));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAFrameThatWasMarkedAgain_WhenItIsShownWhileMoreRunThanAreKept_ThenItIsKeptOnce()
+    {
+        Start();
+        for (var frame = 0; frame < Profiler.KeptFrameCount; frame++)
+        {
+            RunFrame("Old"u8);
+        }
+
+        Profiler.SetShownFrame(1);
+        RunFrame("Before"u8);
+        var marked = Profiler.NewestFrameNumber;
+        Profiler.SetShownFrame(marked);
+        AddBatch(Worker, "Again"u8);
+        ProfiledFrames.Mark(marked + 1);
+        ProfiledFrames.Mark(marked + 1);
+        Profiler.SetShownFrame(marked + 1);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame("Later"u8);
+        }
+
+        Assert.True(Profiler.IsFrameKept(marked + 1));
+        Assert.Equal(["Later 0"], ListEvents(Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1, Worker));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenAFrameIsMarkedAgainAndAgain_ThenItIsKeptOnce()
+    {
+        Start();
+        RunFrame("Old"u8);
+
+        for (var mark = 0; mark < ProfilerFrames.Length * 2; mark++)
+        {
+            ProfiledFrames.Mark(2);
+        }
+
+        Assert.Equal(2, Profiler.NewestFrameNumber);
+        Assert.Equal(["Old 0"], ListEvents(1, Worker));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAProfilerThatStillRecords_WhenTheTimelineCloses_ThenItForgetsTheFramesAndKeepsNoMore()
+    {
+        Profiler.Start();
+        Start();
+        RunFrame("Kept"u8);
+        var before = ListEvents(1, Worker);
+
+        Profiler.RecordForTimeline(false);
+        var isFoundAfterwards = Profiler.IsFrameKept(1);
+        RunFrame("Not kept"u8);
+        var newestWhileClosed = Profiler.NewestFrameNumber;
+        Profiler.RecordForTimeline(true);
+        RunFrame("New"u8);
+
+        Assert.Equal(["Kept 0"], before);
+        Assert.False(isFoundAfterwards);
+        Assert.Equal(0, newestWhileClosed);
+        Assert.Equal(["New 0"], ListEvents(3, Worker));
     }
 
     [Fact]
@@ -290,12 +419,12 @@ public sealed class ProfilerFramesTests : IDisposable
     public void GivenKeptFrames_WhenTheNumbersStartAgain_ThenOnlyTheNewFramesAreKept()
     {
         Profiler.RecordForTimeline(true);
-        Profiler.MarkFrame(500);
-        Profiler.MarkFrame(501);
+        ProfiledFrames.Mark(500);
+        ProfiledFrames.Mark(501);
 
-        Profiler.MarkFrame(1);
+        ProfiledFrames.Mark(1);
         var newestAtTheStart = Profiler.NewestFrameNumber;
-        Profiler.MarkFrame(2);
+        ProfiledFrames.Mark(2);
 
         Assert.Equal(0, newestAtTheStart);
         Assert.Equal(1, Profiler.NewestFrameNumber);
@@ -309,10 +438,10 @@ public sealed class ProfilerFramesTests : IDisposable
     public void GivenARecordingThatStartsLater_WhenAFrameEnds_ThenItIsKeptUnderItsOwnNumber()
     {
         Profiler.RecordForTimeline(true);
-        Profiler.MarkFrame(500);
+        ProfiledFrames.Mark(500);
         Profiler.Begin("Step"u8);
         Profiler.End();
-        Profiler.MarkFrame(501);
+        ProfiledFrames.Mark(501);
 
         Assert.Equal(["Step 0"], ListEvents(500, GameThread));
         Assert.False(Profiler.TryGetFrame(499, out _, out _));
@@ -320,25 +449,27 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
-    public void GivenHeldFrames_WhenTheyAreLetGo_ThenTheyStayUntilTheNextIsKept()
+    public void GivenHeldFrames_WhenTheyAreLetGo_ThenTheNextIsKeptAndTheOldOnesThatAreTooOldAreNot()
     {
         Start();
         RunFrame("Held"u8);
         Profiler.HoldFrames(true);
-        RunFrame("Not kept"u8);
-        RunFrame("Not kept"u8);
+        for (var frame = 0; frame < Profiler.KeptFrameCount; frame++)
+        {
+            RunFrame("Not kept"u8);
+        }
 
-        Profiler.HoldFrames(false);
-        RunFrame("Not kept"u8);
         var before = ListEvents(1, GameThread);
+        Profiler.HoldFrames(false);
         RunFrame("First"u8);
 
+        var newest = Profiler.NewestFrameNumber;
         Assert.Equal(["Held 0"], before);
-        Assert.Equal(5, Profiler.NewestFrameNumber);
-        Assert.Equal(["First 0"], ListEvents(5, GameThread));
-        Assert.Equal(["First 0"], ListEvents(5, Worker));
-        Assert.False(Profiler.TryGetFrame(4, out _, out _));
-        Assert.False(Profiler.TryGetFrame(1, out _, out _));
+        Assert.Equal(Profiler.KeptFrameCount + 2, newest);
+        Assert.Equal(["First 0"], ListEvents(newest, GameThread));
+        Assert.Equal(["First 0"], ListEvents(newest, Worker));
+        Assert.False(Profiler.IsFrameKept(newest - 1));
+        Assert.False(Profiler.IsFrameKept(1));
     }
 
     [Fact]
@@ -347,14 +478,13 @@ public sealed class ProfilerFramesTests : IDisposable
         Start();
         RunFrame("Held"u8);
         Profiler.HoldFrames(true);
-        Profiler.Stop();
+        Profiler.RecordForTimeline(false);
         ProfiledFrames.MarkNext();
         Start();
         RunFrame("Not kept"u8);
         var newestWhileHeld = Profiler.NewestFrameNumber;
 
         Profiler.HoldFrames(false);
-        ProfiledFrames.MarkNext();
         RunFrame("First"u8);
 
         Assert.Equal(0, newestWhileHeld);
@@ -369,7 +499,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Start();
         ProfiledFrames.MarkNext();
 
-        Assert.Equal(0, Profiler.FindEvents(1, thread, out _, out _));
+        Assert.True(Profiler.GetEvents(1, thread).IsEmpty);
     }
 
     [Fact]
@@ -392,7 +522,7 @@ public sealed class ProfilerFramesTests : IDisposable
 
     private static void Start()
     {
-        Profiler.Start();
+        Profiler.RecordForTimeline(true);
         ProfiledFrames.MarkNext();
     }
 
@@ -425,11 +555,11 @@ public sealed class ProfilerFramesTests : IDisposable
 
     private static string[] ListEvents(long frame, int thread)
     {
-        var count = Profiler.FindEvents(frame, thread, out var first, out _);
-        var lines = new string[count];
-        for (var i = 0; i < count; i++)
+        var events = Profiler.GetEvents(frame, thread);
+        var lines = new string[events.Length];
+        for (var i = 0; i < events.Length; i++)
         {
-            ref readonly var added = ref Profiler.GetEvent(thread, first + i);
+            ref readonly var added = ref events[i];
             lines[i] = Utf8Strings.ToString(added.Name) + " " + Utf8Strings.ToString(added.Depth);
         }
 

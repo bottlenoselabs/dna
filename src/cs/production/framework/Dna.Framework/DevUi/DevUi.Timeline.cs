@@ -54,6 +54,7 @@ public static partial class DevUi
         timeline.IsShown = isShown;
         timeline.IsFocused = isShown;
         timeline.IsPausedByTimeline = isPausedByTimeline;
+        Profiler.SetShownFrame(0);
         HoldShownFrame(ref timeline);
         Profiler.RecordForTimeline(isShown);
     }
@@ -86,24 +87,24 @@ public static partial class DevUi
     private static void KeepShownFrame(ref UiState state, ref DevUiTimeline timeline)
     {
         var isTimeForTheNext = state.Time - timeline.FrameShownAt >= TimePerFrameShown;
-        var isKept = Profiler.TryGetFrame(timeline.FrameNumber, out _, out _);
+        var isKept = Profiler.IsFrameKept(timeline.FrameNumber);
         if (isKept && (timeline.IsBlockSelected || timeline.IsGamePaused))
         {
             return;
         }
 
-        if (timeline.IsBlockSelected)
+        LetGoOfAForgottenBlock(ref timeline);
+        if (isTimeForTheNext || !isKept)
         {
-            LetGo(ref timeline);
-        }
-
-        var isLosingMore = Profiler.CountLostEvents(timeline.FrameNumber) > timeline.LostCount;
-        if (isTimeForTheNext || !isKept || isLosingMore)
-        {
-            timeline.FrameNumber = Profiler.NewestFrameNumber;
+            ShowNewestFrame(ref timeline);
             timeline.FrameShownAt = state.Time;
-            timeline.LostCount = Profiler.CountLostEvents(timeline.FrameNumber);
         }
+    }
+
+    private static void ShowNewestFrame(ref DevUiTimeline timeline)
+    {
+        timeline.FrameNumber = Profiler.NewestFrameNumber;
+        Profiler.SetShownFrame(timeline.FrameNumber);
     }
 
     private static void LayOutTimeline(
@@ -153,7 +154,7 @@ public static partial class DevUi
             case DevUiTimelineZoom.Targets:
                 return Math.Max((double)Stopwatch.Frequency / AcceptableFrameRate * RoomAfterTheTargets, wholeFrame);
             case DevUiTimelineZoom.CloseUp:
-                ref readonly var selected = ref Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber);
+                ref readonly var selected = ref GetSelected(timeline);
                 var shownTicks = Math.Max((selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths, Math.Max(frameTicks / CloseUpsPerFrame, 1));
                 layout.ShownStartTicks = Math.Max(selected.StartTicks - (shownTicks * ShareBeforeACloseUp), layout.StartTicks);
                 return shownTicks;
@@ -300,7 +301,7 @@ public static partial class DevUi
         ref Vector2 position,
         in DevUiTimelineLayout layout)
     {
-        var lostCount = State.Timeline.LostCount;
+        var lostCount = Profiler.CountLostEvents(layout.FrameNumber);
         if (lostCount > 0)
         {
             state.Text.Clear();

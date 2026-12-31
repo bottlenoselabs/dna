@@ -41,7 +41,7 @@ public static partial class DevUi
         Vector2 position)
     {
         ref var timeline = ref State.Timeline;
-        ref readonly var selected = ref Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber);
+        ref readonly var selected = ref GetSelected(timeline);
         var secondLine = position + new Vector2(0, UiTextStyles.LabelLineHeight);
         AddHeaderText(ref position, selected.Name, UiTextStyle.Value, Ui.Colors.Text);
 
@@ -73,22 +73,21 @@ public static partial class DevUi
 
     private static void AddBlocksAround(ref Vector2 position, in DevUiTimeline timeline)
     {
-        var thread = timeline.SelectedThread;
-        var depth = Profiler.GetEvent(thread, timeline.SelectedNumber).Depth;
+        var events = Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread);
+        var depth = events[timeline.SelectedIndex].Depth;
         if (depth == 0)
         {
             return;
         }
 
-        Span<long> around = stackalloc long[Profiler.MaximumDepth];
-        var count = Profiler.FindEvents(timeline.FrameNumber, thread, out var firstNumber, out _);
+        Span<int> around = stackalloc int[Profiler.MaximumDepth];
         var foundCount = 0;
-        for (var number = timeline.SelectedNumber + 1; number < firstNumber + count && depth > 0; number++)
+        for (var i = timeline.SelectedIndex + 1; i < events.Length && depth > 0; i++)
         {
-            var addedDepth = Profiler.GetEvent(thread, number).Depth;
+            var addedDepth = events[i].Depth;
             if (addedDepth < depth)
             {
-                around[foundCount] = number;
+                around[foundCount] = i;
                 foundCount++;
                 depth = addedDepth;
             }
@@ -97,7 +96,7 @@ public static partial class DevUi
         for (var index = foundCount - 1; index >= 0; index--)
         {
             AddInfoText(ref position, index == foundCount - 1 ? "In "u8 : " / "u8);
-            AddInfoText(ref position, Profiler.GetEvent(thread, around[index]).Name);
+            AddInfoText(ref position, events[around[index]].Name);
         }
 
         if (foundCount > 0)

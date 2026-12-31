@@ -10,6 +10,7 @@ public static partial class DevUi
         Key key,
         bool isRepeated)
     {
+        LetGoOfAForgottenBlock(ref timeline);
         switch (key)
         {
             case Key.LeftArrow:
@@ -58,6 +59,19 @@ public static partial class DevUi
         HoldShownFrame(ref timeline);
     }
 
+    private static void LetGoOfAForgottenBlock(ref DevUiTimeline timeline)
+    {
+        if (timeline.IsBlockSelected && !Profiler.IsFrameKept(timeline.FrameNumber))
+        {
+            LetGo(ref timeline);
+        }
+    }
+
+    private static ref readonly ProfilerEvent GetSelected(in DevUiTimeline timeline)
+    {
+        return ref Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread)[timeline.SelectedIndex];
+    }
+
     private static void SelectInThread(ref DevUiTimeline timeline, int direction)
     {
         if (!timeline.IsBlockSelected)
@@ -67,29 +81,29 @@ public static partial class DevUi
         }
 
         var thread = timeline.SelectedThread;
-        var selectedNumber = timeline.SelectedNumber;
-        var nextNumber = selectedNumber;
-        var count = Profiler.FindEvents(timeline.FrameNumber, thread, out var firstNumber, out _);
-        for (var number = firstNumber; number < firstNumber + count; number++)
+        var selected = timeline.SelectedIndex;
+        var next = selected;
+        var events = Profiler.GetEvents(timeline.FrameNumber, thread);
+        for (var i = 0; i < events.Length; i++)
         {
-            var isInDirection = CompareStarts(thread, number, selectedNumber) == direction;
-            var isNearer = nextNumber == selectedNumber || CompareStarts(thread, number, nextNumber) == -direction;
-            if (isInDirection && isNearer && IsInnermost(thread, number, firstNumber))
+            var isInDirection = CompareStarts(events, i, selected) == direction;
+            var isNearer = next == selected || CompareStarts(events, i, next) == -direction;
+            if (isInDirection && isNearer && IsInnermost(events, i))
             {
-                nextNumber = number;
+                next = i;
             }
         }
 
-        Select(ref timeline, thread, nextNumber);
+        Select(ref timeline, thread, next);
     }
 
     private static int CompareStarts(
-        int thread,
-        long number,
-        long other)
+        ReadOnlySpan<ProfilerEvent> events,
+        int index,
+        int other)
     {
-        var order = Profiler.GetEvent(thread, number).StartTicks.CompareTo(Profiler.GetEvent(thread, other).StartTicks);
-        return Math.Sign(order == 0 ? number.CompareTo(other) : order);
+        var order = events[index].StartTicks.CompareTo(events[other].StartTicks);
+        return Math.Sign(order == 0 ? index.CompareTo(other) : order);
     }
 
     private static void SelectInOtherThread(ref DevUiTimeline timeline, int direction)
@@ -99,11 +113,11 @@ public static partial class DevUi
         if (timeline.IsBlockSelected)
         {
             thread = timeline.SelectedThread + direction;
-            startTicks = Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).StartTicks;
+            startTicks = GetSelected(timeline).StartTicks;
         }
-        else if (!Profiler.TryGetFrame(timeline.FrameNumber, out _, out _))
+        else if (!Profiler.IsFrameKept(timeline.FrameNumber))
         {
-            timeline.FrameNumber = Profiler.NewestFrameNumber;
+            ShowNewestFrame(ref timeline);
         }
 
         while (thread >= GameThread && thread < Profiler.ThreadCount)
@@ -112,9 +126,9 @@ public static partial class DevUi
                 timeline.FrameNumber,
                 thread,
                 startTicks,
-                out var number))
+                out var index))
             {
-                Select(ref timeline, thread, number);
+                Select(ref timeline, thread, index);
                 return;
             }
 
@@ -126,41 +140,38 @@ public static partial class DevUi
         long frameNumber,
         int thread,
         long startTicks,
-        out long nearest)
+        out int nearest)
     {
         nearest = 0;
         var smallestDistance = long.MaxValue;
-        var count = Profiler.FindEvents(frameNumber, thread, out var firstNumber, out _);
-        for (var number = firstNumber; number < firstNumber + count; number++)
+        var events = Profiler.GetEvents(frameNumber, thread);
+        for (var i = 0; i < events.Length; i++)
         {
-            var distance = Math.Abs(Profiler.GetEvent(thread, number).StartTicks - startTicks);
-            if (distance < smallestDistance && IsInnermost(thread, number, firstNumber))
+            var distance = Math.Abs(events[i].StartTicks - startTicks);
+            if (distance < smallestDistance && IsInnermost(events, i))
             {
                 smallestDistance = distance;
-                nearest = number;
+                nearest = i;
             }
         }
 
         return smallestDistance != long.MaxValue;
     }
 
-    private static bool IsInnermost(
-        int thread,
-        long number,
-        long firstNumber)
+    private static bool IsInnermost(ReadOnlySpan<ProfilerEvent> events, int index)
     {
-        return number == firstNumber || Profiler.GetEvent(thread, number - 1).Depth <= Profiler.GetEvent(thread, number).Depth;
+        return index == 0 || events[index - 1].Depth <= events[index].Depth;
     }
 
     private static void Select(
         ref DevUiTimeline timeline,
         int thread,
-        long number)
+        int index)
     {
         timeline.IsBlockSelected = true;
         HoldShownFrame(ref timeline);
         timeline.SelectedThread = thread;
-        timeline.SelectedNumber = number;
+        timeline.SelectedIndex = index;
         CountSameName(ref timeline);
     }
 
@@ -168,14 +179,14 @@ public static partial class DevUi
     {
         timeline.SameNameCount = 0;
         timeline.SameNameTicks = 0;
-        ref readonly var selected = ref Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber);
+        ref readonly var selected = ref GetSelected(timeline);
         for (var thread = 0; thread < Profiler.ThreadCount; thread++)
         {
-            var count = Profiler.FindEvents(timeline.FrameNumber, thread, out var firstNumber, out _);
+            var events = Profiler.GetEvents(timeline.FrameNumber, thread);
             var countedFrom = long.MaxValue;
-            for (var number = firstNumber + count - 1; number >= firstNumber; number--)
+            for (var i = events.Length - 1; i >= 0; i--)
             {
-                ref readonly var added = ref Profiler.GetEvent(thread, number);
+                ref readonly var added = ref events[i];
                 if (added.Name == selected.Name)
                 {
                     timeline.SameNameCount++;

@@ -8,7 +8,6 @@ internal struct DevUiTimeline
     public bool IsShown;
     public long FrameNumber;
     public TimeSpan FrameShownAt;
-    public long LostCount;
     public bool IsFocused;
     public bool IsPauseSwitched;
     public bool IsGamePaused;
@@ -17,7 +16,7 @@ internal struct DevUiTimeline
     public int ShownWorkerCount;
     public bool IsBlockSelected;
     public int SelectedThread;
-    public long SelectedNumber;
+    public int SelectedIndex;
     public int SameNameCount;
     public long SameNameTicks;
 }

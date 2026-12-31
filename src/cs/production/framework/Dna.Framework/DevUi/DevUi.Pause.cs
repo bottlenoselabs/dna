@@ -26,12 +26,8 @@ public static partial class DevUi
 
     private static void HoldShownFrame(ref DevUiTimeline timeline)
     {
-        var isPausedOnAFrame = timeline.IsGamePaused && Profiler.TryGetFrame(timeline.FrameNumber, out _, out _);
+        var isPausedOnAFrame = timeline.IsGamePaused && Profiler.IsFrameKept(timeline.FrameNumber);
         var isHeld = timeline.IsBlockSelected || isPausedOnAFrame;
         Profiler.HoldFrames(isHeld);
-        if (isHeld)
-        {
-            timeline.LostCount = Profiler.CountLostEvents(timeline.FrameNumber);
-        }
     }
 }

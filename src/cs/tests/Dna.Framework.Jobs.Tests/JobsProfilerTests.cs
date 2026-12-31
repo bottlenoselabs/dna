@@ -26,8 +26,7 @@ public sealed class JobsProfilerTests : IDisposable
 
     public void Dispose()
     {
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         Jobs.Shutdown();
         LogMessages.Release();
     }
@@ -209,7 +208,8 @@ public sealed class JobsProfilerTests : IDisposable
     [Fact]
     public void WhenAJobRuns_ThenEachOfItsBatchesIsKeptOnceInTheFrame()
     {
-        Start();
+        Profiler.RecordForTimeline(true);
+        ProfiledFrames.MarkNext();
 
         RunSpinningJob();
         ProfiledFrames.MarkNext();
@@ -218,17 +218,16 @@ public sealed class JobsProfilerTests : IDisposable
         Assert.True(Profiler.TryGetFrame(1, out var startTicks, out var endTicks));
         for (var thread = 0; thread <= WorkerCount; thread++)
         {
-            var count = Profiler.FindEvents(1, thread, out var first, out _);
-            for (var i = 0; i < count; i++)
+            var batches = Profiler.GetEvents(1, thread);
+            foreach (ref readonly var batch in batches)
             {
-                ref readonly var batch = ref Profiler.GetEvent(thread, first + i);
                 Assert.Equal("SpinningJob", Utf8Strings.ToString(batch.Name));
                 Assert.True(batch.EndTicks - batch.StartTicks >= SpinTime.TotalSeconds * Stopwatch.Frequency, $"{batch.EndTicks - batch.StartTicks}");
                 Assert.InRange(batch.StartTicks, startTicks, endTicks);
                 Assert.InRange(batch.EndTicks, startTicks, endTicks);
             }
 
-            batchCount += count;
+            batchCount += batches.Length;
         }
 
         Assert.Equal(BatchCount, batchCount);
