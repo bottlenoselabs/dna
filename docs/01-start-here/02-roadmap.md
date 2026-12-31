@@ -34,7 +34,7 @@ The games that use them:
 ## Later
 
 - **Servers** without a window or GPU ([#117](https://github.com/bottlenoselabs/dna/issues/117)).
-- **Saved games.** A world that's saved and loaded, such as planetOS's planet ([#408](https://github.com/bottlenoselabs/dna/issues/408)).
+- **Saved games** from an older version of the game ([#408](https://github.com/bottlenoselabs/dna/issues/408)).
 - **Testing games.** Tests and AI tools play a game without a person, as CI does. See [runs that repeat](../02-making-a-game/01-game.md#runs-that-repeat) and [recording and replaying](../02-making-a-game/02-input.md#recording-and-replaying).
 - **Linux.** A window, input and a Vulkan swapchain ([#76](https://github.com/bottlenoselabs/dna/issues/76)).
 - **More of WebAssembly.** [Prototypes](../03-working-on-dna/02-handbook.md#design) already run in a browser. What they lack, such as typing text, comes when one needs it ([#160](https://github.com/bottlenoselabs/dna/discussions/160)).

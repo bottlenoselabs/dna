@@ -7,6 +7,8 @@ internal struct Menus
 {
     private GameUiMenus _menus;
     private SettingsTab _tab;
+    private bool _isAskingToStartOver;
+    private bool _isStartOverChosen;
 
     public readonly bool IsShown => _menus.IsShown;
 
@@ -22,13 +24,29 @@ internal struct Menus
         _menus.Pause();
     }
 
-    public void Show(ref View view, ref StepClock clock)
+    public bool TryTakeStartOver()
     {
+        var isChosen = _isStartOverChosen;
+        _isStartOverChosen = false;
+        return isChosen;
+    }
+
+    public void Show(
+        ref View view,
+        ref StepClock clock,
+        bool isPlanetKept)
+    {
+        if (_isAskingToStartOver)
+        {
+            ShowStartOver();
+            return;
+        }
+
         var options = new GameUiMenusOptions
         {
             Name = "planetOS"u8,
             Version = GameBuild.Version,
-            QuitText = "The planet isn't saved. It starts over the next time."u8,
+            QuitText = isPlanetKept ? "The planet is saved, and goes on the next time."u8 : "The planet isn't saved. It starts over the next time."u8,
             QuitsToDesktop = true
         };
         if (GameUi.BeginMenus(ref _menus, options))
@@ -122,6 +140,7 @@ internal struct Menus
         {
             case SettingsTab.Gameplay:
                 ShowSpeed(ref clock);
+                ShowStartOverButton();
                 break;
             case SettingsTab.Display:
                 ShowDisplay(ref view);
@@ -129,6 +148,35 @@ internal struct Menus
             case SettingsTab.Accessibility:
                 GameUi.MenuReduceMotion();
                 break;
+        }
+    }
+
+    private void ShowStartOverButton()
+    {
+        var options = new GameUiMenuRowOptions
+        {
+            Hint = "Starts the planet again from its first day."u8,
+            IsDanger = true,
+            OpensScreen = true
+        };
+        _isAskingToStartOver = GameUi.MenuButton("Start over"u8, options);
+    }
+
+    private void ShowStartOver()
+    {
+        var screenOptions = new GameUiScreenOptions { Kicker = "Everything that lives on this planet is lost"u8 };
+        var menuOptions = new GameUiMenuOptions { IsNarrow = true };
+        var buttonOptions = new GameUiMenuRowOptions { IsDanger = true };
+        GameUi.BeginScreen("Start over?"u8, screenOptions);
+        GameUi.BeginMenu(menuOptions);
+        var isKept = GameUi.MenuButton("Keep this planet"u8);
+        _isStartOverChosen = GameUi.MenuButton("Start over"u8, buttonOptions);
+        isKept |= GameUi.EndMenu("Back"u8);
+        GameUi.EndScreen();
+        _isAskingToStartOver = !isKept && !_isStartOverChosen;
+        if (_isStartOverChosen)
+        {
+            _menus = default;
         }
     }
 

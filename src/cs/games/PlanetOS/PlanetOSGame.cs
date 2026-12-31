@@ -9,7 +9,7 @@ internal struct PlanetOSGame : IApp
 
     public static int Run()
     {
-        var planet = Planet.Create(Seed);
+        var planet = CreatePlanet(View.CreateDefault());
         var world = planet.World;
         var imageResult = Image.Create(world);
         if (imageResult.IsError)
@@ -28,9 +28,8 @@ internal struct PlanetOSGame : IApp
         var menus = Menus.Create();
         GameUi.ReadSettings();
         BlockKinds.Set();
-        world.Set(default(History));
-        world.Set(View.CreateDefault());
-        world.Get<History>().Record(world);
+        var isPlanetKept = PlanetSave.TryRead(world);
+        clock.GoTo(world.Get<Climate>().StepCount);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
         while (App.BeginFrame(out var frame))
@@ -118,7 +117,7 @@ internal struct PlanetOSGame : IApp
                     Numbers.ShowPauseKey(gameArea, renderTarget.Width / screenWidth);
                 }
 
-                menus.Show(ref world.Get<View>(), ref clock);
+                menus.Show(ref world.Get<View>(), ref clock, isPlanetKept);
                 DevUi.Show(gameArea);
                 Profiler.End();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
@@ -140,11 +139,37 @@ internal struct PlanetOSGame : IApp
             {
                 break;
             }
+
+            if (menus.TryTakeStartOver())
+            {
+                var view = world.Get<View>();
+                planet.Destroy();
+                planet = CreatePlanet(view);
+                world = planet.World;
+                clock.GoTo(0);
+                daylight = new Daylight();
+                cloudDrift = new CloudDrift();
+            }
+        }
+
+        if (isPlanetKept)
+        {
+            PlanetSave.Write(world);
         }
 
         GpuDevice.WaitIdle();
         image.Destroy();
         planet.Destroy();
         return 0;
+    }
+
+    private static Planet CreatePlanet(in View view)
+    {
+        var planet = Planet.Create(Seed);
+        var world = planet.World;
+        world.Set(default(History));
+        world.Set(view);
+        world.Get<History>().Record(world);
+        return planet;
     }
 }
