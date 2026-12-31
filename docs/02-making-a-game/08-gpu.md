@@ -360,6 +360,10 @@ shapes.Draw(commands, worldToClip, imageSize);
 - **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a batch once in a frame, and make another batch for a second draw.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, as a `ClearColor` is.
+- **A gradient** goes from one color to another. `AddGradient` takes a `ShapeGradientOptions` and returns what a shape's `Gradient` or `BorderGradient` takes in place of its color. Add it again in each frame. Many shapes can have the same one.
+  - `Kind` is linear, radial or conical. A conical one turns once around its `Start`, and starts towards its `End`.
+  - `Start` and `End` are on the plane. With `IsOnShape`, they're from the shape's middle, and turn with its `Rotation`.
+  - `Repeat` says what's past the `End`: the last color, the gradient again, or the gradient back and forth.
 - **A `default` plane** is the world's X and Y.
 - **Angles** are in radians, from the plane's X towards its Y. `Rotation` turns any shape around its center.
 - **`AddPolygon`** draws a triangle, hexagon or other shape with equal sides. Its `radius` is from its center to a corner, and one corner points along the plane's Y, as a star's point does.

@@ -501,11 +501,15 @@ public sealed partial class ShapeBatchTests : IDisposable
     }
 
     [Theory]
-    [InlineData(32, 0)]
-    [InlineData(256, 0)]
-    [InlineData(512, 0)]
-    [InlineData(512, 20)]
-    public void GivenFrameMemoryWithoutRoom_WhenAShapeIsDrawn_ThenItIsLeftOutAndForgotten(int frameMemoryBytes, int planeCount)
+    [InlineData(32, 0, 0)]
+    [InlineData(256, 0, 0)]
+    [InlineData(512, 0, 0)]
+    [InlineData(512, 20, 0)]
+    [InlineData(512, 0, 20)]
+    public void GivenFrameMemoryWithoutRoom_WhenAShapeIsDrawn_ThenItIsLeftOutAndForgotten(
+        int frameMemoryBytes,
+        int planeCount,
+        int gradientCount)
     {
         InitializeOrSkip(default);
         _commandPool.Destroy();
@@ -513,6 +517,11 @@ public sealed partial class ShapeBatchTests : IDisposable
         for (var plane = 0; plane < planeCount; plane++)
         {
             _ = _shapes.AddPlane(Matrix4x4.Identity);
+        }
+
+        for (var gradient = 0; gradient < gradientCount; gradient++)
+        {
+            _ = _shapes.AddGradient(default);
         }
 
         _shapes.AddCircle(default, Middle, 10, Filled);
@@ -525,14 +534,20 @@ public sealed partial class ShapeBatchTests : IDisposable
     }
 
     [Theory]
-    [InlineData(-1, 0)]
-    [InlineData(0, 1_000_001)]
-    public void WhenABatchIsMadeWithACountOutOfRange_ThenItIsAnError(int maximumShapeCount, int maximumPlaneCount)
+    [InlineData(-1, 0, 0)]
+    [InlineData(0, 1_000_001, 0)]
+    [InlineData(0, 0, -1)]
+    [InlineData(0, 0, 1_000_001)]
+    public void WhenABatchIsMadeWithACountOutOfRange_ThenItIsAnError(
+        int maximumShapeCount,
+        int maximumPlaneCount,
+        int maximumGradientCount)
     {
         var options = new ShapeBatchOptions
         {
             MaximumShapeCount = maximumShapeCount,
-            MaximumPlaneCount = maximumPlaneCount
+            MaximumPlaneCount = maximumPlaneCount,
+            MaximumGradientCount = maximumGradientCount
         };
 
         var result = ShapeBatch.Create(options);
@@ -642,7 +657,8 @@ public sealed partial class ShapeBatchTests : IDisposable
             ColorFormat = format,
             DepthCompare = options.DepthCompare,
             MaximumShapeCount = options.MaximumShapeCount,
-            MaximumPlaneCount = options.MaximumPlaneCount
+            MaximumPlaneCount = options.MaximumPlaneCount,
+            MaximumGradientCount = options.MaximumGradientCount
         };
         var created = ShapeBatch.Create(batchOptions);
         Assert.False(created.IsError, Utf8Strings.ToString(created.Error));

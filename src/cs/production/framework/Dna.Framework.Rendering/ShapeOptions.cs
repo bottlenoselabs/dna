@@ -10,6 +10,10 @@ public readonly struct ShapeOptions
 
     public Color BorderColor { get; init; }
 
+    public ShapeGradient Gradient { get; init; }
+
+    public ShapeGradient BorderGradient { get; init; }
+
     public float BorderWidth { get; init; }
 
     public ShapeWidthUnit WidthUnit { get; init; }

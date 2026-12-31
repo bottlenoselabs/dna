@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Examples.Shapes;
 
 internal static partial class Gallery
 {
+    private const int SeeThroughShape = 21;
     private const int CurvePointCount = 48;
     private const float CurveTurns = 1.1f;
     private const float CurveStart = 0.35f;
@@ -80,7 +81,7 @@ internal static partial class Gallery
                     CreatePath(ShapeJoin.Round, ShapeCap.Flat),
                     options);
                 break;
-            case 21:
+            case SeeThroughShape:
                 shapes.AddPath(
                     default,
                     corners,
@@ -191,13 +192,10 @@ internal static partial class Gallery
 
     private static ShapeOptions MakeSeeThrough(in ShapeOptions options)
     {
-        return new ShapeOptions
+        return options with
         {
             Color = Fade(options.Color),
-            BorderColor = Fade(options.BorderColor),
-            BorderWidth = options.BorderWidth,
-            WidthUnit = options.WidthUnit,
-            Rotation = options.Rotation
+            BorderColor = Fade(options.BorderColor)
         };
     }
 

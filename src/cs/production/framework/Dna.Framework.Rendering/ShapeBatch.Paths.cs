@@ -166,7 +166,7 @@ public partial struct ShapeBatch
     {
         var center = GetCenter(points);
         var segmentCount = CountSegments(points, center, path.IsClosed);
-        if (segmentCount == 0 || !HasRoom(plane, segmentCount))
+        if (segmentCount == 0 || !HasRoom(plane, options, segmentCount))
         {
             return;
         }
@@ -218,12 +218,12 @@ public partial struct ShapeBatch
             Center = center,
             Right = Vector2.UnitX,
             KindValues = new Vector4(startOnPath.X, startOnPath.Y, endOnPath.X, endOnPath.Y),
-            Variant = GetVariant(path, start.Join, end.Join),
-            Hue = path.MiterLimit == 0 ? ShapePathOptions.DefaultMiterLimit : path.MiterLimit
+            Variant = GetVariant(path, start.Join, end.Join)
         };
         Add(plane, ref segment, options);
         ref var added = ref _shapes.AsSpan()[^1];
         added.ClipMinimum = new Vector2(0, start.Width / 2);
         added.ClipMaximum = new Vector2(end.Width / 2, 0);
+        added.Hue = path.MiterLimit == 0 ? ShapePathOptions.DefaultMiterLimit : path.MiterLimit;
     }
 }
