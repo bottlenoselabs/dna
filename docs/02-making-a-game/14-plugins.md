@@ -105,7 +105,7 @@ public partial struct EditorPlugin : IPlugin
   }
   ```
 
-- `HandleEvent` gets every event. `isUsed` says that the Ui or a plugin before it used this one.
+- `HandleEvent` gets every event in the frame's `InputEvents`. `isUsed` says that the Ui or a plugin before it used this one.
 - `Show` gets the plugin itself, and its `host`: the plugin that started it, or a `default` one when the game did.
 - `Attach` initializes the plugin, or gives it the state of the build before it. It gives the game an error instead when the library was built with another DNA Framework than the game's.
 

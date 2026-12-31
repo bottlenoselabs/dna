@@ -20,7 +20,7 @@ While a game that you started with Play runs, **Pause** is in Play's place. **St
 A game answers these buttons, and can be shown in DNA Studio, when it gives DNA Studio its clock on every frame, before the clock's `Advance`:
 
 ```csharp
-StudioConnection.Update(ref clock);
+App.UpdateClock(ref clock);
 ```
 
 **Capture Frame,** in the Assistant menu or with F1, takes the picture of a game that's shown in DNA Studio, and pauses the game. Claude gets the picture with your next message, unless you press **Remove**.

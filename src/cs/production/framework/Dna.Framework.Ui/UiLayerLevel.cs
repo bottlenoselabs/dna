@@ -14,5 +14,6 @@ public enum UiLayerLevel
     GameScreen,
     Dialog,
     Popup,
-    Tooltip
+    Tooltip,
+    Developer
 }

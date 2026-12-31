@@ -33,59 +33,14 @@ public static partial class DevUi
 
         ref var state = ref State;
         state.Bar = default;
+        state.ShownUiFrame = 0;
+        state.IsLastKeyTaken = false;
         state.Menu = default;
         state.Trap = default;
         SwitchTimeline(ref state, false);
         state.Timeline = default;
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
-    }
-
-    public static bool HandleEvent(in InputEvent inputEvent)
-    {
-        if (!Profiler.IsEnabled || !Ui.IsInitialized)
-        {
-            return false;
-        }
-
-        ref var state = ref State;
-        if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Grave)
-        {
-            SwitchMenuOrTimeline(ref state);
-            return true;
-        }
-
-        if (!state.Menu.IsShown && !state.Timeline.IsFocused)
-        {
-            return false;
-        }
-
-        switch (inputEvent.Type)
-        {
-            case InputEventType.KeyDown or InputEventType.KeyRepeat:
-                HandleKey(ref state, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
-                return true;
-            case InputEventType.MouseButtonDown:
-                HandlePress(ref state, inputEvent);
-                return true;
-            case InputEventType.MouseMove:
-                FocusMenuRowUnder(ref state.Menu, inputEvent);
-                return true;
-            case InputEventType.MouseWheel:
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    public static void Update(ref StepClock clock)
-    {
-        if (Profiler.IsEnabled && Ui.IsInitialized)
-        {
-            ref var state = ref State;
-            CatchSlowFrame(ref state, ref clock);
-            UpdatePause(ref state, ref clock);
-        }
     }
 
     public static void Show(in GpuViewport gameArea)
@@ -102,8 +57,11 @@ public static partial class DevUi
         }
 
         ref var state = ref State;
+        state.ShownUiFrame = Ui.State.FrameCount;
         Profiler.Begin("DevUi"u8);
         MeasureFrames(ref state.Bar, ref Ui.State);
+        var layerOptions = new UiLayerOptions { Level = UiLayerLevel.Developer };
+        Ui.BeginLayer(GetLayerId(), layerOptions);
         if (state.Menu.IsShown)
         {
             ShowMenu(gameArea);
@@ -117,7 +75,103 @@ public static partial class DevUi
             ShowBar(state.Bar, gameArea);
         }
 
+        var screen = new UiRectangle { Size = Ui.Size };
+        Ui.EndLayer(HasInput(state) ? screen : default);
         Profiler.End();
+    }
+
+    internal static int TakeEvents(Span<InputEvent> events)
+    {
+        if (!Profiler.IsEnabled || !Ui.IsInitialized)
+        {
+            return events.Length;
+        }
+
+        var shownUiFrame = State.ShownUiFrame;
+        if (shownUiFrame == 0 || shownUiFrame != Ui.State.FrameCount)
+        {
+            return events.Length;
+        }
+
+        var leftCount = 0;
+        foreach (ref readonly var inputEvent in events)
+        {
+            if (!HandleEvent(inputEvent))
+            {
+                events[leftCount] = inputEvent;
+                leftCount++;
+            }
+        }
+
+        return leftCount;
+    }
+
+    internal static bool HandleEvent(in InputEvent inputEvent)
+    {
+        ref var state = ref State;
+        var hasInput = HasInput(state);
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown or InputEventType.KeyRepeat:
+                state.IsLastKeyTaken = TryTakeKey(ref state, inputEvent, hasInput);
+                if (hasInput && !HasInput(state))
+                {
+                    Ui.HideLayer(GetLayerId(), UiLayerLevel.Developer);
+                }
+
+                return state.IsLastKeyTaken;
+            case InputEventType.Text or InputEventType.TextCommand:
+                return state.IsLastKeyTaken;
+            case InputEventType.MouseButtonDown when hasInput:
+                HandlePress(ref state, inputEvent);
+                return true;
+            case InputEventType.MouseMove:
+                FocusMenuRowUnder(ref state.Menu, inputEvent);
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    internal static void Update(ref StepClock clock)
+    {
+        if (Profiler.IsEnabled && Ui.IsInitialized)
+        {
+            ref var state = ref State;
+            CatchSlowFrame(ref state, ref clock);
+            UpdatePause(ref state, ref clock);
+        }
+    }
+
+    private static bool TryTakeKey(
+        ref DevUiState state,
+        in InputEvent inputEvent,
+        bool hasInput)
+    {
+        var isRepeated = inputEvent.Type == InputEventType.KeyRepeat;
+        var isOpenOrClose = inputEvent.Key == Key.Grave && !isRepeated;
+        if (isOpenOrClose && (hasInput || !Ui.IsTyping(ref Ui.State)))
+        {
+            SwitchMenuOrTimeline(ref state);
+            return true;
+        }
+
+        if (hasInput)
+        {
+            HandleKey(ref state, inputEvent.Key, isRepeated);
+        }
+
+        return hasInput || (isRepeated && state.IsLastKeyTaken);
+    }
+
+    private static uint GetLayerId()
+    {
+        return Ui.GetId("DevUi"u8);
+    }
+
+    private static bool HasInput(in DevUiState state)
+    {
+        return state.Menu.IsShown || state.Timeline.IsFocused;
     }
 
     private static void SwitchMenuOrTimeline(ref DevUiState state)

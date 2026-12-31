@@ -22,7 +22,19 @@ public static class StudioConnection
 
     private static StringSpan ReloadPrefix => "\nreload "u8;
 
-    public static void Update(ref StepClock clock)
+    public static void WriteEvent(in InputEvent inputEvent, StringBounded request)
+    {
+        Span<byte> line = stackalloc byte[MaximumEventBytes];
+        var mousePosition = InputText.UnknownMousePosition;
+        var length = InputText.WriteEvent(
+            1,
+            inputEvent,
+            ref mousePosition,
+            line);
+        _ = request.Append(line[..length]);
+    }
+
+    internal static void Update(ref StepClock clock)
     {
         if (!_requests.IsAlive)
         {
@@ -54,18 +66,6 @@ public static class StudioConnection
             clock.IsPaused &= !_isPausedByStudio;
             Shutdown();
         }
-    }
-
-    public static void WriteEvent(in InputEvent inputEvent, StringBounded request)
-    {
-        Span<byte> line = stackalloc byte[MaximumEventBytes];
-        var mousePosition = InputText.UnknownMousePosition;
-        var length = InputText.WriteEvent(
-            1,
-            inputEvent,
-            ref mousePosition,
-            line);
-        _ = request.Append(line[..length]);
     }
 
     internal static void Initialize(bool isStartedByStudio)

@@ -8,7 +8,7 @@ public static partial class Ui
     private const int TypedCapacity = 256;
     private const int MaximumBytesPerCharacter = 4;
 
-    private static bool IsTyping(ref UiState state)
+    internal static bool IsTyping(ref UiState state)
     {
         return state.TextFieldId != 0 && state.FocusedId == state.TextFieldId;
     }

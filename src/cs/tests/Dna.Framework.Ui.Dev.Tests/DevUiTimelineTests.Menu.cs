@@ -23,7 +23,7 @@ public sealed partial class DevUiTimelineTests
         Assert.Equal(safeArea.Position.X + safeArea.Size.X, outline.BottomRight.X);
         Assert.Equal(safeArea.Position.Y, outline.TopLeft.Y);
         Assert.Equal(new Vector2(MenuWidth, WholeMenuHeight), outline.BottomRight - outline.TopLeft);
-        Assert.Equal("DebugProfileThegamerunsonwhilethismenuisopen.EnterSelectEscClose", ReadText());
+        Assert.Equal("DebugProfileThismenudoesn'tpausethegame.EnterSelectEscClose", ReadText());
         Assert.True(HasChevron());
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);
@@ -219,7 +219,7 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Grave);
         RunFrame();
 
-        var isUsed = Send(type, Key.W);
+        var isUsed = SendMouse(type, MouseButton.Left, Vector2.Zero);
 
         Assert.Equal(isTheMenus, isUsed);
     }
@@ -269,7 +269,7 @@ public sealed partial class DevUiTimelineTests
 
         var text = ReadText();
         Assert.StartsWith("DebugProfile", text, StringComparison.Ordinal);
-        Assert.Equal(isHintShown, text.Contains("Thegameruns", StringComparison.Ordinal));
+        Assert.Equal(isHintShown, text.Contains("Thismenu", StringComparison.Ordinal));
         Assert.Equal(areKeysShown, text.Contains("EscClose", StringComparison.Ordinal));
         Assert.True(FindMenuOutline().BottomRight.Y <= height);
     }

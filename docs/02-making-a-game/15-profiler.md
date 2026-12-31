@@ -130,25 +130,15 @@ A block's field that ends with `PerFrame` is an average over the frames it ran i
 `DevUi` shows one of the last frames over the running game, with what each thread did in it:
 
 ```csharp
-foreach (ref readonly var inputEvent in frame.InputEvents)
-{
-    if (Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent))
-    {
-        continue;
-    }
-
-    HandleInGame(inputEvent);
-}
-
-DevUi.Update(ref clock);
+App.UpdateClock(ref clock);
 clock.Advance(frame.ElapsedTime);
 
 DevUi.Show(Ui.FreeArea);
 ```
 
-`DevUi.Show` goes after the rest of the game's [Ui](10-ui.md), outside any window, and before `Ui.Draw`.
+`DevUi.Show` goes with the game's [Ui](10-ui.md), outside any window or menu. It's drawn over all of it, the game's own menus too.
 
-- **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline.
+- **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline. It doesn't open while the player types in a text field.
 - **The profiler records while the timeline is open or the profile trap is on.** The open timeline has the keyboard and the mouse until you press Esc.
 - **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.

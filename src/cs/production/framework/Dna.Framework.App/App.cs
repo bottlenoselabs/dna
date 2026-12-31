@@ -161,6 +161,12 @@ public static class App
         return isBegun;
     }
 
+    public static void UpdateClock(ref StepClock clock)
+    {
+        StudioConnection.Update(ref clock);
+        DevUi.Update(ref clock);
+    }
+
     public static void WaitForInput(TimeSpan longest)
     {
         if (!IsRunning || _isFrameBegun)
@@ -491,6 +497,7 @@ public static class App
             _recording.Flush();
         }
 
+        record.InputEventCount = DevUi.TakeEvents(record.InputEvents.AsSpan());
         frame = new AppFrame(frameNumber);
         return true;
     }

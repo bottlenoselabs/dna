@@ -189,20 +189,18 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenAGamesOwnMenu_WhenAFrameIsSlow_ThenItIsNotCaught()
+    public void GivenAGamesOwnScreen_WhenAFrameIsSlow_ThenItIsCaught()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        UiTestFrame.Begin(Width, Height, 1);
-        Ui.BeginLayer(1, new UiLayerOptions { IsModal = true });
-        Ui.EndLayer(new UiRectangle { Size = new Vector2(Width, Height) });
+        ShowGameScreen();
 
         ProfiledFrames.MarkNext();
         SetFrameLength(Slow);
         DevUi.Update(ref _clock);
 
-        Assert.False(_clock.IsPaused);
-        Assert.False(DevUi.State.Timeline.IsShown);
+        Assert.True(_clock.IsPaused);
+        Assert.True(DevUi.State.Timeline.IsFocused);
     }
 
     [Fact]

@@ -48,9 +48,8 @@ public static partial class DevUi
 
     private static bool IsTrapWaiting(in DevUiState state)
     {
-        var isCovered = state.Menu.IsShown || Ui.IsModalShown(ref Ui.State);
         var isWanted = state.Trap.Rate != DevUiTrapRate.Off && !Multiplayer.IsRecordingOrReplaying;
-        return isWanted && !isCovered && !IsShownFrameHeld(state.Timeline);
+        return isWanted && !state.Menu.IsShown && !IsShownFrameHeld(state.Timeline);
     }
 
     private static bool IsSlow(long frameNumber, int frameRate)

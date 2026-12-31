@@ -2221,7 +2221,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
             MouseButton = button,
             MousePosition = position
         };
-        return Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
+        return DevUi.HandleEvent(inputEvent) || Ui.HandleEvent(inputEvent);
     }
 
     private static void ShowNewest()

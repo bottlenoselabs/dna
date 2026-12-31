@@ -278,7 +278,7 @@ public static partial class DevUi
     {
         if (!menu.IsProfileShown)
         {
-            return State.Timeline.IsGamePaused ? "The game is paused."u8 : "The game runs on while this menu is open."u8;
+            return State.Timeline.IsGamePaused ? "The game is paused."u8 : "This menu doesn't pause the game."u8;
         }
 
         return menu.FocusedRow == TrapRow ? "Pauses on a slow frame and shows its timeline."u8 : "One frame, thread by thread. It fills the screen."u8;
