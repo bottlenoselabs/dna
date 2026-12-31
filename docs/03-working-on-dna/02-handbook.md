@@ -143,7 +143,7 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
-  - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects. `Dna.Framework.Bedrock`, the lowest, calls the operating system.
+  - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects. `Dna.Framework.Bedrock` calls the operating system.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.

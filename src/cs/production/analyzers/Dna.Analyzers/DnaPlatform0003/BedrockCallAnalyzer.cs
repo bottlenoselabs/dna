@@ -26,9 +26,7 @@ public sealed class BedrockCallAnalyzer : DiagnosticAnalyzer
 
     private static readonly ImmutableHashSet<string> TypesForEveryone = ImmutableHashSet.Create(
         "Process",
-        "TargetPlatform",
-        "Utf16",
-        "Utf8");
+        "TargetPlatform");
 
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
         "bottlenoselabs.Dna.Framework.Audio",

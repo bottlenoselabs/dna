@@ -130,7 +130,10 @@
         }
       },
       "bottlenoselabs.Dna.Framework.Bedrock": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
+        }
       },
       "bottlenoselabs.Dna.Framework.Checks": {
         "type": "Project",
@@ -144,7 +147,8 @@
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Errors": {
@@ -152,7 +156,8 @@
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Files": {
@@ -164,6 +169,7 @@
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Threads": "[1.0.0, )"
         }
       },
@@ -177,7 +183,8 @@
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Inputs.Recordings": {
@@ -192,7 +199,8 @@
           "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Network": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Logs": {
@@ -200,7 +208,8 @@
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Maths": {
@@ -217,6 +226,7 @@
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Threads": "[1.0.0, )"
         }
       },
@@ -233,8 +243,12 @@
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
+      },
+      "bottlenoselabs.Dna.Framework.Text": {
+        "type": "Project"
       },
       "bottlenoselabs.Dna.Framework.Threads": {
         "type": "Project",

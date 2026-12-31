@@ -12,7 +12,6 @@
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
     <Compile Remove="MacOSDotNetTests.cs" />
-    <Compile Remove="Utf8DotNetTests.cs" />
   </ItemGroup>
 
   <ItemGroup>
