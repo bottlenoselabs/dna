@@ -70,7 +70,7 @@ public static partial class DevUi
         {
             ShowTimeline(ref Ui.State, gameArea);
         }
-        else
+        else if (!state.Bar.IsHidden)
         {
             ShowBar(state.Bar, gameArea);
         }

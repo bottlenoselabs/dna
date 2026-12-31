@@ -50,13 +50,7 @@ public static partial class DevUi
     {
         var title = "Debug"u8;
         var key = "`"u8;
-        var width = (UiSizes.Space2 * 3) + Ui.MeasureText(title, UiTextStyle.LabelStrong).X + GetKeyWidth(key);
-        var hasNumbers = !bar.FrameTime.IsEmpty;
-        if (hasNumbers)
-        {
-            width += Ui.MeasureText(bar.FrameTime, UiTextStyle.Value).X + Ui.MeasureText(bar.FrameRate, UiTextStyle.Value).X + (UiSizes.Space2 * 2);
-        }
-
+        var width = (UiSizes.Space2 * 3) + Ui.MeasureText(title, UiTextStyle.LabelStrong).X + MeasureBarNumbers(bar) + GetKeyWidth(key);
         var safeWindow = GetSafeWindow(gameArea);
         width = Math.Min(MathF.Ceiling(width), safeWindow.Size.X);
         var window = new UiRectangle
@@ -76,23 +70,39 @@ public static partial class DevUi
             title,
             UiTextStyle.LabelStrong,
             Ui.Colors.Text);
-        if (hasNumbers)
-        {
-            AddBarText(
-                ref position,
-                bar.FrameTime,
-                UiTextStyle.Value,
-                bar.FrameTimeColor);
-            AddBarText(
-                ref position,
-                bar.FrameRate,
-                UiTextStyle.Value,
-                Ui.Colors.Text);
-        }
-
+        AddBarNumbers(ref position, bar);
         AddKey(new Vector2(position.X, window.Position.Y + ((HeaderHeight - KeySize) / 2)), key);
         Ui.PopClip();
         AddOutline(window, false);
+    }
+
+    private static float MeasureBarNumbers(in DevUiBar bar)
+    {
+        if (bar.FrameTime.IsEmpty)
+        {
+            return 0;
+        }
+
+        return Ui.MeasureText(bar.FrameTime, UiTextStyle.Value).X + Ui.MeasureText(bar.FrameRate, UiTextStyle.Value).X + (UiSizes.Space2 * 2);
+    }
+
+    private static void AddBarNumbers(ref Vector2 position, in DevUiBar bar)
+    {
+        if (bar.FrameTime.IsEmpty)
+        {
+            return;
+        }
+
+        AddBarText(
+            ref position,
+            bar.FrameTime,
+            UiTextStyle.Value,
+            bar.FrameTimeColor);
+        AddBarText(
+            ref position,
+            bar.FrameRate,
+            UiTextStyle.Value,
+            Ui.Colors.Text);
     }
 
     private static void AddBarText(

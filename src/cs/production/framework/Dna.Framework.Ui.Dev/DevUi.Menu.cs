@@ -6,11 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class DevUi
 {
     private const float MenuWidth = 320;
+    private const int ProfileRow = 0;
+    private const int BarRow = 1;
+    private const int FirstPageRowCount = 2;
     private const int TimelineRow = 0;
     private const int TrapRow = 1;
-    private const int ProfileRowCount = 2;
+    private const int ProfilePageRowCount = 2;
     private const float MenuHintHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
-    private const float SmallestMenuValueWidth = 32;
+    private const float MenuToggleWidth = 32;
     private const float MenuRowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
 
     private static void SwitchMenu(ref DevUiMenu menu, bool isShown)
@@ -39,7 +42,7 @@ public static partial class DevUi
             case Key.Enter or Key.KeypadEnter or Key.Space or Key.RightArrow:
                 ChooseMenuRow(ref state, 1);
                 break;
-            case Key.LeftArrow when state.Menu.IsProfileShown:
+            case Key.LeftArrow when state.Menu.IsProfileShown || state.Menu.FocusedRow == BarRow:
                 ChooseMenuRow(ref state, -1);
                 break;
             case Key.Escape or Key.Backspace or Key.LeftArrow:
@@ -77,11 +80,17 @@ public static partial class DevUi
 
     private static int GetMenuRowCount(in DevUiMenu menu)
     {
-        return menu.IsProfileShown ? ProfileRowCount : 1;
+        return menu.IsProfileShown ? ProfilePageRowCount : FirstPageRowCount;
     }
 
     private static void ChooseMenuRow(ref DevUiState state, int direction)
     {
+        if (!state.Menu.IsProfileShown && state.Menu.FocusedRow == BarRow)
+        {
+            state.Bar.IsHidden = !state.Bar.IsHidden;
+            return;
+        }
+
         if (!state.Menu.IsProfileShown)
         {
             ShowProfileInMenu(ref state.Menu, TimelineRow);
@@ -166,7 +175,14 @@ public static partial class DevUi
         AddRowLine(window, window.Position.Y + HeaderHeight);
         if (!isProfileShown)
         {
-            Ui.AddText(position, "Debug"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
+            AddBarText(
+                ref position,
+                "Debug"u8,
+                UiTextStyle.LabelStrong,
+                Ui.Colors.Text);
+            ref readonly var bar = ref State.Bar;
+            position.X = Math.Max(position.X, window.Position.X + window.Size.X - MeasureBarNumbers(bar));
+            AddBarNumbers(ref position, bar);
             return;
         }
 
@@ -178,22 +194,23 @@ public static partial class DevUi
 
     private static void AddMenuRows(in DevUiMenu menu)
     {
-        var focusedRow = GetMenuRow(menu, menu.FocusedRow);
-        Ui.AddRectangle(focusedRow, Ui.Colors.Accent);
+        Ui.AddRectangle(GetMenuRow(menu, menu.FocusedRow), Ui.Colors.Accent);
         if (!menu.IsProfileShown)
         {
-            AddMenuRowName(menu, 0, "Profile"u8);
-            var chevronLeft = focusedRow.Position.X + focusedRow.Size.X - UiSizes.Space2 - UiSizes.Chevron;
+            AddMenuRowName(menu, ProfileRow, "Profile"u8);
+            var profileRow = GetMenuRow(menu, ProfileRow);
             AddMenuChevron(
-                focusedRow,
-                chevronLeft,
+                profileRow,
+                profileRow.Position.X + profileRow.Size.X - UiSizes.Space2 - UiSizes.Chevron,
                 UiIcon.ChevronRight,
-                Ui.Colors.OnAccent);
+                GetMenuRowColor(menu, ProfileRow));
+            AddMenuRowName(menu, BarRow, "Title bar when closed"u8);
+            AddToggleValue(menu, BarRow, !State.Bar.IsHidden);
             return;
         }
 
         AddMenuRowName(menu, TimelineRow, "Timeline"u8);
-        AddTimelineValue(menu);
+        AddToggleValue(menu, TimelineRow, false);
         AddMenuRowName(menu, TrapRow, "Profile trap"u8);
         AddTrapValue(menu);
     }
@@ -213,22 +230,43 @@ public static partial class DevUi
         StringSpan name)
     {
         var position = GetMenuRow(menu, row).Position + new Vector2(UiSizes.Space2, MenuRowTextTop);
-        Ui.AddText(position, name, row == menu.FocusedRow ? Ui.Colors.OnAccent : Ui.Colors.Text);
+        Ui.AddText(position, name, GetMenuRowColor(menu, row));
     }
 
-    private static void AddTimelineValue(in DevUiMenu menu)
+    private static Color GetMenuRowColor(in DevUiMenu menu, int row)
     {
-        var row = GetMenuRow(menu, TimelineRow);
-        var value = "Off"u8;
-        var width = (SmallestMenuValueWidth + Ui.MeasureText(value, UiTextStyle.Value).X) / 2;
-        var position = row.Position + new Vector2(row.Size.X - UiSizes.Space2 - width, MenuRowTextTop);
-        Ui.AddText(position, value, UiTextStyle.Value, menu.FocusedRow == TimelineRow ? Ui.Colors.OnAccent : Ui.Colors.TextMuted);
+        return row == menu.FocusedRow ? Ui.Colors.OnAccent : Ui.Colors.Text;
+    }
+
+    private static void AddToggleValue(
+        in DevUiMenu menu,
+        int row,
+        bool isOn)
+    {
+        var rectangle = GetMenuRow(menu, row);
+        var value = isOn ? "On"u8 : "Off"u8;
+        var width = (MenuToggleWidth + Ui.MeasureText(value, UiTextStyle.Value).X) / 2;
+        var right = rectangle.Position.X + rectangle.Size.X - UiSizes.Space2;
+        var color = row == menu.FocusedRow ? Ui.Colors.OnAccent : Ui.Colors.TextMuted;
+        if (isOn)
+        {
+            var chip = new UiRectangle
+            {
+                Position = new Vector2(right - MenuToggleWidth, rectangle.Position.Y + ((UiSizes.RowHeight - UiTextStyles.LabelLineHeight) / 2)),
+                Size = new Vector2(MenuToggleWidth, UiTextStyles.LabelLineHeight)
+            };
+            var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(UiSizes.RadiusSmall) };
+            Ui.AddRectangle(chip, Ui.Colors.ToggleOn, options);
+            color = Ui.Colors.OnToggle;
+        }
+
+        Ui.AddText(new Vector2(right - width, rectangle.Position.Y + MenuRowTextTop), value, UiTextStyle.Value, color);
     }
 
     private static void AddTrapValue(in DevUiMenu menu)
     {
         var row = GetMenuRow(menu, TrapRow);
-        var color = menu.FocusedRow == TrapRow ? Ui.Colors.OnAccent : Ui.Colors.Text;
+        var color = GetMenuRowColor(menu, TrapRow);
         var rate = State.Trap.Rate;
         ref var value = ref Ui.State.Text;
         value.Clear();
@@ -276,6 +314,11 @@ public static partial class DevUi
 
     private static StringSpan GetMenuHint(in DevUiMenu menu)
     {
+        if (!menu.IsProfileShown && menu.FocusedRow == BarRow)
+        {
+            return "Keeps this title bar here when the menu closes."u8;
+        }
+
         if (!menu.IsProfileShown)
         {
             return State.Timeline.IsGamePaused ? "The game is paused."u8 : "This menu doesn't pause the game."u8;
@@ -291,12 +334,8 @@ public static partial class DevUi
     {
         AddRowLine(window, top);
         var position = new Vector2(window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
-        if (isProfileShown)
-        {
-            AddHint(ref position, "↑↓"u8, "Move"u8);
-            AddHint(ref position, "←→"u8, "Change"u8);
-        }
-
+        AddHint(ref position, "↑↓"u8, "Move"u8);
+        AddHint(ref position, "←→"u8, "Change"u8);
         AddHint(ref position, "Enter"u8, "Select"u8);
         AddHint(ref position, "Esc"u8, isProfileShown ? "Back"u8 : "Close"u8);
     }

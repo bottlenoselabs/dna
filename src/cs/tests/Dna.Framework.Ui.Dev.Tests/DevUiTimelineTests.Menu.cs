@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed partial class DevUiTimelineTests
 {
     private const float MenuWidth = 320;
-    private const float WholeMenuHeight = 108;
+    private const float WholeMenuHeight = 132;
 
     [Fact]
     public void WhenTheMenusKeyIsPressed_ThenItIsInTheTopRightCornerAndNothingIsTimed()
@@ -23,7 +23,7 @@ public sealed partial class DevUiTimelineTests
         Assert.Equal(safeArea.Position.X + safeArea.Size.X, outline.BottomRight.X);
         Assert.Equal(safeArea.Position.Y, outline.TopLeft.Y);
         Assert.Equal(new Vector2(MenuWidth, WholeMenuHeight), outline.BottomRight - outline.TopLeft);
-        Assert.Equal("DebugProfileThismenudoesn'tpausethegame.EnterSelectEscClose", ReadText());
+        Assert.Equal("DebugProfileTitlebarwhenclosedOnThismenudoesn'tpausethegame.↑↓Move←→ChangeEnterSelectEscClose", ReadText());
         Assert.True(HasChevron());
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);
@@ -175,7 +175,7 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenAnOpenMenu_WhenAClickIsNotOnItsRow_ThenItIsTheMenusAndChoosesNothing()
+    public void GivenAnOpenMenu_WhenAClickIsNotOnARow_ThenItIsTheMenusAndChoosesNothing()
     {
         InitializeOrSkip();
         _ = Down(Key.Grave);
@@ -183,14 +183,14 @@ public sealed partial class DevUiTimelineTests
         var row = Assert.Single(FindQuads(UiColors.Accent));
 
         var isAboveUsed = Click(row.TopLeft - new Vector2(0, 1));
-        var isBelowUsed = Click(new Vector2(row.TopLeft.X, row.BottomRight.Y));
+        var isBelowUsed = Click(new Vector2(row.TopLeft.X, row.BottomRight.Y + UiSizes.RowHeight));
         var isRightButtonUsed = SendMouse(InputEventType.MouseButtonDown, MouseButton.Right, row.TopLeft);
         RunFrame();
 
         Assert.True(isAboveUsed);
         Assert.True(isBelowUsed);
         Assert.True(isRightButtonUsed);
-        Assert.StartsWith("DebugProfile", ReadText(), StringComparison.Ordinal);
+        Assert.StartsWith("DebugProfileTitlebarwhenclosedOn", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -253,9 +253,10 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Theory]
-    [InlineData(93, false, false)]
-    [InlineData(94, true, false)]
-    [InlineData(120, true, true)]
+    [InlineData(119, false, false)]
+    [InlineData(120, true, false)]
+    [InlineData(145, true, false)]
+    [InlineData(146, true, true)]
     public void GivenALowScreen_WhenTheMenuIsDrawn_ThenItStaysInTheGameWithWhatFits(
         int height,
         bool isHintShown,
