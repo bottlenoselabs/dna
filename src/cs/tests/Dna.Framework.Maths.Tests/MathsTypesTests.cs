@@ -9,6 +9,7 @@ public sealed class MathsTypesTests
 {
     private const ulong ExpectedHash = 15590755953197948460;
     private const ulong ExpectedHashOfTheRest = 4057789601590180793;
+    private const ulong ExpectedHashOfRays = 5694935095202708757;
 
     [Fact]
     public void GivenAMatrix4x4ThatCannotBeInverted_WhenItIsInverted_ThenItGivesNaN()
@@ -108,6 +109,25 @@ public sealed class MathsTypesTests
         }
 
         Assert.Equal(ExpectedHashOfTheRest, hash);
+    }
+
+    [Fact]
+    public void WhenRaysAreTriedOnSpheres_ThenTheResultsAreTheSameOnEveryPlatform()
+    {
+        var hash = 14695981039346656037UL;
+        var hitCount = 0;
+        foreach (var input in MathsTypesSamples.Inputs())
+        {
+            var worldToCamera = Matrix4x4.CreateFromQuaternion(input.Rotation) * Matrix4x4.CreateTranslation(input.A3.X, input.A3.Y, input.A3.Z - 3);
+            var worldToImage = worldToCamera * Matrix4x4.CreatePerspectiveFieldOfView(0.5f + input.Amount, 1.5f, 2000, 0.05f);
+            var ray = Ray.CreateFromImage(Vector2.Abs(input.A2), worldToImage);
+            hitCount += ray.TryHit(new Sphere(input.B3, 1 + input.Amount), out var distance) ? 1 : 0;
+            hash = AddToHash(hash, ray.Origin);
+            hash = AddToHash(hash, ray.GetPoint(distance));
+        }
+
+        Assert.InRange(hitCount, 1000, 4000);
+        Assert.Equal(ExpectedHashOfRays, hash);
     }
 
     private static void AssertEachComponentIsCompared<T>(int componentCount, Func<T, T, bool> areEqual)

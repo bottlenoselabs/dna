@@ -22,6 +22,7 @@ internal struct PlanetOSGame : IApp
         var image = imageResult.Value;
         var sky = new Sky();
         var camera = new Camera();
+        var pointer = new Pointer();
         var clock = Time.CreateClock();
         var daylight = new Daylight();
         var cloudDrift = new CloudDrift();
@@ -37,6 +38,7 @@ internal struct PlanetOSGame : IApp
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
+                pointer.Handle(inputEvent, isForUi);
                 if (isForUi || menus.IsShown)
                 {
                     continue;
@@ -113,6 +115,12 @@ internal struct PlanetOSGame : IApp
                     clock.StepFraction);
                 if (!menus.IsShown)
                 {
+                    if (!camera.IsDragging && pointer.TryGetPlace(gameArea, out var place))
+                    {
+                        var ray = Ray.CreateFromImage(place, camera.GetPlanetToScreen(gameArea.Size, sky));
+                        numbers.AddCell(world, daylight, ray);
+                    }
+
                     numbers.Show(gameArea, renderTarget.Width / screenWidth);
                     Numbers.ShowPauseKey(gameArea, renderTarget.Width / screenWidth);
                 }

@@ -58,3 +58,19 @@ Where they differ from `System.Numerics`':
 They're laid out as `System.Numerics`' are, so a `Matrix4x4` goes in [GPU arguments](08-gpu.md) as it is.
 
 With Zero C#, which games are built with, they're as fast as `System.Numerics`, or faster. `benchmarks/Maths` times the two. Run it with `dotnet run --project src/cs/benchmarks/Maths -c Release`, and add `-p:IsZeroCSharp=false` for .NET.
+
+## Rays
+
+A `Ray` finds what's at a place on the image, such as under the mouse:
+
+```csharp
+var ray = Ray.CreateFromImage(mousePosition / imageSize, worldToCamera * cameraToScreen);
+if (ray.TryHit(new Sphere(center, radius), out var distance))
+{
+    var place = ray.GetPoint(distance);
+}
+```
+
+- **A place on the image** goes from 0, 0 at the top left to 1, 1 at the bottom right.
+- **The matrix has a perspective,** as a camera's does. The ray is most precise when the far distance goes first.
+- **`TryHit` gives the distance to where the ray first meets the sphere,** or 0 when it starts inside.
