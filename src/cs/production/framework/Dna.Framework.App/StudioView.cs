@@ -104,6 +104,7 @@ internal static class StudioView
     {
         _textures.Destroy();
         _frames.Destroy();
+        _frames = default;
         IsAbandoned = false;
         _drawnIndex = -1;
     }
