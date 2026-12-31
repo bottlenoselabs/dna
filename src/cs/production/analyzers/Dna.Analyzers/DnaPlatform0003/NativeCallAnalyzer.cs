@@ -14,6 +14,7 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
     public const string DiagnosticId = "DnaPlatform0003";
 
     private const string Namespace = "bottlenoselabs.Dna.Native";
+    private const string TypeForEveryone = "TargetPlatform";
 
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
@@ -24,10 +25,6 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         helpLinkUri: "https://github.com/bottlenoselabs/dna/blob/main/docs/03-working-on-dna/03-compiler-rules.md#platform-rules");
 
-    private static readonly ImmutableHashSet<string> TypesForEveryone = ImmutableHashSet.Create(
-        "Process",
-        "TargetPlatform");
-
     private static readonly ImmutableHashSet<string> Assemblies = ImmutableHashSet.Create(
         "bottlenoselabs.Dna.Framework.Audio",
         "bottlenoselabs.Dna.Framework.Display",
@@ -36,6 +33,7 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
         "bottlenoselabs.Dna.Framework.Gpu",
         "bottlenoselabs.Dna.Framework.Network",
         "bottlenoselabs.Dna.Framework.Plugins",
+        "bottlenoselabs.Dna.Framework.Process",
         "bottlenoselabs.Dna.Framework.Threads",
         "bottlenoselabs.Dna.Tools");
 
@@ -76,7 +74,7 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
             ? invocation.TargetMethod
             : ((IMemberReferenceOperation)context.Operation).Member;
         var type = member.ContainingType;
-        if (type == null || !IsNative(type) || TypesForEveryone.Contains(type.Name))
+        if (type == null || !IsNative(type) || type.Name == TypeForEveryone)
         {
             return;
         }

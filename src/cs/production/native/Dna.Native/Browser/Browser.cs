@@ -156,4 +156,16 @@ internal static partial class Browser
         BrowserInputEvent* result,
         byte* code,
         int codeCapacity);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasi_args_sizes_get")]
+    public static unsafe partial ushort GetArgumentSizes(
+        nuint* count,
+        nuint* length);
+
+    [SupportedOSPlatform("browser")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasi_args_get")]
+    public static unsafe partial ushort GetArguments(
+        nint* arguments,
+        byte* text);
 }

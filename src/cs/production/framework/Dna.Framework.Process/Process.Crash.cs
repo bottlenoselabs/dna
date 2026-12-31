@@ -3,7 +3,7 @@
 
 using System.Diagnostics;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class Process
 {

@@ -128,7 +128,7 @@ These check all of DNA's C#, except generated code. A file whose name ends with 
 | --- | --- |
 | `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
 | `DnaPlatform0002` | A native function, with `[LibraryImport]` or `[DllImport]`, that isn't in a `Dna.Native` project. Tests and the scripts in `src/cs/scripts` can have their own |
-| `DnaPlatform0003` | A use of `Dna.Native`'s functions, structs or constants for the operating system or a driver, from code that doesn't wrap them. `Process` and `TargetPlatform` are for everyone |
+| `DnaPlatform0003` | A use of `Dna.Native`'s functions, structs or constants for the operating system or a driver, from code that doesn't wrap them. `TargetPlatform` is for everyone |
 
 Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
 

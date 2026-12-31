@@ -19,10 +19,10 @@
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
+    <ProjectReference Include="../Dna.Framework.Process/Dna.Framework.Process.csproj" />
     <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
-    <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>
 
   <ItemGroup>

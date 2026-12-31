@@ -3,7 +3,7 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class Process
 {
@@ -13,8 +13,8 @@ internal static partial class Process
         var length = 0;
         unsafe
         {
-            var count = *GetArgumentCount();
-            var arguments = *GetArguments();
+            var count = *MacOS.GetArgumentCount();
+            var arguments = *MacOS.GetArguments();
             for (var i = 1; i < count; i++)
             {
                 var argument = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(arguments[i]);
@@ -27,12 +27,4 @@ internal static partial class Process
 
         return length;
     }
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgc")]
-    private static unsafe partial int* GetArgumentCount();
-
-    [SupportedOSPlatform("macos")]
-    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgv")]
-    private static unsafe partial byte*** GetArguments();
 }

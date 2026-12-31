@@ -28,7 +28,6 @@ public sealed class NativeCallAnalyzerTests
 
     [Theory]
     [InlineData("_ = TargetPlatform.IsWindows;")]
-    [InlineData("Process.Crash(\"Stop\"u8);")]
     [InlineData("System.Console.WriteLine();")]
     public async Task GivenAUseOfWhatEveryModuleCanUse_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string statement)
     {
@@ -52,11 +51,12 @@ public sealed class NativeCallAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Framework.Gpu", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Network", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Plugins", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Process", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]
     [InlineData("Dna.Framework.App.Tests", 0)]
+    [InlineData("bottlenoselabs.Dna.Framework.Checks", 1)]
     [InlineData("bottlenoselabs.Dna.Framework.Memory", 1)]
-    [InlineData("bottlenoselabs.Dna.Framework.Strings", 1)]
     public async Task GivenAProject_WhenTheCodeIsAnalyzed_ThenItHasAWarningUnlessItWrapsTheOperatingSystemOrIsATest(string assemblyName, int count)
     {
         Assert.Equal(count, (await RunAsync(Call, assemblyName, "/dna/File.cs")).Length);

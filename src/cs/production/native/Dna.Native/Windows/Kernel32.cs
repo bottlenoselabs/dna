@@ -350,4 +350,21 @@ internal static partial class Kernel32
         nint* handlerData,
         nint* frame,
         nint savedRegisters);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCommandLineW")]
+    public static unsafe partial char* GetCommandLine();
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
+    public static unsafe partial int GetConsoleMode(nint handle, uint* mode);
+
+    [SupportedOSPlatform("windows")]
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]
+    public static unsafe partial int WriteConsole(
+        nint handle,
+        char* text,
+        uint length,
+        uint* written,
+        nint reserved);
 }
