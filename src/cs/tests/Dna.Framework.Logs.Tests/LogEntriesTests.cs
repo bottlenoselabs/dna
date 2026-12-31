@@ -53,6 +53,21 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
+    public void GivenAMessageThatIsTooLong_WhenItIsRepeated_ThenItIsOneEntryWithACount()
+    {
+        var message = Encoding.UTF8.GetBytes(new string('a', Log.MaximumMessageBytes + 1));
+
+        for (var i = 0; i < 3; i++)
+        {
+            Log.Warning(message);
+        }
+
+        Assert.Equal(Log.FirstEntryNumber, Log.LastEntryNumber);
+        Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var entry));
+        Assert.Equal(3, entry.Count);
+    }
+
+    [Fact]
     public void WhenAMessageIsRepeated_ThenItIsOneEntryWithACount()
     {
         for (var i = 0; i < 3; i++)
