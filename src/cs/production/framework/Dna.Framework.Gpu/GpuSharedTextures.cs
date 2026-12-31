@@ -29,7 +29,7 @@ public struct GpuSharedTextures
             return new Error(ErrorCode.NotSupported, "Textures can only be shared between programs on a Mac that has a GPU."u8);
         }
 
-        var surface = SharedSurfaces.Create(
+        var surface = AppleSurfaces.Create(
             width,
             height,
             Count);
