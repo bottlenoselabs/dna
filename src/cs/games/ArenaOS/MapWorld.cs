@@ -48,7 +48,7 @@ internal static class MapWorld
         float stepSeconds)
     {
         var assets = world.Get<MapAssets>();
-        if (world.Get<Map>().HasUnsavedEdits || !MapAssetFunctions.TryReadMap(assets.Name, out var map))
+        if (!MapAssetFunctions.TryReadMap(assets.Name, out var map))
         {
             world.Set(new Match { IsStarting = true });
             return;
@@ -165,11 +165,6 @@ internal static class MapWorld
         in CharacterClips characterClips,
         float stepSeconds)
     {
-        if (HasUnsavedEdits(world))
-        {
-            return;
-        }
-
         var isCreated = TryCreate(
             name,
             images,
@@ -222,17 +217,6 @@ internal static class MapWorld
         var assets = world.Get<MapAssets>();
         DestroyWorld(world);
         MapAssetFunctions.Destroy(assets);
-    }
-
-    private static bool HasUnsavedEdits(World world)
-    {
-        var hasUnsavedEdits = world.Get<Map>().HasUnsavedEdits;
-        if (hasUnsavedEdits)
-        {
-            Log.Warning("The map didn't change, because it has edits that aren't saved. Save or undo them first."u8);
-        }
-
-        return hasUnsavedEdits;
     }
 
     private static void DestroyWorld(World world)

@@ -3,15 +3,14 @@
 
 using System.Text;
 using System.Text.Json;
-using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard;
 
 internal static class Map2DCooker
 {
     public const string CookedExtension = ".map2d";
-    public const int CookedVersion = LargestColumnOrRowCount + 3;
-    public const int HeaderSize = (6 * sizeof(int)) + sizeof(ulong);
+    public const int CookedVersion = LargestColumnOrRowCount + 4;
+    public const int HeaderSize = 6 * sizeof(int);
     public const int EntitySize = sizeof(int) + (2 * sizeof(float));
     public const int LargestColumnOrRowCount = 4096;
 
@@ -56,10 +55,8 @@ internal static class Map2DCooker
         if (!TryReadMap(
             mapPath,
             out var tiles,
-            out var tilesBySymbol,
             out var rows,
             out var entities,
-            out var rawHash,
             out var problem))
         {
             CookProblems.Write($"assetyard: The map '{mapPath}' {problem}.");
@@ -68,20 +65,16 @@ internal static class Map2DCooker
 
         var cooked = Write(
             tiles,
-            tilesBySymbol,
             rows,
-            entities,
-            rawHash);
+            entities);
         File.WriteAllBytes(cookedPath, cooked);
         return true;
     }
 
     private static byte[] Write(
         List<(string Name, int Shape)> tiles,
-        Dictionary<char, int> tilesBySymbol,
         List<int[]> rows,
-        List<Map2DEntity> entities,
-        ulong rawHash)
+        List<Map2DEntity> entities)
     {
         var kinds = entities.Select(entity => entity.Kind).Distinct().ToList();
         using var stream = new MemoryStream();
@@ -92,7 +85,6 @@ internal static class Map2DCooker
         writer.Write(tiles.Count);
         writer.Write(kinds.Count);
         writer.Write(entities.Count);
-        writer.Write(rawHash);
         foreach (var (_, shape) in tiles)
         {
             writer.Write((byte)shape);
@@ -106,12 +98,6 @@ internal static class Map2DCooker
             }
         }
 
-        for (var tile = 1; tile <= tiles.Count; tile++)
-        {
-            var symbol = tilesBySymbol.FirstOrDefault(pair => pair.Value == tile).Key;
-            writer.Write((ushort)symbol);
-        }
-
         foreach (var entity in entities)
         {
             writer.Write(kinds.IndexOf(entity.Kind));
@@ -119,9 +105,7 @@ internal static class Map2DCooker
             writer.Write(entity.Y);
         }
 
-        var tileNames = tiles.Select(tile => tile.Name);
-        var names = kinds.Concat(tileNames);
-        foreach (var name in names.Select(Encoding.UTF8.GetBytes))
+        foreach (var name in kinds.Select(Encoding.UTF8.GetBytes))
         {
             writer.Write(name.Length);
             writer.Write(name);
@@ -134,17 +118,14 @@ internal static class Map2DCooker
     private static bool TryReadMap(
         string mapPath,
         out List<(string Name, int Shape)> tiles,
-        out Dictionary<char, int> tilesBySymbol,
         out List<int[]> rows,
         out List<Map2DEntity> entities,
-        out ulong rawHash,
         out string problem)
     {
         tiles = [];
-        tilesBySymbol = [];
         rows = [];
         entities = [];
-        if (!TryParse(mapPath, out var document, out rawHash, out problem))
+        if (!TryParse(mapPath, out var document, out problem))
         {
             return false;
         }
@@ -168,7 +149,7 @@ internal static class Map2DCooker
             }
 
             return TryReadTileSet(mapPath, root, tiles, out problem)
-                && TryReadSymbols(root, tiles, out tilesBySymbol, out problem)
+                && TryReadSymbols(root, tiles, out var tilesBySymbol, out problem)
                 && TryReadRows(root, tilesBySymbol, rows, out problem)
                 && HasWholeSlopes(tiles, rows, out problem)
                 && TryReadEntities(root, rows, entities, out problem);
@@ -209,7 +190,7 @@ internal static class Map2DCooker
         List<(string Name, int Shape)> tiles,
         out string problem)
     {
-        if (!TryParse(tilesPath, out var document, out _, out problem))
+        if (!TryParse(tilesPath, out var document, out problem))
         {
             return false;
         }
@@ -452,7 +433,7 @@ internal static class Map2DCooker
     private static bool TryGetTilesPath(string mapPath, out string tilesPath)
     {
         tilesPath = string.Empty;
-        if (!TryParse(mapPath, out var document, out _, out _))
+        if (!TryParse(mapPath, out var document, out _))
         {
             return false;
         }
@@ -474,12 +455,10 @@ internal static class Map2DCooker
     private static bool TryParse(
         string path,
         out JsonDocument document,
-        out ulong rawHash,
         out string problem)
     {
         problem = string.Empty;
         var raw = File.ReadAllBytes(path);
-        rawHash = FileHash.Create(raw);
         try
         {
             using var reader = new StreamReader(new MemoryStream(raw), Encoding.UTF8);
