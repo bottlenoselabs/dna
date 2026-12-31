@@ -1,0 +1,331 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework.Tests;
+
+public sealed partial class DevUiTimelineTests
+{
+    private const float MenuWidth = 320;
+    private const float WholeMenuHeight = 108;
+
+    [Fact]
+    public void WhenTheMenusKeyIsPressed_ThenItIsInTheTopRightCornerAndNothingIsTimed()
+    {
+        InitializeOrSkip();
+
+        var isUsed = Down(Key.Grave);
+        RunFrame();
+        RunFrame();
+
+        var safeArea = Ui.GetSafeArea(GameArea);
+        var outline = FindMenuOutline();
+        Assert.True(isUsed);
+        Assert.Equal(safeArea.Position.X + safeArea.Size.X, outline.BottomRight.X);
+        Assert.Equal(safeArea.Position.Y, outline.TopLeft.Y);
+        Assert.Equal(new Vector2(MenuWidth, WholeMenuHeight), outline.BottomRight - outline.TopLeft);
+        Assert.Equal("DebugProfileThegamerunsonwhilethismenuisopen.EnterSelectEscClose", ReadText());
+        Assert.True(HasChevron());
+        Assert.False(Profiler.IsRecording);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.Grave)]
+    [InlineData(Key.Escape)]
+    [InlineData(Key.Backspace)]
+    [InlineData(Key.LeftArrow)]
+    public void GivenAnOpenMenu_WhenAKeyThatClosesItIsPressed_ThenItIsGoneAndTheNextKeysAreTheGames(Key key)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        var isUsed = Down(key);
+        RunFrame();
+
+        Assert.True(isUsed);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        Assert.False(Down(Key.Enter));
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.KeypadEnter)]
+    [InlineData(Key.Space)]
+    [InlineData(Key.RightArrow)]
+    public void GivenAnOpenMenu_WhenItsRowIsChosen_ThenTheProfilePageIsShown(Key key)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        _ = Down(key);
+        RunFrame();
+
+        Assert.Equal("Debug/ProfileTimelineOffOneframe,threadbythread.Itfillsthescreen.←→ChangeEnterSelectEscBack", ReadText());
+        Assert.False(HasChevron());
+        Assert.False(Profiler.IsRecording);
+    }
+
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.LeftArrow)]
+    public void GivenTheProfilePage_WhenItsRowIsChosen_ThenTheTimelineIsShownInsteadOfTheMenu(Key key)
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+
+        _ = Down(key);
+        RunFrame();
+        RunFrame();
+
+        Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
+        Assert.DoesNotContain("Debug/Profile", ReadText(), StringComparison.Ordinal);
+        Assert.True(Profiler.IsRecording);
+    }
+
+    [Theory]
+    [InlineData(Key.Escape)]
+    [InlineData(Key.Backspace)]
+    public void GivenTheProfilePage_WhenAKeyThatGoesBackIsPressed_ThenTheFirstPageIsShown(Key key)
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+
+        _ = Down(key);
+        RunFrame();
+
+        Assert.StartsWith("DebugProfile", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTheProfilePage_WhenTheMenuClosesAndOpens_ThenTheFirstPageIsShown()
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+
+        _ = Down(Key.Grave);
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        Assert.StartsWith("DebugProfile", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenEnterIsHeldDown_ThenOneRowIsChosen()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+
+        _ = Down(Key.Enter);
+        var isUsed = Send(InputEventType.KeyRepeat, Key.Enter);
+        RunFrame();
+
+        Assert.True(isUsed);
+        Assert.StartsWith("Debug/Profile", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.LeftArrow)]
+    public void GivenAHeldKeyThatChoseTheTimeline_WhenItRepeats_ThenNoBlockIsSelected(Key key)
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+        _ = Down(key);
+        RunFrame();
+        RunFrame();
+
+        var isUsed = Send(InputEventType.KeyRepeat, key);
+
+        Assert.True(isUsed);
+        Assert.False(DevUi.State.Timeline.IsAnythingSelected);
+    }
+
+    [Fact]
+    public void GivenATimelineWithoutFocus_WhenTheMenusKeyIsPressed_ThenItClosesAndNoMenuOpens()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.Escape);
+
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void GivenAnOpenMenu_WhenItsRowIsClicked_ThenItIsChosen(int scale)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        ShowAtScale(scale);
+        var row = Assert.Single(FindQuads(UiColors.Accent));
+
+        var isUsed = Click(((row.TopLeft + row.BottomRight) / 2) - new Vector2(0.5f));
+        ShowAtScale(scale);
+
+        Assert.True(isUsed);
+        Assert.StartsWith("Debug/Profile", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenAClickIsNotOnItsRow_ThenItIsTheMenusAndChoosesNothing()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        var row = Assert.Single(FindQuads(UiColors.Accent));
+
+        var isAboveUsed = Click(row.TopLeft - new Vector2(0, 1));
+        var isBelowUsed = Click(new Vector2(row.TopLeft.X, row.BottomRight.Y));
+        var isRightButtonUsed = SendMouse(InputEventType.MouseButtonDown, MouseButton.Right, row.TopLeft);
+        RunFrame();
+
+        Assert.True(isAboveUsed);
+        Assert.True(isBelowUsed);
+        Assert.True(isRightButtonUsed);
+        Assert.StartsWith("DebugProfile", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAPressOnTheMenu_WhenItIsReleasedAfterItCloses_ThenTheGameDoesNotGetIt()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        _ = Click(Vector2.Zero);
+        _ = Down(Key.Grave);
+
+        var isUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
+
+        Assert.True(isUsed);
+    }
+
+    [Theory]
+    [InlineData(InputEventType.KeyDown, true)]
+    [InlineData(InputEventType.MouseMove, true)]
+    [InlineData(InputEventType.MouseWheel, true)]
+    [InlineData(InputEventType.KeyUp, false)]
+    [InlineData(InputEventType.MouseButtonUp, false)]
+    public void GivenAnOpenMenu_WhenAnotherInputComes_ThenOnlyAReleaseIsTheGames(InputEventType type, bool isTheMenus)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        var isUsed = Send(type, Key.W);
+
+        Assert.Equal(isTheMenus, isUsed);
+    }
+
+    [Fact]
+    public void GivenAPausedGame_WhenTheMenuOpens_ThenItSaysSoAndTheGameStaysPaused()
+    {
+        InitializeOrSkip();
+        _clock.IsPaused = true;
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.Contains("Thegameispaused.", ReadText(), StringComparison.Ordinal);
+        Assert.True(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void WhenTheMenuIsDrawn_ThenOneSeeThroughSurfaceIsInEachPlace()
+    {
+        InitializeOrSkip();
+
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        var surfaces = FindSurfaces();
+        Assert.True(HasSurface(UiColors.BackgroundRaised));
+        Assert.True(HasSurface(UiColors.BackgroundPanel));
+        Assert.Equal(MenuWidth * WholeMenuHeight, surfaces.Sum(static surface => GetArea(surface)));
+        Assert.DoesNotContain(surfaces, surface => surfaces.Any(other => AreOverlapping(surface, other)));
+    }
+
+    [Theory]
+    [InlineData(93, false, false)]
+    [InlineData(94, true, false)]
+    [InlineData(120, true, true)]
+    public void GivenALowScreen_WhenTheMenuIsDrawn_ThenItStaysInTheGameWithWhatFits(
+        int height,
+        bool isHintShown,
+        bool areKeysShown)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+
+        UiTestFrame.Begin(Width, height, 1);
+        DevUi.Show(new GpuViewport { Size = new Vector2(Width, height) });
+
+        var text = ReadText();
+        Assert.StartsWith("DebugProfile", text, StringComparison.Ordinal);
+        Assert.Equal(isHintShown, text.Contains("Thegameruns", StringComparison.Ordinal));
+        Assert.Equal(areKeysShown, text.Contains("EscClose", StringComparison.Ordinal));
+        Assert.True(FindMenuOutline().BottomRight.Y <= height);
+    }
+
+    [Fact]
+    public void GivenANarrowScreen_WhenTheMenuIsDrawn_ThenItIsAsWideAsTheSafeArea()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        var gameArea = new GpuViewport { Size = new Vector2(200, Height) };
+
+        UiTestFrame.Begin(200, Height, 1);
+        DevUi.Show(gameArea);
+
+        var outline = FindMenuOutline();
+        var safeArea = Ui.GetSafeArea(gameArea);
+        Assert.Equal(safeArea.Position.X, outline.TopLeft.X);
+        Assert.Equal(safeArea.Size.X, outline.BottomRight.X - outline.TopLeft.X);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenTheUiStartsAgain_ThenItIsClosed()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+
+        DevUi.Shutdown();
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        RunFrame();
+
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        Assert.False(Down(Key.Enter));
+    }
+
+    private static void ShowProfilePage()
+    {
+        _ = Down(Key.Grave);
+        _ = Down(Key.Enter);
+        RunFrame();
+    }
+
+    private static void ShowAtScale(int scale)
+    {
+        UiTestFrame.Begin(Width, Height, scale);
+        DevUi.Show(GameArea);
+    }
+
+    private static bool HasChevron()
+    {
+        return FindQuads(UiColors.OnAccent).Any(static quad => !UiTestFont.IsGlyph(quad) && quad.BottomRight - quad.TopLeft == new Vector2(UiSizes.Chevron));
+    }
+
+    private static Shape FindMenuOutline()
+    {
+        return Assert.Single(Ui.State.Shapes.Items.ToArray(), static quad => quad.BorderColor == UiColors.Accent);
+    }
+}

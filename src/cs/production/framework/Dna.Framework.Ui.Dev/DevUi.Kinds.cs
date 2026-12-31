@@ -128,7 +128,7 @@ public static partial class DevUi
         ref var kinds = ref State.Kinds;
         var bottomRight = layout.Window.Position + layout.Window.Size;
         var position = new Vector2(layout.Window.Position.X, bottomRight.Y - layout.HintsHeight - layout.LegendHeight);
-        AddRowLine(layout, position.Y);
+        AddRowLine(layout.Window, position.Y);
         var topLeft = position + new Vector2(UiSizes.Space2, UiSizes.Space1);
         var cursor = Vector2.Zero;
         for (var index = 0; index < kinds.Names.Count; index++)

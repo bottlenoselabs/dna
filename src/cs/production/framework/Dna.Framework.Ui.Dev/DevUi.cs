@@ -32,6 +32,7 @@ public static partial class DevUi
         }
 
         ref var state = ref State;
+        state.Menu = default;
         SwitchTimeline(ref state.Timeline, false);
         state.Timeline = default;
         state.Kinds.Numbers.Destroy();
@@ -45,14 +46,14 @@ public static partial class DevUi
             return false;
         }
 
-        ref var timeline = ref State.Timeline;
+        ref var state = ref State;
         if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Grave)
         {
-            SwitchTimeline(ref timeline, !timeline.IsShown);
+            SwitchMenuOrTimeline(ref state);
             return true;
         }
 
-        if (!timeline.IsFocused)
+        if (!state.Menu.IsShown && !state.Timeline.IsFocused)
         {
             return false;
         }
@@ -60,10 +61,10 @@ public static partial class DevUi
         switch (inputEvent.Type)
         {
             case InputEventType.KeyDown or InputEventType.KeyRepeat:
-                HandleTimelineKey(ref timeline, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
+                HandleKey(ref state, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
                 return true;
             case InputEventType.MouseButtonDown:
-                HandleTimelinePress(ref timeline, inputEvent);
+                HandlePress(ref state, inputEvent);
                 return true;
             case InputEventType.MouseMove or InputEventType.MouseWheel:
                 return true;
@@ -93,13 +94,67 @@ public static partial class DevUi
             return;
         }
 
-        if (!State.Timeline.IsShown)
+        ref readonly var state = ref State;
+        if (!state.Menu.IsShown && !state.Timeline.IsShown)
         {
             return;
         }
 
         Profiler.Begin("DevUi"u8);
-        ShowTimeline(ref Ui.State, gameArea);
+        if (state.Menu.IsShown)
+        {
+            ShowMenu(gameArea);
+        }
+        else
+        {
+            ShowTimeline(ref Ui.State, gameArea);
+        }
+
         Profiler.End();
+    }
+
+    private static void SwitchMenuOrTimeline(ref DevUiState state)
+    {
+        if (state.Timeline.IsShown)
+        {
+            SwitchTimeline(ref state.Timeline, false);
+            return;
+        }
+
+        SwitchMenu(ref state.Menu, !state.Menu.IsShown);
+    }
+
+    private static void HandleKey(
+        ref DevUiState state,
+        Key key,
+        bool isRepeated)
+    {
+        if (state.Menu.IsShown)
+        {
+            if (!isRepeated)
+            {
+                HandleMenuKey(ref state, key);
+            }
+
+            return;
+        }
+
+        state.Timeline.HasHadAKeyDown |= !isRepeated;
+        if (state.Timeline.HasHadAKeyDown)
+        {
+            HandleTimelineKey(ref state.Timeline, key, isRepeated);
+        }
+    }
+
+    private static void HandlePress(ref DevUiState state, in InputEvent inputEvent)
+    {
+        if (state.Menu.IsShown)
+        {
+            HandleMenuPress(ref state, inputEvent);
+        }
+        else
+        {
+            HandleTimelinePress(ref state.Timeline, inputEvent);
+        }
     }
 }
