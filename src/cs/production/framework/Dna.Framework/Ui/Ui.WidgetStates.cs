@@ -35,16 +35,12 @@ public static partial class Ui
         state.TextFieldId = 0;
         state.IsTypingCancelled = false;
         state.IsMotionReduced = false;
-        state.AreSettingsRead = false;
-        state.SafeAreaPercent = GameUi.DefaultSafeAreaPercent;
-        state.GameScreen = new GameUiScreen { Hint = StringBounded.Create(Memory.Allocator, GameUi.HintCapacity) };
+        state.SafeAreaPercent = DefaultSafeAreaPercent;
     }
 
     private static void ShutdownWidgetStates()
     {
         ref var state = ref State;
-        state.GameScreen.Hint.Destroy();
-        state.GameScreen = default;
         state.Text.Destroy();
         state.TypedSoon.Destroy();
         state.Typed.Destroy();

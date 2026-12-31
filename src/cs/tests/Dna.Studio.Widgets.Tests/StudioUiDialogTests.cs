@@ -154,6 +154,19 @@ public sealed class StudioUiDialogTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnOpenDialog_WhenBackspaceIsPressed_ThenItStaysOpen()
+    {
+        Initialize(isDrawn: false);
+        Open();
+
+        Assert.True(Down(Key.Backspace));
+        Show();
+
+        Assert.True(_isOpen);
+        Assert.True(_isShown);
+    }
+
+    [Fact]
     public void GivenAnOpenDialogWithAPrimaryButton_WhenEnterIsPressed_ThenTheButtonHasFocusAndIsClicked()
     {
         Initialize(isDrawn: false);

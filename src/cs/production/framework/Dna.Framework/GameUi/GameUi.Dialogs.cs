@@ -36,7 +36,7 @@ public static partial class GameUi
         in GameUiDialogOptions options)
     {
         ref var state = ref Ui.State;
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (!IsInScreen(ref state) || screen.IsMenuOpen)
         {
             Checks.Fail("GameUi.Dialog goes between GameUi.BeginScreen and GameUi.EndScreen, after GameUi.EndMenu."u8);
@@ -50,7 +50,7 @@ public static partial class GameUi
 
         var id = Ui.GetId(title);
         var isNew = !IsUnderDialog(ref state) || screen.DialogId != id;
-        if (!isNew && IsCancelled(ref state))
+        if (!isNew && IsCancelled())
         {
             isOpen = false;
             CloseDialog(ref state);
@@ -67,6 +67,7 @@ public static partial class GameUi
 
         screen.DialogId = id;
         screen.DialogFrame = state.FrameCount;
+        state.FocusArrows = UiFocusArrows.LeftAndRight;
         screen.HoveredId = 0;
         state.Focusable = default;
         var lineHeight = UiTextStyles.GetLineHeight(UiTextStyle.GameBody);
@@ -142,12 +143,12 @@ public static partial class GameUi
 
     private static bool IsUnderDialog(ref UiState state)
     {
-        return state.GameScreen.DialogId != 0 && state.GameScreen.DialogFrame == state.FrameCount - 1;
+        return Screen.DialogId != 0 && Screen.DialogFrame == state.FrameCount - 1;
     }
 
     private static void CloseDialog(ref UiState state)
     {
-        state.GameScreen.DialogId = 0;
+        Screen.DialogId = 0;
         state.FocusedId = 0;
         TakeInput(ref state);
     }
@@ -160,7 +161,7 @@ public static partial class GameUi
     {
         ref var state = ref Ui.State;
         var id = Ui.GetId(label);
-        if (state.FocusedId == 0 && state.GameScreen.IsConfirmFocused == isConfirm)
+        if (state.FocusedId == 0 && Screen.IsConfirmFocused == isConfirm)
         {
             state.FocusedId = id;
         }
@@ -175,7 +176,7 @@ public static partial class GameUi
             ref state,
             id,
             isHovered);
-        ref var screen = ref state.GameScreen;
+        ref var screen = ref Screen;
         if (isFocused && screen.IsConfirmFocused != isConfirm)
         {
             screen.IsConfirmFocused = isConfirm;

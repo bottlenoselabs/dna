@@ -230,6 +230,28 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public void GivenAGameThatReadItsSettings_WhenItsWindowFillsTheScreenInItsLastFrame_ThenItIsKept()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16]),
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions { FrameCount = 1 }
+        };
+
+        Assert.Equal(0, App.Run<FullScreenGame>(appOptions));
+
+        Assert.Equal(90, FullScreenGame.KeptBeforeTheFrameEnds);
+        Assert.Equal(1, FullScreenGame.KeptAfterTheFrame);
+        Assert.False(App.SharedState.IsFullScreenRead);
+    }
+
+    [Fact]
     public void WhenAGameMakesArraysInItsFramesMemory_ThenEachLivesUntilItsFrameIsFinished()
     {
         Memory.Shutdown();

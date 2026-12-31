@@ -20,6 +20,7 @@ public sealed class StudioUiGameScreenTests : IDisposable
     public void Dispose()
     {
         StudioUi.Shutdown();
+        GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
         LogMessages.Release();

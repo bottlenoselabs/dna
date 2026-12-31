@@ -19,6 +19,9 @@ public static partial class Ui
         state.Focusable = default;
         state.IsFocusMovedSoon = false;
         state.IsFocusMoved = false;
+        state.FocusArrows = UiFocusArrows.None;
+        state.TabChangeSoon = UiTabChange.None;
+        state.TabChange = UiTabChange.None;
         state.KeysSoon = default;
         state.Keys = default;
         state.ContextMenuKeyIdSoon = 0;
@@ -39,6 +42,9 @@ public static partial class Ui
         EndFocusThatWasntShown(ref state);
         state.IsFocusMoved = state.IsFocusMovedSoon;
         state.IsFocusMovedSoon = false;
+        state.FocusArrows = UiFocusArrows.None;
+        state.TabChange = state.TabChangeSoon;
+        state.TabChangeSoon = UiTabChange.None;
         state.Keys = state.KeysSoon;
         state.KeysSoon = default;
         state.ContextMenuKeyId = state.ContextMenuKeyIdSoon;
@@ -60,16 +66,28 @@ public static partial class Ui
             return true;
         }
 
-        var isTyped = IsTyping(ref state) && key is Key.Q or Key.E;
-        if (!isRepeat && GameUi.IsScreenShown(ref state) && !isTyped)
+        var tabChange = GetTabChange(ref state, key);
+        if (!isRepeat && tabChange != UiTabChange.None)
         {
-            GameUi.ChooseTab(ref state, key);
+            state.TabChangeSoon = tabChange;
         }
 
         return HandleFocusKey(
             ref state,
             key,
             isRepeat) || IsModalShown(ref state);
+    }
+
+    private static UiTabChange GetTabChange(ref UiState state, Key key)
+    {
+        return key switch
+        {
+            Key.PageUp => UiTabChange.Previous,
+            Key.PageDown => UiTabChange.Next,
+            Key.Q when !IsTyping(ref state) => UiTabChange.Previous,
+            Key.E when !IsTyping(ref state) => UiTabChange.Next,
+            _ => UiTabChange.None
+        };
     }
 
     private static bool HandleFocusKey(
@@ -105,10 +123,12 @@ public static partial class Ui
             case Key.Tab:
                 MoveFocus(ref state, GetNextFocusedId(ref state, state.IsLeftShiftDown || state.IsRightShiftDown));
                 return true;
-            case Key.UpArrow or Key.LeftArrow when GameUi.MovesFocus(ref state, key):
+            case Key.UpArrow when state.FocusArrows == UiFocusArrows.UpAndDown:
+            case Key.LeftArrow when state.FocusArrows == UiFocusArrows.LeftAndRight:
                 MoveFocus(ref state, GetNextFocusedId(ref state, true));
                 return true;
-            case Key.DownArrow or Key.RightArrow when GameUi.MovesFocus(ref state, key):
+            case Key.DownArrow when state.FocusArrows == UiFocusArrows.UpAndDown:
+            case Key.RightArrow when state.FocusArrows == UiFocusArrows.LeftAndRight:
                 MoveFocus(ref state, GetNextFocusedId(ref state, false));
                 return true;
             case Key.Enter or Key.KeypadEnter when IsEnterForNewLine(ref state):

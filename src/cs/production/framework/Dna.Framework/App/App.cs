@@ -212,6 +212,7 @@ public static class App
     {
         Profiler.Begin("App.EndFrame"u8);
         SubmitFrame(number);
+        FullScreenSetting.KeepIfChanged();
         Profiler.End();
     }
 
@@ -921,6 +922,7 @@ public static class App
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;
+        SharedState.IsFullScreenRead = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
         StudioView.Shutdown();

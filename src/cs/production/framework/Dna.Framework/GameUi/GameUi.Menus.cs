@@ -102,7 +102,7 @@ public static partial class GameUi
         var uiScale = state.Scale;
         state.Scale = GetScale(ref state);
         var screenSize = state.ScreenSize / state.Scale;
-        var bottomRight = screenSize - GetMargin(ref state, screenSize);
+        var bottomRight = screenSize - Ui.GetSafeAreaMargin(screenSize);
         var size = GetVersionSize(version);
         AddPlate(bottomRight - size, size);
         AddVersion(bottomRight, version);
@@ -111,7 +111,7 @@ public static partial class GameUi
 
     private static void AddVersion(StringSpan version)
     {
-        ref readonly var screen = ref Ui.State.GameScreen;
+        ref readonly var screen = ref Screen;
         AddVersion(screen.Size - screen.Margin, version);
     }
 
@@ -160,7 +160,7 @@ public static partial class GameUi
             dialogOptions);
         if (isQuitConfirmed)
         {
-            Ui.SetWidgetNumbers(Ui.State.GameScreen.ListId, Vector2.Zero);
+            Ui.SetWidgetNumbers(Screen.ListId, Vector2.Zero);
         }
 
         EndScreen();

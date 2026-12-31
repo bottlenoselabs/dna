@@ -28,6 +28,7 @@ public static partial class Ui
         layer.IsHidden = options.IsHidden;
         layer.IsModal = options.IsModal;
         layer.IsCancellable = options.IsCancellable;
+        layer.IsCancelledByBackspace = options.IsCancelledByBackspace;
         layer.OuterIndex = state.LayerIndex;
         state.LayerIndex = index;
         PushHash(id);
@@ -183,8 +184,8 @@ public static partial class Ui
 
     private static bool TryCancelLayer(ref UiState state, Key key)
     {
-        var isGameBack = key == Key.Backspace && GameUi.IsScreenShown(ref state) && !IsTyping(ref state);
-        if (key != Key.Escape && !isGameBack)
+        var isBackspace = key == Key.Backspace && !IsTyping(ref state);
+        if (key != Key.Escape && !isBackspace)
         {
             return false;
         }
@@ -200,7 +201,7 @@ public static partial class Ui
             }
         }
 
-        if (top < 0 || (isGameBack && state.Layers[top].Level != UiLayerLevel.GameScreen))
+        if (top < 0 || (isBackspace && !state.Layers[top].IsCancelledByBackspace))
         {
             return false;
         }

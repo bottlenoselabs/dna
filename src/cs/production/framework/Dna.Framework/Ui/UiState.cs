@@ -29,6 +29,8 @@ public struct UiState
     public UiNeighbors Focusable;
     public bool IsFocusMoved;
     public bool IsNextFocused;
+    public UiFocusArrows FocusArrows;
+    public UiTabChange TabChange;
     public uint FocusLayerId;
     public uint LayerUnderMouseId;
     public uint ContextMenuKeyId;
@@ -38,8 +40,6 @@ public struct UiState
     public bool HasCommandText;
     public bool IsTypingCancelled;
     public bool IsMotionReduced;
-    public bool AreSettingsRead;
-    public bool IsFullScreenKept;
     public StringBounded Typed;
 
     internal ArrayBoundedInline<UiRectangle, UiClips> Clips;
@@ -64,6 +64,7 @@ public struct UiState
     internal Key FocusKey;
     internal bool IsFocusMovedSoon;
     internal UiKeys KeysSoon;
+    internal UiTabChange TabChangeSoon;
     internal uint ContextMenuKeyIdSoon;
     internal StringBounded TypedSoon;
     internal bool IsLeftControlDown;
@@ -77,9 +78,6 @@ public struct UiState
     internal bool IsModal;
     internal UiLayerLevel ModalLevel;
     internal uint ReturnFocusId;
-    internal GameUiScreen GameScreen;
-    internal DevUiTimeline Timeline;
-    internal DevUiKinds Kinds;
     internal float SafeAreaPercent;
     internal HashMapBounded<HashKey<uint>, Vector2> WidgetStates;
     internal StringBounded Text;

@@ -12,6 +12,6 @@ public static partial class GameUi
         state.IsPressed = false;
         state.IsReleased = false;
         state.HeldId = 0;
-        state.GameScreen.TabToChooseId = 0;
+        Screen.TabToChooseId = 0;
     }
 }

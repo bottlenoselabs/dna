@@ -28,6 +28,7 @@ public sealed class DevUiTimelineTests : IDisposable
     public void Dispose()
     {
         Multiplayer.IsClient = false;
+        DevUi.Shutdown();
         Ui.Shutdown();
         Profiler.Stop();
         ProfiledFrames.MarkNext();
@@ -185,7 +186,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         AddBatch(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(2));
         RunFrame();
-        var first = Ui.State.Timeline.FrameNumber;
+        var first = DevUi.State.Timeline.FrameNumber;
 
         for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
         {
@@ -194,7 +195,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         RunFrame();
 
-        Assert.Equal(first + 1, Ui.State.Timeline.FrameNumber);
+        Assert.Equal(first + 1, DevUi.State.Timeline.FrameNumber);
     }
 
     [Fact]
@@ -204,6 +205,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Grave);
         RunFrame();
 
+        DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         RunFrame();
@@ -262,7 +264,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         RunFrame(40);
 
-        var safeArea = GameUi.GetSafeArea(GameArea);
+        var safeArea = Ui.GetSafeArea(GameArea);
         var surfaces = FindSurfaces();
         var covered = surfaces.Sum(static surface => GetArea(surface));
         Assert.Equal(safeArea.Size.X * safeArea.Size.Y, covered, 1f);
@@ -276,6 +278,7 @@ public sealed class DevUiTimelineTests : IDisposable
     public void WhenTheTimelineIsDrawn_ThenAFifthOfTheGameIsSeenThroughItInEachColorFormat(GpuFormat format, float opacity)
     {
         InitializeOrSkip();
+        DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(format).IsError);
         _ = Down(Key.Grave);
@@ -309,6 +312,7 @@ public sealed class DevUiTimelineTests : IDisposable
     public void GivenAUiThatIsFull_WhenTheTimelineIsDrawn_ThenOnlyBlocksAreLeftOut()
     {
         InitializeOrSkip();
+        DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, new UiOptions { MaximumQuadCount = 300 }).IsError);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
@@ -322,7 +326,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         RunFrame();
 
-        var outline = GameUi.GetSafeArea(GameArea);
+        var outline = Ui.GetSafeArea(GameArea);
         Assert.Equal(300, Ui.State.Shapes.Count);
         Assert.True(HasOutline(outline.Size, UiColors.Accent));
         Assert.True(HasColor(DevUiColors.BlockOther));
@@ -334,6 +338,7 @@ public sealed class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
 
+        DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         _ = Down(Key.Grave);
@@ -371,7 +376,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         DevUi.Show(gameArea);
 
-        var safeArea = GameUi.GetSafeArea(gameArea);
+        var safeArea = Ui.GetSafeArea(gameArea);
         Assert.Equal(hasLegend, HasColor(DevUiColors.Block16));
         foreach (var quad in Ui.State.Shapes.Items)
         {
@@ -447,19 +452,19 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Grave);
         RunFrame();
         RunFrame();
-        var first = Ui.State.Timeline.FrameNumber;
+        var first = DevUi.State.Timeline.FrameNumber;
 
         for (var frame = 0; frame < 14; frame++)
         {
             RunFrame();
         }
 
-        var beforeTheQuarter = Ui.State.Timeline.FrameNumber;
+        var beforeTheQuarter = DevUi.State.Timeline.FrameNumber;
         RunFrame();
         RunFrame();
 
         Assert.Equal(first, beforeTheQuarter);
-        Assert.True(Ui.State.Timeline.FrameNumber > first);
+        Assert.True(DevUi.State.Timeline.FrameNumber > first);
     }
 
     [Theory]
@@ -549,7 +554,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Grave);
         RunFrame();
         RunFrame();
-        var size = GameUi.GetSafeArea(GameArea).Size;
+        var size = Ui.GetSafeArea(GameArea).Size;
         var hadFocus = HasOutline(size, UiColors.Accent);
         var isUsed = Down(Key.W);
 
@@ -563,7 +568,7 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.False(Down(Key.LeftArrow));
         Assert.False(Down(Key.Escape));
         Assert.True(HasOutline(size, UiColors.BorderStrong));
-        Assert.False(Ui.State.Timeline.IsBlockSelected);
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
     }
 
     [Theory]
@@ -625,14 +630,14 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.RightArrow);
 
         _ = Down(Key.DownArrow);
-        var below = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        var below = (DevUi.State.Timeline.SelectedThread, GetSelectedName());
         _ = Down(Key.DownArrow);
-        var last = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        var last = (DevUi.State.Timeline.SelectedThread, GetSelectedName());
         _ = Down(Key.DownArrow);
-        var afterTheLast = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        var afterTheLast = (DevUi.State.Timeline.SelectedThread, GetSelectedName());
         _ = Down(Key.UpArrow);
         _ = Down(Key.UpArrow);
-        var above = (Ui.State.Timeline.SelectedThread, GetSelectedName());
+        var above = (DevUi.State.Timeline.SelectedThread, GetSelectedName());
 
         Assert.Equal((1, "Middle"), below);
         Assert.Equal((3, "Far"), last);
@@ -645,7 +650,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var held = Ui.State.Timeline.FrameNumber;
+        var held = DevUi.State.Timeline.FrameNumber;
         _ = Down(Key.RightArrow);
 
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
@@ -653,7 +658,7 @@ public sealed class DevUiTimelineTests : IDisposable
             RunFrame();
         }
 
-        var whileHeld = Ui.State.Timeline.FrameNumber;
+        var whileHeld = DevUi.State.Timeline.FrameNumber;
         var name = GetSelectedName();
         _ = Down(Key.Escape);
         RunFrame();
@@ -666,7 +671,7 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.Equal(held, whileHeld);
         Assert.Equal("Wind", name);
         Assert.True(isDrawnAtOnce);
-        Assert.True(Ui.State.Timeline.FrameNumber > held + Profiler.KeptFrameCount);
+        Assert.True(DevUi.State.Timeline.FrameNumber > held + Profiler.KeptFrameCount);
     }
 
     [Fact]
@@ -674,7 +679,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var held = Ui.State.Timeline.FrameNumber;
+        var held = DevUi.State.Timeline.FrameNumber;
         _ = Down(Key.RightArrow);
 
         _ = Down(Key.Grave);
@@ -685,8 +690,8 @@ public sealed class DevUiTimelineTests : IDisposable
             RunFrame();
         }
 
-        Assert.False(Ui.State.Timeline.IsBlockSelected);
-        Assert.NotEqual(held, Ui.State.Timeline.FrameNumber);
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
+        Assert.NotEqual(held, DevUi.State.Timeline.FrameNumber);
         Assert.False(Ui.State.Shapes.Items.IsEmpty);
     }
 
@@ -705,7 +710,7 @@ public sealed class DevUiTimelineTests : IDisposable
             RunFrame();
         }
 
-        Assert.False(Ui.State.Timeline.IsBlockSelected);
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
         Assert.False(Ui.State.Shapes.Items.IsEmpty);
         Assert.Empty(LogMessages.Messages);
     }
@@ -789,7 +794,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.RightArrow);
 
         Assert.Equal("Later", GetSelectedName());
-        Assert.Equal(Profiler.NewestFrameNumber, Ui.State.Timeline.FrameNumber);
+        Assert.Equal(Profiler.NewestFrameNumber, DevUi.State.Timeline.FrameNumber);
     }
 
     [Fact]
@@ -802,14 +807,14 @@ public sealed class DevUiTimelineTests : IDisposable
             _ = Down(Key.DownArrow);
         }
 
-        var selected = Ui.State.Timeline.SelectedThread;
+        var selected = DevUi.State.Timeline.SelectedThread;
         ShowInHalf();
         var outlineCount = FindSelectionOutlines().Length;
         _ = Down(Key.UpArrow);
 
         Assert.Equal(shownWorkerCount + 1, selected);
         Assert.Equal(0, outlineCount);
-        Assert.Equal(shownWorkerCount, Ui.State.Timeline.SelectedThread);
+        Assert.Equal(shownWorkerCount, DevUi.State.Timeline.SelectedThread);
     }
 
     [Fact]
@@ -824,7 +829,7 @@ public sealed class DevUiTimelineTests : IDisposable
             _ = Down(Key.DownArrow);
         }
 
-        Assert.Equal(shownWorkerCount, Ui.State.Timeline.SelectedThread);
+        Assert.Equal(shownWorkerCount, DevUi.State.Timeline.SelectedThread);
     }
 
     [Fact]
@@ -886,7 +891,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         _ = Down(Key.RightArrow);
 
-        Assert.Equal(3, Ui.State.Timeline.LostCount);
+        Assert.Equal(3, DevUi.State.Timeline.LostCount);
     }
 
     [Theory]
@@ -954,7 +959,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var isUsed = Send(InputEventType.KeyRepeat, Key.Z);
 
         Assert.True(isUsed);
-        Assert.Equal(DevUiTimelineZoom.Targets, Ui.State.Timeline.Zoom);
+        Assert.Equal(DevUiTimelineZoom.Targets, DevUi.State.Timeline.Zoom);
     }
 
     [Fact]
@@ -1011,7 +1016,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Escape);
         RunFrame();
 
-        Assert.Equal(DevUiTimelineZoom.WholeFrame, Ui.State.Timeline.Zoom);
+        Assert.Equal(DevUiTimelineZoom.WholeFrame, DevUi.State.Timeline.Zoom);
         Assert.False(Ui.State.Shapes.Items.IsEmpty);
     }
 
@@ -1033,7 +1038,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var shown = Ui.State.Timeline.FrameNumber;
+        var shown = DevUi.State.Timeline.FrameNumber;
         RunFrameWithClock();
         RunFrameWithClock();
 
@@ -1044,7 +1049,7 @@ public sealed class DevUiTimelineTests : IDisposable
         }
 
         Assert.True(_clock.IsPaused);
-        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.Equal(shown, DevUi.State.Timeline.FrameNumber);
         Assert.Contains("Paused", ReadText(), StringComparison.Ordinal);
         Assert.Contains("PResumeEsc", ReadText(), StringComparison.Ordinal);
         Assert.Equal(5, FindWorkerBlocks().Length);
@@ -1055,7 +1060,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var shown = Ui.State.Timeline.FrameNumber;
+        var shown = DevUi.State.Timeline.FrameNumber;
         _ = Down(Key.P);
         RunFrameWithClock();
 
@@ -1066,7 +1071,7 @@ public sealed class DevUiTimelineTests : IDisposable
         }
 
         Assert.False(_clock.IsPaused);
-        Assert.True(Ui.State.Timeline.FrameNumber > shown);
+        Assert.True(DevUi.State.Timeline.FrameNumber > shown);
         Assert.DoesNotContain("Paused", ReadText(), StringComparison.Ordinal);
     }
 
@@ -1151,7 +1156,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var shown = Ui.State.Timeline.FrameNumber;
+        var shown = DevUi.State.Timeline.FrameNumber;
         _ = Down(Key.P);
         _ = Down(Key.RightArrow);
         RunFrameWithClock();
@@ -1163,7 +1168,7 @@ public sealed class DevUiTimelineTests : IDisposable
         }
 
         Assert.True(_clock.IsPaused);
-        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.Equal(shown, DevUi.State.Timeline.FrameNumber);
         Assert.False(Down(Key.P));
     }
 
@@ -1172,7 +1177,7 @@ public sealed class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        var shown = Ui.State.Timeline.FrameNumber;
+        var shown = DevUi.State.Timeline.FrameNumber;
         _ = Down(Key.P);
         _ = Down(Key.RightArrow);
         RunFrameWithClock();
@@ -1184,7 +1189,7 @@ public sealed class DevUiTimelineTests : IDisposable
         }
 
         Assert.False(_clock.IsPaused);
-        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.Equal(shown, DevUi.State.Timeline.FrameNumber);
         Assert.Equal("Wind", GetSelectedName());
     }
 
@@ -1236,7 +1241,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.P);
         RunFrameWithClock();
 
-        Assert.Equal(3, Ui.State.Timeline.LostCount);
+        Assert.Equal(3, DevUi.State.Timeline.LostCount);
     }
 
     [Fact]
@@ -1247,6 +1252,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.P);
         RunFrameWithClock();
 
+        DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         RunFrameWithClock();
@@ -1268,16 +1274,16 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         ProfiledFrames.MarkNext();
         ShowInHalf();
-        var shownWorkerCount = Ui.State.Timeline.ShownWorkerCount;
+        var shownWorkerCount = DevUi.State.Timeline.ShownWorkerCount;
         for (var worker = 1; worker <= MoreWorkers; worker++)
         {
             AddEvent(worker, "Cells"u8, 1, 2, 0);
         }
 
-        Ui.State.Timeline.FrameNumber = 0;
+        DevUi.State.Timeline.FrameNumber = 0;
         RunFrame();
         Assert.InRange(shownWorkerCount, 1, MoreWorkers - 2);
-        Assert.Equal(MoreWorkers, Ui.State.Timeline.ShownWorkerCount);
+        Assert.Equal(MoreWorkers, DevUi.State.Timeline.ShownWorkerCount);
         return shownWorkerCount;
     }
 
@@ -1340,14 +1346,14 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static string GetSelectedName()
     {
-        ref var timeline = ref Ui.State.Timeline;
+        ref var timeline = ref DevUi.State.Timeline;
         Assert.True(timeline.IsBlockSelected);
         return Encoding.UTF8.GetString(Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).Name.AsUtf8());
     }
 
     private static double GetSelectedStart()
     {
-        ref var timeline = ref Ui.State.Timeline;
+        ref var timeline = ref DevUi.State.Timeline;
         _ = Profiler.TryGetFrame(timeline.FrameNumber, out var frameStart, out _);
         var startTicks = Profiler.GetEvent(timeline.SelectedThread, timeline.SelectedNumber).StartTicks - frameStart;
         return Math.Round(startTicks * 1000.0 / Stopwatch.Frequency, 3);
@@ -1359,7 +1365,7 @@ public sealed class DevUiTimelineTests : IDisposable
         for (var press = 0; press < zooms.Length; press++)
         {
             _ = Down(Key.Z);
-            zooms[press] = Ui.State.Timeline.Zoom;
+            zooms[press] = DevUi.State.Timeline.Zoom;
         }
 
         return zooms;
@@ -1402,12 +1408,12 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static float GetTracksLeft()
     {
-        return GameUi.GetSafeArea(GameArea).Position.X + 96;
+        return Ui.GetSafeArea(GameArea).Position.X + 96;
     }
 
     private static float GetTracksWidth()
     {
-        return GameUi.GetSafeArea(GameArea).Size.X - 96 - 44;
+        return Ui.GetSafeArea(GameArea).Size.X - 96 - 44;
     }
 
     private static void InitializeOrSkip()

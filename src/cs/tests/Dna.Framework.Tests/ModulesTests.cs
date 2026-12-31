@@ -30,6 +30,28 @@ public sealed class ModulesTests : IDisposable
     }
 
     [Fact]
+    public void GivenAGameMenuAndBlockKinds_WhenTheModulesStop_ThenBothAreForgotten()
+    {
+        Memory.Shutdown();
+        Assert.False(Modules.Initialize(new ModulesOptions()).IsError);
+        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "The Ui needs a GPU.");
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        DevUi.SetBlockKind("Cells"u8, "Ground"u8);
+        UiTestFrame.Begin(1920, 1080, 1);
+        GameUi.BeginScreen("Game"u8);
+        GameUi.BeginMenu();
+        GameUi.EndMenu();
+        GameUi.EndScreen();
+        var isKept = GameUi.Screen.Hint.IsAlive && DevUi.State.Kinds.Numbers.IsAlive;
+
+        Modules.Shutdown();
+
+        Assert.True(isKept);
+        Assert.Equal(0u, GameUi.Screen.Id);
+        Assert.Equal(0, DevUi.State.Kinds.Names.Count);
+    }
+
+    [Fact]
     public void GivenAMemoryThatIsTooSmall_WhenTheModulesStart_ThenItIsWritten()
     {
         Memory.Shutdown();

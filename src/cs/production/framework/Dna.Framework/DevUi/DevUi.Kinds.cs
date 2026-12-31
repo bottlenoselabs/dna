@@ -17,7 +17,7 @@ public static partial class DevUi
             return;
         }
 
-        ref var kinds = ref Ui.State.Kinds;
+        ref var kinds = ref State.Kinds;
         if (!kinds.Numbers.IsAlive)
         {
             kinds.Numbers = HashMapBounded.Create<StringInline, int>(Memory.Allocator, Profiler.MaximumBlockCount);
@@ -31,12 +31,6 @@ public static partial class DevUi
         }
 
         _ = kinds.Numbers.Set(name, FindOrAddKind(ref kinds, new StringInline(kind)));
-    }
-
-    internal static void DestroyKinds(ref DevUiKinds kinds)
-    {
-        kinds.Numbers.Destroy();
-        kinds = default;
     }
 
     private static int FindOrAddKind(ref DevUiKinds kinds, in StringInline kind)
@@ -60,7 +54,7 @@ public static partial class DevUi
 
     private static Vector4 GetBlockColor(in StringInline block)
     {
-        ref var kinds = ref Ui.State.Kinds;
+        ref var kinds = ref State.Kinds;
         if (kinds.Names.Count == 0 || !kinds.Numbers.TryGetValue(block, out var number))
         {
             return DevUiColors.BlockOther;
@@ -71,7 +65,7 @@ public static partial class DevUi
 
     private static bool TryGetKind(in StringInline block, out StringInline kind)
     {
-        ref var kinds = ref Ui.State.Kinds;
+        ref var kinds = ref State.Kinds;
         kind = default;
         if (kinds.Names.Count == 0 || !kinds.Numbers.TryGetValue(block, out var number) || number == OtherKind)
         {
@@ -108,7 +102,7 @@ public static partial class DevUi
 
     private static float GetLegendHeight(float width)
     {
-        ref var kinds = ref Ui.State.Kinds;
+        ref var kinds = ref State.Kinds;
         if (kinds.Names.Count == 0)
         {
             return 0;
@@ -131,7 +125,7 @@ public static partial class DevUi
             return;
         }
 
-        ref var kinds = ref Ui.State.Kinds;
+        ref var kinds = ref State.Kinds;
         var bottomRight = layout.Window.Position + layout.Window.Size;
         var position = new Vector2(layout.Window.Position.X, bottomRight.Y - layout.HintsHeight - layout.LegendHeight);
         AddRowLine(layout, position.Y);

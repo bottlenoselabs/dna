@@ -16,7 +16,9 @@ public sealed class GameUiSettingsTests : IDisposable
 
     public void Dispose()
     {
+        App.SharedState.IsFullScreenRead = false;
         Audio.Shutdown();
+        GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
     }
@@ -26,7 +28,7 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
 
-        var safeArea = GameUi.GetSafeArea(Area);
+        var safeArea = Ui.GetSafeArea(Area);
 
         AssertIsNear(new Vector2(150, 90), safeArea.Position);
         AssertIsNear(new Vector2(900, 720), safeArea.Size);
@@ -61,20 +63,20 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
         ShowSafeArea();
-        var row = Ui.State.GameScreen.List;
+        var row = GameUi.Screen.List;
         var railEnd = new Vector2(row.Position.X + row.Size.X - 140, row.Position.Y + 40);
         Send(InputEventType.MouseMove, railEnd);
         Send(InputEventType.MouseButtonDown, railEnd);
         ShowSafeArea();
         ShowSafeArea();
         Assert.True(GameUi.SafeAreaPercent > 95);
-        Assert.Equal(row.Position, Ui.State.GameScreen.List.Position);
+        Assert.Equal(row.Position, GameUi.Screen.List.Position);
         Send(InputEventType.MouseButtonUp, railEnd);
         ShowSafeArea();
 
         ShowSafeArea();
 
-        Assert.True(Ui.State.GameScreen.List.Position.X < row.Position.X);
+        Assert.True(GameUi.Screen.List.Position.X < row.Position.X);
     }
 
     [Theory]
@@ -117,8 +119,8 @@ public sealed class GameUiSettingsTests : IDisposable
         SetTestGameId();
         SetDisplay(true, 120);
         _ = ClickVolumesStart(1);
-        GameUi.WriteNumber("volume.txt"u8, 80);
-        GameUi.WriteNumber("effects-volume.txt"u8, 60);
+        KeptNumbers.Write("volume.txt"u8, 80);
+        KeptNumbers.Write("effects-volume.txt"u8, 60);
         Audio.MusicVolumePercent = 100;
 
         GameUi.ReadSettings();
@@ -158,7 +160,7 @@ public sealed class GameUiSettingsTests : IDisposable
         ShowFrameRate();
 
         Assert.Equal(0, App.DisplayFrameRate);
-        Assert.Equal(Ui.State.GameScreen.FocusedRowId, Ui.State.FocusedId);
+        Assert.Equal(GameUi.Screen.FocusedRowId, Ui.State.FocusedId);
         Assert.NotEqual(0u, Ui.State.FocusedId);
     }
 
@@ -182,12 +184,12 @@ public sealed class GameUiSettingsTests : IDisposable
         ShowFrameRate();
 
         var chosen = App.FrameRateTarget;
-        var volume = GameUi.ReadNumber("volume.txt"u8, 90);
+        var volume = KeptNumbers.Read("volume.txt"u8, 90);
         App.FrameRateTarget = 0;
         GameUi.ReadSettings();
         var read = App.FrameRateTarget;
         GameUi.ResetFrameRate();
-        var reset = GameUi.ReadNumber("frame-rate.txt"u8, 90);
+        var reset = KeptNumbers.Read("frame-rate.txt"u8, 90);
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
         Assert.Equal(expected, chosen);
@@ -242,7 +244,7 @@ public sealed class GameUiSettingsTests : IDisposable
         var read = Display.IsFullScreen;
         GameUi.ResetFullScreen();
         ShowFullScreen();
-        var reset = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        var reset = KeptNumbers.Read("full-screen.txt"u8, 90);
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
         Assert.True(chosen);
@@ -256,7 +258,7 @@ public sealed class GameUiSettingsTests : IDisposable
         InitializeOrSkip();
         SetTestGameId();
         SetDisplay(true, 120);
-        GameUi.WriteNumber("full-screen.txt"u8, 1);
+        KeptNumbers.Write("full-screen.txt"u8, 1);
         SetSafeMode(true);
 
         GameUi.ReadSettings();
@@ -264,7 +266,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
         SetSafeMode(false);
         var isFullScreen = Display.IsFullScreen;
-        var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        var kept = KeptNumbers.Read("full-screen.txt"u8, 90);
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
         Assert.False(isFullScreen);
@@ -281,7 +283,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFullScreen();
 
-        var kept = GameUi.ReadNumber("full-screen.txt"u8, 90);
+        var kept = KeptNumbers.Read("full-screen.txt"u8, 90);
         Display.IsFullScreen = false;
         SetDisplay(false, 0);
         PlayerDataFolder.Delete();
@@ -298,7 +300,7 @@ public sealed class GameUiSettingsTests : IDisposable
         SetTestGameId();
         Assert.False(Files.Replace(FileFolder.PlayerData, "number.txt"u8, Encoding.UTF8.GetBytes(text)).IsError);
 
-        var number = GameUi.ReadNumber("number.txt"u8, 90);
+        var number = KeptNumbers.Read("number.txt"u8, 90);
 
         PlayerDataFolder.Delete();
         Assert.Equal(expected, number);
@@ -309,12 +311,12 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         SetTestGameId();
 
-        GameUi.WriteNumber("number.txt"u8, 100);
+        KeptNumbers.Write("number.txt"u8, 100);
 
-        var number = GameUi.ReadNumber("number.txt"u8, 90);
+        var number = KeptNumbers.Read("number.txt"u8, 90);
         PlayerDataFolder.Delete();
         Assert.Equal(100, number);
-        Assert.Equal(90, GameUi.ReadNumber("number.txt"u8, 90));
+        Assert.Equal(90, KeptNumbers.Read("number.txt"u8, 90));
     }
 
     private static void SetTestGameId()
@@ -369,6 +371,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static void ShowFullScreen()
     {
+        FullScreenSetting.KeepIfChanged();
         UiTestFrame.Begin(1920, 1080, 1);
         GameUi.BeginScreen("Settings"u8);
         GameUi.BeginMenu();
@@ -394,7 +397,7 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         _ = ShowVolumes();
         _ = ShowVolumes();
-        var list = Ui.State.GameScreen.List;
+        var list = GameUi.Screen.List;
         var railStart = new Vector2(list.Position.X + list.Size.X - 398, list.Position.Y + 40 + (64 * row));
         Send(InputEventType.MouseMove, railStart);
         Send(InputEventType.MouseButtonDown, railStart);

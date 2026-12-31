@@ -5,12 +5,10 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class GameUi
 {
-    internal const float DefaultSafeAreaPercent = 90;
     private const float SmallestSafeAreaPercent = 80;
     private const float LargestSafeAreaPercent = 100;
     private const float SafeAreaStep = 5;
     private const float VolumeStep = 5;
-    private const int MaximumNumberLength = 3;
 
     internal static float SafeAreaPercent
     {
@@ -30,8 +28,6 @@ public static partial class GameUi
 
     private static StringSpan FrameRatePath => "frame-rate.txt"u8;
 
-    private static StringSpan FullScreenPath => "full-screen.txt"u8;
-
     private static StringSpan VolumePath => "volume.txt"u8;
 
     private static StringSpan MusicVolumePath => "music-volume.txt"u8;
@@ -45,34 +41,18 @@ public static partial class GameUi
             return;
         }
 
-        if (!App.IsSafeMode)
-        {
-            Display.IsFullScreen = ReadNumber(FullScreenPath, 0) != 0;
-        }
-
-        Ui.State.IsFullScreenKept = Display.IsFullScreen;
-        Ui.State.AreSettingsRead = true;
+        FullScreenSetting.Read();
         if (App.IsSafeMode)
         {
             return;
         }
 
-        SafeAreaPercent = ReadNumber(SafeAreaPath, (int)DefaultSafeAreaPercent);
-        IsMotionReduced = ReadNumber(ReduceMotionPath, 0) != 0;
-        App.FrameRateTarget = ReadNumber(FrameRatePath, FrameRates.BestPerformance);
-        Audio.VolumePercent = ReadNumber(VolumePath, Audio.DefaultVolumePercent);
-        Audio.MusicVolumePercent = ReadNumber(MusicVolumePath, Audio.DefaultVolumePercent);
-        Audio.EffectsVolumePercent = ReadNumber(EffectsVolumePath, Audio.DefaultVolumePercent);
-    }
-
-    public static GpuViewport GetSafeArea(in GpuViewport area)
-    {
-        var margin = GetMargin(ref Ui.State, area.Size);
-        return new GpuViewport
-        {
-            Position = area.Position + margin,
-            Size = area.Size - (margin * 2)
-        };
+        SafeAreaPercent = KeptNumbers.Read(SafeAreaPath, (int)Ui.DefaultSafeAreaPercent);
+        IsMotionReduced = KeptNumbers.Read(ReduceMotionPath, 0) != 0;
+        App.FrameRateTarget = KeptNumbers.Read(FrameRatePath, FrameRates.BestPerformance);
+        Audio.VolumePercent = KeptNumbers.Read(VolumePath, Audio.DefaultVolumePercent);
+        Audio.MusicVolumePercent = KeptNumbers.Read(MusicVolumePath, Audio.DefaultVolumePercent);
+        Audio.EffectsVolumePercent = KeptNumbers.Read(EffectsVolumePath, Audio.DefaultVolumePercent);
     }
 
     public static void MenuSafeArea()
@@ -94,7 +74,7 @@ public static partial class GameUi
 
     public static void ResetSafeArea()
     {
-        SetSafeArea(DefaultSafeAreaPercent);
+        SetSafeArea(Ui.DefaultSafeAreaPercent);
     }
 
     public static void MenuReduceMotion()
@@ -200,18 +180,6 @@ public static partial class GameUi
         SetEffectsVolume(Audio.DefaultVolumePercent);
     }
 
-    internal static void KeepFullScreen(ref UiState state)
-    {
-        var isFullScreen = Display.IsFullScreen;
-        if (!state.AreSettingsRead || state.IsFullScreenKept == isFullScreen)
-        {
-            return;
-        }
-
-        state.IsFullScreenKept = isFullScreen;
-        WriteNumber(FullScreenPath, isFullScreen ? 1 : 0);
-    }
-
     private static StringSpan GetFrameRateName(int target)
     {
         return target switch
@@ -227,7 +195,7 @@ public static partial class GameUi
         App.FrameRateTarget = target;
         if (App.IsPlayerDataKept)
         {
-            WriteNumber(FrameRatePath, target);
+            KeptNumbers.Write(FrameRatePath, target);
         }
     }
 
@@ -275,7 +243,7 @@ public static partial class GameUi
     {
         if (App.IsPlayerDataKept)
         {
-            WriteNumber(path, percent);
+            KeptNumbers.Write(path, percent);
         }
     }
 
@@ -284,7 +252,7 @@ public static partial class GameUi
         SafeAreaPercent = percent;
         if (App.IsPlayerDataKept)
         {
-            WriteNumber(SafeAreaPath, (int)percent);
+            KeptNumbers.Write(SafeAreaPath, (int)percent);
         }
     }
 
@@ -293,54 +261,7 @@ public static partial class GameUi
         IsMotionReduced = isReduced;
         if (App.IsPlayerDataKept)
         {
-            WriteNumber(ReduceMotionPath, isReduced ? 1 : 0);
-        }
-    }
-
-    private static Vector2 GetMargin(ref UiState state, Vector2 size)
-    {
-        return size * ((100 - state.SafeAreaPercent) / 200);
-    }
-
-    internal static int ReadNumber(StringSpan path, int numberIfNotKept)
-    {
-        if (!Files.Exists(FileFolder.PlayerData, path))
-        {
-            return numberIfNotKept;
-        }
-
-        Span<byte> text = stackalloc byte[MaximumNumberLength];
-        var file = Files.Open(FileFolder.PlayerData, path);
-        var read = file.Read(text, 0);
-        file.Close();
-        if (!read.TryGetValue(out var length) || length == 0)
-        {
-            return numberIfNotKept;
-        }
-
-        var number = 0;
-        foreach (var digit in text[..length])
-        {
-            if (!char.IsAsciiDigit((char)digit))
-            {
-                return numberIfNotKept;
-            }
-
-            number = (number * 10) + digit - '0';
-        }
-
-        return number;
-    }
-
-    internal static void WriteNumber(StringSpan path, int number)
-    {
-        var text = Memory.LocalStack.CreateStringBounded(MaximumNumberLength);
-        _ = text.AppendFormat("{0}"u8, number);
-        var replaced = Files.Replace(FileFolder.PlayerData, path, text.AsUtf8());
-        text.Destroy();
-        if (replaced.IsError)
-        {
-            Log.Warning("The next game won't have this setting: {0}"u8, replaced.Error);
+            KeptNumbers.Write(ReduceMotionPath, isReduced ? 1 : 0);
         }
     }
 }
