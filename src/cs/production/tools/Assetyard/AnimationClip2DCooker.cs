@@ -4,15 +4,14 @@
 using System.Buffers.Binary;
 using System.Text;
 using System.Text.Json;
-using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard;
 
 internal static class AnimationClip2DCooker
 {
     public const string CookedExtension = ".clip2d";
-    public const int CookedVersion = 1;
-    public const int HeaderSize = (4 * sizeof(int)) + sizeof(float) + sizeof(ulong);
+    public const int CookedVersion = 2;
+    public const int HeaderSize = (4 * sizeof(int)) + sizeof(float);
     public const int KeySize = sizeof(int) + (4 * sizeof(float));
     public const int LargestTrackCount = 64;
 
@@ -48,7 +47,6 @@ internal static class AnimationClip2DCooker
             out var isLooping,
             out var parts,
             out var keys,
-            out var rawHash,
             out var problem))
         {
             CookProblems.Write($"assetyard: The clip '{clipPath}' {problem}.");
@@ -59,8 +57,7 @@ internal static class AnimationClip2DCooker
             durationSeconds,
             isLooping,
             parts,
-            keys,
-            rawHash));
+            keys));
         return true;
     }
 
@@ -68,8 +65,7 @@ internal static class AnimationClip2DCooker
         float durationSeconds,
         bool isLooping,
         List<string> parts,
-        List<AnimationClip2DKey> keys,
-        ulong rawHash)
+        List<AnimationClip2DKey> keys)
     {
         var names = parts.Select(Encoding.UTF8.GetBytes).ToList();
         var namesOffset = HeaderSize + (keys.Count * KeySize);
@@ -79,7 +75,6 @@ internal static class AnimationClip2DCooker
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(8), isLooping ? 1 : 0);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(12), parts.Count);
         BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(16), keys.Count);
-        BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(20), rawHash);
         for (var index = 0; index < keys.Count; index++)
         {
             var key = keys[index];
@@ -105,7 +100,7 @@ internal static class AnimationClip2DCooker
     private static bool TryGetPartsPath(string clipPath, out string partsPath)
     {
         partsPath = string.Empty;
-        if (!TryParse(clipPath, out var document, out _, out _))
+        if (!TryParse(clipPath, out var document, out _))
         {
             return false;
         }
@@ -130,14 +125,13 @@ internal static class AnimationClip2DCooker
         out bool isLooping,
         out List<string> parts,
         out List<AnimationClip2DKey> keys,
-        out ulong rawHash,
         out string problem)
     {
         durationSeconds = 0;
         isLooping = false;
         parts = [];
         keys = [];
-        if (!TryParse(clipPath, out var document, out rawHash, out problem))
+        if (!TryParse(clipPath, out var document, out problem))
         {
             return false;
         }
@@ -362,7 +356,7 @@ internal static class AnimationClip2DCooker
         List<string> parts,
         out string problem)
     {
-        if (!TryParse(partsPath, out var document, out _, out problem))
+        if (!TryParse(partsPath, out var document, out problem))
         {
             return false;
         }
@@ -508,16 +502,12 @@ internal static class AnimationClip2DCooker
     private static bool TryParse(
         string path,
         out JsonDocument document,
-        out ulong rawHash,
         out string problem)
     {
         problem = string.Empty;
-        var raw = File.ReadAllBytes(path);
-        rawHash = FileHash.Create(raw);
         try
         {
-            using var reader = new StreamReader(new MemoryStream(raw), Encoding.UTF8);
-            document = JsonDocument.Parse(reader.ReadToEnd());
+            document = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             return true;
         }
         catch (JsonException exception)

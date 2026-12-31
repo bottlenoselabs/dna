@@ -358,24 +358,6 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void GivenABlend_WhenItsClipIsPosedAtATime_ThenTheBlendEnds()
-    {
-        var character = CreateCharacter(AddStillClip(0, Vector2.Zero));
-        var part = CreatePart(character, default(AnimationPart));
-        _world.Progress();
-        var clip = AddStillClip(0, new Vector2(8, 0));
-        character.Get<AnimationPlaying>() = AnimationPlaying.Create(clip, 4 * StepSeconds);
-        _world.Progress();
-
-        Animation.PoseAt(
-            _world,
-            clip,
-            0);
-
-        AssertNear(new Vector2(8, 0), part.Get<Transform>().Matrix.Translation);
-    }
-
-    [Fact]
     public void GivenACharacterWithNoClip_WhenTheWorldProgresses_ThenItsPartIsAtRest()
     {
         var character = _world.CreateEntity().Set(Transform.Identity).Set(default(AnimationPlaying));
@@ -404,7 +386,7 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void GivenAsManyClipsAsThereCanBe_WhenAnotherIsAdded_ThenItIsAnErrorAndTheOthersStay()
     {
-        var clip = AddClipOfTwoTracks();
+        var clip = AddStillClip(0, new Vector2(8, 0));
         FillClips();
         var options = new AnimationClipOptions { DurationSeconds = 1 };
 
@@ -412,7 +394,13 @@ public sealed class AnimationTests : IDisposable
 
         Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
         Assert.Equal(MaximumClipCount, _clips.Count);
-        AssertKeySeconds(clip, 0, [0, 1]);
+        _clips.GetPose(
+            clip,
+            0,
+            0,
+            out _,
+            out var offset);
+        Assert.Equal(new Vector2(8, 0), offset);
     }
 
     [Fact]
@@ -427,14 +415,13 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void GivenClipsWithEdits_WhenTheyAreDestroyed_ThenTheirMemoryIsFreed()
+    public void GivenClips_WhenTheyAreDestroyed_ThenTheirMemoryIsFreed()
     {
         var liveCount = Memory.Allocator.LiveCount;
         var clips = AnimationClips.Create(2);
-        var clip = clips.AddFromFile("animation/wave.clip2d"u8).Value;
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
         Assert.False(clips.AddFromFile("animation/wave.clip2d"u8).IsError);
-        Assert.False(clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
-        Assert.False(clips.RemoveKey(clip, 1, 0).IsError);
+        Assert.False(clips.Add(options, [AnimationKey.Create(0, 0, 0, Vector2.Zero)]).IsError);
 
         clips.Destroy();
 
@@ -563,221 +550,21 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
-    public void WhenAClipIsPosedAtATime_ThenOnlyTheCharactersPlayingItArePosedWithoutAStep()
-    {
-        Span<AnimationKey> keys = stackalloc AnimationKey[2];
-        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
-        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
-        var posed = AddClip(1, isLooping: false, keys);
-        var other = AddClip(1, isLooping: false, keys);
-        var posedCharacter = CreateCharacter(posed);
-        var otherCharacter = CreateCharacter(other);
-        var posedPart = CreatePart(posedCharacter, default(AnimationPart));
-        var otherPart = CreatePart(otherCharacter, default(AnimationPart));
-        _world.Progress();
-
-        Animation.PoseAt(
-            _world,
-            posed,
-            0.5f);
-
-        Assert.Equal(0.5f, posedCharacter.Get<AnimationPlaying>().Seconds);
-        AssertNear(new Vector2(4, 2), posedPart.Get<Transform>().Matrix.Translation);
-        AssertNear(new Vector2(4, 2), posedPart.Get<WorldTransform>().Matrix.Translation);
-        Assert.Equal(StepSeconds, otherCharacter.Get<AnimationPlaying>().Seconds);
-        AssertNear(new Vector2(2, 1), otherPart.Get<WorldTransform>().Matrix.Translation);
-    }
-
-    [Fact]
-    public void GivenAPartThatMovedInAStep_WhenItsClipIsPosedAtATime_ThenItIsNotDrawnBetweenSteps()
+    public void GivenAPartThatMovedInAStep_WhenTheWorldIsPosed_ThenItIsNotDrawnBetweenSteps()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[2];
         keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
         keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
         var clip = AddClip(1, isLooping: false, keys);
-        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
+        var character = CreateCharacter(clip);
+        var part = CreatePart(character, default(AnimationPart));
         _world.Progress();
         _world.Progress();
+        character.Get<AnimationPlaying>().Seconds = 0.5f;
 
-        Animation.PoseAt(
-            _world,
-            clip,
-            0.5f);
+        Animation.Pose(_world);
 
         AssertNear(new Vector2(4, 2), part.Get<WorldTransform>().GetDrawnMatrix(0).Translation);
-    }
-
-    [Fact]
-    public void WhenAClipIsPosedAfterItsEndAndBeforeItsStart_ThenItStopsAtEach()
-    {
-        Span<AnimationKey> keys = stackalloc AnimationKey[1];
-        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
-        var clip = AddClip(1, isLooping: true, keys);
-        var character = CreateCharacter(clip);
-
-        Animation.PoseAt(
-            _world,
-            clip,
-            5);
-        Assert.Equal(1, character.Get<AnimationPlaying>().Seconds);
-
-        Animation.PoseAt(
-            _world,
-            clip,
-            -1);
-        Assert.Equal(0, character.Get<AnimationPlaying>().Seconds);
-    }
-
-    [Fact]
-    public void GivenAClip_WhenAKeyIsAdded_ThenItIsInOrderOfItsTime()
-    {
-        var clip = AddClipOfTwoTracks();
-        var nextClip = AddClipOfTwoTracks();
-        var key = AnimationKey.Create(0, 0.5f, 0, new Vector2(9, 9));
-
-        var added = _clips.AddKey(clip, key);
-
-        Assert.False(added.IsError);
-        Assert.Equal(1, added.Value);
-        AssertKeySeconds(clip, 0, [0, 0.5f, 1]);
-        Assert.Equal(new Vector2(9, 9), _clips.GetKeys(clip, 0)[1].Offset);
-        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
-        AssertKeySeconds(nextClip, 0, [0, 1]);
-        AssertKeySeconds(nextClip, 1, [0.25f, 0.75f]);
-    }
-
-    [Fact]
-    public void GivenAClipOfTwoTracks_WhenAKeyIsAddedToTheSecond_ThenTheFirstKeepsItsKeys()
-    {
-        var clip = AddClipOfTwoTracks();
-        var key = AnimationKey.Create(1, 0.5f, 0, Vector2.Zero);
-
-        Assert.False(_clips.AddKey(clip, key).IsError);
-
-        AssertKeySeconds(clip, 0, [0, 1]);
-        AssertKeySeconds(clip, 1, [0.25f, 0.5f, 0.75f]);
-    }
-
-    [Fact]
-    public void GivenATrackWithoutKeys_WhenAKeyIsAdded_ThenTheTrackHasIt()
-    {
-        var clip = AddClipOfTwoTracks();
-        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
-        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
-        Assert.Equal(0, _clips.GetKeys(clip, 0).Length);
-        var key = AnimationKey.Create(0, 0.5f, 0, Vector2.Zero);
-
-        Assert.False(_clips.AddKey(clip, key).IsError);
-
-        AssertKeySeconds(clip, 0, [0.5f]);
-        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
-    }
-
-    [Fact]
-    public void GivenACharacterThatPlaysAClip_WhenAKeyIsAddedToIt_ThenItsPartMovesThroughTheKey()
-    {
-        var clip = AddClipOfTwoTracks();
-        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
-        var key = AnimationKey.Create(0, 0.5f, 0, new Vector2(9, 9));
-
-        Assert.False(_clips.AddKey(clip, key).IsError);
-        Animation.PoseAt(
-            _world,
-            clip,
-            0.5f);
-
-        AssertNear(new Vector2(9, 9), part.Get<Transform>().Matrix.Translation);
-    }
-
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(0, -0.5f)]
-    [InlineData(0, 1.5f)]
-    [InlineData(0, float.NaN)]
-    [InlineData(2, 0.5f)]
-    [InlineData(-1, 0.5f)]
-    public void WhenAKeyThatDoesNotFitItsClipIsAdded_ThenItIsAnErrorAndTheKeysStay(int track, float seconds)
-    {
-        var clip = AddClipOfTwoTracks();
-        var key = AnimationKey.Create(track, seconds, 0, Vector2.Zero);
-
-        var added = _clips.AddKey(clip, key);
-
-        Assert.True(added.IsError);
-        Assert.Equal(ErrorCode.OutOfRange, added.Error.Code);
-        AssertKeySeconds(clip, 0, [0, 1]);
-        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
-    }
-
-    [Fact]
-    public void WhenAKeyIsChanged_ThenThePoseChanges()
-    {
-        var clip = AddClipOfTwoTracks();
-        var part = CreatePart(CreateCharacter(clip), default(AnimationPart));
-        var key = AnimationKey.Create(0, 0.5f, QuarterTurn, new Vector2(3, 5));
-
-        Assert.False(_clips.SetKey(clip, 0, key).IsError);
-        Animation.PoseAt(
-            _world,
-            clip,
-            0.5f);
-
-        AssertKeySeconds(clip, 0, [0.5f, 1]);
-        AssertNear(new Vector2(3, 5), part.Get<Transform>().Matrix.Translation);
-        AssertTurnedBy(QuarterTurn, part.Get<Transform>().Matrix);
-    }
-
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 0)]
-    [InlineData(1, 2)]
-    [InlineData(2, 0.5f)]
-    [InlineData(-1, 0.5f)]
-    public void WhenAKeyIsMovedPastTheKeysAroundItOrOutOfItsClip_ThenItIsAnErrorAndTheKeysStay(int index, float seconds)
-    {
-        var clip = AddClipOfTwoTracks();
-        var key = AnimationKey.Create(0, seconds, 0, Vector2.Zero);
-
-        var result = _clips.SetKey(clip, index, key);
-
-        Assert.True(result.IsError);
-        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
-        AssertKeySeconds(clip, 0, [0, 1]);
-    }
-
-    [Fact]
-    public void WhenAKeyIsRemoved_ThenTheOtherTracksAndClipsKeepTheirs()
-    {
-        var clip = AddClipOfTwoTracks();
-        var nextClip = AddClipOfTwoTracks();
-
-        Assert.False(_clips.RemoveKey(clip, 0, 0).IsError);
-
-        AssertKeySeconds(clip, 0, [1]);
-        AssertKeySeconds(clip, 1, [0.25f, 0.75f]);
-        AssertKeySeconds(nextClip, 0, [0, 1]);
-        AssertKeySeconds(nextClip, 1, [0.25f, 0.75f]);
-    }
-
-    [Theory]
-    [InlineData(0, 2)]
-    [InlineData(0, -1)]
-    [InlineData(2, 0)]
-    public void WhenAKeyThatIsNotThereIsRemoved_ThenItIsAnErrorAndTheKeysStay(int track, int index)
-    {
-        var clip = AddClipOfTwoTracks();
-
-        Assert.True(_clips.RemoveKey(clip, track, index).IsError);
-        AssertKeySeconds(clip, 0, [0, 1]);
-    }
-
-    [Fact]
-    public void WhenAKeyIsRemovedFromNoClip_ThenItIsAnErrorAndTheOtherClipsKeysStay()
-    {
-        var clip = AddClipOfTwoTracks();
-
-        Assert.True(_clips.RemoveKey(default, 0, 0).IsError);
-        AssertKeySeconds(clip, 0, [0, 1]);
     }
 
     private static void AssertNear(Vector2 expected, Vector2 actual)
@@ -789,20 +576,6 @@ public sealed class AnimationTests : IDisposable
     {
         var (sin, cos) = Maths.SinCos(angle);
         AssertNear(new Vector2(cos, sin), new Vector2(matrix.M11, matrix.M12));
-    }
-
-    private void AssertKeySeconds(
-        AnimationClip clip,
-        int track,
-        ReadOnlySpan<float> expected)
-    {
-        var keys = _clips.GetKeys(clip, track);
-        Assert.Equal(expected.Length, keys.Length);
-        for (var i = 0; i < keys.Length; i++)
-        {
-            Assert.Equal(track, keys[i].Track);
-            Assert.Equal(expected[i], keys[i].Seconds);
-        }
     }
 
     private AnimationClip AddStillClip(float angle, Vector2 offset)
@@ -818,16 +591,6 @@ public sealed class AnimationTests : IDisposable
         {
             _ = AddStillClip(0, Vector2.Zero);
         }
-    }
-
-    private AnimationClip AddClipOfTwoTracks()
-    {
-        Span<AnimationKey> keys = stackalloc AnimationKey[4];
-        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
-        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 4));
-        keys[2] = AnimationKey.Create(1, 0.25f, 0, Vector2.Zero);
-        keys[3] = AnimationKey.Create(1, 0.75f, 0, Vector2.Zero);
-        return AddClip(1, isLooping: false, keys);
     }
 
     private AnimationClip AddClip(

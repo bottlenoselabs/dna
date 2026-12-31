@@ -29,34 +29,6 @@ public static partial class Animation
         }
     }
 
-    public static void PoseAt(
-        [EndsRef] World world,
-        AnimationClip clip,
-        float seconds)
-    {
-        ref readonly var clips = ref world.Get<AnimationClips>();
-        if (!clips.Has(clip))
-        {
-            return;
-        }
-
-        var clipSeconds = Math.Clamp(seconds, 0, clips.GetDurationSeconds(clip));
-        foreach (var table in world.Query<AnimationPlaying>())
-        {
-            var playing = table.GetSpan<AnimationPlaying>();
-            for (var row = 0; row < playing.Length; row++)
-            {
-                if (playing[row].Clip == clip)
-                {
-                    playing[row].Seconds = clipSeconds;
-                    playing[row].BlendSeconds = 0;
-                }
-            }
-        }
-
-        Pose(world);
-    }
-
     public static void ReloadClips([EndsRef] World world)
     {
         ref var clips = ref world.Get<AnimationClips>();

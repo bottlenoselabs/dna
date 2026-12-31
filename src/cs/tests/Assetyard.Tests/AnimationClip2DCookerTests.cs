@@ -3,7 +3,6 @@
 
 using System.Buffers.Binary;
 using System.Text;
-using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -120,17 +119,6 @@ public sealed class AnimationClip2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         Assert.Equal(cooked, File.ReadAllBytes(cookedPath));
-    }
-
-    [Fact]
-    public void WhenAClipIsCooked_ThenItHasTheHashOfItsRawFile()
-    {
-        WriteClip("""{"parts": "character.parts.json", "durationSeconds": 1}""");
-        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "run.clip2d.json"));
-
-        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
-
-        Assert.Equal(FileHash.Create(raw), BinaryPrimitives.ReadUInt64LittleEndian(ReadCookedClip().AsSpan(20)));
     }
 
     [Theory]

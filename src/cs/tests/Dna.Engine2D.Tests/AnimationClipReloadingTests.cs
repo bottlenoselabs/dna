@@ -9,16 +9,13 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 [Collection(nameof(Memory))]
 public sealed class AnimationClipReloadingTests : IDisposable
 {
-    private const string Raw = "{}";
-    private const int RawHashOffset = 20;
-    private const int SecondKeysOffsetX = 60;
-    private const int FirstNameByte = 72;
+    private const int SecondKeysOffsetX = 52;
+    private const int FirstNameByte = 64;
     private const int DurationOffset = 4;
     private const int MaximumClipCount = 4;
 
     private readonly string _name = $"reloaded-{Guid.NewGuid():N}.clip2d";
     private readonly string _cookedPath;
-    private readonly string _rawPath;
     private readonly byte[] _wave;
     private AnimationClips _clips;
 
@@ -30,10 +27,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
         _wave = File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
-        BinaryPrimitives.WriteUInt64LittleEndian(_wave.AsSpan(RawHashOffset), FileHash.Create(Encoding.UTF8.GetBytes(Raw)));
         File.WriteAllBytes(_cookedPath, _wave);
-        _rawPath = Path.GetFullPath(Path.Combine(cookedFolder, "..", "raw", "animation", _name + ".json"));
-        File.WriteAllText(_rawPath, Raw);
     }
 
     public void Dispose()
@@ -41,7 +35,6 @@ public sealed class AnimationClipReloadingTests : IDisposable
         _clips.Destroy();
         Memory.Shutdown();
         File.Delete(_cookedPath);
-        File.Delete(_rawPath);
     }
 
     [Fact]
@@ -56,8 +49,8 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.False(reloaded.IsError);
         Assert.True(reloaded.Value);
         Assert.Equal(2, _clips.Count);
-        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
-        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(other, 1)[1].Offset);
+        AssertOffsetHalfway(clip, 3.5f);
+        AssertOffsetHalfway(other, 2);
         Assert.True(_clips.TryFindTrack(clip, "Arm"u8, out var arm));
         Assert.Equal(1, arm);
     }
@@ -74,7 +67,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         CookWithOffset(7);
 
         Assert.True(_clips.Reload(clip).Value);
-        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        AssertOffsetHalfway(clip, 3.5f);
     }
 
     [Fact]
@@ -104,24 +97,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.True(_clips.Reload(clip).IsError);
 
         Assert.Equal(liveCount, Memory.Allocator.LiveCount);
-        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
-    }
-
-    [Fact]
-    public void GivenAReloadedClip_WhenKeysAreEdited_ThenTheOtherClipsKeysStay()
-    {
-        var clip = AddClip();
-        var other = AddClip();
-        CookWithOffset(7);
-        Assert.True(_clips.Reload(clip).Value);
-
-        Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
-        Assert.False(_clips.RemoveKey(other, 1, 0).IsError);
-
-        Assert.Equal(1, _clips.GetKeys(clip, 0).Length);
-        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
-        Assert.Equal(0, _clips.GetKeys(other, 0).Length);
-        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(other, 1)[0].Offset);
+        AssertOffsetHalfway(clip, 2);
     }
 
     [Fact]
@@ -133,30 +109,6 @@ public sealed class AnimationClipReloadingTests : IDisposable
 
         Assert.False(reloaded.IsError);
         Assert.False(reloaded.Value);
-    }
-
-    [Fact]
-    public void GivenAClipWithEditsThatAreNotSaved_WhenItIsReloaded_ThenItKeepsThem()
-    {
-        var clip = AddClip();
-        Assert.False(_clips.SetKey(clip, 1, AnimationKey.Create(1, 1, 0, new Vector2(9, 9))).IsError);
-        CookWithOffset(7);
-
-        Assert.False(_clips.Reload(clip).Value);
-
-        Assert.Equal(new Vector2(9, 9), _clips.GetKeys(clip, 1)[1].Offset);
-    }
-
-    [Fact]
-    public void GivenAClipWithAnAddedKey_WhenItIsReloaded_ThenItKeepsTheKey()
-    {
-        var clip = AddClip();
-        Assert.False(_clips.AddKey(clip, AnimationKey.Create(0, 0.5f, 0, Vector2.Zero)).IsError);
-        CookWithOffset(7);
-
-        Assert.False(_clips.Reload(clip).Value);
-
-        Assert.Equal(1, _clips.GetKeys(clip, 0).Length);
     }
 
     [Fact]
@@ -179,11 +131,22 @@ public sealed class AnimationClipReloadingTests : IDisposable
         File.WriteAllText(_cookedPath, "Not a clip.");
 
         Assert.Equal(ErrorCode.FileDamaged, _clips.Reload(clip).Error.Code);
-        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        AssertOffsetHalfway(clip, 2);
 
         CookWithOffset(7);
         Assert.True(_clips.Reload(clip).Value);
-        Assert.Equal(new Vector2(7, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        AssertOffsetHalfway(clip, 3.5f);
+    }
+
+    [Fact]
+    public void GivenAClipOfAnotherVersion_WhenItIsAdded_ThenItsFileIsDamaged()
+    {
+        _wave[0]--;
+        File.WriteAllBytes(_cookedPath, _wave);
+
+        var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("animation/" + _name));
+
+        Assert.Equal(ErrorCode.FileDamaged, added.Error.Code);
     }
 
     [Fact]
@@ -196,7 +159,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.Equal(ErrorCode.NotSupported, _clips.Reload(clip).Error.Code);
 
         Assert.Equal(1, _clips.Count);
-        Assert.Equal(new Vector2(4, 0), _clips.GetKeys(clip, 1)[1].Offset);
+        AssertOffsetHalfway(clip, 2);
         Assert.True(_clips.TryFindTrack(clip, "Body"u8, out _));
     }
 
@@ -213,6 +176,17 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public void WhenNoClipIsReloaded_ThenItsFileIsMissing()
     {
         Assert.Equal(ErrorCode.FileMissing, _clips.Reload(default).Error.Code);
+    }
+
+    private void AssertOffsetHalfway(AnimationClip clip, float offsetX)
+    {
+        _clips.GetPose(
+            clip,
+            1,
+            0.5f,
+            out _,
+            out var offset);
+        Assert.Equal(new Vector2(offsetX, 0), offset);
     }
 
     private AnimationClip AddClip()

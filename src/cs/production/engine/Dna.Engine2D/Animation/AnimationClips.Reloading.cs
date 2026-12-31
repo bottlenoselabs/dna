@@ -44,18 +44,7 @@ public partial struct AnimationClips
             return new Result<bool>(false);
         }
 
-        if (IsCooked(bytes) && RawFile.HasChanged(path, ReadRawHash(bytes)))
-        {
-            return new Result<bool>(false);
-        }
-
         clipState.CookedHash = hash;
-        if (clipState.IsChanged)
-        {
-            Log.Info("The animation clip '{0}' was cooked again, but it keeps its edits that aren't saved."u8, path);
-            return new Result<bool>(false);
-        }
-
         var read = Read(path, bytes, out var reloaded);
         if (read.IsError)
         {

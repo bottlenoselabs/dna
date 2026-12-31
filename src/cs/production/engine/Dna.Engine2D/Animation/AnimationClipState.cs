@@ -11,8 +11,6 @@ internal struct AnimationClipState
     public ArrayFrozen<byte> Names;
     public ArrayFrozen<byte> Path;
     public ulong CookedHash;
-    public ulong RawHash;
     public float DurationSeconds;
     public bool IsLooping;
-    public bool IsChanged;
 }

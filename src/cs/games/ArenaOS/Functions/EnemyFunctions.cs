@@ -16,7 +16,6 @@ public static class EnemyFunctions
     private const int StepsBetweenBursts = 60;
     private const float AimRadiansPerStep = 0.12f;
     private const int StepsPerJump = 150;
-    private const float SpawnedStopDistance = 150;
     private const float NearestStopDistance = 110;
     private const float UnitsBetweenStopDistances = 30;
     private const int StopDistanceCount = 4;
@@ -105,41 +104,6 @@ public static class EnemyFunctions
         }
 
         unmatched.Destroy();
-    }
-
-    public static int Spawn(
-        [EndsRef] World world,
-        SpriteImage image,
-        int count)
-    {
-        ref readonly var map = ref world.Get<Map>();
-        var spawnedCount = 0;
-        while (spawnedCount < count)
-        {
-            var countBefore = spawnedCount;
-            foreach (ref readonly var mapEntity in map.Entities)
-            {
-                if (spawnedCount == count || map.GetKindName(mapEntity.Kind) == MapFunctions.Player)
-                {
-                    continue;
-                }
-
-                var enemy = Create(
-                    world,
-                    image,
-                    MapFunctions.GetPosition(map, mapEntity),
-                    spawnedCount * StepsPerTurn);
-                _ = enemy.Set(CreateChase(SpawnedStopDistance));
-                spawnedCount++;
-            }
-
-            if (spawnedCount == countBefore)
-            {
-                break;
-            }
-        }
-
-        return spawnedCount;
     }
 
     public static Chase CreateChase(float stopDistance)

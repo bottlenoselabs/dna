@@ -12,8 +12,8 @@ public partial struct AnimationClips
 {
     public const int LargestTrackCount = 64;
 
-    private const int CookedVersion = 1;
-    private const int CookedHeaderBytes = (4 * sizeof(int)) + sizeof(float) + sizeof(ulong);
+    private const int CookedVersion = 2;
+    private const int CookedHeaderBytes = (4 * sizeof(int)) + sizeof(float);
     private const int CookedKeyBytes = sizeof(int) + (4 * sizeof(float));
 
     private ArrayBounded<AnimationClipState> _clips;
@@ -105,113 +105,6 @@ public partial struct AnimationClips
         return false;
     }
 
-    [UnscopedRef]
-    public readonly ReadOnlySpan<AnimationKey> GetKeys(AnimationClip clip, int track)
-    {
-        if (!HasTrack(clip, track))
-        {
-            return default;
-        }
-
-        ref readonly var clipState = ref _clips[clip.Number - 1];
-        return GetKeys(clipState, clipState.Tracks[track]);
-    }
-
-    [EndsRef]
-    public readonly Result<int> AddKey(AnimationClip clip, in AnimationKey key)
-    {
-        var check = CheckKey(clip, key);
-        if (check.IsError)
-        {
-            return check.Error;
-        }
-
-        var keys = GetKeys(clip, key.Track);
-        var index = 0;
-        while (index < keys.Length && keys[index].Seconds < key.Seconds)
-        {
-            index++;
-        }
-
-        if (index < keys.Length && keys[index].Seconds == key.Seconds)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "An animation clip's track {0} already has a key at {1} seconds."u8, key.Track, key.Seconds);
-        }
-
-        ref var clipState = ref _clips[clip.Number - 1];
-        ArrayFrozenFunctions.Insert(ref clipState.Keys, clipState.Tracks[key.Track].FirstKey + index, key);
-        ChangeKeyCount(clipState, key.Track, 1);
-        clipState.IsChanged = true;
-        return new Result<int>(index);
-    }
-
-    public readonly Result SetKey(
-        AnimationClip clip,
-        int index,
-        in AnimationKey key)
-    {
-        var check = CheckKey(clip, key);
-        if (check.IsError)
-        {
-            return check.Error;
-        }
-
-        var keys = GetKeys(clip, key.Track);
-        if (index < 0 || index >= keys.Length)
-        {
-            return CreateNoKeyError(key.Track, index);
-        }
-
-        var isAfterPrevious = index == 0 || keys[index - 1].Seconds < key.Seconds;
-        var isBeforeNext = index == keys.Length - 1 || key.Seconds < keys[index + 1].Seconds;
-        if (!isAfterPrevious || !isBeforeNext)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} can't move to {1} seconds: it stays between the keys before and after it."u8, index, key.Seconds);
-        }
-
-        ref var clipState = ref _clips[clip.Number - 1];
-        ref var changed = ref clipState.Keys[clipState.Tracks[key.Track].FirstKey + index];
-        changed.Seconds = key.Seconds;
-        changed.Angle = key.Angle;
-        changed.Offset = key.Offset;
-        clipState.IsChanged = true;
-        return Result.Success;
-    }
-
-    [EndsRef]
-    public readonly Result RemoveKey(
-        AnimationClip clip,
-        int track,
-        int index)
-    {
-        if (index < 0 || index >= GetKeys(clip, track).Length)
-        {
-            return CreateNoKeyError(track, index);
-        }
-
-        ref var clipState = ref _clips[clip.Number - 1];
-        ArrayFrozenFunctions.RemoveAt(ref clipState.Keys, clipState.Tracks[track].FirstKey + index);
-        ChangeKeyCount(clipState, track, -1);
-        clipState.IsChanged = true;
-        return Result.Success;
-    }
-
-    public readonly bool IsSavedAs(AnimationClip clip, ReadOnlySpan<byte> raw)
-    {
-        return FileHash.Create(raw) == _clips[clip.Number - 1].RawHash;
-    }
-
-    public readonly void SetSaved(AnimationClip clip)
-    {
-        _clips[clip.Number - 1].IsChanged = false;
-    }
-
-    public readonly void SetSavedAs(AnimationClip clip, ReadOnlySpan<byte> raw)
-    {
-        _clips[clip.Number - 1].RawHash = FileHash.Create(raw);
-        SetSaved(clip);
-    }
-
     [EndsRef]
     public void Destroy()
     {
@@ -227,7 +120,7 @@ public partial struct AnimationClips
         this = default;
     }
 
-    public readonly float GetDurationSeconds(AnimationClip clip)
+    internal readonly float GetDurationSeconds(AnimationClip clip)
     {
         return _clips[clip.Number - 1].DurationSeconds;
     }
@@ -237,34 +130,18 @@ public partial struct AnimationClips
         return _clips[clip.Number - 1].IsLooping;
     }
 
-    public readonly bool IsChanged(AnimationClip clip)
-    {
-        return _clips[clip.Number - 1].IsChanged;
-    }
-
     public readonly bool Has(AnimationClip clip)
     {
         return !clip.IsNone && clip.Number <= Count;
     }
 
     [UnscopedRef]
-    public readonly StringSpan GetPath(AnimationClip clip)
+    internal readonly StringSpan GetPath(AnimationClip clip)
     {
         return _clips[clip.Number - 1].Path.AsSpan();
     }
 
-    public readonly int GetTrackCount(AnimationClip clip)
-    {
-        return _clips[clip.Number - 1].Tracks.Count;
-    }
-
-    [UnscopedRef]
-    public readonly StringSpan GetTrackName(AnimationClip clip, int track)
-    {
-        return GetTrackName(_clips[clip.Number - 1], track);
-    }
-
-    public readonly void GetPose(
+    internal readonly void GetPose(
         AnimationClip clip,
         int track,
         float seconds,
@@ -310,50 +187,12 @@ public partial struct AnimationClips
         return clip.Names.AsSpan().Slice(trackState.FirstNameByte, trackState.NameBytes);
     }
 
-    private static void ChangeKeyCount(
-        in AnimationClipState clip,
-        int track,
-        int change)
-    {
-        clip.Tracks[track].KeyCount += change;
-        foreach (ref var trackState in clip.Tracks.AsSpan()[(track + 1)..])
-        {
-            trackState.FirstKey += change;
-        }
-    }
-
     private static void Destroy(in AnimationClipState clip)
     {
         clip.Tracks.Destroy();
         clip.Keys.Destroy();
         clip.Names.Destroy();
         clip.Path.Destroy();
-    }
-
-    private static Error CreateNoKeyError(int track, int index)
-    {
-        return Error.Create(ErrorCode.OutOfRange, "An animation clip has no key {0} on its track {1}."u8, index, track);
-    }
-
-    private readonly bool HasTrack(AnimationClip clip, int track)
-    {
-        return Has(clip) && track >= 0 && track < _clips[clip.Number - 1].Tracks.Count;
-    }
-
-    private readonly Result CheckKey(AnimationClip clip, in AnimationKey key)
-    {
-        if (!HasTrack(clip, key.Track))
-        {
-            return Error.Create(ErrorCode.OutOfRange, "An animation clip has no track {0} for a key."u8, key.Track);
-        }
-
-        var duration = _clips[clip.Number - 1].DurationSeconds;
-        if (!(key.Seconds >= 0) || key.Seconds > duration)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "An animation clip's key is at {0} seconds, outside the clip's {1} seconds."u8, key.Seconds, duration);
-        }
-
-        return Result.Success;
     }
 
     private readonly Error CreateFullError()
@@ -398,7 +237,6 @@ public partial struct AnimationClips
         clip.Names = CreateCopy(names);
         clip.Path = CreateCopy(path.AsUtf8());
         clip.CookedHash = FileHash.Create(bytes);
-        clip.RawHash = ReadRawHash(bytes);
         clip.DurationSeconds = options.DurationSeconds;
         clip.IsLooping = options.IsLooping;
         return Result.Success;
@@ -478,11 +316,6 @@ public partial struct AnimationClips
         var copy = ArrayFrozen.Create<T>(Memory.Allocator, items.Length);
         items.CopyTo(copy.AsSpan());
         return copy;
-    }
-
-    private static ulong ReadRawHash(ReadOnlySpan<byte> cooked)
-    {
-        return BinaryPrimitives.ReadUInt64LittleEndian(cooked[20..]);
     }
 
     private static bool IsCooked(ReadOnlySpan<byte> bytes)
