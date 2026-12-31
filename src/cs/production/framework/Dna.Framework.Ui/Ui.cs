@@ -432,7 +432,7 @@ public static partial class Ui
         var pixelsToClip = Matrix4x4.CreateScale(2 / state.ScreenSize.X, -2 / state.ScreenSize.Y, 1) * Matrix4x4.CreateTranslation(-1, 1, 0);
         return new UiFrameDrawer
         {
-            Shapes = state.Shapes.CreateFrameDrawer(
+            Shapes = state.Shapes.CreateDraw(
                 memory,
                 pixelsToClip,
                 state.ScreenSize,

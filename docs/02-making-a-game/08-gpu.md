@@ -354,13 +354,20 @@ var ring = new ShapeOptions
 };
 var plane = shapes.AddPlane(planeToWorld);
 shapes.AddCircle(plane, Vector2.Zero, 10, ring);
-shapes.Draw(commands, worldToClip, imageSize);
+var drawer = shapes.CreateFrameDrawer(
+    worldToClip,
+    imageSize,
+    frame.MemoryCpu,
+    frame.MemoryGpu);
+
+drawer.Draw(commands);
 ```
 
-- **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a batch once in a frame, and make another batch for a second draw.
+- **Add the planes, gradients and shapes again for each drawer,** because `CreateFrameDrawer` forgets them.
+- **A drawer is for its own frame only.** A [draw job](01-game.md#drawing-beside-the-next-update) can draw with it while the next frame adds its shapes.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, as a `ClearColor` is.
-- **A gradient** goes from one color to another. `AddGradient` takes a `ShapeGradientOptions` and returns what a shape's `Gradient` or `BorderGradient` takes in place of its color. Add it again in each frame. Many shapes can have the same one.
+- **A gradient** goes from one color to another. `AddGradient` takes a `ShapeGradientOptions` and returns what a shape's `Gradient` or `BorderGradient` takes in place of its color. Many shapes can have the same one.
   - `Kind` is linear, radial or conical. A conical one turns once around its `Start`, and starts towards its `End`.
   - `Start` and `End` are on the plane. With `IsOnShape`, they're from the shape's middle, and turn with its `Rotation`.
   - `Repeat` says what's past the `End`: the last color, the gradient again, or the gradient back and forth.

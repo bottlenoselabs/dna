@@ -134,32 +134,22 @@ public partial struct ShapeBatch
         Add(plane, ref shape, options);
     }
 
-    public void Draw(
-        GpuCommands commands,
+    public ShapeFrameDrawer CreateFrameDrawer(
         in Matrix4x4 worldToClip,
-        Vector2 imageSize)
+        Vector2 imageSize,
+        MemoryAllocatorLinearCpu memoryCpu,
+        MemoryAllocatorLinearGpu memoryGpu)
     {
-        var count = _shapes.Count;
-        var all = new ShapeRun { Count = count };
+        var all = new ShapeRun { Count = _shapes.Count };
         var isWritten = TryWrite(
-            commands.MemoryGpu,
+            memoryGpu,
             worldToClip,
             imageSize,
             new ReadOnlySpan<ShapeRun>(ref all),
             out var values);
-        while (isWritten && values.FirstShape < count)
-        {
-            var end = GetEndOfSamePipeline(values.FirstShape, count, out var pipeline);
-            var drawer = CreateFrameDrawer(
-                commands.MemoryGpu,
-                pipeline,
-                values,
-                end - values.FirstShape);
-            drawer.Draw(commands);
-            values.FirstShape = end;
-        }
-
+        var draws = isWritten ? CreateDraws(ref values, memoryCpu, memoryGpu) : default;
         Clear();
+        return new ShapeFrameDrawer { Draws = draws };
     }
 
     internal static Result<ShapeBatch> CreateForUi(in ShapeBatchOptions options)
@@ -172,7 +162,7 @@ public partial struct ShapeBatch
         return Create(uiOptions, "uiFragmentMain"u8, isForUi: true);
     }
 
-    internal readonly ShapeFrameDrawer CreateFrameDrawer(
+    internal readonly ShapeDraw CreateDraw(
         MemoryAllocatorLinearGpu memory,
         in Matrix4x4 worldToClip,
         Vector2 imageSize,
@@ -191,7 +181,7 @@ public partial struct ShapeBatch
         }
 
         values.Sampler = samplerId;
-        return CreateFrameDrawer(
+        return CreateDraw(
             memory,
             _pipeline,
             values,
@@ -291,7 +281,7 @@ public partial struct ShapeBatch
         return created.IsError ? created.Error : Result.Success;
     }
 
-    private static ShapeFrameDrawer CreateFrameDrawer(
+    private static ShapeDraw CreateDraw(
         MemoryAllocatorLinearGpu memory,
         GpuRenderPipeline pipeline,
         in ShapeArguments values,
@@ -303,7 +293,7 @@ public partial struct ShapeBatch
             return default;
         }
 
-        return new ShapeFrameDrawer
+        return new ShapeDraw
         {
             Pipeline = pipeline,
             Arguments = arguments.GpuAddress,
@@ -438,6 +428,33 @@ public partial struct ShapeBatch
         return true;
     }
 
+    private readonly ArrayFrozen<ShapeDraw> CreateDraws(
+        ref ShapeArguments values,
+        MemoryAllocatorLinearCpu memoryCpu,
+        MemoryAllocatorLinearGpu memoryGpu)
+    {
+        var count = values.Shapes.Count;
+        var drawCount = 0;
+        for (var first = 0; first < count; first = GetEndOfSamePipeline(first, count, out _))
+        {
+            drawCount++;
+        }
+
+        var draws = memoryCpu.CreateArrayFrozen<ShapeDraw>(drawCount);
+        foreach (ref var draw in draws.AsSpan())
+        {
+            var end = GetEndOfSamePipeline(values.FirstShape, count, out var pipeline);
+            draw = CreateDraw(
+                memoryGpu,
+                pipeline,
+                values,
+                end - values.FirstShape);
+            values.FirstShape = end;
+        }
+
+        return draws;
+    }
+
     private readonly int GetEndOfSamePipeline(
         int first,
         int count,
@@ -556,13 +573,13 @@ public partial struct ShapeBatch
 
         if (plane.Index >= _planes.Count)
         {
-            Checks.Fail("A shape is on a ShapePlane that isn't in this ShapeBatch now: add the planes again after each ShapeBatch.Draw."u8);
+            Checks.Fail("A shape is on a ShapePlane that isn't in this ShapeBatch now: add the planes again after each ShapeBatch.CreateFrameDrawer."u8);
             return false;
         }
 
         if (options.Gradient.Index >= _gradients.Count || options.BorderGradient.Index >= _gradients.Count)
         {
-            Checks.Fail("A shape has a ShapeGradient that isn't in this ShapeBatch now: add the gradients again after each ShapeBatch.Draw."u8);
+            Checks.Fail("A shape has a ShapeGradient that isn't in this ShapeBatch now: add the gradients again after each ShapeBatch.CreateFrameDrawer."u8);
             return false;
         }
 

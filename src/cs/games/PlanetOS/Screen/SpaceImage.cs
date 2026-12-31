@@ -6,7 +6,6 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 internal struct SpaceImage
 {
     private const int MostBodies = 64;
-    private const int VerticesPerBody = 6 * 24 * 24 * 6;
     private const float OrbitWidthOfImageHeight = 0.0027f;
 
     private static readonly Color OrbitColor = Color.FromHex("#a1b3d4"u8);
@@ -58,14 +57,14 @@ internal struct SpaceImage
         _bodiesPipeline.Destroy();
     }
 
-    public void Draw(
-        GpuCommands commands,
+    public SpaceFrameDrawer CreateFrameDrawer(
         World world,
         in Sky sky,
         in Camera camera,
-        Vector2 imageSize)
+        Vector2 imageSize,
+        in AppFrame frame)
     {
-        var bodies = commands.MemoryGpu.CreateArray<SpaceBody>(MostBodies);
+        var bodies = frame.MemoryGpu.CreateArray<SpaceBody>(MostBodies);
         var bodyCount = WriteBodies(
             world,
             sky,
@@ -76,13 +75,7 @@ internal struct SpaceImage
             SunPosition = new Vector4(-sky.HomePosition, 0),
             Bodies = bodies.GetGpuSpan()
         };
-        var arguments = commands.MemoryGpu.CreateArguments(values);
-        if (arguments.IsAlive)
-        {
-            commands.BindPipeline(_bodiesPipeline);
-            commands.Draw(arguments.GpuAddress, VerticesPerBody, bodyCount);
-        }
-
+        var arguments = frame.MemoryGpu.CreateArguments(values);
         if (camera.OrbitOpacity > 0)
         {
             AddOrbits(
@@ -90,8 +83,19 @@ internal struct SpaceImage
                 sky,
                 camera.OrbitOpacity,
                 imageSize.Y * OrbitWidthOfImageHeight);
-            _orbits.Draw(commands, GetSpaceToScreen(sky, camera, imageSize), imageSize);
         }
+
+        return new SpaceFrameDrawer
+        {
+            BodiesPipeline = _bodiesPipeline,
+            Arguments = arguments.IsAlive ? arguments.GpuAddress : 0,
+            BodyCount = bodyCount,
+            OrbitsDrawer = _orbits.CreateFrameDrawer(
+                values.SpaceToScreen,
+                imageSize,
+                frame.MemoryCpu,
+                frame.MemoryGpu)
+        };
     }
 
     private static Matrix4x4 GetSpaceToScreen(

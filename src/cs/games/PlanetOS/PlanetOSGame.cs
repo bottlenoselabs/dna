@@ -103,6 +103,7 @@ internal struct PlanetOSGame : IApp
                 clock,
                 lookingAt);
 
+            var drawPlanet = default(DrawPlanet);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Profiler.Begin("Ui"u8, budgetShare: 0.06f);
@@ -127,23 +128,21 @@ internal struct PlanetOSGame : IApp
                 menus.Show(ref world.Get<View>(), ref clock, isPlanetKept);
                 DevUi.Show(gameArea);
                 Profiler.End();
-                frame.EndUpdate();
-                frame.BeginDraw();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
-                image.Draw(
-                    frame.Commands,
+                drawPlanet = image.CreateDrawJob(
+                    world,
                     renderTarget,
                     gameArea,
                     camera,
-                    world,
                     sky,
                     daylight,
                     cloudDrift,
-                    world.Get<View>());
+                    world.Get<View>(),
+                    frame);
                 Profiler.End();
             }
 
-            frame.End();
+            frame.Draw(drawPlanet);
             if (menus.IsQuitChosen)
             {
                 break;

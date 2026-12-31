@@ -43,8 +43,13 @@ internal struct ShapesGame : IApp
                     ClearColor = clearColor
                 };
                 Gallery.Add(ref shapes, rotation);
+                var drawer = shapes.CreateFrameDrawer(
+                    Gallery.GetWorldToClip(imageSize),
+                    imageSize,
+                    frame.MemoryCpu,
+                    frame.MemoryGpu);
                 frame.Commands.BeginRenderPass(renderPass);
-                shapes.Draw(frame.Commands, Gallery.GetWorldToClip(imageSize), imageSize);
+                drawer.Draw(frame.Commands);
                 frame.Commands.EndRenderPass();
             }
 

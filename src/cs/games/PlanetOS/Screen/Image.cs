@@ -5,19 +5,11 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal struct Image
 {
-    private const int VerticesPerTile = 30;
-    private const int VerticesPerCloud = 6;
-    private const int VerticesPerArrow = 9;
-    private const int VerticesPerGrazer = 6;
-    private const int CellsBetweenArrows = 4;
-    private const int ArrowCount = Grid.CellCount / (CellsBetweenArrows * CellsBetweenArrows);
     private const long TilesOffset = 0;
     private const long TilesSize = Grid.CellCount * 64L;
     private const long HeightsOffset = TilesOffset + TilesSize;
     private const long NeighborsOffset = HeightsOffset + (Grid.CellCount * 4L);
     private const long HeapSize = NeighborsOffset + (Grid.CellCount * 16L);
-
-    private static readonly Color SpaceColor = Color.FromHex("#0d0f1d"u8);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
@@ -160,59 +152,54 @@ internal struct Image
         _heap.Destroy();
     }
 
-    public void Draw(
-        GpuCommands commands,
+    public DrawPlanet CreateDrawJob(
+        World world,
         GpuTexture renderTarget,
         in GpuViewport gameArea,
         in Camera camera,
-        World world,
         in Sky sky,
         in Daylight daylight,
         in CloudDrift cloudDrift,
-        in View view)
+        in View view,
+        in AppFrame frame)
     {
-        var renderPass = new GpuRenderPass
+        return new DrawPlanet
         {
-            ColorTarget = renderTarget,
-            ClearColor = SpaceColor,
-            DepthTarget = _depthTexture.GetMatching(renderTarget)
+            Area = gameArea,
+            DepthTarget = _depthTexture.GetMatching(renderTarget),
+            SpaceDrawer = _space.CreateFrameDrawer(
+                world,
+                sky,
+                camera,
+                gameArea.Size,
+                frame),
+            GlobeDrawer = CreateGlobeDrawer(
+                world,
+                gameArea.Size,
+                camera,
+                sky,
+                daylight,
+                cloudDrift,
+                view,
+                frame.MemoryGpu),
+            UiDrawer = Ui.CreateFrameDrawer(frame.MemoryGpu)
         };
-        commands.BeginRenderPass(renderPass);
-        commands.SetViewport(gameArea);
-        _space.Draw(
-            commands,
-            world,
-            sky,
-            camera,
-            gameArea.Size);
-        DrawPlanet(
-            commands,
-            gameArea.Size,
-            camera,
-            world,
-            sky,
-            daylight,
-            cloudDrift,
-            view);
-        commands.SetViewport(GpuViewport.Create(renderTarget));
-        Ui.Draw(commands);
-        commands.EndRenderPass();
     }
 
-    private readonly void DrawPlanet(
-        GpuCommands commands,
+    private readonly GlobeFrameDrawer CreateGlobeDrawer(
+        World world,
         Vector2 imageSize,
         in Camera camera,
-        World world,
         in Sky sky,
         in Daylight daylight,
         in CloudDrift cloudDrift,
-        in View view)
+        in View view,
+        MemoryAllocatorLinearGpu memory)
     {
-        var arrays = new GlobeArrays(commands.MemoryGpu);
+        var arrays = new GlobeArrays(memory);
         if (!arrays.IsAlive)
         {
-            return;
+            return default;
         }
 
         var isCloudsDrawn = view.AreCloudsShown && !view.IsTemperatureShown;
@@ -261,31 +248,18 @@ internal struct Image
             FirstHungryGrazer = firstHungryGrazer,
             FirstHunter = firstHunter
         };
-        var arguments = commands.MemoryGpu.CreateArguments(globe);
-        if (!arguments.IsAlive)
+        var arguments = memory.CreateArguments(globe);
+        return new GlobeFrameDrawer
         {
-            return;
-        }
-
-        commands.BindPipeline(_pipeline);
-        commands.Draw(arguments.GpuAddress, Grid.CellCount * VerticesPerTile);
-        if (grazerCount > 0)
-        {
-            commands.BindPipeline(_grazersPipeline);
-            commands.Draw(arguments.GpuAddress, grazerCount * VerticesPerGrazer);
-        }
-
-        if (isCloudsDrawn)
-        {
-            commands.BindPipeline(_cloudsPipeline);
-            commands.Draw(arguments.GpuAddress, Grid.CellCount * VerticesPerCloud);
-        }
-
-        if (view.IsWindShown)
-        {
-            commands.BindPipeline(_windPipeline);
-            commands.Draw(arguments.GpuAddress, ArrowCount * VerticesPerArrow);
-        }
+            TilesPipeline = _pipeline,
+            GrazersPipeline = _grazersPipeline,
+            CloudsPipeline = _cloudsPipeline,
+            WindPipeline = _windPipeline,
+            Arguments = arguments.IsAlive ? arguments.GpuAddress : 0,
+            GrazerCount = grazerCount,
+            AreCloudsDrawn = isCloudsDrawn,
+            IsWindDrawn = view.IsWindShown
+        };
     }
 
     private static void WriteHeights(ReadOnlySpan<Ground> ground, Span<float> heights)
