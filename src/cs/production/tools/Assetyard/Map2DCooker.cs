@@ -458,11 +458,9 @@ internal static class Map2DCooker
         out string problem)
     {
         problem = string.Empty;
-        var raw = File.ReadAllBytes(path);
         try
         {
-            using var reader = new StreamReader(new MemoryStream(raw), Encoding.UTF8);
-            document = JsonDocument.Parse(reader.ReadToEnd());
+            document = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
             return true;
         }
         catch (JsonException exception)
