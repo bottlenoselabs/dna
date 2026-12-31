@@ -152,7 +152,8 @@ DevUi.Show(Ui.FreeArea);
 - **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
 - **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't shown yet.
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
-- **It changes to the newest frame about four times a second,** until you select a block or the game is paused.
+- **It changes to the newest frame about four times a second,** until you select a block, choose a frame or pause the game.
+- **`[` and `]` show the previous and the next frame** of the last 15, and S the slowest one. The timeline keeps that frame until you press Esc.
 - **The arrow keys select a block:** left and right on its thread, up and down on another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.

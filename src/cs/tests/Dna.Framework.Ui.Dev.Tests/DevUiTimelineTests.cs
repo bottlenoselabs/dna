@@ -918,8 +918,8 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, "WholeframePPauseEscBacktogame`Close")]
-    [InlineData(true, "AgainstthetargetsPPauseEscBacktogame`Close")]
+    [InlineData(false, "WholeframeSSlowestframePPauseEscBacktogame`Close")]
+    [InlineData(true, "AgainstthetargetsSSlowestframePPauseEscBacktogame`Close")]
     public void WhenTheTimelineHasFocus_ThenItsKeysAreWritten(bool isZoomed, string hints)
     {
         InitializeOrSkip();
@@ -934,7 +934,7 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Escape);
         RunFrame();
 
-        Assert.Contains("ArrowsBlockandthreadZZoom:" + hints, focused, StringComparison.Ordinal);
+        Assert.Contains("ArrowsBlockandthread[]FrameZZoom:" + hints, focused, StringComparison.Ordinal);
         Assert.DoesNotContain("Backtogame", ReadText(), StringComparison.Ordinal);
     }
 
@@ -1248,7 +1248,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrameWithClock();
 
         Assert.False(_clock.IsPaused);
-        Assert.Contains("WholeframeEscBacktogame", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("WholeframeSSlowestframeEscBacktogame", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1265,6 +1265,262 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrameWithClock();
 
         Assert.True(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void WhenTheFrameKeysArePressed_ThenThePreviousAndTheNextFrameAreShown()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 11, 12, 13);
+        var newest = Profiler.NewestFrameNumber;
+        DevUi.State.Timeline.FrameNumber = newest;
+
+        _ = Down(Key.LeftBracket);
+        _ = Down(Key.LeftBracket);
+        var previous = DevUi.State.Timeline.FrameNumber;
+        _ = Down(Key.RightBracket);
+
+        Assert.Equal(newest - 2, previous);
+        Assert.Equal(newest - 1, DevUi.State.Timeline.FrameNumber);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftBracket, 1)]
+    [InlineData(Key.RightBracket, 0)]
+    public void GivenAShownFrameThatIsOlderThanTheLast_WhenAFrameKeyIsPressed_ThenItStartsFromTheNewest(Key key, int framesBefore)
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 11);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            ProfiledFrames.MarkNext();
+        }
+
+        _ = Down(key);
+        _ = Profiler.GetFramePosition(DevUi.State.Timeline.FrameNumber, out var frameCount);
+
+        Assert.Equal(Profiler.NewestFrameNumber - framesBefore, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(Profiler.KeptFrameCount, frameCount);
+    }
+
+    [Fact]
+    public void GivenAPausedGameOnAFrameThatIsOlderThanTheLast_WhenTheNextFrameIsAskedFor_ThenItIsTheOldestOfTheLast()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 11);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            ProfiledFrames.MarkNext();
+        }
+
+        _ = Down(Key.P);
+        DevUi.Update(ref _clock);
+
+        _ = Down(Key.RightBracket);
+
+        Assert.Equal(Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1, DevUi.State.Timeline.FrameNumber);
+    }
+
+    [Fact]
+    public void WhenAFrameKeyIsHeldDown_ThenItStopsAtTheOldestAndAtTheNewestFrame()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 11, 12, 13);
+        var newest = Profiler.NewestFrameNumber;
+        DevUi.State.Timeline.FrameNumber = newest;
+
+        HoldDown(Key.LeftBracket);
+        var oldest = DevUi.State.Timeline.FrameNumber;
+        HoldDown(Key.RightBracket);
+
+        Assert.Equal(1, Profiler.GetFramePosition(oldest, out _));
+        Assert.Equal(newest, DevUi.State.Timeline.FrameNumber);
+    }
+
+    [Fact]
+    public void WhenSIsPressed_ThenTheSlowestFrameIsShown()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 12, 40, 13);
+
+        _ = Down(Key.S);
+
+        Assert.Equal(Profiler.NewestFrameNumber - 1, DevUi.State.Timeline.FrameNumber);
+    }
+
+    [Fact]
+    public void GivenAChosenFrame_WhenTheGameRunsOn_ThenItStaysAndTheHeaderSaysWhichOneItIs()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 11, 12, 13);
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber;
+        _ = Down(Key.LeftBracket);
+        var chosen = DevUi.State.Timeline.FrameNumber;
+        var position = Profiler.GetFramePosition(chosen, out var frameCount);
+
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame();
+        }
+
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+        Assert.Equal(frameCount - 1, position);
+        Assert.Contains(FormattableString.Invariant($"Frame{chosen}({position}of{frameCount})"), ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAChosenFrame_WhenEscapeIsPressed_ThenTheNewestIsShownAgain()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 40, 12, 13);
+        _ = Down(Key.S);
+        RunFrame();
+        var chosen = DevUi.State.Timeline.FrameNumber;
+
+        _ = Down(Key.Escape);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.True(DevUi.State.Timeline.FrameNumber > chosen + Profiler.KeptFrameCount);
+        Assert.DoesNotContain(")", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAChosenFrameOfAPausedGame_WhenTheGameResumes_ThenTheFrameStays()
+    {
+        InitializeOrSkip();
+        ShowFrames(10, 40, 12, 13);
+        _ = Down(Key.P);
+        RunFrameWithClock();
+        _ = Down(Key.S);
+        var chosen = DevUi.State.Timeline.FrameNumber;
+
+        _ = Down(Key.P);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.False(_clock.IsPaused);
+        Assert.Equal(chosen, DevUi.State.Timeline.FrameNumber);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenAnotherFrameIsShown_ThenTheNearestInTimeOnItsThreadIsSelected()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        StartFrameLater(16);
+        AddEvent(1, "Before"u8, 1, 2, 0);
+        AddEvent(1, "Near"u8, 3.6, 4, 0);
+        AddEvent(1, "After"u8, 9, 10, 0);
+        AddEvent(2, "Elsewhere"u8, 3.5, 4, 0);
+        RunFrame();
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber - 1;
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.RightArrow);
+        var before = GetSelectedName();
+
+        _ = Down(Key.RightBracket);
+        var after = GetSelectedName();
+        RunFrame();
+
+        Assert.Equal("Middle", before);
+        Assert.Equal("Near", after);
+        Assert.Equal(1, DevUi.State.Timeline.SameNameCount);
+        _ = Assert.Single(FindSelectionOutlines());
+    }
+
+    [Fact]
+    public void GivenTheNewestFrameAndTwoBlocksThatStartTogether_WhenTheNextFrameIsAskedFor_ThenTheSameBlockStaysSelected()
+    {
+        InitializeOrSkip();
+        ShowFrames(10);
+        AddEvent(1, "First"u8, 2, 2, 0);
+        AddEvent(1, "Second"u8, 2, 3, 0);
+        RunFrame();
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber;
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.RightArrow);
+        var before = GetSelectedName();
+
+        _ = Down(Key.RightBracket);
+
+        Assert.Equal("Second", before);
+        Assert.Equal("Second", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenACloseUp_WhenTheNextFrameHasNothingOnTheThread_ThenAllOfItIsShownAndItStays()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        RunFrame();
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber - 1;
+        _ = Down(Key.RightArrow);
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+
+        _ = Down(Key.RightBracket);
+        var chosen = DevUi.State.Timeline.FrameNumber;
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
+        Assert.Equal(DevUiTimelineZoom.WholeFrame, DevUi.State.Timeline.Zoom);
+        Assert.Equal(chosen, DevUi.State.Timeline.FrameNumber);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(Key.LeftBracket)]
+    [InlineData(Key.RightBracket)]
+    [InlineData(Key.S)]
+    public void GivenNoKeptFrame_WhenAFrameKeyIsPressed_ThenNothingIsChosen(Key key)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+
+        var isUsed = Down(key);
+        var isChosen = DevUi.State.Timeline.IsFrameChosen;
+        RunFrame();
+
+        Assert.True(isUsed);
+        Assert.False(isChosen);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    private static unsafe void StartFrameLater(double milliseconds)
+    {
+        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
+        state->FrameStartTicks += (long)(milliseconds * Stopwatch.Frequency / 1000);
+    }
+
+    private static void ShowFrames(params ReadOnlySpan<double> milliseconds)
+    {
+        _ = Down(Key.Grave);
+        foreach (var length in milliseconds)
+        {
+            RunFrame(length);
+        }
+    }
+
+    private static void HoldDown(Key key)
+    {
+        _ = Down(key);
+        for (var repeat = 0; repeat < Profiler.KeptFrameCount; repeat++)
+        {
+            _ = Send(InputEventType.KeyRepeat, key);
+        }
     }
 
     private void RunFrameWithClock()

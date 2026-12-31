@@ -293,6 +293,83 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
+    public void GivenAnOldShownFrame_WhenTheNextOnesAreFound_ThenThoseThatAreNotKeptAreSkipped()
+    {
+        Start();
+        RunFrame("Shown"u8);
+        Profiler.SetShownFrame(1);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame("Later"u8);
+        }
+
+        var newest = Profiler.NewestFrameNumber;
+        var next = Profiler.FindNextFrame(1, 1);
+        var position = Profiler.GetFramePosition(next, out var frameCount);
+
+        Assert.Equal(newest - Profiler.KeptFrameCount + 1, next);
+        Assert.Equal(1, Profiler.FindNextFrame(next, -1));
+        Assert.Equal(1, Profiler.FindNextFrame(1, -1));
+        Assert.Equal(newest, Profiler.FindNextFrame(newest, 1));
+        Assert.Equal(2, position);
+        Assert.Equal(Profiler.KeptFrameCount + 1, frameCount);
+    }
+
+    [Fact]
+    public void WhenEachPreviousFrameIsFound_ThenEveryKeptOneIsFoundInOrder()
+    {
+        Start();
+        for (var frame = 0; frame < Profiler.KeptFrameCount + 5; frame++)
+        {
+            RunFrame("Step"u8);
+        }
+
+        var found = new List<long> { Profiler.NewestFrameNumber };
+        for (var step = 1; step < Profiler.KeptFrameCount; step++)
+        {
+            found.Add(Profiler.FindNextFrame(found[^1], -1));
+        }
+
+        var expected = new List<long>();
+        for (var step = 0; step < Profiler.KeptFrameCount; step++)
+        {
+            expected.Add(Profiler.NewestFrameNumber - step);
+        }
+
+        Assert.Equal(expected, found);
+    }
+
+    [Fact]
+    public void GivenAFrameThatIsNoLongerShown_WhenThePreviousIsFound_ThenItIsNot()
+    {
+        Start();
+        RunFrame("Shown"u8);
+        Profiler.SetShownFrame(1);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame("Later"u8);
+        }
+
+        Profiler.SetShownFrame(0);
+
+        var oldest = Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1;
+        Assert.Equal(oldest, Profiler.FindNextFrame(oldest, -1));
+    }
+
+    [Fact]
+    public void GivenNoKeptFrame_WhenTheSlowestIsFound_ThenThereIsNone()
+    {
+        Start();
+
+        var slowest = Profiler.FindSlowestFrame();
+        var position = Profiler.GetFramePosition(slowest, out var frameCount);
+
+        Assert.Equal(0, slowest);
+        Assert.Equal(0, position);
+        Assert.Equal(0, frameCount);
+    }
+
+    [Fact]
     public void GivenAShownFrame_WhenItsMemoryIsCleared_ThenItIsNoLongerKept()
     {
         Start();

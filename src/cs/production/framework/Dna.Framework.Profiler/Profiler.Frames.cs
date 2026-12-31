@@ -69,6 +69,73 @@ public static partial class Profiler
         return true;
     }
 
+    internal static long FindNextFrame(long number, int direction)
+    {
+        if (!IsEnabled)
+        {
+            return number;
+        }
+
+        var next = number;
+        var smallestDistance = long.MaxValue;
+        for (var i = 0; i < ProfilerFrames.Length; i++)
+        {
+            var found = State.Frames[i].Number;
+            var distance = (found - number) * direction;
+            if (distance > 0 && distance < smallestDistance && IsFrameKept(found))
+            {
+                smallestDistance = distance;
+                next = found;
+            }
+        }
+
+        return next;
+    }
+
+    internal static long FindSlowestFrame()
+    {
+        if (!IsEnabled)
+        {
+            return 0;
+        }
+
+        var slowest = 0L;
+        var mostTicks = -1L;
+        for (var i = 0; i < ProfilerFrames.Length; i++)
+        {
+            var number = State.Frames[i].Number;
+            if (TryGetFrame(number, out var startTicks, out var endTicks) && endTicks - startTicks > mostTicks)
+            {
+                mostTicks = endTicks - startTicks;
+                slowest = number;
+            }
+        }
+
+        return slowest;
+    }
+
+    internal static int GetFramePosition(long number, out int frameCount)
+    {
+        frameCount = 0;
+        if (!IsEnabled)
+        {
+            return 0;
+        }
+
+        var position = 0;
+        for (var i = 0; i < ProfilerFrames.Length; i++)
+        {
+            var found = State.Frames[i].Number;
+            if (IsFrameKept(found))
+            {
+                frameCount++;
+                position += found <= number ? 1 : 0;
+            }
+        }
+
+        return position;
+    }
+
     internal static ReadOnlySpan<ProfilerEvent> GetEvents(long frameNumber, int thread)
     {
         if (!IsFrameKept(frameNumber) || thread < 0 || thread >= ProfilerThreads.Length)
