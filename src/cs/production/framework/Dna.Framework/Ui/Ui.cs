@@ -134,6 +134,7 @@ public static partial class Ui
         }
 
         DevUi.SwitchTimeline(ref state.Timeline, false);
+        state.Timeline = default;
         DevUi.DestroyKinds(ref state.Kinds);
         ShutdownWidgetStates();
         state.Ids = default;

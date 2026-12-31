@@ -139,16 +139,20 @@ while (Input.PollEvent(out var inputEvent))
     HandleInGame(inputEvent);
 }
 
+DevUi.Update(ref clock);
+clock.Advance(frame.ElapsedTime);
+
 DevUi.Show(Ui.FreeArea);
 ```
 
 `DevUi.Show` goes after the rest of the game's [Ui](10-ui.md), outside any window, and before `Ui.Draw`.
 
 - **The `` ` `` key opens and closes it.** The profiler records while it's open, and the keyboard is the timeline's until you press Esc.
+- **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
 - **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
 - **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't shown yet.
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
-- **It changes to the newest frame about four times a second,** until you select a block.
+- **It changes to the newest frame about four times a second,** until you select a block or the game is paused.
 - **The arrow keys select a block:** left and right on its thread, up and down on another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.

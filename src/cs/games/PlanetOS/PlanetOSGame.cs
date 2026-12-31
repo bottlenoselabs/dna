@@ -59,6 +59,7 @@ internal struct PlanetOSGame : IApp
             }
 
             StudioConnection.Update(ref clock);
+            DevUi.Update(ref clock);
             if (!menus.IsShown)
             {
                 clock.Advance(frame.ElapsedTime);

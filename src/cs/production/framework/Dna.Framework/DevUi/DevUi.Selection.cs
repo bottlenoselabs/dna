@@ -27,6 +27,9 @@ public static partial class DevUi
             case Key.Z when !isRepeated:
                 timeline.Zoom = GetNextZoom(timeline);
                 break;
+            case Key.P when !isRepeated:
+                timeline.IsPauseSwitched = !timeline.IsPauseSwitched;
+                break;
             case Key.Escape:
                 LetGo(ref timeline);
                 timeline.IsFocused = false;
@@ -52,7 +55,7 @@ public static partial class DevUi
             timeline.Zoom = DevUiTimelineZoom.WholeFrame;
         }
 
-        Profiler.HoldFrames(false);
+        HoldShownFrame(ref timeline);
     }
 
     private static void SelectInThread(ref DevUiTimeline timeline, int direction)
@@ -154,9 +157,8 @@ public static partial class DevUi
         int thread,
         long number)
     {
-        Profiler.HoldFrames(true);
-        timeline.LostCount = Profiler.CountLostEvents(timeline.FrameNumber);
         timeline.IsBlockSelected = true;
+        HoldShownFrame(ref timeline);
         timeline.SelectedThread = thread;
         timeline.SelectedNumber = number;
         CountSameName(ref timeline);

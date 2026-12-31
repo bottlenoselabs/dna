@@ -10,6 +10,9 @@ internal struct DevUiTimeline
     public TimeSpan FrameShownAt;
     public long LostCount;
     public bool IsFocused;
+    public bool IsPauseSwitched;
+    public bool IsGamePaused;
+    public bool IsPausedByTimeline;
     public DevUiTimelineZoom Zoom;
     public int ShownWorkerCount;
     public bool IsBlockSelected;
