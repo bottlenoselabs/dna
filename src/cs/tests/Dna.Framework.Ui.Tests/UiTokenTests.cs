@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Globalization;
-using System.Reflection;
 using System.Text;
 using System.Text.Json;
 
@@ -12,21 +11,10 @@ public sealed class UiTokenTests
 {
     private const int StylesWithoutATokenCount = 1;
 
-    [Theory]
-    [InlineData(typeof(UiColors))]
-    [InlineData(typeof(DevUiColors))]
-    public void WhenTheColorsAreRead_ThenEachIsItsDesignToken(Type colors)
+    [Fact]
+    public void WhenTheColorsAreRead_ThenEachIsItsDesignToken()
     {
-        var tokens = ReadTokens("color");
-        var fields = colors.GetFields(BindingFlags.Public | BindingFlags.Static);
-
-        Assert.NotEmpty(fields);
-        foreach (var field in fields)
-        {
-            var name = GetTokenName(field.Name);
-            Assert.True(tokens.TryGetValue(name, out var value), $"{colors.Name}.{field.Name} has no design token '{name}'.");
-            Assert.Equal(ParseColor(value), (Vector4)field.GetValue(null)!);
-        }
+        DesignTokens.AssertAreColors(typeof(UiColors));
     }
 
     [Theory]
@@ -42,7 +30,7 @@ public sealed class UiTokenTests
         string name,
         float size)
     {
-        var tokens = ReadTokens(group);
+        var tokens = DesignTokens.Read(group);
 
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{size}px"), tokens[name]);
     }
@@ -50,7 +38,7 @@ public sealed class UiTokenTests
     [Fact]
     public void WhenTheShadowIsRead_ThenItIsItsDesignToken()
     {
-        var tokens = ReadTokens("shadow");
+        var tokens = DesignTokens.Read("shadow");
         var color = UiShadow.Color;
         var shadow = string.Create(CultureInfo.InvariantCulture, $"0 {UiShadow.OffsetY}px {UiShadow.Blur}px rgba({color.X}, {color.Y}, {color.Z}, {color.W})");
 
@@ -97,18 +85,7 @@ public sealed class UiTokenTests
     [InlineData("Block16", "block-16")]
     public void WhenAColorsNameIsMadeATokensName_ThenItIsItsDesignTokens(string fieldName, string tokenName)
     {
-        Assert.Equal(tokenName, GetTokenName(fieldName));
-    }
-
-    private static Dictionary<string, string> ReadTokens(string group)
-    {
-        var json = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "DesignTokens.json"));
-        using var document = JsonDocument.Parse(json);
-        return document.RootElement
-            .GetProperty(group)
-            .GetProperty("tokens")
-            .EnumerateArray()
-            .ToDictionary(token => token.GetProperty("name").GetString()!, token => token.GetProperty("value").GetString()!);
+        Assert.Equal(tokenName, DesignTokens.GetName(fieldName));
     }
 
     private static Dictionary<string, Dictionary<string, string>> ReadTextStyles()
@@ -132,47 +109,5 @@ public sealed class UiTokenTests
         }
 
         return styles;
-    }
-
-    private static string GetTokenName(string fieldName)
-    {
-        var name = new System.Text.StringBuilder();
-        foreach (var character in fieldName)
-        {
-            var isFirstDigit = char.IsDigit(character) && !char.IsDigit(name[^1]);
-            if ((char.IsUpper(character) && name.Length > 0) || isFirstDigit)
-            {
-                _ = name.Append('-');
-            }
-
-            _ = name.Append(char.ToLowerInvariant(character));
-        }
-
-        return name.Replace("background", "bg").ToString();
-    }
-
-    private static Vector4 ParseColor(string hex)
-    {
-        if (hex.StartsWith("rgba(", StringComparison.Ordinal))
-        {
-            return ParseColorWithAlpha(hex);
-        }
-
-        Assert.Matches("^#[0-9a-f]{6}$", hex);
-        var red = int.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        var green = int.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        var blue = int.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
-    }
-
-    private static Vector4 ParseColorWithAlpha(string rgba)
-    {
-        Assert.Matches(@"^rgba\(\d+, \d+, \d+, [0-9.]+\)$", rgba);
-        var parts = rgba["rgba(".Length..^1].Split(", ");
-        var red = int.Parse(parts[0], CultureInfo.InvariantCulture);
-        var green = int.Parse(parts[1], CultureInfo.InvariantCulture);
-        var blue = int.Parse(parts[2], CultureInfo.InvariantCulture);
-        var alpha = float.Parse(parts[3], CultureInfo.InvariantCulture);
-        return new Vector4(red / 255f, green / 255f, blue / 255f, alpha);
     }
 }

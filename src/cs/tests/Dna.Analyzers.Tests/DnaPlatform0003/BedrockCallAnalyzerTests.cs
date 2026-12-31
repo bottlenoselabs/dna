@@ -10,7 +10,7 @@ namespace bottlenoselabs.Dna.Analyzers.Tests.DnaPlatform0003;
 public sealed class BedrockCallAnalyzerTests
 {
     private const string Framework = "bottlenoselabs.Dna.Framework";
-    private const string UiPath = "/dna/production/framework/Dna.Framework/Ui/Ui.cs";
+    private const string UiPath = "/dna/production/framework/Dna.Framework.Ui/Ui.cs";
     private const string Call = "Unix.GetPageSize();";
 
     [Theory]

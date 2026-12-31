@@ -22,10 +22,10 @@
   <ItemGroup>
     <None Include="Shaders/**/*.slang" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework/**/*.slang" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../framework/Dna.Framework/**/*.font.json" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../framework/Dna.Framework/**/*.svg" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../framework/Dna.Framework/**/*.ttf" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework.Rendering/**/*.slang" LinkBase="Dna/Rendering" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework.Ui/**/*.font.json" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework.Ui/**/*.svg" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework.Ui/**/*.ttf" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../engine/Dna.Engine2D/**/*.slang" LinkBase="Dna/Engine2D" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
