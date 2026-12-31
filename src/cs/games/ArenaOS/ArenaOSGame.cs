@@ -109,7 +109,7 @@ internal struct ArenaOSGame : IApp
         {
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
-                var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent) || menus.IsShown;
+                var isForUi = Ui.HandleEvent(inputEvent) || menus.IsShown;
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
                     menus.Pause();
@@ -189,8 +189,7 @@ internal struct ArenaOSGame : IApp
                 session.ChangeWorld();
             }
 
-            StudioConnection.Update(ref clock);
-            DevUi.Update(ref clock);
+            App.UpdateClock(ref clock);
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);

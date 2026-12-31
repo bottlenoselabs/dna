@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct DevUiState
 {
+    public long ShownUiFrame;
+    public bool IsLastKeyTaken;
     public DevUiBar Bar;
     public DevUiMenu Menu;
     public DevUiTrap Trap;

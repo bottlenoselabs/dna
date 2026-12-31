@@ -37,7 +37,7 @@ internal struct PlanetOSGame : IApp
         {
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
-                var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
+                var isForUi = Ui.HandleEvent(inputEvent);
                 pointer.Handle(inputEvent, isForUi);
                 if (isForUi || menus.IsShown)
                 {
@@ -59,8 +59,7 @@ internal struct PlanetOSGame : IApp
                     sky.Spin);
             }
 
-            StudioConnection.Update(ref clock);
-            DevUi.Update(ref clock);
+            App.UpdateClock(ref clock);
             if (!menus.IsShown)
             {
                 clock.Advance(frame.ElapsedTime);

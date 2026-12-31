@@ -70,7 +70,7 @@ internal struct StudioGame : IApp
                 Console.WriteLine($"count {keyCount}");
             }
 
-            StudioConnection.Update(ref clock);
+            App.UpdateClock(ref clock);
             clock.Advance(frame.ElapsedTime);
             while (clock.TryStep())
             {

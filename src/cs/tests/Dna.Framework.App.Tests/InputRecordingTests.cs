@@ -101,6 +101,45 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Fact]
+    public void GivenAGameWithTheDevUi_WhenItsKeysArePressed_ThenTheGameGetsOnlyTheOthersAndARecordingHasAll()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var recordOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 640,
+            Height = 360,
+            Automation = new AppAutomationOptions
+            {
+                FrameCount = 3,
+                RecordInput = Encoding.UTF8.GetBytes(_path)
+            }
+        };
+        Assert.Equal(0, App.Run<DevUiGame>(recordOptions));
+        var keys = DevUiGame.Keys.ToArray();
+        var pausedFrames = DevUiGame.PausedFrames.ToArray();
+        var replayOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 640,
+            Height = 360,
+            Automation = new AppAutomationOptions
+            {
+                ReplayInput = Encoding.UTF8.GetBytes(_path)
+            }
+        };
+
+        Assert.Equal(0, App.Run<DevUiGame>(replayOptions));
+
+        Assert.Equal([Key.A, Key.W], keys);
+        Assert.Equal([false, true, false], pausedFrames);
+        Assert.Equal(keys, DevUiGame.Keys);
+        Assert.Equal(pausedFrames, DevUiGame.PausedFrames);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
