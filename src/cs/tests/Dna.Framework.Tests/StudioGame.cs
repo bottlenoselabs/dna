@@ -43,7 +43,7 @@ internal struct StudioGame : IApp
         HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, "textures/wood.texture"u8));
         HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, default));
         GpuTexture slowTexture = default;
-        if (App.SharedState.IsShownInStudio)
+        if (Display.Settings.IsShownInStudio)
         {
             slowTexture = GpuDevice.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
         }

@@ -6,12 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct AppSharedState
 {
     public bool HasWindow;
-    public bool IsShownInStudio;
     public bool IsRecordingOrReplaying;
     public bool IsReplaying;
     public bool IsSafeMode;
     public bool IsFullScreenRead;
     public bool IsFullScreenKept;
-    public int FrameRateTarget;
-    public int DisplayFrameRate;
 }
