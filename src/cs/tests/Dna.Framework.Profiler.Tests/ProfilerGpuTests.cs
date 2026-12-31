@@ -16,9 +16,7 @@ public sealed class ProfilerGpuTests : IDisposable
 
     public void Dispose()
     {
-        Profiler.HoldFrames(false);
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         LogMessages.Release();
     }
 
@@ -124,12 +122,12 @@ public sealed class ProfilerGpuTests : IDisposable
     public void GivenAProfilerStartedInTheMiddleOfAGame_WhenAnEarlierFramesGpuTimeComes_ThenItIsNotTimed()
     {
         Profiler.Start();
-        Profiler.MarkFrame(100);
+        ProfiledFrames.Mark(100);
 
         Profiler.AddGpuTime(99, 0, ToTicks(4));
         for (var number = 101; number <= 100 + Profiler.AverageFrameCount; number++)
         {
-            Profiler.MarkFrame(number);
+            ProfiledFrames.Mark(number);
         }
 
         Assert.Equal(1, Profiler.Blocks.Length);
@@ -137,7 +135,7 @@ public sealed class ProfilerGpuTests : IDisposable
 
     private static void Start()
     {
-        Profiler.Start();
+        Profiler.RecordForTimeline(true);
         ProfiledFrames.MarkNext();
     }
 

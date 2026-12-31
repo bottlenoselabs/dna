@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Profiler
 {
-    internal const int EventsPerThread = 4096;
+    internal const int EventsPerThread = 2048;
     internal const int KeptFrameCount = ProfilerFrames.Length - 1;
 
     private const int EventsKeptForWriting = EventsPerThread / 8;
@@ -17,25 +17,38 @@ public static partial class Profiler
 
     internal static void RecordForTimeline(bool isRecorded)
     {
-        if (IsEnabled)
-        {
-            State.IsWantedByTimeline = isRecorded;
-        }
-    }
-
-    internal static void HoldFrames(bool areHeld)
-    {
         if (!IsEnabled)
         {
             return;
         }
 
         ref var state = ref State;
-        state.AreFramesWantedHeld = areHeld;
-        if (areHeld)
+        state.IsWantedByTimeline = isRecorded;
+        if (!isRecorded)
         {
-            state.AreFramesHeld = true;
+            ForgetFrames(ref state);
         }
+    }
+
+    internal static void HoldFrames(bool areHeld)
+    {
+        if (IsEnabled)
+        {
+            State.AreFramesHeld = areHeld;
+        }
+    }
+
+    internal static void SetShownFrame(long number)
+    {
+        if (IsEnabled)
+        {
+            State.ShownFrame = number;
+        }
+    }
+
+    internal static bool IsFrameKept(long number)
+    {
+        return IsEnabled && !Unsafe.IsNullRef(ref FindFrame(ref State, number));
     }
 
     internal static bool TryGetFrame(
@@ -45,47 +58,41 @@ public static partial class Profiler
     {
         startTicks = 0;
         endTicks = 0;
-        if (!IsKept(number))
+        if (!IsFrameKept(number))
         {
             return false;
         }
 
-        ref var frame = ref GetFrame(ref State, number);
+        ref var frame = ref FindFrame(ref State, number);
         startTicks = frame.StartTicks;
         endTicks = frame.EndTicks;
         return true;
     }
 
-    internal static int FindEvents(
-        long frameNumber,
-        int thread,
-        out long firstNumber,
-        out long lostCount)
+    internal static ReadOnlySpan<ProfilerEvent> GetEvents(long frameNumber, int thread)
     {
-        firstNumber = 0;
-        lostCount = 0;
-        if (!IsKept(frameNumber) || State.Events == 0 || thread < 0 || thread >= ProfilerThreads.Length)
+        if (!IsFrameKept(frameNumber) || thread < 0 || thread >= ProfilerThreads.Length)
         {
-            return 0;
+            return default;
         }
 
-        ref var state = ref State;
-        var isFirst = frameNumber == state.FirstKeptFrame;
-        var firstInFrame = isFirst ? state.EventCountsBeforeTheFirst[thread] : GetFrame(ref state, frameNumber - 1).EventCounts[thread];
-        var endInFrame = GetFrame(ref state, frameNumber).EventCounts[thread];
-        var firstReadable = Volatile.Read(ref state.Threads[thread].EventCount) - ReadableEventsPerThread;
-        firstNumber = Math.Min(Math.Max(firstInFrame, firstReadable), endInFrame);
-        lostCount = firstNumber - firstInFrame;
-        return (int)(endInFrame - firstNumber);
+        ref var frame = ref FindFrame(ref State, frameNumber);
+        ref readonly var kept = ref frame.Threads[thread];
+        return frame.Events.AsSpan().Slice(kept.FirstEvent, kept.EventCount);
     }
 
     internal static long CountLostEvents(long frameNumber)
     {
-        var count = 0L;
-        for (var thread = 0; thread < ThreadCount; thread++)
+        if (!IsFrameKept(frameNumber))
         {
-            _ = FindEvents(frameNumber, thread, out _, out var lostCount);
-            count += lostCount;
+            return 0;
+        }
+
+        var count = 0L;
+        ref var frame = ref FindFrame(ref State, frameNumber);
+        for (var thread = 0; thread < ProfilerThreads.Length; thread++)
+        {
+            count += frame.Threads[thread].LostEventCount;
         }
 
         return count;
@@ -99,21 +106,16 @@ public static partial class Profiler
         }
 
         var busyTicks = 0L;
-        var count = FindEvents(frameNumber, thread, out var firstNumber, out _);
-        for (var number = firstNumber + count - 1; number >= firstNumber; number--)
+        var events = GetEvents(frameNumber, thread);
+        for (var i = events.Length - 1; i >= 0; i--)
         {
-            ref readonly var added = ref GetEvent(thread, number);
+            ref readonly var added = ref events[i];
             var startTicks = Math.Max(added.StartTicks, frameStart);
             busyTicks += Math.Max(Math.Min(added.EndTicks, busyStart) - startTicks, 0);
             busyStart = Math.Min(busyStart, startTicks);
         }
 
         return busyTicks;
-    }
-
-    internal static ref readonly ProfilerEvent GetEvent(int thread, long number)
-    {
-        return ref GetEventSlot(ref State, thread, number);
     }
 
     internal static void AddBatchEvent(
@@ -151,13 +153,13 @@ public static partial class Profiler
         long endTicks,
         int depth)
     {
-        if (state.Events == 0 || state.AreFramesHeld || thread >= ProfilerThreads.Length)
+        if (state.Events == 0 || thread >= ProfilerThreads.Length)
         {
             return;
         }
 
         ref var eventCount = ref state.Threads[thread].EventCount;
-        ref var added = ref GetEventSlot(ref state, thread, eventCount);
+        ref var added = ref GetEventsOf(ref state, thread)[(int)(eventCount % EventsPerThread)];
         added.Name = name;
         added.StartTicks = startTicks;
         added.EndTicks = endTicks;
@@ -165,42 +167,129 @@ public static partial class Profiler
         Volatile.Write(ref eventCount, eventCount + 1);
     }
 
-    private static void KeepFramesAgain(ref ProfilerState state)
+    private static void KeepFrame(
+        ref ProfilerState state,
+        long endTicks,
+        ref MemoryStack memory,
+        MemoryAllocator allocator)
     {
-        state.AreFramesHeld = false;
-        state.IsNextFrameTheFirst = true;
-        ReadEventCounts(ref state, ref state.EventCountsWhenLetGo);
-    }
-
-    private static void ReadEventCounts(ref ProfilerState state, ref ProfilerEventCounts counts)
-    {
-        for (var i = 0; i < ProfilerThreads.Length; i++)
+        var isKept = state.IsWantedByTimeline && !state.AreFramesHeld;
+        if (isKept && !memory.IsAlive && allocator.IsAlive)
         {
-            counts[i] = Volatile.Read(ref state.Threads[i].EventCount);
+            memory = MemoryStack.Create(allocator);
+        }
+
+        if (!isKept || !memory.IsAlive)
+        {
+            SkipEvents(ref state);
+            return;
+        }
+
+        state.NewestKeptFrame = state.FrameNumber;
+        ref var frame = ref FindFreeFrame(ref state);
+        frame = default;
+        frame.Number = state.FrameNumber;
+        frame.StartTicks = state.FrameStartTicks;
+        frame.EndTicks = endTicks;
+        var eventCount = TakeEvents(ref state, ref frame.Threads);
+        frame.Events = memory.CreateArrayBounded<ProfilerEvent>(eventCount);
+        for (var thread = 0; thread < ProfilerThreads.Length; thread++)
+        {
+            CopyEvents(ref state, thread, ref frame);
         }
     }
 
-    private static void KeepFrame(ref ProfilerState state, long endTicks)
+    private static int TakeEvents(ref ProfilerState state, ref ProfilerFrameThreads threads)
     {
-        if (state.AreFramesHeld)
+        var eventCount = 0;
+        for (var thread = 0; thread < ProfilerThreads.Length; thread++)
+        {
+            var end = Volatile.Read(ref state.Threads[thread].EventCount);
+            ref var taken = ref state.TakenEventCounts[thread];
+            var newCount = end - taken;
+            taken = end;
+            ref var kept = ref threads[thread];
+            kept.FirstEvent = eventCount;
+            kept.EventCount = (int)Math.Min(newCount, ReadableEventsPerThread);
+            kept.LostEventCount = newCount - kept.EventCount;
+            eventCount += kept.EventCount;
+        }
+
+        return eventCount;
+    }
+
+    private static void CopyEvents(
+        ref ProfilerState state,
+        int thread,
+        ref ProfilerFrame frame)
+    {
+        var count = frame.Threads[thread].EventCount;
+        if (count == 0)
         {
             return;
         }
 
-        if (state.IsNextFrameTheFirst)
+        var events = GetEventsOf(ref state, thread);
+        var first = (int)((state.TakenEventCounts[thread] - count) % EventsPerThread);
+        var countToTheEnd = Math.Min(count, EventsPerThread - first);
+        _ = frame.Events.AddRange(events.Slice(first, countToTheEnd));
+        _ = frame.Events.AddRange(events[..(count - countToTheEnd)]);
+    }
+
+    private static void SkipEvents(ref ProfilerState state)
+    {
+        for (var thread = 0; thread < ProfilerThreads.Length; thread++)
         {
-            state.IsNextFrameTheFirst = false;
-            state.FirstKeptFrame = state.FrameNumber;
-            state.EventCountsWhenLetGo[..].CopyTo(state.EventCountsBeforeTheFirst[..]);
+            state.TakenEventCounts[thread] = Volatile.Read(ref state.Threads[thread].EventCount);
+        }
+    }
+
+    private static void ForgetFrames(ref ProfilerState state)
+    {
+        state.NewestKeptFrame = 0;
+        state.ShownFrame = 0;
+        foreach (ref var frame in state.Frames[..])
+        {
+            frame.Number = 0;
+        }
+    }
+
+    private static ref ProfilerFrame FindFrame(ref ProfilerState state, long number)
+    {
+        if (IsNumberKept(ref state, number))
+        {
+            foreach (ref var frame in state.Frames[..])
+            {
+                if (frame.Number == number && frame.Events.IsAlive)
+                {
+                    return ref frame;
+                }
+            }
         }
 
-        state.NewestKeptFrame = state.FrameNumber;
-        ref var frame = ref GetFrame(ref state, state.FrameNumber);
-        frame.StartTicks = state.FrameStartTicks;
-        frame.EndTicks = endTicks;
-        frame.GpuStartTicks = 0;
-        frame.GpuEndTicks = 0;
-        ReadEventCounts(ref state, ref frame.EventCounts);
+        return ref Unsafe.NullRef<ProfilerFrame>();
+    }
+
+    private static ref ProfilerFrame FindFreeFrame(ref ProfilerState state)
+    {
+        var free = 0;
+        for (var i = 0; i < ProfilerFrames.Length; i++)
+        {
+            var number = state.Frames[i].Number;
+            if (number == state.FrameNumber)
+            {
+                return ref state.Frames[i];
+            }
+
+            free = IsNumberKept(ref state, number) ? free : i;
+        }
+
+        return ref state.Frames[free];
+    }
+
+    private static bool IsNumberKept(ref ProfilerState state, long number)
+    {
+        return number > 0 && (number == state.ShownFrame || number > state.NewestKeptFrame - KeptFrameCount);
     }
 
     private static void ReserveEvents(ref ProfilerState state)
@@ -230,32 +319,12 @@ public static partial class Profiler
         }
     }
 
-    private static bool IsKept(long frameNumber)
+    private static Span<ProfilerEvent> GetEventsOf(ref ProfilerState state, int thread)
     {
-        if (!IsEnabled)
-        {
-            return false;
-        }
-
-        ref var state = ref State;
-        var oldest = Math.Max(state.FirstKeptFrame, state.NewestKeptFrame - KeptFrameCount + 1);
-        return frameNumber > 0 && frameNumber >= oldest && frameNumber <= state.NewestKeptFrame;
-    }
-
-    private static ref ProfilerFrame GetFrame(ref ProfilerState state, long number)
-    {
-        return ref state.Frames[(int)(number % ProfilerFrames.Length)];
-    }
-
-    private static ref ProfilerEvent GetEventSlot(
-        ref ProfilerState state,
-        int thread,
-        long number)
-    {
-        var index = ((long)thread * EventsPerThread) + (number % EventsPerThread);
         unsafe
         {
-            return ref ((ProfilerEvent*)state.Events)[index];
+            var events = (ProfilerEvent*)state.Events + ((long)thread * EventsPerThread);
+            return new Span<ProfilerEvent>(events, EventsPerThread);
         }
     }
 }

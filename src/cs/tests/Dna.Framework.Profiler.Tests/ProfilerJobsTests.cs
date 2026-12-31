@@ -14,8 +14,7 @@ public sealed class ProfilerJobsTests : IDisposable
 
     public void Dispose()
     {
-        Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         LogMessages.Release();
     }
 

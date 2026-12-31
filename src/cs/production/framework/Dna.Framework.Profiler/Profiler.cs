@@ -180,6 +180,15 @@ public static partial class Profiler
 
     internal static void MarkFrame(long number)
     {
+        var none = default(MemoryStack);
+        MarkFrame(number, ref none, default);
+    }
+
+    internal static void MarkFrame(
+        long number,
+        ref MemoryStack endedFrameMemory,
+        MemoryAllocator allocator)
+    {
         if (!IsEnabled)
         {
             return;
@@ -196,17 +205,16 @@ public static partial class Profiler
         var isInANewRun = number < state.FrameNumber;
         if (state.IsRecording && !isInANewRun)
         {
-            EndFrame(ref state, ticks);
+            EndFrame(
+                ref state,
+                ticks,
+                ref endedFrameMemory,
+                allocator);
         }
         else
         {
             Clear(ref state);
             state.FirstTimedFrame = number;
-        }
-
-        if (state.AreFramesHeld && !state.AreFramesWantedHeld)
-        {
-            KeepFramesAgain(ref state);
         }
 
         state.IsRecording = isWanted;
@@ -233,13 +241,15 @@ public static partial class Profiler
         state.IsFull = false;
         ClearJobs(ref state);
         ReserveEvents(ref state);
-        state.FirstKeptFrame = 0;
-        state.NewestKeptFrame = 0;
-        KeepFramesAgain(ref state);
-        state.AreFramesHeld = state.AreFramesWantedHeld;
+        SkipEvents(ref state);
+        ForgetFrames(ref state);
     }
 
-    private static void EndFrame(ref ProfilerState state, long ticks)
+    private static void EndFrame(
+        ref ProfilerState state,
+        long ticks,
+        ref MemoryStack memory,
+        MemoryAllocator allocator)
     {
         if (state.OpenCount != 0 || state.SkippedCount != 0)
         {
@@ -256,7 +266,11 @@ public static partial class Profiler
         frame.TicksInFrame = frameTicks;
         EndFrameAllocations(ref state, ref frame);
         state.TimedFrameCount++;
-        KeepFrame(ref state, ticks);
+        KeepFrame(
+            ref state,
+            ticks,
+            ref memory,
+            allocator);
         AddFrameToNodes(ref state);
         AddFrameToJobs(ref state);
         AddFrameToWorkers(ref state);

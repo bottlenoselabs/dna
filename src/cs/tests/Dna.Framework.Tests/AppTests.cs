@@ -251,8 +251,13 @@ public sealed class AppTests : IDisposable
         Assert.False(App.SharedState.IsFullScreenRead);
     }
 
-    [Fact]
-    public void WhenAGameMakesArraysInItsFramesMemory_ThenEachLivesUntilItsFrameIsFinished()
+    [Theory]
+    [InlineData(false, App.FramesInFlight, App.FramesInFlight)]
+    [InlineData(true, ProfilerFrames.Length + 1, ProfilerFrames.Length + App.FramesInFlight)]
+    public void WhenAGameMakesArraysInItsFramesMemory_ThenEachLivesWhileItsFrameIsUsed(
+        bool isProfiled,
+        int liveCount,
+        int liveCountWhileHeld)
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
@@ -270,15 +275,18 @@ public sealed class AppTests : IDisposable
             }
         };
 
+        FrameMemoryGame.IsProfiled = isProfiled;
+
         Assert.Equal(0, App.Run<FrameMemoryGame>(appOptions));
 
         Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.LiveFrameCounts.Count);
-        Assert.Equal([1, 2, 2, 2, 2, 2], FrameMemoryGame.LiveFrameCounts);
         Assert.Equal(FrameMemoryGame.FrameCount, FrameMemoryGame.GpuArrayCount);
+        Assert.Equal(FrameMemoryGame.GeneralBytes[App.FramesInFlight], FrameMemoryGame.GeneralBytes[^1]);
         for (var i = 0; i < FrameMemoryGame.FrameCount; i++)
         {
             var number = i + 1;
             Assert.True(FrameMemoryGame.LastFinishedFrames[i] >= number - App.FramesInFlight);
+            Assert.Equal(Math.Min(number, number <= FrameMemoryGame.HeldFrame ? liveCount : liveCountWhileHeld), FrameMemoryGame.LiveFrameCounts[i]);
         }
 
         Assert.Empty(LogMessages.Messages);
@@ -311,7 +319,7 @@ public sealed class AppTests : IDisposable
             Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], NumberedGame.LastProfiledNumbers);
         }
 
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         Assert.Equal(2 * NumberedGame.UnendedFrameCount, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("before the last one was ended", message, StringComparison.Ordinal));
     }
@@ -340,7 +348,7 @@ public sealed class AppTests : IDisposable
         Assert.Equal(0, App.Run<GpuTimedGame>(appOptions));
 
         var after = Stopwatch.GetTimestamp();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
         Assert.InRange(GpuTimedGame.StartTicks, before, GpuTimedGame.EndTicks - 1);
         Assert.InRange(GpuTimedGame.EndTicks, before, after);
         Assert.Empty(LogMessages.Messages);
@@ -406,7 +414,7 @@ public sealed class AppTests : IDisposable
         var plainBudgetSeconds = BudgetedGame.FrameTimeBudgetSeconds;
         var plainGivenShare = BudgetedGame.GivenBudgetShare;
         Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
 
         Assert.Equal(0.016f, budgetSeconds, 0.000001f);
         Assert.Equal(0.25f, givenShare, 0.000001f);
@@ -451,7 +459,7 @@ public sealed class AppTests : IDisposable
         var hardExitCode = App.Run<OverBudgetGame>(hardOptions);
         var softExitCode = App.Run<OverBudgetGame>(softOptions);
         Profiler.Stop();
-        ProfiledFrames.MarkNext();
+        ProfiledFrames.Stop();
 
         Assert.NotEqual(0, hardExitCode);
         Assert.Equal(0, softExitCode);

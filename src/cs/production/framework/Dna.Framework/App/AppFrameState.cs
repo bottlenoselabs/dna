@@ -7,7 +7,7 @@ internal struct AppFrameState
 {
     public long Number;
     public GpuCommandPool CommandPool;
-    public MemoryStack Stack;
+    public int MemoryIndex;
     public GpuTexture RenderTexture;
     public TimeSpan ElapsedTime;
     public ulong StateHash;

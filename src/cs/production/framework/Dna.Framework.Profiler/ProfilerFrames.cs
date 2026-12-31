@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [ArrayFixed<ProfilerFrame>(Length)]
 internal partial struct ProfilerFrames
 {
-    public const int Length = 32;
+    public const int Length = 16;
 }

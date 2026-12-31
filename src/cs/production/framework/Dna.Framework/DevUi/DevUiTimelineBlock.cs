@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct DevUiTimelineBlock
 {
-    public long Number;
+    public int Index;
     public float Left;
     public float Right;
 }

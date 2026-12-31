@@ -51,18 +51,18 @@ public static partial class DevUi
 
         Span<DevUiTimelineBlock> waiting = stackalloc DevUiTimelineBlock[GameLaneCount];
         waiting.Clear();
-        var count = Profiler.FindEvents(layout.FrameNumber, thread, out var firstNumber, out _);
-        for (var number = firstNumber + count - 1; number >= firstNumber; number--)
+        var events = Profiler.GetEvents(layout.FrameNumber, thread);
+        for (var i = events.Length - 1; i >= 0; i--)
         {
-            ref readonly var added = ref Profiler.GetEvent(thread, number);
+            ref readonly var added = ref events[i];
             var lane = GetLane(thread, added);
             if (!IsInView(layout, added))
             {
                 continue;
             }
 
-            var block = GetBlock(layout, added, number);
-            if (IsPartOf(waiting[lane], block, thread))
+            var block = GetBlock(layout, added, i);
+            if (IsPartOf(waiting[lane], block, events))
             {
                 waiting[lane].Left = Math.Min(waiting[lane].Left, block.Left);
                 continue;
@@ -71,6 +71,7 @@ public static partial class DevUi
             AddBlock(
                 layout,
                 waiting[lane],
+                events,
                 thread,
                 lane,
                 top);
@@ -82,6 +83,7 @@ public static partial class DevUi
             AddBlock(
                 layout,
                 waiting[lane],
+                events,
                 thread,
                 lane,
                 top);
@@ -103,7 +105,7 @@ public static partial class DevUi
     private static DevUiTimelineBlock GetBlock(
         in DevUiTimelineLayout layout,
         in ProfilerEvent added,
-        long number)
+        int index)
     {
         var tracksLeft = layout.Tracks.Position.X;
         var tracksRight = tracksLeft + layout.Tracks.Size.X;
@@ -113,7 +115,7 @@ public static partial class DevUi
         right = Math.Max(Math.Min(right, tracksRight), left + SmallestBlockWidth);
         return new DevUiTimelineBlock
         {
-            Number = number,
+            Index = index,
             Left = left,
             Right = right
         };
@@ -122,7 +124,7 @@ public static partial class DevUi
     private static bool IsPartOf(
         DevUiTimelineBlock later,
         DevUiTimelineBlock block,
-        int thread)
+        ReadOnlySpan<ProfilerEvent> events)
     {
         var isTiny = block.Right - block.Left <= SmallestBlockWidth;
         if (!isTiny || later.Right == 0 || block.Right < later.Left)
@@ -130,12 +132,13 @@ public static partial class DevUi
             return false;
         }
 
-        return Profiler.GetEvent(thread, later.Number).Name == Profiler.GetEvent(thread, block.Number).Name;
+        return events[later.Index].Name == events[block.Index].Name;
     }
 
     private static void AddBlock(
         in DevUiTimelineLayout layout,
         DevUiTimelineBlock block,
+        ReadOnlySpan<ProfilerEvent> events,
         int thread,
         int lane,
         float top)
@@ -151,7 +154,7 @@ public static partial class DevUi
             thread,
             lane,
             top);
-        ref readonly var added = ref Profiler.GetEvent(thread, block.Number);
+        ref readonly var added = ref events[block.Index];
         Ui.AddRectangle(shown, GetBlockColor(added.Name));
         AddBlockName(shown, added.Name);
     }
@@ -164,10 +167,10 @@ public static partial class DevUi
         }
 
         var thread = timeline.SelectedThread;
-        ref readonly var selected = ref Profiler.GetEvent(thread, timeline.SelectedNumber);
+        ref readonly var selected = ref GetSelected(timeline);
         var block = GetBlockRectangle(
             layout,
-            GetBlock(layout, selected, timeline.SelectedNumber),
+            GetBlock(layout, selected, timeline.SelectedIndex),
             thread,
             GetLane(thread, selected),
             thread == GameThread ? layout.Tracks.Position.Y : GetRowTop(layout, thread));

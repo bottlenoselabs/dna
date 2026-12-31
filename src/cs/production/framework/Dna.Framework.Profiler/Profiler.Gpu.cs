@@ -21,9 +21,9 @@ public static partial class Profiler
             return;
         }
 
-        if (IsKept(frameNumber))
+        ref var frame = ref FindFrame(ref state, frameNumber);
+        if (!Unsafe.IsNullRef(ref frame))
         {
-            ref var frame = ref GetFrame(ref state, frameNumber);
             frame.GpuStartTicks = startTicks;
             frame.GpuEndTicks = endTicks;
         }
@@ -51,12 +51,17 @@ public static partial class Profiler
     {
         startTicks = 0;
         endTicks = 0;
-        if (!IsKept(frameNumber))
+        if (!IsEnabled)
         {
             return false;
         }
 
-        ref var frame = ref GetFrame(ref State, frameNumber);
+        ref var frame = ref FindFrame(ref State, frameNumber);
+        if (Unsafe.IsNullRef(ref frame))
+        {
+            return false;
+        }
+
         startTicks = frame.GpuStartTicks;
         endTicks = frame.GpuEndTicks;
         return endTicks != 0;
