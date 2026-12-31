@@ -72,17 +72,8 @@ public sealed class AppTests : IDisposable
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        var appOptions = new AppOptions
-        {
-            Id = "dna.tests"u8,
-            HasWindow = false,
-            Width = DrawJobGame.Width,
-            Height = DrawJobGame.Height,
-            Jobs = new JobsOptions { WorkerThreadCount = workerCount },
-            Automation = new AppAutomationOptions { FrameCount = DrawJobGame.FrameCount }
-        };
 
-        var exitCode = App.Run<DrawJobGame>(appOptions);
+        var exitCode = App.Run<DrawJobGame>(CreateDrawJobOptions(workerCount));
         ProfiledFrames.Stop();
 
         Assert.Equal(0, exitCode);
@@ -93,9 +84,23 @@ public sealed class AppTests : IDisposable
         Assert.Equal(DrawJobGame.FrameCount * StageJob.BatchCount, StageJob.DoneCount);
         Assert.All(DrawingTest.WereBeside, Assert.True);
         Assert.Equal(workerCount == 0 ? Enumerable.Range(1, DrawJobGame.FrameCount) : [], DrawJobGame.DrawnCounts);
-        Assert.Equal([DrawJobGame.FrameCount, 0, 0, byte.MaxValue], DrawJobGame.Pixels[..4]);
         Assert.All(DrawJobGame.DrawTimes, static x => Assert.True(x.IsTimed && x.EndTicks > x.StartTicks));
         Assert.All(DrawJobGame.DrawTimes.Zip(DrawJobGame.UpdateTimes), static x => Assert.True(x.First.StartTicks >= x.Second.EndTicks));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void GivenAGameWithADrawJob_WhenItRuns_ThenItsLastImageIsOfTheLastFrame(int workerCount)
+    {
+        Memory.Shutdown();
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        TestGpu.SkipUnlessItDraws();
+
+        Assert.Equal(0, App.Run<DrawJobGame>(CreateDrawJobOptions(workerCount)));
+        ProfiledFrames.Stop();
+
+        Assert.Equal([DrawJobGame.FrameCount, 0, 0, byte.MaxValue], DrawJobGame.Pixels[..4]);
     }
 
     [Fact]
@@ -728,6 +733,19 @@ public sealed class AppTests : IDisposable
     private static ErrorCode InitializeGpuAlone()
     {
         return InitializeGpuAlone(out _);
+    }
+
+    private static AppOptions CreateDrawJobOptions(int workerCount)
+    {
+        return new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = DrawJobGame.Width,
+            Height = DrawJobGame.Height,
+            Jobs = new JobsOptions { WorkerThreadCount = workerCount },
+            Automation = new AppAutomationOptions { FrameCount = DrawJobGame.FrameCount }
+        };
     }
 
     private static ErrorCode InitializeGpuAlone(out bool hasTimes)
