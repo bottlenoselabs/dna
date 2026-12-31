@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
-
 namespace bottlenoselabs.Dna.Examples.Swarm;
 
 internal struct SwarmGame : IApp
@@ -17,6 +15,13 @@ internal struct SwarmGame : IApp
 
     public static int Run()
     {
+        var ui = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        if (ui.IsError)
+        {
+            Log.Error("{0}"u8, ui.Error);
+            return 1;
+        }
+
         var shader = GpuShader.ReadFromFile("shaders/swarm.shader"u8);
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -68,12 +73,11 @@ internal struct SwarmGame : IApp
         EntityQuery bees,
         GpuRenderPipeline pipeline)
     {
-        var isInOrder = false;
         var angle = 0f;
-        var frameCount = 0;
-        var startTicks = Stopwatch.GetTimestamp();
+        var frameTime = default(FrameTime);
         while (App.BeginFrame(out var frame))
         {
+            frameTime.Add();
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 if (inputEvent.Type != InputEventType.KeyDown)
@@ -88,10 +92,8 @@ internal struct SwarmGame : IApp
 
                 if (inputEvent.Key == Key.Space)
                 {
-                    LogFrameTime(isInOrder, frameCount, startTicks);
-                    isInOrder = !isInOrder;
-                    frameCount = 0;
-                    startTicks = Stopwatch.GetTimestamp();
+                    frameTime.WriteToLog();
+                    frameTime.SwitchWay();
                 }
             }
 
@@ -112,23 +114,24 @@ internal struct SwarmGame : IApp
             }
 
             frame.AddToStateHash(world);
-            var drawing = new DrawingBees
+            var isDrawn = frame.TryGetRenderTarget(out var renderTarget);
+            var drawBees = new DrawBees
             {
                 Bees = Copy(bees, frame.MemoryCpu),
-                Pipeline = pipeline
+                Pipeline = pipeline,
+                TextDrawer = isDrawn ? frameTime.CreateFrameDrawer(frame, renderTarget) : default
             };
-            frameCount++;
-            if (!isInOrder)
+            if (!frameTime.IsInOrder)
             {
-                frame.Draw(drawing);
+                frame.Draw(drawBees);
                 continue;
             }
 
             frame.EndUpdate();
             frame.BeginDraw();
-            if (frame.TryGetRenderTarget(out var renderTarget))
+            if (isDrawn)
             {
-                drawing.Draw(frame.Commands, renderTarget);
+                drawBees.Draw(frame.Commands, renderTarget);
             }
 
             frame.End();
@@ -147,15 +150,5 @@ internal struct SwarmGame : IApp
         }
 
         return copy;
-    }
-
-    private static void LogFrameTime(
-        bool isInOrder,
-        int frameCount,
-        long startTicks)
-    {
-        var milliseconds = Stopwatch.GetElapsedTime(startTicks).TotalMilliseconds / Math.Max(frameCount, 1);
-        var way = isInOrder ? "after its update"u8 : "beside the next update"u8;
-        Log.Info("Each frame was drawn {0}, and took {1} ms on average"u8, way, Math.Round(milliseconds, 2));
     }
 }

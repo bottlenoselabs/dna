@@ -59,7 +59,7 @@ internal struct MyGame : IApp
 A game that takes long to draw can do so in a job, while its thread goes on with the next frame's update:
 
 ```csharp
-internal readonly struct DrawingBees : IDrawJob
+internal readonly struct DrawBees : IDrawJob
 {
     public ArrayFrozen<Bee> Bees { get; init; }
 
@@ -67,20 +67,20 @@ internal readonly struct DrawingBees : IDrawJob
     {
         if (frame.TryGetRenderTarget(out var renderTarget))
         {
-            DrawBees(frame.Commands, renderTarget);
+            Draw(frame.Commands, renderTarget);
         }
     }
 }
 ```
 
 ```csharp
-var drawing = new DrawingBees { Bees = CopyBees(frame.MemoryCpu) };
-frame.Draw(drawing);
+var drawBees = new DrawBees { Bees = CopyBees(frame.MemoryCpu) };
+frame.Draw(drawBees);
 ```
 
-- **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World`, the `Ui`, a `ShapeBatch` or DNA Engine 2D's `Renderer`.
+- **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World`, a `ShapeBatch` or DNA Engine 2D's `Renderer`. For the `Ui`, give it a [`UiFrameDrawer`](10-ui.md#a-frame).
 - **The frames are drawn one at a time, in order.** `Draw` waits for the last frame's.
-- **It helps when both take long.** A frame then takes about as long as the longer of the two, not as both together. `src/cs/examples/Swarm` does it both ways, and logs how long a frame takes when you press Space.
+- **It helps when both take long.** A frame then takes about as long as the longer of the two, not as both together. `src/cs/examples/Swarm` does it both ways, and shows how long a frame takes. Space switches between them.
 - **Call `GpuDevice.WaitIdle` before you destroy what it draws with.** It waits for the draw job too.
 - **Without workers, or in a browser,** the frame is drawn before `Draw` returns. In [DNA Studio](18-studio.md), the next frame waits until it's drawn.
 

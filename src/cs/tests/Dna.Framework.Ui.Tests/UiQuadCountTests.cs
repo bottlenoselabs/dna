@@ -190,6 +190,39 @@ public sealed class UiQuadCountTests : IDisposable
         Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void GivenAFrameDrawer_WhenTheNextFrameHasBegunBeforeItDraws_ThenItDrawsItsOwnShapes()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip(Few);
+        var commands = _commandPool.Begin();
+        UiTestFrame.Begin(Size, Size, 1);
+        AddPixels(Few, RedColor);
+        var drawer = Ui.CreateFrameDrawer(commands.MemoryGpu);
+        UiTestFrame.Begin(Size, Size, 2);
+        AddPixels(Few / 2, WhiteColor);
+
+        Draw(commands, drawer);
+
+        AssertTheFirstPixels(Read(_color), Few, Red);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAFrameWithoutShapes_WhenItsDrawerAndADefaultOneDraw_ThenNothingIsDrawn()
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip(Few);
+        var commands = _commandPool.Begin();
+        UiTestFrame.Begin(Size, Size, 1);
+        var drawer = Ui.CreateFrameDrawer(commands.MemoryGpu);
+
+        Draw(commands, drawer, default);
+
+        AssertTheFirstPixels(Read(_color), 0, Red);
+        Assert.Empty(LogMessages.Messages);
+    }
+
     private static void AddPixels(int count, Color color)
     {
         for (var i = 0; i < count; i++)
@@ -267,6 +300,25 @@ public sealed class UiQuadCountTests : IDisposable
     {
         _completionValue++;
         GpuDevice.Submit(commands, _completion, _completionValue);
+    }
+
+    private void Draw(GpuCommands commands, params ReadOnlySpan<UiFrameDrawer> drawers)
+    {
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _color,
+            ClearColor = new Color(0, 0, 0)
+        };
+        commands.BeginRenderPass(renderPass);
+        foreach (var drawer in drawers)
+        {
+            drawer.Draw(commands);
+        }
+
+        commands.EndRenderPass();
+        commands.End();
+        Submit(commands);
+        _completion.Wait(_completionValue);
     }
 
     private uint[] DrawAndRead()
