@@ -8,8 +8,7 @@ internal struct ProfilerFrame
     public long Number;
     public long StartTicks;
     public long EndTicks;
-    public long GpuStartTicks;
-    public long GpuEndTicks;
+    public ProfilerStageTimes Stages;
     public ArrayBounded<ProfilerEvent> Events;
     public ProfilerFrameThreads Threads;
 }

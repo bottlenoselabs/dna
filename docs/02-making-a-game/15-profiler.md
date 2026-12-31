@@ -149,12 +149,16 @@ DevUi.Show(Ui.FreeArea);
 
 - **The `` ` `` key opens and closes it.** The profiler records while it's open, and the keyboard and the mouse are the timeline's until you press Esc.
 - **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
-- **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
-- **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't shown yet.
+- **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
+- **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
+- **Next is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
+- **Then come the workers,** each with its batches.
+- **On the right is a share of the frame:** how long its update, its drawing or the GPU took, or how long a worker was busy.
+- **Faded blocks are of the frames around it.**
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
-- **It changes to the newest frame about four times a second,** until you select a block, choose a frame or pause the game.
-- **`[` and `]` show the previous and the next frame** of the last 15, and S the slowest one. The timeline keeps that frame until you press Esc.
-- **A click or the arrow keys select a block:** left and right on its thread, up and down on another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.
+- **It changes to the newest frame that the GPU is done with about four times a second,** until you select a block, choose a frame or pause the game.
+- **`[` and `]` show the previous and the next frame,** and S the slowest one. The timeline keeps that frame until you press Esc.
+- **A click or the arrow keys select a block or a stage:** left and right in its row, up and down in another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.
 - **Enter grays out the blocks with other names** than the selected one, on all threads. Enter again shows them all.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.

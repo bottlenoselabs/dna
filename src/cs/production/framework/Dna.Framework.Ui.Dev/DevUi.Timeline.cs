@@ -115,7 +115,7 @@ public static partial class DevUi
             Position = topLeft,
             Size = bottomRight - topLeft
         };
-        var smallestHeight = HeaderHeight + BandNamesHeight + GameRowHeight + (SmallestThreadRowHeight * 2) + TimesHeight;
+        var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
         layout.HintsHeight = TakeRoom(ref room, timeline.IsFocused ? HintsHeight : 0);
         layout.InfoHeight = TakeRoom(ref room, timeline.IsFocused ? InfoHeight : 0);
@@ -129,10 +129,10 @@ public static partial class DevUi
                 Math.Max(layout.Window.Size.Y - heightOutsideTracks, 1))
         };
 
-        var threadRoom = Math.Max(layout.Tracks.Size.Y - GameRowHeight, 0);
-        var largestWorkerCount = Math.Max((int)(threadRoom / SmallestThreadRowHeight) - 1, 0);
+        var threadRoom = Math.Max(layout.Tracks.Size.Y - StageRowsHeight - GameRowHeight, 0);
+        var largestWorkerCount = (int)(threadRoom / SmallestThreadRowHeight);
         layout.WorkerCount = Math.Clamp(Profiler.ThreadCount - 1, 0, largestWorkerCount);
-        var threadRowHeight = MathF.Floor(threadRoom / (layout.WorkerCount + 1));
+        var threadRowHeight = MathF.Floor(threadRoom / Math.Max(layout.WorkerCount, 1));
         layout.ThreadRowHeight = Math.Clamp(threadRowHeight, SmallestThreadRowHeight, UiSizes.RowHeight);
 
         var shownTicks = GetShownTicks(ref layout, timeline);
@@ -142,14 +142,16 @@ public static partial class DevUi
     private static double GetShownTicks(ref DevUiTimelineLayout layout, in DevUiTimeline timeline)
     {
         double frameTicks = layout.EndTicks - layout.StartTicks;
-        var wholeFrame = Math.Max(frameTicks * RoomAfterTheFrame, 1);
+        var gpu = Profiler.GetStageTime(layout.FrameNumber, ProfilerStage.Gpu);
+        double lastTicks = Math.Max(layout.EndTicks, gpu.EndTicks);
+        var wholeFrame = Math.Max((lastTicks - layout.StartTicks) * RoomAfterTheFrame, 1);
         layout.ShownStartTicks = layout.StartTicks;
         switch (timeline.Zoom)
         {
             case DevUiTimelineZoom.Targets:
                 return Math.Max((double)Stopwatch.Frequency / AcceptableFrameRate * RoomAfterTheTargets, wholeFrame);
             case DevUiTimelineZoom.CloseUp:
-                ref readonly var selected = ref GetSelected(timeline);
+                var selected = GetSelectedTime(timeline);
                 var blockTicks = (selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths;
                 var shownTicks = Math.Min(Math.Max(blockTicks, frameTicks / CloseUpsPerFrame), wholeFrame);
                 layout.ShownStartTicks = Math.Max(selected.StartTicks - (shownTicks * ShareBeforeACloseUp), layout.StartTicks);

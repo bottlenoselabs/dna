@@ -27,8 +27,13 @@ public static partial class DevUi
         {
             AddSelectedBlock(ref state, layout, position);
         }
+        else if (State.Timeline.IsAnythingSelected)
+        {
+            AddSelectedStage(ref state, layout, position);
+        }
         else
         {
+            AddTimeToAnImage(ref state, ref position);
             AddHeaderText(ref position, "No block selected. Move with the arrow keys to choose one."u8, UiTextStyle.Value, Ui.Colors.TextMuted);
         }
 

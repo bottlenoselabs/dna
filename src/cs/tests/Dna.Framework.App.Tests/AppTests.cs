@@ -396,6 +396,49 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public void GivenATimeline_WhenAGameRuns_ThenEachFrameHasTheTimesOfItsStagesInOrder()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Automation = new AppAutomationOptions { FrameCount = StageTimedGame.FrameCount }
+        };
+
+        var exitCode = App.Run<StageTimedGame>(appOptions);
+        ProfiledFrames.Stop();
+
+        Assert.Equal(0, exitCode);
+        for (var frame = 2L; frame < StageTimedGame.FrameCount; frame++)
+        {
+            var input = StageTimedGame.Times[(frame, ProfilerStage.Input)];
+            var update = StageTimedGame.Times[(frame, ProfilerStage.Update)];
+            var draw = StageTimedGame.Times[(frame, ProfilerStage.Draw)];
+            var gpuWait = StageTimedGame.Times[(frame, ProfilerStage.GpuWait)];
+            var isDrawn = frame is not (StageTimedGame.FrameWithoutADraw or StageTimedGame.UnendedFrame);
+            var isTwoAfterASubmittedFrame = frame is > App.FramesInFlight and not (StageTimedGame.UnendedFrame + App.FramesInFlight);
+            Assert.InRange(input.EndTicks, input.StartTicks + 1, update.StartTicks);
+            Assert.True(update.EndTicks > update.StartTicks);
+            Assert.Equal(isDrawn, draw.IsTimed);
+            Assert.True(!isDrawn || (draw.StartTicks >= update.EndTicks && draw.EndTicks > draw.StartTicks));
+            Assert.Equal(isTwoAfterASubmittedFrame, gpuWait.IsTimed);
+            Assert.True(gpuWait.EndTicks <= input.EndTicks);
+            if (StageTimedGame.TicksAfterTheEnd.TryGetValue(frame, out var ticksAfterTheEnd))
+            {
+                Assert.True(Math.Max(update.EndTicks, draw.EndTicks) <= ticksAfterTheEnd);
+            }
+        }
+
+        for (var frame = 3L; frame < StageTimedGame.FrameCount; frame++)
+        {
+            Assert.Equal(StageTimedGame.Times[(frame - 1, ProfilerStage.Input)].EndTicks, StageTimedGame.Times[(frame, ProfilerStage.Input)].StartTicks);
+        }
+    }
+
+    [Fact]
     public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
     {
         Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");

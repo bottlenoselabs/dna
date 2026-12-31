@@ -27,11 +27,9 @@ internal struct GpuTimedGame : IApp
             System.Threading.Thread.Sleep(1);
             for (var number = firstKeptFrame; number <= Profiler.NewestFrameNumber && EndTicks == 0; number++)
             {
-                if (Profiler.TryGetGpuTime(number, out var startTicks, out var endTicks))
-                {
-                    StartTicks = startTicks;
-                    EndTicks = endTicks;
-                }
+                var time = Profiler.GetStageTime(number, ProfilerStage.Gpu);
+                StartTicks = time.StartTicks;
+                EndTicks = time.EndTicks;
             }
 
             firstKeptFrame = Math.Max(1, Profiler.NewestFrameNumber - Profiler.KeptFrameCount);

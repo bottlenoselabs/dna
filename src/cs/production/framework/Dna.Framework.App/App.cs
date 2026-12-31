@@ -208,6 +208,7 @@ public static class App
         }
 
         Jobs.EnterStage(FrameStage.None);
+        Profiler.EndStage(ProfilerStage.Update);
     }
 
     internal static void BeginDraw(long number)
@@ -219,6 +220,7 @@ public static class App
         }
 
         Jobs.EnterStage(FrameStage.Draw);
+        Profiler.BeginStage(ProfilerStage.Draw);
     }
 
     internal static void EndFrame(long number)
@@ -309,7 +311,9 @@ public static class App
         ref var record = ref GetRecord(frameNumber);
         if (record.IsSubmitted)
         {
+            Profiler.BeginStage(ProfilerStage.GpuWait);
             _finishedFrames.Wait((ulong)record.Number);
+            Profiler.EndStage(ProfilerStage.GpuWait);
         }
 
         PumpBrowserEvents();
@@ -351,6 +355,7 @@ public static class App
             GameLibrary.SwapWhenBuilt();
         }
 
+        Profiler.BeginStage(ProfilerStage.ScreenWait);
         var swapchainFrame = _hasWindow && Display.Window.IsVisible ? AcquireSwapchainFrame() : default;
         if (_hasWindow && !swapchainFrame.IsAcquired)
         {
@@ -361,6 +366,8 @@ public static class App
         {
             WaitForStudioFrame();
         }
+
+        Profiler.EndStage(ProfilerStage.ScreenWait);
 
         StudioConnection.ReadRequests();
         var elapsedTime = MeasureElapsedTime();
@@ -405,6 +412,8 @@ public static class App
         _isFrameBegun = true;
         PumpBrowserEvents();
         record.InputEvents = Input.TakeEvents(GetStack(frameNumber));
+        Profiler.MarkInput();
+        Profiler.BeginStage(ProfilerStage.Update);
         Jobs.EnterStage(FrameStage.Update);
         if (_recording.IsAlive)
         {
@@ -450,6 +459,7 @@ public static class App
         }
 
         Jobs.EnterStage(FrameStage.None);
+        Profiler.EndStage(ProfilerStage.Update);
         _isFrameBegun = false;
         ref var frame = ref GetRecord(number);
         if (_replayView.IsAlive && frame.SwapchainFrame.IsAcquired)
@@ -475,6 +485,8 @@ public static class App
         {
             GpuDevice.Submit(frame.Commands, _finishedFrames, (ulong)number);
         }
+
+        Profiler.EndStage(ProfilerStage.Draw);
 
         StudioView.Submit(number);
         if (_recording.IsAlive && frame.IsStateHashed)

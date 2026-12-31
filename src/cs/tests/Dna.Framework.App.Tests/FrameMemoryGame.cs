@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal struct FrameMemoryGame : IApp
 {
     public const int FrameCount = 40;
-    public const int ShownFrame = 1;
+    public const int ShownFrame = 1 + Profiler.FramesKeptAroundTheShown;
     public const int HeldFrame = 25;
     public const int LetGoFrame = 35;
     public const int FrameMemoryGpuBytes = 1024;

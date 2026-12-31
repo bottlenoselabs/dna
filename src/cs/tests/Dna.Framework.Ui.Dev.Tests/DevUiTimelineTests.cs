@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
 [Collection(nameof(GpuDevice))]
-public sealed class DevUiTimelineTests : IDisposable
+public sealed partial class DevUiTimelineTests : IDisposable
 {
     private const int Width = 1280;
     private const int Height = 720;
@@ -470,9 +470,9 @@ public sealed class DevUiTimelineTests : IDisposable
 
     [Theory]
     [InlineData(WorkerCount, 24, WorkerCount)]
-    [InlineData(40, 12, 40)]
-    [InlineData(Jobs.MaximumWorkerThreadCount, 10, 50)]
-    public void WhenTheThreadsAreDrawn_ThenTheGpusRowIsLastAndRowsShrinkUntilNoMoreFit(
+    [InlineData(40, 11, 40)]
+    [InlineData(Jobs.MaximumWorkerThreadCount, 10, 45)]
+    public void WhenTheThreadsAreDrawn_ThenTheStagesAreFirstAndRowsShrinkUntilNoMoreFit(
         int workerCount,
         float rowHeight,
         int shownWorkerCount)
@@ -492,7 +492,8 @@ public sealed class DevUiTimelineTests : IDisposable
             .Order()
             .ToArray();
         Assert.Equal(shownWorkerCount + 2, rowTops.Length);
-        Assert.All(rowTops.Skip(2).Zip(rowTops.Skip(1)), rows => Assert.Equal(rowHeight, rows.First - rows.Second));
+        Assert.Equal(62, rowTops[1] - rowTops[0]);
+        Assert.All(rowTops.Skip(3).Zip(rowTops.Skip(2)), rows => Assert.Equal(rowHeight, rows.First - rows.Second));
         Assert.True(rowTops[^1] + rowHeight <= band.BottomRight.Y);
     }
 
@@ -1109,8 +1110,8 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.Enter);
         RunFrame();
 
-        Assert.Contains("Draw", before, StringComparison.Ordinal);
-        Assert.DoesNotContain("Draw", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("Step", before, StringComparison.Ordinal);
+        Assert.Equal(before.Split("Step").Length - 1, ReadText().Split("Step").Length);
     }
 
     [Theory]
@@ -1287,18 +1288,18 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenMoreWorkersThanFit_WhenTheGpuIsClicked_ThenNoHiddenBlockIsSelected()
+    public void GivenMoreWorkersThanFit_WhenBelowTheLastIsClicked_ThenNoHiddenBlockIsSelected()
     {
         InitializeOrSkip();
         _ = ShowMoreWorkersThanFitInHalf();
         ShowInHalf();
         var layout = DevUi.State.Layout;
-        var gpuTop = layout.Tracks.Position.Y + 66 + (layout.WorkerCount * layout.ThreadRowHeight);
+        var lastBottom = layout.Tracks.Position.Y + 62 + 66 + (layout.WorkerCount * layout.ThreadRowHeight);
         var start = GetTracksLeft() + (float)(Stopwatch.Frequency / 1000.0 * layout.PixelsPerTick * 1.5);
 
-        _ = Click(new Vector2(start, gpuTop + 2));
+        _ = Click(new Vector2(start, lastBottom + 2));
         var isSelected = DevUi.State.Timeline.IsBlockSelected;
-        _ = Click(new Vector2(start, gpuTop - 2));
+        _ = Click(new Vector2(start, lastBottom - 2));
 
         Assert.False(isSelected);
         Assert.Equal("Cells", GetSelectedName());
@@ -1765,10 +1766,11 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenAPausedGameOnAFrameThatIsOlderThanTheLast_WhenTheNextFrameIsAskedFor_ThenItIsTheOldestOfTheLast()
+    public void GivenAPausedGameOnAFrameThatIsOlderThanTheLast_WhenTheNextFramesAreAskedFor_ThenTheyAreTheOnesAroundItAndThenTheOldestOfTheLast()
     {
         InitializeOrSkip();
         ShowFrames(10, 11);
+        var shown = DevUi.State.Timeline.FrameNumber;
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
             ProfiledFrames.MarkNext();
@@ -1777,9 +1779,14 @@ public sealed class DevUiTimelineTests : IDisposable
         _ = Down(Key.P);
         DevUi.Update(ref _clock);
 
-        _ = Down(Key.RightBracket);
+        var chosen = new List<long>();
+        for (var press = 0; press < 3; press++)
+        {
+            _ = Down(Key.RightBracket);
+            chosen.Add(DevUi.State.Timeline.FrameNumber);
+        }
 
-        Assert.Equal(Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal([shown + 1, shown + 2, Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1], chosen);
     }
 
     [Fact]
@@ -1992,7 +1999,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static int ShowMoreWorkersThanFitInHalf()
     {
-        const int MoreWorkers = 40;
+        const int MoreWorkers = 35;
         Profiler.SetWorkerCount(MoreWorkers);
         _ = Down(Key.Grave);
         RunFrame();
