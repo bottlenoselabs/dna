@@ -178,7 +178,7 @@ In safe mode, `App.IsSafeMode` is true. The game does the rest:
 
 - **Don't read the player's settings:** start with the defaults, in case one of the player's is the problem.
 - **Save settings only when the player changes one,** as usual. That replaces the bad ones.
-- **Load and save games as usual.**
+- **Load and save games as usual.** One that's loaded without the player choosing it, as planetOS's planet is, could be the problem too: start a new one, and leave the saved one as it is.
 
 `--safe-mode` on the command line starts any game in it.
 

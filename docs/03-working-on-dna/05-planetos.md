@@ -4,6 +4,8 @@ planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, c
 
 It has a main menu, a pause menu and settings, as [arenaOS](06-arenaos.md#what-it-has-today) does. While playing, T shows the temperature, C hides the clouds, W shows the wind, G hides the animals, and `` ` `` shows the profiler's [timeline](../02-making-a-game/15-profiler.md#timeline).
 
+The planet is saved when the game closes, and goes on the next time, except in a browser. "Start over" in the settings starts it again from its first day.
+
 Zoom out to see the planet's solar system, whose sun, planets and moons are [entities](../02-making-a-game/12-entities.md) too. It's random, from a seed.
 
 ## Performance budgets
@@ -37,12 +39,12 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 
 Each budget is in the code, where its block or system is defined.
 
-planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budgets), in `Program.cs`: 208 MB, of which its budgets give out 202 on a Mac:
+planetOS also declares its [memory](../02-making-a-game/01-game.md#memory-budgets), in `Program.cs`: 224 MB, of which its budgets give out 218 on a Mac:
 
 | Budget | MB | The most that planetOS held, in MB |
 |---|---|---|
 | `General` | 32 | 14, while it saves images |
-| `Entities` | 16 | 10 |
+| `Entities` | 32 | 26, while it reads a saved planet |
 | `Jobs` | 2 | 0.4 |
 | `GPU` | 152 | 139 in full screen at 4K, calculated |
 

@@ -297,7 +297,7 @@ copy.Destroy();
 
 ## Sending a world
 
-`Write` adds a world to an array of bytes, which another run of the same game reads, such as one on another computer:
+`Write` adds a world to an array of bytes, which another run of the same game reads, such as one on another computer, or the next time it's played:
 
 ```csharp
 var bytes = ArrayBounded.Create<byte>(Memory.Allocator, world.CountBytes());
@@ -312,6 +312,7 @@ bytes.Destroy();
 - **`Read` returns an error for bytes that are damaged,** or from a version of the game with other components, fields or systems, and the world stays as it was. It doesn't notice a version that only does something else with them.
 - **It can't check what a value means to the game,** such as a number that's used as an index. Read only what comes from a player you trust.
 - **Write and read between two progresses,** as with a copy.
+- **`Read` needs more memory for a moment,** from the entities budget: about as much as the world and its bytes.
 
 ## Inspecting
 
