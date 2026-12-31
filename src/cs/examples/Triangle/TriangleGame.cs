@@ -15,17 +15,17 @@ internal struct TriangleGame : IApp
         vertices[0] = new TriangleVertex
         {
             Position = new Vector4(-0.5f, -0.5f, 0, 1),
-            Color = new Vector4(1, 0, 0, 1)
+            Color = Color.FromHex("#ff0000"u8).ToLinear()
         };
         vertices[1] = new TriangleVertex
         {
             Position = new Vector4(0.5f, -0.5f, 0, 1),
-            Color = new Vector4(0, 1, 0, 1)
+            Color = Color.FromHex("#00ff00"u8).ToLinear()
         };
         vertices[2] = new TriangleVertex
         {
             Position = new Vector4(0, 0.5f, 0, 1),
-            Color = new Vector4(0, 0, 1, 1)
+            Color = Color.FromHex("#0000ff"u8).ToLinear()
         };
         heap.Get<Triangle>(0) = new Triangle { Vertices = heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
 
@@ -40,7 +40,7 @@ internal struct TriangleGame : IApp
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
-        var clearColor = new Color(89, 89, 97);
+        var clearColor = Color.FromHex("#595961"u8);
 
         while (App.BeginFrame(out var frame))
         {
