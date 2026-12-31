@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class PngSizeTests : IDisposable
 {
     private const int Width = 3;
@@ -14,12 +15,12 @@ public sealed class PngSizeTests : IDisposable
 
     public PngSizeTests()
     {
-        LogMessages.Capture();
+        FailedChecks.Capture();
     }
 
     public void Dispose()
     {
-        LogMessages.Release();
+        FailedChecks.Release();
     }
 
     [Theory]
@@ -46,7 +47,7 @@ public sealed class PngSizeTests : IDisposable
 
         Assert.Equal(0, written);
         Assert.All(png, static value => Assert.Equal(0, value));
-        Assert.Contains("Png.Write", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("Png.Write", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -62,6 +63,6 @@ public sealed class PngSizeTests : IDisposable
             png);
 
         Assert.Equal(PngLength, written);
-        Assert.Empty(LogMessages.Messages);
+        Assert.Empty(FailedChecks.Messages);
     }
 }
