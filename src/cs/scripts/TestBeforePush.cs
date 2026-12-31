@@ -103,16 +103,16 @@ bool TestAndBuildGames()
 
     steps.Add(new Step("Build Examples.Triangle in Debug", "dotnet", ["build", Triangle, "-c", "Debug"]));
 
-    var areTestsPassed = false;
-    var tests = new Thread(() => areTestsPassed = RunTogether(
+    Step[] tests =
     [
         new Step("Test in Debug", "dotnet", ["test", "--project", "src/cs", "--no-build"]),
         new Step("Test in Release", "dotnet", ["test", "--project", "src/cs", "--no-build", "-c", "Release"])
-    ]));
-    tests.Start();
-    var areGamesBuilt = RunInOrder(steps);
-    tests.Join();
-    return areTestsPassed && areGamesBuilt && TestWithZeroCSharp();
+    ];
+    Step[] testsWithoutAGpu =
+    [
+        new Step("Test without a GPU", "env", ["DNA_TESTS_NO_GPU=1", "dotnet", "test", "--project", "src/cs", "--no-build", "-c", "Release"])
+    ];
+    return RunBeside(tests, () => RunInOrder(steps)) && RunBeside(testsWithoutAGpu, TestWithZeroCSharp);
 }
 
 bool TestWithZeroCSharp()
@@ -193,6 +193,16 @@ bool PlayInChrome()
 bool RunInOrder(IEnumerable<Step> steps)
 {
     return steps.All(Run);
+}
+
+bool RunBeside(Step[] tests, Func<bool> runOthers)
+{
+    var areTestsPassed = false;
+    var thread = new Thread(() => areTestsPassed = RunTogether(tests));
+    thread.Start();
+    var areOthersPassed = runOthers();
+    thread.Join();
+    return areTestsPassed && areOthersPassed;
 }
 
 bool RunTogether(IEnumerable<Step> steps)
