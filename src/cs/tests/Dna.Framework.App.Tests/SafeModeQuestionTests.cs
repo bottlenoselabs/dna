@@ -7,8 +7,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed class SafeModeQuestionTests
 {
-    private const string Log = "The newest log in this folder says why:\n/players/logs";
-    private const string Question = "Do you want to start arenaOS in safe mode? It uses the default settings, and yours are kept unless you change them there.";
+    private const string Log = "Logs: /players/logs";
+    private const string Question = "Start arenaOS in safe mode? Uses default settings. Your settings are kept unless you change them.";
 
     [Theory]
     [InlineData("/players/logs", false, Log + "\n\n" + Question)]
@@ -36,7 +36,7 @@ public sealed class SafeModeQuestionTests
 
         var length = SafeModeQuestion.WriteText(text, "arenaOS"u8, folder, false);
 
-        Assert.EndsWith("change them there.", Encoding.UTF8.GetString(text, 0, length), StringComparison.Ordinal);
+        Assert.EndsWith("unless you change them.", Encoding.UTF8.GetString(text, 0, length), StringComparison.Ordinal);
     }
 
     [Fact]

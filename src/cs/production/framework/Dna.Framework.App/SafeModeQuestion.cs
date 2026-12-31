@@ -88,7 +88,7 @@ internal static class SafeModeQuestion
         {
             length = Strings.Format(
                 destination,
-                "The newest log in this folder says why:\n{0}"u8,
+                "Logs: {0}"u8,
                 1,
                 logFolder,
                 default,
@@ -104,7 +104,7 @@ internal static class SafeModeQuestion
 
         length += Strings.Format(
             destination[length..],
-            "{0}Do you want to start {1} in safe mode? It uses the default settings, and yours are kept unless you change them there."u8,
+            "{0}Start {1} in safe mode? Uses default settings. Your settings are kept unless you change them."u8,
             2,
             length == 0 ? default : "\n\n"u8,
             title,
@@ -138,7 +138,7 @@ internal static class SafeModeQuestion
         Span<byte> heading = stackalloc byte[MaximumHeadingLength];
         var headingLength = Strings.Format(
             heading,
-            "{0} stopped because of a problem"u8,
+            "{0} stopped"u8,
             1,
             title,
             default,
