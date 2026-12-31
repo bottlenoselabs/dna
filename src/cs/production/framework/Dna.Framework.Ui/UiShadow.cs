@@ -10,5 +10,5 @@ internal static class UiShadow
     public const float Deviation = Blur / 2;
     public const float Reach = Deviation * 3;
 
-    public static readonly ColorSrgb Color = new(0, 0, 0, 0x80);
+    public static readonly ColorSrgb Color = ColorSrgb.FromHex("#000000"u8).WithOpacity(0.5f);
 }

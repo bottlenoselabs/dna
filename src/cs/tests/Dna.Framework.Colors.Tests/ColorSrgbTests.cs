@@ -1,11 +1,25 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class ColorSrgbTests
+[Collection(nameof(Checks))]
+[CollectionDefinition(nameof(Checks), DisableParallelization = true)]
+public sealed class ColorSrgbTests : IDisposable
 {
     private const float Tolerance = 0.0001f;
+
+    public ColorSrgbTests()
+    {
+        FailedChecks.Capture();
+    }
+
+    public void Dispose()
+    {
+        FailedChecks.Release();
+    }
 
     [Fact]
     public void GivenNoAlpha_WhenAColorIsCreated_ThenItIsOpaque()
@@ -13,6 +27,54 @@ public sealed class ColorSrgbTests
         var color = new ColorSrgb(1, 2, 3);
 
         Assert.Equal(255, color.A);
+    }
+
+    [Theory]
+    [InlineData("#4c9dff", 0x4C, 0x9D, 0xFF, 0xFF)]
+    [InlineData("4C9DFF", 0x4C, 0x9D, 0xFF, 0xFF)]
+    [InlineData("#0a0b0d99", 0x0A, 0x0B, 0x0D, 0x99)]
+    [InlineData("0A0B0D00", 0x0A, 0x0B, 0x0D, 0x00)]
+    public void GivenHexadecimalDigits_WhenAColorIsMadeOfThem_ThenItIsOpaqueUnlessTheyHaveAnOpacity(
+        string hex,
+        byte red,
+        byte green,
+        byte blue,
+        byte alpha)
+    {
+        var utf8 = Encoding.UTF8.GetBytes(hex);
+
+        var color = ColorSrgb.FromHex(utf8);
+
+        Assert.Equal(new ColorSrgb(red, green, blue, alpha), color);
+        Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenTextThatIsNotAColor_WhenAColorIsMadeOfIt_ThenItIsAProblem()
+    {
+        _ = ColorSrgb.FromHex("#4c9dfg"u8);
+
+        Assert.Contains("ColorSrgb.FromHex takes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("#")]
+    [InlineData("#4c9")]
+    [InlineData("#4c9df")]
+    [InlineData("#4c9dff9")]
+    [InlineData("#4c9dff990")]
+    [InlineData("#4c9dfg")]
+    [InlineData("#4c9d ff")]
+    [InlineData("##4c9dff")]
+    public void GivenTextThatIsNotAColor_WhenItIsParsed_ThenThereIsNone(string hex)
+    {
+        var utf8 = Encoding.UTF8.GetBytes(hex);
+
+        var isColor = ColorSrgb.TryParse(utf8, out var color);
+
+        Assert.False(isColor);
+        Assert.Equal(default, color);
     }
 
     [Fact]

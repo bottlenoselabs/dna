@@ -5,9 +5,7 @@ namespace bottlenoselabs.Dna.Studio.Widgets;
 
 internal static class StudioUiColorFunctions
 {
-    private const int DigitsOfAColor = 6;
     private const int DigitsWithOpacity = 8;
-    private const int DigitsPerPart = 2;
 
     public static Vector3 ToHueSaturationBrightness(ColorSrgb color)
     {
@@ -58,28 +56,18 @@ internal static class StudioUiColorFunctions
         bool hasOpacity,
         ref ColorSrgb color)
     {
-        var utf8 = text.AsUtf8();
-        var digits = utf8.StartsWith((byte)'#') ? utf8[1..] : utf8;
-        var isWithOpacity = hasOpacity && digits.Length == DigitsWithOpacity;
-        if (digits.Length != DigitsOfAColor && !isWithOpacity)
+        if (!ColorSrgb.TryParse(text, out var typed))
         {
             return false;
         }
 
-        Span<byte> parts = [0, 0, 0, color.A];
-        for (var i = 0; i < digits.Length / DigitsPerPart; i++)
+        var isWithOpacity = text.Length >= DigitsWithOpacity;
+        if (isWithOpacity && !hasOpacity)
         {
-            var high = ReadDigit(digits[i * DigitsPerPart]);
-            var low = ReadDigit(digits[(i * DigitsPerPart) + 1]);
-            if (high < 0 || low < 0)
-            {
-                return false;
-            }
-
-            parts[i] = (byte)((high * 16) + low);
+            return false;
         }
 
-        color = new ColorSrgb(parts[0], parts[1], parts[2], parts[3]);
+        color = isWithOpacity ? typed : typed with { A = color.A };
         return true;
     }
 
@@ -89,16 +77,5 @@ internal static class StudioUiColorFunctions
         var fromPrimary = MathF.Abs(((turned - MathF.Floor(turned)) * 6) - 3);
         var pure = Math.Clamp(fromPrimary - 1, 0, 1);
         return picked.Z * (1 + (picked.Y * (pure - 1)));
-    }
-
-    private static int ReadDigit(byte digit)
-    {
-        return digit switch
-        {
-            >= (byte)'0' and <= (byte)'9' => digit - '0',
-            >= (byte)'a' and <= (byte)'f' => digit - 'a' + 10,
-            >= (byte)'A' and <= (byte)'F' => digit - 'A' + 10,
-            _ => -1
-        };
     }
 }

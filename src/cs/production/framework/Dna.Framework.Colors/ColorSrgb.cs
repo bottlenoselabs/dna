@@ -12,6 +12,9 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
     private const float LinearDivisor = 12.92f;
     private const float CurveOffset = 0.055f;
     private const float CurvePower = 2.4f;
+    private const int DigitsOfAColor = 6;
+    private const int DigitsWithOpacity = 8;
+    private const int DigitsPerPart = 2;
 
     public byte R;
     public byte G;
@@ -40,6 +43,43 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
     public static bool operator !=(ColorSrgb left, ColorSrgb right)
     {
         return !left.Equals(right);
+    }
+
+    public static ColorSrgb FromHex(StringSpan hex)
+    {
+        if (!TryParse(hex, out var color))
+        {
+            Checks.Fail("ColorSrgb.FromHex takes 6 hexadecimal digits, or 8 with an opacity, such as #4c9dff."u8);
+        }
+
+        return color;
+    }
+
+    public static bool TryParse(StringSpan hex, out ColorSrgb color)
+    {
+        color = default;
+        var utf8 = hex.AsUtf8();
+        var digits = utf8.StartsWith((byte)'#') ? utf8[1..] : utf8;
+        if (digits.Length is not (DigitsOfAColor or DigitsWithOpacity))
+        {
+            return false;
+        }
+
+        Span<byte> parts = [0, 0, 0, byte.MaxValue];
+        for (var i = 0; i < digits.Length / DigitsPerPart; i++)
+        {
+            var high = ReadDigit(digits[i * DigitsPerPart]);
+            var low = ReadDigit(digits[(i * DigitsPerPart) + 1]);
+            if (high < 0 || low < 0)
+            {
+                return false;
+            }
+
+            parts[i] = (byte)((high * 16) + low);
+        }
+
+        color = new ColorSrgb(parts[0], parts[1], parts[2], parts[3]);
+        return true;
     }
 
     public static ColorSrgb FromVector4(Vector4 color)
@@ -95,6 +135,17 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
     public override readonly int GetHashCode()
     {
         return R | (G << 8) | (B << 16) | (A << 24);
+    }
+
+    private static int ReadDigit(byte digit)
+    {
+        return digit switch
+        {
+            >= (byte)'0' and <= (byte)'9' => digit - '0',
+            >= (byte)'a' and <= (byte)'f' => digit - 'a' + 10,
+            >= (byte)'A' and <= (byte)'F' => digit - 'A' + 10,
+            _ => -1
+        };
     }
 
     private static byte ToByte(float part)

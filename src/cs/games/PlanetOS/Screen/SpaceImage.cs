@@ -9,7 +9,7 @@ internal struct SpaceImage
     private const int VerticesPerBody = 6 * 24 * 24 * 6;
     private const float OrbitWidthOfImageHeight = 0.0027f;
 
-    private static readonly ColorSrgb OrbitColor = new(161, 179, 212);
+    private static readonly ColorSrgb OrbitColor = ColorSrgb.FromHex("#a1b3d4"u8);
 
     private GpuRenderPipeline _bodiesPipeline;
     private ShapeBatch _orbits;

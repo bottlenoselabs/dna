@@ -11,6 +11,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Framework.Strings.Tests/FailedChecks.cs" Link="FailedChecks.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../production/framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
   </ItemGroup>
 

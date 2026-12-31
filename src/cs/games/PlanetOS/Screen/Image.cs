@@ -17,7 +17,7 @@ internal struct Image
     private const long NeighborsOffset = HeightsOffset + (Grid.CellCount * 4L);
     private const long HeapSize = NeighborsOffset + (Grid.CellCount * 16L);
 
-    private static readonly ColorSrgb SpaceColor = new(13, 15, 29);
+    private static readonly ColorSrgb SpaceColor = ColorSrgb.FromHex("#0d0f1d"u8);
 
     private GpuHeap _heap;
     private GpuRenderPipeline _pipeline;
