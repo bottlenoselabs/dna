@@ -34,7 +34,7 @@ public static class StudioConnection
             _isAnswerDue |= TryObey(request, ref clock);
         }
 
-        StudioView.SendFinished(App.LastFinishedFrame);
+        StudioView.SendFinished();
         if (_isAnswerDue)
         {
             var answer = Memory.LocalStack.CreateStringBounded(AnswerCapacity);
@@ -180,7 +180,7 @@ public static class StudioConnection
             return request == "clock"u8;
         }
 
-        if (App.IsRecordingOrReplaying || Multiplayer.IsClient)
+        if (Multiplayer.IsRecordingOrReplaying || Multiplayer.IsClient)
         {
             return true;
         }
@@ -251,12 +251,12 @@ public static class StudioConnection
 
     private static StringSpan GetClockState(in StepClock clock)
     {
-        if (App.IsReplaying)
+        if (Display.Settings.IsReplaying)
         {
             return "replaying"u8;
         }
 
-        if (App.IsRecordingOrReplaying)
+        if (Multiplayer.IsRecordingOrReplaying)
         {
             return "recording"u8;
         }

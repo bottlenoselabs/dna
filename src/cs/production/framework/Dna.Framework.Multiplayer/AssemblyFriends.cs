@@ -2,7 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.App")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Studio")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui.Game")]
 [assembly: InternalsVisibleTo("Dna.Framework.Multiplayer.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Studio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Game.Tests")]

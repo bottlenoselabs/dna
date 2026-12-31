@@ -714,7 +714,7 @@ public static class App
                 return new Error(ErrorCode.NotSupported, "DNA Studio can only show a game whose SwapchainFormat is Bgra8Srgb."u8);
             }
 
-            result = StudioView.Initialize();
+            result = StudioView.Initialize(_finishedFrames);
             if (result.IsError)
             {
                 return result.Error;
@@ -940,7 +940,7 @@ public static class App
     {
         while (StudioFrameTime - Stopwatch.GetElapsedTime(_frameTimestamp) > TimeSpan.FromMilliseconds(1))
         {
-            StudioView.SendFinished(LastFinishedFrame);
+            StudioView.SendFinished();
             Thread.Sleep(1);
         }
     }

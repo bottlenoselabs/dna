@@ -4,6 +4,8 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.App")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Display")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Inputs.Recordings")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Studio")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui")]
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Recordings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Studio.Tests")]

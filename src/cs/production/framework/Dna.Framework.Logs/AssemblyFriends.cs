@@ -20,6 +20,7 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Plugins.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Profiler.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Rendering.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Studio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Game.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Tests")]

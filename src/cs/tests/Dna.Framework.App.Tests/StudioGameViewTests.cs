@@ -8,11 +8,9 @@ using SystemProcess = System.Diagnostics.Process;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
-public sealed class StudioViewTests : IDisposable
+public sealed class StudioGameViewTests : IDisposable
 {
     private const int MostMilliseconds = 30000;
-    private const int Width = 24;
-    private const int Height = 10;
     private const int BytesPerPixel = 4;
 
     private GpuSharedTextures _textures;
@@ -37,7 +35,7 @@ public sealed class StudioViewTests : IDisposable
 
         var index = await ReadFrameAsync(TestContext.Current.CancellationToken);
 
-        var pixels = new byte[Width * Height * BytesPerPixel];
+        var pixels = new byte[StudioTextures.Width * StudioTextures.Height * BytesPerPixel];
         _textures[index].ReadPixels(pixels);
         Assert.All(pixels.Chunk(BytesPerPixel), static pixel => Assert.Equal(StudioGame.PixelColor, pixel));
     }
@@ -85,43 +83,6 @@ public sealed class StudioViewTests : IDisposable
         Assert.Equal(Enumerable.Range(0, GpuSharedTextures.Count), indexes.Order());
         Assert.StartsWith("clock ", lineWithoutAFreeTexture, StringComparison.Ordinal);
         Assert.Equal(2, index);
-    }
-
-    [Fact]
-    public void GivenANewerFrameInAnEarlierTexture_WhenBothAreFinished_ThenTheOlderIsAnnouncedFirst()
-    {
-        CreateTexturesOrSkip();
-        Assert.False(StudioView.Initialize().IsError);
-        var isStillLent = !GpuSharedTextures.OpenLent(out var lent).IsError;
-        lent.Destroy();
-        _ = StudioView.TakeTarget(default);
-        StudioView.Submit(7);
-        _ = StudioView.TakeTarget(default);
-        StudioView.Submit(6);
-
-        var isAnyFinished = StudioView.TryFindOldestFinished(5, out _);
-        var isOldestFinished = StudioView.TryFindOldestFinished(7, out var index);
-        StudioView.Shutdown();
-
-        Assert.False(isStillLent);
-        Assert.False(isAnyFinished);
-        Assert.True(isOldestFinished);
-        Assert.Equal(1, index);
-    }
-
-    [Fact]
-    public void GivenAViewThatIsShutDown_WhenItIsShutDownAgain_ThenNothingIsDestroyedTwice()
-    {
-        CreateTexturesOrSkip();
-        Assert.False(StudioView.Initialize().IsError);
-        StudioView.Shutdown();
-        LogMessages.Capture();
-
-        StudioView.Shutdown();
-
-        var messages = LogMessages.Messages;
-        LogMessages.Release();
-        Assert.Empty(messages);
     }
 
     [Fact(Timeout = MostMilliseconds)]
@@ -178,20 +139,9 @@ public sealed class StudioViewTests : IDisposable
         Assert.Equal(1, _game.ExitCode);
     }
 
-    private void CreateTexturesOrSkip()
-    {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Textures are only shared between programs on a Mac.");
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(initialized.IsError);
-        Assert.SkipUnless(GpuSharedTextures.IsSupported, "Textures are only shared between programs with Metal.");
-        Assert.False(GpuSharedTextures.Create(Width, Height, out _textures).IsError);
-        Assert.True(_textures.LendToNextProgram());
-    }
-
     private void StartGameOrSkip(GpuFormat format, params string[] arguments)
     {
-        CreateTexturesOrSkip();
+        _textures = StudioTextures.CreateOrSkip();
         var start = new ProcessStartInfo(Environment.ProcessPath!, ["--studio", "--studio-view", .. arguments])
         {
             RedirectStandardInput = true,
