@@ -25,7 +25,7 @@ public readonly struct MemoryBudget : IStringFormattable
 
     public long Peak => IsAlive ? Volatile.Read(ref State.Peak) : 0;
 
-    public bool IsOver => IsAlive && Volatile.Read(ref State.IsOver) != 0;
+    public bool IsOver => Allocated > Limit;
 
     public long OverCount => IsAlive ? Volatile.Read(ref State.OverCount) : 0;
 
@@ -116,19 +116,15 @@ public readonly struct MemoryBudget : IStringFormattable
         }
 
         var limit = Volatile.Read(ref state.Limit);
-        if (allocated > limit && Interlocked.CompareExchange(ref state.IsOver, 1, 0) == 0)
+        var allocatedBefore = allocated - change;
+        if (allocatedBefore <= limit && allocated > limit)
         {
             Volatile.Write(ref state.OverBytes, allocated);
             _ = Interlocked.Increment(ref state.OverCount);
-            _ = Interlocked.Increment(ref MemoryRegistryFunctions.GetState().OverBudgetCount);
             if (Memory.IsInitialized)
             {
                 Memory.CheckOverBudget(this, allocated);
             }
-        }
-        else if (allocated <= limit && Interlocked.CompareExchange(ref state.IsOver, 0, 1) == 1)
-        {
-            _ = Interlocked.Decrement(ref MemoryRegistryFunctions.GetState().OverBudgetCount);
         }
     }
 }
