@@ -177,8 +177,7 @@ public sealed class MemoryTests
             EntitiesBudget = 16 * Megabyte,
             JobsBudget = 16 * Megabyte,
             MaximumAllocatorCount = 16,
-            MaximumCallSiteCount = 0,
-            EventsPerThread = 0
+            MaximumCallSiteCount = 0
         };
         using var memory = CreateFrom(options);
         var allocator = Memory.CreateAllocator(Memory.GeneralBudget, "Game"u8);
@@ -186,7 +185,6 @@ public sealed class MemoryTests
         var block = allocator.Allocate(100);
 
         Assert.False(block.IsEmpty);
-        Assert.Equal(0, Memory.GetThread().Events);
         Assert.Equal(16, MemoryRegistryFunctions.AllocatorCapacity);
         Assert.Equal(0, MemoryRegistryFunctions.CallSiteCapacity);
         allocator.Free(block);
@@ -194,21 +192,16 @@ public sealed class MemoryTests
     }
 
     [Theory]
-    [InlineData(0, 0, 0)]
-    [InlineData(65536, 0, 0)]
-    [InlineData(16, -1, 0)]
-    [InlineData(16, 65537, 0)]
-    [InlineData(16, 0, -1)]
-    public void WhenMemoryStartsWithOptionsOutsideItsLimits_ThenItIsOutOfRange(
-        int allocatorCount,
-        int callSiteCount,
-        int eventsPerThread)
+    [InlineData(0, 0)]
+    [InlineData(65536, 0)]
+    [InlineData(16, -1)]
+    [InlineData(16, 65537)]
+    public void WhenMemoryStartsWithOptionsOutsideItsLimits_ThenItIsOutOfRange(int allocatorCount, int callSiteCount)
     {
         var options = new MemoryOptions
         {
             MaximumAllocatorCount = allocatorCount,
-            MaximumCallSiteCount = callSiteCount,
-            EventsPerThread = eventsPerThread
+            MaximumCallSiteCount = callSiteCount
         };
 
         Memory.Shutdown();
@@ -330,35 +323,19 @@ public sealed class MemoryTests
     }
 
     [Fact]
-    public void GivenAMemoryThatRecordsEvents_WhenAHeapAllocatesAndFrees_ThenBothAreCountedAndTheAllocationHasItsCallSite()
+    public void WhenAHeapAllocatesAndFrees_ThenBothAreCounted()
     {
         using var memory = CreateMemory();
-        Memory.IsRecordingEvents = true;
         var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
         var kept = heap.Allocate(50);
         heap.Free(heap.Allocate(100));
 
         var game = GetStatistics("Game"u8);
-        var events = new MemoryEvent[64];
-        var eventCount = Memory.ReadEvents(events);
-        var allocated = default(MemoryEvent);
-        for (var i = 0; i < eventCount; i++)
-        {
-            if (events[i].Kind == MemoryEventKind.Allocate && events[i].Size == 100)
-            {
-                allocated = events[i];
-            }
-        }
 
-        Assert.Equal(100, allocated.Size);
         Assert.Equal(2, game.AllocationCount);
         Assert.Equal(1, game.FreeCount);
         Assert.Equal(1, game.LiveCount);
         Assert.True(game.Budget == new StringInline("General"u8));
-        var callSite = Memory.FindCallSite(allocated.CallSite);
-        Assert.Equal(nameof(MemoryTests) + ".cs", System.Text.Encoding.UTF8.GetString(callSite.File.AsUtf8()));
-        Assert.True(callSite.Line > 0);
-        Assert.Equal(MemoryEventKind.Free, events[eventCount - 1].Kind);
         heap.Free(kept);
         heap.Destroy();
     }
@@ -387,29 +364,6 @@ public sealed class MemoryTests
         Assert.EndsWith(nameof(MemoryTests) + ".cs", game.GetProperty("liveBlocksFrom")[0].GetProperty("file").GetString()!, StringComparison.Ordinal);
         heap.Free(block);
         heap.Destroy();
-    }
-
-    [Fact]
-    public void GivenAMemoryThatRecordsEvents_WhenItsTraceIsWritten_ThenItHasEachEventWithWhereItCameFrom()
-    {
-        using var memory = CreateMemory();
-        Memory.IsRecordingEvents = true;
-        var pool = Memory.CreatePool(Memory.Allocator, "Bullets"u8, 32, 8);
-        pool.Free(pool.Allocate());
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            Memory.WriteTrace(writer);
-        }
-
-        using var json = JsonDocument.Parse(stream.ToArray());
-        var bullets = FindAll(json.RootElement.GetProperty("events"), "allocatorName", "Bullets");
-
-        Assert.Equal(2, bullets.Count);
-        Assert.Equal("Allocate", bullets[0].GetProperty("kind").GetString());
-        Assert.Equal("Free", bullets[1].GetProperty("kind").GetString());
-        Assert.All(bullets, static e => Assert.EndsWith(nameof(MemoryTests) + ".cs", e.GetProperty("file").GetString()!, StringComparison.Ordinal));
-        pool.Destroy();
     }
 
     [Fact]

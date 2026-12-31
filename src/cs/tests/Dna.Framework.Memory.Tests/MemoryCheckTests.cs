@@ -175,6 +175,20 @@ public sealed class MemoryCheckTests : IDisposable
     }
 
     [Fact]
+    public void GivenABlockThatWasNotGivenBack_WhenItsPoolIsDestroyed_ThenItIsListedWithWhereItCameFrom()
+    {
+        using var memory = CreateMemory();
+        var pool = Memory.CreatePool(Memory.Allocator, "Bullets"u8, 32, 8);
+        _ = pool.Allocate();
+
+        pool.Destroy();
+
+        var message = Assert.Single(FailedChecks.Messages);
+        Assert.Contains("'Bullets' was destroyed with 1 block", message, StringComparison.Ordinal);
+        Assert.Contains(nameof(MemoryCheckTests) + ".cs", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void GivenBlocksThatWereNotGivenBack_WhenMemoryShutsDown_ThenTheyAreListedWithWhereTheyCameFrom()
     {
         using var memory = CreateMemory();
@@ -186,20 +200,6 @@ public sealed class MemoryCheckTests : IDisposable
         var message = Assert.Single(FailedChecks.Messages);
         Assert.Contains("'General' was destroyed with 2 blocks", message, StringComparison.Ordinal);
         Assert.Contains(nameof(MemoryCheckTests) + ".cs", message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void GivenAMemoryThatRecordsEvents_WhenItShutsDown_ThenItGivesItsOwnBlocksBack()
-    {
-        using var memory = CreateMemory();
-        Memory.IsRecordingEvents = true;
-        Assert.NotEqual(0, Memory.GetThread().Events);
-        var block = Memory.Allocator.Allocate(10);
-        Memory.Allocator.Free(block);
-
-        Memory.Shutdown();
-
-        Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]

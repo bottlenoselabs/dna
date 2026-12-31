@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
-
 namespace bottlenoselabs.Dna.Framework;
 
 internal static class MemoryAllocatorFunctions
@@ -86,7 +84,6 @@ internal static class MemoryAllocatorFunctions
             Track(sourceId.Slot, address, size, callSite);
         }
 
-        Record(ref source, sourceId.Slot, MemoryEventKind.Allocate, (long)size, callSite);
         return address;
     }
 
@@ -133,15 +130,13 @@ internal static class MemoryAllocatorFunctions
             Track(sourceId.Slot, moved, size, callSite);
         }
 
-        Record(ref source, sourceId.Slot, MemoryEventKind.Allocate, (long)size, callSite);
         return moved;
     }
 
     public static bool FreeFrom(
         IdTableId<MemoryAllocatorState> sourceId,
         byte* address,
-        nuint size,
-        int callSite)
+        nuint size)
     {
         if (!MemoryRegistryFunctions.IsAlive(sourceId))
         {
@@ -167,7 +162,6 @@ internal static class MemoryAllocatorFunctions
         AddFreed(ref source, (long)size);
         _ = Interlocked.Add(ref source.CapacityBytes, -(long)size);
         GetBudget(ref source).Add(-(long)size);
-        Record(ref source, sourceId.Slot, MemoryEventKind.Free, (long)size, callSite);
         return true;
     }
 
@@ -176,7 +170,7 @@ internal static class MemoryAllocatorFunctions
         byte* address,
         nuint size)
     {
-        if (!FreeFrom(state.Source, address, size, 0))
+        if (!FreeFrom(state.Source, address, size))
         {
             Checks.Fail("The allocator '{0}' couldn't give its memory back, because its source isn't lending it."u8, state.Name);
         }
@@ -215,36 +209,6 @@ internal static class MemoryAllocatorFunctions
         _ = Interlocked.Add(ref state.AllocatedBytes, -size);
         _ = Interlocked.Increment(ref state.FreeCount);
         _ = Interlocked.Decrement(ref state.LiveCount);
-    }
-
-    public static void Record(
-        ref MemoryAllocatorState state,
-        uint allocatorId,
-        MemoryEventKind kind,
-        long size,
-        int callSite)
-    {
-        ref var memory = ref MemoryRegistryFunctions.GetState();
-        if (memory.IsRecordingEvents == 0)
-        {
-            return;
-        }
-
-        ref var thread = ref MemoryThreadFunctions.Find();
-        if (Unsafe.IsNullRef(ref thread) || thread.Events == 0)
-        {
-            return;
-        }
-
-        var count = thread.EventCount;
-        thread.GetEvent(count % memory.EventCapacity) = new MemoryEvent(
-            Stopwatch.GetTimestamp(),
-            size,
-            allocatorId,
-            callSite,
-            thread.Index,
-            kind);
-        Volatile.Write(ref thread.EventCount, count + 1);
     }
 
     public static void Track(

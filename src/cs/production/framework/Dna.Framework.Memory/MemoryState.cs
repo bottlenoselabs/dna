@@ -8,8 +8,6 @@ internal struct MemoryState
     public const int MaximumThreadCount = 256;
 
     public int IsAlive;
-    public int IsRecordingEvents;
-    public int EventCapacity;
     public int ThreadCount;
     public MemoryThreadState* Threads;
     public MemoryBlock ThreadsBlock;

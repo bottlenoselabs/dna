@@ -13,7 +13,7 @@ public sealed class CollisionHitsTests : IDisposable
 
     public CollisionHitsTests()
     {
-        Assert.False(Memory.Initialize(new MemoryOptions { EventsPerThread = 0 }).IsError);
+        Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.False(Jobs.Initialize(new JobsOptions { WorkerThreadCount = 3 }).IsError);
         _world = World.Create("Collision"u8);
         Transforms.AddSystems(_world);
