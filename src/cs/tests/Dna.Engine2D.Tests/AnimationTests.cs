@@ -82,6 +82,55 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenAClipThatDoesNotLoop_WhenItPlaysBackwardPastItsStart_ThenItStopsThere()
+    {
+        var character = CreateCharacter(AddClip(1, isLooping: false, default));
+        character.Get<AnimationPlaying>().Speed = -1;
+
+        _world.Progress();
+
+        Assert.Equal(0, character.Get<AnimationPlaying>().Seconds);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void GivenAClipThatDoesNotLoop_WhenItIsPosedAtATimeThatIsNotANumber_ThenItsPartIsAtItsStart(int keyCount)
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, QuarterTurn, new Vector2(4, 0));
+        keys[1] = AnimationKey.Create(0, 1, 0, Vector2.Zero);
+        var character = CreateCharacter(AddClip(1, isLooping: false, keys[..keyCount]));
+        character.Get<AnimationPlaying>().Seconds = float.NaN;
+        var part = CreatePart(character, default(AnimationPart));
+
+        Animation.Pose(_world);
+
+        AssertNear(new Vector2(4, 0), part.Get<Transform>().Matrix.Translation);
+        AssertTurnedBy(QuarterTurn, part.Get<Transform>().Matrix);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAClipThatPlayedAtASpeedThatIsNotANumber_WhenItsSpeedIsANumberAgain_ThenItPlaysFromItsStart(bool isLooping)
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, 0, new Vector2(8, 0));
+        var character = CreateCharacter(AddClip(1, isLooping, keys));
+        var part = CreatePart(character, default(AnimationPart));
+        character.Get<AnimationPlaying>().Speed = float.NaN;
+        _world.Progress();
+
+        character.Get<AnimationPlaying>().Speed = 1;
+        _world.Progress();
+
+        Assert.Equal(StepSeconds, character.Get<AnimationPlaying>().Seconds);
+        AssertNear(new Vector2(2, 0), part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
     public void GivenALoopingClip_WhenItPlaysPastItsEnd_ThenItStartsAgain()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];

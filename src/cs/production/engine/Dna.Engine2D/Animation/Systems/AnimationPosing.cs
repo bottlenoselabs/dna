@@ -69,11 +69,8 @@ internal readonly struct AnimationPosing : ISystem
             return;
         }
 
-        var durationSeconds = clips.GetDurationSeconds(playing.Clip);
         var seconds = playing.Seconds + (_stepSeconds * playing.Speed);
-        playing.Seconds = clips.IsLooping(playing.Clip)
-            ? AnimationClips.GetSecondsInLoop(seconds, durationSeconds)
-            : Math.Clamp(seconds, 0, durationSeconds);
+        playing.Seconds = clips.GetSecondsInClip(playing.Clip, seconds);
     }
 
     private static AnimationPlaying GetPlaying(Entity parent)
