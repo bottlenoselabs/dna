@@ -6,22 +6,16 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public static class Png
 {
-    private const int StoredBlockLength = 65535;
-    private const int BytesPerPixel = 3;
     private const int TextureBytesPerPixel = 4;
     private const int SignatureLength = 8;
     private const int ChunkOverhead = 12;
     private const int HeaderLength = 13;
     private const int ZlibOverhead = 6;
-    private const int BlockHeaderLength = 5;
-    private const uint AdlerModulus = 65521;
     private const int CrcTableLength = 256;
 
-    public static long GetLength(int width, int height)
+    public static long GetMostBytes(int width, int height)
     {
-        var raw = GetRawLength(width, height);
-        var blocks = (raw + StoredBlockLength - 1) / StoredBlockLength;
-        var data = ZlibOverhead + raw + (blocks * BlockHeaderLength);
+        var data = ZlibOverhead + PngCompressor.GetMostBytes(width, height);
         return SignatureLength + ChunkOverhead + HeaderLength + ChunkOverhead + data + ChunkOverhead;
     }
 
@@ -33,7 +27,7 @@ public static class Png
         Span<byte> destination)
     {
         var isWhole = width > 0 && height > 0 && height <= pixels.Length / TextureBytesPerPixel / width;
-        if (!isWhole || destination.Length < GetLength(width, height))
+        if (!isWhole || destination.Length < GetMostBytes(width, height))
         {
             Checks.Fail("An image of {0} × {1} pixels doesn't fit in the bytes that Png.Write was given."u8, width, height);
             return 0;
@@ -55,66 +49,24 @@ public static class Png
         destination[position++] = 0;
         EndChunk(destination, ref position, headerStart, crcTable);
 
-        var raw = GetRawLength(width, height);
-        var blocks = (raw + StoredBlockLength - 1) / StoredBlockLength;
-        var dataLength = ZlibOverhead + raw + (blocks * BlockHeaderLength);
-        var dataStart = BeginChunk(destination, ref position, (uint)dataLength, "IDAT"u8);
-        destination[position++] = 0x78;
-        destination[position++] = 0x01;
-        var stream = new PngStoredStream
+        var lengthStart = position;
+        var dataStart = BeginChunk(destination, ref position, 0, "IDAT"u8);
+        ReadOnlySpan<uint> colors;
+        unsafe
         {
-            Position = position,
-            RawLeft = raw,
-            AdlerA = 1
-        };
-        var rowLength = width * TextureBytesPerPixel;
-        for (var y = 0; y < height; y++)
-        {
-            Put(destination, ref stream, 0);
-            var row = pixels.Slice(y * rowLength, rowLength);
-            for (var x = 0; x < rowLength; x += TextureBytesPerPixel)
-            {
-                Put(destination, ref stream, isBgra ? row[x + 2] : row[x]);
-                Put(destination, ref stream, row[x + 1]);
-                Put(destination, ref stream, isBgra ? row[x] : row[x + 2]);
-            }
+            colors = MemoryMarshal.Cast<byte, uint>(pixels);
         }
 
-        position = stream.Position;
-        WriteBigEndian(destination, ref position, (stream.AdlerB << 16) | stream.AdlerA);
+        destination[position++] = 0x78;
+        destination[position++] = 0x01;
+        position += PngCompressor.Compress(colors, width, height, isBgra, destination[position..]);
+        WriteBigEndian(destination, ref position, PngCompressor.GetChecksum(colors, width, height, isBgra));
+        WriteBigEndian(destination, ref lengthStart, (uint)(position - dataStart - sizeof(uint)));
         EndChunk(destination, ref position, dataStart, crcTable);
 
         var endStart = BeginChunk(destination, ref position, 0, "IEND"u8);
         EndChunk(destination, ref position, endStart, crcTable);
         return position;
-    }
-
-    private static long GetRawLength(int width, int height)
-    {
-        return (long)height * (1 + ((long)width * BytesPerPixel));
-    }
-
-    private static void Put(
-        Span<byte> destination,
-        ref PngStoredStream stream,
-        byte value)
-    {
-        if (stream.BlockLeft == 0)
-        {
-            var length = (int)Math.Min(stream.RawLeft, StoredBlockLength);
-            stream.RawLeft -= length;
-            destination[stream.Position++] = (byte)(stream.RawLeft == 0 ? 1 : 0);
-            destination[stream.Position++] = (byte)length;
-            destination[stream.Position++] = (byte)(length >> 8);
-            destination[stream.Position++] = (byte)~length;
-            destination[stream.Position++] = (byte)(~length >> 8);
-            stream.BlockLeft = length;
-        }
-
-        destination[stream.Position++] = value;
-        stream.BlockLeft--;
-        stream.AdlerA = (stream.AdlerA + value) % AdlerModulus;
-        stream.AdlerB = (stream.AdlerB + stream.AdlerA) % AdlerModulus;
     }
 
     private static int BeginChunk(

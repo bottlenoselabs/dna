@@ -98,13 +98,14 @@ internal static class CapturedFrameFunctions
         }
 
         frame.Picture = created.Value;
-        frame.Png = Memory.Allocator.Allocate((int)Png.GetLength(options.Width, options.Height));
-        _ = Png.Write(
+        frame.Png = Memory.Allocator.Allocate((int)Png.GetMostBytes(options.Width, options.Height));
+        var pngLength = Png.Write(
             pixels.Bytes,
             options.Width,
             options.Height,
             options.Format == GpuFormat.Bgra8Srgb,
             frame.Png.Bytes);
+        frame.Png = Memory.Allocator.Reallocate(frame.Png, pngLength);
         Memory.Allocator.Free(pixels);
         var gameName = GameListFunctions.GetName(run.Project);
         frame.GameName = StringBounded.Create(Memory.Allocator, gameName.Length);

@@ -257,14 +257,14 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         int width,
         int height)
     {
-        var png = new byte[Png.GetLength(width, height)];
-        _ = Png.Write(
+        var png = new byte[Png.GetMostBytes(width, height)];
+        var length = Png.Write(
             pixels,
             width,
             height,
             true,
             png);
-        return png;
+        return png[..length];
     }
 
     private static void Clear(GpuTexture texture, Color color)
