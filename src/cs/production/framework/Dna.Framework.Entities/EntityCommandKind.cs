@@ -8,6 +8,7 @@ internal enum EntityCommandKind
     Set,
     Add,
     Remove,
+    Keep,
     Destroy,
     MoveToKind
 }

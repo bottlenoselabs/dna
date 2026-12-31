@@ -9,6 +9,10 @@ internal struct EntityCommandList
 
     public MemoryBlock Bytes;
     public int Length;
+    public int KeepCount;
+    public int RemoveCount;
+
+    public readonly bool HasOnlyKeeps => Length == KeepCount * sizeof(EntityCommand);
 
     public bool Write(
         MemoryAllocator allocator,
@@ -37,6 +41,15 @@ internal struct EntityCommandList
         Length += sizeof(EntityCommand);
         value.CopyTo(bytes[Length..]);
         Length += value.Length;
+        if (command.Kind == EntityCommandKind.Keep)
+        {
+            KeepCount++;
+        }
+        else if (command.Kind == EntityCommandKind.Remove)
+        {
+            RemoveCount++;
+        }
+
         return true;
     }
 
@@ -56,10 +69,17 @@ internal struct EntityCommandList
         return offset + command.Size;
     }
 
+    public void Clear()
+    {
+        Length = 0;
+        KeepCount = 0;
+        RemoveCount = 0;
+    }
+
     public void Free(MemoryAllocator allocator)
     {
         allocator.Free(Bytes);
         Bytes = default;
-        Length = 0;
+        Clear();
     }
 }

@@ -287,6 +287,11 @@ internal partial struct WorldState
         if (table.Mask.Has(index))
         {
             GetColumnBlock(ref table, index).GetRef<T>(record.Row) = value;
+            if (CanChangeBeWaiting(entity))
+            {
+                Defer(EntityCommandKind.Keep, entity, index, default);
+            }
+
             return;
         }
 
@@ -311,8 +316,18 @@ internal partial struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!EntityComponents.CheckTag(index) || !CheckAlive(entity) || HasIndex(entity, index))
+        if (!EntityComponents.CheckTag(index) || !CheckAlive(entity))
         {
+            return;
+        }
+
+        if (HasIndex(entity, index))
+        {
+            if (CanChangeBeWaiting(entity))
+            {
+                Defer(EntityCommandKind.Keep, entity, index, default);
+            }
+
             return;
         }
 
@@ -332,7 +347,13 @@ internal partial struct WorldState
         where T : unmanaged
     {
         var index = EntityComponentIndex<T>.Value;
-        if (!HasIndex(entity, index))
+        if (index < 0 || !Contains(entity))
+        {
+            return;
+        }
+
+        var has = _tables[_records[entity.Slot].Table].Mask.Has(index);
+        if (!has && !CanChangeBeWaiting(entity))
         {
             return;
         }
@@ -1115,24 +1136,38 @@ internal partial struct WorldState
             Component = component,
             Size = value.Length
         };
-        var current = EntityJobCommands.Current;
-        if (current.World != Self)
-        {
-            _ = _commands.Write(_allocator, command, value);
-            return;
-        }
-
-        var commands = current.List;
+        var commands = FindCommands();
         if (commands == null)
         {
             Checks.Fail("Entities were changed from a job that no system scheduled: only the jobs of a system can change entities, and its changes are made after it ends."u8);
             return;
         }
 
+        ref var record = ref _records[entity.Slot];
+        if (kind != EntityCommandKind.Keep && !record.IsChangeWaiting)
+        {
+            record.IsChangeWaiting = true;
+        }
+
         unsafe
         {
             _ = commands->Write(_allocator, command, value);
         }
+    }
+
+    private readonly EntityCommandList* FindCommands()
+    {
+        var current = EntityJobCommands.Current;
+        unsafe
+        {
+            return current.World == Self ? current.List : &Self->_commands;
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private readonly bool CanChangeBeWaiting(Entity entity)
+    {
+        return _records[entity.Slot].IsChangeWaiting || _usedJobCommandCount != 0;
     }
 
     private EntityCommandList* CreateJobCommands(
@@ -1174,23 +1209,30 @@ internal partial struct WorldState
 
     private void ApplyDeferred()
     {
-        Apply(ref _commands);
-        _commands.Length = 0;
-        foreach (ref var commands in _jobCommands.AsSpan<EntityCommandList>()[.._usedJobCommandCount])
+        var jobCommands = _jobCommands.AsSpan<EntityCommandList>()[.._usedJobCommandCount];
+        var keeps = FindKeeps(jobCommands);
+        Apply(ref _commands, keeps, 0);
+        var list = 0;
+        foreach (ref var commands in jobCommands)
         {
-            Apply(ref commands);
-            commands.Length = 0;
+            list++;
+            Apply(ref commands, keeps, list);
         }
 
+        keeps.Destroy();
         _usedJobCommandCount = 0;
     }
 
-    private void Apply(ref EntityCommandList commands)
+    private void Apply(
+        ref EntityCommandList commands,
+        HashMapBounded<EntityCommandTarget, EntityCommandPlace> keeps,
+        int list)
     {
-        var offset = 0;
+        var offset = commands.HasOnlyKeeps ? commands.Length : 0;
         while (offset < commands.Length)
         {
             offset = commands.Read(offset, out var command, out var value);
+            _records[command.Entity.Slot].IsChangeWaiting = false;
             if (!Contains(command.Entity) || !CanChange())
             {
                 continue;
@@ -1205,7 +1247,7 @@ internal partial struct WorldState
                 case EntityCommandKind.Add when !has:
                     _ = MoveWith(command.Entity, command.Component);
                     break;
-                case EntityCommandKind.Remove when has:
+                case EntityCommandKind.Remove when has && !IsKeptLater(keeps, command, new EntityCommandPlace(list, offset)):
                     _ = MoveWithout(command.Entity, command.Component);
                     break;
                 case EntityCommandKind.Destroy:
@@ -1224,6 +1266,62 @@ internal partial struct WorldState
                     break;
             }
         }
+
+        commands.Clear();
+    }
+
+    private readonly HashMapBounded<EntityCommandTarget, EntityCommandPlace> FindKeeps(ReadOnlySpan<EntityCommandList> jobCommands)
+    {
+        var keepCount = _commands.KeepCount;
+        var removeCount = _commands.RemoveCount;
+        foreach (ref readonly var commands in jobCommands)
+        {
+            keepCount += commands.KeepCount;
+            removeCount += commands.RemoveCount;
+        }
+
+        if (keepCount == 0 || removeCount == 0)
+        {
+            return default;
+        }
+
+        var keeps = _stack.CreateHashMapBounded<EntityCommandTarget, EntityCommandPlace>(keepCount);
+        AddKeeps(_commands, keeps, 0);
+        for (var index = 0; index < jobCommands.Length; index++)
+        {
+            AddKeeps(jobCommands[index], keeps, index + 1);
+        }
+
+        return keeps;
+    }
+
+    private static void AddKeeps(
+        in EntityCommandList commands,
+        HashMapBounded<EntityCommandTarget, EntityCommandPlace> keeps,
+        int list)
+    {
+        if (commands.KeepCount == 0)
+        {
+            return;
+        }
+
+        var offset = 0;
+        while (offset < commands.Length)
+        {
+            offset = commands.Read(offset, out var command, out _);
+            if (command.Kind == EntityCommandKind.Keep)
+            {
+                _ = keeps.Set(new EntityCommandTarget(command), new EntityCommandPlace(list, offset));
+            }
+        }
+    }
+
+    private static bool IsKeptLater(
+        HashMapBounded<EntityCommandTarget, EntityCommandPlace> keeps,
+        in EntityCommand command,
+        EntityCommandPlace place)
+    {
+        return keeps.IsAlive && keeps.TryGetValue(new EntityCommandTarget(command), out var kept) && kept.IsAfter(place);
     }
 
     private void FreeJobCommands()
@@ -1251,11 +1349,7 @@ internal partial struct WorldState
                 target = MemoryMarshal.Read<Entity>(value);
             }
 
-            if (Contains(target) && (HasIndex(entity, component) || MoveWith(entity, component)))
-            {
-                SetTarget(entity, component, target);
-            }
-
+            SetTargetOrRelease(entity, component, target);
             return;
         }
 
@@ -1551,6 +1645,29 @@ internal partial struct WorldState
         record.Table = to;
         record.Row = toRow;
         return true;
+    }
+
+    private void SetTargetOrRelease(
+        Entity entity,
+        int component,
+        Entity target)
+    {
+        var has = HasIndex(entity, component);
+        if (Contains(target))
+        {
+            if (has || MoveWith(entity, component))
+            {
+                SetTarget(entity, component, target);
+            }
+        }
+        else if (component == EntityComponents.GetIndex<ChildOf>())
+        {
+            DestroyEntity(entity);
+        }
+        else if (has)
+        {
+            _ = MoveWithout(entity, component);
+        }
     }
 
     private void SetTarget(

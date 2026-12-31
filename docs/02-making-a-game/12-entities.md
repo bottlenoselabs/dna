@@ -261,8 +261,8 @@ world.AddSystem(default(GrazersStep), world.Query<Place, Grazer>().With<ChildOf>
 
 While a system runs:
 
-- **Some changes wait until it ends:** destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for.
-- **Others are done at once:** making an entity, and setting a component that the entity already has.
+- **Some changes wait until it ends:** destroying an entity, adding or removing a component or a tag, and setting a component that an entity doesn't have yet. The world then makes them in the order they were asked for. An entity whose new parent was destroyed in the same system is destroyed too.
+- **Others are done at once:** making an entity, and setting a component that the entity already has. Setting a component after removing it keeps it.
 - **An entity that a system makes** and sets components on is in the queries from the next system on.
 
 ### Changing one while the game runs
