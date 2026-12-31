@@ -34,6 +34,8 @@ public static partial class DevUi
     private const float SmallestNamedBandWidth = 40;
     private const float SmallestTimeWidth = 76;
     private const float CaptionScale = 11f / 12;
+    private const float SmallNameScale = 9f / 12;
+    private const float SmallestRowHeightWithFullNames = 14;
     private const float LineWidth = 1;
     private const float FrameEndWidth = 2;
     private const float FocusWidth = 2;
@@ -74,7 +76,7 @@ public static partial class DevUi
         }
 
         LayOutTimeline(ref layout, timeline, gameArea);
-        timeline.ShownWorkerCount = layout.WorkerCount;
+        timeline.FirstShownWorker = layout.FirstWorker;
         AddSurfaces(layout);
         AddHeader(ref state, layout);
         AddBands(ref state, layout);
@@ -134,9 +136,22 @@ public static partial class DevUi
         layout.WorkerCount = Math.Clamp(Profiler.ThreadCount - 1, 0, largestWorkerCount);
         var threadRowHeight = MathF.Floor(threadRoom / Math.Max(layout.WorkerCount, 1));
         layout.ThreadRowHeight = Math.Clamp(threadRowHeight, SmallestThreadRowHeight, UiSizes.RowHeight);
+        layout.FirstWorker = GetFirstWorker(layout, timeline);
 
         var shownTicks = GetShownTicks(ref layout, timeline);
         layout.PixelsPerTick = layout.Tracks.Size.X / shownTicks;
+    }
+
+    private static int GetFirstWorker(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
+    {
+        var lastFirstWorker = Math.Max(Profiler.ThreadCount - layout.WorkerCount, 1);
+        var firstWorker = Math.Clamp(timeline.FirstShownWorker, 1, lastFirstWorker);
+        if (!timeline.IsBlockSelected || timeline.SelectedThread == GameThread || layout.WorkerCount == 0)
+        {
+            return firstWorker;
+        }
+
+        return Math.Clamp(firstWorker, timeline.SelectedThread - layout.WorkerCount + 1, timeline.SelectedThread);
     }
 
     private static double GetShownTicks(ref DevUiTimelineLayout layout, in DevUiTimeline timeline)
@@ -154,7 +169,8 @@ public static partial class DevUi
                 var selected = GetSelectedTime(timeline);
                 var blockTicks = (selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths;
                 var shownTicks = Math.Min(Math.Max(blockTicks, frameTicks / CloseUpsPerFrame), wholeFrame);
-                layout.ShownStartTicks = Math.Max(selected.StartTicks - (shownTicks * ShareBeforeACloseUp), layout.StartTicks);
+                var wantedOffset = selected.StartTicks - layout.StartTicks - (shownTicks * ShareBeforeACloseUp);
+                layout.ShownStartTicks = layout.StartTicks + Math.Clamp(wantedOffset, 0, wholeFrame - shownTicks);
                 return shownTicks;
             default:
                 return wholeFrame;
@@ -177,6 +193,11 @@ public static partial class DevUi
         return layout.InfoHeight + layout.LegendHeight + layout.HintsHeight;
     }
 
+    private static float GetPlotTop(in DevUiTimelineLayout layout)
+    {
+        return layout.Window.Position.Y + HeaderHeight;
+    }
+
     private static Vector2 RoundToPixels(Vector2 position)
     {
         return new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
@@ -189,7 +210,7 @@ public static partial class DevUi
         var windowRight = window.Position.X + window.Size.X;
         var tracksRight = tracks.Position.X + tracks.Size.X;
         var tracksBottom = tracks.Position.Y + tracks.Size.Y;
-        var plotTop = window.Position.Y + HeaderHeight;
+        var plotTop = GetPlotTop(layout);
         var hasFooter = GetFooterHeight(layout) > 0;
 
         AddSurface(
@@ -199,16 +220,11 @@ public static partial class DevUi
             UiCorners.CreateRoundTop(UiSizes.RadiusMedium));
         AddSurface(
             new Vector2(window.Position.X, plotTop),
-            new Vector2(windowRight, tracks.Position.Y),
-            Ui.Colors.BackgroundViewport,
-            default);
-        AddSurface(
-            new Vector2(window.Position.X, tracks.Position.Y),
             new Vector2(tracks.Position.X, tracksBottom),
             Ui.Colors.BackgroundViewport,
             default);
         AddSurface(
-            new Vector2(tracksRight, tracks.Position.Y),
+            new Vector2(tracksRight, plotTop),
             new Vector2(windowRight, tracksBottom),
             Ui.Colors.BackgroundViewport,
             default);
@@ -311,14 +327,6 @@ public static partial class DevUi
             _ = state.Text.AppendFormat("{0} blocks and batches left out"u8, lostCount);
             AddHeaderText(ref position, state.Text, UiTextStyle.Label, Ui.Colors.Warning);
         }
-
-        var hiddenWorkerCount = Profiler.ThreadCount - 1 - layout.WorkerCount;
-        if (hiddenWorkerCount > 0)
-        {
-            state.Text.Clear();
-            _ = state.Text.AppendFormat("{0} more workers"u8, hiddenWorkerCount);
-            AddHeaderText(ref position, state.Text, UiTextStyle.Label, Ui.Colors.TextMuted);
-        }
     }
 
     private static void AddHeaderText(
@@ -375,12 +383,12 @@ public static partial class DevUi
         }
 
         var tracks = layout.Tracks;
+        var top = GetPlotTop(layout);
         AddSurface(
-            new Vector2(left, tracks.Position.Y),
+            new Vector2(left, top),
             new Vector2(right, tracks.Position.Y + tracks.Size.Y),
             color,
             default);
-        var top = layout.Window.Position.Y + HeaderHeight;
         if (left > tracks.Position.X)
         {
             var line = new UiRectangle

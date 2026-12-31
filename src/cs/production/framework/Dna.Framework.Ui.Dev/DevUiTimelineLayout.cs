@@ -16,5 +16,6 @@ internal struct DevUiTimelineLayout
     public long EndTicks;
     public double ShownStartTicks;
     public double PixelsPerTick;
+    public int FirstWorker;
     public int WorkerCount;
 }

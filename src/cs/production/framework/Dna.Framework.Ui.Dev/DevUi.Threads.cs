@@ -7,20 +7,22 @@ public static partial class DevUi
 {
     private static void AddThreads(ref UiState state, in DevUiTimelineLayout layout)
     {
-        var rows = new UiRectangle
+        var plot = new UiRectangle
         {
-            Position = new Vector2(layout.Window.Position.X, layout.Tracks.Position.Y),
-            Size = new Vector2(layout.Window.Size.X, layout.Tracks.Size.Y)
+            Position = new Vector2(layout.Window.Position.X, GetPlotTop(layout)),
+            Size = new Vector2(layout.Window.Size.X, BandNamesHeight + layout.Tracks.Size.Y)
         };
-        Ui.PushClip(rows);
+        Ui.PushClip(plot);
+        AddShownWorkers(ref state, layout);
         AddStages(ref state, layout);
         AddThread(
             ref state,
             layout,
             GameThread,
             GetRowTop(layout, GameThread));
-        for (var worker = 1; worker <= layout.WorkerCount; worker++)
+        for (var i = 0; i < layout.WorkerCount; i++)
         {
+            var worker = layout.FirstWorker + i;
             AddThread(
                 ref state,
                 layout,
@@ -32,6 +34,29 @@ public static partial class DevUi
         AddSelection(layout, State.Timeline);
         AddNextFrames(layout);
         Ui.PopClip();
+    }
+
+    private static void AddShownWorkers(ref UiState state, in DevUiTimelineLayout layout)
+    {
+        var workerCount = Profiler.ThreadCount - 1;
+        if (layout.WorkerCount == 0 || layout.WorkerCount >= workerCount)
+        {
+            return;
+        }
+
+        state.Text.Clear();
+        _ = state.Text.AppendFormat(
+            "{0} to {1} of {2}"u8,
+            layout.FirstWorker,
+            layout.FirstWorker + layout.WorkerCount - 1,
+            workerCount);
+        var textTop = (BandNamesHeight - UiTextStyles.LabelHeight) / 2;
+        Ui.AddText(
+            new Vector2(layout.Window.Position.X + UiSizes.Space2, GetPlotTop(layout) + textTop),
+            state.Text,
+            UiTextStyle.Label,
+            CaptionScale,
+            Ui.Colors.Text);
     }
 
     private static void AddNextFrames(in DevUiTimelineLayout layout)
@@ -51,13 +76,16 @@ public static partial class DevUi
         Ui.PushClip(afterTheFrame);
         for (var distance = 1; distance <= Profiler.FramesKeptAroundTheShown; distance++)
         {
-            for (var thread = GameThread; thread <= layout.WorkerCount; thread++)
+            for (var thread = GameThread; thread < Profiler.ThreadCount; thread++)
             {
-                AddBlocks(
-                    layout,
-                    layout.FrameNumber + distance,
-                    thread,
-                    true);
+                if (IsThreadShown(layout, thread))
+                {
+                    AddBlocks(
+                        layout,
+                        layout.FrameNumber + distance,
+                        thread,
+                        true);
+                }
             }
         }
 
@@ -225,7 +253,7 @@ public static partial class DevUi
 
     private static void AddSelection(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
     {
-        if (!timeline.IsAnythingSelected || (timeline.IsBlockSelected && timeline.SelectedThread > layout.WorkerCount))
+        if (!timeline.IsAnythingSelected || (timeline.IsBlockSelected && !IsThreadShown(layout, timeline.SelectedThread)))
         {
             return;
         }
@@ -320,13 +348,17 @@ public static partial class DevUi
         int thread,
         float top)
     {
-        var textTop = top + (thread == GameThread ? GameRowPadding : GetTextTop(layout));
+        var isSmall = thread != GameThread && layout.ThreadRowHeight < SmallestRowHeightWithFullNames;
+        var scale = isSmall ? SmallNameScale : 1;
+        var textTop = top + (thread == GameThread ? GameRowPadding : (layout.ThreadRowHeight - (UiTextStyles.LabelHeight * scale)) / 2);
         state.Text.Clear();
         AppendThread(ref state, thread);
         var isSelected = State.Timeline.IsBlockSelected && State.Timeline.SelectedThread == thread;
         Ui.AddText(
             new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop),
             state.Text,
+            UiTextStyle.Label,
+            scale,
             isSelected ? Ui.Colors.Text : Ui.Colors.TextMuted);
 
         if (thread == GameThread)
@@ -338,24 +370,27 @@ public static partial class DevUi
             ref state,
             layout,
             Profiler.GetBusyTicks(layout.FrameNumber, thread),
-            textTop);
+            textTop,
+            scale);
     }
 
     private static void AddShare(
         ref UiState state,
         in DevUiTimelineLayout layout,
         long ticks,
-        float textTop)
+        float textTop,
+        float scale)
     {
         var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);
         state.Text.Clear();
         _ = state.Text.AppendFormat("{0:F0}%"u8, ticks * PercentPerShare / frameTicks);
-        var width = Ui.MeasureText(state.Text, UiTextStyle.Value).X;
+        var width = Ui.MeasureText(state.Text, UiTextStyle.Value).X * scale;
         var right = layout.Window.Position.X + layout.Window.Size.X - UiSizes.Space2;
         Ui.AddText(
             new Vector2(right - width, textTop),
             state.Text,
             UiTextStyle.Value,
+            scale,
             Ui.Colors.TextMuted);
     }
 
@@ -369,8 +404,8 @@ public static partial class DevUi
 
         var line = new UiRectangle
         {
-            Position = new Vector2(left, layout.Tracks.Position.Y),
-            Size = new Vector2(FrameEndWidth, layout.Tracks.Size.Y)
+            Position = new Vector2(left, GetPlotTop(layout)),
+            Size = new Vector2(FrameEndWidth, BandNamesHeight + layout.Tracks.Size.Y)
         };
         Ui.AddRectangle(line, Ui.Colors.Text);
     }
@@ -378,12 +413,12 @@ public static partial class DevUi
     private static float GetRowTop(in DevUiTimelineLayout layout, int row)
     {
         var gameTop = layout.Tracks.Position.Y + StageRowsHeight;
-        return row == GameThread ? gameTop : gameTop + GameRowHeight + ((row - 1) * layout.ThreadRowHeight);
+        return row == GameThread ? gameTop : gameTop + GameRowHeight + ((row - layout.FirstWorker) * layout.ThreadRowHeight);
     }
 
-    private static float GetTextTop(in DevUiTimelineLayout layout)
+    private static bool IsThreadShown(in DevUiTimelineLayout layout, int thread)
     {
-        return (layout.ThreadRowHeight - UiTextStyles.LabelHeight) / 2;
+        return thread == GameThread || (thread >= layout.FirstWorker && thread < layout.FirstWorker + layout.WorkerCount);
     }
 
     private static float GetLeft(in DevUiTimelineLayout layout, double ticks)

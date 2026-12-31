@@ -163,14 +163,15 @@ public static partial class DevUi
 
         while (thread >= FirstStageRow && thread < Profiler.ThreadCount)
         {
-            var stage = thread < GameThread ? FindNearestStage(timeline.FrameNumber, thread, startTicks) : ProfilerStage.None;
+            var stage = thread < GameThread ? FindStageOfRow(timeline.FrameNumber, thread) : ProfilerStage.None;
             if (stage != ProfilerStage.None)
             {
                 SelectStage(ref timeline, stage);
                 return;
             }
 
-            if (thread <= timeline.ShownWorkerCount && TryFindNearest(
+            var hasRow = thread <= GameThread || State.Layout.WorkerCount > 0;
+            if (hasRow && TryFindNearest(
                 timeline.FrameNumber,
                 thread,
                 startTicks,

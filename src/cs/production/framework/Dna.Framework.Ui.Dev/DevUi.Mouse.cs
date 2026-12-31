@@ -38,8 +38,8 @@ public static partial class DevUi
         index = 0;
         var top = position.Y - GetRowTop(layout, GameThread);
         var isOnGameThread = top < GameRowHeight;
-        thread = isOnGameThread ? GameThread : (int)((top - GameRowHeight) / layout.ThreadRowHeight) + 1;
-        if (thread > layout.WorkerCount)
+        thread = isOnGameThread ? GameThread : (int)((top - GameRowHeight) / layout.ThreadRowHeight) + layout.FirstWorker;
+        if (!IsThreadShown(layout, thread))
         {
             return false;
         }

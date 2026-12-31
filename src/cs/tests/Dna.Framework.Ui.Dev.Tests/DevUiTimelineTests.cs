@@ -14,6 +14,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
     private const int WorkerCount = 3;
+    private const int MoreWorkers = 35;
     private const int Worker = 1;
     private const float WorkerBlockHeight = 16;
 
@@ -485,16 +486,11 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
         RunFrame();
 
-        var band = FindBand();
-        var rowTops = FindQuads(UiColors.Divider)
-            .Select(static line => line.TopLeft.Y)
-            .Where(top => top >= band.TopLeft.Y && top < band.BottomRight.Y)
-            .Order()
-            .ToArray();
+        var rowTops = FindRowTops();
         Assert.Equal(shownWorkerCount + 2, rowTops.Length);
         Assert.Equal(62, rowTops[1] - rowTops[0]);
         Assert.All(rowTops.Skip(3).Zip(rowTops.Skip(2)), rows => Assert.Equal(rowHeight, rows.First - rows.Second));
-        Assert.True(rowTops[^1] + rowHeight <= band.BottomRight.Y);
+        Assert.True(rowTops[^1] + rowHeight <= FindBand().BottomRight.Y);
     }
 
     [Fact]
@@ -512,6 +508,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         var end = Assert.Single(FindQuads(UiColors.Text), line => line.BottomRight.Y - line.TopLeft.Y == bandHeight);
         var marks = FindQuads(UiColors.TextMuted).Where(static mark => mark.Kind == ShapeKind.Rectangle).ToArray();
         Assert.Equal(16 * pixelsPerMillisecond, end.TopLeft.X - band.TopLeft.X, 1f);
+        Assert.Equal(Ui.GetSafeArea(GameArea).Position.Y + 28, band.TopLeft.Y);
         Assert.Equal(8, marks.Length);
         for (var mark = 0; mark < marks.Length; mark++)
         {
@@ -800,38 +797,193 @@ public sealed partial class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenASelectedBlockOfAWorker_WhenItsRowNoLongerFits_ThenItHasNoOutlineAndUpGoesToARowThatDoes()
+    public void GivenASelectedBlockOfAWorker_WhenItsRowNoLongerFits_ThenTheWorkersScrollToIt()
     {
         InitializeOrSkip();
         var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
-        for (var press = 0; press < shownWorkerCount + 2; press++)
-        {
-            _ = Down(Key.DownArrow);
-        }
+        SelectWorker(shownWorkerCount + 2);
 
-        var selected = DevUi.State.Timeline.SelectedThread;
         ShowInHalf();
-        var outlineCount = FindSelectionOutlines().Length;
-        _ = Down(Key.UpArrow);
 
-        Assert.Equal(shownWorkerCount + 1, selected);
-        Assert.Equal(0, outlineCount);
-        Assert.Equal(shownWorkerCount, DevUi.State.Timeline.SelectedThread);
+        var layout = DevUi.State.Layout;
+        var outline = Assert.Single(FindSelectionOutlines());
+        Assert.Equal(shownWorkerCount, layout.WorkerCount);
+        Assert.Equal(3, layout.FirstWorker);
+        Assert.InRange(outline.BottomRight.Y, FindBand().BottomRight.Y - layout.ThreadRowHeight, FindBand().BottomRight.Y);
+        Assert.Contains(FormattableString.Invariant($"3to{shownWorkerCount + 2}of{MoreWorkers}"), ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void GivenMoreWorkersThanFit_WhenDownIsPressed_ThenOnlyShownOnesAreSelected()
+    public void GivenWorkersThatScrolled_WhenUpIsPressed_ThenTheyStayUntilTheSelectedOneIsAboveThem()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        SelectWorker(shownWorkerCount + 2);
+        ShowInHalf();
+
+        var firstWorkers = new List<int>();
+        for (var press = 0; press < shownWorkerCount; press++)
+        {
+            _ = Down(Key.UpArrow);
+            ShowInHalf();
+            firstWorkers.Add(DevUi.State.Layout.FirstWorker);
+        }
+
+        Assert.All(firstWorkers.SkipLast(1), static firstWorker => Assert.Equal(3, firstWorker));
+        Assert.Equal(2, firstWorkers[^1]);
+        Assert.Equal(2, DevUi.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenMoreWorkersThanFit_WhenDownIsPressedPastTheLast_ThenItIsSelectedAndShown()
     {
         InitializeOrSkip();
         var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
         ShowInHalf();
 
-        for (var press = 0; press < shownWorkerCount + 5; press++)
+        for (var press = 0; press < MoreWorkers + 5; press++)
         {
             _ = Down(Key.DownArrow);
         }
 
-        Assert.Equal(shownWorkerCount, DevUi.State.Timeline.SelectedThread);
+        ShowInHalf();
+
+        Assert.Equal(MoreWorkers, DevUi.State.Timeline.SelectedThread);
+        Assert.Contains(FormattableString.Invariant($"{MoreWorkers - shownWorkerCount + 1}to{MoreWorkers}of{MoreWorkers}"), ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenWorkersThatScrolled_WhenTheyAllFitAgain_ThenTheFirstIsShownAndNothingIsWritten()
+    {
+        InitializeOrSkip();
+        _ = ShowMoreWorkersThanFitInHalf();
+        SelectWorker(MoreWorkers);
+        ShowInHalf();
+
+        ShowAgain();
+
+        Assert.Equal(1, DevUi.State.Layout.FirstWorker);
+        Assert.DoesNotContain(FormattableString.Invariant($"of{MoreWorkers}"), ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenWorkersThatScrolled_WhenTheFirstRowIsClicked_ThenTheWorkerInItIsSelected()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        SelectWorker(shownWorkerCount + 2);
+        ShowInHalf();
+        var layout = DevUi.State.Layout;
+        var start = GetTracksLeft() + (float)(Stopwatch.Frequency / 1000.0 * layout.PixelsPerTick * 1.5);
+
+        _ = Click(new Vector2(start, layout.Tracks.Position.Y + 62 + 66 + (layout.ThreadRowHeight / 2)));
+
+        Assert.Equal(3, DevUi.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenWorkersThatScrolled_WhenTheyAreDrawn_ThenTheStagesAndTheGameStayAndOnlyShownWorkersHaveBlocks()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        ShowInHalf();
+        var before = FindRowTops();
+        SelectWorker(shownWorkerCount + 2);
+
+        ShowInHalf();
+
+        var bandBottom = FindBand().BottomRight.Y;
+        var blocks = FindBlocks(DevUiColors.BlockOther).Where(block => block.TopLeft.Y > before[2]).ToArray();
+        Assert.Equal(before, FindRowTops());
+        Assert.Equal(shownWorkerCount, blocks.Length);
+        Assert.All(blocks, block => Assert.True(block.BottomRight.Y <= bandBottom));
+    }
+
+    [Fact]
+    public void GivenWorkersThatScrolled_WhenTheNextFrameIsDrawn_ThenOnlyShownWorkersHaveItsBlocks()
+    {
+        InitializeOrSkip();
+        var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
+        StartFrameLater(16);
+        for (var worker = 1; worker <= MoreWorkers; worker++)
+        {
+            AddEvent(worker, "Cells"u8, 1, 2, 0);
+        }
+
+        ProfiledFrames.MarkNext();
+        AddGpuTimeOfAKeptFrame(DevUi.State.Timeline.FrameNumber, 17, 100);
+        SelectWorker(shownWorkerCount + 2);
+
+        ShowInHalf();
+
+        var rowTops = FindRowTops();
+        var blockTops = FindGrayBlocks().Select(static block => block.TopLeft.Y).Order().ToArray();
+        Assert.Equal(shownWorkerCount, blockTops.Length);
+        Assert.All(blockTops.Zip(rowTops.Skip(2)), static row => Assert.InRange(row.First, row.Second, row.Second + 10));
+    }
+
+    [Fact]
+    public void WhenRowsAreLow_ThenTheirNamesAndSharesAreSmaller()
+    {
+        InitializeOrSkip();
+        Profiler.SetWorkerCount(WorkerCount);
+        _ = Down(Key.Grave);
+        RunFrame();
+        RunFrame();
+        var nameHeights = FindHeightsInWorkerRows('W');
+        var shareHeights = FindHeightsInWorkerRows('%');
+
+        Profiler.SetWorkerCount(Jobs.MaximumWorkerThreadCount);
+        RunFrame();
+        ShowNewest();
+
+        var smallNameHeights = FindHeightsInWorkerRows('W');
+        var smallShareHeights = FindHeightsInWorkerRows('%');
+        Assert.Equal(WorkerCount, nameHeights.Length);
+        Assert.Equal(WorkerCount, shareHeights.Length);
+        Assert.Equal(DevUi.State.Layout.WorkerCount, smallNameHeights.Length);
+        Assert.Equal(DevUi.State.Layout.WorkerCount, smallShareHeights.Length);
+        Assert.All(smallNameHeights, height => Assert.Equal(0.75f, height / nameHeights[0], 0.01f));
+        Assert.All(smallShareHeights, height => Assert.Equal(0.75f, height / shareHeights[0], 0.01f));
+    }
+
+    [Fact]
+    public void GivenNoRoomForWorkers_WhenDownIsPressed_ThenTheGamesBlockStaysSelected()
+    {
+        InitializeOrSkip();
+        _ = ShowMoreWorkersThanFitInHalf();
+        UiTestFrame.Begin(Width, 200, 1);
+        DevUi.Show(new GpuViewport { Size = new Vector2(Width, 200) });
+        _ = Down(Key.DownArrow);
+
+        _ = Down(Key.DownArrow);
+
+        Assert.Equal(0, DevUi.State.Layout.WorkerCount);
+        Assert.True(DevUi.State.Timeline.IsBlockSelected);
+        Assert.Equal(0, DevUi.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenABlockAtTheEndOfTheFrame_WhenItIsZoomedCloseUp_ThenTheViewEndsWithTheWholeFrame()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrame();
+        ProfiledFrames.MarkNext();
+        AddEvent(Worker, "Cells"u8, 15.8, 15.9, 0);
+        RunFrame();
+        _ = Down(Key.DownArrow);
+        _ = Down(Key.DownArrow);
+        Assert.Equal("Cells", GetSelectedName());
+
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        RunFrame();
+
+        var layout = DevUi.State.Layout;
+        var shownEndTicks = layout.ShownStartTicks + (layout.Tracks.Size.X / layout.PixelsPerTick);
+        Assert.Equal(DevUiTimelineZoom.CloseUp, DevUi.State.Timeline.Zoom);
+        Assert.Equal(16 * 1.02, (shownEndTicks - layout.StartTicks) * 1000 / Stopwatch.Frequency, 0.01);
     }
 
     [Fact]
@@ -935,7 +1087,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         _ = Down(Key.Escape);
         RunFrame();
 
-        Assert.Contains("ArrowsBlockandthread[]FrameZZoom:" + hints, focused, StringComparison.Ordinal);
+        Assert.Contains("ArrowsMove[]FrameZZoom:" + hints, focused, StringComparison.Ordinal);
         Assert.DoesNotContain("Backtogame", ReadText(), StringComparison.Ordinal);
     }
 
@@ -1999,13 +2151,12 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
     private static int ShowMoreWorkersThanFitInHalf()
     {
-        const int MoreWorkers = 35;
         Profiler.SetWorkerCount(MoreWorkers);
         _ = Down(Key.Grave);
         RunFrame();
         ProfiledFrames.MarkNext();
         ShowInHalf();
-        var shownWorkerCount = DevUi.State.Timeline.ShownWorkerCount;
+        var shownWorkerCount = DevUi.State.Layout.WorkerCount;
         for (var worker = 1; worker <= MoreWorkers; worker++)
         {
             AddEvent(worker, "Cells"u8, 1, 2, 0);
@@ -2014,8 +2165,44 @@ public sealed partial class DevUiTimelineTests : IDisposable
         DevUi.State.Timeline.FrameNumber = 0;
         RunFrame();
         Assert.InRange(shownWorkerCount, 1, MoreWorkers - 2);
-        Assert.Equal(MoreWorkers, DevUi.State.Timeline.ShownWorkerCount);
+        Assert.Equal(MoreWorkers, DevUi.State.Layout.WorkerCount);
         return shownWorkerCount;
+    }
+
+    private static float[] FindHeightsInWorkerRows(char character)
+    {
+        var layout = DevUi.State.Layout;
+        var top = layout.Tracks.Position.Y + 62 + 66;
+        var bottom = layout.Tracks.Position.Y + layout.Tracks.Size.Y;
+        return
+        [
+            .. Ui.State.Shapes.Items.ToArray()
+                .Where(quad => UiTestFont.IsGlyph(quad) && UiTestFont.GetCodePoint(quad) == character)
+                .Where(quad => quad.TopLeft.Y > top && quad.TopLeft.Y < bottom)
+                .Select(static quad => quad.BottomRight.Y - quad.TopLeft.Y)
+        ];
+    }
+
+    private static void SelectWorker(int worker)
+    {
+        for (var press = 0; press <= worker; press++)
+        {
+            _ = Down(Key.DownArrow);
+        }
+
+        Assert.Equal(worker, DevUi.State.Timeline.SelectedThread);
+    }
+
+    private static float[] FindRowTops()
+    {
+        var band = FindBand();
+        return
+        [
+            .. FindQuads(UiColors.Divider)
+                .Select(static line => line.TopLeft.Y)
+                .Where(top => top > band.TopLeft.Y && top < band.BottomRight.Y)
+                .Order()
+        ];
     }
 
     private static bool Click(Vector2 position)
