@@ -3,7 +3,6 @@
 
 using System.Buffers.Binary;
 using System.Text;
-using bottlenoselabs.Dna.Engine2D;
 
 namespace bottlenoselabs.Assetyard.Tests;
 
@@ -66,9 +65,7 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal([1, 0, 4, 5], bytes.AsSpan(Map2DCooker.HeaderSize, 4).ToArray());
         var cellsOffset = Map2DCooker.HeaderSize + 4;
         Assert.Equal([1, 1, 1, 2, 0, 0], Enumerable.Range(0, 6).Select(index => (int)BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(cellsOffset + (index * sizeof(ushort))))));
-        var symbolsOffset = cellsOffset + (6 * sizeof(ushort));
-        Assert.Equal(['#', ',', '\0', '\0'], Enumerable.Range(0, 4).Select(index => (char)BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(symbolsOffset + (index * sizeof(ushort))))));
-        var entitiesOffset = symbolsOffset + (4 * sizeof(ushort));
+        var entitiesOffset = cellsOffset + (6 * sizeof(ushort));
         Assert.Equal([0, 1, 0], Enumerable.Range(0, 3).Select(index => ReadInteger(bytes, entitiesOffset + (index * Map2DCooker.EntitySize))));
         Assert.Equal(1.5f, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 4)));
         Assert.Equal(1, BinaryPrimitives.ReadSingleLittleEndian(bytes.AsSpan(entitiesOffset + 8)));
@@ -76,8 +73,7 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(6, ReadInteger(bytes, namesOffset));
         Assert.Equal("Player", Encoding.UTF8.GetString(bytes, namesOffset + 4, 6));
         Assert.Equal("Enemy", Encoding.UTF8.GetString(bytes, namesOffset + 14, 5));
-        Assert.Equal("Wall", Encoding.UTF8.GetString(bytes, namesOffset + 23, 4));
-        Assert.Equal(namesOffset + 19 + (4 * sizeof(int)) + "WallGrassLowHigh".Length, bytes.Length);
+        Assert.Equal(namesOffset + 19, bytes.Length);
     }
 
     [Fact]
@@ -129,17 +125,6 @@ public sealed class Map2DCookerTests : IDisposable
         Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
 
         Assert.Equal(cooked, File.ReadAllBytes(_cookedPath));
-    }
-
-    [Fact]
-    public void WhenAMapIsCooked_ThenItHasTheHashOfItsRawFile()
-    {
-        WriteMap(Map);
-        var raw = File.ReadAllBytes(Path.Combine(_rawFolder, "cave.map2d.json"));
-
-        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
-
-        Assert.Equal(FileHash.Create(raw), BinaryPrimitives.ReadUInt64LittleEndian(File.ReadAllBytes(_cookedPath).AsSpan(24)));
     }
 
     [Theory]

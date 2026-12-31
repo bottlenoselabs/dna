@@ -11,26 +11,16 @@ public static class Maps
         world.Set(map);
         var watch = new MapWatch
         {
-            AssetChangeCount = HotReload.AssetChangeCount,
-            EditCount = map.EditCount
+            AssetChangeCount = HotReload.AssetChangeCount
         };
         world.Set(watch);
-    }
-
-    public static bool TakeIsEdited(World world)
-    {
-        ref var watch = ref world.Get<MapWatch>();
-        var editCount = world.Get<Map>().EditCount;
-        var isEdited = watch.EditCount != editCount;
-        watch.EditCount = editCount;
-        return isEdited;
     }
 
     public static bool Reload(World world)
     {
         ref var watch = ref world.Get<MapWatch>();
         ref var map = ref world.Get<Map>();
-        if (watch.AssetChangeCount == HotReload.AssetChangeCount || map.HasUnsavedEdits)
+        if (watch.AssetChangeCount == HotReload.AssetChangeCount)
         {
             return false;
         }
@@ -44,13 +34,12 @@ public static class Maps
         }
 
         var cooked = result.Value;
-        if (cooked.Hash == map.Hash || RawFile.HasChanged(map.Path, cooked.RawHash))
+        if (cooked.Hash == map.Hash)
         {
             cooked.Destroy();
             return false;
         }
 
-        map.Hash = cooked.Hash;
         if (!map.HasSameSize(cooked))
         {
             Log.Error("The map '{0}' has another size or other tiles now, which needs the game to start again."u8, map.Path);
@@ -58,18 +47,11 @@ public static class Maps
             return false;
         }
 
-        var isChanged = !map.HasSameTiles(cooked) || !map.HasSameEntities(cooked);
-        cooked.EditCount = map.EditCount;
-        cooked.ReloadCount = isChanged ? map.ReloadCount + 1 : map.ReloadCount;
         map.Destroy();
         world.Set(cooked);
-        if (isChanged)
-        {
-            Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
-            HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, cooked.Path));
-        }
-
-        return isChanged;
+        Log.Info("The map '{0}' was reloaded."u8, cooked.Path);
+        HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, cooked.Path));
+        return true;
     }
 
     public static void Destroy(World world)

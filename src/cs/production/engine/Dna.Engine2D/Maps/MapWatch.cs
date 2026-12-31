@@ -7,5 +7,4 @@ namespace bottlenoselabs.Dna.Engine2D;
 internal struct MapWatch
 {
     public int AssetChangeCount;
-    public int EditCount;
 }

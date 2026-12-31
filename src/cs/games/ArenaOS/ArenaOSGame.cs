@@ -182,8 +182,7 @@ internal struct ArenaOSGame : IApp
             }
 
             Animation.ReloadClips(world);
-            var isMapChanged = Maps.Reload(world) | Maps.TakeIsEdited(world);
-            if (isMapChanged)
+            if (Maps.Reload(world))
             {
                 MapWorld.UpdateMap(world);
                 session.ChangeWorld();

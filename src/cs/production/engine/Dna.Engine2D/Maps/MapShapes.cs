@@ -173,7 +173,7 @@ public struct MapShapes
         return true;
     }
 
-    public static TileShape GetSlopeShape(
+    private static TileShape GetSlopeShape(
         int columnsPerRow,
         int columnFromTheLowEnd,
         bool isRisingRight)

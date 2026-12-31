@@ -9,9 +9,11 @@ namespace bottlenoselabs.Dna.Engine2D.Tests;
 public sealed class MapTests : IDisposable
 {
     private const float TileSize = 10;
-    private const int HeaderBytes = 32;
+    private const int HeaderBytes = 24;
     private const int TileCount = 8;
     private const int CellCount = 14 * 5;
+    private const int CellsOffset = HeaderBytes + TileCount;
+    private const int EntitiesOffset = CellsOffset + (CellCount * sizeof(ushort));
 
     private static readonly Vector2 BottomLeft = new(-70, -25);
 
@@ -108,32 +110,17 @@ public sealed class MapTests : IDisposable
         map.Destroy();
     }
 
-    [Fact]
-    public void WhenAMapIsEditedAndTheEditIsUndone_ThenItsHashIsDifferentAndThenTheSame()
+    [Theory]
+    [InlineData(CellsOffset)]
+    [InlineData(EntitiesOffset)]
+    [InlineData(EntitiesOffset + sizeof(int))]
+    [InlineData(EntitiesOffset + (2 * sizeof(int)))]
+    public void WhenAMapHasAnotherTileOrEntity_ThenItsHashIsDifferent(int offset)
     {
-        var map = Map.ReadFromFile("maps/hills.map2d"u8).Value;
-        var hash = map.GetHash();
-        var entity = map.Entities[0];
-        MapEntity[] changedEntities =
-        [
-            entity with { Kind = 1 - entity.Kind },
-            entity with { Position = entity.Position + Vector2.UnitX },
-            entity with { Position = entity.Position + Vector2.UnitY }
-        ];
+        var changed = _hills.ToArray();
+        changed[offset] ^= 1;
 
-        map.SetTile(0, 4, 1);
-        Assert.NotEqual(hash, map.GetHash());
-        map.SetTile(0, 4, 0);
-        foreach (var changed in changedEntities)
-        {
-            map.SetEntity(0, changed);
-            Assert.NotEqual(hash, map.GetHash());
-        }
-
-        map.SetEntity(0, entity);
-
-        Assert.Equal(hash, map.GetHash());
-        map.Destroy();
+        Assert.NotEqual(GetHash(_hills), GetHash(changed));
     }
 
     [Fact]
@@ -161,22 +148,6 @@ public sealed class MapTests : IDisposable
 
         Assert.NotEqual(GetHash(oneRow), GetHash(twoRows));
         Assert.NotEqual(GetHash(twoColumns), GetHash(threeColumns));
-    }
-
-    [Fact]
-    public void GivenAMapWhoseLastTileHasASymbol_WhenItIsLookedForByItsShape_ThenItIsFound()
-    {
-        var cooked = CreateCooked(1, [(byte)TileShape.Solid, (byte)TileShape.SteepRisingRight], [0]);
-        cooked[HeaderBytes + 2 + (2 * sizeof(ushort))] = (byte)'/';
-        File.WriteAllBytes(_damagedPath, cooked);
-        var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
-
-        var steep = map.FindTile(TileShape.SteepRisingRight);
-        var solid = map.FindTile(TileShape.Solid);
-
-        map.Destroy();
-        Assert.Equal(2, steep);
-        Assert.Equal(0, solid);
     }
 
     [Fact]
@@ -246,8 +217,8 @@ public sealed class MapTests : IDisposable
 
     [Theory]
     [InlineData(HeaderBytes)]
-    [InlineData(HeaderBytes + TileCount)]
-    [InlineData(HeaderBytes + TileCount + ((CellCount + TileCount) * sizeof(ushort)))]
+    [InlineData(CellsOffset)]
+    [InlineData(EntitiesOffset)]
     public void WhenACookedMapWithAShapeATileOrAKindThatIsNotThereIsRead_ThenItIsAnError(int offset)
     {
         _hills[offset] = 200;
@@ -290,13 +261,12 @@ public sealed class MapTests : IDisposable
         byte[] shapes,
         ushort[] tiles)
     {
-        var symbolsAndNames = new byte[shapes.Length * (sizeof(ushort) + sizeof(int))];
         var header = _hills[..HeaderBytes];
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(4), tiles.Length / rowCount);
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(8), rowCount);
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(12), shapes.Length);
         header.AsSpan(16).Clear();
-        return [.. header, .. shapes, .. tiles.SelectMany(BitConverter.GetBytes), .. symbolsAndNames];
+        return [.. header, .. shapes, .. tiles.SelectMany(BitConverter.GetBytes)];
     }
 
     private ulong GetHash(byte[] bytes)

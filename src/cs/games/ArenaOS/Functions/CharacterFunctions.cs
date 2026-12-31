@@ -72,26 +72,6 @@ public static class CharacterFunctions
             .Set(default(Velocity));
     }
 
-    public static ArrayBounded<Aabb> CreateKeptClear(World world)
-    {
-        var query = Query(world);
-        var keptClear = Memory.LocalStack.CreateArrayBounded<Aabb>(query.Count * 2);
-        foreach (var table in query)
-        {
-            ReadOnlySpan<Character> characters = table.GetSpan<Character>();
-            ReadOnlySpan<Transform> transforms = table.GetSpan<Transform>();
-            for (var row = 0; row < characters.Length; row++)
-            {
-                var across = Vector2.Abs(characters[row].Across);
-                var halfSize = (across * HalfSize.X) + (new Vector2(across.Y, across.X) * HalfSize.Y);
-                _ = keptClear.Add(Aabb.Create(transforms[row].Matrix.Translation, halfSize));
-                _ = keptClear.Add(Aabb.Create(characters[row].StartPosition, HalfSize));
-            }
-        }
-
-        return keptClear;
-    }
-
     public static void MoveOutOfWalls(World world)
     {
         ref readonly var level = ref world.Get<CollisionLevel>();
