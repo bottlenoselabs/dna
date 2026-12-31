@@ -158,7 +158,8 @@
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Threads": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Time": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Ui": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Ui": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Ui.Dev": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Assets": {
@@ -489,6 +490,22 @@
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Rendering": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )"
+        }
+      },
+      "bottlenoselabs.Dna.Framework.Ui.Dev": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Gpu": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Inputs": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Multiplayer": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Profiler": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Time": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Ui": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Tools": {

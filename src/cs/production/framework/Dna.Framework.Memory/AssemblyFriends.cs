@@ -16,6 +16,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui.Dev")]
 [assembly: InternalsVisibleTo("Dna.Framework.Collections.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Gpu.Tests")]
@@ -25,3 +26,4 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Multiplayer.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Plugins.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Profiler.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]

@@ -31,8 +31,6 @@
     <Compile Include="../Dna.Framework.Profiler.Tests/ProfiledFrames.cs" Link="ProfiledFrames.cs" />
     <Compile Include="../Dna.Framework.Profiler.Tests/ProfilerClock.cs" Link="ProfilerClock.cs" />
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
-    <Compile Include="../Dna.Framework.Ui.Tests/DesignTokens.cs" Link="DesignTokens.cs" />
-    <Compile Include="../Dna.Framework.Ui.Tests/UiTestFont.cs" Link="UiTestFont.cs" />
     <Compile Include="../Dna.Framework.Ui.Tests/UiTestFrame.cs" Link="UiTestFrame.cs" />
     <Compile Include="../Dna.Framework.Ui.Tests/UiTestShapes.cs" Link="UiTestShapes.cs" />
   </ItemGroup>
@@ -41,7 +39,6 @@
     <None Include="../../build/ZeroCSharp/Apple/*.tbd" Link="Apple/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/Game/Browser/dna.js" Link="dna.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../build/ZeroCSharp/ZeroCSharp.targets" Link="ZeroCSharp.targets" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../../design/ux/foundations/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
