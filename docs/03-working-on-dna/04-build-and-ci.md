@@ -68,7 +68,7 @@ Run this from the repository's root:
 dotnet src/cs/scripts/TestBeforePush.cs
 ```
 
-- **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal, and cooks the assets first.
+- **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal and without a GPU, and cooks the assets first.
 - **It plays and stops every game.**
 - **It builds every game for Windows, and the tests for Windows and Linux,** with Zero C#, but can't run them.
 - **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
