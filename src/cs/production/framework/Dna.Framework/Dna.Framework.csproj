@@ -42,6 +42,7 @@
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
     <ProjectReference Include="../Dna.Framework.Ui/Dna.Framework.Ui.csproj" />
     <ProjectReference Include="../Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
+    <ProjectReference Include="../Dna.Framework.Ui.Game/Dna.Framework.Ui.Game.csproj" />
   </ItemGroup>
 
   <ItemGroup>

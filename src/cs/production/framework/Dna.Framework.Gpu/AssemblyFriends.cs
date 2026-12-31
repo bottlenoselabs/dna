@@ -7,4 +7,5 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Gpu.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Rendering.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Ui.Game.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Tests")]

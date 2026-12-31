@@ -30,7 +30,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Framework.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
   </ItemGroup>
 
