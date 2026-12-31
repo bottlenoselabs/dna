@@ -52,6 +52,32 @@ public sealed class JobsProfilerTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(WorkerCount)]
+    public void WhenJobsHaveBlocks_ThenOnlyTheBlocksOutsideOfJobsAreTimed(int workerCount)
+    {
+        Jobs.Shutdown();
+        Assert.False(Jobs.Initialize(workerCount).IsError);
+        var counts = stackalloc int[1];
+        Start();
+
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            Profiler.Begin("Outside"u8);
+            Jobs.Schedule(new BlockJob { Counts = counts }).Wait();
+            Profiler.Begin("Inside"u8);
+            Profiler.End();
+            Profiler.End();
+            ProfiledFrames.MarkNext();
+        }
+
+        Assert.Equal(3, Profiler.Blocks.Length);
+        Assert.Equal("Outside", Utf8Strings.ToString(Profiler.Blocks[1].Name));
+        Assert.Equal("Inside", Utf8Strings.ToString(Profiler.Blocks[2].Name));
+        Assert.Empty(LogMessages.Messages);
+    }
+
     [Fact]
     public void WhenAJobRuns_ThenTheWorkersBatchesAndTimeAddUpToTheJobs()
     {

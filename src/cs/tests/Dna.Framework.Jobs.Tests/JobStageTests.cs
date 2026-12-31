@@ -46,8 +46,10 @@ public sealed class JobStageTests : IDisposable
         }
     }
 
-    [Fact]
-    public void GivenABusyWorker_WhenAThreadWaitsForAFramesJob_ThenItLeavesJobsOutsideOfFramesToTheWorker()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenABusyWorker_WhenAThreadWaitsForAnUpdatesJob_ThenItLeavesOtherJobsToTheWorker(bool isOtherJobADraws)
     {
         Assert.False(Jobs.Initialize(1).IsError);
         var isStarted = stackalloc int[1];
@@ -75,7 +77,9 @@ public sealed class JobStageTests : IDisposable
                 Thread.Sleep(1);
             }
 
+            Jobs.CurrentStage = isOtherJobADraws ? FrameStage.Draw : FrameStage.None;
             var later = Jobs.Schedule(countingJob);
+            Jobs.CurrentStage = FrameStage.None;
 
             current.Wait();
 
@@ -115,6 +119,42 @@ public sealed class JobStageTests : IDisposable
         }
 
         Assert.Equal(FrameStage.None, Jobs.CurrentStage);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void GivenDrawsWithJobs_WhenTheyWaitForThem_ThenEachIsDoneBeforeTheNextOne(int workerCount)
+    {
+        const int drawCount = 200;
+        Assert.False(Jobs.Initialize(workerCount).IsError);
+        var counts = stackalloc int[DrawingJob.BatchCount + 1];
+        var countsInDraws = stackalloc int[drawCount];
+        unsafe
+        {
+            for (var number = 0; number < drawCount; number++)
+            {
+                var drawingJob = new DrawingJob
+                {
+                    Counts = counts,
+                    CountInDraw = countsInDraws + number
+                };
+                Jobs.ScheduleDraw(drawingJob, default);
+                Jobs.EnterStage(FrameStage.Update);
+                _ = Jobs.ScheduleBatches(new CountingJob { Counts = counts + DrawingJob.BatchCount }, 1, 1);
+                Jobs.EnterStage(FrameStage.None);
+            }
+
+            Jobs.WaitForDraw();
+
+            for (var number = 0; number < drawCount; number++)
+            {
+                Assert.Equal(number + 1, countsInDraws[number]);
+            }
+        }
+
+        Assert.False(Jobs.IsDrawing);
         Assert.Empty(LogMessages.Messages);
     }
 

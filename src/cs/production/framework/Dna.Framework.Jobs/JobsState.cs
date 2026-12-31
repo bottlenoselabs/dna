@@ -28,4 +28,5 @@ internal struct JobsState
     public int IsStopping;
     public int StartedWorkerThreadCount;
     public JobQueues Queues;
+    public Job Drawing;
 }

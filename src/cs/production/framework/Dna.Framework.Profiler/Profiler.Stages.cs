@@ -38,6 +38,29 @@ public static partial class Profiler
         }
     }
 
+    internal static void SetStageTime(
+        long frameNumber,
+        ProfilerStage stage,
+        long startTicks,
+        long endTicks)
+    {
+        if (!IsRecording)
+        {
+            return;
+        }
+
+        ref var state = ref State;
+        ref var frame = ref FindFrame(ref state, frameNumber);
+        if (Unsafe.IsNullRef(ref frame))
+        {
+            return;
+        }
+
+        ref var time = ref frame.Stages[(int)stage];
+        time.StartTicks = startTicks;
+        time.EndTicks = endTicks;
+    }
+
     internal static ProfilerStageTime GetStageTime(long frameNumber, ProfilerStage stage)
     {
         return IsFrameKept(frameNumber) ? FindFrame(ref State, frameNumber).Stages[(int)stage] : default;

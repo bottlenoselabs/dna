@@ -15,7 +15,7 @@ public readonly struct AppFrame
 
     public GpuCommands Commands => App.GetFrame(_number).Commands;
 
-    public MemoryAllocatorLinearCpu MemoryCpu => new(App.GetStack(_number));
+    public MemoryAllocatorLinearCpu MemoryCpu => new(App.GetStack(ref App.GetFrame(_number)));
 
     public MemoryAllocatorLinearGpu MemoryGpu => Commands.MemoryGpu;
 
@@ -65,6 +65,13 @@ public readonly struct AppFrame
     public void BeginDraw()
     {
         App.BeginDraw(_number);
+    }
+
+    [EndsRef]
+    public void Draw<TDraw>(in TDraw draw)
+        where TDraw : unmanaged, IDrawJob
+    {
+        App.DrawFrame(_number, draw);
     }
 
     [EndsRef]

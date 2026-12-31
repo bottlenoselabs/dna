@@ -212,6 +212,23 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenARecordingWithStates_WhenTheReplayIsDrawnInTheOtherWay_ThenItHasTheSameStates(bool isRecordedWithDrawJobs)
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        HashedGame.IsDrawnInAJob = isRecordedWithDrawJobs;
+        Assert.Equal(0, App.Run<HashedGame>(CreateRecordOptions()));
+
+        HashedGame.IsDrawnInAJob = !isRecordedWithDrawJobs;
+        Assert.Equal(0, App.Run<HashedGame>(CreateReplayOptions()));
+        HashedGame.IsDrawnInAJob = false;
+
+        Assert.Equal(5, HashedGame.FrameCount);
+        Assert.Empty(LogMessages.Messages);
+    }
+
     [Fact]
     public void GivenABinaryRecordingWithStates_WhenTheSameGameReplaysIt_ThenItHasTheSameStates()
     {

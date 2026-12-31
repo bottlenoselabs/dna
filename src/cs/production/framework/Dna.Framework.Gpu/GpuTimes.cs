@@ -5,28 +5,28 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static class GpuTimes
 {
-    public static bool AreAllTaken => State.TakenCount == State.AddedCount;
+    public static bool AreAllTaken => State.TakenCount == Volatile.Read(ref State.AddedCount);
 
     private static ref GpuTimesState State => ref GpuDevice.Times;
 
     public static ref GpuTimeSlot Add(ulong completionValue)
     {
         ref var state = ref State;
-        if (state.AddedCount - state.TakenCount == GpuTimeSlots.Length)
+        if (state.AddedCount - Volatile.Read(ref state.TakenCount) == GpuTimeSlots.Length)
         {
             return ref Unsafe.NullRef<GpuTimeSlot>();
         }
 
         ref var slot = ref GetSlot(ref state, state.AddedCount);
         slot.Time = new GpuTime { CompletionValue = completionValue };
-        state.AddedCount++;
+        Volatile.Write(ref state.AddedCount, state.AddedCount + 1);
         return ref slot;
     }
 
     public static bool TryTake(ulong completedValue, out GpuTime time)
     {
         ref var state = ref State;
-        while (state.TakenCount != state.AddedCount)
+        while (state.TakenCount != Volatile.Read(ref state.AddedCount))
         {
             ref var slot = ref GetSlot(ref state, state.TakenCount);
             if (slot.Time.CompletionValue > completedValue || !GpuBackendNative.TryFinishTime(ref slot))
@@ -34,11 +34,10 @@ internal static class GpuTimes
                 break;
             }
 
-            state.TakenCount++;
-            var isMeasured = slot.Time.EndTicks > slot.Time.StartTicks;
-            if (isMeasured && slot.Time.CompletionValue != 0)
+            time = slot.Time;
+            Volatile.Write(ref state.TakenCount, state.TakenCount + 1);
+            if (time.EndTicks > time.StartTicks && time.CompletionValue != 0)
             {
-                time = slot.Time;
                 return true;
             }
         }

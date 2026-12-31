@@ -27,6 +27,7 @@ public sealed class AppTests : IDisposable
         Assert.False(App.BeginFrame(out var frame));
         frame.EndUpdate();
         frame.BeginDraw();
+        frame.Draw(default(NothingDrawn));
         frame.End();
         _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
         _ = Assert.Throws<NullReferenceException>(() => frame.MemoryGpu);
@@ -35,7 +36,7 @@ public sealed class AppTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(() => frame.InputEvents.Length);
         _ = frame.MemoryCpu;
 
-        Assert.Equal(10, LogMessages.Messages.Count);
+        Assert.Equal(11, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame", message, StringComparison.Ordinal));
     }
 
@@ -61,6 +62,88 @@ public sealed class AppTests : IDisposable
         Assert.Contains("before its EndUpdate", LogMessages.Messages[0], StringComparison.Ordinal);
         Assert.Contains("update was ended twice", LogMessages.Messages[1], StringComparison.Ordinal);
         Assert.Contains("began to draw", LogMessages.Messages[2], StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void GivenAGameWithADrawJob_WhenItRuns_ThenEachFrameIsDrawnInOrderBesideTheNextUpdate(int workerCount)
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+
+        var exitCode = App.Run<DrawJobGame>(CreateDrawJobOptions(workerCount));
+        ProfiledFrames.Stop();
+
+        Assert.Equal(0, exitCode);
+        Assert.Empty(LogMessages.Messages);
+        Assert.Equal(Enumerable.Range(1, DrawJobGame.FrameCount).Select(static x => (long)x), DrawingTest.DrawnFrames);
+        Assert.Equal(DrawJobGame.FrameCount, DrawJobGame.DrawnCountAfterTheLastFrame);
+        Assert.Equal(Enumerable.Range(0, DrawJobGame.FrameCount).Select(static x => x * StageJob.BatchCount), DrawingTest.JobCounts);
+        Assert.Equal(DrawJobGame.FrameCount * StageJob.BatchCount, StageJob.DoneCount);
+        Assert.All(DrawingTest.WereBeside, Assert.True);
+        Assert.Equal(workerCount == 0 ? Enumerable.Range(1, DrawJobGame.FrameCount) : [], DrawJobGame.DrawnCounts);
+        Assert.All(DrawJobGame.DrawTimes, static x => Assert.True(x.IsTimed && x.EndTicks > x.StartTicks));
+        Assert.All(DrawJobGame.DrawTimes.Zip(DrawJobGame.UpdateTimes), static x => Assert.True(x.First.StartTicks >= x.Second.EndTicks));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void GivenAGameWithADrawJob_WhenItRuns_ThenItsLastImageIsOfTheLastFrame(int workerCount)
+    {
+        Memory.Shutdown();
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        TestGpu.SkipUnlessItDraws();
+
+        Assert.Equal(0, App.Run<DrawJobGame>(CreateDrawJobOptions(workerCount)));
+        ProfiledFrames.Stop();
+
+        Assert.Equal([DrawJobGame.FrameCount, 0, 0, byte.MaxValue], DrawJobGame.Pixels[..4]);
+    }
+
+    [Fact]
+    public void GivenAGameWithADrawJob_WhenItMisusesItsFrames_ThenEachIsAProblemAndItsDrawsAreDone()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Jobs = new JobsOptions { WorkerThreadCount = 2 }
+        };
+
+        Assert.Equal(0, App.Run<DrawMisusedGame>(appOptions));
+
+        Assert.Equal(1, DrawMisusedGame.DrawnCountAfterWaitIdle);
+        Assert.Equal([1L, 3L], DrawingTest.DrawnFrames);
+        Assert.Equal(4, LogMessages.Messages.Count);
+        Assert.Contains("Draw was called twice", LogMessages.Messages[0], StringComparison.Ordinal);
+        Assert.Contains("ended twice", LogMessages.Messages[1], StringComparison.Ordinal);
+        Assert.Contains("after its Draw returned", LogMessages.Messages[2], StringComparison.Ordinal);
+        Assert.Contains("after its BeginDraw", LogMessages.Messages[3], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAFrameThatIsBeingDrawnInAJob_WhenTheNextOneBeginsToDraw_ThenTheFirstIsDrawn()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Jobs = new JobsOptions { WorkerThreadCount = 2 }
+        };
+
+        Assert.Equal(0, App.Run<DrawMixedGame>(appOptions));
+
+        Assert.Equal(1, DrawMixedGame.DrawnCountInTheNextDraw);
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
@@ -650,6 +733,19 @@ public sealed class AppTests : IDisposable
     private static ErrorCode InitializeGpuAlone()
     {
         return InitializeGpuAlone(out _);
+    }
+
+    private static AppOptions CreateDrawJobOptions(int workerCount)
+    {
+        return new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = DrawJobGame.Width,
+            Height = DrawJobGame.Height,
+            Jobs = new JobsOptions { WorkerThreadCount = workerCount },
+            Automation = new AppAutomationOptions { FrameCount = DrawJobGame.FrameCount }
+        };
     }
 
     private static ErrorCode InitializeGpuAlone(out bool hasTimes)

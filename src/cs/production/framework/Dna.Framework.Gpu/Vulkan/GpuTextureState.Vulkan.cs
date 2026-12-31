@@ -10,4 +10,5 @@ internal partial struct GpuTextureState
     public ulong View;
     public ulong WritableView;
     public uint SwapchainImage;
+    public int AcquireNumber;
 }

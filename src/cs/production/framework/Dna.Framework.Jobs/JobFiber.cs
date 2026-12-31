@@ -10,5 +10,6 @@ internal struct JobFiber
     public nint BatchData;
     public long OtherTicks;
     public FrameStage Stage;
+    public bool IsInJob;
     public int Next;
 }

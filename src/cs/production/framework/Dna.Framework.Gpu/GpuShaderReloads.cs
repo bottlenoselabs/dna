@@ -119,7 +119,7 @@ internal static class GpuShaderReloads
         reload.Hash = hash;
         if (!hasWaited)
         {
-            GpuBackend.WaitIdle();
+            GpuDevice.WaitIdle();
             hasWaited = true;
         }
 

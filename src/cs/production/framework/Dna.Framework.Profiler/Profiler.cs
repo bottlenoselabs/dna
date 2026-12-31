@@ -100,7 +100,7 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        if (!state.IsRecording || state.ThreadId != Thread.CurrentId)
+        if (!state.IsRecording || state.AreBlocksSkipped || state.ThreadId != Thread.CurrentId)
         {
             return;
         }
@@ -138,7 +138,7 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        if (!state.IsRecording || state.ThreadId != Thread.CurrentId)
+        if (!state.IsRecording || state.AreBlocksSkipped || state.ThreadId != Thread.CurrentId)
         {
             return;
         }
@@ -176,6 +176,20 @@ public static partial class Profiler
         }
 
         state.CurrentNode = node.Parent;
+    }
+
+    internal static void SkipBlocks(bool areSkipped)
+    {
+        if (!IsRecording)
+        {
+            return;
+        }
+
+        ref var state = ref State;
+        if (state.ThreadId == Thread.CurrentId)
+        {
+            state.AreBlocksSkipped = areSkipped;
+        }
     }
 
     internal static void MarkFrame(long number)

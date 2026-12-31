@@ -52,6 +52,7 @@ internal static partial class GpuBackendMetal
     private static ulong _idleValue;
     private static nint _layer;
     private static int _drawableCount;
+    private static int _wantedDrawableCount;
     private static int _drawableWidth;
     private static int _drawableHeight;
     private static GpuFormat _swapchainFormat;
@@ -91,6 +92,7 @@ internal static partial class GpuBackendMetal
         _device = 0;
         _layer = 0;
         _drawableCount = 0;
+        _wantedDrawableCount = 0;
         _drawableWidth = 0;
         _drawableHeight = 0;
         _swapchainFormat = default;
@@ -577,6 +579,12 @@ internal static partial class GpuBackendMetal
             ObjectiveC.SendVoid(_layer, MetalSelectors.SetDrawableSize, size);
         }
 
+        SetDrawableCount(Volatile.Read(ref _wantedDrawableCount));
+        if (_drawableCount == PacedDrawableCount)
+        {
+            Jobs.WaitForDraw();
+        }
+
         var drawable = ObjectiveC.Send(_layer, MetalSelectors.NextDrawable);
         var texture = drawable == 0 ? 0 : ObjectiveC.Send(drawable, MetalSelectors.Texture);
         var retainedDrawable = drawable == 0 ? 0 : Objects.Retain(drawable);
@@ -623,7 +631,7 @@ internal static partial class GpuBackendMetal
         Commit(commands, completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalDrawable, drawable);
-        SetDrawableCount(minimumFrameTime > TimeSpan.Zero ? PacedDrawableCount : DefaultDrawableCount);
+        Volatile.Write(ref _wantedDrawableCount, minimumFrameTime > TimeSpan.Zero ? PacedDrawableCount : DefaultDrawableCount);
         if (minimumFrameTime > TimeSpan.Zero)
         {
             ObjectiveC.SendVoid(drawable, MetalSelectors.PresentAfterMinimumDuration, minimumFrameTime.TotalSeconds);
@@ -658,7 +666,7 @@ internal static partial class GpuBackendMetal
 
     private static void SetDrawableCount(int count)
     {
-        if (_drawableCount == count)
+        if (count == 0 || _drawableCount == count)
         {
             return;
         }

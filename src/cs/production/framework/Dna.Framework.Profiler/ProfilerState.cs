@@ -9,6 +9,7 @@ internal struct ProfilerState
     public bool IsWantedByTimeline;
     public bool AreFramesHeld;
     public bool IsRecording;
+    public bool AreBlocksSkipped;
     public bool IsFull;
     public bool IsFullOfJobs;
     public ulong ThreadId;

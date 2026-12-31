@@ -20,6 +20,7 @@ const string Safari = "/usr/bin/safaridriver";
 const string TestRunner = "src/cs/tests/Dna.Testing.Runner";
 const string Triangle = "src/cs/examples/Triangle";
 const string Shapes = "src/cs/examples/Shapes";
+const string Swarm = "src/cs/examples/Swarm";
 const string ArenaOS = "src/cs/games/ArenaOS";
 const string PlanetOS = "src/cs/games/PlanetOS";
 const string Studio = "src/cs/production/studio/Dna.Studio";
@@ -45,7 +46,7 @@ Environment.SetEnvironmentVariable("CI", "true");
 
 var time = Stopwatch.StartNew();
 var logFolder = Directory.CreateTempSubdirectory("test-before-push-").FullName;
-string[] games = [Triangle, Shapes, PlanetOS, ArenaOS, Studio];
+string[] games = [Triangle, Shapes, Swarm, PlanetOS, ArenaOS, Studio];
 string[] withoutAGpu = ["--no-gpu"];
 var isPassed = args.Length == 0 || PublishForBrowser();
 if (isPassed && args.Contains(SafariOption))

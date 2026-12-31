@@ -10,4 +10,5 @@ internal struct VulkanSwapchainImage
     public nint PrepareCommands;
     public nint PresentCommands;
     public ulong PresentSemaphore;
+    public int AcquireNumber;
 }

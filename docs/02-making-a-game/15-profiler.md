@@ -21,7 +21,7 @@ Profiler.End();
 - **A name** is UTF-8 text of up to 31 bytes. A longer one is cut.
 - **DNA times its own.** `App.BeginFrame` and `App.EndFrame` are blocks, and so are a [world](12-entities.md#systems), each of its phases and each of its systems, by their names.
 - **`GPU` is how long the GPU took for a frame,** from when it began to when it was done. It draws one frame while the game makes the next, so its time isn't a part of `Frame`'s. There's none in a browser, or with a Vulkan driver that doesn't have `VK_EXT_calibrated_timestamps`.
-- **Only the thread that runs the frames is timed.** On another thread, such as a worker, `Begin` and `End` do nothing.
+- **Only the thread that runs the frames is timed.** On another thread, and in a [job](11-workers.md#jobs), `Begin` and `End` do nothing.
 - **There's room for 256 blocks, nested 32 deep.** Past either, a block isn't timed, its time counts as that of the block it's in, and the profiler logs a warning the first time.
 
 ## Parallel systems and workers

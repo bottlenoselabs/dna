@@ -325,7 +325,9 @@ public static partial class Jobs
 
         var startTicks = Stopwatch.GetTimestamp();
         SwitchTo(number);
-        GetCurrentFiber().OtherTicks += Stopwatch.GetTimestamp() - startTicks;
+        ref var fiber = ref GetCurrentFiber();
+        fiber.OtherTicks += Stopwatch.GetTimestamp() - startTicks;
+        Profiler.SkipBlocks(fiber.IsInJob);
     }
 
     private static ref JobFiber GetCurrentFiber()

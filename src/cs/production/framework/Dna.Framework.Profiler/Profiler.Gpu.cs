@@ -21,14 +21,11 @@ public static partial class Profiler
             return;
         }
 
-        ref var frame = ref FindFrame(ref state, frameNumber);
-        if (!Unsafe.IsNullRef(ref frame))
-        {
-            ref var stage = ref frame.Stages[(int)ProfilerStage.Gpu];
-            stage.StartTicks = startTicks;
-            stage.EndTicks = endTicks;
-        }
-
+        SetStageTime(
+            frameNumber,
+            ProfilerStage.Gpu,
+            startTicks,
+            endTicks);
         var index = FindOrAddNode(ref state, "GPU"u8, default);
         if (index == FrameNode)
         {
