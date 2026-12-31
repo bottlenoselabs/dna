@@ -84,7 +84,7 @@ public static partial class DevUi
         AddInfo(ref state, layout);
         AddLegend(layout);
         AddHints(layout, timeline);
-        AddOutline(layout, timeline.IsFocused);
+        AddOutline(layout.Window, timeline.IsFocused);
         AddThreads(ref state, layout);
     }
 
@@ -109,14 +109,7 @@ public static partial class DevUi
         in DevUiTimeline timeline,
         in GpuViewport gameArea)
     {
-        var safeArea = Ui.GetSafeArea(gameArea);
-        var topLeft = RoundToPixels(safeArea.Position / Ui.Scale);
-        var bottomRight = RoundToPixels((safeArea.Position + safeArea.Size) / Ui.Scale);
-        layout.Window = new UiRectangle
-        {
-            Position = topLeft,
-            Size = bottomRight - topLeft
-        };
+        layout.Window = GetSafeWindow(gameArea);
         var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
         layout.HintsHeight = TakeRoom(ref room, timeline.IsFocused ? HintsHeight : 0);
@@ -140,6 +133,18 @@ public static partial class DevUi
 
         var shownTicks = GetShownTicks(ref layout, timeline);
         layout.PixelsPerTick = layout.Tracks.Size.X / shownTicks;
+    }
+
+    private static UiRectangle GetSafeWindow(in GpuViewport gameArea)
+    {
+        var safeArea = Ui.GetSafeArea(gameArea);
+        var topLeft = RoundToPixels(safeArea.Position / Ui.Scale);
+        var bottomRight = RoundToPixels((safeArea.Position + safeArea.Size) / Ui.Scale);
+        return new UiRectangle
+        {
+            Position = topLeft,
+            Size = bottomRight - topLeft
+        };
     }
 
     private static int GetFirstWorker(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
@@ -258,7 +263,7 @@ public static partial class DevUi
         Ui.AddRectangle(surface, color.WithOpacity(Ui.GetTargetOpacity(SurfaceOpacity)), options);
     }
 
-    private static void AddOutline(in DevUiTimelineLayout layout, bool isFocused)
+    private static void AddOutline(in UiRectangle window, bool isFocused)
     {
         var options = new UiRectangleOptions
         {
@@ -266,14 +271,14 @@ public static partial class DevUi
             BorderWidth = isFocused ? FocusWidth : UiSizes.BorderWidth,
             BorderColor = isFocused ? Ui.Colors.Accent : Ui.Colors.BorderStrong
         };
-        Ui.AddRectangle(layout.Window, default, options);
+        Ui.AddRectangle(window, default, options);
     }
 
     private static void AddHeader(ref UiState state, in DevUiTimelineLayout layout)
     {
         var textTop = (HeaderHeight - UiTextStyles.LabelHeight) / 2;
         var position = layout.Window.Position + new Vector2(UiSizes.Space2, textTop);
-        AddRowLine(layout, layout.Window.Position.Y + HeaderHeight);
+        AddRowLine(layout.Window, layout.Window.Position.Y + HeaderHeight);
         AddHeaderText(ref position, "Timeline"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
         state.Text.Clear();
         _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
@@ -421,7 +426,7 @@ public static partial class DevUi
         var step = GetTimeStep(SmallestTimeWidth / pixelsPerMicrosecond);
         var top = layout.Tracks.Position.Y + layout.Tracks.Size.Y;
         var right = layout.Tracks.Position.X + layout.Tracks.Size.X;
-        AddRowLine(layout, top);
+        AddRowLine(layout.Window, top);
         var firstTime = (long)Math.Ceiling((layout.ShownStartTicks - layout.StartTicks) / ticksPerMicrosecond / step) * step;
         for (var time = firstTime; ; time += step)
         {
@@ -486,12 +491,12 @@ public static partial class DevUi
             Ui.Colors.TextMuted);
     }
 
-    private static void AddRowLine(in DevUiTimelineLayout layout, float top)
+    private static void AddRowLine(in UiRectangle window, float top)
     {
         var line = new UiRectangle
         {
-            Position = new Vector2(layout.Window.Position.X + UiSizes.BorderWidth, top),
-            Size = new Vector2(layout.Window.Size.X - (UiSizes.BorderWidth * 2), LineWidth)
+            Position = new Vector2(window.Position.X + UiSizes.BorderWidth, top),
+            Size = new Vector2(window.Size.X - (UiSizes.BorderWidth * 2), LineWidth)
         };
         Ui.AddRectangle(line, Ui.Colors.Divider);
     }

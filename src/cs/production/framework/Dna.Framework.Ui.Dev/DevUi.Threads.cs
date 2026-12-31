@@ -98,7 +98,7 @@ public static partial class DevUi
         int thread,
         float top)
     {
-        AddRowLine(layout, top);
+        AddRowLine(layout.Window, top);
         if (State.Timeline.IsOnlyThisNameShown)
         {
             AddBlocks(

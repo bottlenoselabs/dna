@@ -19,7 +19,7 @@ public static partial class DevUi
         }
 
         var top = layout.Tracks.Position.Y + layout.Tracks.Size.Y + TimesHeight;
-        AddRowLine(layout, top);
+        AddRowLine(layout.Window, top);
         var textTop = UiSizes.Space1 + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + textTop);
         PushRowClip(layout, top, layout.InfoHeight);
@@ -144,7 +144,7 @@ public static partial class DevUi
         }
 
         var top = layout.Window.Position.Y + layout.Window.Size.Y - layout.HintsHeight;
-        AddRowLine(layout, top);
+        AddRowLine(layout.Window, top);
         PushRowClip(layout, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Move"u8);

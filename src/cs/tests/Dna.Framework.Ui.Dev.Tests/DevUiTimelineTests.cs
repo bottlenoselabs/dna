@@ -51,15 +51,14 @@ public sealed partial class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void WhenItsKeyIsPressed_ThenTheProfilerStartsAndTheLastFrameIsDrawn()
+    public void WhenTheTimelineOpens_ThenTheProfilerStartsAndTheLastFrameIsDrawn()
     {
         InitializeOrSkip();
 
-        var isUsed = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
 
-        Assert.True(isUsed);
         Assert.True(Profiler.IsRecording);
         Assert.False(Ui.State.Shapes.Items.IsEmpty);
         Assert.Empty(LogMessages.Messages);
@@ -81,7 +80,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAnOpenTimeline_WhenItsKeyIsPressed_ThenItClosesAndTheProfilerStops()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
 
@@ -100,7 +99,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         Profiler.Start();
         RunFrame();
 
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         _ = Down(Key.Grave);
         RunFrame();
@@ -113,7 +112,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenAWorkerRanABatch_ThenItsBlockIsInItsRowWhereAndForAsLongAsItRan()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         AddBatch(TimeSpan.FromMilliseconds(4), TimeSpan.FromMilliseconds(8));
@@ -130,7 +129,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenManyBatchesAreInOnePixel_ThenTheyAreDrawnOnce()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         for (var batch = 0; batch < 100; batch++)
@@ -148,7 +147,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenTwoTinyBatchesOfDifferentSystemsTouch_ThenBothAreDrawn()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         AddBatch(TimeSpan.FromMilliseconds(4), TimeSpan.FromMilliseconds(4.0001));
@@ -162,7 +161,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenAWorkerRunsMoreBatchesThanItsRowHasPixels_ThenTheUiHasRoomForThem()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         for (var batch = 0; batch < 1500; batch++)
@@ -183,7 +182,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAShownFrame_WhenMoreRunThanAreKeptBeforeItsTimeIsOver_ThenItStays()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         AddBatch(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(2));
         RunFrame();
@@ -204,7 +203,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAnOpenTimeline_WhenTheUiStartsAgain_ThenItIsClosedAndTheProfilerStops()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         DevUi.Shutdown();
@@ -221,10 +220,10 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenATimelineClosedAndOpenedInAFrame_WhenItCloses_ThenTheProfilerStops()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         _ = Down(Key.Grave);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         _ = Down(Key.Grave);
@@ -244,7 +243,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         bool hasError)
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         RunFrame(milliseconds);
@@ -261,7 +260,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         DevUi.SetBlockKind("Cells"u8, "Cells"u8);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         RunFrame(40);
@@ -283,7 +282,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(format).IsError);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         RunFrame();
@@ -299,7 +298,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         DevUi.SetBlockKind("Wind"u8, "Air"u8);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         AddBatch(TimeSpan.FromMilliseconds(4), TimeSpan.FromMilliseconds(8));
@@ -318,7 +317,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, new UiOptions { MaximumQuadCount = 300 }).IsError);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         for (var batch = 0; batch < 400; batch++)
         {
@@ -343,7 +342,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         DevUi.Shutdown();
         Ui.Shutdown();
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
 
@@ -369,7 +368,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
             DevUi.SetBlockKind(name, name);
         }
 
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         SetFrameLength(20);
@@ -396,7 +395,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenNoKinds_WhenABlockIsDrawn_ThenItIsOther()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         AddBatch(TimeSpan.FromMilliseconds(4), TimeSpan.FromMilliseconds(8));
@@ -417,7 +416,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
         DevUi.SetBlockKind("Cells"u8, "One more"u8);
         DevUi.SetBlockKind("Wind"u8, "Kind 15"u8);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         AddBatch(TimeSpan.FromMilliseconds(1), TimeSpan.FromMilliseconds(4));
         AddBatch(TimeSpan.FromMilliseconds(8), TimeSpan.FromMilliseconds(12), "Wind"u8);
@@ -451,7 +450,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAQuarterOfASecond_WhenFramesPassInIt_ThenTheSameFrameIsShown()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
         var first = DevUi.State.Timeline.FrameNumber;
@@ -480,7 +479,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         Profiler.SetWorkerCount(workerCount);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         _ = Down(Key.Escape);
         RunFrame();
 
@@ -497,7 +496,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenAFrameIsDrawn_ThenItsEndAndItsTimesAreWhereTheyAre()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         RunFrame();
@@ -521,7 +520,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         Profiler.SetWorkerCount(Jobs.MaximumWorkerThreadCount);
-        _ = Down(Key.Grave);
+        OpenTimeline();
 
         RunFrame();
         RunFrame();
@@ -550,7 +549,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAnOpenTimeline_WhenKeysArePressed_ThenTheyAreItsUntilEscape()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
         var size = Ui.GetSafeArea(GameArea).Size;
@@ -576,7 +575,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenAnOpenTimeline_WhenAnotherInputComes_ThenItIsTheGames(InputEventType type)
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         var isUsed = Send(type, Key.W);
@@ -683,7 +682,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
         _ = Down(Key.Grave);
         RunFrame();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         for (var frame = 0; frame < 20; frame++)
         {
             RunFrame();
@@ -733,7 +732,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenABlockInAnotherWithItsName_WhenItIsSelected_ThenTheirTimeCountsOnce()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         AddBlock("Cells"u8, 1, 2, 1);
@@ -753,7 +752,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenABatchInAnotherOfItsWorker_WhenOneIsSelected_ThenTheyAreInTheOrderTheyBeganAndTheirTimeCountsOnce()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         AddEvent(1, "Cells"u8, 1, 2, 0);
@@ -927,7 +926,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         Profiler.SetWorkerCount(WorkerCount);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         RunFrame();
         var nameHeights = FindHeightsInWorkerRows('W');
@@ -967,7 +966,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenABlockAtTheEndOfTheFrame_WhenItIsZoomedCloseUp_ThenTheViewEndsWithTheWholeFrame()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         AddEvent(Worker, "Cells"u8, 15.8, 15.9, 0);
@@ -1037,7 +1036,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void WhenAFrameHasMoreBatchesThanThereIsRoomFor_ThenHowManyAreLeftOutIsWritten()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
         {
@@ -1095,7 +1094,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenDeepBlocksWithLongNames_WhenTheInnermostIsSelected_ThenItIsNoProblem()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         for (var depth = Profiler.MaximumDepth - 1; depth >= 0; depth--)
         {
@@ -1227,7 +1226,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         AddEvent(1, "Air"u8, 5, 5.001, 0);
@@ -1662,7 +1661,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
 
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrameWithClock();
         RunFrameWithClock();
 
@@ -1758,7 +1757,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         _clock.IsPaused = true;
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrameWithClock();
         RunFrameWithClock();
         var text = ReadText();
@@ -2108,7 +2107,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     public void GivenNoKeptFrame_WhenAFrameKeyIsPressed_ThenNothingIsChosen(Key key)
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
 
         var isUsed = Down(key);
         var isChosen = DevUi.State.Timeline.IsFrameChosen;
@@ -2127,7 +2126,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
     private static void ShowFrames(params ReadOnlySpan<double> milliseconds)
     {
-        _ = Down(Key.Grave);
+        OpenTimeline();
         foreach (var length in milliseconds)
         {
             RunFrame(length);
@@ -2152,7 +2151,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     private static int ShowMoreWorkersThanFitInHalf()
     {
         Profiler.SetWorkerCount(MoreWorkers);
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         ShowInHalf();
@@ -2263,7 +2262,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
     private static void ShowBlocks()
     {
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         AddBlock("Wind"u8, 1, 2, 2);
@@ -2416,6 +2415,13 @@ public sealed partial class DevUiTimelineTests : IDisposable
                 frame.EndTicks = frame.StartTicks + (long)(milliseconds * Stopwatch.Frequency / 1000);
             }
         }
+    }
+
+    private static void OpenTimeline()
+    {
+        _ = Down(Key.Grave);
+        _ = Down(Key.Enter);
+        _ = Down(Key.Enter);
     }
 
     private static bool Down(Key key)

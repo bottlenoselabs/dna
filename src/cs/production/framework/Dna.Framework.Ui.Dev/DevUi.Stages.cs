@@ -17,7 +17,7 @@ public static partial class DevUi
 
     private static void AddStages(ref UiState state, in DevUiTimelineLayout layout)
     {
-        AddRowLine(layout, layout.Tracks.Position.Y);
+        AddRowLine(layout.Window, layout.Tracks.Position.Y);
         AddStageTexts(ref state, layout);
         for (var distance = -Profiler.FramesKeptAroundTheShown; distance <= Profiler.FramesKeptAroundTheShown; distance++)
         {

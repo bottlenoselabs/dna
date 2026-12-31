@@ -52,7 +52,7 @@ public sealed partial class DevUiTimelineTests
     public void WhenAFrameWaited_ThenOnlyAWaitThatIsNotShortIsAnOutlineBeforeItsUpdate(double milliseconds, bool isShown)
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         SetStage(ProfilerStage.GpuWait, 0, milliseconds);
@@ -70,7 +70,7 @@ public sealed partial class DevUiTimelineTests
     public void GivenNoGpuTime_WhenAFrameIsDrawn_ThenItsRowSaysSoAndTheNewestFrameIsShown()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
 
         RunFrame();
@@ -84,7 +84,7 @@ public sealed partial class DevUiTimelineTests
     public void WhenTheGpuIsDoneWithSomeFrames_ThenTheNewestOfThemIsShown()
     {
         InitializeOrSkip();
-        _ = Down(Key.Grave);
+        OpenTimeline();
         for (var frame = 0; frame < 5; frame++)
         {
             ProfiledFrames.MarkNext();
@@ -348,7 +348,7 @@ public sealed partial class DevUiTimelineTests
 
     private static void ShowStages()
     {
-        _ = Down(Key.Grave);
+        OpenTimeline();
         RunFrame();
         ProfiledFrames.MarkNext();
         SetStage(ProfilerStage.Input, 0, 3);

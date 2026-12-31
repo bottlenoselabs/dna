@@ -147,7 +147,8 @@ DevUi.Show(Ui.FreeArea);
 
 `DevUi.Show` goes after the rest of the game's [Ui](10-ui.md), outside any window, and before `Ui.Draw`.
 
-- **The `` ` `` key opens and closes it.** The profiler records while it's open, and the keyboard and the mouse are the timeline's until you press Esc.
+- **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline.
+- **The profiler records while the timeline is open,** and the keyboard and the mouse are the timeline's until you press Esc.
 - **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
