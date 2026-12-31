@@ -240,7 +240,7 @@ public static partial class Jobs
         int number)
     {
         ref var fiber = ref GetFiber(number);
-        ref var queue = ref state.Queues[(int)fiber.Priority];
+        ref var queue = ref state.Queues[(int)fiber.Stage];
         fiber.Next = 0;
         if (queue.FirstFiber == 0)
         {
@@ -256,11 +256,11 @@ public static partial class Jobs
     }
 
     private static bool TryResumeFiber(
-        JobPriority priority,
+        FrameStage stage,
         Job waitsFor)
     {
         ref var state = ref State;
-        ref var queue = ref state.Queues[(int)priority];
+        ref var queue = ref state.Queues[(int)stage];
         if (Volatile.Read(ref queue.ReadyCount) == 0)
         {
             return false;

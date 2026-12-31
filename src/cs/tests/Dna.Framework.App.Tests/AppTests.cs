@@ -25,6 +25,8 @@ public sealed class AppTests : IDisposable
     public void GivenNoRunningGame_WhenAFrameIsUsed_ThenEachUseIsAProblem()
     {
         Assert.False(App.BeginFrame(out var frame));
+        frame.EndUpdate();
+        frame.BeginDraw();
         frame.End();
         _ = Assert.Throws<NullReferenceException>(() => frame.Commands);
         _ = Assert.Throws<NullReferenceException>(() => frame.MemoryGpu);
@@ -33,8 +35,32 @@ public sealed class AppTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(() => frame.InputEvents.Length);
         _ = frame.MemoryCpu;
 
-        Assert.Equal(8, LogMessages.Messages.Count);
-        Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
+        Assert.Equal(10, LogMessages.Messages.Count);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame", message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenJobsThatAreNotWaitedFor_WhenTheGameEndsItsUpdateOrTheFrameOrLeavesIt_ThenTheyAreDone()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Jobs = new JobsOptions { WorkerThreadCount = 0 }
+        };
+
+        Assert.Equal(0, App.Run<StageGame>(appOptions));
+
+        var stageCount = (StageGame.LastFrame * 2) - 1;
+        Assert.Equal(Enumerable.Range(1, stageCount - 1).Select(static x => x * StageJob.BatchCount), StageGame.DoneCounts);
+        Assert.Equal(stageCount * StageJob.BatchCount, StageJob.DoneCount);
+        Assert.Equal(3, LogMessages.Messages.Count);
+        Assert.Contains("before its EndUpdate", LogMessages.Messages[0], StringComparison.Ordinal);
+        Assert.Contains("update was ended twice", LogMessages.Messages[1], StringComparison.Ordinal);
+        Assert.Contains("began to draw", LogMessages.Messages[2], StringComparison.Ordinal);
     }
 
     [Fact]

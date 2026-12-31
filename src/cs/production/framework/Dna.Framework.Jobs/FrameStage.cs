@@ -3,10 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-[PublicAPI]
-public enum JobPriority
+internal enum FrameStage
 {
-    CurrentFrame,
-    NextFrame,
-    AnyFrame
+    None,
+    Update,
+    Draw
 }

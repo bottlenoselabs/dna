@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [ArrayFixed<JobQueue>(Length)]
 internal partial struct JobQueues
 {
-    public const int Length = (int)JobPriority.AnyFrame + 1;
+    public const int Length = (int)FrameStage.Draw + 1;
 }

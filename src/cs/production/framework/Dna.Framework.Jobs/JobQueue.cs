@@ -9,4 +9,6 @@ internal struct JobQueue
     public int FirstFiber;
     public int LastFiber;
     public int ReadyCount;
+    public int UnfinishedCount;
+    public int EndSlot;
 }

@@ -50,6 +50,7 @@ internal struct MyGame : IApp
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. In a [replay](02-input.md#recording-and-replaying), it's as in the recording. `Commands` can still be used, for work that doesn't draw to the window.
 - `MemoryCpu` is for what the game makes in this frame and uses later in it, such as text. It makes the same collections as a [stack](05-collections.md#arrays-on-a-stack), for the game's thread, and is emptied when the frame is finished, so nothing in it needs a `Destroy`. What the GPU reads goes in [`MemoryGpu`](08-gpu.md#the-frames-gpu-memory).
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
+- `EndUpdate` says that the frame's steps are done, and waits for the [jobs](11-workers.md#jobs) that they left running. `BeginDraw` then starts drawing. A game that schedules no jobs can go without both.
 - `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`.
 
 ## Its id

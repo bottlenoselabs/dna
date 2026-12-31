@@ -9,7 +9,7 @@ internal struct JobSlot
     public nint Data;
     public long Ticks;
     public StringInline Name;
-    public JobPriority Priority;
+    public FrameStage Stage;
     public int ItemCount;
     public int BatchSize;
     public int BatchCount;

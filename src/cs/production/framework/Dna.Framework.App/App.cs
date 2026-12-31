@@ -126,11 +126,6 @@ public static class App
 
         IsRunning = true;
         var isRun = _hasWindow ? RunWithWindow<TApp>() : RunWithoutWindow<TApp>();
-        if (_isFrameBegun)
-        {
-            AbandonFrame();
-        }
-
         var isOverHardBudgets = _areBudgetsHard && Profiler.CountBlocksOverHardBudgets() > 0;
         var exitCode = _isReplayFailed || isOverHardBudgets ? FailedExitCode : _exitCode;
         Shutdown();
@@ -202,6 +197,28 @@ public static class App
         }
 
         return memory.Stack;
+    }
+
+    internal static void EndUpdate(long number)
+    {
+        if (!IsBegun(number) || Jobs.CurrentStage != FrameStage.Update)
+        {
+            Checks.Fail("A frame's update was ended twice, or after the frame was ended."u8);
+            return;
+        }
+
+        Jobs.EnterStage(FrameStage.None);
+    }
+
+    internal static void BeginDraw(long number)
+    {
+        if (!IsBegun(number) || Jobs.CurrentStage != FrameStage.None)
+        {
+            Checks.Fail("A frame began to draw before its EndUpdate, twice, or after the frame was ended."u8);
+            return;
+        }
+
+        Jobs.EnterStage(FrameStage.Draw);
     }
 
     internal static void EndFrame(long number)
@@ -388,6 +405,7 @@ public static class App
         _isFrameBegun = true;
         PumpBrowserEvents();
         record.InputEvents = Input.TakeEvents(GetStack(frameNumber));
+        Jobs.EnterStage(FrameStage.Update);
         if (_recording.IsAlive)
         {
             var renderTarget = record.RenderTarget;
@@ -431,6 +449,7 @@ public static class App
             return;
         }
 
+        Jobs.EnterStage(FrameStage.None);
         _isFrameBegun = false;
         ref var frame = ref GetRecord(number);
         if (_replayView.IsAlive && frame.SwapchainFrame.IsAcquired)
@@ -512,6 +531,10 @@ public static class App
         where TApp : IApp
     {
         _exitCode = TApp.Run();
+        if (_isFrameBegun)
+        {
+            AbandonFrame();
+        }
     }
 
     private static int Fail(in Error error)
@@ -963,6 +986,7 @@ public static class App
 
     private static void AbandonFrame()
     {
+        Jobs.EnterStage(FrameStage.None);
         _isFrameBegun = false;
         ref var frame = ref GetRecord(_frameNumber);
         frame.Commands.Abandon();
