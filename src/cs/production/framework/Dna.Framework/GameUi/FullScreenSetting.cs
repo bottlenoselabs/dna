@@ -9,26 +9,26 @@ internal static class FullScreenSetting
 
     public static void Read()
     {
-        if (!App.IsSafeMode)
+        if (!Files.IsSafeMode)
         {
             Display.IsFullScreen = KeptNumbers.Read(Path, 0) != 0;
         }
 
-        ref var state = ref App.SharedState;
-        state.IsFullScreenKept = Display.IsFullScreen;
-        state.IsFullScreenRead = true;
+        ref var settings = ref Display.Settings;
+        settings.IsFullScreenKept = Display.IsFullScreen;
+        settings.IsFullScreenRead = true;
     }
 
     public static void KeepIfChanged()
     {
-        ref var state = ref App.SharedState;
+        ref var settings = ref Display.Settings;
         var isFullScreen = Display.IsFullScreen;
-        if (!state.IsFullScreenRead || state.IsFullScreenKept == isFullScreen)
+        if (!settings.IsFullScreenRead || settings.IsFullScreenKept == isFullScreen)
         {
             return;
         }
 
-        state.IsFullScreenKept = isFullScreen;
+        settings.IsFullScreenKept = isFullScreen;
         KeptNumbers.Write(Path, isFullScreen ? 1 : 0);
     }
 }

@@ -23,7 +23,9 @@ public sealed class GameUiMenusTests : IDisposable
     public void Dispose()
     {
         var messages = LogMessages.Messages.ToArray();
-        App.SharedState.IsRecordingOrReplaying = false;
+        Files.IsPlayerDataKept = false;
+        Multiplayer.IsInMatch = false;
+        Multiplayer.IsRecordingOrReplaying = false;
         GameUi.Shutdown();
         Ui.Shutdown();
         GpuDevice.Shutdown();
@@ -315,21 +317,17 @@ public sealed class GameUiMenusTests : IDisposable
     [InlineData(false, false, false)]
     [InlineData(true, false, true)]
     [InlineData(true, true, false)]
-    public void GivenAGameWithoutAWindow_WhenItStarts_ThenOnlyDnaStudioShowsItsMainMenu(
-        bool isShownInStudio,
-        bool isReplaying,
+    public void WhenAGameStarts_ThenItsMainMenuIsShownOnlyIfThePlayersDataIsKeptAndNoMatchIsOn(
+        bool isPlayerDataKept,
+        bool isInMatch,
         bool isMainMenuShown)
     {
-        Display.Settings.IsShownInStudio = isShownInStudio;
-        App.SharedState.IsRecordingOrReplaying = isReplaying;
+        Files.IsPlayerDataKept = isPlayerDataKept;
+        Multiplayer.IsInMatch = isInMatch;
 
         var menus = GameUiMenus.Create();
-        var isPlayerDataKept = App.IsPlayerDataKept;
 
-        Display.Settings.IsShownInStudio = false;
-        App.SharedState.IsRecordingOrReplaying = false;
         Assert.Equal(isMainMenuShown, menus.IsShown);
-        Assert.Equal(isMainMenuShown, isPlayerDataKept);
     }
 
     [Fact]
@@ -379,7 +377,7 @@ public sealed class GameUiMenusTests : IDisposable
     {
         InitializeOrSkip();
         _hasMultiplayer = true;
-        App.SharedState.IsRecordingOrReplaying = true;
+        Multiplayer.IsRecordingOrReplaying = true;
         ShowMainMenu();
         Press(Key.DownArrow);
 

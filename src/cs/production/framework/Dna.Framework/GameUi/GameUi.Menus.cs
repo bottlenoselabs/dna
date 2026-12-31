@@ -76,7 +76,7 @@ public static partial class GameUi
         }
 
         ShowSettingsButton(ref menus);
-        if (App.CanQuit && MenuButton("Quit to desktop"u8))
+        if (!TargetPlatform.IsBrowser && MenuButton("Quit to desktop"u8))
         {
             menus.Choice = GameUiMenusChoice.QuitToDesktop;
         }
@@ -136,13 +136,13 @@ public static partial class GameUi
         _ = hosting.AppendFormat("Hosting on port {0}"u8, options.HostPort);
         var screenOptions = new GameUiScreenOptions { Kicker = options.HostPort == 0 ? options.Name : hosting };
         var menuOptions = new GameUiMenuOptions { IsNarrow = true };
-        BeginScreen(App.IsMultiplayer ? "Menu"u8 : "Paused"u8, screenOptions);
+        BeginScreen(Multiplayer.IsInMatch ? "Menu"u8 : "Paused"u8, screenOptions);
         AddVersion(options.Version);
         BeginMenu(menuOptions);
         var isResumed = MenuButton("Resume"u8);
         ShowSettingsButton(ref menus);
         var quitOptions = new GameUiMenuRowOptions { IsDanger = true };
-        var isQuitShown = !options.QuitsToDesktop || App.CanQuit;
+        var isQuitShown = !options.QuitsToDesktop || !TargetPlatform.IsBrowser;
         var quitLabel = options.QuitsToDesktop ? "Quit to desktop"u8 : "Quit to main menu"u8;
         menus.IsAskingToQuit |= isQuitShown && MenuButton(quitLabel, quitOptions);
         isResumed |= EndMenu("Resume"u8);
@@ -181,7 +181,7 @@ public static partial class GameUi
 
     private static void ShowMultiplayerButtons(ref GameUiMenus menus)
     {
-        var hostOptions = new GameUiMenuRowOptions { IsDisabled = App.IsRecordingOrReplaying };
+        var hostOptions = new GameUiMenuRowOptions { IsDisabled = Multiplayer.IsRecordingOrReplaying };
         if (MenuButton("Host a match"u8, hostOptions))
         {
             menus.StartGame();
@@ -190,7 +190,7 @@ public static partial class GameUi
 
         var joinOptions = new GameUiMenuRowOptions
         {
-            IsDisabled = App.IsRecordingOrReplaying,
+            IsDisabled = Multiplayer.IsRecordingOrReplaying,
             OpensScreen = true
         };
         if (MenuButton("Join a match"u8, joinOptions))

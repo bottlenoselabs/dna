@@ -52,6 +52,21 @@ public sealed class StudioViewTests : IDisposable
         Assert.Equal(StudioGame.SoundLine, line);
     }
 
+    [Theory(Timeout = MostMilliseconds)]
+    [InlineData(false, StudioGame.KeptLine)]
+    [InlineData(true, StudioGame.NotKeptLine)]
+    public async Task WhenAGameIsShownInStudio_ThenThePlayersDataIsKeptUnlessItIsReplayed(bool isReplayed, string expected)
+    {
+        var replay = Path.GetTempFileName();
+        await File.WriteAllTextAsync(replay, "1 KeyDown Space\n", TestContext.Current.CancellationToken);
+        StartGameOrSkip(GpuSharedTextures.Format, isReplayed ? ["--replay-input", replay] : []);
+
+        var line = await ReadLineAsync("player data ", TestContext.Current.CancellationToken);
+
+        File.Delete(replay);
+        Assert.Equal(expected, line);
+    }
+
     [Fact(Timeout = MostMilliseconds)]
     public async Task GivenStudioKeepsEveryTexture_WhenOneIsGivenBack_ThenOnlyThatOneIsDrawnInAgain()
     {
@@ -159,10 +174,10 @@ public sealed class StudioViewTests : IDisposable
         Assert.True(_textures.LendToNextProgram());
     }
 
-    private void StartGameOrSkip(GpuFormat format)
+    private void StartGameOrSkip(GpuFormat format, params string[] arguments)
     {
         CreateTexturesOrSkip();
-        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--studio", "--studio-view"])
+        var start = new ProcessStartInfo(Environment.ProcessPath!, ["--studio", "--studio-view", .. arguments])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

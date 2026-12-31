@@ -7,6 +7,18 @@ public static partial class Files
 {
     private static FilesSharedState* _sharedState;
 
+    internal static bool IsPlayerDataKept
+    {
+        get => SharedState.IsPlayerDataKept;
+        set => SharedState.IsPlayerDataKept = value;
+    }
+
+    internal static bool IsSafeMode
+    {
+        get => SharedState.IsSafeMode;
+        set => SharedState.IsSafeMode = value;
+    }
+
     private static ref FilesSharedState SharedState
     {
         get

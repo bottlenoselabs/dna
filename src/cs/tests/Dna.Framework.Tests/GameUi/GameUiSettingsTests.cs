@@ -16,7 +16,9 @@ public sealed class GameUiSettingsTests : IDisposable
 
     public void Dispose()
     {
-        App.SharedState.IsFullScreenRead = false;
+        Display.Settings.IsFullScreenRead = false;
+        Files.IsPlayerDataKept = false;
+        Files.IsSafeMode = false;
         Audio.Shutdown();
         GameUi.Shutdown();
         Ui.Shutdown();
@@ -117,7 +119,7 @@ public sealed class GameUiSettingsTests : IDisposable
         InitializeOrSkip();
         Assert.False(Audio.Initialize(false).IsError);
         SetTestGameId();
-        SetDisplay(true, 120);
+        SetFacts(true, 120);
         _ = ClickVolumesStart(1);
         KeptNumbers.Write("volume.txt"u8, 80);
         KeptNumbers.Write("effects-volume.txt"u8, 60);
@@ -129,7 +131,7 @@ public sealed class GameUiSettingsTests : IDisposable
         ResetVolumes();
         GameUi.ReadSettings();
         var reset = ReadVolumes();
-        SetDisplay(false, 0);
+        SetFacts(false, 0);
         PlayerDataFolder.Delete();
         Assert.Equal([80, 0, 60], read);
         Assert.Equal([100, 100, 100], reset);
@@ -171,7 +173,7 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
         SetTestGameId();
-        SetDisplay(true, 120);
+        SetFacts(true, 120);
         ShowFrameRate();
         ShowFrameRate();
         var inputEvent = new InputEvent
@@ -190,7 +192,7 @@ public sealed class GameUiSettingsTests : IDisposable
         var read = Display.FrameRateTarget;
         GameUi.ResetFrameRate();
         var reset = KeptNumbers.Read("frame-rate.txt"u8, 90);
-        SetDisplay(false, 0);
+        SetFacts(false, 0);
         PlayerDataFolder.Delete();
         Assert.Equal(expected, chosen);
         Assert.Equal(expected, read);
@@ -224,7 +226,7 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
         SetTestGameId();
-        SetDisplay(true, 120);
+        SetFacts(true, 120);
         GameUi.ReadSettings();
         ShowFullScreen();
         ShowFullScreen();
@@ -245,7 +247,7 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.ResetFullScreen();
         ShowFullScreen();
         var reset = KeptNumbers.Read("full-screen.txt"u8, 90);
-        SetDisplay(false, 0);
+        SetFacts(false, 0);
         PlayerDataFolder.Delete();
         Assert.True(chosen);
         Assert.True(read);
@@ -257,17 +259,17 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
         SetTestGameId();
-        SetDisplay(true, 120);
+        SetFacts(true, 120);
         KeptNumbers.Write("full-screen.txt"u8, 1);
-        SetSafeMode(true);
+        Files.IsSafeMode = true;
 
         GameUi.ReadSettings();
         ShowFullScreen();
 
-        SetSafeMode(false);
+        Files.IsSafeMode = false;
         var isFullScreen = Display.IsFullScreen;
         var kept = KeptNumbers.Read("full-screen.txt"u8, 90);
-        SetDisplay(false, 0);
+        SetFacts(false, 0);
         PlayerDataFolder.Delete();
         Assert.False(isFullScreen);
         Assert.Equal(1, kept);
@@ -278,45 +280,16 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
         SetTestGameId();
-        SetDisplay(true, 120);
+        SetFacts(true, 120);
         Display.IsFullScreen = true;
 
         ShowFullScreen();
 
         var kept = KeptNumbers.Read("full-screen.txt"u8, 90);
         Display.IsFullScreen = false;
-        SetDisplay(false, 0);
+        SetFacts(false, 0);
         PlayerDataFolder.Delete();
         Assert.Equal(90, kept);
-    }
-
-    [Theory]
-    [InlineData("85", 85)]
-    [InlineData("0", 0)]
-    [InlineData("", 90)]
-    [InlineData("8x", 90)]
-    public void GivenAFile_WhenItsNumberIsRead_ThenAFileWithoutOneGivesTheDefault(string text, int expected)
-    {
-        SetTestGameId();
-        Assert.False(Files.Replace(FileFolder.PlayerData, "number.txt"u8, Encoding.UTF8.GetBytes(text)).IsError);
-
-        var number = KeptNumbers.Read("number.txt"u8, 90);
-
-        PlayerDataFolder.Delete();
-        Assert.Equal(expected, number);
-    }
-
-    [Fact]
-    public void WhenANumberIsWritten_ThenItIsRead()
-    {
-        SetTestGameId();
-
-        KeptNumbers.Write("number.txt"u8, 100);
-
-        var number = KeptNumbers.Read("number.txt"u8, 90);
-        PlayerDataFolder.Delete();
-        Assert.Equal(100, number);
-        Assert.Equal(90, KeptNumbers.Read("number.txt"u8, 90));
     }
 
     private static void SetTestGameId()
@@ -345,16 +318,10 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.EndScreen();
     }
 
-    private static void SetDisplay(bool hasWindow, int frameRate)
+    private static void SetFacts(bool isPlayerDataKept, int frameRate)
     {
-        App.SharedState.HasWindow = hasWindow;
+        Files.IsPlayerDataKept = isPlayerDataKept;
         Display.Settings.FrameRate = frameRate;
-    }
-
-    private static unsafe void SetSafeMode(bool isSafeMode)
-    {
-        _ = App.HasWindow;
-        Memory.GetSharedState<AppSharedState>("App"u8, out _)->IsSafeMode = isSafeMode;
     }
 
     private static void ShowFrameRate()

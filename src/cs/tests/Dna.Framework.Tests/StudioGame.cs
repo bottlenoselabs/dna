@@ -9,6 +9,8 @@ internal struct StudioGame : IApp
 {
     public const string Variable = "DNA_TESTS_STUDIO";
     public const string SoundLine = "sound";
+    public const string KeptLine = "player data 1";
+    public const string NotKeptLine = "player data 0";
     public const string ReloadLine = "reload textures/wood.texture";
     public const int ExitCode = 7;
     private const int LastStep = 3;
@@ -39,6 +41,7 @@ internal struct StudioGame : IApp
     public static int Run()
     {
         Console.WriteLine(Audio.IsPlaying ? SoundLine : "silence");
+        Console.WriteLine(App.IsPlayerDataKept ? KeptLine : NotKeptLine);
         Console.Write("unfinished");
         HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, "textures/wood.texture"u8));
         HotReload.PushEvent(new HotReloadEvent(HotReloadEventType.AssetReloaded, default));

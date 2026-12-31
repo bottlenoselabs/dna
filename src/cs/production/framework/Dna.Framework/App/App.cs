@@ -46,9 +46,7 @@ public static class App
 
     public static bool HasWindow => SharedState.HasWindow;
 
-    public static bool IsPlayerDataKept => IsShown && !IsRecordingOrReplaying;
-
-    internal static bool IsShown => SharedState.HasWindow || Display.Settings.IsShownInStudio;
+    public static bool IsPlayerDataKept => Files.IsPlayerDataKept;
 
     public static bool CanQuit => !TargetPlatform.IsBrowser;
 
@@ -56,7 +54,7 @@ public static class App
 
     public static bool IsReplaying => SharedState.IsReplaying;
 
-    public static bool IsSafeMode => SharedState.IsSafeMode;
+    public static bool IsSafeMode => Files.IsSafeMode;
 
     public static bool IsRunningWhileHidden
     {
@@ -212,6 +210,14 @@ public static class App
         SubmitFrame(number);
         FullScreenSetting.KeepIfChanged();
         Profiler.End();
+    }
+
+    internal static bool KeepsPlayerData(
+        bool hasWindow,
+        bool isShownInStudio,
+        bool isRecordingOrReplaying)
+    {
+        return (hasWindow || isShownInStudio) && !isRecordingOrReplaying;
     }
 
     private static bool IsBegun(long number)
@@ -544,7 +550,7 @@ public static class App
             _hasWindow,
             Assets.HasRaw());
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
-        SharedState.IsSafeMode = commandLine.IsSafeMode;
+        Files.IsSafeMode = commandLine.IsSafeMode;
         Log.IsReadByAProgram = commandLine.IsStartedByStudio;
 
         if (!commandLine.UnknownArgument.IsEmpty && !IsRunByTests)
@@ -649,6 +655,8 @@ public static class App
         SharedState.IsReplaying = _replay.IsAlive;
         Display.Settings.IsReplaying = _replay.IsAlive;
         Display.Settings.IsShownInStudio = commandLine.IsShownInStudio;
+        Files.IsPlayerDataKept = KeepsPlayerData(_hasWindow, commandLine.IsShownInStudio, IsRecordingOrReplaying);
+        Multiplayer.IsRecordingOrReplaying = IsRecordingOrReplaying;
         if (_hasWindow && _replay.IsAlive)
         {
             Display.RefuseFullScreen();
@@ -990,8 +998,9 @@ public static class App
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
-        SharedState.IsSafeMode = false;
-        SharedState.IsFullScreenRead = false;
+        Files.IsPlayerDataKept = false;
+        Files.IsSafeMode = false;
+        Multiplayer.IsRecordingOrReplaying = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();
         StudioView.Shutdown();
