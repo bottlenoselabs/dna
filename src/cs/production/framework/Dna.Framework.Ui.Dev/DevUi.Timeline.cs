@@ -55,7 +55,7 @@ public static partial class DevUi
         timeline.IsFocused = isShown;
         timeline.IsPausedByTimeline = isPausedByTimeline;
         Profiler.SetShownFrame(0);
-        HoldShownFrame(ref timeline);
+        HoldShownFrame(timeline);
         Profiler.RecordForTimeline(isShown);
     }
 
@@ -87,24 +87,17 @@ public static partial class DevUi
     private static void KeepShownFrame(ref UiState state, ref DevUiTimeline timeline)
     {
         var isTimeForTheNext = state.Time - timeline.FrameShownAt >= TimePerFrameShown;
-        var isKept = Profiler.IsFrameKept(timeline.FrameNumber);
-        if (isKept && (timeline.IsBlockSelected || timeline.IsGamePaused))
+        if (IsShownFrameHeld(timeline))
         {
             return;
         }
 
-        LetGoOfAForgottenBlock(ref timeline);
-        if (isTimeForTheNext || !isKept)
+        LetGoOfAForgottenFrame(ref timeline);
+        if (isTimeForTheNext || !Profiler.IsFrameKept(timeline.FrameNumber))
         {
             ShowNewestFrame(ref timeline);
             timeline.FrameShownAt = state.Time;
         }
-    }
-
-    private static void ShowNewestFrame(ref DevUiTimeline timeline)
-    {
-        timeline.FrameNumber = Profiler.NewestFrameNumber;
-        Profiler.SetShownFrame(timeline.FrameNumber);
     }
 
     private static void LayOutTimeline(
@@ -264,6 +257,12 @@ public static partial class DevUi
         AddHeaderText(ref position, "Timeline"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
         state.Text.Clear();
         _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
+        if (IsShownFrameHeld(State.Timeline))
+        {
+            var framePosition = Profiler.GetFramePosition(layout.FrameNumber, out var frameCount);
+            _ = state.Text.AppendFormat(" ({0} of {1})"u8, framePosition, frameCount);
+        }
+
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
         if (State.Timeline.IsGamePaused)
         {

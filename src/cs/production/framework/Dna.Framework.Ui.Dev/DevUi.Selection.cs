@@ -10,7 +10,7 @@ public static partial class DevUi
         Key key,
         bool isRepeated)
     {
-        LetGoOfAForgottenBlock(ref timeline);
+        LetGoOfAForgottenFrame(ref timeline);
         switch (key)
         {
             case Key.LeftArrow:
@@ -24,6 +24,15 @@ public static partial class DevUi
                 break;
             case Key.DownArrow:
                 SelectInOtherThread(ref timeline, 1);
+                break;
+            case Key.LeftBracket:
+                ChooseNextFrame(ref timeline, -1);
+                break;
+            case Key.RightBracket:
+                ChooseNextFrame(ref timeline, 1);
+                break;
+            case Key.S:
+                ChooseFrame(ref timeline, Profiler.FindSlowestFrame());
                 break;
             case Key.Z when !isRepeated:
                 timeline.Zoom = GetNextZoom(timeline);
@@ -50,18 +59,23 @@ public static partial class DevUi
 
     private static void LetGo(ref DevUiTimeline timeline)
     {
+        LetGoOfTheBlock(ref timeline);
+        timeline.IsFrameChosen = false;
+        HoldShownFrame(timeline);
+    }
+
+    private static void LetGoOfTheBlock(ref DevUiTimeline timeline)
+    {
         timeline.IsBlockSelected = false;
         if (timeline.Zoom == DevUiTimelineZoom.CloseUp)
         {
             timeline.Zoom = DevUiTimelineZoom.WholeFrame;
         }
-
-        HoldShownFrame(ref timeline);
     }
 
-    private static void LetGoOfAForgottenBlock(ref DevUiTimeline timeline)
+    private static void LetGoOfAForgottenFrame(ref DevUiTimeline timeline)
     {
-        if (timeline.IsBlockSelected && !Profiler.IsFrameKept(timeline.FrameNumber))
+        if (!Profiler.IsFrameKept(timeline.FrameNumber))
         {
             LetGo(ref timeline);
         }
@@ -169,7 +183,7 @@ public static partial class DevUi
         int index)
     {
         timeline.IsBlockSelected = true;
-        HoldShownFrame(ref timeline);
+        HoldShownFrame(timeline);
         timeline.SelectedThread = thread;
         timeline.SelectedIndex = index;
         CountSameName(ref timeline);

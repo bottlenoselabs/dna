@@ -143,6 +143,7 @@ public static partial class DevUi
         PushRowClip(layout, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Block and thread"u8);
+        AddHint(ref position, "[ ]"u8, "Frame"u8);
         var zoomText = timeline.Zoom switch
         {
             DevUiTimelineZoom.Targets => "Zoom: Against the targets"u8,
@@ -150,6 +151,7 @@ public static partial class DevUi
             _ => "Zoom: Whole frame"u8
         };
         AddHint(ref position, "Z"u8, zoomText);
+        AddHint(ref position, "S"u8, "Slowest frame"u8);
         if (!Multiplayer.IsClient)
         {
             AddHint(ref position, "P"u8, timeline.IsGamePaused ? "Resume"u8 : "Pause"u8);

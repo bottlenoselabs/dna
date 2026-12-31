@@ -20,14 +20,7 @@ public static partial class DevUi
         timeline.IsGamePaused = clock.IsPaused;
         if (timeline.IsShown)
         {
-            HoldShownFrame(ref timeline);
+            HoldShownFrame(timeline);
         }
-    }
-
-    private static void HoldShownFrame(ref DevUiTimeline timeline)
-    {
-        var isPausedOnAFrame = timeline.IsGamePaused && Profiler.IsFrameKept(timeline.FrameNumber);
-        var isHeld = timeline.IsBlockSelected || isPausedOnAFrame;
-        Profiler.HoldFrames(isHeld);
     }
 }
