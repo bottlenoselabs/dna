@@ -5,15 +5,15 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Process
+[SupportedOSPlatform("macos")]
+internal static class AppleMessageBox
 {
     private const uint Utf8Encoding = 0x08000100;
     private const nuint StopAlertLevel = 0;
     private const nuint ResponseMask = 3;
     private const nuint DefaultResponse = 0;
 
-    [SupportedOSPlatform("macos")]
-    private static bool ShowMessageBoxOnMacOS(
+    public static bool Show(
         ReadOnlySpan<byte> title,
         ReadOnlySpan<byte> text,
         bool isQuestion)
@@ -28,10 +28,10 @@ internal static partial class Process
                 0,
                 0,
                 0,
-                CreateStringOnMacOS(title),
-                CreateStringOnMacOS(text),
-                CreateStringOnMacOS(isQuestion ? "Yes"u8 : "OK"u8),
-                isQuestion ? CreateStringOnMacOS("No"u8) : 0,
+                CreateString(title),
+                CreateString(text),
+                CreateString(isQuestion ? "Yes"u8 : "OK"u8),
+                isQuestion ? CreateString("No"u8) : 0,
                 0,
                 &response);
         }
@@ -39,8 +39,7 @@ internal static partial class Process
         return isQuestion && error == 0 && (response & ResponseMask) == DefaultResponse;
     }
 
-    [SupportedOSPlatform("macos")]
-    private static nint CreateStringOnMacOS(ReadOnlySpan<byte> utf8)
+    private static nint CreateString(ReadOnlySpan<byte> utf8)
     {
         fixed (byte* start = utf8)
         {

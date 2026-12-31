@@ -3,20 +3,20 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static partial class Process
+public static partial class Display
 {
-    public static bool HasMessageBox => TargetPlatform.IsMacOS || TargetPlatform.IsWindows;
+    internal static bool HasMessageBox => TargetPlatform.IsMacOS || TargetPlatform.IsWindows;
 
-    public static bool ShowMessageBox(
+    internal static bool ShowMessageBox(
         ReadOnlySpan<byte> title,
         ReadOnlySpan<byte> text,
         bool isQuestion)
     {
         if (TargetPlatform.IsMacOS)
         {
-            return ShowMessageBoxOnMacOS(title, text, isQuestion);
+            return AppleMessageBox.Show(title, text, isQuestion);
         }
 
-        return TargetPlatform.IsWindows && ShowMessageBoxOnWindows(title, text, isQuestion);
+        return TargetPlatform.IsWindows && WindowsMessageBox.Show(title, text, isQuestion);
     }
 }

@@ -39,7 +39,7 @@ public sealed class CrashTests
     [InlineData(CrashInALibrary)]
     public void WhenAGameCrashes_ThenItsLogSaysSo(string crash)
     {
-        if (!TargetPlatform.IsZeroCSharp || !Process.HasMessageBox)
+        if (!TargetPlatform.IsZeroCSharp || !(TargetPlatform.IsMacOS || TargetPlatform.IsWindows))
         {
             Assert.Skip("Only a game built with Zero C#, on Windows or macOS, catches its crashes.");
         }

@@ -17,7 +17,7 @@ internal static class SafeModeQuestion
 
     public static void Prepare(bool isAsking, bool isSafeMode)
     {
-        _isAsking = isAsking && Process.HasMessageBox;
+        _isAsking = isAsking && Display.HasMessageBox;
         _isSafeMode = isSafeMode;
         unsafe
         {
@@ -60,7 +60,7 @@ internal static class SafeModeQuestion
 
     public static bool TryAsk(scoped in AppOptions options)
     {
-        if (!Process.HasMessageBox)
+        if (!Display.HasMessageBox)
         {
             return false;
         }
@@ -153,7 +153,7 @@ internal static class SafeModeQuestion
             title,
             folder[..folderLength],
             isSafeMode);
-        if (Process.ShowMessageBox(heading[..headingLength], text[..textLength], !isSafeMode))
+        if (Display.ShowMessageBox(heading[..headingLength], text[..textLength], !isSafeMode))
         {
             StartInSafeMode();
         }
