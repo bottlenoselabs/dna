@@ -9,6 +9,7 @@ internal static partial class Gallery
     private const float CurveTurns = 1.1f;
     private const float CurveStart = 0.35f;
     private const float CurveWidth = 0.12f;
+    private const float CurveEndWidth = 0.2f;
 
     private static void AddPath(
         ref ShapeBatch shapes,
@@ -79,7 +80,7 @@ internal static partial class Gallery
                     CreatePath(ShapeJoin.Round, ShapeCap.Flat),
                     options);
                 break;
-            default:
+            case 21:
                 shapes.AddPath(
                     default,
                     corners,
@@ -87,7 +88,75 @@ internal static partial class Gallery
                     CreatePath(ShapeJoin.Round, ShapeCap.Round),
                     MakeSeeThrough(options));
                 break;
+            case 22:
+                AddTaperedCurve(ref shapes, center, options);
+                break;
+            default:
+                AddBolt(ref shapes, center, options);
+                break;
         }
+    }
+
+    private static void AddTaperedCurve(
+        ref ShapeBatch shapes,
+        Vector2 center,
+        in ShapeOptions options)
+    {
+        Span<ShapePathPoint> points = stackalloc ShapePathPoint[CurvePointCount];
+        for (var index = 0; index < points.Length; index++)
+        {
+            var share = index / (points.Length - 1f);
+            points[index] = new ShapePathPoint
+            {
+                Position = center + GetCurvePoint(share),
+                Width = share * CurveEndWidth
+            };
+        }
+
+        shapes.AddPath(
+            default,
+            points,
+            default,
+            options);
+    }
+
+    private static void AddBolt(
+        ref ShapeBatch shapes,
+        Vector2 center,
+        in ShapeOptions options)
+    {
+        Span<ShapePathPoint> points =
+        [
+            CreatePoint(center + new Vector2(-0.3f, -0.24f), Width / 2, ShapeJoin.Default),
+            CreatePoint(center + new Vector2(-0.14f, 0.2f), Width, ShapeJoin.Miter),
+            CreatePoint(center + new Vector2(0.06f, -0.16f), Width, ShapeJoin.Round),
+            CreatePoint(center + new Vector2(0.3f, 0.26f), 0, ShapeJoin.Default)
+        ];
+        shapes.AddPath(
+            default,
+            points,
+            CreatePath(ShapeJoin.Round, ShapeCap.Flat),
+            options);
+    }
+
+    private static ShapePathPoint CreatePoint(
+        Vector2 position,
+        float width,
+        ShapeJoin join)
+    {
+        return new ShapePathPoint
+        {
+            Position = position,
+            Width = width,
+            Join = join
+        };
+    }
+
+    private static Vector2 GetCurvePoint(float share)
+    {
+        var radius = (CurveStart + (share * (1 - CurveStart))) * (Radius - (CurveWidth / 2));
+        var (sin, cos) = Maths.SinCos(share * CurveTurns * MathF.Tau);
+        return new Vector2(cos, sin) * radius;
     }
 
     private static void AddCurve(
@@ -99,10 +168,7 @@ internal static partial class Gallery
         Span<Vector2> points = stackalloc Vector2[CurvePointCount];
         for (var index = 0; index < points.Length; index++)
         {
-            var share = index / (points.Length - 1f);
-            var radius = (CurveStart + (share * (1 - CurveStart))) * (Radius - (CurveWidth / 2));
-            var (sin, cos) = Maths.SinCos(share * CurveTurns * MathF.Tau);
-            points[index] = center + (new Vector2(cos, sin) * radius);
+            points[index] = center + GetCurvePoint(index / (points.Length - 1f));
         }
 
         shapes.AddPath(

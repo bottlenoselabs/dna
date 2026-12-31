@@ -5,8 +5,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 public partial struct ShapeBatch
 {
-    private const int StartCapShift = 2;
-    private const int EndCapShift = 4;
+    private const int EndJoinShift = 2;
+    private const int StartCapShift = 4;
+    private const int EndCapShift = 6;
+    private const int PreviousStartsStraight = 1 << 8;
+    private const int NextEndsStraight = 1 << 9;
 
     public void AddPath(
         ShapePlane plane,
@@ -15,88 +18,53 @@ public partial struct ShapeBatch
         in ShapePathOptions path,
         in ShapeOptions options)
     {
-        var center = GetCenter(points);
-        var segmentCount = CountSegments(points, center, path.IsClosed);
-        if (segmentCount == 0 || !HasRoom(plane, segmentCount))
-        {
-            return;
-        }
-
-        var halfWidth = width / 2;
-        var halfWidthOnPlane = options.WidthUnit == ShapeWidthUnit.Plane ? halfWidth : 0;
-        var segment = new Shape
-        {
-            Center = center,
-            Variant = GetVariant(path),
-            Hue = path.MiterLimit == 0 ? ShapePathOptions.DefaultMiterLimit : path.MiterLimit,
-            OutsetPixels = halfWidth - halfWidthOnPlane,
-            HalfThickness = halfWidthOnPlane,
-            Kind = ShapeKind.PathSegment
-        };
-        var first = points[0] - center;
-        var start = first;
-        foreach (var point in points)
-        {
-            var end = point - center;
-            if (!IsSamePoint(start, end))
-            {
-                AddSegment(
-                    plane,
-                    ref segment,
-                    start,
-                    end,
-                    options);
-                start = end;
-            }
-        }
-
-        if (path.IsClosed && !IsSamePoint(start, first))
-        {
-            AddSegment(
-                plane,
-                ref segment,
-                start,
-                first,
-                options);
-        }
-
-        ConnectSegments(_shapes.AsSpan()[^segmentCount..], path.IsClosed);
+        AddPath(plane, new ShapePathPoints(points, width), path, options);
     }
 
-    private static Vector2 GetCenter(ReadOnlySpan<Vector2> points)
+    public void AddPath(
+        ShapePlane plane,
+        ReadOnlySpan<ShapePathPoint> points,
+        in ShapePathOptions path,
+        in ShapeOptions options)
     {
-        if (points.IsEmpty)
+        AddPath(plane, new ShapePathPoints(points), path, options);
+    }
+
+    private static Vector2 GetCenter(in ShapePathPoints points)
+    {
+        if (points.Count == 0)
         {
             return Vector2.Zero;
         }
 
-        var minimum = points[0];
-        var maximum = points[0];
-        foreach (var point in points)
+        var minimum = points[0].Position;
+        var maximum = minimum;
+        for (var index = 1; index < points.Count; index++)
         {
-            minimum = Vector2.Min(minimum, point);
-            maximum = Vector2.Max(maximum, point);
+            var position = points[index].Position;
+            minimum = Vector2.Min(minimum, position);
+            maximum = Vector2.Max(maximum, position);
         }
 
         return (minimum + maximum) / 2;
     }
 
     private static int CountSegments(
-        ReadOnlySpan<Vector2> points,
+        in ShapePathPoints points,
         Vector2 center,
         bool isClosed)
     {
-        if (points.IsEmpty)
+        if (points.Count == 0)
         {
             return 0;
         }
 
         var count = 0;
-        var first = points[0] - center;
+        var first = points[0].Position - center;
         var start = first;
-        foreach (var point in points)
+        for (var index = 1; index < points.Count; index++)
         {
-            var end = point - center;
+            var end = points[index].Position - center;
             if (!IsSamePoint(start, end))
             {
                 count++;
@@ -112,30 +80,54 @@ public partial struct ShapeBatch
         return Vector2.DistanceSquared(first, second) == 0;
     }
 
-    private static int GetVariant(in ShapePathOptions path)
+    private static int GetVariant(
+        in ShapePathOptions path,
+        ShapeJoin startJoin,
+        ShapeJoin endJoin)
     {
         var startCap = path.IsClosed ? ShapeCap.Round : path.StartCap;
         var endCap = path.IsClosed ? ShapeCap.Round : path.EndCap;
-        return (int)path.Join | ((int)startCap << StartCapShift) | ((int)endCap << EndCapShift);
+        var joins = (int)GetJoin(path, startJoin) | ((int)GetJoin(path, endJoin) << EndJoinShift);
+        return joins | ((int)startCap << StartCapShift) | ((int)endCap << EndCapShift);
     }
 
-    private static void ConnectSegments(Span<Shape> segments, bool isClosed)
+    private static ShapeJoin GetJoin(in ShapePathOptions path, ShapeJoin join)
+    {
+        var joinOrPaths = join == ShapeJoin.Default ? path.Join : join;
+        return joinOrPaths == ShapeJoin.Default ? ShapeJoin.Round : joinOrPaths;
+    }
+
+    private static void ConnectSegments(Span<Shape> segments, in ShapePathOptions path)
     {
         var last = segments.Length - 1;
+        var firstHalfWidth = segments[0].ClipMinimum.Y;
+        var lastHalfWidth = segments[last].ClipMaximum.X;
+        var kind = HasOneWidth(segments) ? ShapeKind.PathSegment : ShapeKind.PathSegmentTapered;
         var lengthBefore = 0f;
         for (var index = 0; index <= last; index++)
         {
             ref var segment = ref segments[index];
             var previous = index > 0 ? index - 1 : last;
             var next = index < last ? index + 1 : 0;
-            var isStart = index == 0 && !isClosed;
-            var isEnd = index == last && !isClosed;
+            var isStart = index == 0 && !path.IsClosed;
+            var isEnd = index == last && !path.IsClosed;
             var previousPoint = segments[previous].KindValues;
             var nextPoint = segments[next].KindValues;
             segment.CornerRadii = new Vector4(previousPoint.X, previousPoint.Y, nextPoint.Z, nextPoint.W);
+            segment.ClipMinimum.X = segments[previous].ClipMinimum.Y;
+            segment.ClipMaximum.Y = segments[next].ClipMaximum.X;
+            segment.OutsetPixels = firstHalfWidth;
+            segment.HalfThickness = lastHalfWidth;
             segment.HalfSize = new Vector2(isStart ? 0 : previous - index, isEnd ? 0 : next - index);
             segment.DistanceRange = lengthBefore;
+            segment.Kind = kind;
             lengthBefore += GetLength(segment);
+        }
+
+        if (last > 0 && !path.IsClosed)
+        {
+            segments[1].Variant |= path.StartCap == ShapeCap.Round ? 0 : PreviousStartsStraight;
+            segments[last - 1].Variant |= path.EndCap == ShapeCap.Round ? 0 : NextEndsStraight;
         }
 
         var lengthAfter = 0f;
@@ -146,21 +138,92 @@ public partial struct ShapeBatch
         }
     }
 
+    private static bool HasOneWidth(ReadOnlySpan<Shape> segments)
+    {
+        var width = segments[0].ClipMinimum.Y;
+        foreach (ref readonly var segment in segments)
+        {
+            if (segment.ClipMinimum.Y != width || segment.ClipMaximum.X != width)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static float GetLength(in Shape segment)
     {
         var startAndEnd = segment.KindValues;
         return Vector2.Distance(new Vector2(startAndEnd.X, startAndEnd.Y), new Vector2(startAndEnd.Z, startAndEnd.W));
     }
 
-    private void AddSegment(
+    private void AddPath(
         ShapePlane plane,
-        ref Shape segment,
-        Vector2 start,
-        Vector2 end,
+        in ShapePathPoints points,
+        in ShapePathOptions path,
         in ShapeOptions options)
     {
-        segment.Right = Vector2.UnitX;
-        segment.KindValues = new Vector4(start.X, start.Y, end.X, end.Y);
+        var center = GetCenter(points);
+        var segmentCount = CountSegments(points, center, path.IsClosed);
+        if (segmentCount == 0 || !HasRoom(plane, segmentCount))
+        {
+            return;
+        }
+
+        var first = points[0];
+        var start = first;
+        for (var index = 1; index < points.Count; index++)
+        {
+            var end = points[index];
+            if (!IsSamePoint(start.Position - center, end.Position - center))
+            {
+                AddSegment(
+                    plane,
+                    center,
+                    start,
+                    end,
+                    path,
+                    options);
+                start = end;
+            }
+        }
+
+        if (path.IsClosed && !IsSamePoint(start.Position - center, first.Position - center))
+        {
+            AddSegment(
+                plane,
+                center,
+                start,
+                first,
+                path,
+                options);
+        }
+
+        ConnectSegments(_shapes.AsSpan()[^segmentCount..], path);
+    }
+
+    private void AddSegment(
+        ShapePlane plane,
+        Vector2 center,
+        in ShapePathPoint start,
+        in ShapePathPoint end,
+        in ShapePathOptions path,
+        in ShapeOptions options)
+    {
+        var startOnPath = start.Position - center;
+        var endOnPath = end.Position - center;
+        var segment = new Shape
+        {
+            Center = center,
+            Right = Vector2.UnitX,
+            KindValues = new Vector4(startOnPath.X, startOnPath.Y, endOnPath.X, endOnPath.Y),
+            Variant = GetVariant(path, start.Join, end.Join),
+            Hue = path.MiterLimit == 0 ? ShapePathOptions.DefaultMiterLimit : path.MiterLimit
+        };
         Add(plane, ref segment, options);
+        ref var added = ref _shapes.AsSpan()[^1];
+        added.ClipMinimum = new Vector2(0, start.Width / 2);
+        added.ClipMaximum = new Vector2(end.Width / 2, 0);
     }
 }

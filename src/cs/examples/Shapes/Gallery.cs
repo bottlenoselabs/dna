@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Examples.Shapes;
 
 internal static partial class Gallery
 {
-    private const int ColumnCount = 11;
+    private const int ColumnCount = 12;
     private const int LooksPerShape = 3;
     private const int RowCount = 2 * LooksPerShape;
     private const int ShapeCount = ColumnCount * RowCount / LooksPerShape;
