@@ -28,6 +28,8 @@ internal struct Camera
 
     public readonly float OrbitOpacity => Math.Clamp((_distance - LetsGoDistance) / (StartsAimingAtSunDistance - LetsGoDistance), 0, 1) / 2;
 
+    public readonly bool IsDragging => _isDragging;
+
     private readonly bool TurnsWithPlanet => _distance <= LetsGoDistance;
 
     public readonly Vector3 GetLookingAt(float spin)

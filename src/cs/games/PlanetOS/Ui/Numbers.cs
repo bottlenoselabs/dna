@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal readonly struct Numbers
 {
-    private const int TextCapacity = 384;
+    private const int TextCapacity = 640;
     private const int FontPixelsPerScreen = 720;
     private const float PauseKeyTop = 0.955f;
     private const int MinutesPerHour = 60;
@@ -76,8 +76,73 @@ internal readonly struct Numbers
         GameUi.KeyPrompt(center / pixelsPerScreenPixel, "Esc"u8, "Pause"u8);
     }
 
+    public void AddCell(
+        World world,
+        in Daylight daylight,
+        in Ray ray)
+    {
+        ref readonly var cells = ref world.Get<Cells>();
+        if (!Surface.TryFindCell(ray, cells.Ground, out var cell))
+        {
+            return;
+        }
+
+        var table = cells.Table;
+        var isEvenStep = world.Get<Climate>().IsEvenStep;
+        var height = table.GetSpan<Ground>()[cell].Height;
+        var seaLevelTemperature = Maths.Lerp(
+            table.GetSpan<SeaLevelTemperature>()[cell].Get(isEvenStep),
+            table.GetSpan<SeaLevelTemperatureOfDay>()[cell].Value,
+            daylight.FractionOfAverage);
+        var ice = Maths.Lerp(
+            table.GetSpan<Ice>()[cell].Value,
+            table.GetSpan<IceOfDay>()[cell].Value,
+            daylight.FractionOfAverage);
+        var clouds = Maths.Lerp(
+            table.GetSpan<CloudCover>()[cell].Value,
+            table.GetSpan<CloudsOfDay>()[cell].Value,
+            daylight.FractionOfAverage);
+        var isLand = height > 0;
+        _ = _text.Append("\n\nWhere you point\n"u8);
+        _ = _text.Append(isLand ? "Land      "u8 : "Sea       "u8);
+        _ = _text.AppendFormat("{0:F1} °C\n"u8, Climate.GetTemperature(seaLevelTemperature, height));
+        _ = _text.AppendFormat("Ice       {0:F0}%\n"u8, ice * 100);
+        _ = _text.AppendFormat("Clouds    {0:F0}%"u8, clouds * 100);
+        if (isLand)
+        {
+            AddLife(world, table.GetSpan<PlantCover>()[cell].Value, cell);
+        }
+    }
+
     public void Show(in GpuViewport gameArea, float pixelsPerScreenPixel)
     {
         GameUi.TextPanel(Ui.GetSafeArea(gameArea).Position / pixelsPerScreenPixel, _text);
+    }
+
+    private static int CountPlaces(EntityQuery query, int cell)
+    {
+        var count = 0;
+        foreach (var table in query)
+        {
+            foreach (ref readonly var place in table.GetSpan<Place>())
+            {
+                count += place.Cell == cell ? 1 : 0;
+            }
+        }
+
+        return count;
+    }
+
+    private void AddLife(
+        World world,
+        float plants,
+        int cell)
+    {
+        _ = _text.AppendFormat("\nPlants    {0:F0}%\n"u8, plants * 100);
+        _ = _text.AppendFormat("Grazers   {0}"u8, CountPlaces(world.Query<Place, Grazer>(), cell));
+        if (world.Get<HunterTotals>().HaveArrived)
+        {
+            _ = _text.AppendFormat("\nHunters   {0}"u8, CountPlaces(world.Query<Place, Hunter>(), cell));
+        }
     }
 }
