@@ -129,22 +129,27 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
+      "bottlenoselabs.Dna.Framework.Attributes": {
+        "type": "Project"
+      },
       "bottlenoselabs.Dna.Framework.Bedrock": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Checks": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Collections": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
@@ -154,6 +159,7 @@
       "bottlenoselabs.Dna.Framework.Display": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
@@ -170,6 +176,7 @@
       "bottlenoselabs.Dna.Framework.Errors": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
@@ -179,7 +186,7 @@
       "bottlenoselabs.Dna.Framework.Inputs": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
@@ -193,6 +200,7 @@
       "bottlenoselabs.Dna.Framework.Logs": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
@@ -202,6 +210,7 @@
       "bottlenoselabs.Dna.Framework.Maths": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )"
         }
@@ -209,6 +218,7 @@
       "bottlenoselabs.Dna.Framework.Memory": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
@@ -220,13 +230,17 @@
       "bottlenoselabs.Dna.Framework.Strings": {
         "type": "Project",
         "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Bedrock": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Text": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )"
+        }
       },
       "bottlenoselabs.Dna.Framework.Threads": {
         "type": "Project",

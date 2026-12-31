@@ -24,6 +24,7 @@
   <Folder Name="/production/framework/">
     <Project Path="production/framework/Dna.Framework.App/Dna.Framework.App.csproj" />
     <Project Path="production/framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
+    <Project Path="production/framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <Project Path="production/framework/Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
     <Project Path="production/framework/Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
     <Project Path="production/framework/Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />

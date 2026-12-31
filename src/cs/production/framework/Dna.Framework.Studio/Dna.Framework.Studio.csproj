@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
+    <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Display/Dna.Framework.Display.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors/Dna.Framework.Errors.csproj" />

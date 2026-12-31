@@ -21,10 +21,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="$(_DnaBuildDirectoryPath)/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Using Include="JetBrains.Annotations" />
   </ItemGroup>
 

@@ -13,6 +13,10 @@
     <IsEnabledGameCodeRules>true</IsEnabledGameCodeRules>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
+  </ItemGroup>
+
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
   <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
 

@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
+    <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
     <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
