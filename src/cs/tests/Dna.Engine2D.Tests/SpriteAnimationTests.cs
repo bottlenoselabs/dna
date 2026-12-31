@@ -97,6 +97,39 @@ public sealed class SpriteAnimationTests : IDisposable
         AssertShowsFrame(2, entity);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAnAnimationAtItsSecondFrame_WhenItsFramesPerSecondAreSetToZero_ThenItStaysAtThatFrame(bool isLooping)
+    {
+        var entity = CreateAnimated(isLooping);
+        Progress(StepsPerFrame + 1);
+
+        entity.Get<SpriteAnimation>().FramesPerSecond = 0;
+        Progress(FrameCount * StepsPerFrame);
+
+        AssertShowsFrame(1, entity);
+        Assert.False(entity.Get<SpriteAnimation>().HasEnded);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAnAnimationThatWasPausedAtItsSecondFrame_WhenItsFramesPerSecondAreSetAgain_ThenItGoesOnFromThere(bool isLooping)
+    {
+        var entity = CreateAnimated(isLooping);
+        Progress(StepsPerFrame + 1);
+        entity.Get<SpriteAnimation>().FramesPerSecond = 0;
+        Progress(FrameCount * StepsPerFrame);
+
+        entity.Get<SpriteAnimation>().FramesPerSecond = FramesPerSecond;
+
+        _world.Progress();
+        AssertShowsFrame(1, entity);
+        _world.Progress();
+        AssertShowsFrame(2, entity);
+    }
+
     [Fact]
     public void GivenAnAnimationWithoutFrames_WhenItPlays_ThenItLeavesItsSprite()
     {

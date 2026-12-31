@@ -25,7 +25,7 @@ internal readonly struct SpriteAnimating : ISystem
             for (var row = 0; row < animations.Length; row++)
             {
                 ref var animation = ref animations[row];
-                if (animation.FrameCount > 0 && !animation.HasEnded)
+                if (animation.FrameCount > 0 && animation.FramesPerSecond > 0 && !animation.HasEnded)
                 {
                     ShowFrame(animation, ref sprites[row]);
                     Advance(ref animation);
