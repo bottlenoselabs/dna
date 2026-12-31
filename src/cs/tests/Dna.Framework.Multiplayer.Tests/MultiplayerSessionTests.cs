@@ -155,7 +155,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         Assert.Equal(MultiplayerStatus.None, copy.Status);
         Assert.Equal(0, copy.Port);
         Assert.True(copy.Host.IsNone);
-        Assert.False(App.IsMultiplayer);
+        Assert.False(Multiplayer.IsInMatch);
     }
 
     [Fact]
