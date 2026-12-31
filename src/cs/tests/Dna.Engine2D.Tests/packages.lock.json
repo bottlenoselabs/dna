@@ -139,7 +139,6 @@
           "bottlenoselabs.Dna.Framework.Colors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Entities": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Gpu": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.HotReload": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",

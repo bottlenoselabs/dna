@@ -128,17 +128,18 @@ public sealed class StudioUiTextWrappedTests : IDisposable
     }
 
     [Fact]
-    public void GivenBytesThatAreNotText_WhenALineIsTaken_ThenItEndsAfterOneByte()
+    public void GivenBytesThatAreNotText_WhenALineIsTaken_ThenTheyAreOnItLikeCharacters()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
         ReadOnlySpan<byte> notText = [0xFF, 0xFF, (byte)'a'];
 
-        _ = StudioUi.TakeNextLine(
+        var line = StudioUi.TakeNextLine(
             ref notText,
             UiTextStyle.Label,
             Room);
 
-        Assert.Equal(2, notText.Length);
+        Assert.Equal(3, line.Length);
+        Assert.True(notText.IsEmpty);
     }
 
     [Fact]

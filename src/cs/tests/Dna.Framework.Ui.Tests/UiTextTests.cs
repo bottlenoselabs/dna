@@ -286,6 +286,43 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
+    public void WhenTextWithABrokenCharacterIsAdded_ThenAQuestionMarkIsInItsPlaceAndTheRestIsDrawn()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        ReadOnlySpan<byte> broken = [(byte)'A', 0xE2, 0x82, (byte)'B'];
+
+        AddValue(Inset, broken, WhiteColor);
+
+        AddValue(Inset, "A?B"u8, WhiteColor);
+        var quads = Ui.State.Shapes.Items;
+        Assert.Equal(6, quads.Length);
+        for (var index = 0; index < 3; index++)
+        {
+            Assert.Equal(quads[index + 3].KindValues, quads[index].KindValues);
+            Assert.Equal(quads[index + 3].ShapeTopLeft, quads[index].ShapeTopLeft);
+        }
+    }
+
+    [Fact]
+    public void WhenTextWithABrokenCharacterIsMeasured_ThenAllOfItCounts()
+    {
+        InitializeOrSkip();
+        ReadOnlySpan<byte> broken = [(byte)'A', 0xE2, 0x82, (byte)'B'];
+
+        var size = Ui.MeasureText(broken, UiTextStyle.Value);
+        var fittingCount = Ui.CountBytesThatFit(
+            broken,
+            UiTextStyle.Value,
+            size.X,
+            out var fittedWidth);
+
+        Assert.Equal(new Vector2(3 * Advance, 12), size);
+        Assert.Equal(broken.Length, fittingCount);
+        Assert.Equal(size.X, fittedWidth);
+    }
+
+    [Fact]
     public void WhenAPrintableCharactersGlyphIsLookedUp_ThenItIsNotTheUnknownOne()
     {
         InitializeOrSkip();

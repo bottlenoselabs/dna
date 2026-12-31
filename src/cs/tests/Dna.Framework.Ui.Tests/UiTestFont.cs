@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -151,8 +150,9 @@ internal sealed class UiTestFont
         var coverage = new float[size * size];
         var pen = position * scale;
         var remaining = utf8;
-        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (!remaining.IsEmpty)
         {
+            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
             remaining = remaining[length..];
             var index = UiFont.GetGlyph(ref font, face, rune);
             var glyph = font.Glyphs[textStyle.FirstGlyph + index];
