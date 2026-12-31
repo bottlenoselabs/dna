@@ -14,15 +14,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="../../../build/CodeAnalysis/PublicAPIAttribute.cs" Link="PublicAPIAttribute.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
     <InternalsVisibleTo Include="Dna.Framework.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
   </ItemGroup>
 

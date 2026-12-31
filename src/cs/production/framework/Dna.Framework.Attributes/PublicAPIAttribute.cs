@@ -7,4 +7,4 @@ namespace JetBrains.Annotations;
 
 [AttributeUsage(AttributeTargets.All, Inherited = false)]
 [Conditional("JETBRAINS_ANNOTATIONS")]
-internal sealed class PublicAPIAttribute : Attribute;
+public sealed class PublicAPIAttribute : Attribute;

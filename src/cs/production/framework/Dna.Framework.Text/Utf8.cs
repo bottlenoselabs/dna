@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[PublicAPI]
 public static class Utf8
 {
     public const int ReplacementCodePoint = 0xFFFD;
