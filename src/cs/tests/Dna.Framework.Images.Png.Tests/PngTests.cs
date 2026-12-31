@@ -10,20 +10,19 @@ public sealed class PngTests
     private const int EndChunkBytes = 12;
 
     [Theory]
-    [InlineData(3, 2, false, 1288563827)]
-    [InlineData(3, 2, true, 1689409550)]
-    [InlineData(200, 150, true, 4013707018)]
+    [InlineData(3, 2, false, 1902444023)]
+    [InlineData(3, 2, true, 3730253754)]
+    [InlineData(200, 150, true, 1346100182)]
     public void WhenAnImageIsWritten_ThenItsDataHasTheSameChecksumWithEveryCompiler(
         int width,
         int height,
         bool isBgra,
         uint expected)
     {
-        var png = new byte[Png.GetLength(width, height)];
+        var png = new byte[Png.GetMostBytes(width, height)];
 
         var length = Png.Write(CreatePixels(width, height), width, height, isBgra, png);
 
-        Assert.Equal(png.Length, length);
         Assert.Equal(expected, BinaryPrimitives.ReadUInt32BigEndian(png.AsSpan(length - EndChunkBytes - sizeof(uint))));
     }
 

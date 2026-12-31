@@ -69,7 +69,7 @@ internal struct FrameImages
         var width = renderTarget.Width;
         var height = renderTarget.Height;
         var pixels = ArrayFrozen.Create<byte>(_allocator, width * height * GpuTexture.BytesPerPixel);
-        var png = ArrayFrozen.Create<byte>(_allocator, (int)Png.GetLength(width, height));
+        var png = ArrayFrozen.Create<byte>(_allocator, (int)Png.GetMostBytes(width, height));
         renderTarget.ReadPixels(pixels.AsSpan());
         var pngLength = Png.Write(
             pixels.AsSpan(),

@@ -11,7 +11,7 @@ public sealed class PngSizeTests : IDisposable
     private const int Height = 2;
     private const int PixelsLength = Width * Height * 4;
 
-    private static readonly int PngLength = (int)Png.GetLength(Width, Height);
+    private static readonly int PngLength = (int)Png.GetMostBytes(Width, Height);
 
     public PngSizeTests()
     {
@@ -51,12 +51,19 @@ public sealed class PngSizeTests : IDisposable
     }
 
     [Fact]
-    public void WhenAnImageFitsExactly_ThenAllOfItIsWritten()
+    public void GivenColorsThatNeverRepeat_WhenAnImageFitsExactly_ThenAllOfItIsWritten()
     {
+        const int FirstLongLiteral = 144;
+        var pixels = new byte[PixelsLength];
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = (byte)(FirstLongLiteral + i);
+        }
+
         var png = new byte[PngLength];
 
         var written = Png.Write(
-            new byte[PixelsLength],
+            pixels,
             Width,
             Height,
             true,

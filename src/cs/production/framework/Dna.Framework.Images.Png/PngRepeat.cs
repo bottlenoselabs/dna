@@ -3,11 +3,14 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct PngStoredStream
+internal readonly struct PngRepeat
 {
-    public int Position;
-    public int BlockLeft;
-    public long RawLeft;
-    public uint AdlerA;
-    public uint AdlerB;
+    public readonly int PixelCount;
+    public readonly int Distance;
+
+    public PngRepeat(int pixelCount, int distance)
+    {
+        PixelCount = pixelCount;
+        Distance = distance;
+    }
 }
