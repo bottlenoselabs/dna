@@ -62,9 +62,8 @@ public static partial class Profiler
         int index,
         float budgetShare)
     {
-        if (budgetShare < 0 || budgetShare > WholeFrameShare)
+        if (!CheckBudgetShare(budgetShare))
         {
-            Checks.Fail("A block of the profiler was begun with a budget of {0} of the frame, but a share is from 0 to 1."u8, budgetShare);
             return;
         }
 
@@ -86,6 +85,17 @@ public static partial class Profiler
             var wholePercent = wholeShare * PercentPerShare;
             Log.Warning("The blocks in '{0}' have budgets that add up to {1:F1}% of the frame, more than its own {2:F1}%."u8, whole.Name, givenPercent, wholePercent);
         }
+    }
+
+    private static bool CheckBudgetShare(float budgetShare)
+    {
+        if (budgetShare < 0 || budgetShare > WholeFrameShare)
+        {
+            Checks.Fail("A block of the profiler has a budget of {0} of the frame, but a share is from 0 to 1."u8, budgetShare);
+            return false;
+        }
+
+        return true;
     }
 
     private static void CountBudgets(ref ProfilerState state)

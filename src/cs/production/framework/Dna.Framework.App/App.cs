@@ -250,7 +250,9 @@ public static class App
         }
 
         Profiler.Begin("App.EndFrame"u8);
-        var kept = GetStack(ref GetFrame(number)).CreateArrayFrozen<TDraw>(1);
+        ref var frame = ref GetFrame(number);
+        frame.DrawBudgetShare = TDraw.BudgetShare;
+        var kept = GetStack(ref frame).CreateArrayFrozen<TDraw>(1);
         kept[0] = draw;
         EndUpdateAndKeepState(number);
         var job = new AppDrawJob<TDraw>
@@ -271,6 +273,7 @@ public static class App
         frame.DrawStartTicks = Stopwatch.GetTimestamp();
         draw.Draw(new DrawFrame(number));
         Jobs.WaitForTheDrawsJobs();
+        frame.DrawJobsEndTicks = Stopwatch.GetTimestamp();
         Volatile.Write(ref _drawnFrameNumber, 0);
         Submit(ref frame);
         frame.DrawEndTicks = Stopwatch.GetTimestamp();
@@ -562,6 +565,11 @@ public static class App
             ProfilerStage.Draw,
             last.DrawStartTicks,
             last.DrawEndTicks);
+        Profiler.AddDrawJobTime(
+            last.Number,
+            last.DrawBudgetShare,
+            last.DrawJobsEndTicks - last.DrawStartTicks);
+        last.DrawEndTicks = 0;
     }
 
     private static void Submit(ref AppFrameState frame)

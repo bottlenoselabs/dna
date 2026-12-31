@@ -72,6 +72,7 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `MoveCharacters` | 1.2% | 64 characters move a step, stop at the blocks and slopes, and turn to the ground |
 | `AnimateCharacters` | 0.6% | 64 characters choose a clip and aim their gun arms |
 | `Effects` | 0.6% | The sparks that have played end |
+| `Draw job` | 2% | The sprites are sorted, and the world, its glow and the Ui are drawn, beside the next frame's update |
 | `AnimationPosing` | 1.8% | The engine poses the 64 characters' parts |
 | `SpriteAnimating` | 0.6% | The engine steps the sparks through their frames |
 | `ParticleMoving` | 3% | The engine moves the smoke and the debris |

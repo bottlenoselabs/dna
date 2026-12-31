@@ -40,7 +40,7 @@ public sealed class DrawJobAnalyzer : DiagnosticAnalyzer
     private static void Start(CompilationStartAnalysisContext context)
     {
         var drawJob = context.Compilation.GetTypeByMetadataName(InterfaceName);
-        var draw = drawJob?.GetMembers().FirstOrDefault();
+        var draw = drawJob?.GetMembers("Draw").FirstOrDefault();
         if (drawJob == null || draw == null)
         {
             return;
