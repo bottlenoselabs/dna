@@ -19,7 +19,10 @@ const int MillisecondsBetweenImages = 500;
 const string HoldOption = "--hold";
 const string SafariEnter = "\uE007";
 const string SafariDriver = "safaridriver";
-const int MostSecondsForSafariToAnswer = 40;
+const int MostSecondsForAnAnswer = 40;
+const int MostSecondsForChromeToStart = 30;
+const int MostChromeStarts = 2;
+const int MillisecondsBetweenLooks = 50;
 const int MostSecondsForSafariToQuit = 5;
 const string StartedSafari = "Safari.app/Contents/MacOS/Safari .*--automation";
 
@@ -44,7 +47,7 @@ new Thread(Serve) { IsBackground = true }.Start();
 var profileFolder = Directory.CreateTempSubdirectory("browser-play-").FullName;
 var browserLines = new ConcurrentQueue<string>();
 var socket = new ClientWebSocket();
-var safari = new HttpClient { Timeout = TimeSpan.FromSeconds(MostSecondsForSafariToAnswer) };
+var safari = new HttpClient { Timeout = TimeSpan.FromSeconds(MostSecondsForAnAnswer) };
 var problems = new List<string>();
 var messageId = 0;
 string? sessionId = null;
@@ -363,7 +366,13 @@ JsonNode Receive()
     var buffer = new byte[65536];
     while (true)
     {
-        var received = socket.ReceiveAsync(buffer, CancellationToken.None).Result;
+        var receiving = socket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+        if (!receiving.Wait(TimeSpan.FromSeconds(MostSecondsForAnAnswer)))
+        {
+            throw new InvalidOperationException($"Chrome didn't answer in {MostSecondsForAnAnswer} seconds.");
+        }
+
+        var received = receiving.Result;
         bytes.Write(buffer, 0, received.Count);
         if (received.EndOfMessage)
         {
@@ -412,6 +421,26 @@ Process StartSafari()
 
 Process StartChrome()
 {
+    var process = StartChromeOnce(1, out var address);
+    for (var start = 2; address == null && start <= MostChromeStarts; start++)
+    {
+        Console.WriteLine($"Chrome didn't start in {MostSecondsForChromeToStart} seconds or it stopped, so it's started again.");
+        process.Kill(true);
+        process.WaitForExit();
+        process.Dispose();
+        process = StartChromeOnce(start, out address);
+    }
+
+    if (address != null)
+    {
+        socket.ConnectAsync(new Uri(address), CancellationToken.None).Wait(TimeSpan.FromSeconds(MostSecondsForAnAnswer));
+    }
+
+    return process;
+}
+
+Process StartChromeOnce(int start, out string? address)
+{
     var startInfo = new ProcessStartInfo(browserPath)
     {
         RedirectStandardError = true
@@ -420,7 +449,7 @@ Process StartChrome()
     [
         "--headless=new",
         "--remote-debugging-port=0",
-        $"--user-data-dir={profileFolder}",
+        $"--user-data-dir={Path.Combine(profileFolder, $"{start}")}",
         "--no-first-run",
         "--window-size=800,800",
         .. chromeOptions,
@@ -432,28 +461,30 @@ Process StartChrome()
     }
 
     var process = Process.Start(startInfo)!;
-    const string AddressStart = "DevTools listening on ";
-    var line = process.StandardError.ReadLine();
-    while (line != null && !line.StartsWith(AddressStart, StringComparison.Ordinal))
+    var addresses = new ConcurrentQueue<string>();
+    new Thread(() => KeepLines(process.StandardError, addresses)) { IsBackground = true }.Start();
+    var time = Stopwatch.StartNew();
+    while (!addresses.TryDequeue(out address) && !process.HasExited && time.Elapsed.TotalSeconds < MostSecondsForChromeToStart)
     {
-        browserLines.Enqueue(line);
-        line = process.StandardError.ReadLine();
+        Thread.Sleep(MillisecondsBetweenLooks);
     }
 
-    if (line != null)
-    {
-        socket.ConnectAsync(new Uri(line[AddressStart.Length..]), CancellationToken.None).Wait();
-    }
-
-    new Thread(() => KeepLines(process.StandardError)) { IsBackground = true }.Start();
     return process;
 }
 
-void KeepLines(StreamReader reader)
+void KeepLines(StreamReader reader, ConcurrentQueue<string> addresses)
 {
+    const string AddressStart = "DevTools listening on ";
     while (reader.ReadLine() is { } line)
     {
-        browserLines.Enqueue(line);
+        if (line.StartsWith(AddressStart, StringComparison.Ordinal))
+        {
+            addresses.Enqueue(line[AddressStart.Length..]);
+        }
+        else
+        {
+            browserLines.Enqueue(line);
+        }
     }
 }
 
