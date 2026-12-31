@@ -239,7 +239,7 @@ if (spark.Get<SpriteAnimation>().HasEnded)
 ```
 
 - **`SpriteAnimation.Create`** takes the first frame, how many frames there are, and how many are shown in a second. The frames are side by side in the image, from left to right. Ones that don't fit in it are a [failed check](07-logging.md#checks).
-- **It plays once,** and stays at its last frame. With `IsLooping`, it starts again.
+- **It plays once,** and stays at its last frame. With `IsLooping`, it starts again. With `FramesPerSecond` at 0, it's paused.
 - **`HasEnded`** says when its last frame has had its time. The game then destroys the entity, or sets `Seconds` to 0 to play it again.
 - **`Animation.AddSystems`** adds `SpriteAnimating`, which steps them in the phase `PostUpdate`.
 
