@@ -36,7 +36,6 @@ function rnd(seed) { var s = seed * 9301 + 49297; return function () { s = (s * 
 function makeFrame(number, seed, scale, workers) {
   var r = rnd(seed), rows = [{ label: 'Game', kind: 'game' }], blocks = [], W = workers || 8, t = 0.02, steps = 6, busy = [];
   for (var w = 1; w <= W; w++) { rows.push({ label: 'Worker ' + w, kind: 'worker' }); busy.push(0); }
-  rows.push({ label: 'GPU', kind: 'gpu', note: 'not timed yet' });
   function add(row, depth, name, cat, start, len) { blocks.push({ row: row, depth: depth, name: name, category: cat, start: start, length: len }); if (row > 0) busy[row - 1] += len; }
   var stepsStart = t;
   for (var i = 0; i < steps; i++) {
@@ -58,6 +57,22 @@ function makeFrame(number, seed, scale, workers) {
   return { number: number, ms: t, rows: rows, blocks: blocks };
 }
 var FRAMES = [makeFrame(903, 1, 1), makeFrame(904, 2, 0.9), makeFrame(905, 3, 1.8), makeFrame(906, 4, 0.85), makeFrame(907, 5, 0.95), makeFrame(908, 6, 3.2)];
+FRAMES.forEach(function (f, i) {
+  function own(g, off, prevMs) {
+    var w = g.number % 2 ? 0 : 0.6, out = [{ stage: 'input', frame: g.number, start: off - prevMs, length: prevMs }];
+    if (w) out.push({ stage: 'update', wait: 'screen', frame: g.number, start: off, length: w });
+    out.push({ stage: 'update', frame: g.number, start: off + w, length: g.ms * 0.985 - w }, { stage: 'draw', frame: g.number, start: off + g.ms * 0.985, length: g.ms * 0.012 }, { stage: 'gpu', frame: g.number, start: off + g.ms + 0.5, length: g.ms * 0.62 });
+    return out;
+  }
+  var st = [], nb = [], off = 0, j;
+  for (j = i; j <= Math.min(FRAMES.length - 1, i + 2); j++) {
+    st = st.concat(own(FRAMES[j], off, j > 0 ? FRAMES[j - 1].ms : 8));
+    if (j > i) FRAMES[j].blocks.forEach(function (b) { nb.push({ row: b.row, depth: b.depth, name: b.name, category: b.category, start: b.start + off, length: b.length }); });
+    off += FRAMES[j].ms;
+  }
+  off = 0; for (j = i - 1; j >= Math.max(0, i - 2); j--) { off -= FRAMES[j].ms; st = st.concat(own(FRAMES[j], off, j > 0 ? FRAMES[j - 1].ms : 8)); }
+  f.stages = st; f.nextBlocks = nb;
+});
 var TOTALS = [
   { name: 'Steps', depth: 0, ms: 11.62, spike: 38.9, calls: 1 },
   { name: 'Solar system', depth: 1, ms: 11.6, spike: 38.8, calls: 6 },
@@ -104,7 +119,7 @@ function App() {
   var or = React.useRef(open[0]); or.current = open[0];
   useEffect(function () {
     function key(e) {
-      if (e.key === '`' || e.key === 'F3') { e.preventDefault(); open[1](!or.current); focusWin[1](null); }
+      if (e.key === '`') { e.preventDefault(); open[1](!or.current); focusWin[1](null); }
       else if (e.key === 'Tab' && !or.current) { e.preventDefault(); var ws = vr.current.view ? ['profile'] : [vr.current.log && 'log'].filter(Boolean); focusWin[1](function (c) { var i = ws.indexOf(c); return ws[i + 1] || (i < 0 ? ws[0] : null) || null; }); }
     }
     window.addEventListener('keydown', key); return function () { window.removeEventListener('keydown', key); };
@@ -155,7 +170,7 @@ function App() {
     h(E.DevOverlay, { scale: SCALES[v.scale], device: device, hints: hints && hints.length ? hints : null,
       opacity: v.opacity / 100, paused: v.pause,
       fill: v.view === 'timeline' ? h(E.DevProfileTimeline, Object.assign({ key: 't' + (fw === 'profile'), frame: tfr, target: +v.target, acceptable: +v.acceptable, categories: KINDS, selected: tsel[0], onSelect: tsel[1], position: (tf[0] + 1) + ' of ' + FRAMES.length,
-          onFrame: function (d) { tgo((tf[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { tgo(slow); },
+          onFrame: function (d) { tgo((tf[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { tgo(slow); }, onPause: function () { set('pause', !vr.current.pause); },
           notice: tfr.ms > trapMs ? 'Profile trap: frame ' + tfr.number + ' took ' + tfr.ms.toFixed(1) + ' ms, below ' + trapRate + ' FPS. Turn off "Pause game" in the debug menu to go on.' : null }, shared))
         : v.view === 'statistics' ? h(E.DevProfileStatistics, Object.assign({ key: 's' + (fw === 'profile'), scopes: TOTALS, note: 'Average of the last 30 frames. Spike is the slowest of them.', categories: KINDS,
           onShowInTimeline: function (scope) { var best = -1; tfr.blocks.forEach(function (x, i) { if (x.name === scope.name && (best < 0 || x.length > tfr.blocks[best].length)) best = i; }); if (best >= 0) { tsel[1](best); set('view', 'timeline'); } } }, shared))

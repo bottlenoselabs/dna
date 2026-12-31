@@ -14,7 +14,7 @@
 <li>Use it for a number read at a glance while playing. For a number over time use <code>DevGraph</code>; for what a frame was spent on use <code>DevProfileTimeline</code>.</li>
 <li>Values are mono and right-aligned so digits do not jump. Keep a fixed number of decimals.</li>
 <li>Update the text a few times a second, not every frame, so it can be read.</li>
-<li>Inside its budget a value is plain text. Over budget, set <code>status</code> to <code>warning</code>, or <code>error</code> when far over. The words "over budget" appear beside it; colour is never the only sign.</li>
+<li>Inside its budget a value is plain text. From 90% of the budget set <code>status</code> to <code>warning</code>, with the <code>note</code> "nearly full"; past the budget, <code>error</code> and "over budget". Frame time uses the tier's two frame-rate targets instead. Colour is never the only sign.</li>
 <li>Give <code>of</code> when the number has a budget, such as memory: "119.9 of 120 MB". For every allocator at once use <code>DevProfileMemoryBudgets</code>.</li>
 <li>A group is a column by default. Use <code>row</code> for a single strip along an edge.</li>
 <li>It is passive: it never takes focus and never needs a button.</li>

@@ -55,7 +55,7 @@ export interface DevStatProps {
   /** The budget, in the same unit: "119.9 of 120 MB". */
   of?: string;
   unit?: string;
-  /** Over budget (`warning`) or far over (`error`). Always shown with words. */
+  /** `warning` from 90% of the budget, `error` past it. Always shown with words. */
   status?: 'warning' | 'error';
   /** Words shown beside a status. Defaults to "over budget" or "far over budget". */
   note?: string;
@@ -185,13 +185,13 @@ export interface DevConsoleProps {
 }
 export const DevConsole: React.FC<DevConsoleProps>;
 export interface DevProfileTimelineRow {
-  /** "Game", "Worker 3", "GPU". */
+  /** "Game", "Worker 3". */
   label: string;
   /** `game` is the game's own thread: its blocks nest, one lane for each level. Every other row has one lane. */
-  kind?: 'game' | 'worker' | 'gpu';
+  kind?: 'game' | 'worker';
   /** Share of the frame this thread was running a block, 0 to 1. */
   busy?: number;
-  /** Shown in place of blocks, such as "not timed yet". */
+  /** Shown in place of blocks, when a thread is not measured. */
   note?: string;
 }
 export interface DevProfileTimelineBlock {
@@ -200,19 +200,34 @@ export interface DevProfileTimelineBlock {
   /** Nesting level on the game's row, 0 for the outermost. */
   depth?: number;
   name: string;
-  /** 1 to 6: which kind of work, as an index into `categories`. Leave out for "Other". */
+  /** 1 to 16: which kind of work, as an index into `categories`. Leave out for "Other". */
   category?: number;
   /** Milliseconds from the start of the frame. */
   start: number;
   /** Milliseconds. */
   length: number;
 }
+export interface DevProfileTimelineStage {
+  stage: 'input' | 'update' | 'draw' | 'gpu';
+  /** The number of the frame it belongs to. The shown frame's blocks are bright, others are gray. */
+  frame: number;
+  /** A wait, drawn as an outline in the Update row. */
+  wait?: 'gpu' | 'screen';
+  /** Milliseconds from the start of the shown frame. Below 0 when it began earlier, as Input does. */
+  start: number;
+  /** Milliseconds. */
+  length: number;
+}
 export interface DevProfileTimelineFrame {
   number: number;
-  /** How long the frame took, in milliseconds. */
+  /** How long the frame took on the game's thread, in milliseconds, without the GPU's time after it. */
   ms: number;
   rows: DevProfileTimelineRow[];
   blocks: DevProfileTimelineBlock[];
+  /** The stages of this frame and of the two before and after it. Give it to show the four stage rows. */
+  stages?: DevProfileTimelineStage[];
+  /** Blocks of the next two frames, drawn gray after the end of this one. */
+  nextBlocks?: DevProfileTimelineBlock[];
 }
 export interface DevProfileTimelineProps {
   frame: DevProfileTimelineFrame;
@@ -227,14 +242,19 @@ export interface DevProfileTimelineProps {
   /** Index into `frame.blocks`, or null. Leave out to let the timeline keep it. */
   selected?: number | null;
   defaultSelected?: number;
-  onSelect?: (index: number) => void;
-  /** `frame`: the whole frame. `target`: from zero to just past the acceptable target, so frames compare. `step`: close up on the selected block. */
+  onSelect?: (index: number | null) => void;
+  /** Index into `frame.stages`, or null. A stage is selected only while no block is. Leave out to let the timeline keep it. */
+  selectedStage?: number | null;
+  onSelectStage?: (index: number) => void;
+  /** `frame`: from the frame's start until the GPU is done with it. `target`: from zero to just past the acceptable target, so frames compare; never narrower than `frame`. `step`: close up on the selection; never wider than `frame`. */
   zoom?: 'frame' | 'target' | 'step';
   defaultZoom?: 'frame' | 'target' | 'step';
   onZoom?: (zoom: 'frame' | 'target' | 'step') => void;
-  /** Grey out every block that is not the selected kind. */
-  sameKind?: boolean;
-  onSameKind?: (on: boolean) => void;
+  /** Gray out every block whose name is not the selected block's. */
+  sameName?: boolean;
+  onSameName?: (on: boolean) => void;
+  /** Pause or resume the game's clock. Leave out where this player can't pause, as in someone else's game: the hint is then hidden. */
+  onPause?: () => void;
   /** Previous (-1) or next (1) recorded frame. */
   onFrame?: (delta: number) => void;
   /** Jump to the slowest recorded frame. */
@@ -243,14 +263,15 @@ export interface DevProfileTimelineProps {
   position?: string;
   /** One line under the title, such as why the game paused. */
   notice?: React.ReactNode;
-  /** Returns input to the game. */
+  /** Returns input to the game. The timeline stays open. */
   onBack?: () => void;
+  /** Closes the timeline. */
   onClose?: () => void;
   device?: DevDevice;
   /** This timeline has input focus. */
   focused?: boolean;
   autoFocus?: boolean;
-  /** Fill the space the parent gives, as in the overlay's `fill` slot. Rows shrink to fit, then scroll. */
+  /** Fill the space the parent gives, as in the overlay's `fill` slot. The workers' rows shrink to fit, then scroll. */
   fill?: boolean;
   /** Height of the plot in pixels at dev scale 1, when not filling. */
   height?: number;
