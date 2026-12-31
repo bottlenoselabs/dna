@@ -15,7 +15,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
-    <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Entities/Dna.Framework.Entities.csproj" />
@@ -27,6 +26,7 @@
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
+    <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">

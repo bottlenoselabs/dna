@@ -18,8 +18,8 @@ public sealed class NativeFunctionAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
-        "Only Bedrock should declare native functions",
-        "'{0}' is a native function, so declare it in Dna.Framework.Bedrock, or in the project next to it for its driver",
+        "Only Dna.Native should declare native functions",
+        "'{0}' is a native function, so declare it in Dna.Native, or in the project next to it for its driver",
         "bottlenoselabs.Dna.Platform",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -37,7 +37,7 @@ public sealed class NativeFunctionAnalyzer : DiagnosticAnalyzer
     private static void Start(CompilationStartAnalysisContext context)
     {
         var assembly = context.Compilation.Assembly;
-        if (BedrockAssemblies.Contains(assembly) || BedrockAssemblies.IsTest(assembly))
+        if (NativeAssemblies.Contains(assembly) || NativeAssemblies.IsTest(assembly))
         {
             return;
         }

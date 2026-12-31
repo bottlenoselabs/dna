@@ -80,7 +80,7 @@ How people and AI tools work on DNA.
 
 - **API-1. Modules are static.** A part of DNA that a game has once, such as `Memory` or `Display`, is a static class in the folder with its name. It has `Initialize`, which returns a `Result`, and `Shutdown`. `Modules.Initialize` starts the ones every game needs, in order.
 
-- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only DNA Framework's projects have it, for the ones above them that need it.
+- **API-2. What a game can go without is a [plugin](../02-making-a-game/14-plugins.md),** loaded with `PluginList.Load`. A game has all of DNA Framework. DNA Engine's parts, such as [`Dna.Engine2D`](../02-making-a-game/16-engine-2d.md), aren't plugins: a game references the one it's made with. Both are projects of their own that use only what a game can, with no `InternalsVisibleTo`. Only DNA Framework's and the `Dna.Native` projects have it, for the ones above them that need it.
 
 - **API-3. `Create` and `Destroy`.** What's made and freed is a struct, with `IsAlive`. `IsAlive` and `Destroy` are safe on a `default` one. A [stack](../02-making-a-game/05-collections.md#arrays-on-a-stack) makes what's on it, as in `Memory.LocalStack.CreateArrayBounded<T>(capacity)`, so that a code editor lists what a stack can hold.
 
@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework's projects have one namespace together; elsewhere each folder is one, never named like a type, such as `Checks`.
+- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework's projects have one namespace together, and so do the `Dna.Native` ones; elsewhere each folder is one, never named like a type, such as `Checks`.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 
@@ -143,7 +143,8 @@ How people and AI tools work on DNA.
   - `docs/`: what DNA is and how to use it, in the README's order.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
-  - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects. `Dna.Framework.Bedrock` calls the operating system.
+  - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects.
+  - `src/cs/production/native/`: `Dna.Native`, which calls the operating system, and a project next to it for each graphics API.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
@@ -162,7 +163,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the platform's graphics API. See [Build and CI](04-build-and-ci.md#assets).
 
-- **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Framework.Bedrock`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
+- **BUILD-6. Native functions are bound when the game is built,** except those of a library that a computer may not have, such as Vulkan's. Each library that's bound is named once, in `NativeLibraries.cs`, in `Dna.Native`, and `NativeLibraryTests` says what to add for a new one. See [Build and CI](04-build-and-ci.md#native-libraries).
 
 - **BUILD-7. Games are published by hand.** A game goes to itch.io when someone runs the `itch.io` workflow or `Itch.cs`, never on a push, so a fork publishes its own games. See [Build and CI](04-build-and-ci.md#publishing-to-itchio).
 

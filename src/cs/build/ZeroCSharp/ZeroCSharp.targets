@@ -10,9 +10,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Native' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
     <Compile Remove="AssemblyAttributes.cs" Condition=" '$(_IsFrameworkPart)' == 'true' OR '$(_IsTests)' == 'true' " />
-    <Compile Include="$(MSBuildThisFileDirectory)Bedrock/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' " />
+    <Compile Include="$(MSBuildThisFileDirectory)Native/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Native' " />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared' OR '$(MSBuildProjectName)' == 'Dna.Testing.Runner') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>
 
@@ -34,7 +34,7 @@
     <Features>$(Features);InterceptorsNamespaces=bottlenoselabs.Dna.Generated</Features>
   </PropertyGroup>
 
-  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' ">
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Native' ">
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libSystem.tbd" DllImport="/usr/lib/libSystem.B.dylib" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/libobjc.tbd" DllImport="/usr/lib/libobjc.A.dylib" ZeroTarget="osx-arm64" />
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Carbon.tbd" DllImport="/System/Library/Frameworks/Carbon.framework/Carbon" ZeroTarget="osx-arm64" />
@@ -44,7 +44,7 @@
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/IOSurface.tbd" DllImport="/System/Library/Frameworks/IOSurface.framework/IOSurface" ZeroTarget="osx-arm64" />
   </ItemGroup>
 
-  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock.Metal' ">
+  <ItemGroup Condition=" '$(MSBuildProjectName)' == 'Dna.Native.Metal' ">
     <ZeroLinkLibrary Include="$(MSBuildThisFileDirectory)Apple/Metal.tbd" DllImport="/System/Library/Frameworks/Metal.framework/Metal" ZeroTarget="osx-arm64" />
   </ItemGroup>
 

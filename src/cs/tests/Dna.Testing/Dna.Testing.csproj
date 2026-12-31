@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/framework/Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
+    <ProjectReference Include="../../production/native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>
 
 </Project>

@@ -4,6 +4,7 @@
 using System.Numerics;
 using System.Runtime.Versioning;
 using System.Text;
+using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 

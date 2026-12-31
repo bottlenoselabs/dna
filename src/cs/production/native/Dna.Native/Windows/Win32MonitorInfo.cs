@@ -1,0 +1,13 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Native;
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct Win32MonitorInfo
+{
+    public uint SizeBytes;
+    public Win32Rect Monitor;
+    public Win32Rect WorkArea;
+    public uint Flags;
+}
