@@ -18,7 +18,7 @@ internal struct Shape
     public float OutsetPixels;
     public ShapeWidthUnit WidthUnit;
     public int PlaneIndex;
-    public int RingSlice;
+    public int Variant;
     public ShapeKind Kind;
     public float DistanceRange;
     public float Deviation;

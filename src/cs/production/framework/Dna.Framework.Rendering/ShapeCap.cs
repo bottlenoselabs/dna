@@ -7,5 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 public enum ShapeCap
 {
     Round,
-    Flat
+    Flat,
+    Square
 }

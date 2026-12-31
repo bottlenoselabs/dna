@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Examples.Shapes;
 
-internal static class Gallery
+internal static partial class Gallery
 {
-    private const int ColumnCount = 7;
+    private const int ColumnCount = 11;
     private const int LooksPerShape = 3;
     private const int RowCount = 2 * LooksPerShape;
     private const int ShapeCount = ColumnCount * RowCount / LooksPerShape;
@@ -187,13 +187,20 @@ internal static class Gallery
                     ShapeCap.Flat,
                     options);
                 break;
-            default:
+            case 13:
                 shapes.AddPie(
                     default,
                     center,
                     Radius,
                     ArcStart,
                     ArcEnd,
+                    options);
+                break;
+            default:
+                AddPath(
+                    ref shapes,
+                    index,
+                    center,
                     options);
                 break;
         }
