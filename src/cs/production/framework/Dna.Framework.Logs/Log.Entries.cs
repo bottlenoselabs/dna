@@ -154,7 +154,8 @@ public static partial class Log
         StringSpan message,
         int callSite)
     {
-        var text = message.AsUtf8()[..Math.Min(message.Length, MaximumMessageBytes)];
+        var utf8 = message.AsUtf8();
+        var text = utf8[..Utf8.FindCharacterStart(utf8, MaximumMessageBytes)];
         var bytesToTheEnd = LogText.SizeBytes - (int)(state.TextEnd % LogText.SizeBytes);
         var textStart = text.Length <= bytesToTheEnd ? state.TextEnd : state.TextEnd + bytesToTheEnd;
         state.TextEnd = textStart + text.Length;

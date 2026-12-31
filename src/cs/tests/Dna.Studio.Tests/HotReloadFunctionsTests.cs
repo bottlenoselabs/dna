@@ -59,6 +59,25 @@ public sealed class HotReloadFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void GivenTextThatIsTooLong_WhenAnEventIsRecorded_ThenNoCharacterIsCutInTwo()
+    {
+        var asset = new string('a', HotReload.MaximumAssetBytes - 1);
+        var error = new string('e', HotReload.MaximumErrorBytes - 1);
+
+        HotReloadFunctions.RecordEvent(
+            ref _hotReload,
+            HotReloadEventKind.Failed,
+            Encoding.UTF8.GetBytes(asset + "é"),
+            Encoding.UTF8.GetBytes(error + "é"),
+            0,
+            StartTime);
+
+        var recorded = _hotReload.Events[0];
+        Assert.Equal(asset, Encoding.UTF8.GetString(HotReloadFunctions.GetAsset(_hotReload, recorded).AsUtf8()));
+        Assert.Equal(error, Encoding.UTF8.GetString(HotReloadFunctions.GetError(_hotReload, recorded).AsUtf8()));
+    }
+
+    [Fact]
     public void GivenMoreThanEightEvents_WhenRecorded_ThenTheNewestEightAreKeptInOrder()
     {
         for (var i = 1; i <= 10; i++)

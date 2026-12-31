@@ -377,7 +377,7 @@ internal static class GameMetricsFunctions
 
     private static void SetInline(ref StringInline target, ReadOnlySpan<byte> value)
     {
-        var length = Math.Min(value.Length, StringInline.MaximumLength);
+        var length = Utf8.FindCharacterStart(value, StringInline.MaximumLength);
         target = new StringInline(value[..length]);
     }
 

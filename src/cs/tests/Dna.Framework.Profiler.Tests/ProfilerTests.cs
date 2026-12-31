@@ -205,6 +205,21 @@ public sealed class ProfilerTests : IDisposable
     }
 
     [Fact]
+    public void GivenACharacterThatIsNotWholeInThirtyOneBytes_WhenABlocksNameIsCut_ThenTheCharacterIsLeftOut()
+    {
+        Start();
+
+        for (var frame = 0; frame < Profiler.AverageFrameCount; frame++)
+        {
+            Profiler.Begin("A name that is longer than thié"u8);
+            Profiler.End();
+            ProfiledFrames.MarkNext();
+        }
+
+        Assert.Equal(["Frame x1", "  A name that is longer than thi x1"], ListBlocks());
+    }
+
+    [Fact]
     public void WhenBlocksNestDeeperThanTheProfilerGoes_ThenTheyAreTimedInTheOneTheyAreIn()
     {
         Start();
