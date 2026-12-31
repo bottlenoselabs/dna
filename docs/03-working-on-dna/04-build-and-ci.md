@@ -95,7 +95,7 @@ dotnet src/cs/scripts/Play.cs my-branch games/PlanetOS
 A game is published to its [itch.io](https://itch.io) page by hand, never on a push, with `production/tools/Itch/Itch.cs`:
 
 - **It takes** the game's folder and its page, such as `bottlenoselabs/planetos`.
-- **It publishes the game** for the computer it runs on, packaged for players, or for a browser with `--browser`.
+- **It publishes the game** for the computer it runs on, packaged for players and [without the profiler](../02-making-a-game/15-profiler.md#leaving-it-out), or for a browser with `--browser`.
 - **It pushes it** with itch.io's [butler](https://itch.io/docs/butler/) to a channel named for the platform, such as `osx-arm64`.
 - **Its version on itch.io** is the game's [version](../02-making-a-game/01-game.md#its-version).
 - **It doesn't push a commit** with changes that aren't committed.

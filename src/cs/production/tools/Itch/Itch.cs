@@ -58,7 +58,8 @@ if (Directory.Exists(publishFolder))
 }
 
 Console.WriteLine($"Publishing {Path.GetFileName(gameFolder)} {version} for {platform}");
-var publishArguments = new[] { "publish", project, "-c", "Release", isForBrowser ? "-p:ZeroTarget=wasm" : "-p:IsEnabledPlatformPackaging=true", "-o", publishFolder };
+var platformOption = isForBrowser ? "-p:ZeroTarget=wasm" : "-p:IsEnabledPlatformPackaging=true";
+var publishArguments = new[] { "publish", project, "-c", "Release", platformOption, "-p:IsEnabledProfiler=false", "-o", publishFolder };
 if (Start("dotnet", publishArguments) != 0)
 {
     return 1;
