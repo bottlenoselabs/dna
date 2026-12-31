@@ -17,6 +17,7 @@ public partial struct ShapeBatch
 
     private GpuRenderPipeline _pipeline;
     private GpuRenderPipeline _pathPipeline;
+    private GpuRenderPipeline _taperedPathPipeline;
     private ArrayBounded<Shape> _shapes;
     private ArrayBounded<ShapePlaneAxes> _planes;
     private bool _convertsToLinear;
@@ -42,6 +43,7 @@ public partial struct ShapeBatch
     {
         _planes.Destroy();
         _shapes.Destroy();
+        _taperedPathPipeline.Destroy();
         _pathPipeline.Destroy();
         _pipeline.Destroy();
         this = default;
@@ -248,56 +250,39 @@ public partial struct ShapeBatch
             return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
         }
 
+        var pipelines = default(ShapeBatch);
         var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
-        var createdPipeline = CreatePipeline(
+        var created = pipelines.CreatePipelines(
             shader,
-            "vertexMain"u8,
             fragmentEntryPoint,
+            hasPaths,
             options);
-        if (createdPipeline.IsError)
-        {
-            shader.Destroy();
-            return createdPipeline.Error;
-        }
-
-        var pipeline = createdPipeline.Value;
-        var pathPipeline = default(GpuRenderPipeline);
-        if (hasPaths)
-        {
-            var createdPathPipeline = CreatePipeline(
-                shader,
-                "pathVertexMain"u8,
-                "pathFragmentMain"u8,
-                options);
-            if (createdPathPipeline.IsError)
-            {
-                pipeline.Destroy();
-                shader.Destroy();
-                return createdPathPipeline.Error;
-            }
-
-            pathPipeline = createdPathPipeline.Value;
-        }
-
         shader.Destroy();
+        if (created.IsError)
+        {
+            pipelines.Destroy();
+            return created.Error;
+        }
 
         var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
         _ = planes.Add(GetAxes(Matrix4x4.Identity));
         return new ShapeBatch
         {
-            _pipeline = pipeline,
-            _pathPipeline = pathPipeline,
+            _pipeline = pipelines._pipeline,
+            _pathPipeline = pipelines._pathPipeline,
+            _taperedPathPipeline = pipelines._taperedPathPipeline,
             _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
             _planes = planes,
             _convertsToLinear = options.ColorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb
         };
     }
 
-    private static Result<GpuRenderPipeline> CreatePipeline(
+    private static Result CreatePipeline(
         GpuShader shader,
         StringSpan vertexEntryPoint,
         StringSpan fragmentEntryPoint,
-        in ShapeBatchOptions options)
+        in ShapeBatchOptions options,
+        out GpuRenderPipeline pipeline)
     {
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -308,7 +293,9 @@ public partial struct ShapeBatch
             DepthCompare = options.DepthCompare,
             Blend = GpuBlend.Alpha
         };
-        return GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        pipeline = created.IsError ? default : created.Value;
+        return created.IsError ? created.Error : Result.Success;
     }
 
     private static ShapePlaneAxes GetAxes(in Matrix4x4 planeToWorld)
@@ -332,6 +319,47 @@ public partial struct ShapeBatch
         return new Vector2((displacement.X * cos) - (displacement.Y * sin), (displacement.X * sin) + (displacement.Y * cos));
     }
 
+    private Result CreatePipelines(
+        GpuShader shader,
+        StringSpan fragmentEntryPoint,
+        bool hasPaths,
+        in ShapeBatchOptions options)
+    {
+        var created = CreatePipeline(
+            shader,
+            "vertexMain"u8,
+            fragmentEntryPoint,
+            options,
+            out _pipeline);
+        if (created.IsError)
+        {
+            return created.Error;
+        }
+
+        if (!hasPaths)
+        {
+            return Result.Success;
+        }
+
+        var createdPath = CreatePipeline(
+            shader,
+            "pathVertexMain"u8,
+            "pathFragmentMain"u8,
+            options,
+            out _pathPipeline);
+        if (createdPath.IsError)
+        {
+            return createdPath.Error;
+        }
+
+        return CreatePipeline(
+            shader,
+            "taperedPathVertexMain"u8,
+            "taperedPathFragmentMain"u8,
+            options,
+            out _taperedPathPipeline);
+    }
+
     private readonly int GetEndOfSamePipeline(
         int first,
         int count,
@@ -343,15 +371,26 @@ public partial struct ShapeBatch
             return count;
         }
 
-        var isPath = _shapes[first].Kind == ShapeKind.PathSegment;
-        pipeline = isPath ? _pathPipeline : _pipeline;
+        var kind = GetPathKind(first);
+        pipeline = kind switch
+        {
+            ShapeKind.PathSegment => _pathPipeline,
+            ShapeKind.PathSegmentTapered => _taperedPathPipeline,
+            _ => _pipeline
+        };
         var end = first + 1;
-        while (end < count && _shapes[end].Kind == ShapeKind.PathSegment == isPath)
+        while (end < count && GetPathKind(end) == kind)
         {
             end++;
         }
 
         return end;
+    }
+
+    private readonly ShapeKind GetPathKind(int index)
+    {
+        var kind = _shapes[index].Kind;
+        return kind is ShapeKind.PathSegment or ShapeKind.PathSegmentTapered ? kind : default;
     }
 
     private void AddRectangle(

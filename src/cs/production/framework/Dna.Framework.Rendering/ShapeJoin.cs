@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public enum ShapeJoin
 {
+    Default,
     Round,
     Miter,
     Bevel

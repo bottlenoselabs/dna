@@ -734,7 +734,7 @@ public sealed partial class ShapeBatchTests
 
         batch.Destroy();
 
-        Assert.Equal(countBefore + 2, countWithBatch);
+        Assert.Equal(countBefore + 3, countWithBatch);
         Assert.Equal(countBefore, GpuDevice.RenderPipelines.Count);
     }
 

@@ -364,7 +364,7 @@ shapes.Draw(commands, worldToClip, imageSize);
 - **Angles** are in radians, from the plane's X towards its Y. `Rotation` turns any shape around its center.
 - **`AddPolygon`** draws a triangle, hexagon or other shape with equal sides. Its `radius` is from its center to a corner, and one corner points along the plane's Y, as a star's point does.
 - **A `cornerRadius`** makes corners round, until the shape is a circle. `ShapeCorners` gives a rectangle a radius, or a cut, for each corner. Its top is where Y is largest.
-- **`AddPath`** draws a line through many points. `ShapePathOptions` says how its corners and ends look, and whether it's closed. Each of its segments counts as a shape in `MaximumShapeCount`, and a path that doesn't fit is left out whole.
+- **`AddPath`** draws a line through many points. A `ShapePathPoint` has a width and a join of its own, and the line narrows or widens evenly to the next one. `ShapePathOptions` says how its corners and ends look, and whether it's closed. Each of its segments counts as a shape in `MaximumShapeCount`, and a path that doesn't fit is left out whole.
 - **A see-through path** is darker where it crosses itself.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
