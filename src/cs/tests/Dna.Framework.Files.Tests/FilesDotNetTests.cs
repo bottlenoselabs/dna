@@ -56,6 +56,22 @@ public sealed class FilesDotNetTests : IDisposable
     }
 
     [Fact]
+    public void GivenAFileThatCannotBeOpened_WhenItIsLookedFor_ThenItExistsAndNothingIsLogged()
+    {
+        File.WriteAllText(_path, "Here");
+        using var lockedOnWindows = File.Open(_path, FileMode.Open, FileAccess.Read, FileShare.None);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(_path, UnixFileMode.None);
+        }
+
+        var exists = Files.Exists(FileFolder.System, PathBytes);
+
+        Assert.True(exists);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenAGamesId_WhenAPlayerDataPathIsWritten_ThenItIsWhereTheOperatingSystemExpectsIt()
     {
         var id = "dna-tests"u8;
