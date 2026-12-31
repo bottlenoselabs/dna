@@ -19,19 +19,6 @@ public readonly struct Window
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
-    public GpuSurface Surface
-    {
-        get
-        {
-            if (!IsAlive)
-            {
-                return default;
-            }
-
-            return new GpuSurface(TargetPlatform.IsMacOS ? State.Layer : State.Window);
-        }
-    }
-
     internal bool IsFullScreenToChange
     {
         get
@@ -46,6 +33,8 @@ public readonly struct Window
     internal int DisplayFrameRate => Volatile.Read(ref State.DisplayFrameRate);
 
     internal nint Handle => State.Window;
+
+    internal nint SurfaceHandle => TargetPlatform.IsMacOS ? State.Layer : State.Window;
 
     private ref WindowState State
     {
