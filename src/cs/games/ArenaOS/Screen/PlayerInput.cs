@@ -69,12 +69,17 @@ internal struct PlayerInput
             IsShooting = _leftMouse.IsDown,
             AimAt = camera.GetWorldPosition(_mousePosition - gameArea.Position, gameArea.Size)
         };
+        ForgetPresses();
+        return controls;
+    }
+
+    public void ForgetPresses()
+    {
         _a.EndStep();
         _d.EndStep();
         _w.EndStep();
         _space.EndStep();
         _leftMouse.EndStep();
-        return controls;
     }
 
     private void SetKey(Key key, bool isHeld)
