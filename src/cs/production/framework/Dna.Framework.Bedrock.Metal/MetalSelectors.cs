@@ -25,6 +25,14 @@ internal static class MetalSelectors
 
     public static readonly nint Commit = ObjectiveC.Selector("commit"u8);
 
+    public static readonly nint CommitCountOptions = ObjectiveC.Selector("commit:count:options:"u8);
+
+    public static readonly nint AddFeedbackHandler = ObjectiveC.Selector("addFeedbackHandler:"u8);
+
+    public static readonly nint GpuStartTime = ObjectiveC.Selector("GPUStartTime"u8);
+
+    public static readonly nint GpuEndTime = ObjectiveC.Selector("GPUEndTime"u8);
+
     public static readonly nint NewSharedEvent = ObjectiveC.Selector("newSharedEvent"u8);
 
     public static readonly nint SignalEventValue = ObjectiveC.Selector("signalEvent:value:"u8);

@@ -19,6 +19,7 @@ internal struct ProfilerState
     public MemoryThreadAllocations FrameStartAllocations;
     public nint ThreadAllocations;
     public long FrameNumber;
+    public long FirstTimedFrame;
     public long TimedFrameCount;
     public long FirstKeptFrame;
     public long NewestKeptFrame;

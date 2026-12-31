@@ -34,6 +34,8 @@ internal static partial class GpuBackendVulkan
         {
             VulkanFunctions.DestroyCommandPool(Vulkan.Device, state.Pool, null);
         }
+
+        VulkanTimes.DestroyQueries(state.Queries);
     }
 
     public static void ResetCommandPool(in GpuCommandPoolState state)
@@ -44,14 +46,29 @@ internal static partial class GpuBackendVulkan
         }
     }
 
-    public static void BeginCommands(in GpuCommandPoolState state)
+    public static void BeginCommands(ref GpuCommandPoolState state)
     {
         Begin(state.CommandBuffer);
+        if (state.IsTimed && state.Queries == 0)
+        {
+            state.Queries = VulkanTimes.CreateQueries();
+            state.IsTimed = state.Queries != 0;
+        }
+
+        if (state.IsTimed)
+        {
+            VulkanTimes.WriteStart(state.CommandBuffer, state.Queries);
+        }
     }
 
     public static void EndCommands(in GpuCommandPoolState state)
     {
         BarrierToHost(state.CommandBuffer);
+        if (state.IsTimed)
+        {
+            VulkanTimes.WriteEnd(state.CommandBuffer, state.Queries);
+        }
+
         unsafe
         {
             _ = VulkanFunctions.EndCommandBuffer(state.CommandBuffer);
@@ -268,6 +285,7 @@ internal static partial class GpuBackendVulkan
         ref GpuTimelineState completion,
         ulong completionValue)
     {
+        AddTime(commands, completionValue);
         var commandInfo = new VkCommandBufferSubmitInfo
         {
             Type = VkStructureType.CommandBufferSubmitInfo,

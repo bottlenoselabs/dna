@@ -39,7 +39,14 @@ public readonly struct GpuCommandPool
 
     public GpuCommands Begin()
     {
-        GpuBackend.BeginCommands(State);
+        return Begin(false);
+    }
+
+    internal GpuCommands Begin(bool isTimed)
+    {
+        ref var state = ref State;
+        state.IsTimed = isTimed && GpuBackend.HasTimes;
+        GpuBackend.BeginCommands(ref state);
         return new GpuCommands(_id);
     }
 

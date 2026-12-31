@@ -20,6 +20,7 @@ Profiler.End();
 - **Each `Begin` needs an `End` in the same frame,** also before a `return`. One without the other fails a [check](07-logging.md#checks).
 - **A name** is UTF-8 text of up to 31 bytes. A longer one is cut.
 - **DNA times its own.** `App.BeginFrame` and `App.EndFrame` are blocks, and so are a [world](12-entities.md#systems), each of its phases and each of its systems, by their names.
+- **`GPU` is how long the GPU took for a frame,** from when it began to when it was done. It draws one frame while the game makes the next, so its time isn't a part of `Frame`'s. There's none in a browser, or with a Vulkan driver that doesn't have `VK_EXT_calibrated_timestamps`.
 - **Only the thread that runs the frames is timed.** On another thread, such as a worker, `Begin` and `End` do nothing.
 - **There's room for 256 blocks, nested 32 deep.** Past either, a block isn't timed, its time counts as that of the block it's in, and the profiler logs a warning the first time.
 
@@ -145,7 +146,7 @@ DevUi.Show(Ui.FreeArea);
 
 - **The `` ` `` key opens and closes it.** The profiler records while it's open, and the keyboard is the timeline's until you press Esc.
 - **The first row is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
-- **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't timed yet.
+- **Then come the workers,** each with its batches, and how much of the frame it was busy with them, and the GPU, which isn't shown yet.
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
 - **It changes to the newest frame about four times a second,** until you select a block.
 - **The arrow keys select a block:** left and right on its thread, up and down on another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.

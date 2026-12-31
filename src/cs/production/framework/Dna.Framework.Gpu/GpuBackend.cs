@@ -7,6 +7,8 @@ internal static class GpuBackend
 {
     private static bool _isWithoutGpu;
 
+    public static bool HasTimes => !_isWithoutGpu && GpuBackendNative.HasTimes;
+
     public static Result Initialize(in GpuOptions options)
     {
         _isWithoutGpu = GpuDevice.Api == GpuApi.None;
@@ -222,15 +224,15 @@ internal static class GpuBackend
         GpuBackendNative.ResetCommandPool(state);
     }
 
-    public static void BeginCommands(in GpuCommandPoolState state)
+    public static void BeginCommands(ref GpuCommandPoolState state)
     {
         if (_isWithoutGpu)
         {
-            GpuBackendNone.BeginCommands(state);
+            GpuBackendNone.BeginCommands(ref state);
             return;
         }
 
-        GpuBackendNative.BeginCommands(state);
+        GpuBackendNative.BeginCommands(ref state);
     }
 
     public static void EndCommands(in GpuCommandPoolState state)

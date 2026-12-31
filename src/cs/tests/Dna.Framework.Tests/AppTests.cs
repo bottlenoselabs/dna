@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -294,6 +295,36 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
+    public void GivenAProfilerThatRecords_WhenAGameRuns_ThenAFrameHasTheTimeTheGpuTook()
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone(out var hasTimes);
+        Assert.SkipUnless(hasTimes, "This computer's driver can't give the GPU's times.");
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions
+            {
+                FrameTime = TimeSpan.FromSeconds(1.0 / 60),
+                FrameCount = GpuTimedGame.FrameLimit
+            }
+        };
+        var before = Stopwatch.GetTimestamp();
+
+        Assert.Equal(0, App.Run<GpuTimedGame>(appOptions));
+
+        var after = Stopwatch.GetTimestamp();
+        ProfiledFrames.MarkNext();
+        Assert.InRange(GpuTimedGame.StartTicks, before, GpuTimedGame.EndTicks - 1);
+        Assert.InRange(GpuTimedGame.EndTicks, before, after);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
     {
         Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
@@ -484,8 +515,14 @@ public sealed class AppTests : IDisposable
 
     private static ErrorCode InitializeGpuAlone()
     {
+        return InitializeGpuAlone(out _);
+    }
+
+    private static ErrorCode InitializeGpuAlone(out bool hasTimes)
+    {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         var result = GpuDevice.Initialize(default);
+        hasTimes = GpuBackend.HasTimes;
         GpuDevice.Shutdown();
         Memory.Shutdown();
         return result.IsError ? result.Error.Code : ErrorCode.None;

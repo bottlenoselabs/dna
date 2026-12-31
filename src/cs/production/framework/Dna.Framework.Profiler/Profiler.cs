@@ -201,6 +201,7 @@ public static partial class Profiler
         else
         {
             Clear(ref state);
+            state.FirstTimedFrame = number;
         }
 
         if (state.AreFramesHeld && !state.AreFramesWantedHeld)
@@ -447,7 +448,7 @@ public static partial class Profiler
         return new ProfilerBlock(
             node.Name,
             depth,
-            (int)node.RanFrameCount,
+            (int)Math.Min(node.RanFrameCount, AverageFrameCount),
             countPerFrame,
             secondsPerFrame,
             slowestSeconds,
