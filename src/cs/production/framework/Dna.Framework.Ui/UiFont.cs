@@ -66,13 +66,28 @@ internal static class UiFont
             return glyph;
         }
 
-        if (!font.IsMissingLogged)
+        if (codePoint == Utf8.ReplacementCodePoint)
+        {
+            WarnOfBrokenText(ref font);
+        }
+        else if (!font.IsMissingLogged)
         {
             font.IsMissingLogged = true;
             Log.Warning("The Ui's fonts have no U+{0:X4}, so it draws '?' in its place: add the character to the fonts' settings, and cook the assets again."u8, codePoint);
         }
 
         return face.UnknownGlyph;
+    }
+
+    private static void WarnOfBrokenText(ref UiFontState font)
+    {
+        if (font.IsBrokenTextLogged)
+        {
+            return;
+        }
+
+        font.IsBrokenTextLogged = true;
+        Log.Warning("The Ui was given text with broken characters, so it draws '?' in place of each: check that the text is UTF-8, and that it isn't cut in the middle of a character."u8);
     }
 
     public static int GetShownCodePoint(UiTextStyle style, int codePoint)

@@ -305,6 +305,23 @@ public sealed class UiTextTests : IDisposable
     }
 
     [Fact]
+    public void WhenBrokenTextAndAMissingCharacterAreAdded_ThenEachHasAWarningOfItsOwn()
+    {
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+        ReadOnlySpan<byte> broken = [(byte)'A', 0xE2, 0x82, (byte)'B'];
+
+        AddValue(Inset, broken, WhiteColor);
+        AddValue(Inset, broken, WhiteColor);
+        AddValue(Inset, "≈"u8, WhiteColor);
+
+        Assert.Equal(2, LogMessages.Messages.Count);
+        Assert.Contains("broken characters", LogMessages.Messages[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("fonts", LogMessages.Messages[0], StringComparison.Ordinal);
+        Assert.Contains("U+2248", LogMessages.Messages[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void WhenTextWithABrokenCharacterIsMeasured_ThenAllOfItCounts()
     {
         InitializeOrSkip();
