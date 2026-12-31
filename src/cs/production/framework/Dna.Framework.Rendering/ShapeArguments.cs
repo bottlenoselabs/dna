@@ -15,4 +15,5 @@ internal struct ShapeArguments
     public ulong Sampler;
     public Vector2 ImageSize;
     public float ConvertsToLinear;
+    public int FirstShape;
 }

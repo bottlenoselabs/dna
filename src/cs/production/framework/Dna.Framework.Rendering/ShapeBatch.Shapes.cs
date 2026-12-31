@@ -175,6 +175,12 @@ public partial struct ShapeBatch
         ShapeCap cap,
         in ShapeOptions options)
     {
+        if (cap == ShapeCap.Square)
+        {
+            Checks.Fail("ShapeBatch.AddArc takes round or flat ends: only a path has square ones."u8);
+            return;
+        }
+
         var halfAngle = Math.Abs(endAngle - startAngle) / 2;
         var isWhole = halfAngle >= HalfAngleOfAWholeTurn;
         if (cap == ShapeCap.Flat && halfAngle == 0)

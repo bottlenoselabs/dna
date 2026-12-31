@@ -16,5 +16,6 @@ internal enum ShapeKind : uint
     Star,
     Triangle,
     RoundArc,
-    FlatArc
+    FlatArc,
+    PathSegment
 }

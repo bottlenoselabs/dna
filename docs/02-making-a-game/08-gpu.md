@@ -337,7 +337,7 @@ image.Store(position, color);
 
 ## Shapes
 
-A `ShapeBatch` draws rectangles, circles, ellipses, lines, triangles, polygons, stars, arcs and pies with smooth edges. A shape is flat, and lies on a plane that can be anywhere in the world:
+A `ShapeBatch` draws rectangles, circles, ellipses, lines, paths, triangles, polygons, stars, arcs and pies with smooth edges. A shape is flat, and lies on a plane that can be anywhere in the world:
 
 ```csharp
 var batchOptions = new ShapeBatchOptions
@@ -364,7 +364,9 @@ shapes.Draw(commands, worldToClip, imageSize);
 - **Angles** are in radians, from the plane's X towards its Y. `Rotation` turns any shape around its center.
 - **`AddPolygon`** draws a triangle, hexagon or other shape with equal sides. Its `radius` is from its center to a corner, and one corner points along the plane's Y, as a star's point does.
 - **A `cornerRadius`** makes corners round, until the shape is a circle. `ShapeCorners` gives a rectangle a radius, or a cut, for each corner. Its top is where Y is largest.
-- **`WidthUnit`** says whether borders and lines have a width in pixels or in the plane's units. A border is inside its shape.
+- **`AddPath`** draws a line through many points. `ShapePathOptions` says how its corners and ends look, and whether it's closed. Each of its segments counts as a shape in `MaximumShapeCount`, and a path that doesn't fit is left out whole.
+- **A see-through path** is darker where it crosses itself.
+- **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
 - **A ring,** which is a circle without a `Color`, counts as 16 shapes in `MaximumShapeCount`.
 - **A plane that's seen exactly from its side** shows nothing.

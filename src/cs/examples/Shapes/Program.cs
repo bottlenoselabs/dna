@@ -8,7 +8,7 @@ var appOptions = new AppOptions
     Id = "bottlenoselabs.shapes"u8,
     Version = GameBuild.Version,
     Title = "DNA shapes"u8,
-    Width = 1120,
-    Height = 960
+    Width = 1408,
+    Height = 768
 };
 return App.Run<ShapesGame>(appOptions);
