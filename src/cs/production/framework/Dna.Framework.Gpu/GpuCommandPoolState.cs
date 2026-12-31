@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [StructLayout(LayoutKind.Auto)]
 internal partial struct GpuCommandPoolState
 {
+    public bool IsTimed;
     public bool IsInRenderPass;
     public bool HasColor;
     public bool HasDepth;

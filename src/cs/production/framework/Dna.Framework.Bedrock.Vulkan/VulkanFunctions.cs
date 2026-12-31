@@ -189,6 +189,20 @@ internal static class VulkanFunctions
 
     public static delegate* unmanaged[SuppressGCTransition]<nint, uint, uint, uint, void> CmdDispatchUnchecked;
 
+    public static delegate* unmanaged<nint, uint*, uint*, int> GetPhysicalDeviceCalibrateableTimeDomains;
+
+    public static delegate* unmanaged<nint, uint, VkCalibratedTimestampInfo*, ulong*, ulong*, int> GetCalibratedTimestamps;
+
+    public static delegate* unmanaged<nint, VkQueryPoolCreateInfo*, void*, ulong*, int> CreateQueryPool;
+
+    public static delegate* unmanaged<nint, ulong, void*, void> DestroyQueryPool;
+
+    public static delegate* unmanaged<nint, ulong, uint, uint, nuint, void*, ulong, uint, int> GetQueryPoolResults;
+
+    public static delegate* unmanaged<nint, ulong, uint, uint, void> CmdResetQueryPool;
+
+    public static delegate* unmanaged<nint, ulong, ulong, uint, void> CmdWriteTimestamp2;
+
     public static bool LoadGlobal()
     {
         if (!VulkanLoader.Load())
@@ -240,6 +254,28 @@ internal static class VulkanFunctions
             GetPhysicalDeviceSurfaceSupport != null &&
             GetPhysicalDeviceSurfaceCapabilities != null &&
             GetPhysicalDeviceSurfaceFormats != null;
+    }
+
+    public static bool LoadTimeDomains(nint instance)
+    {
+        GetPhysicalDeviceCalibrateableTimeDomains = (delegate* unmanaged<nint, uint*, uint*, int>)VulkanLoader.GetFunction(instance, "vkGetPhysicalDeviceCalibrateableTimeDomainsEXT"u8);
+        return GetPhysicalDeviceCalibrateableTimeDomains != null;
+    }
+
+    public static bool LoadTimes(nint device)
+    {
+        GetCalibratedTimestamps = (delegate* unmanaged<nint, uint, VkCalibratedTimestampInfo*, ulong*, ulong*, int>)GetDeviceFunction(device, "vkGetCalibratedTimestampsEXT"u8);
+        CreateQueryPool = (delegate* unmanaged<nint, VkQueryPoolCreateInfo*, void*, ulong*, int>)GetDeviceFunction(device, "vkCreateQueryPool"u8);
+        DestroyQueryPool = (delegate* unmanaged<nint, ulong, void*, void>)GetDeviceFunction(device, "vkDestroyQueryPool"u8);
+        GetQueryPoolResults = (delegate* unmanaged<nint, ulong, uint, uint, nuint, void*, ulong, uint, int>)GetDeviceFunction(device, "vkGetQueryPoolResults"u8);
+        CmdResetQueryPool = (delegate* unmanaged<nint, ulong, uint, uint, void>)GetDeviceFunction(device, "vkCmdResetQueryPool"u8);
+        CmdWriteTimestamp2 = (delegate* unmanaged<nint, ulong, ulong, uint, void>)GetDeviceFunction(device, "vkCmdWriteTimestamp2"u8);
+        return GetCalibratedTimestamps != null &&
+            CreateQueryPool != null &&
+            DestroyQueryPool != null &&
+            GetQueryPoolResults != null &&
+            CmdResetQueryPool != null &&
+            CmdWriteTimestamp2 != null;
     }
 
     public static bool LoadSwapchain(nint device)

@@ -44,6 +44,8 @@ public static class GpuDevice
 
     internal static ObjectPoolBounded<GpuCommandPoolState> CommandPools { get; private set; }
 
+    internal static ref GpuTimesState Times => ref State.Times;
+
     private static ref GpuDeviceState State
     {
         get

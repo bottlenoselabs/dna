@@ -7,6 +7,8 @@ internal static partial class GpuBackendWeb
 {
     public const GpuApi Api = GpuApi.WebGpu;
 
+    public static bool HasTimes => false;
+
     private const int ArgumentsAlignment = 256;
 
     private static MemoryAllocator _allocator;
@@ -137,7 +139,7 @@ internal static partial class GpuBackendWeb
     {
     }
 
-    public static void BeginCommands(in GpuCommandPoolState state)
+    public static void BeginCommands(ref GpuCommandPoolState state)
     {
         WebGpu.BeginCommands(state.Commands);
     }
@@ -250,6 +252,11 @@ internal static partial class GpuBackendWeb
 
     public static void ReleaseFrame(in GpuTextureState state)
     {
+    }
+
+    public static bool TryFinishTime(ref GpuTimeSlot slot)
+    {
+        return false;
     }
 
     public static void Submit(

@@ -162,7 +162,7 @@ internal static class GpuBackendNone
     {
     }
 
-    public static void BeginCommands(in GpuCommandPoolState state)
+    public static void BeginCommands(ref GpuCommandPoolState state)
     {
     }
 

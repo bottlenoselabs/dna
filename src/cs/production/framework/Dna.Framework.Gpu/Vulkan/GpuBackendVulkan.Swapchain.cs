@@ -141,6 +141,7 @@ internal static partial class GpuBackendVulkan
         ulong completionValue,
         TimeSpan minimumFrameTime)
     {
+        AddTime(commands, completionValue);
         ref var image = ref _swapchainImages[(int)frame.SwapchainImage];
         ref var acquire = ref _acquireSemaphores[_acquiredSemaphore];
         Span<VkCommandBufferSubmitInfo> commandInfos = stackalloc VkCommandBufferSubmitInfo[3];

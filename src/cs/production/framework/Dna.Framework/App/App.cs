@@ -164,6 +164,11 @@ public static class App
         Profiler.Begin("App.BeginFrame"u8);
         var isBegun = TryBeginFrame(out frame);
         Profiler.End();
+        if (isBegun)
+        {
+            ReadGpuTimes();
+        }
+
         return isBegun;
     }
 
@@ -342,7 +347,7 @@ public static class App
             Stack = record.Stack,
             RenderTexture = record.RenderTexture,
             ElapsedTime = elapsedTime,
-            Commands = record.CommandPool.Begin(),
+            Commands = record.CommandPool.Begin(Profiler.IsRecording),
             SwapchainFrame = swapchainFrame,
             RenderTarget = GetRenderTarget(swapchainFrame, record.RenderTexture),
             IsStateChecked = _recording.IsAlive || _replay.IsAlive
@@ -361,6 +366,20 @@ public static class App
 
         frame = new AppFrame(frameNumber);
         return true;
+    }
+
+    private static void ReadGpuTimes()
+    {
+        if (!Profiler.IsEnabled || GpuTimes.AreAllTaken)
+        {
+            return;
+        }
+
+        var lastFinishedFrame = (ulong)LastFinishedFrame;
+        while (GpuTimes.TryTake(lastFinishedFrame, out var time))
+        {
+            Profiler.AddGpuTime((long)time.CompletionValue, time.StartTicks, time.EndTicks);
+        }
     }
 
     private static void SubmitFrame(long number)
@@ -864,6 +883,11 @@ public static class App
         if (!_frames.IsAlive)
         {
             return;
+        }
+
+        if (Profiler.IsEnabled)
+        {
+            GpuTimes.Clear();
         }
 
         foreach (ref var frame in _frames.AsSpan())

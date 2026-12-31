@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GpuBackendMetal
+internal static partial class GpuBackendMetal
 {
     public const GpuApi Api = GpuApi.Metal;
 
@@ -368,7 +368,7 @@ internal static class GpuBackendMetal
         ObjectiveC.SendVoid(state.Allocator, MetalSelectors.Reset);
     }
 
-    public static void BeginCommands(in GpuCommandPoolState state)
+    public static void BeginCommands(ref GpuCommandPoolState state)
     {
         ObjectiveC.SendVoid(state.CommandBuffer, MetalSelectors.BeginCommandBufferWithAllocator, state.Allocator);
     }
@@ -607,7 +607,7 @@ internal static class GpuBackendMetal
         ref GpuTimelineState completion,
         ulong completionValue)
     {
-        Commit(commands);
+        Commit(commands, completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
     }
 
@@ -620,7 +620,7 @@ internal static class GpuBackendMetal
     {
         var drawable = frame.Drawable;
         ObjectiveC.SendVoid(_queue, MetalSelectors.WaitForDrawable, drawable);
-        Commit(commands);
+        Commit(commands, completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalEventValue, completion.SharedEvent, (nint)completionValue);
         ObjectiveC.SendVoid(_queue, MetalSelectors.SignalDrawable, drawable);
         SetDrawableCount(minimumFrameTime > TimeSpan.Zero ? PacedDrawableCount : DefaultDrawableCount);
@@ -974,7 +974,7 @@ internal static class GpuBackendMetal
             return;
         }
 
-        BeginCommands(commands);
+        BeginCommands(ref commands);
         CopyToHeap(commands, texture, heap);
         EndCommands(commands);
         Commit(commands);
@@ -1019,6 +1019,21 @@ internal static class GpuBackendMetal
     {
         var commandBuffer = commands.CommandBuffer;
         ObjectiveC.SendVoid(_queue, MetalSelectors.CommitCount, (nint)(&commandBuffer), 1);
+    }
+
+    private static void Commit(in GpuCommandPoolState commands, ulong completionValue)
+    {
+        if (commands.IsTimed)
+        {
+            ref var slot = ref GpuTimes.Add(completionValue);
+            if (!Unsafe.IsNullRef(ref slot))
+            {
+                CommitTimed(commands.CommandBuffer, ref slot);
+                return;
+            }
+        }
+
+        Commit(commands);
     }
 
     private static nint BeginComputing(in GpuCommandPoolState state, nint stage)

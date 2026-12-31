@@ -18,6 +18,7 @@ internal static class Vulkan
     private const int LayerNotPresent = -6;
     private const uint DeviceLocalHeap = 1;
     private const uint GraphicsAndComputeQueue = 1 | 2;
+    private const int MaximumQueueFamilyCount = 16;
     private const uint IntegratedGpu = 1;
     private const uint DiscreteGpu = 2;
     private const int StorageImageWriteWithoutFormat = 32;
@@ -105,6 +106,7 @@ internal static class Vulkan
         }
 
         Queue = queue;
+        VulkanTimes.Load(properties);
         IsIntegrated = properties.DeviceType == IntegratedGpu;
         ReadOnlySpan<byte> limits = properties.Rest;
         MaximumGroupInvocations = (int)BinaryPrimitives.ReadUInt32LittleEndian(limits[GroupInvocationsOffset..]);
@@ -147,6 +149,7 @@ internal static class Vulkan
         Instance = 0;
         QueueFamily = 0;
         IsIntegrated = false;
+        VulkanTimes.Reset();
         MaximumGroupInvocations = 0;
         MaximumGroupWidth = 0;
         MaximumGroupHeight = 0;
@@ -184,6 +187,37 @@ internal static class Vulkan
         }
 
         return largest;
+    }
+
+    public static bool HasDeviceExtension(nint physicalDevice, ReadOnlySpan<byte> name)
+    {
+        var count = CountDeviceExtensions(physicalDevice);
+
+        if (count == 0)
+        {
+            return false;
+        }
+
+        var block = Memory.Allocator.Allocate<VkExtensionProperties>((int)count);
+        var extensions = block.AsSpan<VkExtensionProperties>();
+        fixed (VkExtensionProperties* extensionsPointer = extensions)
+        {
+            unsafe
+            {
+                _ = VulkanFunctions.EnumerateDeviceExtensionProperties(physicalDevice, null, &count, extensionsPointer);
+            }
+        }
+
+        var isFound = HasExtension(extensions[..(int)count], name);
+        Memory.Allocator.Free(block);
+        return isFound;
+    }
+
+    public static uint ReadTimestampValidBitCount()
+    {
+        Span<VkQueueFamilyProperties> families = stackalloc VkQueueFamilyProperties[MaximumQueueFamilyCount];
+        _ = ReadQueueFamilies(PhysicalDevice, families);
+        return families[(int)QueueFamily].TimestampValidBits;
     }
 
     private static void GetMemoryProperties(out VkPhysicalDeviceMemoryProperties memoryProperties)
@@ -457,22 +491,25 @@ internal static class Vulkan
         };
     }
 
-    private static bool FindQueueFamily(nint physicalDevice, out uint queueFamily)
+    private static int ReadQueueFamilies(nint physicalDevice, Span<VkQueueFamilyProperties> families)
     {
-        queueFamily = 0;
-        const int maximumCount = 16;
-        Span<VkQueueFamilyProperties> families = stackalloc VkQueueFamilyProperties[maximumCount];
-        var count = 0u;
+        var count = (uint)families.Length;
         fixed (VkQueueFamilyProperties* familiesPointer = families)
         {
             unsafe
             {
-                VulkanFunctions.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &count, null);
-                count = Math.Min(count, maximumCount);
                 VulkanFunctions.GetPhysicalDeviceQueueFamilyProperties(physicalDevice, &count, familiesPointer);
             }
         }
 
+        return (int)count;
+    }
+
+    private static bool FindQueueFamily(nint physicalDevice, out uint queueFamily)
+    {
+        queueFamily = 0;
+        Span<VkQueueFamilyProperties> families = stackalloc VkQueueFamilyProperties[MaximumQueueFamilyCount];
+        var count = ReadQueueFamilies(physicalDevice, families);
         for (var i = 0; i < count; i++)
         {
             if ((families[i].QueueFlags & GraphicsAndComputeQueue) == GraphicsAndComputeQueue && CanPresent(physicalDevice, (uint)i))
@@ -522,17 +559,30 @@ internal static class Vulkan
             QueueCount = 1,
             QueuePriorities = &priority
         };
+        Span<nint> extensions = stackalloc nint[2];
+        var extensionCount = 0;
         fixed (byte* swapchain = "VK_KHR_swapchain"u8)
+        fixed (byte* calibratedTimestamps = VulkanTimes.Extension)
+        fixed (nint* extensionsPointer = extensions)
         {
-            var extension = (nint)swapchain;
+            if (Surface != 0)
+            {
+                extensions[extensionCount++] = (nint)swapchain;
+            }
+
+            if (VulkanTimes.Find())
+            {
+                extensions[extensionCount++] = (nint)calibratedTimestamps;
+            }
+
             var deviceInfo = new VkDeviceCreateInfo
             {
                 Type = VkStructureType.DeviceCreateInfo,
                 Next = &features,
                 QueueCreateInfoCount = 1,
                 QueueCreateInfos = &queueInfo,
-                EnabledExtensionCount = Surface != 0 ? 1u : 0u,
-                EnabledExtensionNames = (byte**)&extension
+                EnabledExtensionCount = (uint)extensionCount,
+                EnabledExtensionNames = (byte**)extensionsPointer
             };
             nint device = 0;
             unsafe
@@ -651,30 +701,6 @@ internal static class Vulkan
             unsafe
             {
                 _ = VulkanFunctions.EnumerateInstanceExtensionProperties(null, &count, extensionsPointer);
-            }
-        }
-
-        var isFound = HasExtension(extensions[..(int)count], name);
-        Memory.Allocator.Free(block);
-        return isFound;
-    }
-
-    private static bool HasDeviceExtension(nint physicalDevice, ReadOnlySpan<byte> name)
-    {
-        var count = CountDeviceExtensions(physicalDevice);
-
-        if (count == 0)
-        {
-            return false;
-        }
-
-        var block = Memory.Allocator.Allocate<VkExtensionProperties>((int)count);
-        var extensions = block.AsSpan<VkExtensionProperties>();
-        fixed (VkExtensionProperties* extensionsPointer = extensions)
-        {
-            unsafe
-            {
-                _ = VulkanFunctions.EnumerateDeviceExtensionProperties(physicalDevice, null, &count, extensionsPointer);
             }
         }
 

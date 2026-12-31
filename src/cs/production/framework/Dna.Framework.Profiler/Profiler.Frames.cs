@@ -200,6 +200,8 @@ public static partial class Profiler
         ref var frame = ref GetFrame(ref state, state.FrameNumber);
         frame.StartTicks = state.FrameStartTicks;
         frame.EndTicks = endTicks;
+        frame.GpuStartTicks = 0;
+        frame.GpuEndTicks = 0;
         ReadEventCounts(ref state, ref frame.EventCounts);
     }
 

@@ -7,5 +7,7 @@ internal struct ProfilerFrame
 {
     public long StartTicks;
     public long EndTicks;
+    public long GpuStartTicks;
+    public long GpuEndTicks;
     public ProfilerEventCounts EventCounts;
 }
