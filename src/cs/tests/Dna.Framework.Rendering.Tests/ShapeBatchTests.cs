@@ -660,7 +660,7 @@ public sealed class ShapeBatchTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = WhiteColor,
+            ClearColor = new ColorSrgb(255, 255, 255),
             DepthTarget = _depth,
             ClearDepth = ClearDepth
         };

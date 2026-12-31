@@ -80,12 +80,13 @@ internal static partial class GpuBackendVulkan
         ref var size = ref state.HasColor ? ref renderPass.ColorTarget.State : ref renderPass.DepthTarget.State;
         var commands = state.CommandBuffer;
         Barrier(commands);
+        var clearValues = renderPass.GetClearValues();
         var clearColor = new VkClearValue
         {
-            RedOrDepth = renderPass.ClearColor.X,
-            Green = renderPass.ClearColor.Y,
-            Blue = renderPass.ClearColor.Z,
-            Alpha = renderPass.ClearColor.W
+            RedOrDepth = clearValues.X,
+            Green = clearValues.Y,
+            Blue = clearValues.Z,
+            Alpha = clearValues.W
         };
         var colorAttachment = new VkRenderingAttachmentInfo
         {

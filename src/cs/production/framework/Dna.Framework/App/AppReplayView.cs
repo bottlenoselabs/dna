@@ -7,7 +7,7 @@ internal struct AppReplayView
 {
     private const int VertexCount = 3;
 
-    private static readonly Vector4 BarColor = new(0, 0, 0, 1);
+    private static readonly ColorSrgb BarColor = new(0, 0, 0);
 
     private GpuSampler _sampler;
     private GpuRenderPipeline _pipeline;

@@ -30,6 +30,7 @@
     <Project Path="production/framework/Dna.Framework.Bedrock.WebGpu/Dna.Framework.Bedrock.WebGpu.csproj" />
     <Project Path="production/framework/Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <Project Path="production/framework/Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
+    <Project Path="production/framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
     <Project Path="production/framework/Dna.Framework.Display/Dna.Framework.Display.csproj" />
     <Project Path="production/framework/Dna.Framework.Entities/Dna.Framework.Entities.csproj" />
     <Project Path="production/framework/Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
@@ -69,6 +70,7 @@
     <Project Path="tests/Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Bedrock.Tests/Dna.Framework.Bedrock.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Colors.Tests/Dna.Framework.Colors.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Display.Tests/Dna.Framework.Display.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Entities.Tests/Dna.Framework.Entities.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />

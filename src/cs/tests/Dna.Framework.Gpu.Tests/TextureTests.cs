@@ -239,7 +239,7 @@ public sealed class TextureTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = target,
-            ClearColor = Vector4.One
+            ClearColor = new ColorSrgb(255, 255, 255)
         };
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);

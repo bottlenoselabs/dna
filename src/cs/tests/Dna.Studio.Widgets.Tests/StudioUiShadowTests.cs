@@ -405,7 +405,7 @@ public sealed class StudioUiShadowTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new Vector4(1, 1, 1, 1)
+            ClearColor = new ColorSrgb(255, 255, 255)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

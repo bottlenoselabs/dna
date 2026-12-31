@@ -218,7 +218,7 @@ public sealed class InstanceTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new Vector4(0, 0, 0, 1)
+            ClearColor = new ColorSrgb(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(_pipeline);

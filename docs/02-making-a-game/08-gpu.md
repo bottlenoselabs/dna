@@ -359,7 +359,7 @@ shapes.Draw(commands, worldToClip, imageSize);
 
 - **Add the planes and shapes again in each frame,** because `Draw` forgets them. Draw a batch once in a frame, and make another batch for a second draw.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
-- **Colors** are in sRGB, unlike a `ClearColor`.
+- **Colors** are in sRGB, as a `ClearColor` is.
 - **A `default` plane** is the world's X and Y.
 - **`WidthUnit`** says whether borders and lines have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.

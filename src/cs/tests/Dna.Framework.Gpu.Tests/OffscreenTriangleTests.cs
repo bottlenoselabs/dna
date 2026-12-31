@@ -14,7 +14,7 @@ public sealed class OffscreenTriangleTests : IDisposable
     private const long VerticesOffset = 256;
 
     private static readonly Vector4 TriangleColor = new(1, 0, 0, 1);
-    private static readonly Vector4 ClearColor = new(0, 0, 1, 1);
+    private static readonly ColorSrgb ClearColor = new(0, 0, 255);
 
     public void Dispose()
     {

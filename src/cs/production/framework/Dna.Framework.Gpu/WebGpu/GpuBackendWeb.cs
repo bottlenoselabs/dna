@@ -150,7 +150,7 @@ internal static partial class GpuBackendWeb
 
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
     {
-        var color = renderPass.ClearColor;
+        var color = renderPass.GetClearValues();
         var isTexture = state.HasColor && !renderPass.ColorTarget.State.IsSwapchain;
         WebGpu.BeginRenderPass(
             state.Commands,

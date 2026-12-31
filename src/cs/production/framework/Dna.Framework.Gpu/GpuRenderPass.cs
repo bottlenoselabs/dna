@@ -9,11 +9,17 @@ public readonly struct GpuRenderPass
 {
     public GpuTexture ColorTarget { get; init; }
 
-    public Vector4 ClearColor { get; init; }
+    public ColorSrgb ClearColor { get; init; }
 
     public GpuTexture DepthTarget { get; init; }
 
     public float ClearDepth { get; init; }
 
     public bool IsDepthKept { get; init; }
+
+    internal Vector4 GetClearValues()
+    {
+        var convertsToSrgb = !ColorTarget.IsNone && ColorTarget.Format is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
+        return convertsToSrgb ? ClearColor.ToLinear() : ClearColor.ToVector4();
+    }
 }

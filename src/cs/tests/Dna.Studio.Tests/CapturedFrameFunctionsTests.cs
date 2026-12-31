@@ -65,7 +65,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         Capture();
         var before = ReadPixels(_frame.Picture);
 
-        Clear(_run.View.Shown, new Vector4(0, 1, 0, 1));
+        Clear(_run.View.Shown, new ColorSrgb(0, 255, 0));
 
         Assert.NotEqual(before, ReadPixels(_run.View.Shown));
         Assert.Equal(before, ReadPixels(_frame.Picture));
@@ -267,7 +267,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         return png;
     }
 
-    private static void Clear(GpuTexture texture, Vector4 color)
+    private static void Clear(GpuTexture texture, ColorSrgb color)
     {
         var commandPool = GpuDevice.CreateCommandPool().Value;
         var completion = GpuDevice.CreateTimeline().Value;
@@ -310,7 +310,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         Assert.SkipUnless(GpuSharedTextures.IsSupported, "Textures are only shared between programs with Metal.");
         Assert.False(GpuSharedTextures.Create(width, height, out _run.View.Textures).IsError);
         _run.View.ShownFrame = 1;
-        Clear(_run.View.Shown, new Vector4(1, 0.5f, 0, 1));
+        Clear(_run.View.Shown, new ColorSrgb(255, 188, 0));
         var options = new ChildProgramOptions { IsOutputRead = true };
         var command = $"sh\n-c\ncd '{_folder.FullName}'; while read line; do echo $line >> requests; done";
         _run.Program = ChildProgram.Create(Encoding.UTF8.GetBytes(command), options).Value;

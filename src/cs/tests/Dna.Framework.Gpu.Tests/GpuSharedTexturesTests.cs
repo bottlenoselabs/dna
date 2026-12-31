@@ -36,7 +36,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
 
         for (var i = 0; i < GpuSharedTextures.Count; i++)
         {
-            Clear(_lent[i], new Vector4(i % 2, i / 2 % 2, i / 4, 1));
+            Clear(_lent[i], new ColorSrgb(GetByte(i % 2), GetByte(i / 2 % 2), GetByte(i / 4)));
         }
 
         for (var i = 0; i < GpuSharedTextures.Count; i++)
@@ -127,7 +127,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
         return (byte)(value * 255);
     }
 
-    private static void Clear(GpuTexture texture, Vector4 color)
+    private static void Clear(GpuTexture texture, ColorSrgb color)
     {
         var completion = GpuDevice.CreateTimeline().Value;
         var commandPool = GpuDevice.CreateCommandPool().Value;

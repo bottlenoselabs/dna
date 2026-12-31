@@ -7,7 +7,7 @@ internal struct ArenaOSGame : IApp
 {
     private const int StepsPerSecond = 60;
 
-    private static readonly Vector4 BackgroundColor = new(0.007f, 0.009f, 0.016f, 1);
+    private static readonly ColorSrgb BackgroundColor = new(20, 24, 34);
 
     public static int Run()
     {
