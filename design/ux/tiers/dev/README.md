@@ -53,6 +53,7 @@ On a console devkit there may be no mouse and no keyboard. So:
 - **Nothing needs typing.** `DevConsole` takes typed commands when there is a keyboard and offers a list of pinned and recent commands when there is not. Anything that needs real text entry belongs in Studio.
 - **One thing has focus.** At most one Dev surface takes input, and it shows a 2px `accent` outline. Stats and graphs are passive: they never take focus.
 - **Opening is a deliberate chord.** The debug menu opens with `` ` `` on a keyboard, or a controller chord a player would not press by accident (both sticks pressed, for now). The same chord closes it.
+- **The menu switches, a window shows.** There is one `DevMenu`. A `DevWindow` holds one tool's output and is opened by a row in the menu. A menu never goes in a window: rows that toggle, such as cheats, are a submenu.
 - **Everything is reached from the debug menu.** Each overlay is a row in `DevMenu`, and each profile view is its own row under Profile. Nothing else has its own key, and no surface has a button that switches it to another.
 - **The same keys everywhere.** In a profile view, `` ` `` closes the view and back only gives input back to the game. On a controller the Menu button pauses and resumes; the chord closes.
 - **A closed menu collapses to its title bar.** The bar sits in the top right corner, where the menu opens, with the frame time, the frame rate and the key that opens the menu, so the essentials stay in view while playing. A row in the menu hides the bar too.

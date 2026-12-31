@@ -47,7 +47,7 @@
 .dv-window__close:hover{color:var(--text);background:var(--dv-panel)}
 .dv-window__close:focus-visible{outline:2px solid var(--accent)}
 .dv-window__body{display:flex;flex-direction:column}
-.dv-window__body>.dv-console,.dv-window__body>.dv-menu{border:0;border-radius:0;width:100%}
+.dv-window__body>.dv-console{border:0;border-radius:0;width:100%}
 .dv-menu{display:flex;flex-direction:column;width:calc(320*var(--px));max-width:100%;background:var(--dv-panel);border:1px solid var(--border-strong);border-radius:var(--radius-md);overflow:hidden}
 .dv-menu:focus{outline:none}
 .dv-menu:focus-visible,.dv-console__cmds:focus-visible{outline:2px solid var(--accent);outline-offset:0}
