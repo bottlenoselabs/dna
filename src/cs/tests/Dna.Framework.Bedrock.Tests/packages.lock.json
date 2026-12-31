@@ -130,6 +130,12 @@
         }
       },
       "bottlenoselabs.Dna.Framework.Bedrock": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
+        }
+      },
+      "bottlenoselabs.Dna.Framework.Text": {
         "type": "Project"
       }
     }

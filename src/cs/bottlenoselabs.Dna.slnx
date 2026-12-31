@@ -51,6 +51,7 @@
     <Project Path="production/framework/Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
     <Project Path="production/framework/Dna.Framework.Rendering/Dna.Framework.Rendering.csproj" />
     <Project Path="production/framework/Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
+    <Project Path="production/framework/Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <Project Path="production/framework/Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
     <Project Path="production/framework/Dna.Framework.Time/Dna.Framework.Time.csproj" />
     <Project Path="production/framework/Dna.Framework.Ui/Dna.Framework.Ui.csproj" />
@@ -95,6 +96,7 @@
     <Project Path="tests/Dna.Framework.Profiler.Tests/Dna.Framework.Profiler.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Rendering.Tests/Dna.Framework.Rendering.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Strings.Tests/Dna.Framework.Strings.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Text.Tests/Dna.Framework.Text.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Threads.Tests/Dna.Framework.Threads.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Time.Tests/Dna.Framework.Time.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Dev.Tests/Dna.Framework.Ui.Dev.Tests.csproj" />

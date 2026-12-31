@@ -40,6 +40,7 @@
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
+    <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
   </ItemGroup>
 
   <ItemGroup>
