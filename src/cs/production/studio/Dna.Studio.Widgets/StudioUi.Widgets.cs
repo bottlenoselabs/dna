@@ -447,7 +447,7 @@ public static partial class StudioUi
             return line[..space];
         }
 
-        var length = Math.Max(fitting, FindNextCharacter(line, 0));
+        var length = Math.Max(fitting, Utf8.FindNextCharacter(line, 0));
         remaining = remaining[length..];
         return line[..length];
     }

@@ -49,7 +49,7 @@ public static partial class Assets
         var utf8 = path.AsUtf8();
         for (var i = 0; i < utf8.Length; i++)
         {
-            destination[i] = Files.ToLowerCase(utf8[i]);
+            destination[i] = Utf8.ToLowerAscii(utf8[i]);
         }
 
         return utf8.Length;

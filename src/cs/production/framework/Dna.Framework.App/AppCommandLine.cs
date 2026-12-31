@@ -81,7 +81,7 @@ internal ref struct AppCommandLine
 
             if (name.SequenceEqual("--host"u8))
             {
-                var hasPort = equals >= 0 || (!arguments.IsEmpty && IsDigits(arguments[..1]));
+                var hasPort = equals >= 0 || (!arguments.IsEmpty && Utf8.IsDigits(arguments[..1]));
                 var port = hasPort && equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
                 if (!ReadHost(hasPort, port, ref commandLine))
                 {
@@ -202,7 +202,7 @@ internal ref struct AppCommandLine
             return true;
         }
 
-        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long port) != value.Length || port is < 1 or > ushort.MaxValue)
+        if (!Utf8.IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long port) != value.Length || port is < 1 or > ushort.MaxValue)
         {
             return false;
         }
@@ -214,7 +214,7 @@ internal ref struct AppCommandLine
     private static bool ReadNetworkDelay(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
     {
         const int mostMilliseconds = 400;
-        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long milliseconds) != value.Length || milliseconds > mostMilliseconds)
+        if (!Utf8.IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long milliseconds) != value.Length || milliseconds > mostMilliseconds)
         {
             return false;
         }
@@ -225,7 +225,7 @@ internal ref struct AppCommandLine
 
     private static bool ReadFrameCount(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
     {
-        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length)
+        if (!Utf8.IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length)
         {
             return false;
         }
@@ -237,7 +237,7 @@ internal ref struct AppCommandLine
 
     private static bool ReadWorkerThreadCount(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
     {
-        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length || count > Jobs.MaximumWorkerThreadCount)
+        if (!Utf8.IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long count) != value.Length || count > Jobs.MaximumWorkerThreadCount)
         {
             return false;
         }
@@ -248,7 +248,7 @@ internal ref struct AppCommandLine
 
     private static bool ReadImageInterval(ReadOnlySpan<byte> value, ref AppCommandLine commandLine)
     {
-        if (!IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
+        if (!Utf8.IsDigits(value) || value.IsEmpty || Utf8.ReadInteger(value, out long interval) != value.Length || interval < 1)
         {
             return false;
         }
@@ -267,19 +267,6 @@ internal ref struct AppCommandLine
 
         commandLine.HasFrameTime = true;
         commandLine.FrameTime = frameTime;
-        return true;
-    }
-
-    private static bool IsDigits(ReadOnlySpan<byte> text)
-    {
-        foreach (var character in text)
-        {
-            if ((uint)(character - '0') > 9)
-            {
-                return false;
-            }
-        }
-
         return true;
     }
 }

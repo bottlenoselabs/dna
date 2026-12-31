@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -17,7 +19,7 @@ public static class Utf8
         out bool isWhole)
     {
         var length = Math.Min(utf8.Length, destination.Length);
-        while (length > 0 && length < utf8.Length && (utf8[length] & 0xC0) == 0x80)
+        while (length > 0 && length < utf8.Length && IsContinuationByte(utf8[length]))
         {
             length--;
         }
@@ -155,20 +157,49 @@ public static class Utf8
         return false;
     }
 
-    private static byte ToLowerAscii(byte value)
+    public static byte ToLowerAscii(byte value)
     {
         return value is >= (byte)'A' and <= (byte)'Z' ? (byte)(value + ('a' - 'A')) : value;
+    }
+
+    public static int ToUpper(int codePoint)
+    {
+        return Rune.IsValid(codePoint) ? Rune.ToUpperInvariant(new Rune(codePoint)).Value : codePoint;
+    }
+
+    public static bool IsDigits(ReadOnlySpan<byte> utf8)
+    {
+        foreach (var character in utf8)
+        {
+            if ((uint)(character - '0') > 9)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static int FindCharacterStart(ReadOnlySpan<byte> utf8, int index)
     {
         var start = Math.Clamp(index, 0, utf8.Length);
-        while (start > 0 && start < utf8.Length && (utf8[start] & 0xC0) == 0x80)
+        while (start > 0 && start < utf8.Length && IsContinuationByte(utf8[start]))
         {
             start--;
         }
 
         return start;
+    }
+
+    public static int FindNextCharacter(ReadOnlySpan<byte> utf8, int index)
+    {
+        var next = index + 1;
+        while (next < utf8.Length && IsContinuationByte(utf8[next]))
+        {
+            next++;
+        }
+
+        return Math.Min(next, utf8.Length);
     }
 
     public static int ReadCodePoint(
@@ -224,6 +255,11 @@ public static class Utf8
         }
 
         return code;
+    }
+
+    private static bool IsContinuationByte(byte value)
+    {
+        return (value & 0xC0) == 0x80;
     }
 
     private static int WriteCodePoint(

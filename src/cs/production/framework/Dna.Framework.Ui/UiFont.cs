@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
-using System.Text;
 
 namespace bottlenoselabs.Dna.Framework;
 
@@ -58,10 +57,10 @@ internal static class UiFont
     public static int GetGlyph(
         ref UiFontState font,
         in UiFontFaceState face,
-        Rune rune)
+        int codePoint)
     {
         var codePoints = font.CodePoints.AsSpan().Slice(face.FirstGlyph, face.GlyphCount);
-        var glyph = codePoints.BinarySearch(rune.Value);
+        var glyph = codePoints.BinarySearch(codePoint);
         if (glyph >= 0)
         {
             return glyph;
@@ -70,22 +69,22 @@ internal static class UiFont
         if (!font.IsMissingLogged)
         {
             font.IsMissingLogged = true;
-            Log.Warning("The Ui's fonts have no U+{0:X4}, so it draws '?' in its place: add the character to the fonts' settings, and cook the assets again."u8, rune.Value);
+            Log.Warning("The Ui's fonts have no U+{0:X4}, so it draws '?' in its place: add the character to the fonts' settings, and cook the assets again."u8, codePoint);
         }
 
         return face.UnknownGlyph;
     }
 
-    public static Rune GetShownRune(UiTextStyle style, Rune rune)
+    public static int GetShownCodePoint(UiTextStyle style, int codePoint)
     {
-        return style == UiTextStyle.GameLabel ? Rune.ToUpperInvariant(rune) : rune;
+        return style == UiTextStyle.GameLabel ? Utf8.ToUpper(codePoint) : codePoint;
     }
 
-    public static Vector4 GetCell(UiTextStyle style, Rune rune)
+    public static Vector4 GetCell(UiTextStyle style, int codePoint)
     {
         ref var font = ref Ui.State.Font;
         ref readonly var face = ref font.Faces[font.Styles[(int)style].Face];
-        var glyph = GetGlyph(ref font, face, rune);
+        var glyph = GetGlyph(ref font, face, codePoint);
         return UiAtlas.GetCell(font.Atlas, font.Cells[face.FirstGlyph + glyph]);
     }
 
@@ -108,15 +107,15 @@ internal static class UiFont
         var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
-            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
-            if (rune.Value == '\n')
+            var codePoint = Utf8.ReadCodePoint(remaining, out var length);
+            if (codePoint == '\n')
             {
                 width = 0;
                 lineCount++;
             }
             else
             {
-                width += font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, GetShownRune(style, rune))].Advance;
+                width += font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, GetShownCodePoint(style, codePoint))].Advance;
                 widest = Math.Max(widest, width);
             }
 
@@ -140,8 +139,8 @@ internal static class UiFont
         var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
-            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
-            var advance = font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, rune)].Advance;
+            var codePoint = Utf8.ReadCodePoint(remaining, out var length);
+            var advance = font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, codePoint)].Advance;
             if (fittedWidth + advance > width)
             {
                 break;

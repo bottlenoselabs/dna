@@ -21,7 +21,7 @@ public static partial class Strings
         var point = utf8.IndexOf((byte)'.');
         var whole = point < 0 ? utf8 : utf8[..point];
         var fraction = point < 0 ? default : utf8[(point + 1)..];
-        if ((whole.IsEmpty && fraction.IsEmpty) || !IsDigits(whole) || !IsDigits(fraction))
+        if ((whole.IsEmpty && fraction.IsEmpty) || !Utf8.IsDigits(whole) || !Utf8.IsDigits(fraction))
         {
             return false;
         }
@@ -185,19 +185,6 @@ public static partial class Strings
         }
 
         exponent += isFraction ? 0 : 1;
-    }
-
-    private static bool IsDigits(ReadOnlySpan<byte> utf8)
-    {
-        foreach (var character in utf8)
-        {
-            if ((uint)(character - '0') > 9)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static int WriteDigits(ulong value, Span<byte> destination)

@@ -232,9 +232,9 @@ public sealed class UiTextStyleTests : IDisposable
 
         foreach (var style in Enum.GetValues<UiTextStyle>())
         {
-            var questionMark = UiFont.GetCell(style, new Rune('?'));
-            Assert.Equal(questionMark, UiFont.GetCell(style, new Rune('語')));
-            Assert.NotEqual(questionMark, UiFont.GetCell(style, new Rune('A')));
+            var questionMark = UiFont.GetCell(style, '?');
+            Assert.Equal(questionMark, UiFont.GetCell(style, '語'));
+            Assert.NotEqual(questionMark, UiFont.GetCell(style, 'A'));
             _ = questionMarks.Add(questionMark);
         }
 
