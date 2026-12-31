@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Examples.Swarm;
 
-internal readonly struct DrawingBees : IDrawJob
+internal readonly struct DrawBees : IDrawJob
 {
     private const float NearestDepth = 1;
     private const float KeysPerDepth = 4096;
@@ -13,6 +13,8 @@ internal readonly struct DrawingBees : IDrawJob
     public ArrayFrozen<Bee> Bees { get; init; }
 
     public GpuRenderPipeline Pipeline { get; init; }
+
+    public UiFrameDrawer TextDrawer { get; init; }
 
     public void Draw(in DrawFrame frame)
     {
@@ -39,6 +41,7 @@ internal readonly struct DrawingBees : IDrawJob
         commands.BeginRenderPass(renderPass);
         commands.BindPipeline(Pipeline);
         commands.Draw(commands.MemoryGpu.CreateArguments(swarm).GpuAddress, CornerCount, bees.Count);
+        TextDrawer.Draw(commands);
         commands.EndRenderPass();
     }
 
@@ -64,6 +67,7 @@ internal readonly struct DrawingBees : IDrawJob
         order.Destroy();
         keys.Destroy();
     }
+
     private static float GetBrightness(in Bee bee)
     {
         return Math.Min(bee.Velocity.Length() / BrightestVelocity, 1);

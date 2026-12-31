@@ -420,17 +420,25 @@ public static partial class Ui
 
     public static void Draw(GpuCommands commands)
     {
+        CreateFrameDrawer(commands.MemoryGpu).Draw(commands);
+    }
+
+    public static UiFrameDrawer CreateFrameDrawer(MemoryAllocatorLinearGpu memory)
+    {
         ref var state = ref State;
         var order = default(ArrayBoundedInline<ShapeRun, UiShapeOrder>);
         AddRuns(ref order, -1);
         AddLayerRuns(ref order);
         var pixelsToClip = Matrix4x4.CreateScale(2 / state.ScreenSize.X, -2 / state.ScreenSize.Y, 1) * Matrix4x4.CreateTranslation(-1, 1, 0);
-        state.Shapes.DrawRuns(
-            commands,
-            pixelsToClip,
-            state.ScreenSize,
-            state.Sampler.GpuId,
-            order.AsSpan());
+        return new UiFrameDrawer
+        {
+            Shapes = state.Shapes.CreateFrameDrawer(
+                memory,
+                pixelsToClip,
+                state.ScreenSize,
+                state.Sampler.GpuId,
+                order.AsSpan())
+        };
     }
 
     public static void AddShadow(in UiRectangle caster)

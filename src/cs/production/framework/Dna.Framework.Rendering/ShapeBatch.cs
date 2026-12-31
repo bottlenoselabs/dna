@@ -12,7 +12,6 @@ public partial struct ShapeBatch
     public const int DefaultMaximumPlaneCount = 256;
 
     internal const int LargestMaximumCount = 1_000_000;
-    private const int VerticesPerShape = 6;
     private const int SlicesPerRing = 16;
 
     private GpuRenderPipeline _pipeline;
@@ -149,13 +148,26 @@ public partial struct ShapeBatch
         in Matrix4x4 worldToClip,
         Vector2 imageSize)
     {
-        var all = new ShapeRun { Count = _shapes.Count };
-        DrawRuns(
-            commands,
+        var count = _shapes.Count;
+        var all = new ShapeRun { Count = count };
+        var isWritten = TryWrite(
+            commands.MemoryGpu,
             worldToClip,
             imageSize,
-            0,
-            new ReadOnlySpan<ShapeRun>(ref all));
+            new ReadOnlySpan<ShapeRun>(ref all),
+            out var values);
+        while (isWritten && values.FirstShape < count)
+        {
+            var end = GetEndOfSamePipeline(values.FirstShape, count, out var pipeline);
+            var drawer = CreateFrameDrawer(
+                commands.MemoryGpu,
+                pipeline,
+                values,
+                end - values.FirstShape);
+            drawer.Draw(commands);
+            values.FirstShape = end;
+        }
+
         Clear();
     }
 
@@ -164,64 +176,30 @@ public partial struct ShapeBatch
         return Create(options, "uiFragmentMain"u8, hasPaths: false);
     }
 
-    internal readonly void DrawRuns(
-        GpuCommands commands,
+    internal readonly ShapeFrameDrawer CreateFrameDrawer(
+        MemoryAllocatorLinearGpu memory,
         in Matrix4x4 worldToClip,
         Vector2 imageSize,
         ulong samplerId,
         ReadOnlySpan<ShapeRun> runs)
     {
-        var count = 0;
-        foreach (var run in runs)
+        var isWritten = TryWrite(
+            memory,
+            worldToClip,
+            imageSize,
+            runs,
+            out var values);
+        if (!isWritten)
         {
-            count += run.Count;
+            return default;
         }
 
-        if (count == 0)
-        {
-            return;
-        }
-
-        var planes = commands.MemoryGpu.CreateArray<ShapePlaneAxes>(_planes.Count);
-        var shapes = commands.MemoryGpu.CreateArray<Shape>(count);
-        if (!planes.IsAlive || !shapes.IsAlive)
-        {
-            return;
-        }
-
-        _planes.AsSpan().CopyTo(planes.AsSpan());
-        var destination = shapes.AsSpan();
-        foreach (var run in runs)
-        {
-            _shapes.AsSpan().Slice(run.Start, run.Count).CopyTo(destination);
-            destination = destination[run.Count..];
-        }
-
-        var values = new ShapeArguments
-        {
-            Shapes = shapes.GetGpuSpan(),
-            Planes = planes.GetGpuSpan(),
-            WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
-            WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
-            WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
-            WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
-            Sampler = samplerId,
-            ImageSize = imageSize,
-            ConvertsToLinear = _convertsToLinear ? 1 : 0
-        };
-        while (values.FirstShape < count)
-        {
-            var end = GetEndOfSamePipeline(values.FirstShape, count, out var pipeline);
-            var arguments = commands.MemoryGpu.CreateArguments(values);
-            if (!arguments.IsAlive)
-            {
-                return;
-            }
-
-            commands.BindPipeline(pipeline);
-            commands.Draw(arguments.GpuAddress, VerticesPerShape, end - values.FirstShape);
-            values.FirstShape = end;
-        }
+        values.Sampler = samplerId;
+        return CreateFrameDrawer(
+            memory,
+            _pipeline,
+            values,
+            values.Shapes.Count);
     }
 
     [UnscopedRef]
@@ -298,6 +276,26 @@ public partial struct ShapeBatch
         return created.IsError ? created.Error : Result.Success;
     }
 
+    private static ShapeFrameDrawer CreateFrameDrawer(
+        MemoryAllocatorLinearGpu memory,
+        GpuRenderPipeline pipeline,
+        in ShapeArguments values,
+        int shapeCount)
+    {
+        var arguments = memory.CreateArguments(values);
+        if (!arguments.IsAlive)
+        {
+            return default;
+        }
+
+        return new ShapeFrameDrawer
+        {
+            Pipeline = pipeline,
+            Arguments = arguments.GpuAddress,
+            ShapeCount = shapeCount
+        };
+    }
+
     private static ShapePlaneAxes GetAxes(in Matrix4x4 planeToWorld)
     {
         return new ShapePlaneAxes
@@ -358,6 +356,54 @@ public partial struct ShapeBatch
             "taperedPathFragmentMain"u8,
             options,
             out _taperedPathPipeline);
+    }
+
+    private readonly bool TryWrite(
+        MemoryAllocatorLinearGpu memory,
+        in Matrix4x4 worldToClip,
+        Vector2 imageSize,
+        ReadOnlySpan<ShapeRun> runs,
+        out ShapeArguments values)
+    {
+        values = default;
+        var count = 0;
+        foreach (var run in runs)
+        {
+            count += run.Count;
+        }
+
+        if (count == 0)
+        {
+            return false;
+        }
+
+        var planes = memory.CreateArray<ShapePlaneAxes>(_planes.Count);
+        var shapes = memory.CreateArray<Shape>(count);
+        if (!planes.IsAlive || !shapes.IsAlive)
+        {
+            return false;
+        }
+
+        _planes.AsSpan().CopyTo(planes.AsSpan());
+        var destination = shapes.AsSpan();
+        foreach (var run in runs)
+        {
+            _shapes.AsSpan().Slice(run.Start, run.Count).CopyTo(destination);
+            destination = destination[run.Count..];
+        }
+
+        values = new ShapeArguments
+        {
+            Shapes = shapes.GetGpuSpan(),
+            Planes = planes.GetGpuSpan(),
+            WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
+            WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
+            WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
+            WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
+            ImageSize = imageSize,
+            ConvertsToLinear = _convertsToLinear ? 1 : 0
+        };
+        return true;
     }
 
     private readonly int GetEndOfSamePipeline(
