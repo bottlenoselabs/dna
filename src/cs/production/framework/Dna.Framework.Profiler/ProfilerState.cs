@@ -13,6 +13,7 @@ internal struct ProfilerState
     public bool IsFullOfJobs;
     public ulong ThreadId;
     public long FrameStartTicks;
+    public long InputStartTicks;
     public long FrameTimeBudgetTicks;
     public MemoryThreadAllocations FrameStartAllocations;
     public nint ThreadAllocations;
@@ -34,6 +35,7 @@ internal struct ProfilerState
     public int JobNodeCount;
     public int JobCount;
     public MemoryLock JobsLock;
+    public ProfilerStageTimes Stages;
     public ProfilerOpenBlocks Open;
     public ProfilerNodes Nodes;
     public ProfilerBlocks Blocks;

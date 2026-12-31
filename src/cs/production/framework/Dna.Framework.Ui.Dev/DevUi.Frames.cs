@@ -7,7 +7,8 @@ public static partial class DevUi
 {
     private static void ShowNewestFrame(ref DevUiTimeline timeline)
     {
-        timeline.FrameNumber = Profiler.NewestFrameNumber;
+        var newestDrawn = Profiler.FindNewestDrawnFrame();
+        timeline.FrameNumber = newestDrawn == 0 ? Profiler.NewestFrameNumber : newestDrawn;
         Profiler.SetShownFrame(timeline.FrameNumber);
     }
 
@@ -36,6 +37,8 @@ public static partial class DevUi
             number,
             startTicks,
             out index);
+        var stage = timeline.SelectedStage;
+        var isStageMissing = stage != ProfilerStage.None && !IsStageShown(stage, Profiler.GetStageTime(number, stage));
         timeline.IsFrameChosen = true;
         timeline.FrameNumber = number;
         HoldShownFrame(timeline);
@@ -43,7 +46,7 @@ public static partial class DevUi
         {
             Select(ref timeline, timeline.SelectedThread, index);
         }
-        else if (isBlockMoved)
+        else if (isBlockMoved || isStageMissing)
         {
             LetGoOfTheBlock(ref timeline);
         }
@@ -86,7 +89,7 @@ public static partial class DevUi
 
     private static bool IsShownFrameHeld(in DevUiTimeline timeline)
     {
-        var isWanted = timeline.IsFrameChosen || timeline.IsBlockSelected || timeline.IsGamePaused;
+        var isWanted = timeline.IsFrameChosen || timeline.IsAnythingSelected || timeline.IsGamePaused;
         return isWanted && Profiler.IsFrameKept(timeline.FrameNumber);
     }
 }

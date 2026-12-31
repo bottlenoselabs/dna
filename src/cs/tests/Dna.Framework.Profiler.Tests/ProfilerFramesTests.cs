@@ -273,12 +273,14 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
-    public void GivenAShownFrame_WhenMoreRunThanAreKept_ThenItAndTheLastOnesAreKept()
+    public void GivenAShownFrame_WhenMoreRunThanAreKept_ThenItAndTwoAroundItAndTheLastOnesAreKept()
     {
         Start();
         RunFrame("Old"u8);
+        RunFrame("Before"u8);
+        RunFrame("Just before"u8);
         RunFrame("Shown"u8);
-        Profiler.SetShownFrame(2);
+        Profiler.SetShownFrame(4);
 
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
@@ -286,9 +288,14 @@ public sealed class ProfilerFramesTests : IDisposable
         }
 
         var oldest = Profiler.NewestFrameNumber - Profiler.KeptFrameCount + 1;
-        Assert.Equal(["Shown 0"], ListEvents(2, Worker));
-        Assert.Equal(["Later 0"], ListEvents(oldest, Worker));
         Assert.False(Profiler.IsFrameKept(1));
+        Assert.Equal(["Before 0"], ListEvents(2, Worker));
+        Assert.Equal(["Just before 0"], ListEvents(3, Worker));
+        Assert.Equal(["Shown 0"], ListEvents(4, Worker));
+        Assert.Equal(["Later 0"], ListEvents(5, Worker));
+        Assert.Equal(["Later 0"], ListEvents(6, Worker));
+        Assert.False(Profiler.IsFrameKept(7));
+        Assert.Equal(["Later 0"], ListEvents(oldest, Worker));
         Assert.False(Profiler.IsFrameKept(oldest - 1));
     }
 
@@ -304,15 +311,16 @@ public sealed class ProfilerFramesTests : IDisposable
         }
 
         var newest = Profiler.NewestFrameNumber;
-        var next = Profiler.FindNextFrame(1, 1);
+        const long LastAroundTheShown = 1 + Profiler.FramesKeptAroundTheShown;
+        var next = Profiler.FindNextFrame(LastAroundTheShown, 1);
         var position = Profiler.GetFramePosition(next, out var frameCount);
 
         Assert.Equal(newest - Profiler.KeptFrameCount + 1, next);
-        Assert.Equal(1, Profiler.FindNextFrame(next, -1));
+        Assert.Equal(LastAroundTheShown, Profiler.FindNextFrame(next, -1));
         Assert.Equal(1, Profiler.FindNextFrame(1, -1));
         Assert.Equal(newest, Profiler.FindNextFrame(newest, 1));
-        Assert.Equal(2, position);
-        Assert.Equal(Profiler.KeptFrameCount + 1, frameCount);
+        Assert.Equal(LastAroundTheShown + 1, position);
+        Assert.Equal(Profiler.KeptFrameCount + LastAroundTheShown, frameCount);
     }
 
     [Fact]

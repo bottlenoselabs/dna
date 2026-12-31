@@ -55,7 +55,7 @@ public static partial class DevUi
         return timeline.Zoom switch
         {
             DevUiTimelineZoom.WholeFrame => DevUiTimelineZoom.Targets,
-            DevUiTimelineZoom.Targets when timeline.IsBlockSelected => DevUiTimelineZoom.CloseUp,
+            DevUiTimelineZoom.Targets when timeline.IsAnythingSelected => DevUiTimelineZoom.CloseUp,
             _ => DevUiTimelineZoom.WholeFrame
         };
     }
@@ -70,6 +70,7 @@ public static partial class DevUi
     private static void LetGoOfTheBlock(ref DevUiTimeline timeline)
     {
         timeline.IsBlockSelected = false;
+        timeline.SelectedStage = ProfilerStage.None;
         timeline.IsOnlyThisNameShown = false;
         if (timeline.Zoom == DevUiTimelineZoom.CloseUp)
         {
@@ -90,8 +91,29 @@ public static partial class DevUi
         return ref Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread)[timeline.SelectedIndex];
     }
 
+    private static ProfilerStageTime GetSelectedTime(in DevUiTimeline timeline)
+    {
+        if (!timeline.IsBlockSelected)
+        {
+            return Profiler.GetStageTime(timeline.FrameNumber, timeline.SelectedStage);
+        }
+
+        ref readonly var selected = ref GetSelected(timeline);
+        return new ProfilerStageTime
+        {
+            StartTicks = selected.StartTicks,
+            EndTicks = selected.EndTicks
+        };
+    }
+
     private static void SelectInThread(ref DevUiTimeline timeline, int direction)
     {
+        if (timeline.SelectedStage != ProfilerStage.None)
+        {
+            SelectInStageRow(ref timeline, direction);
+            return;
+        }
+
         if (!timeline.IsBlockSelected)
         {
             SelectInOtherThread(ref timeline, 1);
@@ -128,18 +150,26 @@ public static partial class DevUi
     {
         var thread = GameThread;
         var startTicks = 0L;
-        if (timeline.IsBlockSelected)
+        if (timeline.IsAnythingSelected)
         {
-            thread = timeline.SelectedThread + direction;
-            startTicks = GetSelected(timeline).StartTicks;
+            var selectedRow = timeline.IsBlockSelected ? timeline.SelectedThread : GetStageRow(timeline.SelectedStage);
+            thread = selectedRow + direction;
+            startTicks = GetSelectedTime(timeline).StartTicks;
         }
         else if (!Profiler.IsFrameKept(timeline.FrameNumber))
         {
             ShowNewestFrame(ref timeline);
         }
 
-        while (thread >= GameThread && thread < Profiler.ThreadCount)
+        while (thread >= FirstStageRow && thread < Profiler.ThreadCount)
         {
+            var stage = thread < GameThread ? FindNearestStage(timeline.FrameNumber, thread, startTicks) : ProfilerStage.None;
+            if (stage != ProfilerStage.None)
+            {
+                SelectStage(ref timeline, stage);
+                return;
+            }
+
             if (thread <= timeline.ShownWorkerCount && TryFindNearest(
                 timeline.FrameNumber,
                 thread,
@@ -187,6 +217,7 @@ public static partial class DevUi
         int index)
     {
         timeline.IsBlockSelected = true;
+        timeline.SelectedStage = ProfilerStage.None;
         HoldShownFrame(timeline);
         timeline.SelectedThread = thread;
         timeline.SelectedIndex = index;

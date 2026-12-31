@@ -24,8 +24,9 @@ public static partial class Profiler
         ref var frame = ref FindFrame(ref state, frameNumber);
         if (!Unsafe.IsNullRef(ref frame))
         {
-            frame.GpuStartTicks = startTicks;
-            frame.GpuEndTicks = endTicks;
+            ref var stage = ref frame.Stages[(int)ProfilerStage.Gpu];
+            stage.StartTicks = startTicks;
+            stage.EndTicks = endTicks;
         }
 
         var index = FindOrAddNode(ref state, "GPU"u8, default);
@@ -42,28 +43,5 @@ public static partial class Profiler
         node.LastFrame = state.FrameNumber;
         ref var slowestTicks = ref node.SlowestTicks[state.Window];
         slowestTicks = Math.Max(slowestTicks, ticks);
-    }
-
-    internal static bool TryGetGpuTime(
-        long frameNumber,
-        out long startTicks,
-        out long endTicks)
-    {
-        startTicks = 0;
-        endTicks = 0;
-        if (!IsEnabled)
-        {
-            return false;
-        }
-
-        ref var frame = ref FindFrame(ref State, frameNumber);
-        if (Unsafe.IsNullRef(ref frame))
-        {
-            return false;
-        }
-
-        startTicks = frame.GpuStartTicks;
-        endTicks = frame.GpuEndTicks;
-        return endTicks != 0;
     }
 }

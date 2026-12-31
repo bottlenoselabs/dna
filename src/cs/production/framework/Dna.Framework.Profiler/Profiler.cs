@@ -221,6 +221,7 @@ public static partial class Profiler
         state.ThreadId = Thread.CurrentId;
         state.FrameStartTicks = ticks;
         state.FrameNumber = number;
+        state.Stages = default;
         BeginFrameAllocations(ref state);
     }
 
@@ -239,6 +240,7 @@ public static partial class Profiler
         state.TimedFrameCount = 0;
         state.Window = 0;
         state.IsFull = false;
+        state.InputStartTicks = 0;
         ClearJobs(ref state);
         ReserveEvents(ref state);
         SkipEvents(ref state);

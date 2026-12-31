@@ -16,10 +16,13 @@ internal struct DevUiTimeline
     public DevUiTimelineZoom Zoom;
     public int ShownWorkerCount;
     public bool IsBlockSelected;
+    public ProfilerStage SelectedStage;
     public int SelectedThread;
     public int SelectedIndex;
     public StringInline SelectedName;
     public bool IsOnlyThisNameShown;
     public int SameNameCount;
     public long SameNameTicks;
+
+    public readonly bool IsAnythingSelected => IsBlockSelected || SelectedStage != ProfilerStage.None;
 }

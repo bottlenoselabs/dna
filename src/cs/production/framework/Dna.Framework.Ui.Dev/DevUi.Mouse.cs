@@ -18,7 +18,12 @@ public static partial class DevUi
         }
 
         var position = (inputEvent.MousePosition + new Vector2(HalfAPixel)) / Ui.Scale;
-        if (Ui.Contains(layout.Tracks, position) && TryFindBlock(layout, position, out var thread, out var index))
+        if (!Ui.Contains(layout.Tracks, position) || TryPressStage(ref timeline, layout, position))
+        {
+            return;
+        }
+
+        if (TryFindBlock(layout, position, out var thread, out var index))
         {
             Select(ref timeline, thread, index);
         }
@@ -31,7 +36,7 @@ public static partial class DevUi
         out int index)
     {
         index = 0;
-        var top = position.Y - layout.Tracks.Position.Y;
+        var top = position.Y - GetRowTop(layout, GameThread);
         var isOnGameThread = top < GameRowHeight;
         thread = isOnGameThread ? GameThread : (int)((top - GameRowHeight) / layout.ThreadRowHeight) + 1;
         if (thread > layout.WorkerCount)
@@ -45,12 +50,16 @@ public static partial class DevUi
         for (var i = 0; i < events.Length; i++)
         {
             ref readonly var added = ref events[i];
-            if (GetLane(thread, added) != lane || !IsInView(layout, added))
+            if (GetLane(thread, added) != lane || !IsInView(layout, added.StartTicks, added.EndTicks))
             {
                 continue;
             }
 
-            var block = GetBlock(layout, added, i);
+            var block = GetBlock(
+                layout,
+                added.StartTicks,
+                added.EndTicks,
+                i);
             var distance = Math.Max(Math.Max(block.Left - position.X, position.X - block.Right), 0);
             if (distance < smallestDistance)
             {

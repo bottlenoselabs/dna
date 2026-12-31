@@ -6,7 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 public static partial class Profiler
 {
     internal const int EventsPerThread = 2048;
-    internal const int KeptFrameCount = ProfilerFrames.Length - 1;
+    internal const int FramesKeptAroundTheShown = 2;
+    internal const int KeptFrameCount = ProfilerFrames.Length - (FramesKeptAroundTheShown * 2) - 1;
 
     private const int EventsKeptForWriting = EventsPerThread / 8;
     private const int ReadableEventsPerThread = EventsPerThread - EventsKeptForWriting;
@@ -258,6 +259,8 @@ public static partial class Profiler
         frame.Number = state.FrameNumber;
         frame.StartTicks = state.FrameStartTicks;
         frame.EndTicks = endTicks;
+        EndOpenStages(ref state, endTicks);
+        state.Stages[..].CopyTo(frame.Stages[..]);
         var eventCount = TakeEvents(ref state, ref frame.Threads);
         frame.Events = memory.CreateArrayBounded<ProfilerEvent>(eventCount);
         for (var thread = 0; thread < ProfilerThreads.Length; thread++)
@@ -356,7 +359,8 @@ public static partial class Profiler
 
     private static bool IsNumberKept(ref ProfilerState state, long number)
     {
-        return number > 0 && (number == state.ShownFrame || number > state.NewestKeptFrame - KeptFrameCount);
+        var isAroundTheShown = state.ShownFrame > 0 && Math.Abs(number - state.ShownFrame) <= FramesKeptAroundTheShown;
+        return number > 0 && (isAroundTheShown || number > state.NewestKeptFrame - KeptFrameCount);
     }
 
     private static void ReserveEvents(ref ProfilerState state)

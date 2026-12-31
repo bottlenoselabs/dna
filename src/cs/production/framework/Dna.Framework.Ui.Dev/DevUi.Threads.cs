@@ -13,11 +13,12 @@ public static partial class DevUi
             Size = new Vector2(layout.Window.Size.X, layout.Tracks.Size.Y)
         };
         Ui.PushClip(rows);
+        AddStages(ref state, layout);
         AddThread(
             ref state,
             layout,
             GameThread,
-            layout.Tracks.Position.Y);
+            GetRowTop(layout, GameThread));
         for (var worker = 1; worker <= layout.WorkerCount; worker++)
         {
             AddThread(
@@ -27,18 +28,40 @@ public static partial class DevUi
                 GetRowTop(layout, worker));
         }
 
-        AddGpu(layout, GetRowTop(layout, layout.WorkerCount + 1));
         AddFrameEnd(layout);
         AddSelection(layout, State.Timeline);
+        AddNextFrames(layout);
         Ui.PopClip();
     }
 
-    private static void AddGpu(in DevUiTimelineLayout layout, float top)
+    private static void AddNextFrames(in DevUiTimelineLayout layout)
     {
-        AddRowLine(layout, top);
-        var textTop = top + GetTextTop(layout);
-        Ui.AddText(new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop), "GPU"u8, Ui.Colors.TextMuted);
-        Ui.AddText(new Vector2(layout.Tracks.Position.X + UiSizes.Space2, textTop), "not timed yet"u8, Ui.Colors.TextMuted);
+        var left = GetLeft(layout, layout.EndTicks) + FrameEndWidth;
+        var right = layout.Tracks.Position.X + layout.Tracks.Size.X;
+        if (left >= right)
+        {
+            return;
+        }
+
+        var afterTheFrame = new UiRectangle
+        {
+            Position = new Vector2(left, layout.Tracks.Position.Y),
+            Size = new Vector2(right - left, layout.Tracks.Size.Y)
+        };
+        Ui.PushClip(afterTheFrame);
+        for (var distance = 1; distance <= Profiler.FramesKeptAroundTheShown; distance++)
+        {
+            for (var thread = GameThread; thread <= layout.WorkerCount; thread++)
+            {
+                AddBlocks(
+                    layout,
+                    layout.FrameNumber + distance,
+                    thread,
+                    true);
+            }
+        }
+
+        Ui.PopClip();
     }
 
     private static void AddThread(
@@ -52,15 +75,15 @@ public static partial class DevUi
         {
             AddBlocks(
                 layout,
+                layout.FrameNumber,
                 thread,
-                top,
                 true);
         }
 
         AddBlocks(
             layout,
+            layout.FrameNumber,
             thread,
-            top,
             false);
         AddThreadTexts(
             ref state,
@@ -71,23 +94,29 @@ public static partial class DevUi
 
     private static void AddBlocks(
         in DevUiTimelineLayout layout,
+        long frameNumber,
         int thread,
-        float top,
         bool areGray)
     {
         Span<DevUiTimelineBlock> waiting = stackalloc DevUiTimelineBlock[GameLaneCount];
         waiting.Clear();
-        var events = Profiler.GetEvents(layout.FrameNumber, thread);
+        var isOfTheShownFrame = frameNumber == layout.FrameNumber;
+        var events = Profiler.GetEvents(frameNumber, thread);
         for (var i = events.Length - 1; i >= 0; i--)
         {
             ref readonly var added = ref events[i];
             var lane = GetLane(thread, added);
-            if (!IsInView(layout, added) || IsGray(added.Name) != areGray)
+            var isLeftForLater = isOfTheShownFrame && IsGray(added.Name) != areGray;
+            if (isLeftForLater || !IsInView(layout, added.StartTicks, added.EndTicks))
             {
                 continue;
             }
 
-            var block = GetBlock(layout, added, i);
+            var block = GetBlock(
+                layout,
+                added.StartTicks,
+                added.EndTicks,
+                i);
             if (IsPartOf(waiting[lane], block, events))
             {
                 waiting[lane].Left = Math.Min(waiting[lane].Left, block.Left);
@@ -100,7 +129,7 @@ public static partial class DevUi
                 events,
                 thread,
                 lane,
-                top);
+                areGray);
             waiting[lane] = block;
         }
 
@@ -112,7 +141,7 @@ public static partial class DevUi
                 events,
                 thread,
                 lane,
-                top);
+                areGray);
         }
     }
 
@@ -122,21 +151,25 @@ public static partial class DevUi
         return timeline.IsOnlyThisNameShown && name != timeline.SelectedName;
     }
 
-    private static bool IsInView(in DevUiTimelineLayout layout, in ProfilerEvent added)
+    private static bool IsInView(
+        in DevUiTimelineLayout layout,
+        long startTicks,
+        long endTicks)
     {
         var tracksRight = layout.Tracks.Position.X + layout.Tracks.Size.X;
-        return added.EndTicks >= layout.ShownStartTicks && GetLeft(layout, added.StartTicks) <= tracksRight;
+        return endTicks >= layout.ShownStartTicks && GetLeft(layout, startTicks) <= tracksRight;
     }
 
     private static DevUiTimelineBlock GetBlock(
         in DevUiTimelineLayout layout,
-        in ProfilerEvent added,
+        long startTicks,
+        long endTicks,
         int index)
     {
         var tracksLeft = layout.Tracks.Position.X;
         var tracksRight = tracksLeft + layout.Tracks.Size.X;
-        var left = GetLeft(layout, added.StartTicks);
-        var right = GetLeft(layout, added.EndTicks);
+        var left = GetLeft(layout, startTicks);
+        var right = GetLeft(layout, endTicks);
         left = Math.Max(Math.Min(left, tracksRight - SmallestBlockWidth), tracksLeft);
         right = Math.Max(Math.Min(right, tracksRight), left + SmallestBlockWidth);
         return new DevUiTimelineBlock
@@ -167,7 +200,7 @@ public static partial class DevUi
         ReadOnlySpan<ProfilerEvent> events,
         int thread,
         int lane,
-        float top)
+        bool isGray)
     {
         if (block.Right == 0)
         {
@@ -178,10 +211,9 @@ public static partial class DevUi
             layout,
             block,
             thread,
-            lane,
-            top);
+            lane);
         ref readonly var added = ref events[block.Index];
-        if (IsGray(added.Name))
+        if (isGray)
         {
             Ui.AddRectangle(shown, Ui.Colors.BorderStrong.WithOpacity(GrayOpacity));
             return;
@@ -193,19 +225,12 @@ public static partial class DevUi
 
     private static void AddSelection(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
     {
-        if (!timeline.IsBlockSelected || timeline.SelectedThread > layout.WorkerCount)
+        if (!timeline.IsAnythingSelected || (timeline.IsBlockSelected && timeline.SelectedThread > layout.WorkerCount))
         {
             return;
         }
 
-        var thread = timeline.SelectedThread;
-        ref readonly var selected = ref GetSelected(timeline);
-        var block = GetBlockRectangle(
-            layout,
-            GetBlock(layout, selected, timeline.SelectedIndex),
-            thread,
-            GetLane(thread, selected),
-            thread == GameThread ? layout.Tracks.Position.Y : GetRowTop(layout, thread));
+        var block = GetSelectedRectangle(layout, timeline);
         var outline = new UiRectangle
         {
             Position = block.Position - new Vector2(FocusWidth),
@@ -219,6 +244,28 @@ public static partial class DevUi
         Ui.AddRectangle(outline, default, options);
     }
 
+    private static UiRectangle GetSelectedRectangle(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
+    {
+        if (!timeline.IsBlockSelected)
+        {
+            var time = Profiler.GetStageTime(timeline.FrameNumber, timeline.SelectedStage);
+            return GetStageRectangle(layout, timeline.SelectedStage, time);
+        }
+
+        var thread = timeline.SelectedThread;
+        ref readonly var selected = ref GetSelected(timeline);
+        var block = GetBlock(
+            layout,
+            selected.StartTicks,
+            selected.EndTicks,
+            timeline.SelectedIndex);
+        return GetBlockRectangle(
+            layout,
+            block,
+            thread,
+            GetLane(thread, selected));
+    }
+
     private static int GetLane(int thread, in ProfilerEvent added)
     {
         return thread == GameThread ? Math.Min(added.Depth, GameLaneCount - 1) : 0;
@@ -228,18 +275,22 @@ public static partial class DevUi
         in DevUiTimelineLayout layout,
         DevUiTimelineBlock block,
         int thread,
-        int lane,
-        float top)
+        int lane)
     {
         var isGameThread = thread == GameThread;
         var height = isGameThread ? GameBlockHeight : Math.Max(layout.ThreadRowHeight - UiSizes.Space2, SmallestBlockHeight);
         var laneTop = isGameThread ? GameRowPadding + (lane * GameLaneHeight) : (layout.ThreadRowHeight - height) / 2;
-        var width = block.Right - block.Left;
         return new UiRectangle
         {
-            Position = new Vector2(block.Left, top + laneTop),
-            Size = new Vector2(width > SmallestBlockWidthWithAGap ? width - BlockGap : width, height)
+            Position = new Vector2(block.Left, GetRowTop(layout, thread) + laneTop),
+            Size = new Vector2(GetWidthWithAGap(block), height)
         };
+    }
+
+    private static float GetWidthWithAGap(DevUiTimelineBlock block)
+    {
+        var width = block.Right - block.Left;
+        return width > SmallestBlockWidthWithAGap ? width - BlockGap : width;
     }
 
     private static void AddBlockName(in UiRectangle block, in StringInline name)
@@ -283,10 +334,22 @@ public static partial class DevUi
             return;
         }
 
+        AddShare(
+            ref state,
+            layout,
+            Profiler.GetBusyTicks(layout.FrameNumber, thread),
+            textTop);
+    }
+
+    private static void AddShare(
+        ref UiState state,
+        in DevUiTimelineLayout layout,
+        long ticks,
+        float textTop)
+    {
         var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);
-        var busyTicks = Profiler.GetBusyTicks(layout.FrameNumber, thread);
         state.Text.Clear();
-        _ = state.Text.AppendFormat("{0:F0}%"u8, busyTicks * PercentPerShare / frameTicks);
+        _ = state.Text.AppendFormat("{0:F0}%"u8, ticks * PercentPerShare / frameTicks);
         var width = Ui.MeasureText(state.Text, UiTextStyle.Value).X;
         var right = layout.Window.Position.X + layout.Window.Size.X - UiSizes.Space2;
         Ui.AddText(
@@ -298,14 +361,15 @@ public static partial class DevUi
 
     private static void AddFrameEnd(in DevUiTimelineLayout layout)
     {
-        if (GetLeft(layout, layout.EndTicks) > layout.Tracks.Position.X + layout.Tracks.Size.X)
+        var left = GetLeft(layout, layout.EndTicks);
+        if (left < layout.Tracks.Position.X || left > layout.Tracks.Position.X + layout.Tracks.Size.X)
         {
             return;
         }
 
         var line = new UiRectangle
         {
-            Position = new Vector2(GetLeft(layout, layout.EndTicks), layout.Tracks.Position.Y),
+            Position = new Vector2(left, layout.Tracks.Position.Y),
             Size = new Vector2(FrameEndWidth, layout.Tracks.Size.Y)
         };
         Ui.AddRectangle(line, Ui.Colors.Text);
@@ -313,7 +377,8 @@ public static partial class DevUi
 
     private static float GetRowTop(in DevUiTimelineLayout layout, int row)
     {
-        return layout.Tracks.Position.Y + GameRowHeight + ((row - 1) * layout.ThreadRowHeight);
+        var gameTop = layout.Tracks.Position.Y + StageRowsHeight;
+        return row == GameThread ? gameTop : gameTop + GameRowHeight + ((row - 1) * layout.ThreadRowHeight);
     }
 
     private static float GetTextTop(in DevUiTimelineLayout layout)

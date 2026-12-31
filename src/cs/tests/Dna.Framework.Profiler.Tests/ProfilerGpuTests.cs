@@ -50,10 +50,10 @@ public sealed class ProfilerGpuTests : IDisposable
 
         Profiler.AddGpuTime(1, 500, 900);
 
-        Assert.True(Profiler.TryGetGpuTime(1, out var startTicks, out var endTicks));
-        Assert.Equal(500, startTicks);
-        Assert.Equal(900, endTicks);
-        Assert.False(Profiler.TryGetGpuTime(2, out _, out _));
+        var time = Profiler.GetStageTime(1, ProfilerStage.Gpu);
+        Assert.Equal(500, time.StartTicks);
+        Assert.Equal(900, time.EndTicks);
+        Assert.False(Profiler.GetStageTime(2, ProfilerStage.Gpu).IsTimed);
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public sealed class ProfilerGpuTests : IDisposable
 
         Profiler.AddGpuTime(1, 600, 700);
 
-        Assert.False(Profiler.TryGetGpuTime(1, out _, out _));
-        Assert.False(Profiler.TryGetGpuTime(1 + ProfilerFrames.Length, out _, out _));
+        Assert.False(Profiler.GetStageTime(1, ProfilerStage.Gpu).IsTimed);
+        Assert.False(Profiler.GetStageTime(1 + ProfilerFrames.Length, ProfilerStage.Gpu).IsTimed);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class ProfilerGpuTests : IDisposable
         Start();
         ProfiledFrames.MarkNext();
 
-        Assert.False(Profiler.TryGetGpuTime(1, out _, out _));
+        Assert.False(Profiler.GetStageTime(1, ProfilerStage.Gpu).IsTimed);
     }
 
     [Fact]
@@ -114,8 +114,8 @@ public sealed class ProfilerGpuTests : IDisposable
         Profiler.AddGpuTime(1, 500, 900);
         Profiler.AddGpuTime(2, 1500, 1900);
 
-        Assert.True(Profiler.TryGetGpuTime(1, out _, out _));
-        Assert.False(Profiler.TryGetGpuTime(2, out _, out _));
+        Assert.True(Profiler.GetStageTime(1, ProfilerStage.Gpu).IsTimed);
+        Assert.False(Profiler.GetStageTime(2, ProfilerStage.Gpu).IsTimed);
     }
 
     [Fact]
