@@ -36,13 +36,9 @@ public struct MemoryOptions
 
     public long MaximumStackBytes { get; set; } = TargetPlatform.IsBrowser ? 16 * Megabyte : 2048 * Megabyte;
 
-    public int EventsPerThread { get; set; } = 4096;
-
     public int MaximumAllocatorCount { get; set; } = MemoryRegistryFunctions.MaximumAllocatorCount;
 
     public int MaximumCallSiteCount { get; set; } = MemoryRegistryFunctions.MaximumCallSiteCount;
-
-    public bool? IsRecordingEvents { get; set; }
 
     public void AddBudget(
         in StringInline name,

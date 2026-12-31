@@ -118,7 +118,6 @@ public readonly struct MemoryHeap
             MemoryAllocatorFunctions.Track(_id.Slot, address, (nuint)size, callSite.Id);
         }
 
-        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, size, callSite.Id);
         return new MemoryBlock(address, size, _id.Slot);
     }
 
@@ -153,7 +152,6 @@ public readonly struct MemoryHeap
 
         MemoryHeapFunctions.Free(ref state, block.Address);
         MemoryAllocatorFunctions.AddFreed(ref state, block.Length);
-        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Free, block.Length, callSite.Id);
     }
 
     private void FreeFromSource(
@@ -161,7 +159,7 @@ public readonly struct MemoryHeap
         MemoryCallSite callSite)
     {
         ref var state = ref State;
-        if (!MemoryAllocatorFunctions.FreeFrom(state.Source, block.Address, (nuint)block.Length, callSite.Id))
+        if (!MemoryAllocatorFunctions.FreeFrom(state.Source, block.Address, (nuint)block.Length))
         {
             Checks.Fail("A block was given back to the heap '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, state.Name, callSite);
             return;

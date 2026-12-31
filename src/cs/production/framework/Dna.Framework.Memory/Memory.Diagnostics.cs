@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Diagnostics;
 using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework;
@@ -36,55 +35,6 @@ public static partial class Memory
         }
 
         return count;
-    }
-
-    public static int ReadEvents(Span<MemoryEvent> destination)
-    {
-        ref var memory = ref State;
-        var threadCount = Volatile.Read(ref memory.ThreadCount);
-        var capacity = memory.EventCapacity;
-        var available = 0L;
-        for (var i = 0; i < threadCount; i++)
-        {
-            available += Math.Min(Volatile.Read(ref memory.GetThread(i).EventCount), capacity);
-        }
-
-        if (available == 0 || destination.IsEmpty)
-        {
-            return 0;
-        }
-
-        var scratch = Allocator.Allocate<MemoryEvent>((int)available);
-        var timestampsScratch = Allocator.Allocate<ulong>((int)available);
-        var events = scratch.AsSpan<MemoryEvent>();
-        var timestamps = timestampsScratch.AsSpan<ulong>();
-        var count = 0;
-        for (var i = 0; i < threadCount; i++)
-        {
-            ref var thread = ref memory.GetThread(i);
-            var written = Volatile.Read(ref thread.EventCount);
-            var ring = thread.GetEvents(capacity);
-            var first = Math.Max(0, written - capacity);
-            var length = (int)Math.Min(written - first, events.Length - count);
-            var start = (int)(first % capacity);
-            var firstPart = Math.Min(length, capacity - start);
-            ring.Slice(start, firstPart).CopyTo(events[count..]);
-            ring[..(length - firstPart)].CopyTo(events[(count + firstPart)..]);
-            count += length;
-        }
-
-        events = events[..count];
-        for (var i = 0; i < count; i++)
-        {
-            timestamps[i] = (ulong)events[i].Timestamp;
-        }
-
-        Sorting.SortByKey(timestamps[..count], events);
-        var newest = events[Math.Max(0, count - destination.Length)..];
-        newest.CopyTo(destination);
-        Allocator.Free(timestampsScratch);
-        Allocator.Free(scratch);
-        return newest.Length;
     }
 
     public static void WriteJson(Utf8JsonWriter writer)
@@ -145,41 +95,6 @@ public static partial class Memory
         }
 
         Allocator.Free(statisticsScratch);
-        writer.WriteEndArray();
-        writer.WriteEndObject();
-    }
-
-    public static void WriteTrace(Utf8JsonWriter writer)
-    {
-        ref var memory = ref State;
-        var scratch = Allocator.Allocate<MemoryEvent>(memory.EventCapacity * Math.Max(Volatile.Read(ref memory.ThreadCount), 1));
-        var events = scratch.AsSpan<MemoryEvent>();
-        var count = ReadEvents(events);
-        writer.WriteStartObject();
-        writer.WriteNumber("timestampFrequency"u8, Stopwatch.Frequency);
-        writer.WriteStartArray("events"u8);
-        for (var i = 0; i < count; i++)
-        {
-            ref readonly var e = ref events[i];
-            ref var allocator = ref MemoryRegistryFunctions.GetAllocator(e.AllocatorId);
-            var isKnown = MemoryRegistryFunctions.TryFindCallSite(e.CallSite, out var file, out var line);
-            writer.WriteStartObject();
-            writer.WriteNumber("timestamp"u8, e.Timestamp);
-            writer.WriteString("kind"u8, MemoryKindNames.Get(e.Kind).AsUtf8());
-            writer.WriteNumber("allocator"u8, e.AllocatorId);
-            writer.WriteString("allocatorName"u8, allocator.Name.AsUtf8());
-            writer.WriteNumber("size"u8, e.Size);
-            writer.WriteNumber("thread"u8, e.ThreadIndex);
-            if (isKnown)
-            {
-                writer.WriteString("file"u8, file.AsUtf8());
-                writer.WriteNumber("line"u8, line);
-            }
-
-            writer.WriteEndObject();
-        }
-
-        Allocator.Free(scratch);
         writer.WriteEndArray();
         writer.WriteEndObject();
     }

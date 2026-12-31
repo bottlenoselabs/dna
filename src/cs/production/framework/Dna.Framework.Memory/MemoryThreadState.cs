@@ -7,23 +7,5 @@ internal struct MemoryThreadState
 {
     public int Index;
     public ulong ThreadId;
-    public long EventCount;
-    public nint Events;
     public MemoryStack Stack;
-
-    public readonly ref MemoryEvent GetEvent(long index)
-    {
-        unsafe
-        {
-            return ref ((MemoryEvent*)Events)[index];
-        }
-    }
-
-    public readonly ReadOnlySpan<MemoryEvent> GetEvents(int capacity)
-    {
-        unsafe
-        {
-            return new ReadOnlySpan<MemoryEvent>((void*)Events, capacity);
-        }
-    }
 }

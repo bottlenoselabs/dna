@@ -51,7 +51,7 @@ internal static class MemoryStackFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(allocatorId);
         MemoryAllocatorFunctions.AddAllocated(ref state, stack.CapacityBytes);
         AddCapacity(ref state, stack.CapacityBytes);
-        RecordAllocated(ref state, stack, stack.CapacityBytes);
+        MemoryThreadFunctions.AddAllocation(stack.CapacityBytes);
         return address;
     }
 
@@ -82,7 +82,6 @@ internal static class MemoryStackFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
         MemoryAllocatorFunctions.AddFreed(ref state, stack.CapacityBytes);
         AddCapacity(ref state, -stack.CapacityBytes);
-        MemoryAllocatorFunctions.Record(ref state, stack.Allocator.Slot, MemoryEventKind.Free, stack.CapacityBytes, 0);
         stack.Generation = 0;
         stack.Allocator = default;
         stack.CapacityBytes = CpuMemoryInfo.Current.PageSize;
@@ -327,7 +326,7 @@ internal static class MemoryStackFunctions
         ref var state = ref MemoryRegistryFunctions.GetAllocator(stack.Allocator);
         MemoryAllocatorFunctions.AddGrown(ref state, after - before);
         AddCapacity(ref state, after - before);
-        RecordAllocated(ref state, stack, after - before);
+        MemoryThreadFunctions.AddAllocation(after - before);
         return true;
     }
 
@@ -423,14 +422,5 @@ internal static class MemoryStackFunctions
     {
         _ = Interlocked.Add(ref state.CapacityBytes, change);
         MemoryAllocatorFunctions.GetBudget(ref state).Add(change);
-    }
-
-    private static void RecordAllocated(
-        ref MemoryAllocatorState state,
-        in MemoryStackState stack,
-        long sizeBytes)
-    {
-        MemoryAllocatorFunctions.Record(ref state, stack.Allocator.Slot, MemoryEventKind.Allocate, sizeBytes, stack.CallSite);
-        MemoryThreadFunctions.AddAllocation(sizeBytes);
     }
 }

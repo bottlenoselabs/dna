@@ -125,7 +125,6 @@ public readonly struct MemoryPool
             MemoryAllocatorFunctions.Track(_id.Slot, address, (nuint)state.BlockSize, callSite.Id);
         }
 
-        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Allocate, state.BlockSize, callSite.Id);
         return address;
     }
 
@@ -146,7 +145,6 @@ public readonly struct MemoryPool
         }
 
         MemoryPoolFunctions.Free(ref state, address);
-        MemoryAllocatorFunctions.Record(ref state, _id.Slot, MemoryEventKind.Free, state.BlockSize, callSite.Id);
     }
 
     private bool CheckAlive()

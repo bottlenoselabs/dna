@@ -52,18 +52,6 @@ public static partial class Memory
 
     public static MemoryStack LocalStack => MemoryThreadFunctions.GetStack();
 
-    public static bool IsRecordingEvents
-    {
-        get => IsInitialized && Volatile.Read(ref State.IsRecordingEvents) != 0;
-        set
-        {
-            if (IsInitialized)
-            {
-                Volatile.Write(ref State.IsRecordingEvents, value ? 1 : 0);
-            }
-        }
-    }
-
     internal static long AskedSize => IsInitialized ? State.AskedSize : 0;
 
     internal static nint SharedRegistryAddress => MemoryRegistryFunctions.SharedRegistryAddress;
@@ -105,11 +93,6 @@ public static partial class Memory
         if (options.MaximumCallSiteCount is < 0 or > MemoryRegistryFunctions.MaximumCallSiteCount)
         {
             return Error.Create(ErrorCode.OutOfRange, "The memory can know from 0 to {0} places that allocate, and the options ask for {1}."u8, MemoryRegistryFunctions.MaximumCallSiteCount, options.MaximumCallSiteCount);
-        }
-
-        if (options.EventsPerThread < 0)
-        {
-            return Error.Create(ErrorCode.OutOfRange, "The memory can keep no events or more for each thread, and the options ask for {0}."u8, options.EventsPerThread);
         }
 
         if (options.MaximumStackBytes < MemoryStackFunctions.SmallestMaximumBytes || options.MaximumStackBytes > MemoryStackFunctions.LargestMaximumBytes)
@@ -291,22 +274,11 @@ public static partial class Memory
                 thread = default;
                 thread.Index = count;
                 thread.ThreadId = threadId;
-                Volatile.Write(ref memory.ThreadCount, count + 1);
+                memory.ThreadCount = count + 1;
             }
         }
 
         memory.ThreadsLock.Exit();
-        if (Unsafe.IsNullRef(ref thread))
-        {
-            return ref thread;
-        }
-
-        if (memory.EventCapacity > 0)
-        {
-            var events = Allocator.Allocate<MemoryEvent>(memory.EventCapacity);
-            Volatile.Write(ref thread.Events, (nint)events.Address);
-        }
-
         return ref thread;
     }
 
@@ -347,8 +319,6 @@ public static partial class Memory
         memory.Size = size;
         memory.AskedSize = declaredSize;
         memory.MinimumSize = options.MinimumSize;
-        memory.EventCapacity = options.EventsPerThread;
-        memory.IsRecordingEvents = options.IsRecordingEvents ?? Checks.IsEnabled ? 1 : 0;
 
         var scale = size < declaredSize ? (double)size / declaredSize : 1;
         var isUnified = CpuMemoryInfo.Current.IsSharedWithGpu;
@@ -372,18 +342,10 @@ public static partial class Memory
 
     private static void FreeThreads(ref MemoryState memory)
     {
-        Volatile.Write(ref memory.IsRecordingEvents, 0);
-        var size = (nuint)memory.EventCapacity * (nuint)sizeof(MemoryEvent);
         for (var i = 0; i < memory.ThreadCount; i++)
         {
             ref var thread = ref memory.GetThread(i);
             DestroyStack(thread.Stack);
-            var events = (byte*)thread.Events;
-            if (events != null)
-            {
-                Volatile.Write(ref thread.Events, 0);
-                _ = MemoryAllocatorFunctions.FreeFrom(memory.Allocator.Id, events, size, 0);
-            }
         }
 
         memory.Threads = null;
