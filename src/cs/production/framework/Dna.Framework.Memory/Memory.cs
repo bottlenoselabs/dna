@@ -22,8 +22,6 @@ public static partial class Memory
 
     public static bool IsStruggling => IsInitialized && Volatile.Read(ref State.OverBudgetCount) > 0;
 
-    public static long FrameNumber => IsInitialized ? Volatile.Read(ref State.Frame) : 0;
-
     public static MemoryBudget GeneralBudget => GetBudget(0);
 
     public static MemoryBudget EntitiesBudget => GetBudget(1);
@@ -312,14 +310,6 @@ public static partial class Memory
         memory.ThreadsLock.Enter();
         thread.ThreadId = 0;
         memory.ThreadsLock.Exit();
-    }
-
-    internal static void BeginFrame(long number)
-    {
-        if (IsInitialized)
-        {
-            Volatile.Write(ref State.Frame, number);
-        }
     }
 
     internal static void CheckOverBudget(MemoryBudget budget, long committed)

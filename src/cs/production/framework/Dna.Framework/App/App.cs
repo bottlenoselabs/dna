@@ -375,8 +375,7 @@ public static class App
             StopRecording();
         }
 
-        Memory.BeginFrame(frameNumber);
-        GpuMemoryInfo.MeasureBudget();
+        GpuMemoryInfo.MeasureBudget(frameNumber);
         MemoryWarnings.LogNewlyOverBudget();
         record.CommandPool.Reset();
         record = new AppFrameState

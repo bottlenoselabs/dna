@@ -239,7 +239,6 @@ internal static class MemoryAllocatorFunctions
         var count = thread.EventCount;
         thread.GetEvent(count % memory.EventCapacity) = new MemoryEvent(
             Stopwatch.GetTimestamp(),
-            Volatile.Read(ref memory.Frame),
             size,
             allocatorId,
             callSite,

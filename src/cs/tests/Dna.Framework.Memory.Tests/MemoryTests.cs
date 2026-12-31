@@ -364,16 +364,6 @@ public sealed class MemoryTests
     }
 
     [Fact]
-    public void WhenAFrameBegins_ThenMemoryHasItsNumber()
-    {
-        using var memory = CreateMemory();
-
-        Memory.BeginFrame(7);
-
-        Assert.Equal(7, Memory.FrameNumber);
-    }
-
-    [Fact]
     public void GivenAHeapWithABlock_WhenTheMemoryIsWrittenAsJson_ThenItHasItsSizesAndTheHeap()
     {
         using var memory = CreateMemory();
@@ -511,6 +501,5 @@ public sealed class MemoryTests
         pool.Free(pool.Allocate());
         heap.Free(heap.Allocate(200));
         heap.Free(heap.Allocate(100_000));
-        Memory.BeginFrame(1);
     }
 }
