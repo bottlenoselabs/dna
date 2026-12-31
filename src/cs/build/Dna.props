@@ -11,7 +11,7 @@
 
   <PropertyGroup>
     <_IsRoslynProject Condition=" ($(MSBuildProjectName.StartsWith('Dna.Analyzers')) AND !$(MSBuildProjectName.EndsWith('.Tests'))) OR $(MSBuildProjectName.EndsWith('Generators')) ">true</_IsRoslynProject>
-    <_IsFrameworkPart Condition=" $(MSBuildProjectName.StartsWith('Dna.Framework.')) AND !$(MSBuildProjectName.StartsWith('Dna.Framework.Generators')) AND '$(MSBuildProjectName)' != 'Dna.Framework.Tests' ">true</_IsFrameworkPart>
+    <_IsFrameworkPart Condition=" $(MSBuildProjectName.StartsWith('Dna.Framework.')) AND !$(MSBuildProjectName.StartsWith('Dna.Framework.Generators')) ">true</_IsFrameworkPart>
     <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').Contains('/src/cs/production/tools/')) ">true</_IsToolProject>
     <_IsToolProject Condition=" $(MSBuildProjectDirectory.Replace('\', '/').EndsWith('/src/cs/scripts')) ">true</_IsToolProject>
     <_DnaTestedProjectName>$(MSBuildProjectName.Replace('.Tests', ''))</_DnaTestedProjectName>
@@ -26,7 +26,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' AND ('$(_IsFrameworkPart)' != 'true' OR '$(MSBuildProjectName)' == 'Dna.Framework.Gpu' OR '$(MSBuildProjectName)' == 'Dna.Framework.Rendering' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui.Dev' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui.Game') AND !$(MSBuildProjectName.StartsWith('Dna.Testing')) ">
+  <PropertyGroup Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' AND ('$(_IsFrameworkPart)' != 'true' OR '$(MSBuildProjectName)' == 'Dna.Framework.App' OR '$(MSBuildProjectName)' == 'Dna.Framework.Gpu' OR '$(MSBuildProjectName)' == 'Dna.Framework.Rendering' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui.Dev' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui.Game') AND !$(MSBuildProjectName.StartsWith('Dna.Testing')) ">
     <_IsGpuProject>true</_IsGpuProject>
   </PropertyGroup>
 

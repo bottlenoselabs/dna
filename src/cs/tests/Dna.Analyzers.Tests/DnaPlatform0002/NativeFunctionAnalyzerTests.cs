@@ -16,7 +16,7 @@ public sealed class NativeFunctionAnalyzerTests
     [InlineData("static class C { static void M() { getpid(); [DllImport(\"libc\")] static extern int getpid(); } }")]
     public async Task GivenANativeFunction_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string code)
     {
-        var diagnostic = Assert.Single(await RunAsync(code, "bottlenoselabs.Dna.Framework"));
+        var diagnostic = Assert.Single(await RunAsync(code, "bottlenoselabs.Dna.Framework.App"));
 
         Assert.Equal("DnaPlatform0002", diagnostic.Id);
         Assert.StartsWith("'getpid' is a native function", diagnostic.GetMessage(null), StringComparison.Ordinal);
@@ -25,7 +25,7 @@ public sealed class NativeFunctionAnalyzerTests
     [Theory]
     [InlineData("bottlenoselabs.Dna.Framework.Bedrock")]
     [InlineData("bottlenoselabs.Dna.Framework.Bedrock.Metal")]
-    [InlineData("Dna.Framework.Tests")]
+    [InlineData("Dna.Framework.App.Tests")]
     public async Task GivenANativeFunctionInBedrockOrTests_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string assemblyName)
     {
         Assert.Empty(await RunAsync(Import, assemblyName));

@@ -152,7 +152,7 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "bottlenoselabs.Dna.Framework": {
+      "bottlenoselabs.Dna.Framework.App": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Assets": "[1.0.0, )",
