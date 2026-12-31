@@ -266,9 +266,9 @@ public sealed class StudioUiDockMovesTests : IDisposable
     {
         var count = 0;
         var isLit = false;
-        for (var i = 0; i < Ui.State.Quads.Count; i++)
+        for (var i = 0; i < Ui.State.Shapes.Count; i++)
         {
-            ref readonly var quad = ref Ui.State.Quads[i];
+            ref readonly var quad = ref Ui.State.Shapes.Items[i];
             var size = quad.BottomRight - quad.TopLeft;
             count += quad.Color == UiColors.Scrim ? 1 : 0;
             isLit |= quad.Color == UiColors.Accent && size == new Vector2(6, 2);

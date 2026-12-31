@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -9,7 +11,7 @@ public struct ShapeBatch
     public const int DefaultMaximumShapeCount = 4096;
     public const int DefaultMaximumPlaneCount = 256;
 
-    private const int LargestMaximumCount = 1_000_000;
+    internal const int LargestMaximumCount = 1_000_000;
     private const int VerticesPerShape = 6;
     private const int SlicesPerRing = 16;
 
@@ -22,6 +24,13 @@ public struct ShapeBatch
     public readonly bool IsAlive => _pipeline.IsAlive;
 
     public readonly int Count => IsAlive ? _shapes.Count : 0;
+
+    internal readonly int Capacity => _shapes.Capacity;
+
+    internal readonly bool IsFull => _shapes.Count == _shapes.Capacity;
+
+    [UnscopedRef]
+    internal readonly Span<Shape> Items => _shapes.AsSpan();
 
     public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
@@ -92,7 +101,7 @@ public struct ShapeBatch
             Center = center,
             HalfSize = size / 2,
             Right = Vector2.UnitX,
-            CornerRadius = cornerRadius
+            CornerRadii = new Vector4(cornerRadius)
         };
         Add(plane, ref shape, options);
     }
@@ -121,7 +130,7 @@ public struct ShapeBatch
                 Center = center,
                 HalfSize = new Vector2(radius),
                 Right = Vector2.UnitX,
-                CornerRadius = radius,
+                CornerRadii = new Vector4(radius),
                 RingSlice = slice
             };
             Add(plane, ref shape, options);
@@ -144,7 +153,7 @@ public struct ShapeBatch
             Center = (start + end) / 2,
             HalfSize = new Vector2((length / 2) + radiusOnPlane, radiusOnPlane),
             Right = length > 0 ? startToEnd / length : Vector2.UnitX,
-            CornerRadius = radiusOnPlane,
+            CornerRadii = new Vector4(radiusOnPlane),
             OutsetPixels = radius - radiusOnPlane
         };
         Add(plane, ref shape, options);
@@ -155,11 +164,78 @@ public struct ShapeBatch
         in Matrix4x4 worldToClip,
         Vector2 imageSize)
     {
-        if (!_shapes.IsEmpty)
+        var all = new ShapeRun { Count = _shapes.Count };
+        DrawRuns(
+            commands,
+            worldToClip,
+            imageSize,
+            0,
+            new ReadOnlySpan<ShapeRun>(ref all));
+        Clear();
+    }
+
+    internal readonly void DrawRuns(
+        GpuCommands commands,
+        in Matrix4x4 worldToClip,
+        Vector2 imageSize,
+        ulong samplerId,
+        ReadOnlySpan<ShapeRun> runs)
+    {
+        var count = 0;
+        foreach (var run in runs)
         {
-            DrawShapes(commands, worldToClip, imageSize);
+            count += run.Count;
         }
 
+        if (count == 0)
+        {
+            return;
+        }
+
+        var planes = commands.MemoryGpu.CreateArray<ShapePlaneAxes>(_planes.Count);
+        var shapes = commands.MemoryGpu.CreateArray<Shape>(count);
+        if (!planes.IsAlive || !shapes.IsAlive)
+        {
+            return;
+        }
+
+        _planes.AsSpan().CopyTo(planes.AsSpan());
+        var destination = shapes.AsSpan();
+        foreach (var run in runs)
+        {
+            _shapes.AsSpan().Slice(run.Start, run.Count).CopyTo(destination);
+            destination = destination[run.Count..];
+        }
+
+        var values = new ShapeArguments
+        {
+            Shapes = shapes.GetGpuSpan(),
+            Planes = planes.GetGpuSpan(),
+            WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
+            WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
+            WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
+            WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
+            Sampler = samplerId,
+            ImageSize = imageSize,
+            ConvertsToLinear = _convertsToLinear ? 1 : 0
+        };
+        var arguments = commands.MemoryGpu.CreateArguments(values);
+        if (arguments.IsAlive)
+        {
+            commands.BindPipeline(_pipeline);
+            commands.Draw(arguments.GpuAddress, VerticesPerShape, count);
+        }
+    }
+
+    [UnscopedRef]
+    internal ref Shape AddShape(scoped in Shape shape)
+    {
+        _ = _shapes.Add(shape);
+        return ref _shapes[_shapes.Count - 1];
+    }
+
+    internal void Clear()
+    {
         _shapes.Clear();
         _planes.Clear();
         _ = AddPlane(Matrix4x4.Identity);
@@ -173,39 +249,6 @@ public struct ShapeBatch
             Up = new Vector4(planeToWorld.M21, planeToWorld.M22, planeToWorld.M23, 0),
             Origin = new Vector4(planeToWorld.M41, planeToWorld.M42, planeToWorld.M43, 1)
         };
-    }
-
-    private readonly void DrawShapes(
-        GpuCommands commands,
-        in Matrix4x4 worldToClip,
-        Vector2 imageSize)
-    {
-        var planes = commands.MemoryGpu.CreateArray<ShapePlaneAxes>(_planes.Count);
-        var shapes = commands.MemoryGpu.CreateArray<Shape>(_shapes.Count);
-        if (!planes.IsAlive || !shapes.IsAlive)
-        {
-            return;
-        }
-
-        _planes.AsSpan().CopyTo(planes.AsSpan());
-        _shapes.AsSpan().CopyTo(shapes.AsSpan());
-        var values = new ShapeArguments
-        {
-            Shapes = shapes.GetGpuSpan(),
-            Planes = planes.GetGpuSpan(),
-            WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
-            WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
-            WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
-            WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
-            ImageSize = imageSize,
-            ConvertsToLinear = _convertsToLinear ? 1 : 0
-        };
-        var arguments = commands.MemoryGpu.CreateArguments(values);
-        if (arguments.IsAlive)
-        {
-            commands.BindPipeline(_pipeline);
-            commands.Draw(arguments.GpuAddress, VerticesPerShape, _shapes.Count);
-        }
     }
 
     private void Add(
@@ -224,12 +267,14 @@ public struct ShapeBatch
             return;
         }
 
-        if (_shapes.Count == _shapes.Capacity)
+        if (IsFull)
         {
             LogFull();
             return;
         }
 
+        shape.ClipMinimum = Shape.LowestClip;
+        shape.ClipMaximum = Shape.HighestClip;
         shape.Color = options.Color;
         shape.BorderColor = options.BorderColor;
         shape.BorderWidth = options.BorderWidth;

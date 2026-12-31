@@ -6,14 +6,14 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class UiQuadTests
+public sealed class ShapeTests
 {
     [Fact]
-    public void WhenAQuadIsLaidOut_ThenItHasNoPadding()
+    public void WhenAShapeIsLaidOut_ThenItHasNoPadding()
     {
-        var fieldBytes = typeof(UiQuad).GetFields().Sum(static field => GetSize(field.FieldType));
+        var fieldBytes = typeof(Shape).GetFields().Sum(static field => GetSize(field.FieldType));
 
-        Assert.Equal(fieldBytes, Unsafe.SizeOf<UiQuad>());
+        Assert.Equal(fieldBytes, Unsafe.SizeOf<Shape>());
     }
 
     private static int GetSize(Type type)

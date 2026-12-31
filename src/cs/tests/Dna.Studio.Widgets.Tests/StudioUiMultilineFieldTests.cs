@@ -28,7 +28,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
     private StudioUiCommandKey _key;
     private bool _isAfterPressed;
     private bool _isInForm;
-    private UiQuad[] _quads = [];
+    private Shape[] _quads = [];
 
     public StudioUiMultilineFieldTests()
     {
@@ -554,14 +554,14 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
         return new Vector2(_field.Position.X + _field.Size.X - PaddingX, GetStartOfRow(row).Y);
     }
 
-    private UiQuad GetCaret()
+    private Shape GetCaret()
     {
         return Assert.Single(_quads, quad => quad.ShapeBottomRight.X - quad.ShapeTopLeft.X == 1);
     }
 
-    private UiQuad[] GetQuads(Vector4 color)
+    private Shape[] GetQuads(Vector4 color)
     {
-        return Array.FindAll(_quads, quad => quad.Kind == UiQuadKind.Rectangle && quad.Color == color);
+        return Array.FindAll(_quads, quad => quad.Kind == ShapeKind.Rectangle && quad.Color == color);
     }
 
     private int CountCharacters()
@@ -585,12 +585,12 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
             StudioUi.BeginForm();
         }
 
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         _key = StudioUi.CommandField(
             "##Note"u8,
             ref _text,
             options);
-        _quads = Ui.State.Quads.AsSpan()[quadCount..].ToArray();
+        _quads = Ui.State.Shapes.Items[quadCount..].ToArray();
         _field = StudioUi.State.WindowLayout.LastItem.Rectangle;
         if (_isInForm)
         {

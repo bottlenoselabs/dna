@@ -41,7 +41,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Quads.IsEmpty);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
         Assert.False(Profiler.IsRecording);
     }
 
@@ -56,7 +56,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         Assert.True(isUsed);
         Assert.True(Profiler.IsRecording);
-        Assert.False(Ui.State.Quads.IsEmpty);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -69,7 +69,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Quads.IsEmpty);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Quads.IsEmpty);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
         Assert.False(Profiler.IsRecording);
     }
 
@@ -206,7 +206,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Quads.IsEmpty);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
         Assert.False(Profiler.IsRecording);
     }
 
@@ -320,7 +320,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
 
         var outline = GameUi.GetSafeArea(GameArea);
-        Assert.Equal(300, Ui.State.Quads.Count);
+        Assert.Equal(300, Ui.State.Shapes.Count);
         Assert.True(HasOutline(outline.Size, UiColors.Accent));
         Assert.True(HasColor(DevUiColors.BlockOther));
     }
@@ -370,9 +370,9 @@ public sealed class DevUiTimelineTests : IDisposable
 
         var safeArea = GameUi.GetSafeArea(gameArea);
         Assert.Equal(hasLegend, HasColor(DevUiColors.Block16));
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Kind == UiQuadKind.Rectangle)
+            if (quad.Kind == ShapeKind.Rectangle)
             {
                 Assert.Equal(new Vector2(MathF.Round(quad.TopLeft.X), MathF.Round(quad.TopLeft.Y)), quad.TopLeft);
                 Assert.InRange(quad.TopLeft.Y, safeArea.Position.Y - scale, safeArea.Position.Y + safeArea.Size.Y);
@@ -500,7 +500,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var pixelsPerMillisecond = (band.BottomRight.X - band.TopLeft.X) / (16 * 1.02f);
         var bandHeight = band.BottomRight.Y - band.TopLeft.Y;
         var end = Assert.Single(FindQuads(UiColors.Text), line => line.BottomRight.Y - line.TopLeft.Y == bandHeight);
-        var marks = FindQuads(UiColors.TextMuted).Where(static mark => mark.Kind == UiQuadKind.Rectangle).ToArray();
+        var marks = FindQuads(UiColors.TextMuted).Where(static mark => mark.Kind == ShapeKind.Rectangle).ToArray();
         Assert.Equal(16 * pixelsPerMillisecond, end.TopLeft.X - band.TopLeft.X, 1f);
         Assert.Equal(8, marks.Length);
         for (var mark = 0; mark < marks.Length; mark++)
@@ -519,7 +519,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             Assert.InRange(quad.TopLeft.Y, 0, Height);
             Assert.InRange(quad.BottomRight.Y, 0, Height);
@@ -654,7 +654,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var name = GetSelectedName();
         _ = Down(Key.Escape);
         RunFrame();
-        var isDrawnAtOnce = !Ui.State.Quads.IsEmpty;
+        var isDrawnAtOnce = !Ui.State.Shapes.Items.IsEmpty;
         for (var frame = 0; frame < 20; frame++)
         {
             RunFrame();
@@ -684,7 +684,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         Assert.False(Ui.State.Timeline.IsBlockSelected);
         Assert.NotEqual(held, Ui.State.Timeline.FrameNumber);
-        Assert.False(Ui.State.Quads.IsEmpty);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
     }
 
     [Fact]
@@ -703,7 +703,7 @@ public sealed class DevUiTimelineTests : IDisposable
         }
 
         Assert.False(Ui.State.Timeline.IsBlockSelected);
-        Assert.False(Ui.State.Quads.IsEmpty);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -989,7 +989,7 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.Equal(tracksWidth * 0.35f, block.TopLeft.X - GetTracksLeft(), 1f);
         AssertOutlined(block.Color);
         var bandHeight = FindBand().BottomRight.Y - FindBand().TopLeft.Y;
-        var firstMark = FindQuads(UiColors.TextMuted).First(static mark => mark.Kind == UiQuadKind.Rectangle);
+        var firstMark = FindQuads(UiColors.TextMuted).First(static mark => mark.Kind == ShapeKind.Rectangle);
         var shownStart = 2 - (0.1f * 12 * 0.35f);
         Assert.Equal((1.6f - shownStart) / (0.1f * 12) * tracksWidth, firstMark.TopLeft.X - GetTracksLeft(), 1f);
         Assert.DoesNotContain(FindQuads(UiColors.Text), line => line.BottomRight.Y - line.TopLeft.Y == bandHeight);
@@ -1009,7 +1009,7 @@ public sealed class DevUiTimelineTests : IDisposable
         RunFrame();
 
         Assert.Equal(DevUiTimelineZoom.WholeFrame, Ui.State.Timeline.Zoom);
-        Assert.False(Ui.State.Quads.IsEmpty);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
     }
 
     private static int ShowMoreWorkersThanFitInHalf()
@@ -1117,10 +1117,10 @@ public sealed class DevUiTimelineTests : IDisposable
         return zooms;
     }
 
-    private static UiQuad[] FindSelectionOutlines()
+    private static Shape[] FindSelectionOutlines()
     {
-        var outlines = new List<UiQuad>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        var outlines = new List<Shape>();
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (quad.BorderColor == UiColors.Accent && quad.BorderWidth == 2 && quad.CornerRadii == Vector4.Zero)
             {
@@ -1141,7 +1141,7 @@ public sealed class DevUiTimelineTests : IDisposable
     private static string ReadText()
     {
         var characters = new List<char>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (UiTestFont.IsGlyph(quad))
             {
@@ -1227,7 +1227,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static bool HasColor(Vector4 color)
     {
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (quad.Color == color)
             {
@@ -1240,7 +1240,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static bool HasOutline(Vector2 size, Vector4 color)
     {
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (quad.BorderColor == color && quad.BottomRight - quad.TopLeft == size)
             {
@@ -1251,10 +1251,10 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static UiQuad[] FindQuads(Vector4 color)
+    private static Shape[] FindQuads(Vector4 color)
     {
-        var quads = new List<UiQuad>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        var quads = new List<Shape>();
+        foreach (var quad in Ui.State.Shapes.Items)
         {
             if (quad.Color == color)
             {
@@ -1265,12 +1265,12 @@ public sealed class DevUiTimelineTests : IDisposable
         return [.. quads];
     }
 
-    private static UiQuad[] FindWorkerBlocks()
+    private static Shape[] FindWorkerBlocks()
     {
-        var blocks = new List<UiQuad>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        var blocks = new List<Shape>();
+        foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Kind == UiQuadKind.Rectangle && quad.Color.W > 0 && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
+            if (quad.Kind == ShapeKind.Rectangle && quad.Color.W > 0 && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
             {
                 blocks.Add(quad);
             }
@@ -1279,12 +1279,12 @@ public sealed class DevUiTimelineTests : IDisposable
         return [.. blocks];
     }
 
-    private static UiQuad[] FindSurfaces()
+    private static Shape[] FindSurfaces()
     {
-        var surfaces = new List<UiQuad>();
-        foreach (var quad in Ui.State.Quads.AsSpan())
+        var surfaces = new List<Shape>();
+        foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Kind == UiQuadKind.Rectangle && quad.Color.W is > 0 and < 1)
+            if (quad.Kind == ShapeKind.Rectangle && quad.Color.W is > 0 and < 1)
             {
                 surfaces.Add(quad);
             }
@@ -1293,13 +1293,13 @@ public sealed class DevUiTimelineTests : IDisposable
         return [.. surfaces];
     }
 
-    private static float GetArea(in UiQuad quad)
+    private static float GetArea(in Shape quad)
     {
         var size = quad.BottomRight - quad.TopLeft;
         return size.X * size.Y;
     }
 
-    private static bool AreOverlapping(in UiQuad quad, in UiQuad other)
+    private static bool AreOverlapping(in Shape quad, in Shape other)
     {
         var topLeft = Vector2.Max(quad.TopLeft, other.TopLeft);
         var bottomRight = Vector2.Min(quad.BottomRight, other.BottomRight);
@@ -1318,7 +1318,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return surface == color;
     }
 
-    private static UiQuad FindBand()
+    private static Shape FindBand()
     {
         return FindSurfaces().Single(static surface => HasSameHue(surface.Color, DevUiColors.FrameTarget));
     }

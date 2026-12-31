@@ -205,12 +205,12 @@ public sealed class GameUiSettingsTests : IDisposable
         UiTestFrame.Begin(1920, 1080, 1);
         GameUi.BeginScreen("Settings"u8);
         GameUi.BeginMenu();
-        var countBefore = Ui.State.Quads.Count;
+        var countBefore = Ui.State.Shapes.Count;
 
         App.SharedState.IsShownInStudio = isShownInStudio;
         GameUi.MenuFullScreen();
         App.SharedState.IsShownInStudio = false;
-        var isRowShown = Ui.State.Quads.Count > countBefore;
+        var isRowShown = Ui.State.Shapes.Count > countBefore;
         GameUi.EndMenu();
         GameUi.EndScreen();
 

@@ -122,13 +122,13 @@ public sealed class StudioUiButtonTests : IDisposable
         BeginWindow();
         _ = StudioUi.Button("Send"u8);
         var plain = StudioUi.State.WindowLayout.LastItem.Rectangle;
-        var quadCount = Ui.State.Quads.Count;
+        var quadCount = Ui.State.Shapes.Count;
         var options = new StudioUiButtonOptions { Icon = UiIcon.Send };
 
         _ = StudioUi.Button("Send##Icon"u8, options);
 
         var button = StudioUi.State.WindowLayout.LastItem.Rectangle;
-        var quads = Ui.State.Quads.AsSpan()[quadCount..];
+        var quads = Ui.State.Shapes.Items[quadCount..];
         Assert.Equal(plain.Size + new Vector2(UiSizes.Icon + UiSizes.Space1, 0), button.Size);
         Assert.Equal(1 + 1 + "Send".Length, quads.Length);
         Assert.InRange(quads[1].ShapeTopLeft.X, button.Position.X + PaddingX, button.Position.X + PaddingX + UiSizes.Icon);

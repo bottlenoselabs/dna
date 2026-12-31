@@ -63,7 +63,7 @@ public static partial class GameUi
             Size = new Vector2(options.IsNarrow ? NarrowMenuWidth : MenuWidth, MenuPadding * 2)
         };
         var listOptions = new UiRectangleOptions { Corners = UiCorners.CreateRound(LargeRadius) };
-        screen.ListQuad = state.Quads.Count;
+        screen.ListShape = state.Shapes.Count;
         Ui.AddRectangle(screen.List, Ui.Colors.BackgroundPanel, listOptions);
     }
 
@@ -84,11 +84,12 @@ public static partial class GameUi
 
         screen.IsMenuOpen = false;
         var listBottom = screen.List.Position.Y + screen.List.Size.Y + (screen.RowCount * RowHeight);
-        if (screen.ListQuad < state.Quads.Count)
+        if (screen.ListShape < state.Shapes.Count)
         {
-            ref var listQuad = ref state.Quads[screen.ListQuad];
-            listQuad.BottomRight.Y = listBottom * state.Scale;
-            listQuad.ShapeBottomRight.Y = listBottom * state.Scale;
+            ref var listShape = ref state.Shapes.Items[screen.ListShape];
+            var height = (listBottom - screen.List.Position.Y) * state.Scale;
+            listShape.HalfSize.Y = height / 2;
+            listShape.Center.Y = (screen.List.Position.Y * state.Scale) + listShape.HalfSize.Y;
         }
 
         AddLine(

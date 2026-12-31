@@ -3,12 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal enum UiQuadKind : uint
+internal struct ShapeRun
 {
-    Symbol,
-    Rectangle,
-    Shadow,
-    ColorSquare,
-    HueStrip,
-    Image
+    public int Start;
+    public int Count;
 }

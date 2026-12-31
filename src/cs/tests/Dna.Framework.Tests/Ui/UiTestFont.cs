@@ -78,12 +78,12 @@ internal sealed class UiTestFont
         return font.CodePoints.AsSpan().Slice(face.FirstGlyph, face.GlyphCount).ToArray();
     }
 
-    public static bool IsGlyph(in UiQuad quad)
+    public static bool IsGlyph(in Shape quad)
     {
         return FindGlyph(quad) >= 0;
     }
 
-    public static int GetCodePoint(in UiQuad quad)
+    public static int GetCodePoint(in Shape quad)
     {
         return Ui.State.Font.CodePoints[FindGlyph(quad)];
     }
@@ -168,12 +168,12 @@ internal sealed class UiTestFont
         return [.. coverage.Select(inked => (byte)MathF.Round(inked * byte.MaxValue))];
     }
 
-    private static int FindGlyph(in UiQuad quad)
+    private static int FindGlyph(in Shape quad)
     {
         ref var font = ref Ui.State.Font;
         for (var glyph = 0; glyph < font.Cells.Count; glyph++)
         {
-            if (quad.Kind == UiQuadKind.Symbol && quad.Cell == UiAtlas.GetCell(font.Atlas, font.Cells[glyph]))
+            if (quad.Kind == ShapeKind.Symbol && quad.Cell == UiAtlas.GetCell(font.Atlas, font.Cells[glyph]))
             {
                 return glyph;
             }

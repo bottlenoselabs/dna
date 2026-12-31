@@ -63,7 +63,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
 
         _ = Show(picture, StudioUiPictureState.Live);
 
-        var image = Assert.Single(GetQuads(), static quad => quad.Kind == UiQuadKind.Image);
+        var image = Assert.Single(GetQuads(), static quad => quad.Kind == ShapeKind.Image);
         Assert.Equal(AreaSize * scale, pixels);
         Assert.Equal(AreaPosition * scale, image.TopLeft);
         Assert.Equal((AreaPosition + AreaSize) * scale, image.BottomRight);
@@ -211,7 +211,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         var next = StudioUi.State.WindowLayout.LastItem.Rectangle;
         StudioUi.EndWindow();
 
-        var image = Assert.Single(GetQuads(), static quad => quad.Kind == UiQuadKind.Image);
+        var image = Assert.Single(GetQuads(), static quad => quad.Kind == ShapeKind.Image);
         Assert.Equal(new Vector2(200, 100), image.BottomRight - image.TopLeft);
         Assert.Equal(frame.Position.Y + UiSizes.HeaderHeight, image.TopLeft.Y);
         Assert.Equal(frame.Position.X + (frame.Size.X / 2), (image.TopLeft.X + image.BottomRight.X) / 2);
@@ -267,14 +267,14 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         return GetQuads().Count(static quad => quad.TopLeft.Y == Height - FootHeight - 1 && quad.Color == Ui.Colors.BackgroundPanel);
     }
 
-    private static bool IsOutline(UiQuad quad)
+    private static bool IsOutline(Shape quad)
     {
         return quad.BorderWidth == UiSizes.FocusWidth && quad.BorderColor == Ui.Colors.Accent;
     }
 
-    private static UiQuad[] GetQuads()
+    private static Shape[] GetQuads()
     {
-        return Ui.State.Quads.AsSpan().ToArray();
+        return Ui.State.Shapes.Items.ToArray();
     }
 
     private static StudioUiPictureAction Show(GpuTexture picture, StudioUiPictureState state)

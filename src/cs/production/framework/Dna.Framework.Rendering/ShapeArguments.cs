@@ -12,6 +12,7 @@ internal struct ShapeArguments
     public Vector4 WorldToClipRow2;
     public Vector4 WorldToClipRow3;
     public Vector4 WorldToClipRow4;
+    public ulong Sampler;
     public Vector2 ImageSize;
     public float ConvertsToLinear;
 }

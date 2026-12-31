@@ -131,7 +131,7 @@ public sealed class StudioUiSettingsTests : IDisposable
 
     private static byte[] GetQuads()
     {
-        return MemoryMarshal.AsBytes(Ui.State.Quads.AsSpan()).ToArray();
+        return MemoryMarshal.AsBytes(Ui.State.Shapes.Items).ToArray();
     }
 
     private void FocusTheFirstWidget()

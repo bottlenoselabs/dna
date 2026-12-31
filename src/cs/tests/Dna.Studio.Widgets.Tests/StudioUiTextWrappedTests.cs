@@ -161,11 +161,11 @@ public sealed class StudioUiTextWrappedTests : IDisposable
         var longText = Enumerable.Repeat(word, 2000).SelectMany(bytes => bytes).ToArray();
 
         _ = Show(screenful, WindowOptions);
-        var screenfulCount = Ui.State.Quads.Count;
+        var screenfulCount = Ui.State.Shapes.Count;
         var size = Show(longText, WindowOptions);
 
         Assert.InRange(size.Y, WindowOptions.Size.Y * 10, float.MaxValue);
-        Assert.InRange(Ui.State.Quads.Count, 100, screenfulCount + 10);
+        Assert.InRange(Ui.State.Shapes.Count, 100, screenfulCount + 10);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
         StudioUiTestFrame.Initialize(isDrawn: false);
         var text = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("word ", 2000)));
         _ = Show(text, WindowOptions);
-        var countAtTheTop = Ui.State.Quads.Count;
+        var countAtTheTop = Ui.State.Shapes.Count;
         var mouse = new InputEvent
         {
             Type = InputEventType.MouseMove,
@@ -194,7 +194,7 @@ public sealed class StudioUiTextWrappedTests : IDisposable
         _ = Show(text, WindowOptions);
 
         Assert.NotEqual(0, StudioUi.State.Windows[^1].Scroll);
-        Assert.InRange(Ui.State.Quads.Count, countAtTheTop - 40, countAtTheTop + 40);
+        Assert.InRange(Ui.State.Shapes.Count, countAtTheTop - 40, countAtTheTop + 40);
     }
 
     [Fact]

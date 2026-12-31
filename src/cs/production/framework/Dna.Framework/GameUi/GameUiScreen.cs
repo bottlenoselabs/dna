@@ -13,7 +13,7 @@ internal struct GameUiScreen
     public Vector2 Margin;
     public float Top;
     public UiRectangle List;
-    public int ListQuad;
+    public int ListShape;
     public int RowCount;
     public int FocusedRow;
     public uint HoveredId;

@@ -110,6 +110,40 @@ public sealed class UiTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(0, 12, 7, 8)]
+    [InlineData(8, -12, 8, 7)]
+    public void GivenAClip_WhenAShadowsCasterIsNextToIt_ThenTheShadowFallsInTheClip(
+        int clipLeft,
+        int casterLeft,
+        int columnInClip,
+        int columnOutsideClip)
+    {
+        TestGpu.SkipUnlessItDraws();
+        InitializeOrSkip();
+        UiTestFrame.Begin(Size, Size, 1);
+
+        var clip = new UiRectangle
+        {
+            Position = new Vector2(clipLeft, 0),
+            Size = new Vector2(Size / 2, Size)
+        };
+        var caster = new UiRectangle
+        {
+            Position = new Vector2(casterLeft, 0),
+            Size = new Vector2(Size, Size)
+        };
+        var background = new UiRectangle { Size = new Vector2(Size, Size) };
+        Ui.AddRectangle(background, WhiteColor);
+        Ui.PushClip(clip);
+        Ui.AddShadow(caster);
+        Ui.PopClip();
+
+        var pixels = DrawAndRead();
+        Assert.InRange(pixels[(12 * Size) + columnInClip] & 0xFF, 1u, 254u);
+        Assert.Equal(White, pixels[(12 * Size) + columnOutsideClip]);
+    }
+
     [Fact]
     public void GivenAClip_WhenARectangleWithRoundCornersIsDrawn_ThenTheyStayWhereTheyAre()
     {
