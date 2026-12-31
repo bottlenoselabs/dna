@@ -32,7 +32,6 @@
     <Compile Include="../Dna.Framework.Profiler.Tests/ProfilerClock.cs" Link="ProfilerClock.cs" />
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
     <Compile Include="../Dna.Framework.Ui.Tests/UiTestFrame.cs" Link="UiTestFrame.cs" />
-    <Compile Include="../Dna.Framework.Ui.Tests/UiTestShapes.cs" Link="UiTestShapes.cs" />
   </ItemGroup>
 
   <ItemGroup>

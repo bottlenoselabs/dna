@@ -54,6 +54,7 @@
     <Project Path="production/framework/Dna.Framework.Time/Dna.Framework.Time.csproj" />
     <Project Path="production/framework/Dna.Framework.Ui/Dna.Framework.Ui.csproj" />
     <Project Path="production/framework/Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
+    <Project Path="production/framework/Dna.Framework.Ui.Game/Dna.Framework.Ui.Game.csproj" />
   </Folder>
   <Folder Name="/production/studio/">
     <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
@@ -96,6 +97,7 @@
     <Project Path="tests/Dna.Framework.Threads.Tests/Dna.Framework.Threads.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Time.Tests/Dna.Framework.Time.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Dev.Tests/Dna.Framework.Ui.Dev.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Ui.Game.Tests/Dna.Framework.Ui.Game.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Tests/Dna.Framework.Ui.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Tests/Dna.Studio.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Widgets.Tests/Dna.Studio.Widgets.Tests.csproj" />
