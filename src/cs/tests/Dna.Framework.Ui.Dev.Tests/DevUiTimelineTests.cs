@@ -7,6 +7,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
 [Collection(nameof(GpuDevice))]
 public sealed class DevUiTimelineTests : IDisposable
 {

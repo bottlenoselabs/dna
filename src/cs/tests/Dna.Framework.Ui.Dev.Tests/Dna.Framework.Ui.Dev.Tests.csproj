@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Framework.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsEnabledChecks>true</IsEnabledChecks>
+    <MinimumLogLevel>Info</MinimumLogLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/framework/Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Dna.Framework.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
+    <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
+    <Compile Include="../Dna.Framework.Profiler.Tests/ProfiledFrames.cs" Link="ProfiledFrames.cs" />
+    <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/DesignTokens.cs" Link="DesignTokens.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/UiTestFont.cs" Link="UiTestFont.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/UiTestFrame.cs" Link="UiTestFrame.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/UiTestShapes.cs" Link="UiTestShapes.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../../../design/ux/foundations/tokens.json" Link="DesignTokens.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

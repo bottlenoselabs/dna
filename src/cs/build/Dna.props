@@ -26,7 +26,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);artifacts/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <PropertyGroup Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' AND ('$(_IsFrameworkPart)' != 'true' OR '$(MSBuildProjectName)' == 'Dna.Framework.Gpu' OR '$(MSBuildProjectName)' == 'Dna.Framework.Rendering' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui') AND !$(MSBuildProjectName.StartsWith('Dna.Testing')) ">
+  <PropertyGroup Condition=" '$(_IsRoslynProject)' != 'true' AND '$(_IsToolProject)' != 'true' AND ('$(_IsFrameworkPart)' != 'true' OR '$(MSBuildProjectName)' == 'Dna.Framework.Gpu' OR '$(MSBuildProjectName)' == 'Dna.Framework.Rendering' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui' OR '$(MSBuildProjectName)' == 'Dna.Framework.Ui.Dev') AND !$(MSBuildProjectName.StartsWith('Dna.Testing')) ">
     <_IsGpuProject>true</_IsGpuProject>
   </PropertyGroup>
 
