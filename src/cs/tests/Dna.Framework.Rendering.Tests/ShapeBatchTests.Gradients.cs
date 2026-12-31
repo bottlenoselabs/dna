@@ -639,7 +639,11 @@ public sealed partial class ShapeBatchTests
     {
         var start = ToOklab(gradient.StartColor);
         var end = ToOklab(gradient.EndColor);
-        var mixed = Vector3.Lerp(start, end, share);
+        return FromOklab(Vector3.Lerp(start, end, share));
+    }
+
+    private static Vector4 FromOklab(Vector3 mixed)
+    {
         var longWaves = MathF.Pow(mixed.X + (0.3963377774f * mixed.Y) + (0.2158037573f * mixed.Z), 3);
         var mediumWaves = MathF.Pow(mixed.X - (0.1055613458f * mixed.Y) - (0.0638541728f * mixed.Z), 3);
         var shortWaves = MathF.Pow(mixed.X - (0.0894841775f * mixed.Y) - (1.2914855480f * mixed.Z), 3);
@@ -722,7 +726,7 @@ public sealed partial class ShapeBatchTests
 
     private void AddWholeImage(in ShapeGradientOptions gradient)
     {
-        _shapes.AddRectangle(default, Middle, new Vector2(Size * 2), 0, new ShapeOptions { Gradient = _shapes.AddGradient(gradient) });
+        AddWholeImage(default, gradient);
     }
 
     private void AddAnyUnitShape(

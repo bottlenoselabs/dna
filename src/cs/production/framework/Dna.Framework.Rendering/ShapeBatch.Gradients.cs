@@ -11,27 +11,68 @@ public partial struct ShapeBatch
 
     public ShapeGradient AddGradient(in ShapeGradientOptions options)
     {
-        if (_gradients.Count == _gradients.Capacity)
+        return AddGradient(default, options);
+    }
+
+    public ShapeGradient AddGradient(ReadOnlySpan<ShapeGradientStop> stops, in ShapeGradientOptions options)
+    {
+        if (!AreInOrder(stops))
         {
-            LogFull();
+            Checks.Fail("ShapeBatch.AddGradient takes stops in order, with positions from 0 to 1."u8);
             return default;
         }
 
         var startToEnd = options.End - options.Start;
         var isPoint = !(startToEnd.LengthSquared() > SmallestSquaredLength);
+        var isPastEnd = isPoint && options.Kind != ShapeGradientKind.Conical;
+        var drawnStops = isPastEnd ? default : stops;
+        if (_gradients.Count == _gradients.Capacity || drawnStops.Length > _gradientStops.Capacity - _gradientStops.Count)
+        {
+            LogFull();
+            return default;
+        }
+
         var endColor = GetOklab(options.EndColor);
         var gradient = new ShapeGradientValues
         {
-            StartColor = isPoint && options.Kind != ShapeGradientKind.Conical ? endColor : GetOklab(options.StartColor),
+            StartColor = isPastEnd ? endColor : GetOklab(options.StartColor),
             EndColor = endColor,
             Start = options.Start,
             TowardEnd = isPoint ? Vector2.UnitX : GetTowardEnd(options.Kind, startToEnd),
             Kind = options.Kind,
             Repeat = options.Repeat,
-            IsOnShape = options.IsOnShape ? 1 : 0
+            IsOnShape = options.IsOnShape ? 1 : 0,
+            FirstStop = _gradientStops.Count,
+            StopCount = drawnStops.Length
         };
         _ = _gradients.Add(gradient);
+        foreach (ref readonly var stop in drawnStops)
+        {
+            var values = new ShapeGradientStopValues
+            {
+                Color = GetOklab(stop.Color),
+                Position = stop.Position
+            };
+            _ = _gradientStops.Add(values);
+        }
+
         return new ShapeGradient(_gradients.Count - 1);
+    }
+
+    private static bool AreInOrder(ReadOnlySpan<ShapeGradientStop> stops)
+    {
+        var last = 0f;
+        foreach (ref readonly var stop in stops)
+        {
+            if (!(stop.Position >= last && stop.Position <= 1))
+            {
+                return false;
+            }
+
+            last = stop.Position;
+        }
+
+        return true;
     }
 
     private static Vector2 GetTowardEnd(ShapeGradientKind kind, Vector2 startToEnd)

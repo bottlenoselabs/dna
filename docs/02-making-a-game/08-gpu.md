@@ -364,6 +364,7 @@ shapes.Draw(commands, worldToClip, imageSize);
   - `Kind` is linear, radial or conical. A conical one turns once around its `Start`, and starts towards its `End`.
   - `Start` and `End` are on the plane. With `IsOnShape`, they're from the shape's middle, and turn with its `Rotation`.
   - `Repeat` says what's past the `End`: the last color, the gradient again, or the gradient back and forth.
+  - `AddGradient` also takes `ShapeGradientStop`s: the colors between the first and the last. Their `Position` is from 0 to 1, in order. Two at the same `Position` make a hard edge.
 - **A `default` plane** is the world's X and Y.
 - **Angles** are in radians, from the plane's X towards its Y. `Rotation` turns any shape around its center.
 - **`AddPolygon`** draws a triangle, hexagon or other shape with equal sides. Its `radius` is from its center to a corner, and one corner points along the plane's Y, as a star's point does.

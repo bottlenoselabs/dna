@@ -40,7 +40,20 @@ struct ShapeGradient
     uint kind;
     uint repeat;
     uint isOnShape;
-    uint unused;
+    uint firstStop;
+    uint stopCount;
+    uint unused1;
+    uint unused2;
+    uint unused3;
+};
+
+struct ShapeGradientStop
+{
+    float4 color;
+    float position;
+    uint unused1;
+    uint unused2;
+    uint unused3;
 };
 
 struct ShapeAxes
@@ -55,6 +68,7 @@ struct ShapeArguments
     GpuSpan<Shape> shapes;
     GpuSpan<ShapePlaneAxes> planes;
     GpuSpan<ShapeGradient> gradients;
+    GpuSpan<ShapeGradientStop> gradientStops;
     float4 worldToClipRow1;
     float4 worldToClipRow2;
     float4 worldToClipRow3;
@@ -169,6 +183,22 @@ struct PathPixel
     float2 acrossPixelY;
 };
 
+struct GradientShare
+{
+    float share;
+    float sharePerPixel;
+};
+
+struct GradientWindow
+{
+    float2 inside;
+    float2 beforeStart;
+    float2 pastEnd;
+    float startColorWidth;
+    float endColorWidth;
+    bool isInside;
+};
+
 struct GradientPosition
 {
     float2 fromStart;
@@ -220,6 +250,7 @@ static const float fadePixels = 1;
 static const float smallest = 1e-20;
 static const float farAway = 1e20;
 static const float smallestDepth = 1e-5;
+static const float smallestShare = 1e-6;
 static const float smallestSlant = 0.01;
 static const float pi = 3.14159265358979323846;
 static const float slicesPerRing = 16;
@@ -1375,7 +1406,7 @@ GradientPosition getGradientPosition(Shape shape, ShapeGradient gradient, Raster
     return position;
 }
 
-float getGradientShare(ShapeGradient gradient, GradientPosition position)
+GradientShare getGradientShare(ShapeGradient gradient, GradientPosition position)
 {
     float2 fromStart = position.fromStart;
     float squaredDistance = max(dot(fromStart, fromStart), smallest);
@@ -1385,7 +1416,8 @@ float getGradientShare(ShapeGradient gradient, GradientPosition position)
     {
         float distance = sqrt(squaredDistance);
         share = distance * gradient.towardEnd.x;
-        steepest = fromStart / distance * gradient.towardEnd.x;
+        float2 outward = any(fromStart != 0) ? fromStart / distance : float2(1, 0);
+        steepest = outward * gradient.towardEnd.x;
     }
     else if (gradient.kind == conicalGradient)
     {
@@ -1394,7 +1426,16 @@ float getGradientShare(ShapeGradient gradient, GradientPosition position)
         steepest = float2(-fromStart.y, fromStart.x) / (squaredDistance * 2 * pi);
     }
 
-    float sharePerPixel = getUnitsAcrossPixel(steepest, position.acrossPixelX, position.acrossPixelY);
+    GradientShare result;
+    result.share = share;
+    result.sharePerPixel = getUnitsAcrossPixel(steepest, position.acrossPixelX, position.acrossPixelY);
+    return result;
+}
+
+float getShareOfEndColor(ShapeGradient gradient, GradientShare atPixel)
+{
+    float share = atPixel.share;
+    float sharePerPixel = atPixel.sharePerPixel;
     if (gradient.kind == conicalGradient || gradient.repeat == restartedGradient)
     {
         float afterEdge = share - round(share);
@@ -1411,11 +1452,118 @@ float getGradientShare(ShapeGradient gradient, GradientPosition position)
     return saturate(0.5 + (share - 0.5) / max(sharePerPixel, 1));
 }
 
+GradientWindow getGradientWindow(ShapeGradient gradient, GradientShare atPixel)
+{
+    bool isRadial = gradient.kind == radialGradient;
+    bool restarts = gradient.kind == conicalGradient || gradient.repeat == restartedGradient;
+    bool isMirrored = !restarts && gradient.repeat == mirroredGradient;
+    bool isAtCenter = isRadial && atPixel.share < 0.5 && atPixel.sharePerPixel < 1;
+    float width = max(atPixel.sharePerPixel, smallestShare);
+    float middle = atPixel.share;
+    if (restarts)
+    {
+        width = min(width, 1);
+        middle -= floor(middle);
+    }
+    else if (isMirrored)
+    {
+        width = min(width, 2);
+        middle = abs(middle - 2 * round(middle / 2));
+    }
+
+    float before = max(width / 2 - middle, 0);
+    float after = max(middle + width / 2 - 1, 0);
+    GradientWindow window;
+    window.inside = saturate(float2(middle - width / 2, middle + width / 2));
+    window.beforeStart = 0;
+    window.pastEnd = 0;
+    window.startColorWidth = 0;
+    window.endColorWidth = 0;
+    window.isInside = before == 0 && after == 0;
+    if (restarts && !isAtCenter)
+    {
+        window.beforeStart = float2(1 - before, 1);
+        window.pastEnd = float2(0, after);
+    }
+    else if (isMirrored)
+    {
+        window.beforeStart = float2(0, before);
+        window.pastEnd = float2(1 - after, 1);
+    }
+    else if (isRadial)
+    {
+        window.beforeStart = float2(0, min(before, 1));
+        window.endColorWidth = after + max(before - 1, 0);
+    }
+    else
+    {
+        window.startColorWidth = before;
+        window.endColorWidth = after;
+    }
+
+    return window;
+}
+
+float4 getMixOfStops(ShapeGradient gradient, GradientShare atPixel)
+{
+    GradientWindow window = getGradientWindow(gradient, atPixel);
+    uint first = 0;
+    while (window.isInside && first < gradient.stopCount && drawing.gradientStops[gradient.firstStop + first].position <= window.inside.x)
+    {
+        first++;
+    }
+
+    float4 color = gradient.startColor;
+    float position = 0;
+    if (first > 0)
+    {
+        ShapeGradientStop stop = drawing.gradientStops[gradient.firstStop + first - 1];
+        color = stop.color;
+        position = stop.position;
+    }
+
+    float3 starts = float3(window.inside.x, window.beforeStart.x, window.pastEnd.x);
+    float3 ends = float3(window.inside.y, window.beforeStart.y, window.pastEnd.y);
+    float4 sum = gradient.startColor * window.startColorWidth + gradient.endColor * window.endColorWidth;
+    for (uint index = first; index <= gradient.stopCount && !(window.isInside && position >= window.inside.y); index++)
+    {
+        float4 nextColor = gradient.endColor;
+        float nextPosition = 1;
+        if (index < gradient.stopCount)
+        {
+            ShapeGradientStop stop = drawing.gradientStops[gradient.firstStop + index];
+            nextColor = stop.color;
+            nextPosition = stop.position;
+        }
+
+        float3 partStarts = clamp(starts, position, nextPosition);
+        float3 partEnds = clamp(ends, position, nextPosition);
+        float3 partWidths = partEnds - partStarts;
+        float3 shares = ((partStarts + partEnds) / 2 - position) / max(nextPosition - position, smallest);
+        sum += color * dot(partWidths, 1) + (nextColor - color) * dot(partWidths, shares);
+        color = nextColor;
+        position = nextPosition;
+    }
+
+    float width = dot(ends - starts, 1) + window.startColorWidth + window.endColorWidth;
+    return sum / width;
+}
+
 float4 getShapeGradientColor(uint gradientIndex, Shape shape, Rasterized rasterized, bool isPath, float2 acrossPixelX, float2 acrossPixelY)
 {
     ShapeGradient gradient = drawing.gradients[gradientIndex];
     GradientPosition position = getGradientPosition(shape, gradient, rasterized, isPath, acrossPixelX, acrossPixelY);
-    float4 mixed = lerp(gradient.startColor, gradient.endColor, getGradientShare(gradient, position));
+    GradientShare atPixel = getGradientShare(gradient, position);
+    float4 mixed;
+    if (gradient.stopCount > 0)
+    {
+        mixed = getMixOfStops(gradient, atPixel);
+    }
+    else
+    {
+        mixed = lerp(gradient.startColor, gradient.endColor, getShareOfEndColor(gradient, atPixel));
+    }
+
     float3 linearColor = toLinearFromOklab(mixed.rgb / max(mixed.a, smallest));
     return float4(drawing.convertsToLinear != 0 ? linearColor : toSrgb(linearColor), mixed.a);
 }
