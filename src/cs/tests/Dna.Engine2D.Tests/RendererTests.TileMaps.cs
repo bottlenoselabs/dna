@@ -410,6 +410,24 @@ public sealed partial class RendererTests
     }
 
     [Fact]
+    public void GivenADrawer_WhenTheNextFramesIsCreatedWithTheTileMapHiddenBeforeItDraws_ThenItDrawsTheTileMap()
+    {
+        InitializeOrSkip(default);
+        var tileMap = CreateTileMap(1, 1, Size, CreateImage(Red));
+        tileMap.SetTile(0, 0, 1);
+        var ground = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage)).Set(tileMap);
+        var camera = new Camera { Size = new Vector2(Size) };
+        _world.Progress();
+        var commands = _commandPool.Begin();
+        var drawer = CreateDrawer(commands, ref _renderer, camera);
+        _ = ground.Add<Hidden>();
+        _world.Progress();
+        _ = CreateDrawer(commands, ref _renderer, camera);
+
+        Assert.All(DrawAndRead(commands, drawer), static pixel => Assert.Equal(Red, pixel));
+    }
+
+    [Fact]
     public void WhenATileMapIsDestroyed_ThenItIsNoLongerDrawn()
     {
         InitializeOrSkip(default);

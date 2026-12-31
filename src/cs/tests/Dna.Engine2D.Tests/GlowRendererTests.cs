@@ -10,6 +10,8 @@ public sealed class GlowRendererTests : IDisposable
     private const int Middle = Size / 2;
     private const int BytesPerPixel = 4;
     private const float Strength = 1;
+    private const int ManySprites = 1000;
+    private const int RoomForAllButTheOrder = 2048;
     private const int SmallestStep = (int)GlowRenderer.MaximumStrength;
     private const uint Black = 0xFF000000;
     private const uint White = 0xFFFFFFFF;
@@ -18,6 +20,7 @@ public sealed class GlowRendererTests : IDisposable
     private const uint HalfWhite = 0x80FFFFFF;
 
     private readonly World _world;
+    private readonly MemoryStack _stack;
     private GpuHeap _pixels;
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -30,12 +33,14 @@ public sealed class GlowRendererTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Glow"u8);
+        _stack = MemoryStack.Create(Memory.Allocator);
         Transforms.AddSystems(_world);
     }
 
     public void Dispose()
     {
         _world.Destroy();
+        _stack.Destroy();
         if (GpuDevice.IsInitialized)
         {
             GpuDevice.WaitIdle();
@@ -110,33 +115,71 @@ public sealed class GlowRendererTests : IDisposable
         AssertOnlyASquare(White, Draw());
     }
 
-    [Theory]
-    [InlineData(256, false)]
-    [InlineData(512, false)]
-    [InlineData(768, false)]
-    [InlineData(1024, true)]
-    public void GivenFrameMemoryWithRoomForAPart_WhenASpriteWithAGlowIsDrawn_ThenItGlowsOnlyWhenItsGlowFits(int frameMemoryBytes, bool isGlowing)
+    [Fact]
+    public void GivenFrameMemoryWithoutRoomForTheOrderOfTheSprites_WhenOneOfThemGlows_ThenNothingShines()
     {
         InitializeOrSkip();
         _ = CreateSquare(White).Set(new Glow { Strength = Strength });
+        for (var i = 1; i < ManySprites; i++)
+        {
+            _ = _world.CreateEntity().Set(Transform.Identity).Set(new Sprite { Image = 1 });
+        }
+
+        var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        _commandPool = GpuDevice.CreateCommandPool(spriteBytes + RoomForAllButTheOrder).Value;
+
+        Assert.All(Draw(), static pixel => Assert.Equal(Black, pixel));
+    }
+
+    [Fact]
+    public void GivenFrameMemoryWithoutRoomForTheGlow_WhenSpritesThatGlowAreDrawn_ThenTheyAreDrawnWithoutIt()
+    {
+        InitializeOrSkip();
+        var square = CreateSquare(White);
+        var sprite = square.Get<Sprite>();
+        _ = square.Set(new Glow { Strength = Strength });
+        for (var i = 1; i < ManySprites; i++)
+        {
+            _ = _world.CreateEntity().Set(Transform.Identity).Set(sprite).Set(new Glow { Strength = Strength });
+        }
+
+        var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
+        var orderBytes = ManySprites * sizeof(uint);
+        _commandPool.Destroy();
+        _commandPool = GpuDevice.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
+
+        AssertOnlyASquare(White, Draw());
+    }
+
+    [Fact]
+    public void WhenADefaultDrawerDraws_ThenNothingIsDrawn()
+    {
+        InitializeOrSkip();
+        var commands = _commandPool.Begin();
+        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = _target });
+        default(GlowFrameDrawer).Blur(commands, default);
+        default(GlowFrameDrawer).Draw(commands, default);
+        commands.EndRenderPass();
+
+        Assert.All(SubmitAndRead(commands), static pixel => Assert.Equal(0u, pixel));
+    }
+
+    [Fact]
+    public void GivenADrawerOfAGlow_WhenTheNextFramesIsCreatedWithoutAGlowBeforeItDraws_ThenItShines()
+    {
+        InitializeOrSkip();
+        var square = CreateSquare(White).Set(new Glow { Strength = Strength });
         _world.Progress();
         var commands = _commandPool.Begin();
-        var worldPass = _glowRenderer.GetWorldPass(
-            ref _renderer,
-            GpuViewport.Create(_target),
-            default);
-        commands.BeginRenderPass(worldPass);
-        _renderer.Draw(
-            commands,
-            _world,
-            new Camera { Size = new Vector2(Size) },
-            stepFraction: 1);
-        commands.EndRenderPass();
-        Submit(commands);
+        var world = CreateWorldDrawer(commands);
+        square.Get<Glow>().Strength = 0;
+        _world.Progress();
+        _ = CreateWorldDrawer(commands);
 
-        Assert.Equal(isGlowing, _renderer.IsAnythingGlowing);
+        var pixels = DrawAndRead(commands, world);
+
+        Assert.True(RedAt(pixels, Middle + 6, Middle) > 0);
     }
 
     [Fact]
@@ -232,10 +275,7 @@ public sealed class GlowRendererTests : IDisposable
     private GpuTexture GetWorldTarget(int width, int height)
     {
         var area = new GpuViewport { Size = new Vector2(width, height) };
-        return _glowRenderer.GetWorldPass(
-            ref _renderer,
-            area,
-            default).ColorTarget;
+        return CreateGlowDrawer(area).WorldPass.ColorTarget;
     }
 
     private void InitializeOrSkip()
@@ -273,23 +313,48 @@ public sealed class GlowRendererTests : IDisposable
     {
         _world.Progress();
         var commands = _commandPool.Begin();
-        var worldPass = _glowRenderer.GetWorldPass(
+        return DrawAndRead(commands, CreateWorldDrawer(commands));
+    }
+
+    private GlowFrameDrawer CreateGlowDrawer(GpuViewport area)
+    {
+        return _glowRenderer.CreateFrameDrawer(
             ref _renderer,
-            GpuViewport.Create(_target),
+            area,
             new Color(0, 0, 0));
-        commands.BeginRenderPass(worldPass);
-        _renderer.Draw(
-            commands,
+    }
+
+    private WorldFrameDrawer CreateWorldDrawer(GpuCommands commands)
+    {
+        return _renderer.CreateFrameDrawer(
             _world,
             new Camera { Size = new Vector2(Size) },
-            stepFraction: 1);
-        commands.EndRenderPass();
-        _glowRenderer.Blur(commands, ref _renderer);
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = _target });
-        _glowRenderer.Draw(commands);
-        commands.EndRenderPass();
-        Submit(commands);
+            1,
+            new MemoryAllocatorLinearCpu(_stack),
+            commands.MemoryGpu);
+    }
 
+    private uint[] DrawAndRead(GpuCommands commands, in WorldFrameDrawer world)
+    {
+        var glow = CreateGlowDrawer(GpuViewport.Create(_target));
+        commands.BeginRenderPass(glow.WorldPass);
+        world.Draw(commands);
+        commands.EndRenderPass();
+        glow.Blur(commands, world);
+        var renderPass = new GpuRenderPass
+        {
+            ColorTarget = _target,
+            ClearColor = new Color(0, 0, 0)
+        };
+        commands.BeginRenderPass(renderPass);
+        glow.Draw(commands, world);
+        commands.EndRenderPass();
+        return SubmitAndRead(commands);
+    }
+
+    private uint[] SubmitAndRead(GpuCommands commands)
+    {
+        Submit(commands);
         var bytes = new byte[Size * Size * BytesPerPixel];
         _target.ReadPixels(bytes);
         var pixels = new uint[Size * Size];
@@ -304,5 +369,6 @@ public sealed class GlowRendererTests : IDisposable
         GpuDevice.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
+        _stack.Clear();
     }
 }

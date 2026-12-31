@@ -7,8 +7,6 @@ public partial struct Renderer
 {
     public const int MaximumTileMapCount = 64;
 
-    private const int VerticesPerTile = 6;
-
     private static Result<GpuRenderPipeline> CreateTileMapPipeline(GpuShader shader, GpuFormat colorFormat)
     {
         var options = new GpuRenderPipelineOptions
@@ -53,14 +51,15 @@ public partial struct Renderer
         return cells.ColumnCount > 0 && cells.RowCount > 0;
     }
 
-    private void DrawTileMaps(
-        GpuCommands commands,
+    private ArrayBounded<TileMapDraw> CreateTileMapDraws(
         World world,
         Camera camera,
-        float stepFraction)
+        float stepFraction,
+        MemoryAllocatorLinearCpu memoryCpu,
+        MemoryAllocatorLinearGpu memoryGpu)
     {
         Profiler.Begin("Tile maps"u8, budgetShare: 0.012f);
-        var tileMapCount = 0;
+        var tileMapDraws = memoryCpu.CreateArrayBounded<TileMapDraw>(MaximumTileMapCount);
         foreach (var table in world.Query<WorldTransform, TileMap>())
         {
             ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
@@ -86,15 +85,10 @@ public partial struct Renderer
                     continue;
                 }
 
-                if (tileMapCount == MaximumTileMapCount)
+                if (tileMapDraws.Count == MaximumTileMapCount)
                 {
                     LogTileMapsFull();
                     break;
-                }
-
-                if (tileMapCount == 0)
-                {
-                    commands.BindPipeline(_tileMapPipeline);
                 }
 
                 var values = CreateTileMapArguments(
@@ -103,17 +97,21 @@ public partial struct Renderer
                     tileMap,
                     cells,
                     cameraOfMap);
-                var arguments = commands.MemoryGpu.CreateArguments(values);
+                var arguments = memoryGpu.CreateArguments(values);
                 if (arguments.IsAlive)
                 {
-                    commands.Draw(arguments.GpuAddress, VerticesPerTile, cells.ColumnCount * cells.RowCount);
+                    var draw = new TileMapDraw
+                    {
+                        Arguments = arguments.GpuAddress,
+                        TileCount = cells.ColumnCount * cells.RowCount
+                    };
+                    _ = tileMapDraws.Add(draw);
                 }
-
-                tileMapCount++;
             }
         }
 
         Profiler.End();
+        return tileMapDraws;
     }
 
     private readonly TileMapArguments CreateTileMapArguments(

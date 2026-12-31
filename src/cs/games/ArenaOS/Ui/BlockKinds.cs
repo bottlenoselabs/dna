@@ -25,7 +25,6 @@ internal static class BlockKinds
         DevUi.SetBlockKind("SpriteAnimating"u8, "Effects"u8);
         DevUi.SetBlockKind("ParticleMoving"u8, "Effects"u8);
         DevUi.SetBlockKind("Sprites"u8, "Drawing"u8);
-        DevUi.SetBlockKind("Draw order"u8, "Drawing"u8);
         DevUi.SetBlockKind("Tile maps"u8, "Drawing"u8);
         DevUi.SetBlockKind("WorldTransformAdding"u8, "Transforms"u8);
         DevUi.SetBlockKind("WorldTransformUpdating"u8, "Transforms"u8);
