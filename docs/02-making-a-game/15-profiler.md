@@ -183,13 +183,13 @@ A block's budget adds less than a nanosecond.
 
 ## Leaving it out
 
-A game is built with the profiler. To leave it out, set this in the project file:
+A game for Windows, macOS or Linux is built with the profiler, and one for a browser without it. To leave it out of all of them, set this in the project file. With `true`, a browser gets it too:
 
 ```xml
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-- **`Profiler.IsEnabled` is then `false`,** and nothing is timed.
+- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the [timeline](#timeline) doesn't open.
 - **A game built with Zero C#,** as every published game is, then has nothing of the profiler in it.
 - **What the game makes to give to the profiler stays,** such as a budget's share, unless it asks `Profiler.IsEnabled` first.
 

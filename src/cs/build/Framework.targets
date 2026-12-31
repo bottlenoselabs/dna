@@ -14,6 +14,7 @@
 
   <PropertyGroup Condition=" '$(IsEnabledProfiler)' == '' ">
     <IsEnabledProfiler>true</IsEnabledProfiler>
+    <IsEnabledProfiler Condition=" '$(ZeroTarget)' == 'wasm' ">false</IsEnabledProfiler>
   </PropertyGroup>
 
   <PropertyGroup Condition=" '$(MinimumLogLevel)' == '' ">

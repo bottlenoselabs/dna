@@ -15,8 +15,6 @@ public static partial class Profiler
 
     internal static int ThreadCount => IsEnabled ? State.WorkerCount + 1 : 0;
 
-    private static int KeptThreadCount => TargetPlatform.IsBrowser ? 1 : ProfilerThreads.Length;
-
     internal static void RecordForTimeline(bool isRecorded)
     {
         if (IsEnabled)
@@ -66,7 +64,7 @@ public static partial class Profiler
     {
         firstNumber = 0;
         lostCount = 0;
-        if (!IsKept(frameNumber) || State.Events == 0 || thread < 0 || thread >= KeptThreadCount)
+        if (!IsKept(frameNumber) || State.Events == 0 || thread < 0 || thread >= ProfilerThreads.Length)
         {
             return 0;
         }
@@ -153,7 +151,7 @@ public static partial class Profiler
         long endTicks,
         int depth)
     {
-        if (state.Events == 0 || state.AreFramesHeld || thread >= KeptThreadCount)
+        if (state.Events == 0 || state.AreFramesHeld || thread >= ProfilerThreads.Length)
         {
             return;
         }
@@ -214,7 +212,7 @@ public static partial class Profiler
 
         unsafe
         {
-            var sizeBytes = (nuint)((long)KeptThreadCount * EventsPerThread * sizeof(ProfilerEvent));
+            var sizeBytes = (nuint)((long)ProfilerThreads.Length * EventsPerThread * sizeof(ProfilerEvent));
             var events = MemoryPages.Reserve(sizeBytes);
             var isCommitted = events != null && MemoryPages.Commit(events, sizeBytes);
             if (!isCommitted)
