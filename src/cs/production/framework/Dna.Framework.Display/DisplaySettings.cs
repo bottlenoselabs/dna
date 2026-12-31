@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct DisplaySettings
 {
     public bool IsFullScreen;
+    public bool IsFullScreenRead;
+    public bool IsFullScreenKept;
     public bool IsMouseKeptInWindow;
     public bool IsReplaying;
     public bool IsShownInStudio;

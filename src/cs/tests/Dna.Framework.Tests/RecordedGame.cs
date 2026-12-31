@@ -16,6 +16,10 @@ internal struct RecordedGame : IApp
 
     public static bool WasDisplayReplaying { get; private set; }
 
+    public static bool WasMultiplayerRecordingOrReplaying { get; private set; }
+
+    public static bool WasPlayerDataKept { get; private set; }
+
     public static bool HadWindow { get; private set; }
 
     public static int Run()
@@ -23,6 +27,8 @@ internal struct RecordedGame : IApp
         WasRecordingOrReplaying = App.IsRecordingOrReplaying;
         WasReplaying = App.IsReplaying;
         WasDisplayReplaying = Display.Settings.IsReplaying;
+        WasMultiplayerRecordingOrReplaying = Multiplayer.IsRecordingOrReplaying;
+        WasPlayerDataKept = App.IsPlayerDataKept;
         HadWindow = App.HasWindow;
         Events.Clear();
         ElapsedTimes.Clear();

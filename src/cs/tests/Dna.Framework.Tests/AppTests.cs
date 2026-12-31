@@ -229,6 +229,21 @@ public sealed class AppTests : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(false, false, false, false)]
+    [InlineData(true, false, false, true)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, true, false)]
+    [InlineData(false, true, true, false)]
+    public void WhenAGameStarts_ThenThePlayersDataIsKeptOnlyIfItIsShownAndNotRecordedOrReplayed(
+        bool hasWindow,
+        bool isShownInStudio,
+        bool isRecordingOrReplaying,
+        bool expected)
+    {
+        Assert.Equal(expected, App.KeepsPlayerData(hasWindow, isShownInStudio, isRecordingOrReplaying));
+    }
+
     [Fact]
     public void GivenAGameThatReadItsSettings_WhenItsWindowFillsTheScreenInItsLastFrame_ThenItIsKept()
     {
@@ -248,7 +263,7 @@ public sealed class AppTests : IDisposable
 
         Assert.Equal(90, FullScreenGame.KeptBeforeTheFrameEnds);
         Assert.Equal(1, FullScreenGame.KeptAfterTheFrame);
-        Assert.False(App.SharedState.IsFullScreenRead);
+        Assert.False(Display.Settings.IsFullScreenRead);
     }
 
     [Theory]

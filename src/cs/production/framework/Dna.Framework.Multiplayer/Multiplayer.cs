@@ -22,6 +22,12 @@ public static class Multiplayer
         set => SharedState.IsInMatch = value;
     }
 
+    internal static bool IsRecordingOrReplaying
+    {
+        get => SharedState.IsRecordingOrReplaying;
+        set => SharedState.IsRecordingOrReplaying = value;
+    }
+
     internal static bool IsHosting { get; private set; }
 
     internal static ushort HostPort { get; private set; }

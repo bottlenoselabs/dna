@@ -22,7 +22,7 @@ public struct GameUiMenus
 
     public static GameUiMenus Create()
     {
-        var isMainMenuShown = App.IsShown && !App.IsRecordingOrReplaying && !App.IsMultiplayer;
+        var isMainMenuShown = Files.IsPlayerDataKept && !Multiplayer.IsInMatch;
         return new GameUiMenus
         {
             Screen = isMainMenuShown ? GameUiMenusScreen.MainMenu : GameUiMenusScreen.None,

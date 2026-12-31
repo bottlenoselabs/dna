@@ -6,4 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct FilesSharedState
 {
     public StringInline GameId;
+    public bool IsPlayerDataKept;
+    public bool IsSafeMode;
 }

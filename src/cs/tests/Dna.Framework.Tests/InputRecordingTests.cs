@@ -129,9 +129,12 @@ public sealed class InputRecordingTests : IDisposable
         Assert.Equal(isRecording || isReplaying, RecordedGame.WasRecordingOrReplaying);
         Assert.Equal(isReplaying, RecordedGame.WasReplaying);
         Assert.Equal(isReplaying, RecordedGame.WasDisplayReplaying);
+        Assert.Equal(isRecording || isReplaying, RecordedGame.WasMultiplayerRecordingOrReplaying);
+        Assert.False(RecordedGame.WasPlayerDataKept);
         Assert.False(App.IsRecordingOrReplaying);
         Assert.False(App.IsReplaying);
         Assert.False(Display.Settings.IsReplaying);
+        Assert.False(Multiplayer.IsRecordingOrReplaying);
         Assert.False(RecordedGame.HadWindow);
     }
 

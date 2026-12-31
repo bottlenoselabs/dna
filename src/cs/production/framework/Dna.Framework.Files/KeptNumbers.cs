@@ -39,10 +39,15 @@ internal static class KeptNumbers
 
     public static void Write(StringSpan path, int number)
     {
-        var text = Memory.LocalStack.CreateStringBounded(MaximumNumberLength);
+        var text = default(StringInline);
         _ = text.AppendFormat("{0}"u8, number);
+        if (text.Length > MaximumNumberLength)
+        {
+            Checks.Fail("A setting's number has at most {0} digits, and '{1}' has {2}."u8, MaximumNumberLength, path, text.Length);
+            return;
+        }
+
         var replaced = Files.Replace(FileFolder.PlayerData, path, text.AsUtf8());
-        text.Destroy();
         if (replaced.IsError)
         {
             Log.Warning("The next game won't have this setting: {0}"u8, replaced.Error);

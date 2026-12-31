@@ -7,4 +7,5 @@ internal struct MultiplayerSharedState
 {
     public bool IsInMatch;
     public bool IsClient;
+    public bool IsRecordingOrReplaying;
 }
