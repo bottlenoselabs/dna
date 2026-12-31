@@ -101,6 +101,7 @@ internal struct ArenaOSGame : IApp
         var menus = Menus.Create();
         var hudScale = HudScale.Read();
         GameUi.ReadSettings();
+        BlockKinds.Set();
         var playerInput = default(PlayerInput);
         var gameArea = new GpuViewport { Size = Vector2.One };
 
@@ -108,7 +109,7 @@ internal struct ArenaOSGame : IApp
         {
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
-                var isForUi = Ui.HandleEvent(inputEvent) || menus.IsShown;
+                var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent) || menus.IsShown;
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
                 {
                     menus.Pause();
@@ -189,6 +190,7 @@ internal struct ArenaOSGame : IApp
             }
 
             StudioConnection.Update(ref clock);
+            DevUi.Update(ref clock);
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);
@@ -261,6 +263,7 @@ internal struct ArenaOSGame : IApp
                     sounds.Shot,
                     ref playerInput,
                     ref hudScale);
+                DevUi.Show(gameArea);
 
                 world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
 
