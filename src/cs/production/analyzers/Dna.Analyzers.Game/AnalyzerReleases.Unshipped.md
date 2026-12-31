@@ -29,3 +29,4 @@ DnaGame0020 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a ref that's 
 DnaGame0021 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that ends refs, without its mark
 DnaGame0022 | bottlenoselabs.Dna.Game | Warning | EndsRefAnalyzer: a function that reads what it's given after it ended refs
 DnaGame0023 | bottlenoselabs.Dna.Game | Warning | RandomNumberAnalyzer: a random number from .NET
+DnaGame0024 | bottlenoselabs.Dna.Game | Error | DrawJobAnalyzer: a draw job that uses entities
