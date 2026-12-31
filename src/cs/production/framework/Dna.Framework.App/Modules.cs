@@ -106,7 +106,7 @@ public static class Modules
 
         var gpuOptions = new GpuOptions
         {
-            Surface = Display.Window.Surface,
+            Surface = Display.Window.IsAlive ? new GpuSurface(Display.Window.SurfaceHandle) : default,
             SwapchainFormat = options.SwapchainFormat,
             IsWithoutGpu = options.IsWithoutGpu
         };
