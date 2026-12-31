@@ -43,6 +43,16 @@ public sealed class LogEntriesTests : IDisposable
     }
 
     [Fact]
+    public void GivenACharacterThatIsNotWholeInTheRoom_WhenALongMessageIsKept_ThenTheCharacterIsLeftOut()
+    {
+        var letters = new string('a', Log.MaximumMessageBytes - 1);
+
+        Log.Info(Encoding.UTF8.GetBytes(letters + "é"));
+
+        Assert.Equal([letters], ReadAll());
+    }
+
+    [Fact]
     public void WhenAMessageIsRepeated_ThenItIsOneEntryWithACount()
     {
         for (var i = 0; i < 3; i++)

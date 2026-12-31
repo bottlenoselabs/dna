@@ -358,7 +358,8 @@ public static partial class Profiler
         StringSpan name,
         float budgetShare)
     {
-        var shortName = name.AsUtf8()[..Math.Min(name.Length, StringInline.MaximumLength)];
+        var utf8 = name.AsUtf8();
+        var shortName = utf8[..Utf8.FindCharacterStart(utf8, StringInline.MaximumLength)];
         ref var parent = ref state.Nodes[state.CurrentNode];
         var child = parent.FirstChild;
         while (child != FrameNode)

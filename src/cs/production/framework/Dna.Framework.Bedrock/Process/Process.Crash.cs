@@ -41,7 +41,7 @@ internal static partial class Process
     private static void WriteCrash(ReadOnlySpan<byte> message)
     {
         var start = "crit: "u8;
-        var text = message[..Math.Min(message.Length, MaximumCrashMessageBytes)];
+        var text = message[..Utf8.FindCharacterStart(message, MaximumCrashMessageBytes)];
         Span<byte> line = stackalloc byte[start.Length + text.Length + 1];
         start.CopyTo(line);
         text.CopyTo(line[start.Length..]);

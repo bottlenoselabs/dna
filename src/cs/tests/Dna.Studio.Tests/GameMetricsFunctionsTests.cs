@@ -87,6 +87,18 @@ public sealed class GameMetricsFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void GivenANameThatIsTooLong_WhenParsed_ThenNoCharacterIsCutInTwo()
+    {
+        var letters = new string('a', StringInline.MaximumLength - 1);
+
+        Assert.True(GameMetricsFunctions.TryReadLine(ref _metrics, "perf begin"u8));
+        Assert.True(GameMetricsFunctions.TryReadLine(ref _metrics, Encoding.UTF8.GetBytes($"perf budget\t1\t1\t1\t1\t{letters}é")));
+        Assert.True(GameMetricsFunctions.TryReadLine(ref _metrics, "perf end"u8));
+
+        Assert.Equal(letters, Encoding.UTF8.GetString(_metrics.Budgets[0].Name.AsUtf8()));
+    }
+
+    [Fact]
     public void GivenMoreThan240MemorySnapshots_WhenEnded_ThenHistoryKeepsTheNewest240()
     {
         for (var i = 1; i <= GameMetrics.MaximumMemoryHistoryCount + 5; i++)

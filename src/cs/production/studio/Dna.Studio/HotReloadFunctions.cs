@@ -394,11 +394,9 @@ internal static class HotReloadFunctions
         var slot = hotReload.NextEventSlot;
         hotReload.NextEventSlot = (slot + 1) % HotReload.MaximumEventCount;
         var slotOffset = slot * HotReload.SlotBytes;
-        var assetLength = Math.Min(asset.Length, HotReload.MaximumAssetBytes);
-        var errorLength = Math.Min(error.Length, HotReload.MaximumErrorBytes);
-        var destination = hotReload.EventText.Bytes;
-        asset[..assetLength].CopyTo(destination.Slice(slotOffset, assetLength));
-        error[..errorLength].CopyTo(destination.Slice(slotOffset + HotReload.MaximumAssetBytes, errorLength));
+        var destination = hotReload.EventText.Bytes.Slice(slotOffset, HotReload.SlotBytes);
+        var assetLength = Utf8.Write(asset, destination[..HotReload.MaximumAssetBytes], out _);
+        var errorLength = Utf8.Write(error, destination[HotReload.MaximumAssetBytes..], out _);
 
         var events = hotReload.Events.AsSpan();
         if (hotReload.Events.Count < HotReload.MaximumEventCount)
