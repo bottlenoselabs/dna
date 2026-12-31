@@ -86,14 +86,29 @@ public static partial class Files
 
     public static bool Exists(FileFolder folder, StringSpan path)
     {
-        var opened = OpenWithoutLog(folder, path);
-        if (opened.IsError)
+        Span<byte> systemPath = stackalloc byte[MaximumPathLength];
+        var length = WritePath(
+            folder,
+            path,
+            ErrorCode.FileUnreadable,
+            systemPath,
+            out _);
+        if (length < 0)
         {
             return false;
         }
 
-        opened.Value.Close();
-        return true;
+        if (TargetPlatform.IsWindows)
+        {
+            return ExistsOnWindows(systemPath[..length]);
+        }
+
+        if (TargetPlatform.IsUnix)
+        {
+            return ExistsOnUnix(systemPath[..length]);
+        }
+
+        return TargetPlatform.IsBrowser && ExistsInBrowser(systemPath[..length]);
     }
 
     internal static Result<FileWriter> CreateWithoutLog(FileFolder folder, StringSpan path)

@@ -87,6 +87,20 @@ public static partial class Files
     [SupportedOSPlatform("windows")]
     private static bool IsDirectoryOnWindows(ReadOnlySpan<byte> path)
     {
+        var attributes = GetAttributesOnWindows(path);
+        return attributes != InvalidAttributes && (attributes & DirectoryAttribute) != 0;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static bool ExistsOnWindows(ReadOnlySpan<byte> path)
+    {
+        var attributes = GetAttributesOnWindows(path);
+        return attributes != InvalidAttributes && (attributes & DirectoryAttribute) == 0;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static uint GetAttributesOnWindows(ReadOnlySpan<byte> path)
+    {
         Span<char> text = stackalloc char[MaximumPathLength + 1];
         var length = Utf16.Write(path, text, out _);
         text[length] = '\0';
@@ -94,8 +108,7 @@ public static partial class Files
         {
             unsafe
             {
-                var attributes = Kernel32.GetFileAttributes(start);
-                return attributes != InvalidAttributes && (attributes & DirectoryAttribute) != 0;
+                return Kernel32.GetFileAttributes(start);
             }
         }
     }

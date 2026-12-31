@@ -12,6 +12,7 @@ public static partial class Files
     private const int WriteOnlyFlag = 1;
     private const int FlushDriveOnMacOS = 51;
     private const int DirectoryMode = 493;
+    private const int ExistsMode = 0;
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
@@ -146,6 +147,22 @@ public static partial class Files
 
                 _ = Unix.CloseDirectory(directory);
                 return true;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
+    private static bool ExistsOnUnix(ReadOnlySpan<byte> path)
+    {
+        Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
+        path.CopyTo(terminated);
+        terminated[path.Length] = 0;
+        fixed (byte* pathBytes = terminated)
+        {
+            unsafe
+            {
+                return Unix.CheckAccess(pathBytes, ExistsMode) == 0;
             }
         }
     }

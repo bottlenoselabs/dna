@@ -270,6 +270,13 @@ internal static partial class Unix
 
     [SupportedOSPlatform("linux")]
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.C, EntryPoint = "access")]
+    public static unsafe partial int CheckAccess(
+        byte* path,
+        int mode);
+
+    [SupportedOSPlatform("linux")]
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.C, EntryPoint = "lseek")]
     public static safe partial long SeekFile(
         int descriptor,

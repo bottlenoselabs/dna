@@ -95,6 +95,19 @@ public static partial class Files
     }
 
     [SupportedOSPlatform("browser")]
+    private static bool ExistsInBrowser(ReadOnlySpan<byte> path)
+    {
+        var file = OpenInBrowser(path);
+        if (file == None)
+        {
+            return false;
+        }
+
+        CloseOpened(file);
+        return true;
+    }
+
+    [SupportedOSPlatform("browser")]
     private static nint OpenInBrowser(ReadOnlySpan<byte> path)
     {
         Span<byte> terminated = stackalloc byte[MaximumPathLength + 1];
