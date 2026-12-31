@@ -314,20 +314,10 @@ public static partial class DevUi
         var frameRate = GetFrameRate(frameTicks);
         state.Text.Clear();
         AppendLength(ref state, frameTicks);
-        var color = Ui.Colors.Text;
+        var color = AppendMissedTarget(ref state, frameRate);
         if (frameRate >= TargetFrameRate)
         {
             _ = state.Text.AppendFormat(", within {0} FPS"u8, TargetFrameRate);
-        }
-        else if (frameRate >= AcceptableFrameRate)
-        {
-            _ = state.Text.AppendFormat(", below {0} FPS"u8, TargetFrameRate);
-            color = Ui.Colors.Warning;
-        }
-        else
-        {
-            _ = state.Text.AppendFormat(", below {0} FPS"u8, AcceptableFrameRate);
-            color = Ui.Colors.Error;
         }
 
         position.X = layout.Window.Position.X + layout.Window.Size.X - UiSizes.Space2 - Ui.MeasureText(state.Text, UiTextStyle.Value).X;

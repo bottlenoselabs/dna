@@ -44,7 +44,7 @@ public sealed partial class DevUiTimelineTests
         RunFrame();
 
         Assert.True(isUsed);
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
         Assert.False(Down(Key.Enter));
     }
 
@@ -154,7 +154,7 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Grave);
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
     }
 
     [Theory]
@@ -302,7 +302,7 @@ public sealed partial class DevUiTimelineTests
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
         Assert.False(Down(Key.Enter));
     }
 

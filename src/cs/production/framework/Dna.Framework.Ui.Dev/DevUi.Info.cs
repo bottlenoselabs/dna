@@ -190,11 +190,28 @@ public static partial class DevUi
         StringSpan key,
         StringSpan text)
     {
-        var keyWidth = Ui.MeasureText(key, UiTextStyle.Value).X * CaptionScale;
+        AddKey(position, key);
+        position.X += GetKeyWidth(key) + UiSizes.Space1;
+        Ui.AddText(position + new Vector2(0, (KeySize - UiTextStyles.LabelHeight) / 2), text, Ui.Colors.TextMuted);
+        position.X += Ui.MeasureText(text).X + UiSizes.Space3;
+    }
+
+    private static float GetKeyWidth(StringSpan key)
+    {
+        return Math.Max(MathF.Ceiling(MeasureKeyText(key)) + (UiSizes.Space1 * 2), KeySize);
+    }
+
+    private static float MeasureKeyText(StringSpan key)
+    {
+        return Ui.MeasureText(key, UiTextStyle.Value).X * CaptionScale;
+    }
+
+    private static void AddKey(Vector2 position, StringSpan key)
+    {
         var cap = new UiRectangle
         {
             Position = position,
-            Size = new Vector2(Math.Max(MathF.Ceiling(keyWidth) + (UiSizes.Space1 * 2), KeySize), KeySize)
+            Size = new Vector2(GetKeyWidth(key), KeySize)
         };
         var options = new UiRectangleOptions
         {
@@ -205,14 +222,10 @@ public static partial class DevUi
         Ui.AddRectangle(cap, default, options);
         var keyTextTop = (KeySize - (UiTextStyles.LabelHeight * CaptionScale)) / 2;
         Ui.AddText(
-            cap.Position + new Vector2((cap.Size.X - keyWidth) / 2, keyTextTop),
+            cap.Position + new Vector2((cap.Size.X - MeasureKeyText(key)) / 2, keyTextTop),
             key,
             UiTextStyle.Value,
             CaptionScale,
             Ui.Colors.Text);
-
-        position.X += cap.Size.X + UiSizes.Space1;
-        Ui.AddText(position + new Vector2(0, (KeySize - UiTextStyles.LabelHeight) / 2), text, Ui.Colors.TextMuted);
-        position.X += Ui.MeasureText(text).X + UiSizes.Space3;
     }
 }

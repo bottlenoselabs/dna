@@ -32,6 +32,7 @@ public static partial class DevUi
         }
 
         ref var state = ref State;
+        state.Bar = default;
         state.Menu = default;
         state.Trap = default;
         SwitchTimeline(ref state, false);
@@ -100,20 +101,20 @@ public static partial class DevUi
             return;
         }
 
-        ref readonly var state = ref State;
-        if (!state.Menu.IsShown && !state.Timeline.IsShown)
-        {
-            return;
-        }
-
+        ref var state = ref State;
         Profiler.Begin("DevUi"u8);
+        MeasureFrames(ref state.Bar, ref Ui.State);
         if (state.Menu.IsShown)
         {
             ShowMenu(gameArea);
         }
-        else
+        else if (state.Timeline.IsShown)
         {
             ShowTimeline(ref Ui.State, gameArea);
+        }
+        else
+        {
+            ShowBar(state.Bar, gameArea);
         }
 
         Profiler.End();
