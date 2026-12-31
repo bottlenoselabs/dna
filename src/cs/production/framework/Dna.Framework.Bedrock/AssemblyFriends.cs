@@ -30,6 +30,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Strings")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Threads")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Time")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
 [assembly: InternalsVisibleTo("Dna.Framework.Assets.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Audio.Tests")]
@@ -53,3 +54,4 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Strings.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Threads.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Time.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Ui.Tests")]
