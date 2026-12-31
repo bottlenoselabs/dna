@@ -6,5 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public interface IDrawJob
 {
+    static virtual float BudgetShare => 0;
+
     void Draw(in DrawFrame frame);
 }

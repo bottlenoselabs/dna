@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal readonly struct DrawArena : IDrawJob
 {
+    public static float BudgetShare => 0.02f;
+
     public GpuViewport Area { get; init; }
 
     public Color BackgroundColor { get; init; }

@@ -632,6 +632,84 @@ public sealed class AppTests : IDisposable
         Assert.Equal(0, softExitCode);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public void GivenADrawJobWhoseJobsTakeMoreThanItsBudget_WhenAGameWithHardBudgetsRuns_ThenItFails(int workerCount)
+    {
+        Memory.Shutdown();
+        var gpu = InitializeGpuAlone();
+        Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var automation = new AppAutomationOptions
+        {
+            FrameCount = 10,
+            AreBudgetsHard = true
+        };
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            FrameTimeBudget = TimeSpan.FromMilliseconds(2),
+            Jobs = new JobsOptions { WorkerThreadCount = workerCount },
+            Automation = automation
+        };
+
+        var exitCode = App.Run<SlowDrawGame>(appOptions);
+        Profiler.Stop();
+        ProfiledFrames.Stop();
+
+        Assert.NotEqual(0, exitCode);
+        var message = Assert.Single(LogMessages.Messages);
+        Assert.Contains("The block 'Draw job' took", message, StringComparison.Ordinal);
+        Assert.Contains("more than its budget of 25.0%", message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenAGameHasADrawJob_ThenSubmittingItIsNotInItsTime()
+    {
+        Memory.Shutdown();
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        TestGpu.SkipUnlessItDraws();
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions { FrameCount = Profiler.AverageFrameCount }
+        };
+
+        var exitCode = App.Run<SlowDrawTimedGame>(appOptions);
+        ProfiledFrames.Stop();
+
+        Assert.Equal(0, exitCode);
+        Assert.InRange(SlowDrawTimedGame.JobSeconds, (Profiler.AverageFrameCount - 1) * 0.001, SlowDrawTimedGame.StageSeconds - 0.000001);
+    }
+
+    [Fact]
+    public void GivenAFrameThatIsDrawnInAJob_WhenTheNextOneDrawsWithoutOne_ThenTheJobIsCountedOnce()
+    {
+        Memory.Shutdown();
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+        var appOptions = new AppOptions
+        {
+            Id = "dna.tests"u8,
+            HasWindow = false,
+            Width = 16,
+            Height = 16,
+            Automation = new AppAutomationOptions { FrameCount = Profiler.AverageFrameCount }
+        };
+
+        var exitCode = App.Run<DrawAlternatingGame>(appOptions);
+        ProfiledFrames.Stop();
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(1, DrawAlternatingGame.DrawJob.CountPerFrame);
+        Assert.Equal(Profiler.AverageFrameCount / 2, DrawAlternatingGame.DrawJob.RanFrameCount);
+    }
+
     [Fact]
     public void GivenHardBudgetsWithoutAFrameTimeBudget_WhenAGameStarts_ThenItFailsAndInitializesNothing()
     {

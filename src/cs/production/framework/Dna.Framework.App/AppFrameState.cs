@@ -16,7 +16,9 @@ internal struct AppFrameState
     public GpuSwapchainFrame SwapchainFrame;
     public GpuTexture RenderTarget;
     public TimeSpan MinimumFrameTime;
+    public float DrawBudgetShare;
     public long DrawStartTicks;
+    public long DrawJobsEndTicks;
     public long DrawEndTicks;
     public bool IsSubmitted;
     public bool IsStateHashed;

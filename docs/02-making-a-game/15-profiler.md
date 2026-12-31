@@ -21,6 +21,7 @@ Profiler.End();
 - **A name** is UTF-8 text of up to 31 bytes. A longer one is cut.
 - **DNA times its own.** `App.BeginFrame` and `App.EndFrame` are blocks, and so are a [world](12-entities.md#systems), each of its phases and each of its systems, by their names.
 - **`GPU` is how long the GPU took for a frame,** from when it began to when it was done. It draws one frame while the game makes the next, so its time isn't a part of `Frame`'s. There's none in a browser, or with a Vulkan driver that doesn't have `VK_EXT_calibrated_timestamps`.
+- **`Draw job` is how long a [draw job](01-game.md#drawing-beside-the-next-update) took,** until the jobs that it started were done. It usually runs beside the next frame's update, so its budget isn't a part of `Frame`'s. All of a game's draw jobs are in this block, with the first budget that one of them has.
 - **Only the thread that runs the frames is timed.** On another thread, and in a [job](11-workers.md#jobs), `Begin` and `End` do nothing.
 - **There's room for 256 blocks, nested 32 deep.** Past either, a block isn't timed, its time counts as that of the block it's in, and the profiler logs a warning the first time.
 
@@ -49,14 +50,14 @@ A budget is the share of that frame that a block may take, however deep it is. I
 Profiler.Begin("Image"u8, budgetShare: 0.02f);
 ```
 
-A system states its own, as a property of the struct:
+A system states its own, as a property of the struct, and so does a draw job:
 
 ```csharp
 public static float BudgetShare => 0.05f;
 ```
 
 - **A share is from 0 to 1,** so `0.05f` is 5% of the frame. One outside that is a [failed check](07-logging.md#checks).
-- **The budgets in a block add up to its own at most,** and those in `Frame` to all of it. The profiler logs a warning if they don't. A block without a budget is passed through: what's in it counts in the budgeted block around it.
+- **The budgets in a block add up to its own at most,** and those in `Frame` to all of it, without the draw job's. The profiler logs a warning if they don't. A block without a budget is passed through: what's in it counts in the budgeted block around it.
 - **A block keeps the budget that it's first begun with,** until the profiler is started again.
 - **The profiler counts the frames in which a block took more than its share.**
 - **A budget is the time from a block's beginning to its end.** A parallel system's batches run on several cores in that time. How many it kept busy is its cores, and they don't count against its budget.
