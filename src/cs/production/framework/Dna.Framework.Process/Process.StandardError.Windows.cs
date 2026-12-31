@@ -3,7 +3,7 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class Process
 {
@@ -24,7 +24,7 @@ internal static partial class Process
         uint written;
         unsafe
         {
-            if (GetConsoleMode(handle, &mode) == 0)
+            if (Kernel32.GetConsoleMode(handle, &mode) == 0)
             {
                 fixed (byte* start = utf8)
                 {
@@ -41,21 +41,8 @@ internal static partial class Process
         {
             unsafe
             {
-                _ = WriteConsole(handle, start, (uint)length, &written, 0);
+                _ = Kernel32.WriteConsole(handle, start, (uint)length, &written, 0);
             }
         }
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetConsoleMode")]
-    private static unsafe partial int GetConsoleMode(nint handle, uint* mode);
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "WriteConsoleW")]
-    private static unsafe partial int WriteConsole(
-        nint handle,
-        char* text,
-        uint length,
-        uint* written,
-        nint reserved);
 }

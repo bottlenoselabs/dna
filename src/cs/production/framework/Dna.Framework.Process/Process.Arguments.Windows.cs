@@ -3,7 +3,7 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class Process
 {
@@ -36,7 +36,7 @@ internal static partial class Process
     {
         unsafe
         {
-            var commandLine = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(GetCommandLine());
+            var commandLine = MemoryMarshal.CreateReadOnlySpanFromNullTerminated(Kernel32.GetCommandLine());
             return SplitArgumentsOnWindows(commandLine, destination);
         }
     }
@@ -180,8 +180,4 @@ internal static partial class Process
         destination[length++] = value;
         return true;
     }
-
-    [SupportedOSPlatform("windows")]
-    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCommandLineW")]
-    private static unsafe partial char* GetCommandLine();
 }

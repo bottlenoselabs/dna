@@ -181,4 +181,12 @@ internal static partial class MacOS
     [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "backtrace")]
     public static unsafe partial int ReadCalls(nint* calls, int count);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgc")]
+    public static unsafe partial int* GetArgumentCount();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetArgv")]
+    public static unsafe partial byte*** GetArguments();
 }

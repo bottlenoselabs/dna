@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Display")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Process")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]

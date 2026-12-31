@@ -3,7 +3,7 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class Process
 {
@@ -16,7 +16,7 @@ internal static partial class Process
         nuint length;
         unsafe
         {
-            if (GetArgumentSizes(&count, &length) != 0 || count == 0)
+            if (Browser.GetArgumentSizes(&count, &length) != 0 || count == 0)
             {
                 return 0;
             }
@@ -33,7 +33,7 @@ internal static partial class Process
         {
             unsafe
             {
-                if (GetArguments(argumentsStart, start) != 0)
+                if (Browser.GetArguments(argumentsStart, start) != 0)
                 {
                     return 0;
                 }
@@ -42,16 +42,4 @@ internal static partial class Process
 
         return RemoveProgramName(destination, (int)length);
     }
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasi_args_sizes_get")]
-    private static unsafe partial ushort GetArgumentSizes(
-        nuint* count,
-        nuint* length);
-
-    [SupportedOSPlatform("browser")]
-    [LibraryImport(NativeLibraries.C, EntryPoint = "__wasi_args_get")]
-    private static unsafe partial ushort GetArguments(
-        nint* arguments,
-        byte* text);
 }

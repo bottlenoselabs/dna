@@ -4,7 +4,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 
-namespace bottlenoselabs.Dna.Native.Tests;
+namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed class ProcessTests
 {
