@@ -23,7 +23,7 @@ public sealed class StudioUiColorFunctionsTests
         float saturation,
         float brightness)
     {
-        var picked = StudioUiColorFunctions.ToHueSaturationBrightness(new ColorSrgb(red, green, blue));
+        var picked = StudioUiColorFunctions.ToHueSaturationBrightness(new Color(red, green, blue));
 
         Assert.Equal(hue, picked.X, 1e-6f);
         Assert.Equal(saturation, picked.Y);
@@ -39,7 +39,7 @@ public sealed class StudioUiColorFunctionsTests
             {
                 for (var blue = 0; blue < 256; blue += 15)
                 {
-                    var color = new ColorSrgb((byte)red, (byte)green, (byte)blue);
+                    var color = new Color((byte)red, (byte)green, (byte)blue);
 
                     Assert.Equal(color, StudioUiColorFunctions.FromHueSaturationBrightness(StudioUiColorFunctions.ToHueSaturationBrightness(color), 255));
                 }
@@ -56,11 +56,11 @@ public sealed class StudioUiColorFunctionsTests
         byte green,
         byte blue)
     {
-        var color = new ColorSrgb(0, 0, 0, 128);
+        var color = new Color(0, 0, 0, 128);
 
         Assert.True(StudioUiColorFunctions.TryReadHex(Encoding.UTF8.GetBytes(hex), false, ref color));
 
-        Assert.Equal(new ColorSrgb(red, green, blue) with { A = 128 }, color);
+        Assert.Equal(new Color(red, green, blue) with { A = 128 }, color);
     }
 
     [Theory]
@@ -74,20 +74,20 @@ public sealed class StudioUiColorFunctionsTests
     [InlineData("#4c9dff9900", true)]
     public void WhenHexThatIsNotAColorIsRead_ThenTheColorIsAsItWas(string hex, bool hasOpacity)
     {
-        var color = new ColorSrgb(255, 255, 255);
+        var color = new Color(255, 255, 255);
 
         Assert.False(StudioUiColorFunctions.TryReadHex(Encoding.UTF8.GetBytes(hex), hasOpacity, ref color));
 
-        Assert.Equal(new ColorSrgb(255, 255, 255), color);
+        Assert.Equal(new Color(255, 255, 255), color);
     }
 
     [Fact]
     public void WhenHexWithAnOpacityIsRead_ThenTheOpacityIsTheLastTwoDigits()
     {
-        var color = new ColorSrgb(255, 255, 255);
+        var color = new Color(255, 255, 255);
 
         Assert.True(StudioUiColorFunctions.TryReadHex("#0a0b0d99"u8, true, ref color));
 
-        Assert.Equal(new ColorSrgb(0x0a, 0x0b, 0x0d) with { A = 0x99 }, color);
+        Assert.Equal(new Color(0x0a, 0x0b, 0x0d) with { A = 0x99 }, color);
     }
 }

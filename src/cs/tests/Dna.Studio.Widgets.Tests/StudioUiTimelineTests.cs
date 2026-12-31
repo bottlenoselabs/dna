@@ -273,7 +273,7 @@ public sealed class StudioUiTimelineTests : IDisposable
         Assert.Equal(0u, StudioUi.State.Timeline.Id);
     }
 
-    private static uint ToPixel(ColorSrgb color)
+    private static uint ToPixel(Color color)
     {
         return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
@@ -425,7 +425,7 @@ public sealed class StudioUiTimelineTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

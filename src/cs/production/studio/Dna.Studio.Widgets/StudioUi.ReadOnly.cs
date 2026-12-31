@@ -11,7 +11,7 @@ public static partial class StudioUi
         set => State.IsReadOnly = value;
     }
 
-    private static ColorSrgb ControlTextColor => IsReadOnly ? Ui.Colors.TextMuted : Ui.Colors.Text;
+    private static Color ControlTextColor => IsReadOnly ? Ui.Colors.TextMuted : Ui.Colors.Text;
 
     private static bool PressControl(
         uint id,

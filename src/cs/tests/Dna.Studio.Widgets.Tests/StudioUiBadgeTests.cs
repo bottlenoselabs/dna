@@ -150,7 +150,7 @@ public sealed class StudioUiBadgeTests : IDisposable
         Assert.Contains(LogMessages.Messages, static message => message.Contains("a widget has one badge", StringComparison.Ordinal));
     }
 
-    private static (int Left, int Top, int Right, int Bottom) FindBounds(uint[] pixels, ColorSrgb color)
+    private static (int Left, int Top, int Right, int Bottom) FindBounds(uint[] pixels, Color color)
     {
         var expected = color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
         var bounds = (Left: -1, Top: -1, Right: -1, Bottom: -1);
@@ -176,7 +176,7 @@ public sealed class StudioUiBadgeTests : IDisposable
         uint[] pixels,
         int x,
         int y,
-        ColorSrgb color)
+        Color color)
     {
         var expected = color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
         var top = y;
@@ -234,7 +234,7 @@ public sealed class StudioUiBadgeTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

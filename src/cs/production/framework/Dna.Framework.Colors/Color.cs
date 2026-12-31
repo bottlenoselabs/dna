@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [StructLayout(LayoutKind.Sequential)]
-public struct ColorSrgb : IEquatable<ColorSrgb>
+public struct Color : IEquatable<Color>
 {
     private const float LargestByte = 255;
     private const float LargestLinearByte = 10;
@@ -21,7 +21,7 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
     public byte B;
     public byte A;
 
-    public ColorSrgb(
+    public Color(
         byte r,
         byte g,
         byte b,
@@ -35,27 +35,27 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
 
     public readonly float Opacity => A / LargestByte;
 
-    public static bool operator ==(ColorSrgb left, ColorSrgb right)
+    public static bool operator ==(Color left, Color right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(ColorSrgb left, ColorSrgb right)
+    public static bool operator !=(Color left, Color right)
     {
         return !left.Equals(right);
     }
 
-    public static ColorSrgb FromHex(StringSpan hex)
+    public static Color FromHex(StringSpan hex)
     {
         if (!TryParse(hex, out var color))
         {
-            Checks.Fail("ColorSrgb.FromHex takes 6 hexadecimal digits, or 8 with an opacity, such as #4c9dff."u8);
+            Checks.Fail("Color.FromHex takes 6 hexadecimal digits, or 8 with an opacity, such as #4c9dff."u8);
         }
 
         return color;
     }
 
-    public static bool TryParse(StringSpan hex, out ColorSrgb color)
+    public static bool TryParse(StringSpan hex, out Color color)
     {
         color = default;
         var utf8 = hex.AsUtf8();
@@ -78,30 +78,30 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
             parts[i] = (byte)((high * 16) + low);
         }
 
-        color = new ColorSrgb(parts[0], parts[1], parts[2], parts[3]);
+        color = new Color(parts[0], parts[1], parts[2], parts[3]);
         return true;
     }
 
-    public static ColorSrgb FromVector4(Vector4 color)
+    public static Color FromVector4(Vector4 color)
     {
-        return new ColorSrgb(
+        return new Color(
             ToByte(color.X),
             ToByte(color.Y),
             ToByte(color.Z),
             ToByte(color.W));
     }
 
-    public static ColorSrgb Lerp(
-        ColorSrgb start,
-        ColorSrgb end,
+    public static Color Lerp(
+        Color start,
+        Color end,
         float share)
     {
         return FromVector4(Vector4.Lerp(start.ToVector4(), end.ToVector4(), share));
     }
 
-    public readonly ColorSrgb WithOpacity(float opacity)
+    public readonly Color WithOpacity(float opacity)
     {
-        return new ColorSrgb(
+        return new Color(
             R,
             G,
             B,
@@ -122,14 +122,14 @@ public struct ColorSrgb : IEquatable<ColorSrgb>
             A / LargestByte);
     }
 
-    public readonly bool Equals(ColorSrgb other)
+    public readonly bool Equals(Color other)
     {
         return R == other.R && G == other.G && B == other.B && A == other.A;
     }
 
     public override readonly bool Equals(object? obj)
     {
-        return obj is ColorSrgb other && Equals(other);
+        return obj is Color other && Equals(other);
     }
 
     public override readonly int GetHashCode()

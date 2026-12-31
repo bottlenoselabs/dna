@@ -1159,7 +1159,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var red = (uint)color.R;
         var green = (uint)color.G;
@@ -1351,7 +1351,7 @@ public sealed class StudioUiArrowKeyTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

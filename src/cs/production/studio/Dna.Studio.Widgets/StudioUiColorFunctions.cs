@@ -7,7 +7,7 @@ internal static class StudioUiColorFunctions
 {
     private const int DigitsWithOpacity = 8;
 
-    public static Vector3 ToHueSaturationBrightness(ColorSrgb color)
+    public static Vector3 ToHueSaturationBrightness(Color color)
     {
         var parts = color.ToVector4();
         var brightness = MathF.Max(parts.X, MathF.Max(parts.Y, parts.Z));
@@ -26,17 +26,17 @@ internal static class StudioUiColorFunctions
         return new Vector3(hue < 0 ? hue + 1 : hue, range / brightness, brightness);
     }
 
-    public static ColorSrgb FromHueSaturationBrightness(Vector3 picked, byte opacity)
+    public static Color FromHueSaturationBrightness(Vector3 picked, byte opacity)
     {
         var red = GetPart(picked, 0);
         var green = GetPart(picked, 2f / 3);
         var blue = GetPart(picked, 1f / 3);
-        return ColorSrgb.FromVector4(new Vector4(red, green, blue, 1)) with { A = opacity };
+        return Color.FromVector4(new Vector4(red, green, blue, 1)) with { A = opacity };
     }
 
     public static void WriteHex(
         ref StringBounded text,
-        ColorSrgb color,
+        Color color,
         bool hasOpacity)
     {
         text.Clear();
@@ -54,9 +54,9 @@ internal static class StudioUiColorFunctions
     public static bool TryReadHex(
         StringSpan text,
         bool hasOpacity,
-        ref ColorSrgb color)
+        ref Color color)
     {
-        if (!ColorSrgb.TryParse(text, out var typed))
+        if (!Color.TryParse(text, out var typed))
         {
             return false;
         }

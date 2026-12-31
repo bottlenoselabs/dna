@@ -7,11 +7,11 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
-public sealed class ColorSrgbTests : IDisposable
+public sealed class ColorTests : IDisposable
 {
     private const float Tolerance = 0.0001f;
 
-    public ColorSrgbTests()
+    public ColorTests()
     {
         FailedChecks.Capture();
     }
@@ -24,7 +24,7 @@ public sealed class ColorSrgbTests : IDisposable
     [Fact]
     public void GivenNoAlpha_WhenAColorIsCreated_ThenItIsOpaque()
     {
-        var color = new ColorSrgb(1, 2, 3);
+        var color = new Color(1, 2, 3);
 
         Assert.Equal(255, color.A);
     }
@@ -43,18 +43,18 @@ public sealed class ColorSrgbTests : IDisposable
     {
         var utf8 = Encoding.UTF8.GetBytes(hex);
 
-        var color = ColorSrgb.FromHex(utf8);
+        var color = Color.FromHex(utf8);
 
-        Assert.Equal(new ColorSrgb(red, green, blue, alpha), color);
+        Assert.Equal(new Color(red, green, blue, alpha), color);
         Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
     public void GivenTextThatIsNotAColor_WhenAColorIsMadeOfIt_ThenItIsAProblem()
     {
-        _ = ColorSrgb.FromHex("#4c9dfg"u8);
+        _ = Color.FromHex("#4c9dfg"u8);
 
-        Assert.Contains("ColorSrgb.FromHex takes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
+        Assert.Contains("Color.FromHex takes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public sealed class ColorSrgbTests : IDisposable
     {
         var utf8 = Encoding.UTF8.GetBytes(hex);
 
-        var isColor = ColorSrgb.TryParse(utf8, out var color);
+        var isColor = Color.TryParse(utf8, out var color);
 
         Assert.False(isColor);
         Assert.Equal(default, color);
@@ -80,7 +80,7 @@ public sealed class ColorSrgbTests : IDisposable
     [Fact]
     public void GivenAColor_WhenItIsMadeAVector_ThenEachPartIsAShareOf255()
     {
-        var color = new ColorSrgb(0, 51, 255, 102);
+        var color = new Color(0, 51, 255, 102);
 
         var vector = color.ToVector4();
 
@@ -95,7 +95,7 @@ public sealed class ColorSrgbTests : IDisposable
     [InlineData(255, 1)]
     public void GivenAnSrgbByte_WhenAColorIsMadeLinear_ThenItIsTheLightThatTheByteMeans(byte part, float expected)
     {
-        var color = new ColorSrgb(part, part, part);
+        var color = new Color(part, part, part);
 
         var linear = color.ToLinear();
 
@@ -107,7 +107,7 @@ public sealed class ColorSrgbTests : IDisposable
     [Fact]
     public void GivenAnAlpha_WhenAColorIsMadeLinear_ThenItsAlphaStaysTheSameShare()
     {
-        var color = new ColorSrgb(0, 0, 0, 128);
+        var color = new Color(0, 0, 0, 128);
 
         var linear = color.ToLinear();
 
@@ -125,9 +125,9 @@ public sealed class ColorSrgbTests : IDisposable
     {
         var vector = new Vector4(part);
 
-        var color = ColorSrgb.FromVector4(vector);
+        var color = Color.FromVector4(vector);
 
-        Assert.Equal(new ColorSrgb(expected, expected, expected, expected), color);
+        Assert.Equal(new Color(expected, expected, expected, expected), color);
     }
 
     [Fact]
@@ -135,9 +135,9 @@ public sealed class ColorSrgbTests : IDisposable
     {
         for (var part = 0; part <= byte.MaxValue; part++)
         {
-            var color = new ColorSrgb((byte)part, (byte)(byte.MaxValue - part), (byte)part, (byte)part);
+            var color = new Color((byte)part, (byte)(byte.MaxValue - part), (byte)part, (byte)part);
 
-            Assert.Equal(color, ColorSrgb.FromVector4(color.ToVector4()));
+            Assert.Equal(color, Color.FromVector4(color.ToVector4()));
         }
     }
 
@@ -152,22 +152,22 @@ public sealed class ColorSrgbTests : IDisposable
         byte blue,
         byte alpha)
     {
-        var start = new ColorSrgb(10, 200, 0);
-        var end = new ColorSrgb(30, 100, 100, 55);
+        var start = new Color(10, 200, 0);
+        var end = new Color(30, 100, 100, 55);
 
-        var mixed = ColorSrgb.Lerp(start, end, share);
+        var mixed = Color.Lerp(start, end, share);
 
-        Assert.Equal(new ColorSrgb(red, green, blue, alpha), mixed);
+        Assert.Equal(new Color(red, green, blue, alpha), mixed);
     }
 
     [Fact]
     public void GivenAColor_WhenItGetsAnOpacity_ThenOnlyItsAlphaChanges()
     {
-        var color = new ColorSrgb(1, 2, 3, 4);
+        var color = new Color(1, 2, 3, 4);
 
         var faded = color.WithOpacity(0.2f);
 
-        Assert.Equal(new ColorSrgb(1, 2, 3, 51), faded);
+        Assert.Equal(new Color(1, 2, 3, 51), faded);
         Assert.Equal(0.2f, faded.Opacity);
     }
 
@@ -184,8 +184,8 @@ public sealed class ColorSrgbTests : IDisposable
         byte alpha,
         bool expected)
     {
-        var color = new ColorSrgb(1, 2, 3, 4);
-        var other = new ColorSrgb(red, green, blue, alpha);
+        var color = new Color(1, 2, 3, 4);
+        var other = new Color(red, green, blue, alpha);
 
         var isEqual = color == other;
 

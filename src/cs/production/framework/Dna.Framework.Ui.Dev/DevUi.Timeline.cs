@@ -228,7 +228,7 @@ public static partial class DevUi
     private static void AddSurface(
         Vector2 topLeft,
         Vector2 bottomRight,
-        ColorSrgb color,
+        Color color,
         in UiCorners corners)
     {
         var surface = new UiRectangle
@@ -323,7 +323,7 @@ public static partial class DevUi
         ref Vector2 position,
         StringSpan text,
         UiTextStyle style,
-        ColorSrgb color)
+        Color color)
     {
         Ui.AddText(position, text, style, color);
         position.X += Ui.MeasureText(text, style).X + UiSizes.Space3;
@@ -364,7 +364,7 @@ public static partial class DevUi
         in DevUiTimelineLayout layout,
         float left,
         float right,
-        ColorSrgb color,
+        Color color,
         StringSpan name)
     {
         if (left >= right)

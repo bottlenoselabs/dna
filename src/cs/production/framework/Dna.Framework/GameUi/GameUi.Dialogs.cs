@@ -157,7 +157,7 @@ public static partial class GameUi
         in UiRectangle rectangle,
         StringSpan label,
         bool isConfirm,
-        ColorSrgb color)
+        Color color)
     {
         ref var state = ref Ui.State;
         var id = Ui.GetId(label);
@@ -190,9 +190,9 @@ public static partial class GameUi
         {
             Corners = UiCorners.CreateRound(Radius),
             BorderWidth = DialogBorderWidth,
-            BorderColor = ColorSrgb.Lerp(Ui.Colors.Divider, Ui.Colors.Accent, share)
+            BorderColor = Color.Lerp(Ui.Colors.Divider, Ui.Colors.Accent, share)
         };
-        Ui.AddRectangle(rectangle, ColorSrgb.Lerp(Ui.Colors.BackgroundPanel, Ui.Colors.BackgroundRaised, share), options);
+        Ui.AddRectangle(rectangle, Color.Lerp(Ui.Colors.BackgroundPanel, Ui.Colors.BackgroundRaised, share), options);
         var textSize = Ui.MeasureText(label, UiTextStyle.GameBody);
         Ui.AddText(
             rectangle.Position + ((rectangle.Size - textSize) / 2),

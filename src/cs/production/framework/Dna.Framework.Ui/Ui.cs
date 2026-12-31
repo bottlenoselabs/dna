@@ -168,14 +168,14 @@ public static partial class Ui
         StartShapeRun(-1);
     }
 
-    public static void AddRectangle(in UiRectangle rectangle, ColorSrgb color)
+    public static void AddRectangle(in UiRectangle rectangle, Color color)
     {
         AddRectangle(rectangle, color, default);
     }
 
     public static void AddRectangle(
         in UiRectangle rectangle,
-        ColorSrgb color,
+        Color color,
         in UiRectangleOptions options)
     {
         ref var state = ref State;
@@ -200,7 +200,7 @@ public static partial class Ui
     public static void AddIcon(
         in UiRectangle rectangle,
         UiIcon icon,
-        ColorSrgb color)
+        Color color)
     {
         ref var state = ref State;
         if (icon == UiIcon.None)
@@ -247,7 +247,7 @@ public static partial class Ui
     public static void AddText(
         Vector2 position,
         StringSpan utf8,
-        ColorSrgb color)
+        Color color)
     {
         AddText(
             position,
@@ -260,7 +260,7 @@ public static partial class Ui
         Vector2 position,
         StringSpan utf8,
         UiTextStyle style,
-        ColorSrgb color)
+        Color color)
     {
         AddText(
             position,
@@ -275,7 +275,7 @@ public static partial class Ui
         StringSpan utf8,
         UiTextStyle style,
         float scale,
-        ColorSrgb color)
+        Color color)
     {
         ref var state = ref State;
         ref var font = ref state.Font;
@@ -397,7 +397,7 @@ public static partial class Ui
         in UiRectangle box,
         UiIcon icon,
         float size,
-        ColorSrgb color)
+        Color color)
     {
         var centered = new UiRectangle
         {
@@ -462,7 +462,7 @@ public static partial class Ui
         Vector2 size,
         in UiAtlasState atlas,
         in Vector4 texels,
-        ColorSrgb color)
+        Color color)
     {
         ref var shape = ref AddShape(
             ref state,

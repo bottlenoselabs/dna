@@ -240,7 +240,7 @@ public static partial class StudioUi
     private static void AddPlotCornerText(
         in UiRectangle plot,
         StringSpan text,
-        ColorSrgb color,
+        Color color,
         bool isAtTheRight)
     {
         if (text.IsEmpty)

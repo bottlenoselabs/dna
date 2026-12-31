@@ -164,7 +164,7 @@ public static partial class StudioUi
         Ui.PopClip();
     }
 
-    private static void AddDashedOutline(in UiRectangle rectangle, ColorSrgb color)
+    private static void AddDashedOutline(in UiRectangle rectangle, Color color)
     {
         var bottom = rectangle.Size.Y - DashWidth;
         var right = rectangle.Size.X - DashWidth;
@@ -198,7 +198,7 @@ public static partial class StudioUi
     private static void AddDash(
         Vector2 position,
         Vector2 size,
-        ColorSrgb color)
+        Color color)
     {
         var dash = new UiRectangle
         {

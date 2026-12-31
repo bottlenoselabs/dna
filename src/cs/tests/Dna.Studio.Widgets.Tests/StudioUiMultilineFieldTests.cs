@@ -559,7 +559,7 @@ public sealed class StudioUiMultilineFieldTests : IDisposable
         return Assert.Single(_quads, quad => quad.ShapeBottomRight.X - quad.ShapeTopLeft.X == 1);
     }
 
-    private Shape[] GetQuads(ColorSrgb color)
+    private Shape[] GetQuads(Color color)
     {
         return Array.FindAll(_quads, quad => quad.Kind == ShapeKind.Rectangle && quad.Color == color);
     }

@@ -7,25 +7,25 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public struct UiColorSettings
 {
-    public ColorSrgb BackgroundViewport;
-    public ColorSrgb BackgroundPanel;
-    public ColorSrgb BackgroundRaised;
-    public ColorSrgb Divider;
-    public ColorSrgb BorderStrong;
-    public ColorSrgb Text;
-    public ColorSrgb TextMuted;
-    public ColorSrgb Accent;
-    public ColorSrgb OnAccent;
-    public ColorSrgb ToggleOn;
-    public ColorSrgb OnToggle;
-    public ColorSrgb AxisX;
-    public ColorSrgb AxisY;
-    public ColorSrgb AxisZ;
-    public ColorSrgb Success;
-    public ColorSrgb OnStatus;
-    public ColorSrgb Warning;
-    public ColorSrgb Error;
-    public ColorSrgb Scrim;
+    public Color BackgroundViewport;
+    public Color BackgroundPanel;
+    public Color BackgroundRaised;
+    public Color Divider;
+    public Color BorderStrong;
+    public Color Text;
+    public Color TextMuted;
+    public Color Accent;
+    public Color OnAccent;
+    public Color ToggleOn;
+    public Color OnToggle;
+    public Color AxisX;
+    public Color AxisY;
+    public Color AxisZ;
+    public Color Success;
+    public Color OnStatus;
+    public Color Warning;
+    public Color Error;
+    public Color Scrim;
 
     public static UiColorSettings CreateDefault()
     {

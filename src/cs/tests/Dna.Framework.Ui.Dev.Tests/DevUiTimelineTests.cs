@@ -2051,7 +2051,7 @@ public sealed class DevUiTimelineTests : IDisposable
         DevUi.Show(GameArea);
     }
 
-    private static Shape[] FindBlocks(ColorSrgb color)
+    private static Shape[] FindBlocks(Color color)
     {
         return [.. FindQuads(color).Where(static quad => quad.CornerRadii == Vector4.Zero)];
     }
@@ -2159,7 +2159,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return [.. outlines];
     }
 
-    private static void AssertOutlined(ColorSrgb color)
+    private static void AssertOutlined(Color color)
     {
         var outline = Assert.Single(FindSelectionOutlines());
         var border = new Vector2(2);
@@ -2258,7 +2258,7 @@ public sealed class DevUiTimelineTests : IDisposable
             frameStart + (long)(end.TotalSeconds * Stopwatch.Frequency));
     }
 
-    private static bool HasColor(ColorSrgb color)
+    private static bool HasColor(Color color)
     {
         foreach (var quad in Ui.State.Shapes.Items)
         {
@@ -2271,7 +2271,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static bool HasOutline(Vector2 size, ColorSrgb color)
+    private static bool HasOutline(Vector2 size, Color color)
     {
         foreach (var quad in Ui.State.Shapes.Items)
         {
@@ -2284,7 +2284,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static Shape[] FindQuads(ColorSrgb color)
+    private static Shape[] FindQuads(Color color)
     {
         var quads = new List<Shape>();
         foreach (var quad in Ui.State.Shapes.Items)
@@ -2340,12 +2340,12 @@ public sealed class DevUiTimelineTests : IDisposable
         return !isItself && topLeft.X < bottomRight.X && topLeft.Y < bottomRight.Y;
     }
 
-    private static bool HasSurface(ColorSrgb color)
+    private static bool HasSurface(Color color)
     {
         return FindSurfaces().Any(surface => HasSameHue(surface.Color, color));
     }
 
-    private static bool HasSameHue(ColorSrgb surface, ColorSrgb color)
+    private static bool HasSameHue(Color surface, Color color)
     {
         color.A = surface.A;
         return surface == color;

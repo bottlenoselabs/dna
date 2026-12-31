@@ -64,7 +64,7 @@ public static partial class StudioUi
         in UiRectangle rectangle,
         float radius,
         float offset,
-        ColorSrgb color)
+        Color color)
     {
         var outside = offset + Sizes.FocusWidth;
         var outline = new UiRectangle
@@ -81,7 +81,7 @@ public static partial class StudioUi
     private static void AddFocusOutline(
         in UiRectangle outline,
         in UiCorners corners,
-        ColorSrgb color)
+        Color color)
     {
         var options = new UiRectangleOptions
         {

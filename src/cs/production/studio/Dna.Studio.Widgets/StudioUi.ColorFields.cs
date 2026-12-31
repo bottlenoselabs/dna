@@ -22,7 +22,7 @@ public static partial class StudioUi
 
     private static float SwatchValueLeft => SwatchLeft + Sizes.Icon + Sizes.Space2;
 
-    public static bool ColorField(StringSpan label, ref ColorSrgb color)
+    public static bool ColorField(StringSpan label, ref Color color)
     {
         return ColorField(
             label,
@@ -32,7 +32,7 @@ public static partial class StudioUi
 
     public static bool ColorField(
         StringSpan label,
-        ref ColorSrgb color,
+        ref Color color,
         in StudioUiColorFieldOptions options)
     {
         ref var state = ref State;
@@ -85,7 +85,7 @@ public static partial class StudioUi
     private static bool ShowColorPicker(
         ref StudioUiState state,
         uint id,
-        ref ColorSrgb color,
+        ref Color color,
         in StudioUiColorFieldOptions options)
     {
         var oldColor = color;
@@ -203,7 +203,7 @@ public static partial class StudioUi
 
     private static void EditHex(
         ref StudioUiState state,
-        ref ColorSrgb color,
+        ref Color color,
         in StudioUiColorFieldOptions options)
     {
         if (!TryPlaceItem(new Vector2(state.PopupLayout.ContentWidth, Sizes.RowHeight), out var field))
@@ -264,7 +264,7 @@ public static partial class StudioUi
     private static void DrawColorThumb(
         in UiRectangle area,
         Vector2 share,
-        ColorSrgb color,
+        Color color,
         bool isFocused)
     {
         var travel = Vector2.Max(area.Size - new Vector2(ColorThumbSize), Vector2.Zero);
@@ -281,7 +281,7 @@ public static partial class StudioUi
     private static void DrawColorDisc(
         in UiRectangle thumb,
         float size,
-        ColorSrgb color)
+        Color color)
     {
         var disc = new UiRectangle
         {
@@ -293,7 +293,7 @@ public static partial class StudioUi
 
     private static void DrawColorButton(
         in UiRectangle button,
-        ColorSrgb color,
+        Color color,
         in StudioUiColorFieldOptions options,
         bool isLit)
     {
@@ -328,7 +328,7 @@ public static partial class StudioUi
             ControlTextColor);
     }
 
-    private static void DrawOpacity(in UiRectangle swatch, ColorSrgb color)
+    private static void DrawOpacity(in UiRectangle swatch, Color color)
     {
         var half = new UiRectangle
         {

@@ -364,7 +364,7 @@ public sealed class StudioUiShadowTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var red = (uint)color.R;
         var green = (uint)color.G;
@@ -376,7 +376,7 @@ public sealed class StudioUiShadowTests : IDisposable
     private static bool IsDarker(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         var isRedDarker = (pixel & 0xFF) < color.R;
@@ -405,7 +405,7 @@ public sealed class StudioUiShadowTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(255, 255, 255)
+            ClearColor = new Color(255, 255, 255)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

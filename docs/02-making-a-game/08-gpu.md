@@ -349,7 +349,7 @@ var shapes = ShapeBatch.Create(batchOptions).Value;
 
 var ring = new ShapeOptions
 {
-    BorderColor = new ColorSrgb(255, 255, 255, 128),
+    BorderColor = new Color(255, 255, 255, 128),
     BorderWidth = 2
 };
 var plane = shapes.AddPlane(planeToWorld);

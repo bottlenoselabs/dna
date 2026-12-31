@@ -10,8 +10,8 @@ public sealed class UiTextBlendTests : IDisposable
     private const int BytesPerPixel = 4;
     private const int LargestDifference = 4;
 
-    private static readonly ColorSrgb BlackColor = new(0, 0, 0);
-    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
+    private static readonly Color BlackColor = new(0, 0, 0);
+    private static readonly Color WhiteColor = new(255, 255, 255);
 
     public UiTextBlendTests()
     {
@@ -78,7 +78,7 @@ public sealed class UiTextBlendTests : IDisposable
             WhiteColor,
             BlackColor);
 
-        foreach (var color in (ColorSrgb[])[UiColors.TextMuted, UiColors.Success])
+        foreach (var color in (Color[])[UiColors.TextMuted, UiColors.Success])
         {
             var drawn = Draw(
                 GpuFormat.Rgba8Srgb,
@@ -146,8 +146,8 @@ public sealed class UiTextBlendTests : IDisposable
 
     private static byte[] Draw(
         GpuFormat format,
-        ColorSrgb color,
-        ColorSrgb fill)
+        Color color,
+        Color fill)
     {
         var completion = GpuDevice.CreateTimeline().Value;
         var commandPool = GpuDevice.CreateCommandPool().Value;

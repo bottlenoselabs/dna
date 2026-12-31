@@ -252,7 +252,7 @@ public static partial class StudioUi
         };
     }
 
-    private static ColorSrgb GetButtonFill(
+    private static Color GetButtonFill(
         StudioUiButtonKind kind,
         bool isOn,
         bool isLit)
@@ -264,17 +264,17 @@ public static partial class StudioUi
 
         return kind switch
         {
-            StudioUiButtonKind.Primary => isLit ? ColorSrgb.FromVector4(Ui.Colors.Accent.ToVector4() * PrimaryButtonLitBrightness) : Ui.Colors.Accent,
+            StudioUiButtonKind.Primary => isLit ? Color.FromVector4(Ui.Colors.Accent.ToVector4() * PrimaryButtonLitBrightness) : Ui.Colors.Accent,
             StudioUiButtonKind.Ghost => isLit ? Ui.Colors.BackgroundRaised : default,
             StudioUiButtonKind.Danger => isLit ? Ui.Colors.BackgroundPanel : Ui.Colors.BackgroundRaised,
             _ => isLit ? Ui.Colors.Divider : Ui.Colors.BackgroundRaised
         };
     }
 
-    private static ColorSrgb GetButtonBorder(
+    private static Color GetButtonBorder(
         StudioUiButtonKind kind,
         bool isOn,
-        ColorSrgb fill)
+        Color fill)
     {
         if (isOn)
         {
@@ -284,7 +284,7 @@ public static partial class StudioUi
         return kind is StudioUiButtonKind.Primary or StudioUiButtonKind.Ghost ? fill : Ui.Colors.BorderStrong;
     }
 
-    private static ColorSrgb GetButtonContent(StudioUiButtonKind kind, bool isOn)
+    private static Color GetButtonContent(StudioUiButtonKind kind, bool isOn)
     {
         if (isOn)
         {

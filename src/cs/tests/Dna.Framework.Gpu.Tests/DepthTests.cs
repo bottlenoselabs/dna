@@ -23,7 +23,7 @@ public sealed class DepthTests : IDisposable
 
     private static readonly Vector4 RedColor = new(1, 0, 0, 1);
     private static readonly Vector4 GreenColor = new(0, 1, 0, 1);
-    private static readonly ColorSrgb BlackColor = new(0, 0, 0);
+    private static readonly Color BlackColor = new(0, 0, 0);
 
     private GpuHeap _heap;
     private GpuTimeline _completion;

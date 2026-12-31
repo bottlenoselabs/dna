@@ -20,8 +20,8 @@ public sealed class UiTextTests : IDisposable
     private const uint Inked = 240;
     private const uint Bare = 15;
 
-    private static readonly ColorSrgb RedColor = new(255, 0, 0);
-    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
+    private static readonly Color RedColor = new(255, 0, 0);
+    private static readonly Color WhiteColor = new(255, 255, 255);
     private static readonly Vector2 Inset = new(1, 1);
 
     private GpuTimeline _completion;
@@ -425,7 +425,7 @@ public sealed class UiTextTests : IDisposable
     private static void AddValue(
         Vector2 position,
         ReadOnlySpan<byte> utf8,
-        ColorSrgb color)
+        Color color)
     {
         Ui.AddText(
             position,
@@ -453,7 +453,7 @@ public sealed class UiTextTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

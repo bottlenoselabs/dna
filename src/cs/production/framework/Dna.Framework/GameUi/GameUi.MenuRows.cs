@@ -558,12 +558,12 @@ public static partial class GameUi
         return row.Position.Y + ((row.Size.Y - UiTextStyles.GetLineHeight(UiTextStyle.GameBody)) / 2);
     }
 
-    private static ColorSrgb GetValueColor(bool isFocused, bool isDisabled)
+    private static Color GetValueColor(bool isFocused, bool isDisabled)
     {
         return ApplyOpacity(isFocused ? Ui.Colors.Text : Ui.Colors.TextMuted, isDisabled ? DisabledOpacity : 1);
     }
 
-    private static ColorSrgb ApplyOpacity(ColorSrgb color, float opacity)
+    private static Color ApplyOpacity(Color color, float opacity)
     {
         return color.WithOpacity(color.Opacity * opacity);
     }
@@ -572,7 +572,7 @@ public static partial class GameUi
         float left,
         in UiRectangle row,
         UiIcon icon,
-        ColorSrgb color)
+        Color color)
     {
         var box = new UiRectangle
         {

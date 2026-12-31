@@ -112,7 +112,7 @@ public static partial class StudioUi
         };
     }
 
-    private static ColorSrgb GetBadgeColor(StudioUiBadgeStatus status)
+    private static Color GetBadgeColor(StudioUiBadgeStatus status)
     {
         return status switch
         {

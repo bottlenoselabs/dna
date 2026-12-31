@@ -14,7 +14,7 @@ public sealed class UiTextStyleTests : IDisposable
     private const int Scale = 2;
     private const uint MostlyInked = 127;
 
-    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
+    private static readonly Color WhiteColor = new(255, 255, 255);
     private static readonly Vector2 Inset = new(1, 1);
 
     private GpuTimeline _completion;
@@ -291,7 +291,7 @@ public sealed class UiTextStyleTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

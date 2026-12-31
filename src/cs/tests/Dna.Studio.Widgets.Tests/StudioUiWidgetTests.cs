@@ -958,7 +958,7 @@ public sealed class StudioUiWidgetTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var red = (uint)color.R;
         var green = (uint)color.G;
@@ -1136,7 +1136,7 @@ public sealed class StudioUiWidgetTests : IDisposable
             Position = new Vector2(0, 50),
             Size = new Vector2(Size, 20)
         };
-        Ui.AddRectangle(shape, new ColorSrgb(255, 0, 0));
+        Ui.AddRectangle(shape, new Color(255, 0, 0));
         return DrawAndRead();
     }
 
@@ -1203,7 +1203,7 @@ public sealed class StudioUiWidgetTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

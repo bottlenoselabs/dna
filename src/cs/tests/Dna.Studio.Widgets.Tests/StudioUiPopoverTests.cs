@@ -267,7 +267,7 @@ public sealed class StudioUiPopoverTests : IDisposable
         return (int)(pixel & 0xFF) + (int)((pixel >> 8) & 0xFF) + (int)((pixel >> 16) & 0xFF);
     }
 
-    private static uint ToPixel(ColorSrgb color)
+    private static uint ToPixel(Color color)
     {
         return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
@@ -374,7 +374,7 @@ public sealed class StudioUiPopoverTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

@@ -291,7 +291,7 @@ public sealed class StudioUiPanelTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var expected = color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
         var index = ((int)position.Y * Size) + (int)position.X;
@@ -318,7 +318,7 @@ public sealed class StudioUiPanelTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

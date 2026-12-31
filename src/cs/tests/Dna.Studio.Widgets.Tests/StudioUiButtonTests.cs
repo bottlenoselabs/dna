@@ -678,23 +678,23 @@ public sealed class StudioUiButtonTests : IDisposable
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
     }
 
-    private static ColorSrgb GetFill(StudioUiButtonKind kind, bool isLit)
+    private static Color GetFill(StudioUiButtonKind kind, bool isLit)
     {
         return kind switch
         {
-            StudioUiButtonKind.Primary => isLit ? ColorSrgb.FromVector4(UiColors.Accent.ToVector4() * LitBrightness) : UiColors.Accent,
+            StudioUiButtonKind.Primary => isLit ? Color.FromVector4(UiColors.Accent.ToVector4() * LitBrightness) : UiColors.Accent,
             StudioUiButtonKind.Ghost => isLit ? UiColors.BackgroundRaised : UiColors.BackgroundPanel,
             StudioUiButtonKind.Danger => isLit ? UiColors.BackgroundPanel : UiColors.BackgroundRaised,
             _ => isLit ? UiColors.Divider : UiColors.BackgroundRaised
         };
     }
 
-    private static ColorSrgb GetBorder(StudioUiButtonKind kind, ColorSrgb fill)
+    private static Color GetBorder(StudioUiButtonKind kind, Color fill)
     {
         return kind is StudioUiButtonKind.Primary or StudioUiButtonKind.Ghost ? fill : UiColors.BorderStrong;
     }
 
-    private static ColorSrgb GetContent(StudioUiButtonKind kind)
+    private static Color GetContent(StudioUiButtonKind kind)
     {
         return kind switch
         {
@@ -891,9 +891,9 @@ public sealed class StudioUiButtonTests : IDisposable
     }
 
     private static void ShowWhatAButtonDraws(
-        ColorSrgb fill,
-        ColorSrgb border,
-        ColorSrgb content,
+        Color fill,
+        Color border,
+        Color content,
         UiTextStyle textStyle)
     {
         StudioUiTestFrame.Begin(Size, Size, 1);
@@ -913,9 +913,9 @@ public sealed class StudioUiButtonTests : IDisposable
     }
 
     private static void ShowWhatAnIconButtonDraws(
-        ColorSrgb fill,
-        ColorSrgb border,
-        ColorSrgb content)
+        Color fill,
+        Color border,
+        Color content)
     {
         StudioUiTestFrame.Begin(Size, Size, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, WindowOptions));
@@ -952,8 +952,8 @@ public sealed class StudioUiButtonTests : IDisposable
 
     private static void AddButtonsRectangle(
         in UiRectangle item,
-        ColorSrgb fill,
-        ColorSrgb border)
+        Color fill,
+        Color border)
     {
         var options = new UiRectangleOptions
         {
@@ -967,7 +967,7 @@ public sealed class StudioUiButtonTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var red = (uint)color.R;
         var green = (uint)color.G;
@@ -1037,7 +1037,7 @@ public sealed class StudioUiButtonTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

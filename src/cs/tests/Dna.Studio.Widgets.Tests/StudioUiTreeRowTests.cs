@@ -346,7 +346,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
         return Ui.HandleEvent(inputEvent);
     }
 
-    private static uint ToPixel(ColorSrgb color)
+    private static uint ToPixel(Color color)
     {
         return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
@@ -354,7 +354,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        ColorSrgb color)
+        Color color)
     {
         var index = ((int)position.Y * Size) + (int)position.X;
         return (pixels[index] & 0xFFFFFF) == ToPixel(color);
@@ -401,7 +401,7 @@ public sealed class StudioUiTreeRowTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);

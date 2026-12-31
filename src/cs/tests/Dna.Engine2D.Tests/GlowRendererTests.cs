@@ -276,7 +276,7 @@ public sealed class GlowRendererTests : IDisposable
         var worldPass = _glowRenderer.GetWorldPass(
             ref _renderer,
             GpuViewport.Create(_target),
-            new ColorSrgb(0, 0, 0));
+            new Color(0, 0, 0));
         commands.BeginRenderPass(worldPass);
         _renderer.Draw(
             commands,

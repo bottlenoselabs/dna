@@ -42,7 +42,7 @@ public sealed class UiTokenTests
         var shadow = string.Create(CultureInfo.InvariantCulture, $"0 {UiShadow.OffsetY}px {UiShadow.Blur}px rgba(0, 0, 0, 0.5)");
 
         Assert.Equal(shadow, tokens["shadow-float"]);
-        Assert.Equal(new ColorSrgb(0, 0, 0).WithOpacity(0.5f), UiShadow.Color);
+        Assert.Equal(new Color(0, 0, 0).WithOpacity(0.5f), UiShadow.Color);
         Assert.Equal(UiShadow.Blur / 2, UiShadow.Deviation);
     }
 

@@ -22,8 +22,8 @@ internal struct Shape
     public ShapeKind Kind;
     public float DistanceRange;
     public float Deviation;
-    public ColorSrgb Color;
-    public ColorSrgb BorderColor;
+    public Color Color;
+    public Color BorderColor;
     public float Hue;
     public uint Padding;
 

@@ -12,8 +12,8 @@ public sealed class UiIconTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
 
-    private static readonly ColorSrgb RedColor = new(255, 0, 0);
-    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
+    private static readonly Color RedColor = new(255, 0, 0);
+    private static readonly Color WhiteColor = new(255, 255, 255);
     private static readonly UiRectangle Everything = new() { Size = new Vector2(Size, Size) };
 
     private GpuTimeline _completion;
@@ -219,7 +219,7 @@ public sealed class UiIconTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = _color,
-            ClearColor = new ColorSrgb(0, 0, 0)
+            ClearColor = new Color(0, 0, 0)
         };
         commands.BeginRenderPass(renderPass);
         Ui.Draw(commands);
