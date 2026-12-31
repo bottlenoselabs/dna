@@ -24,8 +24,6 @@
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
     <Compile Remove="FilesDotNetTests.cs" />
     <Compile Remove="ListFilesDotNetTests.cs" />
-    <Compile Remove="PngDotNetTests.cs" />
-    <Compile Remove="PngImage.cs" />
   </ItemGroup>
 
   <ItemGroup>

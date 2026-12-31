@@ -23,9 +23,9 @@
     <Compile Include="../Dna.Framework.Entities.Tests/TestSpeed.cs" Link="Entities/TestSpeed.cs" />
     <Compile Include="../Dna.Framework.Entities.Tests/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
     <Compile Include="../Dna.Framework.Files.Tests/PlayerDataFolder.cs" Link="PlayerDataFolder.cs" />
-    <Compile Include="../Dna.Framework.Files.Tests/PngImage.cs" Link="PngImage.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/GamesTexture.cs" Link="GamesTexture.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/TestGpu.cs" Link="TestGpu.cs" />
+    <Compile Include="../Dna.Framework.Images.Png.Tests/PngImage.cs" Link="PngImage.cs" />
     <Compile Include="../Dna.Framework.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
     <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Framework.Profiler.Tests/ProfiledFrames.cs" Link="ProfiledFrames.cs" />
