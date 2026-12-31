@@ -48,7 +48,33 @@ public static partial class DevUi
         float top)
     {
         AddRowLine(layout, top);
+        if (State.Timeline.IsOnlyThisNameShown)
+        {
+            AddBlocks(
+                layout,
+                thread,
+                top,
+                true);
+        }
 
+        AddBlocks(
+            layout,
+            thread,
+            top,
+            false);
+        AddThreadTexts(
+            ref state,
+            layout,
+            thread,
+            top);
+    }
+
+    private static void AddBlocks(
+        in DevUiTimelineLayout layout,
+        int thread,
+        float top,
+        bool areGray)
+    {
         Span<DevUiTimelineBlock> waiting = stackalloc DevUiTimelineBlock[GameLaneCount];
         waiting.Clear();
         var events = Profiler.GetEvents(layout.FrameNumber, thread);
@@ -56,7 +82,7 @@ public static partial class DevUi
         {
             ref readonly var added = ref events[i];
             var lane = GetLane(thread, added);
-            if (!IsInView(layout, added))
+            if (!IsInView(layout, added) || IsGray(added.Name) != areGray)
             {
                 continue;
             }
@@ -88,12 +114,12 @@ public static partial class DevUi
                 lane,
                 top);
         }
+    }
 
-        AddThreadTexts(
-            ref state,
-            layout,
-            thread,
-            top);
+    private static bool IsGray(in StringInline name)
+    {
+        ref var timeline = ref State.Timeline;
+        return timeline.IsOnlyThisNameShown && name != timeline.SelectedName;
     }
 
     private static bool IsInView(in DevUiTimelineLayout layout, in ProfilerEvent added)
@@ -155,6 +181,12 @@ public static partial class DevUi
             lane,
             top);
         ref readonly var added = ref events[block.Index];
+        if (IsGray(added.Name))
+        {
+            Ui.AddRectangle(shown, Ui.Colors.BorderStrong with { W = GrayOpacity });
+            return;
+        }
+
         Ui.AddRectangle(shown, GetBlockColor(added.Name));
         AddBlockName(shown, added.Name);
     }

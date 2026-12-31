@@ -143,6 +143,11 @@ public static partial class DevUi
         PushRowClip(layout, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Block and thread"u8);
+        if (timeline.IsBlockSelected)
+        {
+            AddHint(ref position, "Enter"u8, timeline.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
+        }
+
         AddHint(ref position, "[ ]"u8, "Frame"u8);
         var zoomText = timeline.Zoom switch
         {

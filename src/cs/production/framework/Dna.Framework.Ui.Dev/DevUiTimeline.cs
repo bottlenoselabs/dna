@@ -18,6 +18,8 @@ internal struct DevUiTimeline
     public bool IsBlockSelected;
     public int SelectedThread;
     public int SelectedIndex;
+    public StringInline SelectedName;
+    public bool IsOnlyThisNameShown;
     public int SameNameCount;
     public long SameNameTicks;
 }
