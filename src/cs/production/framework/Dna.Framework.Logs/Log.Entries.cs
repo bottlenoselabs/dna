@@ -113,12 +113,14 @@ public static partial class Log
         StringSpan message,
         int callSite)
     {
+        var utf8 = message.AsUtf8();
+        var text = utf8[..Utf8.FindCharacterStart(utf8, MaximumMessageBytes)];
         ref var state = ref State;
         state.Lock.Enter();
         state.Counts[(int)level]++;
-        if (!TryRepeatLast(ref state, level, time, message, callSite))
+        if (!TryRepeatLast(ref state, level, time, text, callSite))
         {
-            AddEntry(ref state, level, time, message, callSite);
+            AddEntry(ref state, level, time, text, callSite);
         }
 
         state.Lock.Exit();
@@ -128,7 +130,7 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        StringSpan message,
+        ReadOnlySpan<byte> text,
         int callSite)
     {
         if (state.LastNumber < state.FirstNumber)
@@ -137,7 +139,7 @@ public static partial class Log
         }
 
         ref var last = ref GetEntry(ref state, state.LastNumber);
-        if (last.Level != level || last.CallSite != callSite || !GetText(ref state, last).SequenceEqual(message.AsUtf8()))
+        if (last.Level != level || last.CallSite != callSite || !GetText(ref state, last).SequenceEqual(text))
         {
             return false;
         }
@@ -151,11 +153,9 @@ public static partial class Log
         ref LogState state,
         LogLevel level,
         DateTime time,
-        StringSpan message,
+        ReadOnlySpan<byte> text,
         int callSite)
     {
-        var utf8 = message.AsUtf8();
-        var text = utf8[..Utf8.FindCharacterStart(utf8, MaximumMessageBytes)];
         var bytesToTheEnd = LogText.SizeBytes - (int)(state.TextEnd % LogText.SizeBytes);
         var textStart = text.Length <= bytesToTheEnd ? state.TextEnd : state.TextEnd + bytesToTheEnd;
         state.TextEnd = textStart + text.Length;
