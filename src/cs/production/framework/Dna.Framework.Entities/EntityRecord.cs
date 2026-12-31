@@ -11,4 +11,5 @@ internal struct EntityRecord
     public int NextFree;
     public int SourceCount;
     public bool IsDying;
+    public bool IsChangeWaiting;
 }

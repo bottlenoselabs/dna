@@ -24,6 +24,66 @@ public sealed class ParallelSystemTests : IDisposable
         LogMessages.Release();
     }
 
+    [Theory]
+    [InlineData(0, 1, 10_000)]
+    [InlineData(3, 1, 10_000)]
+    [InlineData(0, -1, 1)]
+    [InlineData(3, -1, 1)]
+    public void GivenAnyNumberOfWorkers_WhenEachRowSetsItsComponentAndRemovesItsNeighbors_ThenTheLastChangeWins(
+        int workerThreadCount,
+        int rowsToNeighbor,
+        int expectedCount)
+    {
+        Jobs.Shutdown();
+        Assert.False(Jobs.Initialize(workerThreadCount).IsError);
+        for (var index = 0; index < 10_000; index++)
+        {
+            _ = _world.CreateEntity().Set(new TestSpeed { Value = 1 });
+        }
+
+        _world.AddSystem(new NeighborRemovingSystem { RowsToNeighbor = rowsToNeighbor }, _world.Query<TestSpeed>());
+
+        _world.Progress();
+
+        Assert.Empty(LogMessages.Messages);
+        var speeds = _world.Query<TestSpeed>();
+        Assert.Equal(expectedCount, speeds.Count);
+        foreach (var table in speeds)
+        {
+            foreach (var speed in table.GetSpan<TestSpeed>())
+            {
+                Assert.Equal(2, speed.Value);
+            }
+        }
+    }
+
+    [Fact]
+    public void GivenManyEntitiesWithAComponent_WhenAParallelSystemRemovesItAndSetsItOnHalf_ThenThatHalfHasIt()
+    {
+        const int entityCount = 10_000;
+        for (var value = 0; value < entityCount; value++)
+        {
+            _ = _world.CreateEntity().Set(new TestSpeed { Value = value }).Add<TestSleeping>();
+        }
+
+        _world.AddSystem(default(SecondThoughtParallelSystem), _world.Query<TestSpeed>(), SystemPhase.OnUpdate);
+
+        _world.Progress();
+
+        Assert.Empty(LogMessages.Messages);
+        var speeds = _world.Query<TestSpeed>();
+        Assert.Equal(entityCount / 2, speeds.Count);
+        Assert.Equal(entityCount / 2, _world.Query<TestSpeed>().With<TestSleeping>().Count);
+        Assert.Equal(entityCount / 2, _world.Query<TestSleeping>().Count);
+        foreach (var table in speeds)
+        {
+            foreach (var speed in table.GetSpan<TestSpeed>())
+            {
+                Assert.Equal(1, speed.Value % 2);
+            }
+        }
+    }
+
     [Fact]
     public void GivenAParallelSystem_WhenItRuns_ThenItRunsOnEveryRowOfEveryTableOfItsQuery()
     {
