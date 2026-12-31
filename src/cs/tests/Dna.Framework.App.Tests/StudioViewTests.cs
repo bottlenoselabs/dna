@@ -109,6 +109,21 @@ public sealed class StudioViewTests : IDisposable
         Assert.Equal(1, index);
     }
 
+    [Fact]
+    public void GivenAViewThatIsShutDown_WhenItIsShutDownAgain_ThenNothingIsDestroyedTwice()
+    {
+        CreateTexturesOrSkip();
+        Assert.False(StudioView.Initialize().IsError);
+        StudioView.Shutdown();
+        LogMessages.Capture();
+
+        StudioView.Shutdown();
+
+        var messages = LogMessages.Messages;
+        LogMessages.Release();
+        Assert.Empty(messages);
+    }
+
     [Fact(Timeout = MostMilliseconds)]
     public async Task GivenAGameShownInStudio_WhenStudioIsGone_ThenTheGameEnds()
     {

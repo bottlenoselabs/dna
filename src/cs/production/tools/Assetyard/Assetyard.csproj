@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <None Include="Shaders/**/*.slang" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../framework/Dna.Framework/**/*.slang" LinkBase="Dna" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../framework/Dna.Framework.App/**/*.slang" LinkBase="Dna/App" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework.Rendering/**/*.slang" LinkBase="Dna/Rendering" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework.Ui/**/*.font.json" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../framework/Dna.Framework.Ui/**/*.svg" LinkBase="Dna/Ui" CopyToOutputDirectory="PreserveNewest" />

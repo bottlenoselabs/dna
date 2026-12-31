@@ -158,7 +158,7 @@ jobs:
           .github/scripts/vulkan-test.sh \
             $bin/Dna.Framework.Gpu.Tests/debug/Dna.Framework.Gpu.Tests \
             $bin/Dna.Framework.Rendering.Tests/debug/Dna.Framework.Rendering.Tests \
-            $bin/Dna.Framework.Tests/debug/Dna.Framework.Tests \
+            $bin/Dna.Framework.App.Tests/debug/Dna.Framework.App.Tests \
             $bin/Dna.Framework.Ui.Dev.Tests/debug/Dna.Framework.Ui.Dev.Tests \
             $bin/Dna.Framework.Ui.Game.Tests/debug/Dna.Framework.Ui.Game.Tests \
             $bin/Dna.Framework.Ui.Tests/debug/Dna.Framework.Ui.Tests \

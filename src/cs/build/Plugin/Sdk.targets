@@ -1,7 +1,7 @@
 <Project>
 
   <ItemGroup>
-    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="$(_DnaBuildDirectoryPath)/../production/framework/Dna.Framework.App/Dna.Framework.App.csproj" />
     <ProjectReference Include="@(Game)" Targets="PrepareForBuild;Compile;CopyFilesToOutputDirectory;GetTargetPath" />
   </ItemGroup>
 

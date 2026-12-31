@@ -241,7 +241,7 @@
       "bottlenoselabs.Dna.Analyzers.Game": {
         "type": "Project"
       },
-      "bottlenoselabs.Dna.Framework": {
+      "bottlenoselabs.Dna.Framework.App": {
         "type": "Project",
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Assets": "[1.0.0, )",

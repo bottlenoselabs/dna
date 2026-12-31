@@ -10,8 +10,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Framework' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
-    <Compile Remove="AssemblyAttributes.cs" Condition=" '$(_IsFrameworkPart)' == 'true' OR '$(MSBuildProjectName)' == 'Dna.Framework' OR '$(_IsTests)' == 'true' " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
+    <Compile Remove="AssemblyAttributes.cs" Condition=" '$(_IsFrameworkPart)' == 'true' OR '$(_IsTests)' == 'true' " />
     <Compile Include="$(MSBuildThisFileDirectory)Bedrock/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Bedrock' " />
     <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared' OR '$(MSBuildProjectName)' == 'Dna.Testing.Runner') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>

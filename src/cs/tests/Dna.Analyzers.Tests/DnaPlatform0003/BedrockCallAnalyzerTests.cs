@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Analyzers.Tests.DnaPlatform0003;
 
 public sealed class BedrockCallAnalyzerTests
 {
-    private const string Framework = "bottlenoselabs.Dna.Framework";
+    private const string Framework = "bottlenoselabs.Dna.Framework.App";
     private const string UiPath = "/dna/production/framework/Dna.Framework.Ui/Ui.cs";
     private const string Call = "Unix.GetPageSize();";
 
@@ -56,7 +56,7 @@ public sealed class BedrockCallAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Framework.Plugins", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]
-    [InlineData("Dna.Framework.Tests", 0)]
+    [InlineData("Dna.Framework.App.Tests", 0)]
     [InlineData("bottlenoselabs.Dna.Framework.Memory", 1)]
     [InlineData("bottlenoselabs.Dna.Framework.Strings", 1)]
     public async Task GivenAProject_WhenTheCodeIsAnalyzed_ThenItHasAWarningUnlessItWrapsTheOperatingSystemOrIsATest(string assemblyName, int count)

@@ -13,7 +13,7 @@
     <ProjectReference Include="../../production/analyzers/Dna.Analyzers/Dna.Analyzers.csproj" />
     <ProjectReference Include="../../production/analyzers/Dna.Analyzers.CodeFixes/Dna.Analyzers.CodeFixes.csproj" />
     <ProjectReference Include="../../production/analyzers/Dna.Analyzers.Game/Dna.Analyzers.Game.csproj" />
-    <ProjectReference Include="../../production/framework/Dna.Framework/Dna.Framework.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework.App/Dna.Framework.App.csproj" />
   </ItemGroup>
 
 </Project>

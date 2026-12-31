@@ -9,7 +9,7 @@ namespace bottlenoselabs.WatchCode;
 
 internal sealed class GameProject
 {
-    private const string FrameworkProject = "Dna.Framework.csproj";
+    private const string FrameworkProject = "Dna.Framework.App.csproj";
 
     public required string ProjectPath { get; init; }
 
