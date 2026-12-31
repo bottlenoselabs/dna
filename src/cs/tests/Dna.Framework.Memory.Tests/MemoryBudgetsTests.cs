@@ -7,8 +7,14 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class MemoryBudgetsTests : IDisposable
 {
     private const long Megabyte = MemoryOptions.Megabyte;
+    private const int RoundCount = 2000;
+    private const int ShortestDelay = 16;
+    private const int DelayCount = 32;
 
     private static readonly long StatedBytes = (64 * Megabyte) + (CpuMemoryInfo.Current.IsSharedWithGpu ? 32 * Megabyte : 0);
+
+    private static int _startedRoundCount;
+    private static int _doneRoundCount;
 
     public MemoryBudgetsTests()
     {
@@ -51,6 +57,58 @@ public sealed class MemoryBudgetsTests : IDisposable
         Assert.Equal(StatedBytes, Memory.GivenBudgetBytes);
         Assert.Equal(8 * Megabyte, Memory.EntitiesBudget.Limit);
         Assert.Empty(FailedChecks.Messages);
+    }
+
+    [Fact]
+    public void GivenAFullBudget_WhenOneThreadAddsWhileAnotherGivesBack_ThenItIsNotLeftOver()
+    {
+        using var memory = TestMemory.Use(CreateOptions());
+        var budget = Memory.GpuBudget;
+        budget.SetMeasured(budget.Limit);
+        _startedRoundCount = 0;
+        _doneRoundCount = 0;
+        var thread = Thread.Start(&GiveBackEachRound, ThreadWork.Frame);
+        Assert.False(thread.IsError);
+
+        var leftOverCount = 0;
+        for (var round = 1; round <= RoundCount; round++)
+        {
+            Volatile.Write(ref _startedRoundCount, round);
+            Delay(ShortestDelay + (round % DelayCount));
+            budget.Add(1);
+            WaitFor(ref _doneRoundCount, round);
+            leftOverCount += budget.IsOver || Memory.IsStruggling ? 1 : 0;
+        }
+
+        thread.Value.Join();
+
+        Assert.Equal(budget.Limit, budget.Allocated);
+        Assert.Equal(0, leftOverCount);
+    }
+
+    private static void GiveBackEachRound()
+    {
+        for (var round = 1; round <= RoundCount; round++)
+        {
+            WaitFor(ref _startedRoundCount, round);
+            Memory.GpuBudget.Add(-1);
+            Volatile.Write(ref _doneRoundCount, round);
+        }
+    }
+
+    private static void Delay(int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            _ = Volatile.Read(ref _startedRoundCount);
+        }
+    }
+
+    private static void WaitFor(ref int count, int expected)
+    {
+        while (Volatile.Read(ref count) < expected)
+        {
+        }
     }
 
     private static MemoryOptions CreateOptions()

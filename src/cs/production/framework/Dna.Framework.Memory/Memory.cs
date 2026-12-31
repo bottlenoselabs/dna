@@ -20,7 +20,21 @@ public static partial class Memory
 
     public static long MinimumSize => IsInitialized ? State.MinimumSize : 0;
 
-    public static bool IsStruggling => IsInitialized && Volatile.Read(ref State.OverBudgetCount) > 0;
+    public static bool IsStruggling
+    {
+        get
+        {
+            foreach (ref readonly var budget in Budgets)
+            {
+                if (budget.IsOver)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     public static MemoryBudget GeneralBudget => GetBudget(0);
 

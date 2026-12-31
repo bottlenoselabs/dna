@@ -10,7 +10,6 @@ internal struct MemoryBudgetState
     public long Limit;
     public long Allocated;
     public long Peak;
-    public int IsOver;
     public long OverCount;
     public long OverBytes;
     public long LoggedOverCount;

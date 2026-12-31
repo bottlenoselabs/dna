@@ -11,7 +11,6 @@ internal struct MemoryState
     public int IsRecordingEvents;
     public int EventCapacity;
     public int ThreadCount;
-    public int OverBudgetCount;
     public MemoryThreadState* Threads;
     public MemoryBlock ThreadsBlock;
     public MemoryLock ThreadsLock;
