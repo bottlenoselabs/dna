@@ -23,8 +23,9 @@ internal readonly struct Planet
         world.Set(default(Day));
         SolarSystemFunctions.Create(world, seed);
         world.Get<Air>().Measure(cells, Sun.GetDirection(0));
-        new WindStep().Run(cells.Table, 0, Grid.CellCount);
-        new AirFlowStep().Run(cells.Table, 0, Grid.CellCount);
+        var rows = cells.Table.AllRows;
+        new WindStep().Run(rows);
+        new AirFlowStep().Run(rows);
         world.AddSystem(default(CellsStep), cells.Query, SystemPhase.PreUpdate);
         world.AddSystem(default(Turning), SystemPhase.PreUpdate);
         world.AddSystem(new Orbiting(world), SystemPhase.PreUpdate);

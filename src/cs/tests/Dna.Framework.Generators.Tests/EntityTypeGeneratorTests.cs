@@ -187,7 +187,7 @@ public sealed class EntityTypeGeneratorTests
 
             public struct Flying : IParallelSystem
             {
-                public void Run(in EntityTable table, int start, int end)
+                public void Run(in EntityBatch batch)
                 {
                 }
 
@@ -202,6 +202,33 @@ public sealed class EntityTypeGeneratorTests
 
         Assert.Empty(diagnostics);
         Assert.Contains("registry.AddParallelSystem<global::Game.Flying,", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Read<Zebra>()", "registry.AddComponent<global::Game.Zebra,")]
+    [InlineData("Write<Zebra>()", "registry.AddComponent<global::Game.Zebra,")]
+    [InlineData("GetSingleton<Totals>()", "registry.AddComponent<global::Game.Totals,")]
+    [InlineData("GetTargets<Mango>()", "registry.AddRelationship<global::Game.Mango,")]
+    public void GivenATypeOnlyUsedInABatch_WhenTheCodeIsGenerated_ThenItIsRegistered(string call, string registration)
+    {
+        var reading = $$"""
+            using bottlenoselabs.Dna.Framework;
+
+            namespace Game;
+
+            public static class Reading
+            {
+                public static void Read(in EntityBatch batch)
+                {
+                    _ = batch.{{call}};
+                }
+            }
+            """;
+
+        var (diagnostics, source) = Generate(Types, reading);
+
+        Assert.Empty(diagnostics);
+        Assert.Contains(registration, source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -392,7 +419,7 @@ public sealed class EntityTypeGeneratorTests
                 {
                 }
 
-                public void Run(in EntityTable table, int start, int end)
+                public void Run(in EntityBatch batch)
                 {
                 }
 

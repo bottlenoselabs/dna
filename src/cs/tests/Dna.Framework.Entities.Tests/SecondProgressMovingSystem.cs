@@ -7,16 +7,13 @@ internal readonly struct SecondProgressMovingSystem : IParallelSystem
 {
     public static int ProgressesPerRun => 2;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        var positions = table.GetSpan<TestPosition>();
-        ReadOnlySpan<TestSpeed> speeds = table.GetSpan<TestSpeed>();
-        for (var row = start; row < end; row++)
+        var positions = batch.Write<TestPosition>();
+        var speeds = batch.Read<TestSpeed>();
+        foreach (var row in batch)
         {
-            positions[row].X += speeds[row].Value;
+            positions.Get(row).X += speeds[row].Value;
         }
     }
 }

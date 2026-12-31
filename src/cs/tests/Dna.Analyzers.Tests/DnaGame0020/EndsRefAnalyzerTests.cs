@@ -160,6 +160,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("static void F(Entity e) { ref var weapon = ref e.Get<Backpack>().Weapons[0]; _ = e.Add<Dead>(); weapon.Ammo = 1; }")]
     [InlineData("static void F(EntityQuery query) { foreach (var table in query) { foreach (var entity in table.GetEntities()) { _ = entity.Add<Dead>(); } } }")]
     [InlineData("static void F(Entity e) { ref var weapon = ref e.Get<Pockets>()[0]; _ = e.Add<Dead>(); weapon.Ammo = 1; }")]
+    [InlineData("static void F(EntityBatch batch, Entity e) { foreach (var row in batch) { ref var enemy = ref batch.Write<Enemy>().Get(row); e.Destroy(); enemy.Health = 1; } }")]
     public async Task GivenARefIntoAnEntityThatIsUsedAfterEntitiesChanged_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string code)
     {
         var diagnostics = await RunAsync(Helpers + code);
@@ -214,6 +215,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("static ArrayDynamic<int> GetLoot(Entity e) { return e.Get<Enemy>().Loot; } static void F(World world, Entity e) { _ = GetLoot(e).Add(SpawnOne(world)); }")]
     [InlineData("struct Party { public ArrayDynamic<Entity> Members; } static void F(World world, Entity e) { var members = e.Get<Party>().Members; _ = members.Add(world.CreateEntity().Set(new Enemy { Health = 1 })); }")]
     [InlineData("static void F(EntityTable table, Entity e) { ref readonly var level = ref table.GetSingleton<Level>(); e.Destroy(); _ = level.Step; }")]
+    [InlineData("static void F(EntityBatch batch, Entity e) { ref readonly var level = ref batch.GetSingleton<Level>(); e.Destroy(); _ = level.Step; }")]
     [InlineData("struct Crate { public int Size { get; set; } } static void Fill(ArrayDynamic<Crate> crates, in int size) { crates.Clear(); _ = crates.Add(new Crate { Size = size }); } static void F(ArrayDynamic<Crate> a) { Fill(a, a[0].Size); }")]
     [InlineData("static ArrayDynamic<Enemy> Copy(ArrayDynamic<Enemy> a) { var copy = ArrayDynamic.Create<Enemy>(Memory.Allocator); _ = copy.Add(a[0]); return copy; } static void F(ArrayDynamic<Enemy> a) { var copy = Copy(a); ref var first = ref copy[0]; a.Clear(); first.Health = 1; }")]
     [InlineData("struct Wave(ArrayDynamic<Enemy> enemies, ArrayDynamic<Enemy> bosses) { void F() { ref var boss = ref bosses[0]; enemies.Clear(); boss.Health = 1; } }")]
@@ -294,11 +296,15 @@ public sealed class EndsRefAnalyzerTests
 
             struct Eat : IParallelSystem
             {
-                public void Run(in EntityTable table, int start, int end)
+                public void Run(in EntityBatch batch)
                 {
-                    ref var enemy = ref table.GetSpan<Enemy>()[start];
-                    _ = table.GetEntities()[start].Add<Dead>();
-                    enemy.Health = 1;
+                    var enemies = batch.Write<Enemy>();
+                    foreach (var row in batch)
+                    {
+                        ref var enemy = ref enemies.Get(row);
+                        _ = batch.GetEntities()[row].Add<Dead>();
+                        enemy.Health = 1;
+                    }
                 }
 
                 public void Destroy() { }

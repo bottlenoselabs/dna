@@ -5,15 +5,12 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct SortingParallelSystem : IParallelSystem
 {
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ReadOnlySpan<TestSpeed> speeds = table.GetSpan<TestSpeed>()[start..end];
-        var positions = table.GetSpan<TestPosition>()[start..end];
-        var slow = Memory.LocalStack.CreateArrayBounded<int>(speeds.Length);
-        for (var row = 0; row < speeds.Length; row++)
+        var speeds = batch.Read<TestSpeed>();
+        var positions = batch.Write<TestPosition>();
+        var slow = Memory.LocalStack.CreateArrayBounded<EntityRow>(batch.Count);
+        foreach (var row in batch)
         {
             if (speeds[row].Value < 4)
             {
@@ -21,8 +18,8 @@ internal readonly struct SortingParallelSystem : IParallelSystem
             }
         }
 
-        var fast = Memory.LocalStack.CreateArrayBounded<int>(speeds.Length);
-        for (var row = 0; row < speeds.Length; row++)
+        var fast = Memory.LocalStack.CreateArrayBounded<EntityRow>(batch.Count);
+        foreach (var row in batch)
         {
             if (speeds[row].Value >= 4)
             {
@@ -32,12 +29,12 @@ internal readonly struct SortingParallelSystem : IParallelSystem
 
         foreach (var row in slow)
         {
-            positions[row].X = -speeds[row].Value;
+            positions.Get(row).X = -speeds[row].Value;
         }
 
         foreach (var row in fast)
         {
-            positions[row].X = speeds[row].Value;
+            positions.Get(row).X = speeds[row].Value;
         }
 
         fast.Destroy();

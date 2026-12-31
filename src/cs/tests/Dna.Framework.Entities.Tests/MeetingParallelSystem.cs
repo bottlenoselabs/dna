@@ -16,24 +16,21 @@ internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
 
     public bool LeavesItsArray { get; init; }
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ThreadIds[start == 0 ? 0 : 1] = Thread.CurrentId;
-        var positions = table.GetSpan<TestPosition>()[start..end];
-        var items = Memory.LocalStack.CreateArrayBounded<int>(end - start);
+        ThreadIds[batch.Start == 0 ? 0 : 1] = Thread.CurrentId;
+        var positions = batch.Write<TestPosition>();
+        var items = Memory.LocalStack.CreateArrayBounded<int>(batch.Count);
         MeetTheOther();
-        for (var row = start; row < end; row++)
+        foreach (var row in batch)
         {
             _ = items.Add(row);
         }
 
         MeetTheOther();
-        for (var i = 0; i < positions.Length; i++)
+        foreach (var row in batch)
         {
-            positions[i].X = items[i];
+            positions.Get(row).X = items[row - batch.Start];
         }
 
         if (!LeavesItsArray)

@@ -7,15 +7,12 @@ internal readonly struct BudgetedParallelSystem : IParallelSystem
 {
     public static float BudgetShare => 1;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        var positions = table.GetSpan<TestPosition>();
-        for (var row = start; row < end; row++)
+        var positions = batch.Write<TestPosition>();
+        foreach (var row in batch)
         {
-            positions[row].X++;
+            positions.Get(row).X++;
         }
     }
 }

@@ -7,24 +7,21 @@ internal readonly struct CollisionDetectionNarrowphase : IParallelSystem
 {
     public static float BudgetShare => 0.03f;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ref readonly var level = ref table.GetSingleton<CollisionLevel>();
-        ref readonly var entities = ref table.GetSingleton<CollisionEntities>();
-        ref readonly var hitsOfPoints = ref table.GetSingleton<CollisionHitsOfPoints>();
-        var hits = hitsOfPoints.GetHits(table);
-        var hitCounts = hitsOfPoints.GetHitCounts(table);
-        ReadOnlySpan<WorldTransform> worldTransforms = table.GetSpan<WorldTransform>();
-        var points = table.GetSpan<CollisionPoint>();
-        var entitiesOfTable = table.GetEntities();
+        ref readonly var level = ref batch.GetSingleton<CollisionLevel>();
+        ref readonly var entities = ref batch.GetSingleton<CollisionEntities>();
+        ref readonly var hitsOfPoints = ref batch.GetSingleton<CollisionHitsOfPoints>();
+        var entitiesOfTable = batch.GetEntities();
+        var hits = hitsOfPoints.GetHits(entitiesOfTable);
+        var hitCounts = hitsOfPoints.GetHitCounts(entitiesOfTable);
+        var worldTransforms = batch.Read<WorldTransform>();
+        var points = batch.Write<CollisionPoint>();
         var hasLevel = level.IsAlive;
-        for (var row = start; row < end; row++)
+        foreach (var row in batch)
         {
             ref readonly var worldTransform = ref worldTransforms[row];
-            ref var point = ref points[row];
+            ref var point = ref points.Get(row);
             var position = worldTransform.Matrix.Translation;
             var isTested = !worldTransform.IsHidden && float.IsFinite(position.X) && float.IsFinite(position.Y);
             var pathStart = point.IsPlaced ? point.Position : position;

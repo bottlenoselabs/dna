@@ -5,14 +5,11 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct ChangingParallelSystem : IParallelSystem
 {
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        var entities = table.GetEntities();
-        ReadOnlySpan<TestSpeed> speeds = table.GetSpan<TestSpeed>();
-        for (var row = start; row < end; row++)
+        var entities = batch.GetEntities();
+        var speeds = batch.Read<TestSpeed>();
+        foreach (var row in batch)
         {
             var entity = entities[row];
             switch (speeds[row].Value % 3)

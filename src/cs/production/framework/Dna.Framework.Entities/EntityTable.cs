@@ -18,6 +18,8 @@ public readonly struct EntityTable
 
     public int Count => World.GetRowCount(_index);
 
+    public EntityBatch AllRows => new(this, 0, Count);
+
     internal int Index => _index;
 
     internal int ColumnCount => World.GetColumnCount(_index);
