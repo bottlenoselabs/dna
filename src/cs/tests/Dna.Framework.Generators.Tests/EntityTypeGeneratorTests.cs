@@ -797,7 +797,7 @@ public sealed class EntityTypeGeneratorTests
 
         var (_, source) = Generate(plugin);
 
-        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_bottlenoselabs_Dna_Framework.Register(registry);", source, StringComparison.Ordinal);
+        Assert.Contains("global::bottlenoselabs.Dna.Generated.EntityTypeModule_bottlenoselabs_Dna_Framework_Entities.Register(registry);", source, StringComparison.Ordinal);
         Assert.DoesNotContain("EntityTypeModule_Snippet", source, StringComparison.Ordinal);
     }
 
