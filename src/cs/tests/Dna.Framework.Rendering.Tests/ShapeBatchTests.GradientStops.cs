@@ -6,23 +6,25 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed partial class ShapeBatchTests
 {
     private const int StepsPerPixel = 4000;
+    private const int StepsPerPixelOfTwoColors = 40;
     private const int PixelsBetweenChecks = 7;
 
     private static readonly Color RedColor = new(220, 40, 50);
     private static readonly ShapeGradientStop[] RedAndWhiteStops = [CreateStop(0.3f, RedColor), CreateStop(0.7f, WhiteColor)];
     private static readonly ShapeGradientStop[] HardStops = [CreateStop(0.2f, RedColor), CreateStop(0.5f, YellowColor), CreateStop(0.5f, BlackColor), CreateStop(0.52f, WhiteColor)];
 
-    public static TheoryData<ShapeGradientKind, ShapeGradientRepeat, float, bool> GetStopGradients()
+    public static TheoryData<ShapeGradientKind, ShapeGradientRepeat, float, int> GetGradientsAndStopCounts()
     {
-        var data = new TheoryData<ShapeGradientKind, ShapeGradientRepeat, float, bool>();
+        var data = new TheoryData<ShapeGradientKind, ShapeGradientRepeat, float, int>();
         foreach (var kind in Enum.GetValues<ShapeGradientKind>())
         {
             foreach (var repeat in Enum.GetValues<ShapeGradientRepeat>())
             {
                 foreach (var length in (ReadOnlySpan<float>)[23.7f, 5.3f, 0.61f])
                 {
-                    data.Add(kind, repeat, length, false);
-                    data.Add(kind, repeat, length, true);
+                    data.Add(kind, repeat, length, 0);
+                    data.Add(kind, repeat, length, RedAndWhiteStops.Length);
+                    data.Add(kind, repeat, length, HardStops.Length);
                 }
             }
         }
@@ -31,15 +33,15 @@ public sealed partial class ShapeBatchTests
     }
 
     [Theory]
-    [MemberData(nameof(GetStopGradients))]
-    public void GivenAGradientWithStops_WhenItIsDrawn_ThenEachPixelHasTheMeanOfTheColorsInIt(
+    [MemberData(nameof(GetGradientsAndStopCounts))]
+    public void GivenAGradient_WhenItIsDrawn_ThenEachPixelHasTheMeanOfTheColorsInIt(
         ShapeGradientKind kind,
         ShapeGradientRepeat repeat,
         float length,
-        bool hasHardEdges)
+        int stopCount)
     {
         InitializeOrSkip(default);
-        var stops = hasHardEdges ? HardStops : RedAndWhiteStops;
+        var stops = GetStops(stopCount);
         var gradient = new ShapeGradientOptions
         {
             Kind = kind,
@@ -53,16 +55,7 @@ public sealed partial class ShapeBatchTests
 
         var pixels = DrawAndRead();
 
-        for (var y = 0; y < Size; y += PixelsBetweenChecks)
-        {
-            for (var x = 0; x < Size; x += PixelsBetweenChecks)
-            {
-                if (Vector2.Distance(GetPixelCenter(x, y), gradient.Start) > 8)
-                {
-                    AssertColor(GetMeanOfStops(gradient, stops, GetPixelCenter(x, y)), GetPixel(pixels, x, y), x, y);
-                }
-            }
-        }
+        AssertMeans(gradient, stops, pixels);
     }
 
     [Fact]
@@ -108,14 +101,23 @@ public sealed partial class ShapeBatchTests
     }
 
     [Theory]
-    [InlineData(ShapeGradientRepeat.None, 0.1f)]
-    [InlineData(ShapeGradientRepeat.None, 0.61f)]
-    [InlineData(ShapeGradientRepeat.None, 5.3f)]
-    [InlineData(ShapeGradientRepeat.Mirror, 0.61f)]
-    [InlineData(ShapeGradientRepeat.Mirror, 5.3f)]
-    public void GivenARadialGradientOnAPixelsCenter_WhenItIsDrawn_ThenThatPixelHasTheMeanOfItsColors(ShapeGradientRepeat repeat, float length)
+    [InlineData(ShapeGradientRepeat.None, 0.1f, 0)]
+    [InlineData(ShapeGradientRepeat.None, 0.61f, 0)]
+    [InlineData(ShapeGradientRepeat.None, 5.3f, 0)]
+    [InlineData(ShapeGradientRepeat.Mirror, 0.61f, 0)]
+    [InlineData(ShapeGradientRepeat.Mirror, 5.3f, 0)]
+    [InlineData(ShapeGradientRepeat.None, 0.1f, 2)]
+    [InlineData(ShapeGradientRepeat.None, 0.61f, 2)]
+    [InlineData(ShapeGradientRepeat.None, 5.3f, 2)]
+    [InlineData(ShapeGradientRepeat.Mirror, 0.61f, 2)]
+    [InlineData(ShapeGradientRepeat.Mirror, 5.3f, 2)]
+    public void GivenARadialGradientOnAPixelsCenter_WhenItIsDrawn_ThenThatPixelHasTheMeanOfItsColors(
+        ShapeGradientRepeat repeat,
+        float length,
+        int stopCount)
     {
         InitializeOrSkip(default);
+        var stops = GetStops(stopCount);
         var gradient = new ShapeGradientOptions
         {
             Kind = ShapeGradientKind.Radial,
@@ -124,11 +126,11 @@ public sealed partial class ShapeBatchTests
             StartColor = BlueColor,
             EndColor = YellowColor
         };
-        AddAroundAPixel(RedAndWhiteStops, gradient);
+        AddAroundAPixel(stops, gradient);
 
         var pixels = DrawAndRead();
 
-        AssertColor(GetMeanOfStops(gradient, RedAndWhiteStops, Vector2.Zero), GetPixel(pixels, 32, 32), 32, 32);
+        AssertColor(GetMeanOfStops(gradient, stops, Vector2.Zero), GetPixel(pixels, 32, 32), 32, 32);
     }
 
     [Fact]
@@ -390,15 +392,68 @@ public sealed partial class ShapeBatchTests
         };
     }
 
+    private static void AssertMeans(
+        in ShapeGradientOptions gradient,
+        ShapeGradientStop[] stops,
+        uint[] pixels)
+    {
+        for (var y = 0; y < Size; y += PixelsBetweenChecks)
+        {
+            for (var x = 0; x < Size; x += PixelsBetweenChecks)
+            {
+                AssertColor(GetMeanOfStops(gradient, stops, GetPixelCenter(x, y)), GetPixel(pixels, x, y), x, y);
+            }
+        }
+    }
+
+    private static ShapeGradientStop[] GetStops(int count)
+    {
+        return count switch
+        {
+            0 => [],
+            2 => RedAndWhiteStops,
+            _ => HardStops
+        };
+    }
+
+    private static Vector4 GetMean(
+        in ShapeGradientOptions gradient,
+        Vector2 position,
+        float pixelsPerUnit)
+    {
+        return GetMeanOfStops(
+            gradient,
+            [],
+            position,
+            pixelsPerUnit,
+            StepsPerPixelOfTwoColors);
+    }
+
     private static Vector4 GetMeanOfStops(
         in ShapeGradientOptions gradient,
         ShapeGradientStop[] stops,
         Vector2 position)
     {
+        return GetMeanOfStops(
+            gradient,
+            stops,
+            position,
+            1,
+            StepsPerPixel);
+    }
+
+    private static Vector4 GetMeanOfStops(
+        in ShapeGradientOptions gradient,
+        ShapeGradientStop[] stops,
+        Vector2 position,
+        float pixelsPerUnit,
+        int stepCount)
+    {
         var turns = GetGradientTurns(gradient, position);
-        var turnsPerPixel = gradient.Kind == ShapeGradientKind.Conical
-            ? 1 / (MathF.Tau * Vector2.Distance(position, gradient.Start))
-            : 1 / Vector2.Distance(gradient.Start, gradient.End);
+        var unitsPerTurn = gradient.Kind == ShapeGradientKind.Conical
+            ? MathF.Tau * Vector2.Distance(position, gradient.Start)
+            : Vector2.Distance(gradient.Start, gradient.End);
+        var turnsPerPixel = 1 / (unitsPerTurn * pixelsPerUnit);
         var isMirrored = gradient.Kind != ShapeGradientKind.Conical && gradient.Repeat == ShapeGradientRepeat.Mirror;
         var restarts = gradient.Kind == ShapeGradientKind.Conical || gradient.Repeat == ShapeGradientRepeat.Restart;
         if (restarts || isMirrored)
@@ -415,15 +470,15 @@ public sealed partial class ShapeBatchTests
         }
 
         var sum = Vector4.Zero;
-        for (var step = 0; step < StepsPerPixel; step++)
+        for (var step = 0; step < stepCount; step++)
         {
-            var stepTurns = turns + ((((step + 0.5f) / StepsPerPixel) - 0.5f) * turnsPerPixel);
+            var stepTurns = turns + ((((step + 0.5f) / stepCount) - 0.5f) * turnsPerPixel);
             var fromStart = gradient.Kind == ShapeGradientKind.Radial ? MathF.Abs(stepTurns) : stepTurns;
             var share = GetShare(fromStart, restarts, isMirrored);
             sum += GetMixAt(colors, share);
         }
 
-        return FromOklab(new Vector3(sum.X, sum.Y, sum.Z) / StepsPerPixel);
+        return FromOklab(new Vector3(sum.X, sum.Y, sum.Z) / stepCount);
     }
 
     private static float GetShare(
