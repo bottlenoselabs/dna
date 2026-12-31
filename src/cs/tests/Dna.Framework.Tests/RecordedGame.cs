@@ -37,7 +37,7 @@ internal struct RecordedGame : IApp
         {
             frameNumber++;
             ElapsedTimes.Add(frame.ElapsedTime);
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 Events.Add((frameNumber, inputEvent));
             }

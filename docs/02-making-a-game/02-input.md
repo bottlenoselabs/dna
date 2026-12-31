@@ -1,11 +1,11 @@
 # Input
 
-The keyboard and the mouse come in as events. Poll them in a loop at the start of each frame:
+The keyboard and the mouse come in as events. Each frame has its own, in `InputEvents`:
 
 ```csharp
 while (App.BeginFrame(out var frame))
 {
-    while (Input.PollEvent(out var inputEvent))
+    foreach (ref readonly var inputEvent in frame.InputEvents)
     {
         switch (inputEvent.Type)
         {
@@ -47,9 +47,9 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `Text` | The player types or pastes a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
 | `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
 
-- `App.BeginFrame` gives the frame the events that came in since the last one.
-- `PollEvent` gives each event once. Events that the game doesn't poll wait for the next frame.
-- Up to 1,024 events can wait. After that, new ones are lost, and the [log](07-logging.md) says so.
+- `App.BeginFrame` gives the frame the events that came in since the last one, up to the moment that the game can start on it.
+- Any part of the game can read them, until the frame's `End`. The next frame doesn't have them again, so keep what a later step needs, such as the last buttons of a combo, in a [component](12-entities.md).
+- A frame gets up to 1,024 events. After that, new ones are lost, and the [log](07-logging.md) says so.
 
 A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another program, everything that's held is released, with its events. So a game can rely on these events to know what's held, as `isWalking` does above.
 
@@ -108,7 +108,7 @@ var press = new InputEvent
 Input.PushEvent(press);
 ```
 
-- The game gets it with `PollEvent` in the next frame, together with the player's own events. Any thread can push events, also when the game has [no window](01-game.md#without-a-window).
+- The game gets it in the next frame, together with the player's own events. Any thread can push events, also when the game has [no window](01-game.md#without-a-window).
 - Fake and real events follow the same rules. Pressing a key that's already held does nothing, and neither does releasing or repeating one that isn't.
 - To click somewhere, push a `MouseMove` with its `MousePosition` first. The other events get the position that the mouse has at that moment, not the one that's pushed with them.
 - An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. The [log](07-logging.md) says so.

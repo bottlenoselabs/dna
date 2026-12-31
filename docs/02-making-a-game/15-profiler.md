@@ -129,7 +129,7 @@ A block's field that ends with `PerFrame` is an average over the frames it ran i
 `DevUi` shows one of the last frames over the running game, with what each thread did in it:
 
 ```csharp
-while (Input.PollEvent(out var inputEvent))
+foreach (ref readonly var inputEvent in frame.InputEvents)
 {
     if (Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent))
     {

@@ -44,7 +44,7 @@ How people and AI tools work on DNA.
 
 - **DESIGN-8. Nothing hidden.** No exceptions, `async`, `finally`, `using`, `lock` or `IDisposable`: errors are results, waiting is polling, and what's freed has a `Destroy()` that the game calls.
 
-- **DESIGN-9. Polling, not callbacks.** Code asks when it's ready, such as `Input.PollEvent`, so the caller knows what runs, and on which thread. Input comes only as events.
+- **DESIGN-9. Polling, not callbacks.** Code asks when it's ready, such as `App.BeginFrame`, so the caller knows what runs, and on which thread. Input comes only as events.
 
 - **DESIGN-10. Zero C# decides.** When compilers disagree on what's fastest, pick what's fastest with Zero C#, and [measure it first](../04-optimizing-your-game/01-performance.md).
 

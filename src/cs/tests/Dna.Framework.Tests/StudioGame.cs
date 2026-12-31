@@ -55,7 +55,7 @@ internal struct StudioGame : IApp
         while (clock.StepCount < LastStep && App.BeginFrame(out var frame))
         {
             var keyCount = 0;
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 if (inputEvent.Type == InputEventType.KeyDown)
                 {

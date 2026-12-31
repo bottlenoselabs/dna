@@ -60,6 +60,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("Entity", "ref var enemy = ref items.Get<Enemy>(); END; enemy.Health = 1;", "Set(default(Weapon))|Add<Dead>()|Add<Follows>(items)|Remove<Dead>()|Destroy()")]
     [InlineData("World", "foreach (var table in items.Query<Enemy>()) { ref var enemy = ref table.GetSpan<Enemy>()[0]; END; enemy.Health = 1; }", "CreateEntity()|CreateEntity(default)|Run(default(Idle))|Progress()|Destroy()")]
     [InlineData("World", "ref var level = ref items.Get<Level>(); END; level.Step = 1;", "Destroy()")]
+    [InlineData("AppFrame", "var events = items.InputEvents; END; _ = events[0].Key;", "End()")]
     public async Task GivenARefFromEachTypeOfDna_WhenAFunctionThatEndsItIsCalled_ThenTheWarningNamesTheFunction(
         string type,
         string code,

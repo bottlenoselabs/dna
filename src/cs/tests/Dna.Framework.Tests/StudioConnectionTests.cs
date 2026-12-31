@@ -323,13 +323,9 @@ public sealed class StudioConnectionTests : IDisposable
 
     private static List<InputEvent> TakeEvents()
     {
-        Input.BeginFrame();
-        var events = new List<InputEvent>();
-        while (Input.PollEvent(out var inputEvent))
-        {
-            events.Add(inputEvent);
-        }
-
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var events = new List<InputEvent>(Input.TakeEvents(stack).AsSpan().ToArray());
+        stack.Destroy();
         return events;
     }
 

@@ -106,10 +106,10 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         Assert.True(isFullScreen);
         Assert.True(isFullScreenWhileHeld);
         Assert.False(Display.IsFullScreen);
-        while (Input.PollEvent(out var inputEvent))
-        {
-            Assert.NotEqual(Key.Enter, inputEvent.Key);
-        }
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var events = Input.TakeEvents(stack).AsSpan().ToArray();
+        stack.Destroy();
+        Assert.DoesNotContain(events, inputEvent => inputEvent.Key == Key.Enter);
     }
 
     private static nint CreateWindowOrSkip()

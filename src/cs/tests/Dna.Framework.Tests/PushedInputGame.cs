@@ -18,7 +18,7 @@ internal struct PushedInputGame : IApp
         Input.PushEvent(keyDown);
         while (App.BeginFrame(out var frame))
         {
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 Events.Add(inputEvent);
             }

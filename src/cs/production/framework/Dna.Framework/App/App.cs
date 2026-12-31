@@ -295,11 +295,7 @@ public static class App
             _finishedFrames.Wait((ulong)record.Number);
         }
 
-        if (_hasWindow && TargetPlatform.IsBrowser)
-        {
-            _ = Display.PumpEvents();
-        }
-
+        PumpBrowserEvents();
         _changes.BeginFrame(Display.ChangeCount);
 
         if (_hasWindow && (Display.IsQuitRequested || Display.Window.IsCloseRequested))
@@ -390,18 +386,27 @@ public static class App
         };
         _frameNumber = frameNumber;
         _isFrameBegun = true;
-        Input.BeginFrame();
+        PumpBrowserEvents();
+        record.InputEvents = Input.TakeEvents(GetStack(frameNumber));
         if (_recording.IsAlive)
         {
             var renderTarget = record.RenderTarget;
             var hasImage = renderTarget.IsAlive;
             _recording.WriteSize(hasImage ? renderTarget.Width : 0, hasImage ? renderTarget.Height : 0);
-            _recording.WriteNewEvents();
+            _recording.WriteEvents(record.InputEvents.AsSpan());
             _recording.Flush();
         }
 
         frame = new AppFrame(frameNumber);
         return true;
+    }
+
+    private static void PumpBrowserEvents()
+    {
+        if (_hasWindow && TargetPlatform.IsBrowser)
+        {
+            _ = Display.PumpEvents();
+        }
     }
 
     private static void ReadGpuTimes()

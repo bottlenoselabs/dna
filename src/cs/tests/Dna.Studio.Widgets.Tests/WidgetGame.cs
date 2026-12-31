@@ -34,7 +34,7 @@ internal struct WidgetGame : IApp
 
         while (App.BeginFrame(out var frame))
         {
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 MousePositions.Add(inputEvent.MousePosition);
                 _ = Ui.HandleEvent(inputEvent);

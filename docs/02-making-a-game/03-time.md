@@ -29,7 +29,7 @@ while (App.BeginFrame(out var frame))
 - `StepFraction` is how far the clock is from the last step to the next, from 0 to 1. Draw between the last two steps with it, as above, so movement looks smooth.
 - `StepCount` and `Time` are how many steps there were, and how long that is in the game.
 
-A frame can have no steps, so don't handle [input events](02-input.md) inside of a step. Poll them once for each frame, and keep what the player wants until the next step uses it.
+A frame can have no steps, so don't handle [input events](02-input.md) inside of a step. Handle them once for each frame, and keep what the player wants until the next step uses it.
 
 ## Pausing and slow motion
 

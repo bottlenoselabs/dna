@@ -34,7 +34,7 @@ internal struct PlanetOSGame : IApp
 
         while (App.BeginFrame(out var frame))
         {
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 var isForUi = Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
                 if (isForUi || menus.IsShown)

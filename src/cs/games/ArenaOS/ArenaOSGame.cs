@@ -106,7 +106,7 @@ internal struct ArenaOSGame : IApp
 
         while (App.BeginFrame(out var frame))
         {
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 var isForUi = Ui.HandleEvent(inputEvent) || menus.IsShown;
                 if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)

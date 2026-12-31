@@ -30,9 +30,10 @@ public sealed class AppTests : IDisposable
         _ = Assert.Throws<NullReferenceException>(() => frame.MemoryGpu);
         _ = Assert.Throws<NullReferenceException>(() => frame.TryGetRenderTarget(out _));
         _ = Assert.Throws<NullReferenceException>(() => frame.ElapsedTime);
+        _ = Assert.Throws<NullReferenceException>(() => frame.InputEvents.Length);
         _ = frame.MemoryCpu;
 
-        Assert.Equal(7, LogMessages.Messages.Count);
+        Assert.Equal(8, LogMessages.Messages.Count);
         Assert.All(LogMessages.Messages, static message => Assert.Contains("A frame was", message, StringComparison.Ordinal));
     }
 

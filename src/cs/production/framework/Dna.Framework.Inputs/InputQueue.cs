@@ -9,21 +9,16 @@ internal struct InputQueue
 
     private MemoryAllocator _allocator;
     private MemoryBlock _block;
-    private int _takeableCount;
-    private int _newCount;
-    private bool _isLosingEvents;
-    private bool _isLossReported;
+    private int _lostCount;
 
     public readonly bool IsAlive => !_block.IsEmpty && _allocator.IsAlive;
 
-    public readonly int NewCount => _newCount;
-
-    private readonly ref QueueBoundedInline<InputEvent, InputEvents> Events => ref _block.AsSpan<QueueBoundedInline<InputEvent, InputEvents>>()[0];
+    private readonly ref ArrayBoundedInline<InputEvent, InputEvents> Events => ref _block.AsSpan<ArrayBoundedInline<InputEvent, InputEvents>>()[0];
 
     public bool Create(MemoryAllocator allocator)
     {
         _allocator = allocator;
-        _block = allocator.Allocate<QueueBoundedInline<InputEvent, InputEvents>>(1);
+        _block = allocator.Allocate<ArrayBoundedInline<InputEvent, InputEvents>>(1);
         if (_block.IsEmpty)
         {
             return false;
@@ -43,39 +38,23 @@ internal struct InputQueue
         this = default;
     }
 
-    public void BeginFrame(out bool isLossNew)
+    public ArrayFrozen<InputEvent> TakeAll(MemoryStack stack, out int lostCount)
     {
+        lostCount = _lostCount;
+        _lostCount = 0;
         if (!IsAlive)
         {
-            isLossNew = false;
-            return;
+            return stack.CreateArrayFrozen<InputEvent>(0);
         }
 
-        _newCount = Events.Count - _takeableCount;
-        _takeableCount = Events.Count;
-        isLossNew = _isLosingEvents && !_isLossReported;
-        _isLossReported |= isLossNew;
-    }
-
-    public readonly InputEvent GetNew(int index)
-    {
-        return Events[_takeableCount - _newCount + index];
-    }
-
-    public bool TryTake(out InputEvent inputEvent)
-    {
-        if (_takeableCount == 0)
+        var events = stack.CreateArrayFrozen<InputEvent>(Events.Count);
+        if (events.IsAlive)
         {
-            inputEvent = default;
-            _isLosingEvents = false;
-            _isLossReported = false;
-            return false;
+            Events.AsSpan().CopyTo(events.AsSpan());
         }
 
-        inputEvent = Events.Dequeue();
-        _takeableCount--;
-        _newCount = Math.Min(_newCount, _takeableCount);
-        return true;
+        Events.Clear();
+        return events;
     }
 
     public bool TryAdd(in InputEvent inputEvent, int reservedCount)
@@ -94,21 +73,21 @@ internal struct InputQueue
         var freeCount = Capacity - Events.Count;
         if (freeCount <= reservedCount)
         {
-            _isLosingEvents = true;
+            _lostCount++;
             return false;
         }
 
-        return Events.Enqueue(inputEvent);
+        return Events.Add(inputEvent);
     }
 
     private readonly bool TryMerge(in InputEvent inputEvent)
     {
-        if (Events.Count == _takeableCount || inputEvent.Type is not (InputEventType.MouseMove or InputEventType.MouseWheel))
+        if (Events.IsEmpty || inputEvent.Type is not (InputEventType.MouseMove or InputEventType.MouseWheel))
         {
             return false;
         }
 
-        ref var last = ref Events.PeekBack();
+        ref var last = ref Events[Events.Count - 1];
         if (last.Type != inputEvent.Type)
         {
             return false;
