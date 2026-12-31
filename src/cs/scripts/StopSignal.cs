@@ -12,7 +12,7 @@ internal static partial class StopSignal
         {
             SendOnWindows(process);
         }
-        else if (OperatingSystem.IsMacOS())
+        else if (OperatingSystem.IsMacOS() || OperatingSystem.IsLinux())
         {
             _ = process.Signal(PosixSignal.SIGINT);
         }

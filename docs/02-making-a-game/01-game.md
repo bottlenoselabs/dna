@@ -230,11 +230,11 @@ A game without a window can write images of its frames, for a person, a test or 
 
 ## Stopping with Ctrl+C
 
-On macOS and Windows, Ctrl+C in the terminal asks the game to stop. On macOS, so does `kill` with SIGINT or SIGTERM. `BeginFrame` then returns `false`, so the game ends as usual, and [writes the rest of a recording](02-input.md#recording-and-replaying). The [log](07-logging.md) says why it stopped.
+Ctrl+C in the terminal asks the game to stop. On macOS and Linux, so does `kill` with SIGINT or SIGTERM. `BeginFrame` then returns `false`, so the game ends as usual, and [writes the rest of a recording](02-input.md#recording-and-replaying). The [log](07-logging.md) says why it stopped.
 
 - A second Ctrl+C, or a second signal, ends a game that doesn't stop.
 - On Windows, closing the console, logging off and shutting down still end the game at once.
-- On Linux, Ctrl+C and signals still end the game at once, without shutting it down ([#51](https://github.com/bottlenoselabs/dna/issues/51)).
+- On Linux, Ctrl+C and signals still end a game built with .NET, not Zero C#, at once.
 
 ## Memory budgets
 

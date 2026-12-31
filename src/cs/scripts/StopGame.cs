@@ -19,12 +19,6 @@ if (args.Length < 2)
     return 1;
 }
 
-if (!OperatingSystem.IsWindows() && !OperatingSystem.IsMacOS())
-{
-    Console.Error.WriteLine("StopGame.cs only works on Windows and macOS: a game on Linux doesn't catch Ctrl+C.");
-    return 1;
-}
-
 var name = args[0];
 var folder = Directory.CreateTempSubdirectory("stop-game-").FullName;
 var recordingPath = Path.Combine(folder, "recording.txt");

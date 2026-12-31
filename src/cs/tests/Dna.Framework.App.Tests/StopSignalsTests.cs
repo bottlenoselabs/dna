@@ -20,7 +20,7 @@ public sealed class StopSignalsTests : IDisposable
     [Fact]
     public void GivenMacOS_WhenAGameIsAskedToStopWithASignal_ThenItStopsAndSaysWhy()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Only macOS and Windows catch stop signals, and Windows has no signal to send to itself alone.");
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "With .NET, only macOS and Windows catch stop signals, and Windows has no signal to send to itself alone.");
         Memory.Shutdown();
         var actionBefore = SignalledGame.GetInterruptAction();
         var appOptions = new AppOptions

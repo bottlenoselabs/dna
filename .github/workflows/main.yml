@@ -269,11 +269,12 @@ jobs:
           .github/scripts/play-test.sh "Dna.Studio" "artifacts/zero-cs/bin/Dna.Studio/release/Dna.Studio$extension" --no-gpu
 
       - name: "Stop the games while they play"
-        if: ${{ runner.os == 'Windows' }}
         timeout-minutes: 5
         run: |
-          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS.exe --no-gpu
-          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS.exe --no-gpu
+          extension=""
+          if [[ "$RUNNER_OS" == "Windows" ]]; then extension=".exe"; fi
+          dotnet src/cs/scripts/StopGame.cs "Games.PlanetOS" "artifacts/zero-cs/bin/Games.PlanetOS/release/Games.PlanetOS$extension" --no-gpu
+          dotnet src/cs/scripts/StopGame.cs "Games.ArenaOS" "artifacts/zero-cs/bin/Games.ArenaOS/release/Games.ArenaOS$extension" --no-gpu
 
       - name: "Keep the maps that name a crash's calls"
         if: ${{ failure() }}
