@@ -1,6 +1,6 @@
 # Compiler rules
 
-DNA's own analyzers add rules for C# that the compiler doesn't have. Each rule is a warning, and an error with `CI=true`, except the entity rules, which are always errors.
+DNA's own analyzers add rules for C# that the compiler doesn't have. Each rule is a warning, and an error with `CI=true`, except `DnaGame0024` and the entity rules, which are always errors.
 
 ## Game code rules
 
@@ -35,6 +35,7 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 | `DnaGame0021` | A public function that ends such a `ref`, and isn't marked `[EndsRef]` |
 | `DnaGame0022` | A public function that reads an `in` parameter, a `ReadOnlySpan<T>` or a `StringSpan` after it changed entities |
 | `DnaGame0023` | A random number from .NET: a call to `Random`, `RandomNumberGenerator`, `Guid.NewGuid` or `Guid.CreateVersion7` |
+| `DnaGame0024` | A [draw job](../02-making-a-game/01-game.md#drawing-beside-the-next-update) that uses entities: a `World`, `WorldList`, `Entity`, `EntityQuery` or `EntityTable` |
 
 - **`DnaGame0012`.** A copy is a struct that's already somewhere, such as a local, a parameter or a field. It's copied when it's assigned, passed without `ref`, `in` or `ref readonly`, returned, or used in `foreach` without `ref`. Making a struct, with `new` or `default`, isn't a copy.
 - **To allow copies of a struct,** mark it `[AllowCopy]`. For a struct from another assembly, add `[assembly: AllowCopy(typeof(TheStruct))]`.
@@ -51,6 +52,9 @@ The game code rules keep C# to what doesn't need the garbage collector, exceptio
 - **`DnaGame0021`.** Put `[EndsRef]` on the parameter whose items the function moves or removes, or on the function if they're its struct's own.
 - **`DnaGame0022`.** What's given can be part of an entity, which moves. Copy it first, or take it by value.
 - **`DnaGame0023`.** Use [`RandomGenerator`](../02-making-a-game/04-maths.md#random-numbers), so that a replay gets the same numbers.
+- **`DnaGame0024`.** Copy what the job draws into the frame's memory, without any `Entity` in it.
+  - It's checked in the job's fields and what they hold, and in the code that its `Draw` calls in the same project.
+  - What an interface or a function pointer calls isn't checked.
 
 Games can't use `unsafe` code: `src/cs/build/Game` turns it off.
 

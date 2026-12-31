@@ -18,4 +18,13 @@ internal static class GameCodeDescriptors
     {
         return new DiagnosticDescriptor(id, title, message, Category, DiagnosticSeverity.Warning, isEnabledByDefault: true, helpLinkUri: HelpLink, customTags: customTags);
     }
+
+    public static DiagnosticDescriptor CreateError(
+        string id,
+        string title,
+        string message,
+        params string[] customTags)
+    {
+        return new DiagnosticDescriptor(id, title, message, Category, DiagnosticSeverity.Error, isEnabledByDefault: true, helpLinkUri: HelpLink, customTags: customTags);
+    }
 }
