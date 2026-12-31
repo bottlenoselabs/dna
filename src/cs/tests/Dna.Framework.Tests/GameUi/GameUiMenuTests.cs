@@ -857,6 +857,39 @@ public sealed class GameUiMenuTests : IDisposable
         Assert.Contains(message, Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void GivenAPressInTheGame_WhenItIsReleasedOverAMenuThatOpened_ThenTheReleaseIsTheGames()
+    {
+        InitializeOrSkip();
+        _isShown = false;
+        Show();
+        var isPressForUi = Send(InputEventType.MouseButtonDown, GetRowCenter(PlayRow));
+        _isShown = true;
+        Show();
+
+        var isReleaseForUi = Send(InputEventType.MouseButtonUp, GetRowCenter(PlayRow));
+
+        Show();
+        Assert.False(isPressForUi);
+        Assert.False(isReleaseForUi);
+        Assert.False(_isPlayClicked);
+    }
+
+    [Fact]
+    public void GivenAPressOnAMenu_WhenItIsReleasedAfterTheMenuClosed_ThenTheReleaseIsNotTheGames()
+    {
+        InitializeOrSkip();
+        Show();
+        var isPressForUi = Send(InputEventType.MouseButtonDown, Outside);
+        _isShown = false;
+        Show();
+
+        var isReleaseForUi = Send(InputEventType.MouseButtonUp, Outside);
+
+        Assert.True(isPressForUi);
+        Assert.True(isReleaseForUi);
+    }
+
     private static void InitializeOrSkip(GpuFormat format = GpuFormat.Rgba8Unorm)
     {
         var initialized = GpuDevice.Initialize(default);

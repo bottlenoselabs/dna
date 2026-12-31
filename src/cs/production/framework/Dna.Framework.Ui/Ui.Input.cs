@@ -18,8 +18,7 @@ public static partial class Ui
         }
 
         state.MousePixels = inputEvent.MousePosition;
-        var isOverLayer = IsOverLayer(state.MousePixels / state.Scale);
-        var isOverUi = isOverLayer || IsModalShown(ref state);
+        var isOverUi = IsOverLayer(state.MousePixels / state.Scale) || IsModalShown(ref state);
         switch (inputEvent.Type)
         {
             case InputEventType.MouseMove:
@@ -29,6 +28,10 @@ public static partial class Ui
                 return isOverUi || state.HeldId != 0;
             case InputEventType.MouseButtonDown:
                 state.FocusedId = 0;
+                NotePress(
+                    ref state,
+                    inputEvent.MouseButton,
+                    isOverUi);
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
                     state.IsMouseDown = true;
@@ -41,14 +44,13 @@ public static partial class Ui
 
                 return isOverUi;
             case InputEventType.MouseButtonUp:
-                var wasHeld = state.HeldId != 0;
                 if (inputEvent.MouseButton == MouseButton.Left)
                 {
                     state.IsMouseDown = false;
                     state.IsReleasedSoon = true;
                 }
 
-                return isOverLayer || wasHeld;
+                return TakePressOnUi(ref state, inputEvent.MouseButton);
             case InputEventType.KeyDown:
                 return HandleKeyDown(
                     ref state,
@@ -81,6 +83,7 @@ public static partial class Ui
         state.MousePosition = state.MousePixels;
         state.MouseMovement = Vector2.Zero;
         state.IsMouseDown = false;
+        state.ButtonsPressedOnUi = 0;
         state.PressCountSoon = 0;
         state.NearPressesSoon = 0;
         state.IsReleasedSoon = false;
@@ -116,6 +119,26 @@ public static partial class Ui
         }
 
         BeginFocus();
+    }
+
+    private static void NotePress(
+        ref UiState state,
+        MouseButton button,
+        bool isOnUi)
+    {
+        _ = TakePressOnUi(ref state, button);
+        if (isOnUi)
+        {
+            state.ButtonsPressedOnUi |= 1U << (int)button;
+        }
+    }
+
+    private static bool TakePressOnUi(ref UiState state, MouseButton button)
+    {
+        var buttonFlag = 1U << (int)button;
+        var wasOnUi = (state.ButtonsPressedOnUi & buttonFlag) != 0;
+        state.ButtonsPressedOnUi &= ~buttonFlag;
+        return wasOnUi;
     }
 
     private static void AddPress(ref UiState state)

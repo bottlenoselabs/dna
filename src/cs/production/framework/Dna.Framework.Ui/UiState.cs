@@ -14,6 +14,7 @@ public struct UiState
     public Vector2 MouseMovement;
     public Vector2 LastPressPixels;
     public bool IsMouseDown;
+    public uint ButtonsPressedOnUi;
     public bool IsPressed;
     public bool IsReleased;
     public bool IsRightPressed;
