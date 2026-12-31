@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers;
 using System.Buffers.Binary;
 using System.Text;
 
@@ -107,8 +106,9 @@ internal static class UiFont
         var width = 0f;
         var widest = 0f;
         var remaining = utf8.AsUtf8();
-        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (!remaining.IsEmpty)
         {
+            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
             if (rune.Value == '\n')
             {
                 width = 0;
@@ -138,8 +138,9 @@ internal static class UiFont
         var byteCount = 0;
         fittedWidth = 0;
         var remaining = utf8.AsUtf8();
-        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (!remaining.IsEmpty)
         {
+            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
             var advance = font.Glyphs[textStyle.FirstGlyph + GetGlyph(ref font, face, rune)].Advance;
             if (fittedWidth + advance > width)
             {

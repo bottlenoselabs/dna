@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework;
@@ -290,8 +289,9 @@ public static partial class Ui
         var lineStart = position * state.Scale;
         var pen = lineStart;
         var remaining = utf8.AsUtf8();
-        while (!remaining.IsEmpty && Rune.DecodeFromUtf8(remaining, out var rune, out var length) == OperationStatus.Done)
+        while (!remaining.IsEmpty)
         {
+            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
             remaining = remaining[length..];
             if (rune.Value == '\n')
             {
