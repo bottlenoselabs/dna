@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
+[Collection(nameof(Checks))]
 public sealed class MemoryAllocatorLinearCpuTests : IDisposable
 {
     private readonly MemoryStack _stack;
@@ -10,7 +11,7 @@ public sealed class MemoryAllocatorLinearCpuTests : IDisposable
 
     public MemoryAllocatorLinearCpuTests()
     {
-        LogMessages.Capture();
+        FailedChecks.Capture();
         _stack = MemoryStack.Create(Memory.Allocator);
         _memory = new MemoryAllocatorLinearCpu(_stack);
     }
@@ -18,7 +19,7 @@ public sealed class MemoryAllocatorLinearCpuTests : IDisposable
     public void Dispose()
     {
         _stack.Destroy();
-        LogMessages.Release();
+        FailedChecks.Release();
     }
 
     [Fact]
@@ -36,14 +37,14 @@ public sealed class MemoryAllocatorLinearCpuTests : IDisposable
         _ = map.Set(new(4), 5);
         _ = builder.Append("six"u8);
 
-        Assert.Equal([0, 0, 1], frozen.AsSpan());
-        Assert.Equal([2], bounded.AsSpan());
+        Assert.Equal([0, 0, 1], frozen.AsSpan().ToArray());
+        Assert.Equal([2], bounded.AsSpan().ToArray());
         Assert.Equal(4, bounded.Capacity);
         Assert.True(text.AsUtf8().SequenceEqual("three"u8));
         Assert.True(map.TryGetValue(new(4), out var value));
         Assert.Equal(5, value);
         Assert.True(builder.AsUtf8().SequenceEqual("six"u8));
-        Assert.Empty(LogMessages.Messages);
+        Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public sealed class MemoryAllocatorLinearCpuTests : IDisposable
 
         Assert.False(frozen.IsAlive);
         Assert.False(bounded.IsAlive);
-        Assert.Empty(LogMessages.Messages);
+        Assert.Empty(FailedChecks.Messages);
     }
 
     [Fact]
@@ -64,6 +65,6 @@ public sealed class MemoryAllocatorLinearCpuTests : IDisposable
     {
         Assert.False(_memory.CreateArrayFrozen<int>(-1).IsAlive);
 
-        Assert.Contains("MemoryAllocatorLinearCpuTests.cs", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("MemoryAllocatorLinearCpuTests.cs", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
     }
 }
