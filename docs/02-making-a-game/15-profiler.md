@@ -148,7 +148,7 @@ DevUi.Show(Ui.FreeArea);
 `DevUi.Show` goes after the rest of the game's [Ui](10-ui.md), outside any window, and before `Ui.Draw`.
 
 - **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline.
-- **The profiler records while the timeline is open,** and the keyboard and the mouse are the timeline's until you press Esc.
+- **The profiler records while the timeline is open or the profile trap is on.** The open timeline has the keyboard and the mouse until you press Esc.
 - **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
@@ -163,6 +163,11 @@ DevUi.Show(Ui.FreeArea);
 - **Enter grays out the blocks with other names** than the selected one, on all threads. Enter again shows them all.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.
+- **The profile trap finds a slow frame for you.** Set it under Profile to below 60 or 30 frames a second, and close the menu.
+  - The first frame that's slower pauses the game and opens the timeline on it. P resumes the game until the next one.
+  - Waiting for the screen doesn't count.
+  - While the trap is on, the `` ` `` key closes the timeline and shows the trap's row, where you can switch it off.
+  - It catches nothing while the game records or replays its input.
 
 A block's color is its kind of work. The game says which blocks are of which kind, each time after `Ui.Initialize`:
 

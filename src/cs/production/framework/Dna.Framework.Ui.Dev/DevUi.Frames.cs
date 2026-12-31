@@ -84,7 +84,7 @@ public static partial class DevUi
 
     private static void HoldShownFrame(in DevUiTimeline timeline)
     {
-        Profiler.HoldFrames(IsShownFrameHeld(timeline));
+        Profiler.HoldFrames(IsShownFrameHeld(timeline) && !AreFramesAfterTheCaughtMissing(timeline));
     }
 
     private static bool IsShownFrameHeld(in DevUiTimeline timeline)

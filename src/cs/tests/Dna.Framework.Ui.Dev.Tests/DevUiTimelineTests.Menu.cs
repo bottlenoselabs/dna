@@ -62,8 +62,8 @@ public sealed partial class DevUiTimelineTests
         _ = Down(key);
         RunFrame();
 
-        Assert.Equal("Debug/ProfileTimelineOffOneframe,threadbythread.Itfillsthescreen.←→ChangeEnterSelectEscBack", ReadText());
-        Assert.False(HasChevron());
+        Assert.Equal("Debug/ProfileTimelineOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBack", ReadText());
+        Assert.Equal(0, DevUi.State.Menu.FocusedRow);
         Assert.False(Profiler.IsRecording);
     }
 
@@ -304,6 +304,69 @@ public sealed partial class DevUiTimelineTests
 
         Assert.True(Ui.State.Shapes.Items.IsEmpty);
         Assert.False(Down(Key.Enter));
+    }
+
+    [Theory]
+    [InlineData(Key.DownArrow)]
+    [InlineData(Key.UpArrow)]
+    public void GivenTheProfilePage_WhenAnArrowIsPressed_ThenTheOtherRowIsFocusedAndThenTheFirstAgain(Key key)
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+        var first = Assert.Single(FindQuads(UiColors.Accent));
+
+        _ = Down(key);
+        RunFrame();
+        var other = Assert.Single(FindQuads(UiColors.Accent));
+        var hint = ReadText();
+        _ = Down(key);
+        RunFrame();
+
+        Assert.Equal(first.BottomRight.Y, other.TopLeft.Y);
+        Assert.Contains("Pausesonaslowframeandshowsitstimeline.", hint, StringComparison.Ordinal);
+        Assert.Equal(first.TopLeft, Assert.Single(FindQuads(UiColors.Accent)).TopLeft);
+    }
+
+    [Theory]
+    [InlineData(Key.RightArrow, "Below60FPS", "Below30FPS")]
+    [InlineData(Key.Enter, "Below60FPS", "Below30FPS")]
+    [InlineData(Key.LeftArrow, "Below30FPS", "Below60FPS")]
+    public void GivenTheTrapsRow_WhenItIsChanged_ThenItGoesThroughItsValues(
+        Key key,
+        string first,
+        string second)
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+        _ = Down(Key.DownArrow);
+
+        var values = new string[3];
+        for (var press = 0; press < values.Length; press++)
+        {
+            _ = Down(key);
+            RunFrame();
+            values[press] = ReadText();
+        }
+
+        Assert.Contains("Profiletrap" + first, values[0], StringComparison.Ordinal);
+        Assert.Contains("Profiletrap" + second, values[1], StringComparison.Ordinal);
+        Assert.Contains("ProfiletrapOff", values[2], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTheProfilePage_WhenTheMouseIsOverTheTrapsRow_ThenItIsFocusedAndAClickChangesIt()
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+        var position = Assert.Single(FindQuads(UiColors.Accent)).BottomRight - new Vector2(1, 0);
+
+        _ = SendMouse(InputEventType.MouseMove, MouseButton.Left, position);
+        var focusedRow = DevUi.State.Menu.FocusedRow;
+        _ = Click(position);
+        RunFrame();
+
+        Assert.Equal(1, focusedRow);
+        Assert.Contains("ProfiletrapBelow60FPS", ReadText(), StringComparison.Ordinal);
     }
 
     private static void ShowProfilePage()

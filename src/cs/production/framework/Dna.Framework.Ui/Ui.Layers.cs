@@ -215,7 +215,7 @@ public static partial class Ui
         return state.IsModal && level < state.ModalLevel;
     }
 
-    private static bool IsModalShown(ref UiState state)
+    internal static bool IsModalShown(ref UiState state)
     {
         foreach (ref readonly var layer in state.Layers)
         {

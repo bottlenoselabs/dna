@@ -7,5 +7,6 @@ internal struct DevUiMenu
 {
     public bool IsShown;
     public bool IsProfileShown;
-    public UiRectangle Row;
+    public int FocusedRow;
+    public UiRectangle Rows;
 }
