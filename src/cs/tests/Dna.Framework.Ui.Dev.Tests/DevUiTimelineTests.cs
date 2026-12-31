@@ -191,7 +191,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
-            ProfiledFrames.MarkNext();
+            MarkFrame(16);
         }
 
         DevUi.Show(GameArea);
@@ -371,8 +371,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
-        SetFrameLength(20);
+        MarkFrame(20);
         UiTestFrame.Begin(width, height, scale);
         var gameArea = new GpuViewport { Size = new Vector2(width, height) };
 
@@ -735,7 +734,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddBlock("Cells"u8, 1, 2, 1);
         AddBlock("Cells"u8, 1, 4, 0);
         AddBlock("Cells"u8, 5, 6, 1);
@@ -755,7 +754,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddEvent(1, "Cells"u8, 1, 2, 0);
         AddEvent(1, "Cells"u8, 4, 5, 0);
         AddEvent(1, "Wind"u8, 6, 7, 0);
@@ -783,12 +782,12 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         Profiler.RecordForTimeline(false);
         Profiler.RecordForTimeline(true);
         Profiler.Begin("Later"u8);
         Profiler.End();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
 
         _ = Down(Key.RightArrow);
 
@@ -904,13 +903,13 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         var shownWorkerCount = ShowMoreWorkersThanFitInHalf();
-        StartFrameLater(16);
+        ForgetEventsOfTheGameThread();
         for (var worker = 1; worker <= MoreWorkers; worker++)
         {
             AddEvent(worker, "Cells"u8, 1, 2, 0);
         }
 
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddGpuTimeOfAKeptFrame(DevUi.State.Timeline.FrameNumber, 17, 100);
         SelectWorker(shownWorkerCount + 2);
 
@@ -969,7 +968,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         InitializeOrSkip();
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddEvent(Worker, "Cells"u8, 15.8, 15.9, 0);
         RunFrame();
         _ = Down(Key.DownArrow);
@@ -1229,7 +1228,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddEvent(1, "Air"u8, 5, 5.001, 0);
         AddEvent(1, "Cells"u8, 5.001, 5.002, 0);
         AddEvent(1, "Wind"u8, 5.002, 5.003, 0);
@@ -1356,7 +1355,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         AddBlock("Wind"u8, 0.4, 1, 1);
         AddBlock("Step"u8, 0.4, 5, 0);
         AddBlock("Step"u8, 6, 7, 0);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         var step = Assert.Single(FindBlocks(DevUiColors.Block1));
         _ = Click(step.TopLeft);
         var before = GetSelectedName();
@@ -1485,7 +1484,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         var shown = DevUi.State.Timeline.FrameNumber;
         var block = Assert.Single(FindBlocks(DevUiColors.Block1));
         AddEvent(1, "Newer"u8, 1, 15, 0);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
 
         _ = Click((block.TopLeft + block.BottomRight) / 2);
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
@@ -1907,7 +1906,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         ShowFrames(10, 11);
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
-            ProfiledFrames.MarkNext();
+            MarkFrame(16);
         }
 
         _ = Down(key);
@@ -1925,7 +1924,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         var shown = DevUi.State.Timeline.FrameNumber;
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
-            ProfiledFrames.MarkNext();
+            MarkFrame(16);
         }
 
         _ = Down(Key.P);
@@ -2034,7 +2033,6 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         InitializeOrSkip();
         ShowBlocks();
-        StartFrameLater(16);
         AddEvent(1, "Before"u8, 1, 2, 0);
         AddEvent(1, "Near"u8, 3.6, 4, 0);
         AddEvent(1, "After"u8, 9, 10, 0);
@@ -2119,12 +2117,6 @@ public sealed partial class DevUiTimelineTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
-    private static unsafe void StartFrameLater(double milliseconds)
-    {
-        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
-        state->FrameStartTicks += (long)(milliseconds * Stopwatch.Frequency / 1000);
-    }
-
     private static void ShowFrames(params ReadOnlySpan<double> milliseconds)
     {
         OpenTimeline();
@@ -2154,7 +2146,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         Profiler.SetWorkerCount(MoreWorkers);
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         ShowInHalf();
         var shownWorkerCount = DevUi.State.Layout.WorkerCount;
         for (var worker = 1; worker <= MoreWorkers; worker++)
@@ -2226,8 +2218,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
     private static void ShowNewest()
     {
-        ProfiledFrames.MarkNext();
-        SetFrameLength(16);
+        MarkFrame(16);
         DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber;
         ShowAgain();
     }
@@ -2265,7 +2256,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
     {
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddBlock("Wind"u8, 1, 2, 2);
         AddBlock("Cells"u8, 3, 5, 2);
         AddBlock("Air"u8, 1, 6, 1);
@@ -2400,20 +2391,27 @@ public sealed partial class DevUiTimelineTests : IDisposable
 
     private static void RunFrame(double milliseconds)
     {
-        ProfiledFrames.MarkNext();
-        SetFrameLength(milliseconds);
+        MarkFrame(milliseconds);
         UiTestFrame.Begin(Width, Height, 1);
         DevUi.Show(GameArea);
     }
 
-    private static unsafe void SetFrameLength(double milliseconds)
+    private static unsafe void ForgetEventsOfTheGameThread()
     {
+        var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
+        state->TakenEventCounts[0] = state->Threads[0].EventCount;
+    }
+
+    private static unsafe void MarkFrame(double milliseconds)
+    {
+        ProfiledFrames.MarkNext();
         var state = Memory.GetSharedState<ProfilerState>("Profiler"u8, out _);
         foreach (ref var frame in state->Frames[..])
         {
-            if (frame.Number == state->FrameNumber - 1)
+            if (frame.Number > 0 && frame.Number == state->FrameNumber - 1)
             {
                 frame.EndTicks = frame.StartTicks + (long)(milliseconds * Stopwatch.Frequency / 1000);
+                state->FrameStartTicks = frame.EndTicks;
             }
         }
     }

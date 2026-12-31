@@ -54,7 +54,7 @@ public sealed partial class DevUiTimelineTests
         InitializeOrSkip();
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         SetStage(ProfilerStage.GpuWait, 0, milliseconds);
         SetStage(ProfilerStage.Update, 3, 12);
 
@@ -87,7 +87,7 @@ public sealed partial class DevUiTimelineTests
         OpenTimeline();
         for (var frame = 0; frame < 5; frame++)
         {
-            ProfiledFrames.MarkNext();
+            MarkFrame(16);
         }
 
         Profiler.AddGpuTime(1, 500, 900);
@@ -122,10 +122,9 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         ShowStages();
-        StartFrameLater(16);
         AddEvent(Worker, "Cells"u8, -1, 1, 0);
         AddEvent(Worker, "Cells"u8, 2, 3, 0);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
 
         ShowAgain();
 
@@ -332,9 +331,8 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         ShowStages();
-        StartFrameLater(16);
         AddEvent(Worker, "Cells"u8, 0.2, 3, 0);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         SelectStage(ProfilerStage.Gpu);
         SetStageOfAKeptFrame(2, ProfilerStage.Gpu, 17, 17.1);
 
@@ -350,15 +348,14 @@ public sealed partial class DevUiTimelineTests
     {
         OpenTimeline();
         RunFrame();
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         SetStage(ProfilerStage.Input, 0, 3);
         SetStage(ProfilerStage.GpuWait, 0, 1);
         SetStage(ProfilerStage.ScreenWait, 1, 3);
         SetStage(ProfilerStage.Update, 3, 12);
         SetStage(ProfilerStage.Draw, 12, 14);
         AddBlock("Steps"u8, 3, 11, 0);
-        ProfiledFrames.MarkNext();
-        SetFrameLength(16);
+        MarkFrame(16);
         AddGpuTimeOfAKeptFrame(2, 15, 20);
         DevUi.State.Timeline.FrameNumber = 0;
         ShowAgain();
@@ -368,11 +365,10 @@ public sealed partial class DevUiTimelineTests
     private static void ShowStagesOfThreeFrames()
     {
         ShowStages();
-        StartFrameLater(16);
         SetStage(ProfilerStage.Input, -13, 1);
         SetStage(ProfilerStage.Update, 1, 12);
         SetStage(ProfilerStage.Draw, 12, 14);
-        ProfiledFrames.MarkNext();
+        MarkFrame(16);
         AddGpuTimeOfAKeptFrame(1, 8, 17, 2);
         AddGpuTimeOfAKeptFrame(3, 19, 30, 2);
         ShowAgain();
