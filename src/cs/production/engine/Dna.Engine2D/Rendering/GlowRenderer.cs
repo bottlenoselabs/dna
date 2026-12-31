@@ -8,7 +8,6 @@ public struct GlowRenderer
 {
     public const float MaximumStrength = 4;
 
-    private const int VertexCount = 3;
     private const int BlurredRowCount = 180;
 
     private GpuSampler _sampler;
@@ -21,7 +20,6 @@ public struct GlowRenderer
     private GpuTexture _blurredAcross;
     private GpuTexture _blurred;
     private GpuFormat _colorFormat;
-    private bool _isAnythingGlowing;
 
     public readonly bool IsAlive => _sampler.IsAlive;
 
@@ -97,7 +95,7 @@ public struct GlowRenderer
         this = default;
     }
 
-    public GpuRenderPass GetWorldPass(
+    public GlowFrameDrawer CreateFrameDrawer(
         ref Renderer renderer,
         GpuViewport area,
         Color clearColor)
@@ -109,68 +107,25 @@ public struct GlowRenderer
             CreateTargets(width, height);
         }
 
-        return new GpuRenderPass
+        var worldPass = new GpuRenderPass
         {
             ColorTarget = _worldTarget,
             ClearColor = clearColor,
             DepthTarget = renderer.GetDepthTarget(_worldTarget),
             IsDepthKept = true
         };
-    }
-
-    public void Blur(GpuCommands commands, ref Renderer renderer)
-    {
-        if (!CheckWorldTarget())
+        return new GlowFrameDrawer
         {
-            return;
-        }
-
-        _isAnythingGlowing = renderer.IsAnythingGlowing;
-        if (!_isAnythingGlowing)
-        {
-            return;
-        }
-
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = _glowing });
-        renderer.DrawGlowing(commands, _spritePipeline);
-        commands.EndRenderPass();
-
-        var blurredPixel = Vector2.One / new Vector2(_blurred.Width, _blurred.Height);
-        BlurStep(
-            commands,
-            _shrinkPipeline,
-            _glowing,
-            _blurred,
-            blurredPixel);
-        BlurStep(
-            commands,
-            _blurPipeline,
-            _blurred,
-            _blurredAcross,
-            new Vector2(blurredPixel.X, 0));
-        BlurStep(
-            commands,
-            _blurPipeline,
-            _blurredAcross,
-            _blurred,
-            new Vector2(0, blurredPixel.Y));
-    }
-
-    public readonly void Draw(GpuCommands commands)
-    {
-        if (!CheckWorldTarget())
-        {
-            return;
-        }
-
-        var arguments = new GlowArguments
-        {
-            Image = _worldTarget.GpuId,
-            BlurredImage = _blurred.GpuId,
-            Sampler = _sampler.GpuId,
-            Strength = _isAnythingGlowing ? MaximumStrength : 0
+            WorldPass = worldPass,
+            SpritePipeline = _spritePipeline,
+            ShrinkPipeline = _shrinkPipeline,
+            BlurPipeline = _blurPipeline,
+            AddPipeline = _addPipeline,
+            SamplerId = _sampler.GpuId,
+            Glowing = _glowing,
+            BlurredAcross = _blurredAcross,
+            Blurred = _blurred
         };
-        DrawImage(commands, _addPipeline, arguments);
     }
 
     internal static float GetShare(Glow glow)
@@ -200,48 +155,6 @@ public struct GlowRenderer
         if (!pipeline.IsError)
         {
             pipeline.Value.Destroy();
-        }
-    }
-
-    private readonly bool CheckWorldTarget()
-    {
-        if (_worldTarget.IsAlive)
-        {
-            return true;
-        }
-
-        Checks.Fail("A GlowRenderer has nothing to draw: draw the world in its GetWorldPass first."u8);
-        return false;
-    }
-
-    private readonly void BlurStep(
-        GpuCommands commands,
-        GpuRenderPipeline pipeline,
-        GpuTexture source,
-        GpuTexture target,
-        Vector2 step)
-    {
-        var arguments = new GlowArguments
-        {
-            Image = source.GpuId,
-            Sampler = _sampler.GpuId,
-            Step = step
-        };
-        commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target });
-        DrawImage(commands, pipeline, arguments);
-        commands.EndRenderPass();
-    }
-
-    private static void DrawImage(
-        GpuCommands commands,
-        GpuRenderPipeline pipeline,
-        in GlowArguments values)
-    {
-        var arguments = commands.MemoryGpu.CreateArguments(values);
-        if (arguments.IsAlive)
-        {
-            commands.BindPipeline(pipeline);
-            commands.Draw(arguments.GpuAddress, VertexCount);
         }
     }
 

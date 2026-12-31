@@ -20,6 +20,7 @@ public sealed partial class RendererTests : IDisposable
     private const uint Nothing = 0x00000000;
 
     private readonly World _world;
+    private readonly MemoryStack _stack;
     private GpuHeap _pixels;
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
@@ -33,12 +34,14 @@ public sealed partial class RendererTests : IDisposable
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         _world = World.Create("Sprites"u8);
+        _stack = MemoryStack.Create(Memory.Allocator);
         Transforms.AddSystems(_world);
     }
 
     public void Dispose()
     {
         _world.Destroy();
+        _stack.Destroy();
         if (GpuDevice.IsInitialized)
         {
             GpuDevice.WaitIdle();
@@ -469,6 +472,60 @@ public sealed partial class RendererTests : IDisposable
         }
     }
 
+    [Fact]
+    public void GivenADrawer_WhenTheNextFramesIsCreatedBeforeItDraws_ThenItDrawsTheWorldAsItWas()
+    {
+        InitializeOrSkip(default);
+        var half = new Vector2(Size / 2, Size);
+        var left = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(Sprite.Create(AddImage(Red)) with { Size = half });
+        var right = _world.CreateEntity().Set(Transform.Create(new Vector2(2, 0))).Set(Sprite.Create(AddImage(Green)) with { Size = half });
+        var camera = new Camera { Size = new Vector2(Size) };
+        _world.Progress();
+        var commands = _commandPool.Begin();
+        var drawer = CreateDrawer(commands, ref _renderer, camera);
+        left.Get<Transform>().Depth = 1;
+        right.Get<Transform>().Matrix.Translation = new Vector2(-2, 0);
+        _world.Progress();
+        _ = CreateDrawer(commands, ref _renderer, camera);
+
+        AssertHalves(DrawAndRead(commands, drawer), Red, Green);
+    }
+
+    [Theory]
+    [InlineData(GpuBlend.None)]
+    [InlineData(GpuBlend.Alpha)]
+    public void GivenSpritesOnTopOfEachOther_WhenADrawerDrawsTwice_ThenTheyKeepTheirOrder(GpuBlend blend)
+    {
+        InitializeOrSkip(default);
+        ReadOnlySpan<int> depths = [1, 2, 0];
+        ReadOnlySpan<uint> colors = [Red, Green, Blue];
+        for (var i = 0; i < depths.Length; i++)
+        {
+            var sprite = Sprite.Create(AddImage(colors[i]));
+            sprite.Size = new Vector2(Size);
+            sprite.Blend = blend;
+            _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero) with { Depth = depths[i] }).Set(sprite);
+        }
+
+        _world.Progress();
+        var commands = _commandPool.Begin();
+        var drawer = CreateDrawer(commands, ref _renderer, new Camera { Size = new Vector2(Size) });
+
+        var pixels = DrawAndRead(commands, drawer, drawer);
+
+        Assert.All(pixels, static pixel => Assert.Equal(Green, pixel));
+    }
+
+    [Fact]
+    public void WhenADefaultDrawerDraws_ThenNothingIsDrawn()
+    {
+        InitializeOrSkip(default);
+
+        var pixels = DrawAndRead(_commandPool.Begin(), default(WorldFrameDrawer));
+
+        Assert.All(pixels, static pixel => Assert.Equal(Black, pixel));
+    }
+
     [Theory]
     [InlineData(256, Black)]
     [InlineData(512, Black)]
@@ -783,19 +840,46 @@ public sealed partial class RendererTests : IDisposable
         GpuTexture target,
         Camera camera)
     {
-        var renderPass = new GpuRenderPass
+        var drawer = CreateDrawer(commands, ref renderer, camera);
+        commands.BeginRenderPass(GetRenderPass(ref renderer, target));
+        drawer.Draw(commands);
+        commands.EndRenderPass();
+    }
+
+    private static GpuRenderPass GetRenderPass(ref Renderer renderer, GpuTexture target)
+    {
+        return new GpuRenderPass
         {
             ColorTarget = target,
             ClearColor = new Color(0, 0, 0),
             DepthTarget = renderer.GetDepthTarget(target)
         };
-        commands.BeginRenderPass(renderPass);
-        renderer.Draw(
-            commands,
+    }
+
+    private uint[] DrawAndRead(GpuCommands commands, params ReadOnlySpan<WorldFrameDrawer> drawers)
+    {
+        foreach (ref readonly var drawer in drawers)
+        {
+            commands.BeginRenderPass(GetRenderPass(ref _renderer, _target));
+            drawer.Draw(commands);
+            commands.EndRenderPass();
+        }
+
+        Submit(commands);
+        return ReadPixels(_target);
+    }
+
+    private WorldFrameDrawer CreateDrawer(
+        GpuCommands commands,
+        ref Renderer renderer,
+        Camera camera)
+    {
+        return renderer.CreateFrameDrawer(
             _world,
             camera,
-            _stepFraction);
-        commands.EndRenderPass();
+            _stepFraction,
+            new MemoryAllocatorLinearCpu(_stack),
+            commands.MemoryGpu);
     }
 
     private void Submit(GpuCommands commands)
@@ -805,5 +889,6 @@ public sealed partial class RendererTests : IDisposable
         GpuDevice.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
+        _stack.Clear();
     }
 }

@@ -321,8 +321,9 @@ if (frame.TryGetRenderTarget(out var renderTarget))
         ClearColor = skyColor,
         DepthTarget = renderer.GetDepthTarget(renderTarget)
     };
+    var drawer = renderer.CreateFrameDrawer(world, camera, stepFraction, frame.MemoryCpu, frame.MemoryGpu);
     commands.BeginRenderPass(renderPass);
-    renderer.Draw(commands, world, camera, stepFraction);
+    drawer.Draw(commands);
     commands.EndRenderPass();
 }
 
@@ -330,8 +331,10 @@ GpuDevice.WaitIdle();
 renderer.Destroy();
 ```
 
-- **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top. It draws every sprite and tile map of the world that has a `WorldTransform` and isn't hidden.
-- **A renderer draws once a frame.** A second view of a world, such as a map with its own camera, has its own `Renderer`, and a render pass with that renderer's depth target.
+- **`CreateFrameDrawer`** copies what to draw from the world into the frame's memory: every sprite and tile map that has a `WorldTransform` and isn't hidden. Call it after the frame's steps.
+- **The `WorldFrameDrawer`** is for its own frame only. The world can change before it draws, so a [draw job](01-game.md#drawing-beside-the-next-update) can have it, as in arenaOS. If the game sets a tile map's tile before then, the frame can show it already.
+- **`Draw`** goes in the game's own render pass, so the game draws what it likes before and after it, such as the [Ui](10-ui.md) on top.
+- **A renderer has one depth target.** A second view of another size, such as a map with its own camera, has its own `Renderer`, and a render pass with that renderer's depth target.
 - **The render pass needs a depth target,** which `GetDepthTarget` gives. A [pipeline](08-gpu.md#depth) without `DepthCompare`, such as the Ui's, draws over the sprites.
 - **`RendererOptions.MaximumSpriteCount`** is the most sprites it draws in a frame: 16,384 unless the game says otherwise, and at most 1,000,000. When a world has more, it leaves out the rest and logs a warning once. A higher count can need a larger [GPU memory for each frame](08-gpu.md#the-frames-gpu-memory).
 - **It draws 64 tile maps in a frame at most,** `Renderer.MaximumTileMapCount`, counting only those that the camera sees a part of. When there are more, it leaves out the rest and logs a warning once.
@@ -339,7 +342,7 @@ renderer.Destroy();
 
 ### Between steps
 
-`Draw` takes how far the [clock](03-time.md#steps) is from the last step to the next, and draws each entity between where it was in the last two steps, so movement looks smooth:
+`CreateFrameDrawer` takes how far the [clock](03-time.md#steps) is from the last step to the next, and draws each entity between where it was in the last two steps, so movement looks smooth:
 
 ```csharp
 var stepFraction = clock.IsPaused ? 1 : clock.StepFraction;
@@ -362,28 +365,31 @@ var lamp = world.CreateEntity()
     .Set(new Glow { Strength = 1.5f });
 ```
 
-A `GlowRenderer` draws the glow. The game draws the world in its world pass, and the `GlowRenderer` draws the world and the glow to the image:
+A `GlowRenderer` draws the glow. The game draws the world in the `WorldPass` of its drawer, which then draws the world and the glow to the image:
 
 ```csharp
 var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
 
-commands.BeginRenderPass(glowRenderer.GetWorldPass(ref renderer, gameArea, skyColor));
-renderer.Draw(commands, world, camera, stepFraction);
+var worldDrawer = renderer.CreateFrameDrawer(world, camera, stepFraction, frame.MemoryCpu, frame.MemoryGpu);
+var glowDrawer = glowRenderer.CreateFrameDrawer(ref renderer, gameArea, skyColor);
+
+commands.BeginRenderPass(glowDrawer.WorldPass);
+worldDrawer.Draw(commands);
 commands.EndRenderPass();
-glowRenderer.Blur(commands, ref renderer);
+glowDrawer.Blur(commands, worldDrawer);
 
 commands.BeginRenderPass(new GpuRenderPass { ColorTarget = renderTarget });
 commands.SetViewport(gameArea);
-glowRenderer.Draw(commands);
+glowDrawer.Draw(commands, worldDrawer);
 commands.EndRenderPass();
 ```
 
 - **`Strength`** is from 0, for none, to `GlowRenderer.MaximumStrength`, 4.
 - **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
-- **`GetWorldPass`** takes the part of the image that shows the world, such as `GpuViewport.Create(renderTarget)`.
-- **`Blur`** is called outside a render pass.
+- **The glow's `CreateFrameDrawer`** takes the part of the image that shows the world, such as `GpuViewport.Create(renderTarget)`.
+- **`Blur`** is called outside a render pass, after the world is drawn.
 - **What's drawn after `Draw`,** such as the Ui, doesn't glow.
-- **It draws once a frame,** as a renderer does.
+- **Its images have one size,** as a renderer's depth target does, so a second view of another size has its own `GlowRenderer`.
 
 ## Collision
 
@@ -472,8 +478,7 @@ Each part has a [budget](15-profiler.md#budgets) in the code: a share of a frame
 | `WorldTransformUpdating` | 3% | 0.5 | 10,000 entities with a parent are placed in the world, in a step |
 | `WorldTransformKeeping` | 0.6% | 0.1 | Where 10,000 entities were in the last step is kept, in a step |
 | `Sprites` | 6% | 1 | 10,000 sprites are written into the GPU's memory |
-| `Draw order` | 1.8% | 0.3 | 10,000 sprites are sorted, and the order is copied into the GPU's memory |
-| `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found and drawn, for every tile map, whatever its size |
+| `Tile maps` | 1.2% | 0.2 | The cells that the camera sees are found, for every tile map, whatever its size |
 | `CollisionDetectionBroadphase` | 0.6% | 0.1 | The boxes of 64 entities are gathered, in a step |
 | `CollisionDetectionNarrowphase` | 3% | 0.5 | 10,000 points are tested against a level's boxes and slopes and 64 entities' boxes, in a step |
 | `CollisionHitsGathering` | 0.6% | 0.1 | The hits of 10,000 points are listed, in a step |
@@ -491,9 +496,8 @@ With Zero C#, on a Mac with an Apple M4, without a window, started with `taskpol
 |---|---|---|---|
 | `WorldTransformUpdating` | 0.5 | 0.16 | 0.17 |
 | `Sprites` | 1 | 0.04 | 0.05 |
-| `Draw order` | 0.3 | 0.16 | 0.19 |
 
-A frame took 0.58 milliseconds on average. How long the GPU takes to draw the sprites isn't measured, so it has no target.
+How long the GPU takes to draw the sprites isn't measured, so it has no target.
 
 `Tile maps` was measured with arenaOS, the same way, in 3,700 frames with 10,000 bullets, beside other work, with a load average of 4 to 6. The times are in milliseconds:
 

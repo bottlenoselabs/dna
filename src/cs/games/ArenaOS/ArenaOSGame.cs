@@ -236,7 +236,7 @@ internal struct ArenaOSGame : IApp
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(world);
 
-            var commands = frame.Commands;
+            var drawArena = default(DrawArena);
             if (frame.TryGetRenderTarget(out var renderTarget))
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
@@ -267,38 +267,26 @@ internal struct ArenaOSGame : IApp
 
                 world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
 
-                frame.EndUpdate();
-                frame.BeginDraw();
-                var camera = world.Get<Camera>();
-                var worldPass = glowRenderer.GetWorldPass(
-                    ref renderer,
-                    gameArea,
-                    BackgroundColor);
-                commands.BeginRenderPass(worldPass);
-                renderer.Draw(
-                    commands,
-                    world,
-                    camera,
-                    stepFraction);
-
-                commands.EndRenderPass();
-                glowRenderer.Blur(commands, ref renderer);
-                var renderPass = new GpuRenderPass
+                drawArena = new DrawArena
                 {
-                    ColorTarget = renderTarget,
-                    ClearColor = BackgroundColor
+                    Area = gameArea,
+                    BackgroundColor = BackgroundColor,
+                    WorldDrawer = renderer.CreateFrameDrawer(
+                        world,
+                        world.Get<Camera>(),
+                        stepFraction,
+                        frame.MemoryCpu,
+                        frame.MemoryGpu),
+                    GlowDrawer = glowRenderer.CreateFrameDrawer(
+                        ref renderer,
+                        gameArea,
+                        BackgroundColor),
+                    UiDrawer = Ui.CreateFrameDrawer(frame.MemoryGpu)
                 };
-                commands.BeginRenderPass(renderPass);
-                commands.SetViewport(gameArea);
-                glowRenderer.Draw(commands);
-
-                commands.SetViewport(GpuViewport.Create(renderTarget));
-                Ui.Draw(commands);
-                commands.EndRenderPass();
             }
 
             Display.IsMouseKeptInWindow = !menus.IsShown;
-            frame.End();
+            frame.Draw(drawArena);
             if (menus.IsQuitChosen)
             {
                 break;

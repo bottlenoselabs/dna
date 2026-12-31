@@ -81,10 +81,9 @@ arenaOS is made to hold 60 frames a second with 64 characters and 10,000 bullets
 | `WorldTransformUpdating` | 3% | The engine places the characters and the 10,000 bullets in the world, before the bullets are tested and again before they're drawn |
 | `WorldTransformKeeping` | 0.6% | The engine keeps where they were in the last step, to draw them between steps |
 | `Sprites` | 6% | The engine writes their sprites into the GPU's memory |
-| `Draw order` | 1.8% | The engine sorts them into the order they're drawn in |
-| `Tile maps` | 1.2% | The engine finds and draws the tiles that the camera sees, of the walls, the pillars and the backdrop |
+| `Tile maps` | 1.2% | The engine finds the tiles that the camera sees, of the walls, the pillars and the backdrop |
 
-- **The last eleven are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
+- **The last ten are [DNA Engine 2D's own budgets](../02-making-a-game/16-engine-2d.md#performance-budgets),** which a game that's made with it has to meet too.
 
 Each budget is in the code, where its block or system is defined.
 
@@ -121,9 +120,6 @@ The engine's parts, in four runs of 3,700 frames with the storm and the crowd on
 | `CollisionDetectionBroadphase` | 0.1 | 0.003 | 0.004 to 0.014 |
 | `WorldTransformUpdating`, each of its two runs | 0.5 | 0.009 | 0.01 to 0.02 |
 | `Sprites` | 1 | 0.04 | 0.05 to 0.06 |
-| `Draw order` | 0.3 | 0.08 to 0.09 | 0.10 to 0.12 |
 | `Tile maps` | 0.2 | 0.001 | 0.001 to 0.007 |
-
-A frame took 0.96 to 1.69 milliseconds on average.
 
 Other programs were open in every run, with a load average of 1.9 to 2.6. It isn't measured on a quiet Mac.
