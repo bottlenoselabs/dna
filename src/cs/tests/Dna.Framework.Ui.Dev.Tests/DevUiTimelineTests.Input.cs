@@ -178,6 +178,7 @@ public sealed partial class DevUiTimelineTests
         [
             CreateKeyDown(Key.Grave),
             CreateKeyDown(Key.DownArrow),
+            CreateKeyDown(Key.UpArrow),
             CreateKeyDown(Key.Enter),
             CreateKeyDown(Key.Escape)
         ];

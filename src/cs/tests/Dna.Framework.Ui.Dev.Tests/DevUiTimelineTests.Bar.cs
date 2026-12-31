@@ -152,6 +152,209 @@ public sealed partial class DevUiTimelineTests
         Assert.Equal(MathF.Round(safeArea.Position.X + safeArea.Size.X), bar.BottomRight.X);
     }
 
+    [Theory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Space)]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.LeftArrow)]
+    public void GivenTheBarsRow_WhenItIsChanged_ThenTheMenuStaysOpenAndTheBarIsGone(Key key)
+    {
+        InitializeOrSkip();
+        FocusTheBarsRow();
+
+        _ = Down(key);
+        ShowFrameOf(16);
+        var menuText = ReadText();
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+
+        Assert.StartsWith("DebugProfileTitlebarwhenclosedOffKeepsthis", menuText, StringComparison.Ordinal);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        Assert.False(Down(Key.Enter));
+    }
+
+    [Fact]
+    public void GivenAHiddenBar_WhenItsRowIsChangedAgain_ThenTheBarIsBack()
+    {
+        InitializeOrSkip();
+        HideTheBar();
+
+        FocusTheBarsRow();
+        _ = Down(Key.Enter);
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+
+        AssertOnlyTheBarIsShown();
+    }
+
+    [Fact]
+    public void GivenAHiddenBar_WhenTheUiStartsAgain_ThenTheBarIsBack()
+    {
+        InitializeOrSkip();
+        HideTheBar();
+
+        DevUi.Shutdown();
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        ShowFrameOf(16);
+
+        AssertOnlyTheBarIsShown();
+    }
+
+    [Fact]
+    public void GivenTheBarsRow_WhenItIsSwitchedOff_ThenItsValueLosesItsChip()
+    {
+        InitializeOrSkip();
+        FocusTheBarsRow();
+        ShowFrameOf(16);
+        Assert.Contains(FindQuads(UiColors.ToggleOn), static quad => !UiTestFont.IsGlyph(quad));
+
+        _ = Down(Key.Enter);
+        ShowFrameOf(16);
+
+        Assert.DoesNotContain(FindQuads(UiColors.ToggleOn), static quad => !UiTestFont.IsGlyph(quad));
+    }
+
+    [Fact]
+    public void WhenTheMenuOpens_ThenTheBarsValueIsOnAChipInTheMiddleOfItsRow()
+    {
+        InitializeOrSkip();
+
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+
+        var firstRow = Assert.Single(FindQuads(UiColors.Accent));
+        var chip = Assert.Single(FindQuads(UiColors.ToggleOn), static quad => !UiTestFont.IsGlyph(quad));
+        var value = FindGlyphsBetween(chip.TopLeft, chip.BottomRight);
+        Assert.Equal(new Vector2(32, 16), chip.BottomRight - chip.TopLeft);
+        Assert.Equal(firstRow.BottomRight.X - UiSizes.Space2, chip.BottomRight.X);
+        Assert.Equal(firstRow.BottomRight.Y + (UiSizes.RowHeight / 2), (chip.TopLeft.Y + chip.BottomRight.Y) / 2);
+        Assert.Equal(2, value.Length);
+        Assert.All(value, static glyph => Assert.Equal(UiColors.OnToggle, glyph.Color));
+    }
+
+    [Fact]
+    public void GivenAHiddenBar_WhenTheMenuOpens_ThenItsValueIsMuted()
+    {
+        InitializeOrSkip();
+        HideTheBar();
+
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+
+        var firstRow = Assert.Single(FindQuads(UiColors.Accent));
+        var valueTopLeft = firstRow.BottomRight - new Vector2(UiSizes.Space2 + 32, 0);
+        var value = FindGlyphsBetween(valueTopLeft, firstRow.BottomRight + new Vector2(0, UiSizes.RowHeight));
+        Assert.Equal(3, value.Length);
+        Assert.All(value, static glyph => Assert.Equal(UiColors.TextMuted, glyph.Color));
+    }
+
+    [Fact]
+    public void WhenTheBarsRowIsFocused_ThenTheChevronStaysOnTheRowAbove()
+    {
+        InitializeOrSkip();
+
+        FocusTheBarsRow();
+        ShowFrameOf(16);
+
+        var row = Assert.Single(FindQuads(UiColors.Accent));
+        var chevron = Assert.Single(
+            FindQuads(UiColors.Text),
+            static quad => !UiTestFont.IsGlyph(quad) && quad.BottomRight - quad.TopLeft == new Vector2(UiSizes.Chevron));
+        Assert.True(chevron.BottomRight.Y < row.TopLeft.Y);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenTheBarsRowIsClicked_ThenItIsSwitchedOff()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+        var firstRow = Assert.Single(FindQuads(UiColors.Accent));
+
+        _ = Click(firstRow.TopLeft + new Vector2(0, UiSizes.RowHeight));
+        ShowFrameOf(16);
+
+        Assert.Contains("TitlebarwhenclosedOff", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(16.667, "Debug16.7ms60FPSProfile")]
+    [InlineData(40, "Debug40.0ms,below30FPS25FPSProfile")]
+    public void GivenFramesThatTakeATime_WhenTheMenuOpens_ThenItsTitleSaysItAtTheRight(double milliseconds, string text)
+    {
+        InitializeOrSkip();
+        ShowForASecond(milliseconds);
+
+        _ = Down(Key.Grave);
+        ShowFrameOf(milliseconds);
+
+        var menu = FindMenuOutline();
+        var titleRight = Ui.State.Shapes.Items.ToArray()
+            .Where(quad => UiTestFont.IsGlyph(quad) && quad.BottomRight.Y < menu.TopLeft.Y + BarHeight)
+            .Max(static quad => quad.BottomRight.X);
+        Assert.StartsWith(text, ReadText(), StringComparison.Ordinal);
+        Assert.Equal(menu.BottomRight.X - UiSizes.Space2, titleRight, 1f);
+    }
+
+    [Fact]
+    public void GivenFramesThatTakeATime_WhenTheProfilePageIsShown_ThenItsTitleHasNoNumbers()
+    {
+        InitializeOrSkip();
+        ShowForASecond(40);
+
+        _ = Down(Key.Grave);
+        _ = Down(Key.Enter);
+        ShowFrameOf(40);
+
+        Assert.StartsWith("Debug/ProfileTimeline", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenANarrowScreen_WhenTheMenuHasNumbers_ThenTheyStartAfterItsTitle()
+    {
+        InitializeOrSkip();
+        ShowForASecond(40);
+        _ = Down(Key.Grave);
+
+        UiTestFrame.Begin(150, Height, 1);
+        DevUi.Show(new GpuViewport { Size = new Vector2(150, Height) });
+
+        var title = Ui.State.Shapes.Items.ToArray()
+            .Where(static quad => UiTestFont.IsGlyph(quad))
+            .Take(6)
+            .ToArray();
+        Assert.True(title[4].BottomRight.X < title[5].TopLeft.X);
+    }
+
+    private static Shape[] FindGlyphsBetween(Vector2 topLeft, Vector2 bottomRight)
+    {
+        return
+        [
+            .. Ui.State.Shapes.Items.ToArray().Where(quad =>
+                UiTestFont.IsGlyph(quad) &&
+                quad.TopLeft.X >= topLeft.X &&
+                quad.TopLeft.Y >= topLeft.Y &&
+                quad.BottomRight.X <= bottomRight.X &&
+                quad.BottomRight.Y <= bottomRight.Y)
+        ];
+    }
+
+    private static void FocusTheBarsRow()
+    {
+        _ = Down(Key.Grave);
+        _ = Down(Key.DownArrow);
+    }
+
+    private static void HideTheBar()
+    {
+        FocusTheBarsRow();
+        _ = Down(Key.Enter);
+        _ = Down(Key.Grave);
+        ShowFrameOf(16);
+        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+    }
+
     private static void ShowForASecond(double milliseconds)
     {
         for (var time = 0.0; time < 1000; time += milliseconds)

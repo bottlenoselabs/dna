@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct DevUiBar
 {
+    public bool IsHidden;
     public long StartFrame;
     public TimeSpan StartTime;
     public StringInline FrameTime;
