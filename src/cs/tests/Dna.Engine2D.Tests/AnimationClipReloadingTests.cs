@@ -139,6 +139,18 @@ public sealed class AnimationClipReloadingTests : IDisposable
     }
 
     [Fact]
+    public void GivenAClipWhoseNewKeyIsNotFinite_WhenItIsReloaded_ThenItStaysAsItWas()
+    {
+        var clip = AddClip();
+        CookWithOffset(float.NaN);
+
+        var reloaded = _clips.Reload(clip);
+
+        Assert.Equal(ErrorCode.OutOfRange, reloaded.Error.Code);
+        AssertOffsetHalfway(clip, 2);
+    }
+
+    [Fact]
     public void GivenAClipOfAnotherVersion_WhenItIsAdded_ThenItsFileIsDamaged()
     {
         _wave[0]--;

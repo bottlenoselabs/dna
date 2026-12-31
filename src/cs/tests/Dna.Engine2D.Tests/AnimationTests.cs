@@ -512,6 +512,27 @@ public sealed class AnimationTests : IDisposable
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
     }
 
+    [Theory]
+    [InlineData(float.NaN, 0, 0)]
+    [InlineData(float.PositiveInfinity, 0, 0)]
+    [InlineData(0, float.NaN, 0)]
+    [InlineData(0, 0, float.NegativeInfinity)]
+    public void WhenAClipWithAKeyThatIsNotFiniteIsAdded_ThenItIsAnError(
+        float angle,
+        float offsetX,
+        float offsetY)
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, angle, new Vector2(offsetX, offsetY));
+        var options = new AnimationClipOptions { DurationSeconds = 1 };
+
+        var result = _clips.Add(options, keys);
+
+        Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+        Assert.Equal(0, _clips.Count);
+    }
+
     [Fact]
     public void WhenAClipWithKeysOutOfOrderIsAdded_ThenItIsAnError()
     {
