@@ -320,13 +320,13 @@ public sealed class GameUiMenusTests : IDisposable
         bool isReplaying,
         bool isMainMenuShown)
     {
-        App.SharedState.IsShownInStudio = isShownInStudio;
+        Display.Settings.IsShownInStudio = isShownInStudio;
         App.SharedState.IsRecordingOrReplaying = isReplaying;
 
         var menus = GameUiMenus.Create();
         var isPlayerDataKept = App.IsPlayerDataKept;
 
-        App.SharedState.IsShownInStudio = false;
+        Display.Settings.IsShownInStudio = false;
         App.SharedState.IsRecordingOrReplaying = false;
         Assert.Equal(isMainMenuShown, menus.IsShown);
         Assert.Equal(isMainMenuShown, isPlayerDataKept);

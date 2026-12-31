@@ -144,12 +144,12 @@ public sealed class GameUiSettingsTests : IDisposable
     {
         InitializeOrSkip();
 
-        App.FrameRateTarget = kept;
+        Display.FrameRateTarget = kept;
 
-        var target = App.FrameRateTarget;
+        var target = Display.FrameRateTarget;
         GameUi.ResetFrameRate();
         Assert.Equal(expected, target);
-        Assert.Equal(0, App.FrameRateTarget);
+        Assert.Equal(0, Display.FrameRateTarget);
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFrameRate();
 
-        Assert.Equal(0, App.DisplayFrameRate);
+        Assert.Equal(0, Display.FrameRate);
         Assert.Equal(GameUi.Screen.FocusedRowId, Ui.State.FocusedId);
         Assert.NotEqual(0u, Ui.State.FocusedId);
     }
@@ -183,11 +183,11 @@ public sealed class GameUiSettingsTests : IDisposable
 
         ShowFrameRate();
 
-        var chosen = App.FrameRateTarget;
+        var chosen = Display.FrameRateTarget;
         var volume = KeptNumbers.Read("volume.txt"u8, 90);
-        App.FrameRateTarget = 0;
+        Display.FrameRateTarget = 0;
         GameUi.ReadSettings();
-        var read = App.FrameRateTarget;
+        var read = Display.FrameRateTarget;
         GameUi.ResetFrameRate();
         var reset = KeptNumbers.Read("frame-rate.txt"u8, 90);
         SetDisplay(false, 0);
@@ -209,9 +209,9 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.BeginMenu();
         var countBefore = Ui.State.Shapes.Count;
 
-        App.SharedState.IsShownInStudio = isShownInStudio;
+        Display.Settings.IsShownInStudio = isShownInStudio;
         GameUi.MenuFullScreen();
-        App.SharedState.IsShownInStudio = false;
+        Display.Settings.IsShownInStudio = false;
         var isRowShown = Ui.State.Shapes.Count > countBefore;
         GameUi.EndMenu();
         GameUi.EndScreen();
@@ -345,12 +345,10 @@ public sealed class GameUiSettingsTests : IDisposable
         GameUi.EndScreen();
     }
 
-    private static unsafe void SetDisplay(bool hasWindow, int frameRate)
+    private static void SetDisplay(bool hasWindow, int frameRate)
     {
-        _ = App.HasWindow;
-        var state = Memory.GetSharedState<AppSharedState>("App"u8, out _);
-        state->HasWindow = hasWindow;
-        state->DisplayFrameRate = frameRate;
+        App.SharedState.HasWindow = hasWindow;
+        Display.Settings.FrameRate = frameRate;
     }
 
     private static unsafe void SetSafeMode(bool isSafeMode)

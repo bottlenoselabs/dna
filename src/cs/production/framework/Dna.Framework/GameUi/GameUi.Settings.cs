@@ -49,7 +49,7 @@ public static partial class GameUi
 
         SafeAreaPercent = KeptNumbers.Read(SafeAreaPath, (int)Ui.DefaultSafeAreaPercent);
         IsMotionReduced = KeptNumbers.Read(ReduceMotionPath, 0) != 0;
-        App.FrameRateTarget = KeptNumbers.Read(FrameRatePath, FrameRates.BestPerformance);
+        Display.FrameRateTarget = KeptNumbers.Read(FrameRatePath, FrameRates.BestPerformance);
         Audio.VolumePercent = KeptNumbers.Read(VolumePath, Audio.DefaultVolumePercent);
         Audio.MusicVolumePercent = KeptNumbers.Read(MusicVolumePath, Audio.DefaultVolumePercent);
         Audio.EffectsVolumePercent = KeptNumbers.Read(EffectsVolumePath, Audio.DefaultVolumePercent);
@@ -94,12 +94,12 @@ public static partial class GameUi
 
     public static void MenuFrameRate()
     {
-        var displayFrameRate = App.DisplayFrameRate;
+        var displayFrameRate = Display.FrameRate;
         var options = new GameUiMenuRowOptions
         {
             Hint = "Fewer frames a second use less power, but the game feels slower to respond."u8
         };
-        var target = FrameRates.GetOffered(App.FrameRateTarget, displayFrameRate);
+        var target = FrameRates.GetOffered(Display.FrameRateTarget, displayFrameRate);
         var change = MenuChoice("Frame rate"u8, GetFrameRateName(target), options);
         if (change != 0)
         {
@@ -114,7 +114,7 @@ public static partial class GameUi
 
     public static void MenuFullScreen()
     {
-        if (TargetPlatform.IsBrowser || App.SharedState.IsShownInStudio)
+        if (!Display.CanBeFullScreen)
         {
             return;
         }
@@ -192,7 +192,7 @@ public static partial class GameUi
 
     private static void SetFrameRateTarget(int target)
     {
-        App.FrameRateTarget = target;
+        Display.FrameRateTarget = target;
         if (App.IsPlayerDataKept)
         {
             KeptNumbers.Write(FrameRatePath, target);

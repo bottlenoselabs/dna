@@ -48,7 +48,7 @@ public static class App
 
     public static bool IsPlayerDataKept => IsShown && !IsRecordingOrReplaying;
 
-    internal static bool IsShown => SharedState.HasWindow || SharedState.IsShownInStudio;
+    internal static bool IsShown => SharedState.HasWindow || Display.Settings.IsShownInStudio;
 
     public static bool CanQuit => !TargetPlatform.IsBrowser;
 
@@ -76,14 +76,6 @@ public static class App
     internal static long LastFinishedFrame => (long)_finishedFrames.CompletedValue;
 
     private static TimeSpan StudioFrameTime => TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 60);
-
-    internal static int DisplayFrameRate => SharedState.DisplayFrameRate;
-
-    internal static int FrameRateTarget
-    {
-        get => SharedState.FrameRateTarget;
-        set => SharedState.FrameRateTarget = FrameRates.IsTarget(value) ? value : FrameRates.BestPerformance;
-    }
 
     internal static ref AppSharedState SharedState
     {
@@ -653,10 +645,10 @@ public static class App
 
         StudioConnection.Initialize(commandLine.IsStartedByStudio);
         SharedState.HasWindow = _hasWindow;
-        SharedState.IsShownInStudio = commandLine.IsShownInStudio;
         SharedState.IsRecordingOrReplaying = _recording.IsAlive || _replay.IsAlive;
         SharedState.IsReplaying = _replay.IsAlive;
         Display.Settings.IsReplaying = _replay.IsAlive;
+        Display.Settings.IsShownInStudio = commandLine.IsShownInStudio;
         if (_hasWindow && _replay.IsAlive)
         {
             Display.RefuseFullScreen();
@@ -872,9 +864,9 @@ public static class App
 
     private static GpuSwapchainFrame AcquireSwapchainFrame()
     {
-        ref var shared = ref SharedState;
-        shared.DisplayFrameRate = Display.ReadFrameRate();
-        _pacing = FramePacing.Create(shared.FrameRateTarget, shared.DisplayFrameRate);
+        ref var settings = ref Display.Settings;
+        settings.FrameRate = Display.ReadFrameRate();
+        _pacing = FramePacing.Create(settings.FrameRateTarget, settings.FrameRate);
         Display.WaitForRefreshes(_pacing, _frameTimestamp);
         Display.Window.GetSizeInPixels(out var width, out var height);
         return GpuDevice.Acquire(width, height);
@@ -996,7 +988,6 @@ public static class App
         Multiplayer.MatchReplay = default;
         StopRecording();
         SharedState.HasWindow = false;
-        SharedState.IsShownInStudio = false;
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
         SharedState.IsSafeMode = false;

@@ -19,6 +19,16 @@ public static partial class Display
         set => Volatile.Write(ref Settings.IsMouseKeptInWindow, value);
     }
 
+    internal static bool CanBeFullScreen => !TargetPlatform.IsBrowser && !Settings.IsShownInStudio;
+
+    internal static int FrameRate => Settings.FrameRate;
+
+    internal static int FrameRateTarget
+    {
+        get => Settings.FrameRateTarget;
+        set => Settings.FrameRateTarget = FrameRates.IsTarget(value) ? value : FrameRates.BestPerformance;
+    }
+
     internal static ref DisplaySettings Settings
     {
         get
