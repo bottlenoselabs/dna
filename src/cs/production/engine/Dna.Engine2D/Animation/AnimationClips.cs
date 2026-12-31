@@ -277,6 +277,11 @@ public partial struct AnimationClips
                 return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} is at {1} seconds, outside the clip's {2} seconds."u8, i, key.Seconds, duration);
             }
 
+            if (!float.IsFinite(key.Angle) || !float.IsFinite(key.Offset.X) || !float.IsFinite(key.Offset.Y))
+            {
+                return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} has an angle or an offset that isn't a finite number."u8, i);
+            }
+
             if (i > 0 && !IsInOrder(keys[i - 1], key))
             {
                 return Error.Create(ErrorCode.OutOfRange, "An animation clip's key {0} is out of order: keys go by track, then by time, each later than the one before."u8, i);
