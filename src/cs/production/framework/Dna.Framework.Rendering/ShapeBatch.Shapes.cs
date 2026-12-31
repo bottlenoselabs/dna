@@ -87,16 +87,18 @@ public partial struct ShapeBatch
         var center = (first + second + third) / 3;
         if (cornerRadius >= largestRadius)
         {
+            var centerToCircle = middleOfSides - center;
             AddCircle(
                 plane,
-                center + Rotate(middleOfSides - center, options.Rotation),
+                center + Rotate(centerToCircle, options.Rotation),
                 largestRadius,
+                centerToCircle,
                 options);
             return;
         }
 
         var scale = 1 - (Math.Max(cornerRadius, 0) / largestRadius);
-        var insetCenter = Vector2.Lerp(middleOfSides, center, scale);
+        var centerToInset = (middleOfSides - center) * (1 - scale);
         var centerToFirst = (first - center) * scale;
         var centerToSecond = (second - center) * scale;
         var centerToThird = (third - center) * scale;
@@ -105,12 +107,14 @@ public partial struct ShapeBatch
         var end = signedDoubleArea > 0 ? centerToSecond : centerToFirst;
         var shape = new Shape
         {
-            Center = center + Rotate(insetCenter - center, options.Rotation),
+            Center = center + Rotate(centerToInset, options.Rotation),
             HalfSize = farthest + new Vector2(Math.Max(cornerRadius, 0)),
             Right = Vector2.UnitX,
             CornerRadii = new Vector4(Math.Max(cornerRadius, 0)),
             KindValues = new Vector4(start.X, start.Y, end.X, end.Y),
             HalfThickness = largestRadius,
+            DistanceRange = centerToInset.X,
+            Deviation = centerToInset.Y,
             Kind = ShapeKind.Triangle
         };
         Add(plane, ref shape, options);

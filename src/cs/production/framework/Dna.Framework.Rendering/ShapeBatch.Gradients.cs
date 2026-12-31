@@ -1,0 +1,87 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public partial struct ShapeBatch
+{
+    private const int HasGradient = 1 << 16;
+    private const int HasBorderGradient = 1 << 17;
+    private const float SmallestSquaredLength = 1e-30f;
+
+    public ShapeGradient AddGradient(in ShapeGradientOptions options)
+    {
+        if (_gradients.Count == _gradients.Capacity)
+        {
+            LogFull();
+            return default;
+        }
+
+        var startToEnd = options.End - options.Start;
+        var isPoint = !(startToEnd.LengthSquared() > SmallestSquaredLength);
+        var endColor = GetOklab(options.EndColor);
+        var gradient = new ShapeGradientValues
+        {
+            StartColor = isPoint && options.Kind != ShapeGradientKind.Conical ? endColor : GetOklab(options.StartColor),
+            EndColor = endColor,
+            Start = options.Start,
+            TowardEnd = isPoint ? Vector2.UnitX : GetTowardEnd(options.Kind, startToEnd),
+            Kind = options.Kind,
+            Repeat = options.Repeat,
+            IsOnShape = options.IsOnShape ? 1 : 0
+        };
+        _ = _gradients.Add(gradient);
+        return new ShapeGradient(_gradients.Count - 1);
+    }
+
+    private static Vector2 GetTowardEnd(ShapeGradientKind kind, Vector2 startToEnd)
+    {
+        return kind switch
+        {
+            ShapeGradientKind.Radial => new Vector2(1 / startToEnd.Length(), 0),
+            ShapeGradientKind.Conical => Vector2.Normalize(startToEnd),
+            _ => startToEnd / startToEnd.LengthSquared()
+        };
+    }
+
+    private static Vector4 GetOklab(Color color)
+    {
+        var linear = color.ToLinear();
+        var longWaves = GetCubeRoot((0.4122214708f * linear.X) + (0.5363325363f * linear.Y) + (0.0514459929f * linear.Z));
+        var mediumWaves = GetCubeRoot((0.2119034982f * linear.X) + (0.6806995451f * linear.Y) + (0.1073969566f * linear.Z));
+        var shortWaves = GetCubeRoot((0.0883024619f * linear.X) + (0.2817188376f * linear.Y) + (0.6299787005f * linear.Z));
+        var lightness = (0.2104542553f * longWaves) + (0.7936177850f * mediumWaves) - (0.0040720468f * shortWaves);
+        var greenToRed = (1.9779984951f * longWaves) - (2.4285922050f * mediumWaves) + (0.4505937099f * shortWaves);
+        var blueToYellow = (0.0259040371f * longWaves) + (0.7827717662f * mediumWaves) - (0.8086757660f * shortWaves);
+        return new Vector4(new Vector3(lightness, greenToRed, blueToYellow) * linear.W, linear.W);
+    }
+
+    private static float GetCubeRoot(float value)
+    {
+        return value > 0 ? Maths.Pow(value, 1 / 3f) : 0;
+    }
+
+    private static Color GetIndexAsColor(int index)
+    {
+        return new Color(
+            (byte)index,
+            (byte)(index >> 8),
+            (byte)(index >> 16),
+            (byte)(index >> 24));
+    }
+
+    private static void SetGradients(ref Shape shape, in ShapeOptions options)
+    {
+        if (options.Gradient.Index > 0)
+        {
+            shape.Color = GetIndexAsColor(options.Gradient.Index);
+            shape.Variant |= HasGradient;
+        }
+
+        if (options.BorderGradient.Index > 0)
+        {
+            shape.BorderColor = GetIndexAsColor(options.BorderGradient.Index);
+            shape.Variant |= HasBorderGradient;
+        }
+    }
+}

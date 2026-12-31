@@ -10,15 +10,18 @@ public partial struct ShapeBatch
 {
     public const int DefaultMaximumShapeCount = 4096;
     public const int DefaultMaximumPlaneCount = 256;
+    public const int DefaultMaximumGradientCount = 256;
 
     internal const int LargestMaximumCount = 1_000_000;
     private const int SlicesPerRing = 16;
 
     private GpuRenderPipeline _pipeline;
+    private GpuRenderPipeline _gradientPipeline;
     private GpuRenderPipeline _pathPipeline;
     private GpuRenderPipeline _taperedPathPipeline;
     private ArrayBounded<Shape> _shapes;
     private ArrayBounded<ShapePlaneAxes> _planes;
+    private ArrayBounded<ShapeGradientValues> _gradients;
     private bool _convertsToLinear;
     private bool _isFullLogged;
 
@@ -35,15 +38,17 @@ public partial struct ShapeBatch
 
     public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
-        return Create(options, "fragmentMain"u8, hasPaths: true);
+        return Create(options, "fragmentMain"u8, isForUi: false);
     }
 
     public void Destroy()
     {
+        _gradients.Destroy();
         _planes.Destroy();
         _shapes.Destroy();
         _taperedPathPipeline.Destroy();
         _pathPipeline.Destroy();
+        _gradientPipeline.Destroy();
         _pipeline.Destroy();
         this = default;
     }
@@ -96,29 +101,12 @@ public partial struct ShapeBatch
         float radius,
         in ShapeOptions options)
     {
-        if (options.Color.A > 0)
-        {
-            AddRectangle(
-                plane,
-                center,
-                new Vector2(radius * 2),
-                radius,
-                options);
-            return;
-        }
-
-        for (var slice = 1; slice <= SlicesPerRing; slice++)
-        {
-            var shape = new Shape
-            {
-                Center = center,
-                HalfSize = new Vector2(radius),
-                Right = Vector2.UnitX,
-                CornerRadii = new Vector4(radius),
-                Variant = slice
-            };
-            Add(plane, ref shape, options);
-        }
+        AddCircle(
+            plane,
+            center,
+            radius,
+            Vector2.Zero,
+            options);
     }
 
     public void AddLine(
@@ -173,7 +161,7 @@ public partial struct ShapeBatch
 
     internal static Result<ShapeBatch> CreateForUi(in ShapeBatchOptions options)
     {
-        return Create(options, "uiFragmentMain"u8, hasPaths: false);
+        return Create(options, "uiFragmentMain"u8, isForUi: true);
     }
 
     internal readonly ShapeFrameDrawer CreateFrameDrawer(
@@ -213,19 +201,22 @@ public partial struct ShapeBatch
     {
         _shapes.Clear();
         _planes.Clear();
+        _gradients.Clear();
         _ = AddPlane(Matrix4x4.Identity);
+        _ = _gradients.Add(default);
     }
 
     private static Result<ShapeBatch> Create(
         in ShapeBatchOptions options,
         StringSpan fragmentEntryPoint,
-        bool hasPaths)
+        bool isForUi)
     {
         var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
         var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
-        if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount)
+        var maximumGradientCount = options.MaximumGradientCount == 0 ? DefaultMaximumGradientCount : options.MaximumGradientCount;
+        if (maximumShapeCount is < 1 or > LargestMaximumCount || maximumPlaneCount is < 1 or > LargestMaximumCount || maximumGradientCount is < 1 or > LargestMaximumCount)
         {
-            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes and as many planes, and {1} shapes and {2} planes were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount);
+            return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} shapes, planes and gradients, and {1} shapes, {2} planes and {3} gradients were asked for."u8, LargestMaximumCount, maximumShapeCount, maximumPlaneCount, maximumGradientCount);
         }
 
         var pipelines = default(ShapeBatch);
@@ -233,7 +224,7 @@ public partial struct ShapeBatch
         var created = pipelines.CreatePipelines(
             shader,
             fragmentEntryPoint,
-            hasPaths,
+            isForUi,
             options);
         shader.Destroy();
         if (created.IsError)
@@ -244,13 +235,17 @@ public partial struct ShapeBatch
 
         var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
         _ = planes.Add(GetAxes(Matrix4x4.Identity));
+        var gradients = ArrayBounded.Create<ShapeGradientValues>(Memory.Allocator, maximumGradientCount + 1);
+        _ = gradients.Add(default);
         return new ShapeBatch
         {
             _pipeline = pipelines._pipeline,
+            _gradientPipeline = pipelines._gradientPipeline,
             _pathPipeline = pipelines._pathPipeline,
             _taperedPathPipeline = pipelines._taperedPathPipeline,
             _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
             _planes = planes,
+            _gradients = gradients,
             _convertsToLinear = options.ColorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb
         };
     }
@@ -320,7 +315,7 @@ public partial struct ShapeBatch
     private Result CreatePipelines(
         GpuShader shader,
         StringSpan fragmentEntryPoint,
-        bool hasPaths,
+        bool isForUi,
         in ShapeBatchOptions options)
     {
         var created = CreatePipeline(
@@ -334,9 +329,20 @@ public partial struct ShapeBatch
             return created.Error;
         }
 
-        if (!hasPaths)
+        if (isForUi)
         {
             return Result.Success;
+        }
+
+        var createdGradient = CreatePipeline(
+            shader,
+            "vertexMain"u8,
+            "gradientFragmentMain"u8,
+            options,
+            out _gradientPipeline);
+        if (createdGradient.IsError)
+        {
+            return createdGradient.Error;
         }
 
         var createdPath = CreatePipeline(
@@ -378,13 +384,15 @@ public partial struct ShapeBatch
         }
 
         var planes = memory.CreateArray<ShapePlaneAxes>(_planes.Count);
+        var gradients = memory.CreateArray<ShapeGradientValues>(_gradients.Count);
         var shapes = memory.CreateArray<Shape>(count);
-        if (!planes.IsAlive || !shapes.IsAlive)
+        if (!planes.IsAlive || !gradients.IsAlive || !shapes.IsAlive)
         {
             return false;
         }
 
         _planes.AsSpan().CopyTo(planes.AsSpan());
+        _gradients.AsSpan().CopyTo(gradients.AsSpan());
         var destination = shapes.AsSpan();
         foreach (var run in runs)
         {
@@ -396,6 +404,7 @@ public partial struct ShapeBatch
         {
             Shapes = shapes.GetGpuSpan(),
             Planes = planes.GetGpuSpan(),
+            Gradients = gradients.GetGpuSpan(),
             WorldToClipRow1 = new Vector4(worldToClip.M11, worldToClip.M12, worldToClip.M13, worldToClip.M14),
             WorldToClipRow2 = new Vector4(worldToClip.M21, worldToClip.M22, worldToClip.M23, worldToClip.M24),
             WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
@@ -417,15 +426,16 @@ public partial struct ShapeBatch
             return count;
         }
 
-        var kind = GetPathKind(first);
-        pipeline = kind switch
+        var shapePipeline = GetPipeline(first);
+        pipeline = shapePipeline switch
         {
-            ShapeKind.PathSegment => _pathPipeline,
-            ShapeKind.PathSegmentTapered => _taperedPathPipeline,
+            ShapePipeline.Gradient => _gradientPipeline,
+            ShapePipeline.Path => _pathPipeline,
+            ShapePipeline.PathTapered => _taperedPathPipeline,
             _ => _pipeline
         };
         var end = first + 1;
-        while (end < count && GetPathKind(end) == kind)
+        while (end < count && GetPipeline(end) == shapePipeline)
         {
             end++;
         }
@@ -433,10 +443,42 @@ public partial struct ShapeBatch
         return end;
     }
 
-    private readonly ShapeKind GetPathKind(int index)
+    private readonly ShapePipeline GetPipeline(int index)
     {
-        var kind = _shapes[index].Kind;
-        return kind is ShapeKind.PathSegment or ShapeKind.PathSegmentTapered ? kind : default;
+        ref readonly var shape = ref _shapes[index];
+        var hasGradient = (shape.Variant & (HasGradient | HasBorderGradient)) != 0;
+        return shape.Kind switch
+        {
+            ShapeKind.PathSegment => ShapePipeline.Path,
+            ShapeKind.PathSegmentTapered => ShapePipeline.PathTapered,
+            _ => hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain
+        };
+    }
+
+    private void AddCircle(
+        ShapePlane plane,
+        Vector2 center,
+        float radius,
+        Vector2 gradientOriginToCenter,
+        in ShapeOptions options)
+    {
+        var isFilled = options.Color.A > 0 || options.Gradient.Index > 0;
+        var firstSlice = isFilled ? 0 : 1;
+        var lastSlice = isFilled ? 0 : SlicesPerRing;
+        for (var slice = firstSlice; slice <= lastSlice; slice++)
+        {
+            var shape = new Shape
+            {
+                Center = center,
+                HalfSize = new Vector2(radius),
+                Right = Vector2.UnitX,
+                CornerRadii = new Vector4(radius),
+                Variant = slice,
+                DistanceRange = gradientOriginToCenter.X,
+                Deviation = gradientOriginToCenter.Y
+            };
+            Add(plane, ref shape, options);
+        }
     }
 
     private void AddRectangle(
@@ -461,7 +503,7 @@ public partial struct ShapeBatch
         ref Shape shape,
         in ShapeOptions options)
     {
-        if (!HasRoom(plane, 1))
+        if (!HasRoom(plane, options, 1))
         {
             return;
         }
@@ -474,10 +516,15 @@ public partial struct ShapeBatch
         shape.BorderWidth = options.BorderWidth;
         shape.WidthUnit = options.WidthUnit;
         shape.PlaneIndex = plane.Index;
+        shape.Hue = options.Rotation;
+        SetGradients(ref shape, options);
         _ = _shapes.Add(shape);
     }
 
-    private bool HasRoom(ShapePlane plane, int count)
+    private bool HasRoom(
+        ShapePlane plane,
+        in ShapeOptions options,
+        int count)
     {
         if (plane.Index < 0)
         {
@@ -487,6 +534,12 @@ public partial struct ShapeBatch
         if (plane.Index >= _planes.Count)
         {
             Checks.Fail("A shape is on a ShapePlane that isn't in this ShapeBatch now: add the planes again after each ShapeBatch.Draw."u8);
+            return false;
+        }
+
+        if (options.Gradient.Index >= _gradients.Count || options.BorderGradient.Index >= _gradients.Count)
+        {
+            Checks.Fail("A shape has a ShapeGradient that isn't in this ShapeBatch now: add the gradients again after each ShapeBatch.Draw."u8);
             return false;
         }
 
@@ -507,6 +560,6 @@ public partial struct ShapeBatch
         }
 
         _isFullLogged = true;
-        Log.Warning("A ShapeBatch has {0} shapes or {1} planes in a frame, as many as it was made for, so it leaves out the rest: give ShapeBatch.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1);
+        Log.Warning("A ShapeBatch has {0} shapes, {1} planes or {2} gradients in a frame, as many as it was made for, so it leaves out the rest: give ShapeBatch.Create a larger count."u8, _shapes.Capacity, _planes.Capacity - 1, _gradients.Capacity - 1);
     }
 }

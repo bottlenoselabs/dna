@@ -31,6 +31,18 @@ struct ShapePlaneAxes
     float4 origin;
 };
 
+struct ShapeGradient
+{
+    float4 startColor;
+    float4 endColor;
+    float2 start;
+    float2 towardEnd;
+    uint kind;
+    uint repeat;
+    uint isOnShape;
+    uint unused;
+};
+
 struct ShapeAxes
 {
     float4 center;
@@ -42,6 +54,7 @@ struct ShapeArguments
 {
     GpuSpan<Shape> shapes;
     GpuSpan<ShapePlaneAxes> planes;
+    GpuSpan<ShapeGradient> gradients;
     float4 worldToClipRow1;
     float4 worldToClipRow2;
     float4 worldToClipRow3;
@@ -69,6 +82,7 @@ struct Rasterized
     nointerpolation float deviation;
     nointerpolation float darkness;
     nointerpolation uint shapeIndex;
+    nointerpolation uint2 gradientIndices;
 };
 
 struct Edge
@@ -155,6 +169,13 @@ struct PathPixel
     float2 acrossPixelY;
 };
 
+struct GradientPosition
+{
+    float2 fromStart;
+    float2 acrossPixelX;
+    float2 acrossPixelY;
+};
+
 struct PathCoverage
 {
     float distance;
@@ -185,6 +206,13 @@ static const uint endCapShift = 6;
 static const uint styleMask = 3;
 static const uint previousStartsStraight = 1 << 8;
 static const uint nextEndsStraight = 1 << 9;
+static const uint radialGradient = 1;
+static const uint conicalGradient = 2;
+static const uint restartedGradient = 1;
+static const uint mirroredGradient = 2;
+static const int sliceMask = 0xFF;
+static const int hasGradient = 1 << 16;
+static const int hasBorderGradient = 1 << 17;
 static const uint pixelsUnit = 0;
 static const float brightestDarkText = 0.5;
 static const float deviationsInShadow = 3;
@@ -293,7 +321,7 @@ float getInnerRadius(Shape shape, float4 center, float4 right, float4 up)
 
 float2 getRingCorner(Shape shape, float2 corner, float4 center, float4 right, float4 up)
 {
-    float2 outward = getDirection(shape.variant - 0.5 + corner.x / 2);
+    float2 outward = getDirection((shape.variant & sliceMask) - 0.5 + corner.x / 2);
     if (corner.y < 0)
     {
         return outward * getInnerRadius(shape, center, right, up);
@@ -1279,6 +1307,8 @@ Rasterized rasterize(Shape shape, uint shapeIndex, ShapeAxes axes, float2 fromCe
     rasterized.deviation = shape.deviation;
     rasterized.darkness = getDarkness(color.rgb);
     rasterized.shapeIndex = shapeIndex;
+    rasterized.gradientIndices.x = (shape.variant & hasGradient) != 0 ? shape.color : 0;
+    rasterized.gradientIndices.y = (shape.variant & hasBorderGradient) != 0 ? shape.borderColor : 0;
     return rasterized;
 }
 
@@ -1294,7 +1324,7 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 
     float2 corner = corners[vertexIndex];
     float2 fromCenter = corner * shape.halfSize;
-    if (shape.variant > 0)
+    if ((shape.variant & sliceMask) > 0)
     {
         fromCenter = getRingCorner(shape, corner, center, right, up);
     }
@@ -1312,6 +1342,104 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
     return rasterize(shape, shapeIndex, axes, fromCenter);
 }
 
+float3 toLinearFromOklab(float3 oklab)
+{
+    float longWaves = oklab.x + 0.3963377774 * oklab.y + 0.2158037573 * oklab.z;
+    float mediumWaves = oklab.x - 0.1055613458 * oklab.y - 0.0638541728 * oklab.z;
+    float shortWaves = oklab.x - 0.0894841775 * oklab.y - 1.2914855480 * oklab.z;
+    float3 waves = float3(longWaves, mediumWaves, shortWaves);
+    float3 light = waves * waves * waves;
+    float red = dot(light, float3(4.0767416621, -3.3077115913, 0.2309699292));
+    float green = dot(light, float3(-1.2684380046, 2.6097574011, -0.3413193965));
+    float blue = dot(light, float3(-0.0041960863, -0.7034186147, 1.7076147010));
+    return saturate(float3(red, green, blue));
+}
+
+GradientPosition getGradientPosition(Shape shape, ShapeGradient gradient, Rasterized rasterized, bool isPath, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float2 right = shape.right;
+    float2 center = shape.center;
+    if (gradient.isOnShape != 0)
+    {
+        float rotation = isPath ? 0 : shape.hue;
+        float2 rotated = float2(cos(rotation), sin(rotation));
+        right = isPath ? float2(1, 0) : float2(dot(right, rotated), rotated.x * right.y - rotated.y * right.x);
+        center = isPath ? 0 : float2(shape.distanceRange, shape.deviation);
+    }
+
+    float2 up = float2(-right.y, right.x);
+    GradientPosition position;
+    position.fromStart = center - gradient.start + right * rasterized.fromCenter.x + up * rasterized.fromCenter.y;
+    position.acrossPixelX = right * acrossPixelX.x + up * acrossPixelX.y;
+    position.acrossPixelY = right * acrossPixelY.x + up * acrossPixelY.y;
+    return position;
+}
+
+float getGradientShare(ShapeGradient gradient, GradientPosition position)
+{
+    float2 fromStart = position.fromStart;
+    float squaredDistance = max(dot(fromStart, fromStart), smallest);
+    float share = dot(fromStart, gradient.towardEnd);
+    float2 steepest = gradient.towardEnd;
+    if (gradient.kind == radialGradient)
+    {
+        float distance = sqrt(squaredDistance);
+        share = distance * gradient.towardEnd.x;
+        steepest = fromStart / distance * gradient.towardEnd.x;
+    }
+    else if (gradient.kind == conicalGradient)
+    {
+        float2 aside = float2(-gradient.towardEnd.y, gradient.towardEnd.x);
+        share = any(fromStart != 0) ? atan2(dot(fromStart, aside), share) / (2 * pi) : 0.5;
+        steepest = float2(-fromStart.y, fromStart.x) / (squaredDistance * 2 * pi);
+    }
+
+    float sharePerPixel = getUnitsAcrossPixel(steepest, position.acrossPixelX, position.acrossPixelY);
+    if (gradient.kind == conicalGradient || gradient.repeat == restartedGradient)
+    {
+        float afterEdge = share - round(share);
+        bool isAtCenter = gradient.kind == radialGradient && share < 0.5;
+        return afterEdge + (isAtCenter ? 0 : saturate(0.5 - afterEdge / min(sharePerPixel, 1)));
+    }
+
+    if (gradient.repeat == mirroredGradient)
+    {
+        float mirrored = abs(share - 2 * round(share / 2));
+        return lerp(mirrored, 0.5, saturate(sharePerPixel - 1));
+    }
+
+    return saturate(0.5 + (share - 0.5) / max(sharePerPixel, 1));
+}
+
+float4 getShapeGradientColor(uint gradientIndex, Shape shape, Rasterized rasterized, bool isPath, float2 acrossPixelX, float2 acrossPixelY)
+{
+    ShapeGradient gradient = drawing.gradients[gradientIndex];
+    GradientPosition position = getGradientPosition(shape, gradient, rasterized, isPath, acrossPixelX, acrossPixelY);
+    float4 mixed = lerp(gradient.startColor, gradient.endColor, getGradientShare(gradient, position));
+    float3 linearColor = toLinearFromOklab(mixed.rgb / max(mixed.a, smallest));
+    return float4(drawing.convertsToLinear != 0 ? linearColor : toSrgb(linearColor), mixed.a);
+}
+
+void setGradientColors(inout Rasterized rasterized, bool isPath, float2 acrossPixelX, float2 acrossPixelY)
+{
+    uint2 indices = rasterized.gradientIndices;
+    if (all(indices == 0))
+    {
+        return;
+    }
+
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    if (indices.x != 0)
+    {
+        rasterized.color = getShapeGradientColor(indices.x, shape, rasterized, isPath, acrossPixelX, acrossPixelY);
+    }
+
+    if (indices.y != 0)
+    {
+        rasterized.borderColor = getShapeGradientColor(indices.y, shape, rasterized, isPath, acrossPixelX, acrossPixelY);
+    }
+}
+
 float4 getBorderedColor(Rasterized rasterized, float distance, float unitsPerPixel, float coverage)
 {
     float borderPixels = rasterized.widthUnit == pixelsUnit ? rasterized.borderWidth : rasterized.borderWidth / unitsPerPixel;
@@ -1321,11 +1449,16 @@ float4 getBorderedColor(Rasterized rasterized, float distance, float unitsPerPix
     return float4(blended / max(opacity, smallest), opacity * coverage);
 }
 
-float4 getColor(Rasterized rasterized, bool isForUi)
+float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients)
 {
     float2 acrossPixelX = ddx(rasterized.fromCenter);
     float2 acrossPixelY = ddy(rasterized.fromCenter);
     float mostUnitsPerPixel = length(float4(acrossPixelX, acrossPixelY));
+    if (hasGradients)
+    {
+        setGradientColors(rasterized, false, acrossPixelX, acrossPixelY);
+    }
+
     if (rasterized.kind == rectangleKind && isAwayFromEdges(rasterized, mostUnitsPerPixel))
     {
         return rasterized.color;
@@ -1381,13 +1514,19 @@ float4 getColor(Rasterized rasterized, bool isForUi)
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getColor(rasterized, false);
+    return getColor(rasterized, false, false);
+}
+
+[shader("fragment")]
+float4 gradientFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return getColor(rasterized, false, true);
 }
 
 [shader("fragment")]
 float4 uiFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getColor(rasterized, true);
+    return getColor(rasterized, true, false);
 }
 
 Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)
@@ -1423,12 +1562,15 @@ Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)
 
 float4 getPathColor(Rasterized rasterized, bool isTapered)
 {
+    float2 acrossPixelX = ddx(rasterized.fromCenter);
+    float2 acrossPixelY = ddy(rasterized.fromCenter);
     PathCoverage path = getPathCoverage(rasterized, isTapered);
     if (!path.isDrawnByThis)
     {
         return 0;
     }
 
+    setGradientColors(rasterized, true, acrossPixelX, acrossPixelY);
     float coverage = clamp(0.5 - path.distance, 0, saturate(2 * path.halfWidth / path.unitsPerPixel));
     return getBorderedColor(rasterized, path.distance, path.unitsPerPixel, coverage);
 }

@@ -6,7 +6,8 @@ namespace bottlenoselabs.Dna.Examples.Shapes;
 internal static partial class Gallery
 {
     private const int ColumnCount = 12;
-    private const int LooksPerShape = 3;
+    private const int LooksPerShape = 4;
+    private const int GradientLook = 3;
     private const int RowCount = 2 * LooksPerShape;
     private const int ShapeCount = ColumnCount * RowCount / LooksPerShape;
     private const float Radius = 0.36f;
@@ -24,18 +25,28 @@ internal static partial class Gallery
 
     public static void Add(ref ShapeBatch shapes, float rotation)
     {
+        var borderGradient = AddBorderGradient(ref shapes, false);
+        Span<ShapeGradient> gradients = [AddGradient(ref shapes, ShapeGradientKind.Linear, false), AddGradient(ref shapes, ShapeGradientKind.Radial, false), AddGradient(ref shapes, ShapeGradientKind.Conical, false)];
+        var seeThroughGradient = AddGradient(ref shapes, ShapeGradientKind.Linear, true);
+        var seeThroughBorderGradient = AddBorderGradient(ref shapes, true);
         for (var index = 0; index < ShapeCount; index++)
         {
+            var isSeeThrough = index == SeeThroughShape;
+            var shapeGradient = isSeeThrough ? seeThroughGradient : gradients[index % gradients.Length];
+            var shapeBorderGradient = isSeeThrough ? seeThroughBorderGradient : borderGradient;
             for (var look = 0; look < LooksPerShape; look++)
             {
                 var column = index % ColumnCount;
                 var row = (index / ColumnCount * LooksPerShape) + look;
                 var center = new Vector2(column - ((ColumnCount - 1) / 2f), ((RowCount - 1) / 2f) - row);
+                var options = look == GradientLook
+                    ? CreateGradientLook(shapeGradient, shapeBorderGradient, rotation)
+                    : CreateLook(look, rotation);
                 AddShape(
                     ref shapes,
                     index,
                     center,
-                    CreateLook(look, rotation));
+                    options);
             }
         }
     }
@@ -52,6 +63,57 @@ internal static partial class Gallery
             WidthUnit = ShapeWidthUnit.Plane,
             Rotation = rotation
         };
+    }
+
+    private static ShapeOptions CreateGradientLook(
+        ShapeGradient gradient,
+        ShapeGradient borderGradient,
+        float rotation)
+    {
+        return new ShapeOptions
+        {
+            Gradient = gradient,
+            BorderGradient = borderGradient,
+            BorderWidth = BorderWidth,
+            WidthUnit = ShapeWidthUnit.Plane,
+            Rotation = rotation
+        };
+    }
+
+    private static ShapeGradient AddGradient(
+        ref ShapeBatch shapes,
+        ShapeGradientKind kind,
+        bool isSeeThrough)
+    {
+        var startColor = Color.FromHex("#4c9dff"u8);
+        var endColor = Color.FromHex("#ff5c8a"u8);
+        var isLinear = kind == ShapeGradientKind.Linear;
+        var gradient = new ShapeGradientOptions
+        {
+            Kind = kind,
+            Repeat = kind == ShapeGradientKind.Radial ? ShapeGradientRepeat.Mirror : ShapeGradientRepeat.None,
+            Start = isLinear ? new Vector2(-Radius, 0) : Vector2.Zero,
+            End = new Vector2(isLinear ? Radius : Radius / 2, 0),
+            StartColor = isSeeThrough ? Fade(startColor) : startColor,
+            EndColor = isSeeThrough ? Fade(endColor) : endColor,
+            IsOnShape = true
+        };
+        return shapes.AddGradient(gradient);
+    }
+
+    private static ShapeGradient AddBorderGradient(ref ShapeBatch shapes, bool isSeeThrough)
+    {
+        var startColor = Color.FromHex("#ffb454"u8);
+        var endColor = Color.FromHex("#fff3d6"u8);
+        var gradient = new ShapeGradientOptions
+        {
+            Start = new Vector2(0, -Radius),
+            End = new Vector2(0, Radius),
+            StartColor = isSeeThrough ? Fade(startColor) : startColor,
+            EndColor = isSeeThrough ? Fade(endColor) : endColor,
+            IsOnShape = true
+        };
+        return shapes.AddGradient(gradient);
     }
 
     private static void AddShape(
