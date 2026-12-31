@@ -8,7 +8,6 @@ internal static partial class GpuBackendVulkan
     private const int MaximumSwapchainImageCount = 16;
     private const int AcquireSemaphoreCount = MaximumSwapchainImageCount + 1;
     private const int MaximumSurfaceFormatCount = 64;
-    private const int NoImage = -1;
     private const uint PresentSourceLayout = 1000001002;
     private const uint SrgbNonlinearColorSpace = 0;
     private const uint FifoPresentMode = 2;
@@ -16,6 +15,8 @@ internal static partial class GpuBackendVulkan
     private const uint ExclusiveSharing = 0;
     private const uint UndefinedExtent = uint.MaxValue;
     private const ulong AcquireTimeout = 1_000_000_000;
+    private const int NotReadyResult = 1;
+    private const int TimeoutResult = 2;
     private const int SuboptimalResult = 1000001003;
     private const int OutOfDateResult = -1000001004;
 
@@ -29,8 +30,6 @@ internal static partial class GpuBackendVulkan
     private static ArrayBounded<VulkanSwapchainImage> _swapchainImages;
     private static ArrayBounded<VulkanAcquireSemaphore> _acquireSemaphores;
     private static int _nextAcquireSemaphore;
-    private static int _acquiredImage;
-    private static int _acquiredSemaphore;
     private static bool _isSwapchainOutOfDate;
 
     public static bool Acquire(
@@ -48,15 +47,18 @@ internal static partial class GpuBackendVulkan
         {
             _drawableWidth = (uint)width;
             _drawableHeight = (uint)height;
-            _isSwapchainOutOfDate |= _drawableWidth != _swapchainWidth || _drawableHeight != _swapchainHeight;
+            if (_drawableWidth != _swapchainWidth || _drawableHeight != _swapchainHeight)
+            {
+                Volatile.Write(ref _isSwapchainOutOfDate, true);
+            }
         }
 
-        if ((_swapchain == 0 || _isSwapchainOutOfDate) && !RecreateSwapchain())
+        if ((_swapchain == 0 || Volatile.Read(ref _isSwapchainOutOfDate)) && !RecreateSwapchain())
         {
             return false;
         }
 
-        var result = AcquireImage(out var imageIndex, out var semaphoreIndex);
+        var result = AcquireNextImage(out var imageIndex, out var semaphoreIndex);
         if (result == OutOfDateResult)
         {
             if (!RecreateSwapchain())
@@ -64,7 +66,7 @@ internal static partial class GpuBackendVulkan
                 return false;
             }
 
-            result = AcquireImage(out imageIndex, out semaphoreIndex);
+            result = AcquireImage(AcquireTimeout, out imageIndex, out semaphoreIndex);
         }
 
         if (result == SuboptimalResult)
@@ -76,12 +78,12 @@ internal static partial class GpuBackendVulkan
             return false;
         }
 
-        _acquiredImage = (int)imageIndex;
-        _acquiredSemaphore = semaphoreIndex;
         ref var image = ref _swapchainImages[(int)imageIndex];
+        image.AcquireNumber = semaphoreIndex + 1;
         state.Image = image.Image;
         state.View = image.View;
         state.SwapchainImage = imageIndex;
+        state.AcquireNumber = image.AcquireNumber;
         state.IsSwapchain = true;
         state.Width = (int)_swapchainWidth;
         state.Height = (int)_swapchainHeight;
@@ -92,16 +94,18 @@ internal static partial class GpuBackendVulkan
 
     public static void ReleaseFrame(in GpuTextureState state)
     {
-        if (!state.IsSwapchain || _acquiredImage == NoImage || _acquiredImage != (int)state.SwapchainImage)
+        if (!state.IsSwapchain || _swapchainImages[(int)state.SwapchainImage].AcquireNumber != state.AcquireNumber)
         {
             return;
         }
 
-        ref var image = ref _swapchainImages[_acquiredImage];
+        ref var image = ref _swapchainImages[(int)state.SwapchainImage];
+        ref var acquire = ref _acquireSemaphores[state.AcquireNumber - 1];
+        image.AcquireNumber = 0;
         Span<VkCommandBufferSubmitInfo> commandInfos = stackalloc VkCommandBufferSubmitInfo[2];
         commandInfos[0] = ToCommandInfo(image.PrepareCommands);
         commandInfos[1] = ToCommandInfo(image.PresentCommands);
-        var waitInfo = ToSemaphoreInfo(_acquireSemaphores[_acquiredSemaphore].Semaphore, 0);
+        var waitInfo = ToSemaphoreInfo(acquire.Semaphore, 0);
         var signalInfo = ToSemaphoreInfo(image.PresentSemaphore, 0);
         fixed (VkCommandBufferSubmitInfo* commandInfosPointer = commandInfos)
         {
@@ -121,7 +125,7 @@ internal static partial class GpuBackendVulkan
                 _ = VulkanFunctions.QueueSubmit2(Vulkan.Queue, 1, &submitInfo, 0);
             }
 
-            _ = Present(image.PresentSemaphore, (uint)_acquiredImage);
+            _ = Present(image.PresentSemaphore, state.SwapchainImage);
             unsafe
             {
                 _ = VulkanFunctions.QueueWaitIdle(Vulkan.Queue);
@@ -130,8 +134,7 @@ internal static partial class GpuBackendVulkan
             _queueLock.Exit();
         }
 
-        _acquireSemaphores[_acquiredSemaphore].WaitingTimeline = 0;
-        _acquiredImage = NoImage;
+        acquire.WaitingTimeline = 0;
     }
 
     public static void SubmitAndPresent(
@@ -143,7 +146,8 @@ internal static partial class GpuBackendVulkan
     {
         AddTime(commands, completionValue);
         ref var image = ref _swapchainImages[(int)frame.SwapchainImage];
-        ref var acquire = ref _acquireSemaphores[_acquiredSemaphore];
+        ref var acquire = ref _acquireSemaphores[frame.AcquireNumber - 1];
+        image.AcquireNumber = 0;
         Span<VkCommandBufferSubmitInfo> commandInfos = stackalloc VkCommandBufferSubmitInfo[3];
         commandInfos[0] = ToCommandInfo(image.PrepareCommands);
         commandInfos[1] = ToCommandInfo(commands.CommandBuffer);
@@ -178,10 +182,9 @@ internal static partial class GpuBackendVulkan
 
         acquire.WaitingTimeline = completion.Semaphore;
         acquire.WaitingValue = completionValue;
-        _acquiredImage = NoImage;
         if (presented is OutOfDateResult or SuboptimalResult)
         {
-            _isSwapchainOutOfDate = true;
+            Volatile.Write(ref _isSwapchainOutOfDate, true);
         }
     }
 
@@ -189,7 +192,6 @@ internal static partial class GpuBackendVulkan
     {
         error = default;
         _swapchainFormat = format;
-        _acquiredImage = NoImage;
         _swapchainImages = ArrayBounded.Create<VulkanSwapchainImage>(Memory.Allocator, MaximumSwapchainImageCount);
         _acquireSemaphores = ArrayBounded.Create<VulkanAcquireSemaphore>(Memory.Allocator, AcquireSemaphoreCount);
         if (!_swapchainImages.IsAlive || !_acquireSemaphores.IsAlive)
@@ -253,8 +255,6 @@ internal static partial class GpuBackendVulkan
         _swapchainImages = default;
         _acquireSemaphores = default;
         _nextAcquireSemaphore = 0;
-        _acquiredImage = NoImage;
-        _acquiredSemaphore = 0;
         _isSwapchainOutOfDate = false;
     }
 
@@ -281,7 +281,29 @@ internal static partial class GpuBackendVulkan
         return false;
     }
 
-    private static int AcquireImage(out uint imageIndex, out int semaphoreIndex)
+    private static int AcquireNextImage(out uint imageIndex, out int semaphoreIndex)
+    {
+        if (!Jobs.IsDrawing)
+        {
+            return AcquireImage(AcquireTimeout, out imageIndex, out semaphoreIndex);
+        }
+
+        _queueLock.Enter();
+        var result = AcquireImage(0, out imageIndex, out semaphoreIndex);
+        _queueLock.Exit();
+        if (result is not (NotReadyResult or TimeoutResult))
+        {
+            return result;
+        }
+
+        Jobs.WaitForDraw();
+        return AcquireImage(AcquireTimeout, out imageIndex, out semaphoreIndex);
+    }
+
+    private static int AcquireImage(
+        ulong timeout,
+        out uint imageIndex,
+        out int semaphoreIndex)
     {
         semaphoreIndex = _nextAcquireSemaphore;
         ref var acquire = ref _acquireSemaphores[semaphoreIndex];
@@ -290,7 +312,7 @@ internal static partial class GpuBackendVulkan
         int result;
         unsafe
         {
-            result = VulkanFunctions.AcquireNextImage(Vulkan.Device, _swapchain, AcquireTimeout, acquire.Semaphore, 0, &index);
+            result = VulkanFunctions.AcquireNextImage(Vulkan.Device, _swapchain, timeout, acquire.Semaphore, 0, &index);
         }
 
         imageIndex = index;
@@ -346,6 +368,7 @@ internal static partial class GpuBackendVulkan
 
     private static bool RecreateSwapchain()
     {
+        Jobs.WaitForDraw();
         var capabilities = default(VkSurfaceCapabilities);
         unsafe
         {

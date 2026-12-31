@@ -38,7 +38,7 @@ filling.Wait();
 
 - **`Schedule`** runs an `IJob` once, and **`ScheduleBatches`** splits an `IJobBatch`'s items into batches. Both can start after another job, and `Jobs.Combine` makes one job of two.
 - **`Wait`** returns when the job is done. A job can wait too: with Zero C#, its worker runs other jobs meanwhile, and the job may go on on another thread.
-- **A job belongs to the stage of the frame that schedules it:** the update until [`frame.EndUpdate`](01-game.md), or drawing from `frame.BeginDraw` to `frame.End`. A stage isn't done until its jobs are, so they can use the frame's memory.
+- **A job belongs to the stage of the frame that schedules it:** the update until [`frame.EndUpdate`](01-game.md), or drawing, from `frame.BeginDraw` to `frame.End` or in a [draw job](01-game.md#drawing-beside-the-next-update). A stage isn't done until its jobs are, so they can use the frame's memory.
 - **A job that's scheduled outside of a stage, such as between two frames, can take many frames.** It runs when no frame's job is ready, and can't use a frame's memory. Wait for it in a set step, so that a replay stays the same.
 - **A batch that runs isn't interrupted,** so split long work into short ones.
 - **A signal is for what isn't a job,** such as something that the game loop finds out later. Make it with `Jobs.CreateSignal`, wait for its `Job`, and call `Send` from any thread. A stage can't end while one of its jobs waits for a signal that isn't sent, and neither can the game.

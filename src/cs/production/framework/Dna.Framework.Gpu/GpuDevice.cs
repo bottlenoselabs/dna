@@ -106,6 +106,7 @@ public static class GpuDevice
 
     public static void WaitIdle()
     {
+        Jobs.WaitForDraw();
         GpuBackend.WaitIdle();
     }
 

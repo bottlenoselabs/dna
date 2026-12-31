@@ -441,6 +441,7 @@
           "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.HotReload": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Jobs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",

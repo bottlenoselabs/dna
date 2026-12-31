@@ -48,10 +48,41 @@ internal struct MyGame : IApp
 - When the game's `Run` returns, `App.Run` shuts everything down, and returns the same number. It's the program's exit code, where 0 means that all went well.
 - `BeginFrame` gives the next frame. It returns `false` when the player closes the window or quits.
 - `TryGetRenderTarget` gives the texture to draw to. It returns `false` while the player can't see the window, such as when it's minimized or covered. In a [replay](02-input.md#recording-and-replaying), it's as in the recording. `Commands` can still be used, for work that doesn't draw to the window.
-- `MemoryCpu` is for what the game makes in this frame and uses later in it, such as text. It makes the same collections as a [stack](05-collections.md#arrays-on-a-stack), for the game's thread, and is emptied when the frame is finished, so nothing in it needs a `Destroy`. What the GPU reads goes in [`MemoryGpu`](08-gpu.md#the-frames-gpu-memory).
+- `MemoryCpu` is for what the game makes in this frame and uses later in it, such as text. It makes the same collections as a [stack](05-collections.md#arrays-on-a-stack), for the thread that updates or draws the frame, and is emptied when the frame is finished, so nothing in it needs a `Destroy`. What the GPU reads goes in [`MemoryGpu`](08-gpu.md#the-frames-gpu-memory).
 - `ElapsedTime` is how long it's been since the last frame. See [Time](03-time.md) to move the game with it.
 - `EndUpdate` says that the frame's steps are done, and waits for the [jobs](11-workers.md#jobs) that they left running. `BeginDraw` then starts drawing. A game that schedules no jobs can go without both.
-- `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End`, also before a `continue`.
+- `Draw` ends the frame too, and [draws it beside the next update](#drawing-beside-the-next-update).
+- `End` shows the frame. Each `BeginFrame` that returns `true` needs an `End` or a `Draw`, also before a `continue`.
+
+## Drawing beside the next update
+
+A game that takes long to draw can do so in a job, while its thread goes on with the next frame's update:
+
+```csharp
+internal readonly struct DrawingBees : IDrawJob
+{
+    public ArrayFrozen<Bee> Bees { get; init; }
+
+    public void Draw(in DrawFrame frame)
+    {
+        if (frame.TryGetRenderTarget(out var renderTarget))
+        {
+            DrawBees(frame.Commands, renderTarget);
+        }
+    }
+}
+```
+
+```csharp
+var drawing = new DrawingBees { Bees = CopyBees(frame.MemoryCpu) };
+frame.Draw(drawing);
+```
+
+- **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World`, the `Ui`, a `ShapeBatch` or DNA Engine 2D's `Renderer`.
+- **The frames are drawn one at a time, in order.** `Draw` waits for the last frame's.
+- **It helps when both take long.** A frame then takes about as long as the longer of the two, not as both together. `src/cs/examples/Swarm` does it both ways, and logs how long a frame takes when you press Space.
+- **Call `GpuDevice.WaitIdle` before you destroy what it draws with.** It waits for the draw job too.
+- **Without workers, or in a browser,** the frame is drawn before `Draw` returns. In [DNA Studio](18-studio.md), the next frame waits until it's drawn.
 
 ## Its id
 

@@ -7,4 +7,5 @@ internal struct AppFrameMemory
 {
     public long FrameNumber;
     public MemoryStack Stack;
+    public MemoryStack EventsStack;
 }

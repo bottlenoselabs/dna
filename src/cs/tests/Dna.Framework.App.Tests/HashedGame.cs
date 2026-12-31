@@ -7,6 +7,8 @@ internal struct HashedGame : IApp
 {
     public static bool IsHashing { get; set; } = true;
 
+    public static bool IsDrawnInAJob { get; set; }
+
     public static long DifferentFrame { get; set; }
 
     public static long DifferentWorldFrame { get; set; }
@@ -38,6 +40,12 @@ internal struct HashedGame : IApp
                 frame.AddToStateHash(FrameCount);
                 frame.AddToStateHash<int>(scores);
                 frame.AddToStateHash(world);
+            }
+
+            if (IsDrawnInAJob)
+            {
+                frame.Draw(default(NothingDrawn));
+                continue;
             }
 
             frame.End();

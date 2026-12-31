@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/examples/">
     <Project Path="examples/Shapes/Examples.Shapes.csproj" />
+    <Project Path="examples/Swarm/Examples.Swarm.csproj" />
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
   </Folder>
   <Folder Name="/games/">

@@ -3,6 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.App")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Entities")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Gpu")]
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Multiplayer.Tests")]

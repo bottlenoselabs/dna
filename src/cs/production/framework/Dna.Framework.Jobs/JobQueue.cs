@@ -11,4 +11,5 @@ internal struct JobQueue
     public int ReadyCount;
     public int UnfinishedCount;
     public int EndSlot;
+    public int EndCount;
 }

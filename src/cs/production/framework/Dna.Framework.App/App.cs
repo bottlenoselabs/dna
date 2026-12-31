@@ -20,6 +20,7 @@ public static class App
     private static GpuTimeline _finishedFrames;
     private static long _frameNumber;
     private static bool _isFrameBegun;
+    private static long _drawnFrameNumber;
     private static long _frameTimestamp;
     private static long _firstFrameTimestamp;
     private static TimeSpan _frameTime;
@@ -152,6 +153,10 @@ public static class App
         {
             ReadGpuTimes();
         }
+        else
+        {
+            Jobs.WaitForDraw();
+        }
 
         return isBegun;
     }
@@ -182,9 +187,19 @@ public static class App
         return ref GetRecord(number);
     }
 
-    internal static MemoryStack GetStack(long number)
+    internal static ref AppFrameState GetDrawnFrame(long number)
     {
-        ref var frame = ref GetFrame(number);
+        if (number == 0 || Volatile.Read(ref _drawnFrameNumber) != number)
+        {
+            Checks.Fail("A DrawFrame was used after its Draw returned."u8);
+            return ref Unsafe.NullRef<AppFrameState>();
+        }
+
+        return ref GetRecord(number);
+    }
+
+    internal static MemoryStack GetStack(ref AppFrameState frame)
+    {
         if (Unsafe.IsNullRef(ref frame))
         {
             return default;
@@ -219,8 +234,46 @@ public static class App
             return;
         }
 
+        FinishLastDraw(number);
         Jobs.EnterStage(FrameStage.Draw);
         Profiler.BeginStage(ProfilerStage.Draw);
+    }
+
+    internal static void DrawFrame<TDraw>(long number, in TDraw draw)
+        where TDraw : unmanaged, IDrawJob
+    {
+        if (!IsBegun(number) || Jobs.CurrentStage == FrameStage.Draw)
+        {
+            Checks.Fail("A frame's Draw was called twice, after its BeginDraw, or after the frame was ended."u8);
+            return;
+        }
+
+        Profiler.Begin("App.EndFrame"u8);
+        var kept = GetStack(ref GetFrame(number)).CreateArrayFrozen<TDraw>(1);
+        kept[0] = draw;
+        EndUpdateAndKeepState(number);
+        var job = new AppDrawJob<TDraw>
+        {
+            FrameNumber = number,
+            Draw = kept
+        };
+        Volatile.Write(ref _drawnFrameNumber, number);
+        Jobs.ScheduleDraw(job, JobTypeName<TDraw>.Value);
+        FullScreenSetting.KeepIfChanged();
+        Profiler.End();
+    }
+
+    internal static void RunDraw<TDraw>(long number, in TDraw draw)
+        where TDraw : unmanaged, IDrawJob
+    {
+        ref var frame = ref GetRecord(number);
+        frame.DrawStartTicks = Stopwatch.GetTimestamp();
+        draw.Draw(new DrawFrame(number));
+        Jobs.WaitForTheDrawsJobs();
+        Volatile.Write(ref _drawnFrameNumber, 0);
+        Submit(ref frame);
+        frame.DrawEndTicks = Stopwatch.GetTimestamp();
+        ShowFrame(frame);
     }
 
     internal static void EndFrame(long number)
@@ -260,8 +313,8 @@ public static class App
         var memoryIndex = GetRecord(_frameNumber).MemoryIndex;
         Profiler.MarkFrame(
             _frameNumber + 1,
-            ref _frameMemories[memoryIndex].Stack,
-            GetFrameAllocator(memoryIndex));
+            ref _frameMemories[memoryIndex].EventsStack,
+            _keptFramesAllocator);
     }
 
     private static MemoryAllocator GetFrameAllocator(int memoryIndex)
@@ -282,6 +335,11 @@ public static class App
         if (memory.Stack.IsAlive)
         {
             memory.Stack.Clear();
+        }
+
+        if (memory.EventsStack.IsAlive)
+        {
+            memory.EventsStack.Clear();
         }
 
         return index;
@@ -314,6 +372,11 @@ public static class App
             Profiler.BeginStage(ProfilerStage.GpuWait);
             _finishedFrames.Wait((ulong)record.Number);
             Profiler.EndStage(ProfilerStage.GpuWait);
+        }
+
+        if (StudioView.IsAlive)
+        {
+            Jobs.WaitForDraw();
         }
 
         PumpBrowserEvents();
@@ -406,12 +469,13 @@ public static class App
             Commands = record.CommandPool.Begin(Profiler.IsRecording),
             SwapchainFrame = swapchainFrame,
             RenderTarget = GetRenderTarget(swapchainFrame, record.RenderTexture),
+            MinimumFrameTime = _pacing.MinimumFrameTime,
             IsStateChecked = _recording.IsAlive || _replay.IsAlive
         };
         _frameNumber = frameNumber;
         _isFrameBegun = true;
         PumpBrowserEvents();
-        record.InputEvents = Input.TakeEvents(GetStack(frameNumber));
+        record.InputEvents = Input.TakeEvents(GetStack(ref record));
         Profiler.MarkInput();
         Profiler.BeginStage(ProfilerStage.Update);
         Jobs.EnterStage(FrameStage.Update);
@@ -458,10 +522,49 @@ public static class App
             return;
         }
 
+        EndUpdateAndKeepState(number);
+        ref var frame = ref GetRecord(number);
+        Submit(ref frame);
+        Profiler.EndStage(ProfilerStage.Draw);
+        ShowFrame(frame);
+    }
+
+    private static void EndUpdateAndKeepState(long number)
+    {
         Jobs.EnterStage(FrameStage.None);
         Profiler.EndStage(ProfilerStage.Update);
+        FinishLastDraw(number);
         _isFrameBegun = false;
         ref var frame = ref GetRecord(number);
+        if (_recording.IsAlive && frame.IsStateHashed)
+        {
+            _recording.WriteState(frame.StateHash);
+        }
+
+        if (_replay.IsAlive)
+        {
+            CheckReplayState(frame);
+        }
+    }
+
+    private static void FinishLastDraw(long number)
+    {
+        Jobs.WaitForDraw();
+        ref var last = ref GetRecord(number - 1);
+        if (last.DrawEndTicks == 0)
+        {
+            return;
+        }
+
+        Profiler.SetStageTime(
+            last.Number,
+            ProfilerStage.Draw,
+            last.DrawStartTicks,
+            last.DrawEndTicks);
+    }
+
+    private static void Submit(ref AppFrameState frame)
+    {
         if (_replayView.IsAlive && frame.SwapchainFrame.IsAcquired)
         {
             _replayView.Draw(
@@ -478,33 +581,25 @@ public static class App
                 frame.Commands,
                 frame.SwapchainFrame,
                 _finishedFrames,
-                (ulong)number,
-                _pacing.MinimumFrameTime);
+                (ulong)frame.Number,
+                frame.MinimumFrameTime);
         }
         else
         {
-            GpuDevice.Submit(frame.Commands, _finishedFrames, (ulong)number);
+            GpuDevice.Submit(frame.Commands, _finishedFrames, (ulong)frame.Number);
         }
 
-        Profiler.EndStage(ProfilerStage.Draw);
+        StudioView.Submit(frame.Number);
+    }
 
-        StudioView.Submit(number);
-        if (_recording.IsAlive && frame.IsStateHashed)
-        {
-            _recording.WriteState(frame.StateHash);
-        }
-
-        if (_replay.IsAlive)
-        {
-            CheckReplayState(frame);
-        }
-
+    private static void ShowFrame(in AppFrameState frame)
+    {
         if (_hasWindow)
         {
             Display.WakeToChange();
         }
 
-        if (_frameImages.IsDue(number) && frame.RenderTarget.IsAlive)
+        if (_frameImages.IsDue(frame.Number) && frame.RenderTarget.IsAlive)
         {
             WriteImage(frame);
         }
@@ -895,6 +990,7 @@ public static class App
             foreach (ref var memory in _frameMemories.AsSpan())
             {
                 memory.Stack.Destroy();
+                memory.EventsStack.Destroy();
             }
         }
 
@@ -999,6 +1095,7 @@ public static class App
     private static void AbandonFrame()
     {
         Jobs.EnterStage(FrameStage.None);
+        Jobs.WaitForDraw();
         _isFrameBegun = false;
         ref var frame = ref GetRecord(_frameNumber);
         frame.Commands.Abandon();
@@ -1050,6 +1147,7 @@ public static class App
         _frames = default;
         _finishedFrames = default;
         _frameNumber = 0;
+        _drawnFrameNumber = 0;
         _frameTimestamp = 0;
         _firstFrameTimestamp = 0;
         _frameTime = default;
