@@ -7,26 +7,29 @@ public static partial class DevUi
 {
     private static void UpdatePause(ref DevUiState state, ref StepClock clock)
     {
-        ref var timeline = ref state.Timeline;
-        timeline.IsPausedByTimeline &= clock.IsPaused;
-        var isSwitched = timeline.IsPauseSwitched && !Multiplayer.IsClient;
-        var isLeftPaused = !timeline.IsShown && timeline.IsPausedByTimeline;
+        ref var pause = ref state.Pause;
+        var isOpen = state.Menu.IsShown || state.Timeline.IsShown;
+        pause.IsPausedByDevUi &= clock.IsPaused;
+        var isSwitched = isOpen && pause.IsSwitched && !Multiplayer.IsClient;
+        var isLeftPaused = !isOpen && pause.IsPausedByDevUi;
         if (isSwitched || isLeftPaused)
         {
             clock.IsPaused = !clock.IsPaused;
-            timeline.IsPausedByTimeline = clock.IsPaused;
+            pause.IsPausedByDevUi = clock.IsPaused;
+        }
+
+        pause.IsSwitched = false;
+        pause.IsGamePaused = clock.IsPaused;
+        if (!state.Timeline.IsShown)
+        {
+            return;
         }
 
         if (isSwitched && !clock.IsPaused && state.Trap.Rate != DevUiTrapRate.Off)
         {
-            LetGo(ref timeline);
+            LetGo(ref state.Timeline);
         }
 
-        timeline.IsPauseSwitched = false;
-        timeline.IsGamePaused = clock.IsPaused;
-        if (timeline.IsShown)
-        {
-            HoldShownFrame(timeline);
-        }
+        HoldShownFrame(state.Timeline);
     }
 }

@@ -117,7 +117,7 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenACaughtFrame_WhenTheTimelineCloses_ThenTheGameRunsWithTheTrapsRowShown()
+    public void GivenACaughtFrame_WhenTheTimelineCloses_ThenTheTrapsRowIsShownAndTheGameStaysPaused()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
@@ -126,9 +126,28 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Grave);
         RunFrameWithTrap(Slow);
 
-        Assert.False(_clock.IsPaused);
+        Assert.True(_clock.IsPaused);
         Assert.False(DevUi.State.Timeline.IsShown);
-        Assert.Contains("ProfiletrapBelow30FPSPausesonaslowframe", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("ProfiletrapBelow30FPSThegameispaused.", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenTheTrapsRowAfterACatch_WhenTheMenuClosesInASlowGame_ThenTheGameRunsUntilItsNextSlowFrame()
+    {
+        InitializeOrSkip();
+        SetTrap(BelowAcceptable);
+        RunFrameWithTrap(Slow);
+        _ = Down(Key.Grave);
+        RunFrameWithTrap(Slow);
+
+        _ = Down(Key.Grave);
+        RunFrameWithTrap(Slow);
+        var isRunning = !_clock.IsPaused && !DevUi.State.Timeline.IsShown;
+        RunFrameWithTrap(Slow);
+
+        Assert.True(isRunning);
+        Assert.True(_clock.IsPaused);
+        Assert.True(DevUi.State.Timeline.IsShown);
     }
 
     [Fact]
@@ -170,6 +189,26 @@ public sealed partial class DevUiTimelineTests
         Assert.True(isRunning);
         Assert.True(_clock.IsPaused);
         Assert.True(DevUi.State.Timeline.FrameNumber > caught);
+    }
+
+    [Fact]
+    public void GivenATrapAndASelectedBlock_WhenPPausesTheGame_ThenTheBlockStaysSelected()
+    {
+        InitializeOrSkip();
+        SetTrap(BelowAcceptable);
+        OpenTimeline();
+        MarkFrame(16);
+        AddBlock("Step"u8, 0, 7, 0);
+        RunFrameWithTrap(Quick);
+        _ = Down(Key.RightArrow);
+        var wasSelected = DevUi.State.Timeline.IsAnythingSelected;
+
+        _ = Down(Key.P);
+        RunFrameWithTrap(Quick);
+
+        Assert.True(wasSelected);
+        Assert.True(_clock.IsPaused);
+        Assert.True(DevUi.State.Timeline.IsAnythingSelected);
     }
 
     [Fact]

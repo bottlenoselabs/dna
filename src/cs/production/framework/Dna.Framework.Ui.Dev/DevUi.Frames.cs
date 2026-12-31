@@ -89,7 +89,7 @@ public static partial class DevUi
 
     private static bool IsShownFrameHeld(in DevUiTimeline timeline)
     {
-        var isWanted = timeline.IsFrameChosen || timeline.IsAnythingSelected || timeline.IsGamePaused;
+        var isWanted = timeline.IsFrameChosen || timeline.IsAnythingSelected || State.Pause.IsGamePaused;
         return isWanted && Profiler.IsFrameKept(timeline.FrameNumber);
     }
 }

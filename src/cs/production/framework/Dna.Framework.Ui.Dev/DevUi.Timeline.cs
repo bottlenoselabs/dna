@@ -53,11 +53,9 @@ public static partial class DevUi
     private static void SwitchTimeline(ref DevUiState state, bool isShown)
     {
         ref var timeline = ref state.Timeline;
-        var isPausedByTimeline = timeline.IsPausedByTimeline;
         timeline = default;
         timeline.IsShown = isShown;
         timeline.IsFocused = isShown;
-        timeline.IsPausedByTimeline = isPausedByTimeline;
         Profiler.SetShownFrame(0);
         HoldShownFrame(timeline);
         RecordIfWanted(state);
@@ -303,7 +301,7 @@ public static partial class DevUi
         }
 
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
-        if (State.Timeline.IsGamePaused)
+        if (State.Pause.IsGamePaused)
         {
             AddHeaderText(ref position, "Paused"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
         }

@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed partial class DevUiTimelineTests
 {
     private const float MenuWidth = 320;
-    private const float WholeMenuHeight = 132;
+    private const float WholeMenuHeight = 152;
 
     [Fact]
     public void WhenTheMenusKeyIsPressed_ThenItIsInTheTopRightCornerAndNothingIsTimed()
@@ -23,7 +23,7 @@ public sealed partial class DevUiTimelineTests
         Assert.Equal(safeArea.Position.X + safeArea.Size.X, outline.BottomRight.X);
         Assert.Equal(safeArea.Position.Y, outline.TopLeft.Y);
         Assert.Equal(new Vector2(MenuWidth, WholeMenuHeight), outline.BottomRight - outline.TopLeft);
-        Assert.Equal("DebugProfileTitlebarwhenclosedOnThismenudoesn'tpausethegame.↑↓Move←→ChangeEnterSelectEscClose", ReadText());
+        Assert.Equal("DebugProfileTitlebarwhenclosedOnOpeningthismenudoesn'tpausethegame.↑↓Move←→ChangeEnterSelectEscClosePPause", ReadText());
         Assert.True(HasChevron());
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);
@@ -62,7 +62,7 @@ public sealed partial class DevUiTimelineTests
         _ = Down(key);
         RunFrame();
 
-        Assert.Equal("Debug/ProfileTimelineOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBack", ReadText());
+        Assert.Equal("Debug/ProfileTimelineOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBackPPause", ReadText());
         Assert.Equal(0, DevUi.State.Menu.FocusedRow);
         Assert.False(Profiler.IsRecording);
     }
@@ -237,6 +237,124 @@ public sealed partial class DevUiTimelineTests
         Assert.True(_clock.IsPaused);
     }
 
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    [InlineData(true, 1)]
+    public void GivenAnOpenMenu_WhenPIsPressed_ThenTheGamePausesOnceAndEachRowSaysSo(bool isProfileShown, int row)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        DevUi.State.Menu.IsProfileShown = isProfileShown;
+        DevUi.State.Menu.FocusedRow = row;
+
+        _ = Down(Key.P);
+        _ = Send(InputEventType.KeyRepeat, Key.P);
+        RunFrameWithClock();
+
+        Assert.True(_clock.IsPaused);
+        Assert.Contains("Thegameispaused.", ReadText(), StringComparison.Ordinal);
+        Assert.EndsWith("PResume", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAGamePausedInTheMenu_WhenPIsPressedAgain_ThenTheGameRuns()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        _ = Down(Key.P);
+        RunFrameWithClock();
+        var wasPaused = _clock.IsPaused;
+
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Assert.True(wasPaused);
+        Assert.False(_clock.IsPaused);
+        Assert.EndsWith("PPause", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(Key.Grave)]
+    [InlineData(Key.Escape)]
+    public void GivenAGamePausedInTheMenu_WhenTheMenuCloses_ThenTheGameRuns(Key key)
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        _ = Down(Key.P);
+        RunFrameWithClock();
+        var wasPaused = _clock.IsPaused;
+
+        _ = Down(key);
+        RunFrameWithClock();
+
+        Assert.True(wasPaused);
+        Assert.False(_clock.IsPaused);
+        AssertOnlyTheBarIsShown();
+    }
+
+    [Fact]
+    public void GivenAGamePausedInTheMenu_WhenTheTimelineOpensAndCloses_ThenOnlyTheClosingResumesIt()
+    {
+        InitializeOrSkip();
+        ShowProfilePage();
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        _ = Down(Key.Enter);
+        RunFrameWithClock();
+        RunFrameWithClock();
+        var isPausedInTheTimeline = _clock.IsPaused;
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.True(isPausedInTheTimeline);
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAnOpenMenu_WhenPIsPressedAndItClosesInTheSameFrame_ThenTheGameRunsOn()
+    {
+        InitializeOrSkip();
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        _ = Down(Key.P);
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAGameThatPausedItself_WhenTheMenuOpensAndCloses_ThenTheGameStaysPaused()
+    {
+        InitializeOrSkip();
+        _clock.IsPaused = true;
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.True(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAGameThatJoinedAMatch_WhenPIsPressedInTheMenu_ThenItRunsOnWithoutAHint()
+    {
+        InitializeOrSkip();
+        Multiplayer.IsClient = true;
+        _ = Down(Key.Grave);
+
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+        Assert.EndsWith("EscClose", ReadText(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void WhenTheMenuIsDrawn_ThenOneSeeThroughSurfaceIsInEachPlace()
     {
@@ -253,14 +371,17 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Theory]
-    [InlineData(119, false, false)]
-    [InlineData(120, true, false)]
-    [InlineData(145, true, false)]
-    [InlineData(146, true, true)]
+    [InlineData(119, false, false, false)]
+    [InlineData(120, true, false, false)]
+    [InlineData(145, true, false, false)]
+    [InlineData(146, true, true, false)]
+    [InlineData(167, true, true, false)]
+    [InlineData(168, true, true, true)]
     public void GivenALowScreen_WhenTheMenuIsDrawn_ThenItStaysInTheGameWithWhatFits(
         int height,
         bool isHintShown,
-        bool areKeysShown)
+        bool areKeysShown,
+        bool isPauseShown)
     {
         InitializeOrSkip();
         _ = Down(Key.Grave);
@@ -270,8 +391,9 @@ public sealed partial class DevUiTimelineTests
 
         var text = ReadText();
         Assert.StartsWith("DebugProfile", text, StringComparison.Ordinal);
-        Assert.Equal(isHintShown, text.Contains("Thismenu", StringComparison.Ordinal));
+        Assert.Equal(isHintShown, text.Contains("Openingthismenu", StringComparison.Ordinal));
         Assert.Equal(areKeysShown, text.Contains("EscClose", StringComparison.Ordinal));
+        Assert.Equal(isPauseShown, text.Contains("PPause", StringComparison.Ordinal));
         Assert.True(FindMenuOutline().BottomRight.Y <= height);
     }
 

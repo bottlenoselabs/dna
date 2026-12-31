@@ -13,6 +13,7 @@ public static partial class DevUi
     private const int TrapRow = 1;
     private const int ProfilePageRowCount = 2;
     private const float MenuHintHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
+    private const float MenuPauseHeight = KeySize + UiSizes.Space1;
     private const float MenuToggleWidth = 32;
     private const float MenuRowTextTop = (UiSizes.RowHeight - UiTextStyles.LabelHeight) / 2;
 
@@ -123,10 +124,12 @@ public static partial class DevUi
         var room = safeWindow.Size.Y - heightWithRows;
         var hintHeight = TakeRoom(ref room, MenuHintHeight);
         var keysHeight = TakeRoom(ref room, HintsHeight);
+        var isPauseShown = keysHeight > 0 && !Multiplayer.IsClient;
+        var pauseHeight = TakeRoom(ref room, isPauseShown ? MenuPauseHeight : 0);
         var window = new UiRectangle
         {
             Position = safeWindow.Position + new Vector2(safeWindow.Size.X - width, 0),
-            Size = new Vector2(width, heightWithRows + hintHeight + keysHeight)
+            Size = new Vector2(width, heightWithRows + hintHeight + keysHeight + pauseHeight)
         };
         var hintTop = window.Position.Y + heightWithRows;
         menu.Rows = new UiRectangle
@@ -147,6 +150,13 @@ public static partial class DevUi
         if (keysHeight > 0)
         {
             AddMenuKeys(window, hintTop + hintHeight, menu.IsProfileShown);
+        }
+
+        if (pauseHeight > 0)
+        {
+            var pauseTop = window.Position.Y + window.Size.Y - pauseHeight;
+            var pausePosition = new Vector2(window.Position.X + UiSizes.Space2, pauseTop);
+            AddPauseHint(ref pausePosition);
         }
 
         Ui.PopClip();
@@ -314,6 +324,11 @@ public static partial class DevUi
 
     private static StringSpan GetMenuHint(in DevUiMenu menu)
     {
+        if (State.Pause.IsGamePaused)
+        {
+            return "The game is paused."u8;
+        }
+
         if (!menu.IsProfileShown && menu.FocusedRow == BarRow)
         {
             return "Keeps this title bar here when the menu closes."u8;
@@ -321,7 +336,7 @@ public static partial class DevUi
 
         if (!menu.IsProfileShown)
         {
-            return State.Timeline.IsGamePaused ? "The game is paused."u8 : "This menu doesn't pause the game."u8;
+            return "Opening this menu doesn't pause the game."u8;
         }
 
         return menu.FocusedRow == TrapRow ? "Pauses on a slow frame and shows its timeline."u8 : "One frame, thread by thread. It fills the screen."u8;

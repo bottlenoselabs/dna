@@ -40,9 +40,6 @@ public static partial class DevUi
             case Key.Z when !isRepeated:
                 timeline.Zoom = GetNextZoom(timeline);
                 break;
-            case Key.P when !isRepeated:
-                timeline.IsPauseSwitched = !timeline.IsPauseSwitched;
-                break;
             case Key.Escape:
                 LetGo(ref timeline);
                 timeline.IsFocused = false;
