@@ -7,9 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class StopSignals
 {
-    private const int InterruptSignal = 2;
-    private const int TerminateSignal = 15;
-    private const nint DefaultAction = 0;
     private const nint IgnoreAction = 1;
     private const short SignalFilter = -6;
     private const nuint ShutdownEvent = 1;

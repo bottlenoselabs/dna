@@ -5,6 +5,10 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class StopSignals
 {
+    private const int InterruptSignal = 2;
+    private const int TerminateSignal = 15;
+    private const nint DefaultAction = 0;
+
     private static int _isRequested;
     private static bool _isInitialized;
 
@@ -35,6 +39,10 @@ internal static partial class StopSignals
                 return caught.Error;
             }
         }
+        else if (TargetPlatform.IsLinux && TargetPlatform.IsZeroCSharp)
+        {
+            InitializeOnLinux();
+        }
 
         _isInitialized = true;
         return Result.Success;
@@ -54,6 +62,10 @@ internal static partial class StopSignals
         else if (TargetPlatform.IsWindows)
         {
             ShutdownOnWindows();
+        }
+        else if (TargetPlatform.IsLinux && TargetPlatform.IsZeroCSharp)
+        {
+            ShutdownOnLinux();
         }
 
         _isInitialized = false;
