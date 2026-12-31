@@ -19,7 +19,21 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../framework/Dna.Framework.App/Dna.Framework.App.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Entities/Dna.Framework.Entities.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Files/Dna.Framework.Files.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Gpu/Dna.Framework.Gpu.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.HotReload/Dna.Framework.HotReload.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

@@ -620,7 +620,19 @@
       "bottlenoselabs.Dna.Studio.Widgets": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework.App": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Checks": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Collections": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Colors": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Display": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Errors": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Gpu": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Plugins": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Ui": "[1.0.0, )"
         }
       }
     }

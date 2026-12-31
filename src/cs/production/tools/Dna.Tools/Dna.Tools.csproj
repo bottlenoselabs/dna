@@ -14,7 +14,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../framework/Dna.Framework.App/Dna.Framework.App.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Errors/Dna.Framework.Errors.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Files/Dna.Framework.Files.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Text/Dna.Framework.Text.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
