@@ -120,14 +120,9 @@ public partial struct AnimationClips
         this = default;
     }
 
-    internal readonly float GetDurationSeconds(AnimationClip clip)
+    internal readonly float GetSecondsInClip(AnimationClip clip, float seconds)
     {
-        return _clips[clip.Number - 1].DurationSeconds;
-    }
-
-    internal readonly bool IsLooping(AnimationClip clip)
-    {
-        return _clips[clip.Number - 1].IsLooping;
+        return GetSecondsInClip(_clips[clip.Number - 1], seconds);
     }
 
     public readonly bool Has(AnimationClip clip)
@@ -169,15 +164,21 @@ public partial struct AnimationClips
 
         GetPoseBetweenKeys(
             GetKeys(clipState, trackState),
-            clipState.IsLooping ? GetSecondsInLoop(seconds, clipState.DurationSeconds) : seconds,
+            GetSecondsInClip(clipState, seconds),
             clipState.DurationSeconds,
             clipState.IsLooping,
             out angle,
             out offset);
     }
 
-    internal static float GetSecondsInLoop(float seconds, float durationSeconds)
+    private static float GetSecondsInClip(in AnimationClipState clip, float seconds)
     {
+        var durationSeconds = clip.DurationSeconds;
+        if (!clip.IsLooping)
+        {
+            return seconds > 0 ? Math.Min(seconds, durationSeconds) : 0;
+        }
+
         var secondsInLoop = seconds % durationSeconds;
         if (secondsInLoop < 0)
         {
