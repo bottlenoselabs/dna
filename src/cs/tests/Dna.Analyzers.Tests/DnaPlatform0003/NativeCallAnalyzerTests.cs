@@ -9,8 +9,8 @@ namespace bottlenoselabs.Dna.Analyzers.Tests.DnaPlatform0003;
 
 public sealed class NativeCallAnalyzerTests
 {
-    private const string Framework = "bottlenoselabs.Dna.Framework.App";
-    private const string UiPath = "/dna/production/framework/Dna.Framework.Ui/Ui.cs";
+    private const string Module = "bottlenoselabs.Dna.Framework.Memory";
+    private const string ModulePath = "/dna/production/framework/Dna.Framework.Memory/Memory.cs";
     private const string Call = "Unix.GetPageSize();";
 
     [Theory]
@@ -20,18 +20,16 @@ public sealed class NativeCallAnalyzerTests
     [InlineData("var size = default(CGSize); size.Width = 1;", "CGSize.Width")]
     public async Task GivenAUseOfTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string statement, string name)
     {
-        var diagnostic = Assert.Single(await RunAsync(statement, Framework, UiPath));
+        var diagnostic = Assert.Single(await RunAsync(statement, Module, ModulePath));
 
         Assert.Equal("DnaPlatform0003", diagnostic.Id);
         Assert.StartsWith($"'{name}' is the operating system's", diagnostic.GetMessage(null), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("_ = TargetPlatform.IsWindows;")]
-    [InlineData("System.Console.WriteLine();")]
-    public async Task GivenAUseOfWhatEveryModuleCanUse_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string statement)
+    [Fact]
+    public async Task GivenAUseOfWhatEveryModuleCanUse_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning()
     {
-        Assert.Empty(await RunAsync(statement, Framework, UiPath));
+        Assert.Empty(await RunAsync("System.Console.WriteLine();", Module, ModulePath));
     }
 
     [Theory]
@@ -40,7 +38,7 @@ public sealed class NativeCallAnalyzerTests
     [InlineData("/dna/production/framework/Dna.Framework.Memory/Pages/MemoryPages.Unix.cs")]
     public async Task GivenAFolderThatWrapsTheOperatingSystem_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string path)
     {
-        Assert.Empty(await RunAsync(Call, Framework, path));
+        Assert.Empty(await RunAsync(Call, Module, path));
     }
 
     [Theory]
@@ -55,7 +53,6 @@ public sealed class NativeCallAnalyzerTests
     [InlineData("bottlenoselabs.Dna.Framework.Threads", 0)]
     [InlineData("bottlenoselabs.Dna.Tools", 0)]
     [InlineData("Dna.Framework.App.Tests", 0)]
-    [InlineData("bottlenoselabs.Dna.Framework.Checks", 1)]
     [InlineData("bottlenoselabs.Dna.Framework.Memory", 1)]
     public async Task GivenAProject_WhenTheCodeIsAnalyzed_ThenItHasAWarningUnlessItWrapsTheOperatingSystemOrIsATest(string assemblyName, int count)
     {
@@ -77,8 +74,8 @@ public sealed class NativeCallAnalyzerTests
         var diagnostics = await AnalyzerRunner.RunAsync(
             new NativeCallAnalyzer(),
             $"static class C {{ static int M() => {namespaceName}.StandIn.Value; }}",
-            path: UiPath,
-            assemblyName: Framework,
+            path: ModulePath,
+            assemblyName: Module,
             reference: native.ToMetadataReference());
 
         Assert.Equal(count, diagnostics.Length);

@@ -3,7 +3,6 @@
 
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 

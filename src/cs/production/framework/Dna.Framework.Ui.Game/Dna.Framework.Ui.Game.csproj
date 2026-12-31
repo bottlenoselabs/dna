@@ -25,11 +25,11 @@
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
     <ProjectReference Include="../Dna.Framework.Network/Dna.Framework.Network.csproj" />
+    <ProjectReference Include="../Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
     <ProjectReference Include="../Dna.Framework.Rendering/Dna.Framework.Rendering.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../Dna.Framework.Ui/Dna.Framework.Ui.csproj" />
-    <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -46,6 +46,7 @@
     <Project Path="production/framework/Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <Project Path="production/framework/Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
     <Project Path="production/framework/Dna.Framework.Network/Dna.Framework.Network.csproj" />
+    <Project Path="production/framework/Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
     <Project Path="production/framework/Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
     <Project Path="production/framework/Dna.Framework.Process/Dna.Framework.Process.csproj" />
     <Project Path="production/framework/Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />

@@ -4,7 +4,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Native;
+namespace bottlenoselabs.Dna.Framework;
 
 internal static class TargetPlatform
 {
