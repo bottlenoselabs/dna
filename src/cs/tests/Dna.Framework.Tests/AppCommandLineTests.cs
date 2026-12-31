@@ -104,8 +104,8 @@ public sealed class AppCommandLineTests
         var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.True(commandLine.IsHosting);
-        Assert.Equal(port, commandLine.HostPort);
+        Assert.True(commandLine.Match.IsHosting);
+        Assert.Equal(port, commandLine.Match.HostPort);
         Assert.Equal(arguments.Contains("--no-window", StringComparison.Ordinal), commandLine.IsWithoutWindow);
     }
 
@@ -117,8 +117,8 @@ public sealed class AppCommandLineTests
         var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.False(commandLine.IsHosting);
-        Assert.Equal(port, commandLine.HostToJoin.Port);
+        Assert.False(commandLine.Match.IsHosting);
+        Assert.Equal(port, commandLine.Match.HostToJoin.Port);
     }
 
     [Theory]
@@ -131,7 +131,7 @@ public sealed class AppCommandLineTests
         var result = AppCommandLine.Read(ToArguments(arguments.Split(' ')), out var commandLine);
 
         Assert.False(result.IsError);
-        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), commandLine.NetworkDelay);
+        Assert.Equal(TimeSpan.FromMilliseconds(milliseconds), commandLine.Match.NetworkDelay);
     }
 
     [Theory]

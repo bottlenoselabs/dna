@@ -66,7 +66,7 @@ public sealed class MultiplayerSessionTests : IDisposable
         var delay = TimeSpan.FromMilliseconds(200);
         var options = CreateOptions();
         _host = MultiplayerSession.CreateHost(options, 0).Value;
-        Assert.False(Multiplayer.ChooseMatch(new AppCommandLine { NetworkDelay = delay }).IsError);
+        Assert.False(Multiplayer.ChooseMatch(new MultiplayerMatchOptions { NetworkDelay = delay }).IsError);
         _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
 
         var clientStepCount = 0;
@@ -174,7 +174,6 @@ public sealed class MultiplayerSessionTests : IDisposable
     {
         _client = MultiplayerSession.CreateClient(CreateOptions(), GetAddress(MultiplayerSession.DefaultPort)).Value;
         Assert.True(Multiplayer.IsClient);
-        Assert.True(App.SharedState.IsClient);
 
         _client.Leave(MultiplayerEndReason.Left);
         Assert.True(Multiplayer.IsClient);

@@ -7,11 +7,19 @@ namespace bottlenoselabs.Dna.Framework;
 public static class Multiplayer
 {
     private static MultiplayerReplay _matchReplay;
+    private static InputRecording _recording;
+    private static MultiplayerSharedState* _sharedState;
 
     public static bool IsClient
     {
-        get => App.SharedState.IsClient;
-        internal set => App.SharedState.IsClient = value;
+        get => SharedState.IsClient;
+        internal set => SharedState.IsClient = value;
+    }
+
+    internal static bool IsInMatch
+    {
+        get => SharedState.IsInMatch;
+        set => SharedState.IsInMatch = value;
     }
 
     internal static bool IsHosting { get; private set; }
@@ -24,12 +32,30 @@ public static class Multiplayer
 
     internal static ref MultiplayerReplay MatchReplay => ref _matchReplay;
 
-    internal static Result ChooseMatch(in AppCommandLine commandLine)
+    internal static ref InputRecording Recording => ref _recording;
+
+    private static ref MultiplayerSharedState SharedState
     {
-        IsHosting = commandLine.IsHosting;
-        HostPort = commandLine.HostPort;
-        HostToJoin = commandLine.HostToJoin;
-        NetworkDelay = commandLine.NetworkDelay;
+        get
+        {
+            unsafe
+            {
+                if (_sharedState == null)
+                {
+                    _sharedState = Memory.GetSharedState<MultiplayerSharedState>("Multiplayer"u8, out _);
+                }
+
+                return ref *_sharedState;
+            }
+        }
+    }
+
+    internal static Result ChooseMatch(in MultiplayerMatchOptions options)
+    {
+        IsHosting = options.IsHosting;
+        HostPort = options.HostPort;
+        HostToJoin = options.HostToJoin;
+        NetworkDelay = options.NetworkDelay;
         if (MatchReplay.IsAlive)
         {
             if (IsHosting || !HostToJoin.IsNone)
@@ -43,13 +69,13 @@ public static class Multiplayer
             HostToJoin = host;
         }
 
-        if (App.Recording.IsAlive && IsHosting)
+        if (Recording.IsAlive && IsHosting)
         {
-            App.Recording.WriteHost(HostPort);
+            Recording.WriteHost(HostPort);
         }
-        else if (App.Recording.IsAlive && !HostToJoin.IsNone)
+        else if (Recording.IsAlive && !HostToJoin.IsNone)
         {
-            App.Recording.WriteJoin(MultiplayerSocket.GetMadeUpAddress(HostToJoin));
+            Recording.WriteJoin(MultiplayerSocket.GetMadeUpAddress(HostToJoin));
         }
 
         return Result.Success;

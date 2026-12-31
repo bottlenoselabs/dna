@@ -364,6 +364,19 @@ public sealed class InputRecordingTests : IDisposable
     }
 
     [Fact]
+    public void WhenAGameThatHostsIsRecorded_ThenTheRecordingHasItsMatch()
+    {
+        Assert.SkipWhen(InitializeGpuAlone() == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
+
+        Assert.Equal(0, App.Run<HostingGame>(CreateRecordOptions()));
+
+        Assert.True(HostingGame.IsMultiplayer);
+        Assert.Contains("1 Match ", System.IO.File.ReadAllText(_path), StringComparison.Ordinal);
+        Assert.False(Multiplayer.Recording.IsAlive);
+        Assert.False(App.IsMultiplayer);
+    }
+
+    [Fact]
     public void GivenAMissingReplay_WhenAGameStarts_ThenItFails()
     {
         var appOptions = new AppOptions

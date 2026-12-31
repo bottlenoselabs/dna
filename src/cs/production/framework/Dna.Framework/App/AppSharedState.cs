@@ -10,8 +10,6 @@ internal struct AppSharedState
     public bool IsRecordingOrReplaying;
     public bool IsReplaying;
     public bool IsSafeMode;
-    public bool IsMultiplayer;
-    public bool IsClient;
     public int FrameRateTarget;
     public int DisplayFrameRate;
 }

@@ -66,13 +66,7 @@ public static class App
         }
     }
 
-    public static bool IsMultiplayer
-    {
-        get => SharedState.IsMultiplayer;
-        internal set => SharedState.IsMultiplayer = value;
-    }
-
-    internal static ref InputRecording Recording => ref _recording;
+    public static bool IsMultiplayer => Multiplayer.IsInMatch;
 
     internal static long LastFinishedFrame => (long)_finishedFrames.CompletedValue;
 
@@ -593,9 +587,11 @@ public static class App
             {
                 return result.Error;
             }
+
+            Multiplayer.Recording = _recording;
         }
 
-        result = Multiplayer.ChooseMatch(commandLine);
+        result = Multiplayer.ChooseMatch(commandLine.Match);
         if (result.IsError)
         {
             return result.Error;
@@ -864,6 +860,7 @@ public static class App
 
     private static void StopRecording()
     {
+        Multiplayer.Recording = default;
         if (!_recording.Destroy())
         {
             Log.Write(LogLevel.Error, "The input recording couldn't be written, so it stops here."u8);
