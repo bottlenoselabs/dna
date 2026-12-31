@@ -8,27 +8,201 @@
 <link rel="stylesheet" href="../../../previews-shared/page.css">
 </head>
 <body>
-<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileTimeline</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileTimeline.html" title="DevProfileTimeline preview" height="480"></iframe></div><a class="open" href="raw/DevProfileTimeline.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileTimeline shows one frame, thread by thread: a row for each thread, its work as blocks along time, and the frame's two targets as bands behind them.</p>
-<p>You provide the <code>frame</code> (its rows and blocks), the <code>target</code> and <code>acceptable</code> frame rates, and the <code>categories</code> of work.</p>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileTimeline</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileTimeline.html" title="DevProfileTimeline preview" height="540"></iframe></div><a class="open" href="raw/DevProfileTimeline.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileTimeline shows one frame: a row for each of its four stages, a row for each thread with its work as blocks along time, and the frame's two targets as bands behind them. The frames around it are drawn in gray.</p>
+<p>You provide the <code>frame</code> (its stages, rows and blocks), the <code>target</code> and <code>acceptable</code> frame rates, and the <code>categories</code> of work.</p>
 <ul>
 <li>It answers "what ran when, and on which thread". For which scope costs the most use <code>DevProfileStatistics</code>; for memory use <code>DevProfileMemoryBudgets</code>; for frame time over many frames use <code>DevGraph</code>.</li>
 <li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time.</li>
 <li><strong>It may fill the screen.</strong> The profile views are the only Dev surfaces allowed the whole safe area, in <code>DevOverlay</code>'s <code>fill</code> slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.</li>
-<li><strong>A row is a thread.</strong> The game's own thread is first, with the blocks a piece of work is inside stacked above it, outermost on top. Every other thread has one lane. The number at the right is how much of the frame that thread was running a block.</li>
+<li><strong>Four stage rows are first: Input, Update, Draw and GPU.</strong> The GPU runs a frame's commands after the frame has ended on the game's thread, so a frame's stages are spread over more time than the frame.</li>
+<li><strong>Then a row for each thread.</strong> The game's own thread is first, with the blocks a piece of work is inside stacked above it, outermost on top. Every other thread has one lane. The number at the right is how much of the frame that thread was running a block.</li>
 <li><strong>A gap is time in which that thread ran nothing.</strong></li>
 <li><strong>Two targets, three bands.</strong> <code>target</code> is the frame rate the game aims for; <code>acceptable</code> is the slowest that is still all right. Time inside the target has the <code>frame-target</code> band, between the two <code>frame-acceptable</code>, past it <code>frame-slow</code>. Each band is named in words at its start. A line in <code>text</code> marks where the frame ended.</li>
 <li>The header says the frame's time in words against the targets: "within 60 FPS", "below 60 FPS" in <code>warning</code>, "below 30 FPS" in <code>error</code>.</li>
 <li><strong>Colour is the kind of work, not the block's name.</strong> The kinds are the game's own words, given in <code>categories</code>: any text, such as "Physics" or "Ai". The game declares up to sixteen, in a fixed order; each keeps one of <code>block-1</code> to <code>block-16</code>. Everything else, and a seventeenth kind, is <code>block-other</code>. Use the first six for the kinds that matter most: they are the easiest to tell apart. A legend names them. No block is blue, because blue is the selection.</li>
-<li><strong>Colour is never the only way to tell.</strong> A block wide enough shows its name; the selected block's name, time, thread and kind are written under the plot; "Show this kind" greys out every other name.</li>
-<li><strong>Selection is an <code>accent</code> outline.</strong> Left and right step through a thread's blocks in time order; up and down move to the nearest block in time on the next thread. On the game's row, stepping visits the innermost blocks.</li>
-<li><strong>Zoom has three steps,</strong> on one button: the whole frame; against the targets, from zero to just past the acceptable one, so frames can be compared; close up on the selected block.</li>
+<li><strong>Colour is never the only way to tell.</strong> A block wide enough shows its name; the selected block's name, time, thread and kind are written under the plot; "Show this name" grays out every block with another name.</li>
+<li><strong>Selection is an <code>accent</code> outline,</strong> on a block or a stage. Left and right step through a thread's blocks in time order; up and down move to the nearest block in time on the next thread. On the game's row, stepping visits the innermost blocks.</li>
+<li><strong>Zoom has three steps,</strong> on one button. "Whole frame" goes from the frame's start until the GPU is done with it, or to the frame's end if that is later, with 2% of room after it. "Against the targets" goes from zero to just past the acceptable one, so frames can be compared, and is never narrower than the whole frame. "Close up" is on the selection, and is never wider than the whole frame.</li>
+<li>A white line marks where the frame ended on the game's thread. The time in the header is the frame's, without the GPU's time after it.</li>
 <li><strong>Frames:</strong> previous and next move through the recorded frames, keeping the same thread and time. "Slowest frame" jumps to the worst one recorded.</li>
 <li>A block is never drawn narrower than one pixel. Neighbours with the same name that are closer than a pixel are drawn as one.</li>
-<li>With more threads than fit, rows shrink to 10px, then the plot scrolls to keep the selected thread in view. The time axis and header never scroll away.</li>
-<li>Everything works with a d-pad, confirm, back, the two shoulder buttons and two face buttons. A mouse click selects a block.</li>
-<li>A thread that is not measured says so in its row, as the GPU does until it is timed.</li>
+<li><strong>With more threads than fit,</strong> the stage rows, the game's thread and the time axis stay in place. The other rows shrink to 10px, with their names at 9px, then scroll to keep the selected thread in view, and the top left of the plot says which are showing: "9 to 24 of 32". No thread is hidden for good.</li>
+<li>Everything works with a d-pad, confirm, back, the two shoulder buttons, two face buttons and the Menu button. A mouse click selects a block or a stage.</li>
+<li>A thread that is not measured says so in its row, with <code>note</code>.</li>
 <li><code>notice</code> is one line under the header, for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."</li>
 <li><code>paused</code> shows "Paused" in the header whenever the game's clock is stopped.</li>
-</ul></div>
+</ul>
+<p><strong>Stage rows</strong></p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Height of a stage's row</td>
+<td>14px</td>
+</tr>
+<tr>
+<td>Height of a block</td>
+<td>13px</td>
+</tr>
+<tr>
+<td>Room above the first row and below the last</td>
+<td>3px each, so 62px for all four</td>
+</tr>
+<tr>
+<td>Name on the left</td>
+<td>Like a thread's name: <code>text-muted</code>, or <code>text</code> when something in its row is selected</td>
+</tr>
+<tr>
+<td>Number on the right</td>
+<td>The stage's share of the frame's time. Input has none</td>
+</tr>
+<tr>
+<td>Line</td>
+<td>One <code>divider</code> line above the four rows, none between them</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Looks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A stage of the shown frame</td>
+<td>Filled with <code>text</code>. Its words are <code>on-accent</code></td>
+</tr>
+<tr>
+<td>A stage of another frame</td>
+<td>Filled with <code>border-strong</code> at 55%, the gray that blocks with other names get. Its words are <code>text</code></td>
+</tr>
+<tr>
+<td>A wait</td>
+<td>A 1px outline without a fill, in the colour that its frame's blocks have. Its words are <code>text</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Words are in <code>block-label</code>,</strong> and the longest that fits is used:</li>
+<li>the shown frame: "Frame 104, 8.81 ms", then "Frame 104", then "104", then nothing</li>
+<li>another frame: "Frame 105", then "105", then nothing</li>
+<li>a wait: "Wait for the GPU" or "Wait for the screen", then "Wait", then nothing. In the shown frame its time comes after the long form, if it fits.</li>
+<li><strong>Waits are in the Update row, before the update.</strong> A wait shorter than 50 µs isn't drawn.</li>
+<li><strong>Stages don't use the block colours.</strong> Those are for the kinds of work.</li>
+<li>When no recorded frame has a GPU time, the GPU's row says "not timed".</li>
+</ul>
+<p><strong>Other frames</strong></p>
+<ul>
+<li>The two frames before the shown one and the two after it are drawn too, when they were recorded.</li>
+<li>In the stage rows, blocks of two frames can overlap. The shown frame's block is always whole, and the other frame's block is cut where they meet.</li>
+<li>In the threads' rows, the next two frames' blocks are gray, without names, and only to the right of the white line. Earlier frames' blocks aren't drawn there.</li>
+<li>Other frames' stages and blocks can't be selected.</li>
+<li>Show the newest frame that the GPU is done with, not the newest one.</li>
+</ul>
+<p><strong>Selecting a stage</strong></p>
+<ul>
+<li>Up from the game's thread goes to GPU, then Draw, Update and Input. Down goes back.</li>
+<li>Left and right in the Update row go between the waits and the update.</li>
+<li>"Show this name" doesn't apply to a stage, so its hint is hidden. The hint shows only while a block is selected.</li>
+</ul>
+<p><strong>The two lines under the plot</strong></p>
+<ul>
+<li>With nothing selected: "From input to finished image: 14.8 ms to 22.8 ms", then "No block selected. Move with the arrow keys to choose one." The first number is for a key pressed just before the update began, the second for one pressed when Input opened. The first line is left out when Input or the GPU wasn't timed.</li>
+<li>With a block selected: its name, time, start, thread and kind, then what it is inside and how many blocks have its name.</li>
+<li>With a stage selected: its name and time, then what it is:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Second line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Input</td>
+<td>What a player pressed in this time is in this frame.</td>
+</tr>
+<tr>
+<td>Wait for the GPU</td>
+<td>Until the GPU was done with an earlier frame.</td>
+</tr>
+<tr>
+<td>Wait for the screen</td>
+<td>Until it was time for another image.</td>
+</tr>
+<tr>
+<td>Update</td>
+<td>The game's systems and its Ui.</td>
+</tr>
+<tr>
+<td>Draw</td>
+<td>Writes the commands for the GPU.</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>Runs the commands of the frame.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Keys</strong></p>
+<table>
+<thead>
+<tr>
+<th>Keyboard</th>
+<th>Controller</th>
+<th>Hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arrows</td>
+<td>D-pad</td>
+<td>Move</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>Confirm</td>
+<td>Show this name, or Show all names</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>Shoulder buttons</td>
+<td>Frame</td>
+</tr>
+<tr>
+<td>Z</td>
+<td>X</td>
+<td>Zoom, with the step's name</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Y</td>
+<td>Slowest frame</td>
+</tr>
+<tr>
+<td>P</td>
+<td>Menu</td>
+<td>Pause, or Resume while paused. Hidden for a player who can't pause</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Back</td>
+<td>Back to game: gives input back, the timeline stays</td>
+</tr>
+<tr>
+<td><code>`</code></td>
+<td>The chord that opens the debug menu</td>
+<td>Close</td>
+</tr>
+</tbody>
+</table></div>
 </body>
 </html>

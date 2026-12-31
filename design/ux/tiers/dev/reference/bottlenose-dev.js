@@ -207,7 +207,10 @@
     var target = 1000 / (p.target || 60), okay = 1000 / (p.acceptable || 30);
     var selS = React.useState(p.defaultSelected != null ? p.defaultSelected : null), sel = p.selected !== undefined ? p.selected : selS[0];
     var zoomS = React.useState(p.defaultZoom || 'frame'), zoom = p.zoom || zoomS[0];
-    var sameS = React.useState(false), same = p.sameKind != null ? p.sameKind : sameS[0];
+    var sameS = React.useState(false), same = p.sameName != null ? p.sameName : sameS[0];
+    var hasStages = !!f.stages, stages = f.stages || [], nextBlocks = f.nextBlocks || [];
+    var stS = React.useState(null), stSel = sel == null ? (p.selectedStage !== undefined ? p.selectedStage : stS[0]) : null;
+    var curStage = stSel != null && stages[stSel] && stages[stSel].frame === f.number ? stages[stSel] : null; if (!curStage) stSel = null;
     var wrap = React.useRef(null), cv = React.useRef(null), size = React.useState({ w: 0, h: 0 }), geo = React.useRef(null);
     var mode = p.view || 'timeline';
     var rowS = React.useState(mode !== 'timeline' && p.defaultSelected != null ? p.defaultSelected : 0), table = React.useRef(null);
@@ -218,9 +221,11 @@
       if (top - headH < box.scrollTop) box.scrollTop = top - headH; else if (top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + row.offsetHeight - box.clientHeight;
     });
     var cur = sel != null ? blocks[sel] : null;
-    function setSel(i) { if (p.selected === undefined) selS[1](i); if (p.onSelect) p.onSelect(i); }
+    function setSel(i) { if (i != null) stS[1](null); if (p.selected === undefined) selS[1](i); if (p.onSelect) p.onSelect(i); }
+    function setStage(i) { if (i == null) return; stS[1](i); if (p.onSelectStage) p.onSelectStage(i); if (p.selected === undefined) selS[1](null); if (p.onSelect) p.onSelect(null); }
+    React.useEffect(function () { stS[1](null); }, [f.number]);
     function setZoom(z) { if (!p.zoom) zoomS[1](z); if (p.onZoom) p.onZoom(z); }
-    function setSame(v) { if (p.sameKind == null) sameS[1](v); if (p.onSameKind) p.onSameKind(v); }
+    function setSame(v) { if (p.sameName == null) sameS[1](v); if (p.onSameName) p.onSameName(v); }
     React.useEffect(function () {
       if (!wrap.current || typeof ResizeObserver === 'undefined') return;
       var ro = new ResizeObserver(function () { var r = wrap.current.getBoundingClientRect(); size[1]({ w: Math.round(r.width), h: Math.round(r.height) }); });
@@ -238,25 +243,43 @@
     }
     function nearest(r, t) { var l = leaves(r), best = null; l.forEach(function (i) { if (best == null || Math.abs(blocks[i].start - t) < Math.abs(blocks[best].start - t)) best = i; }); return best; }
     function parents(b) { return blocks.filter(function (c) { return c !== b && c.row === b.row && (c.depth || 0) < (b.depth || 0) && c.start <= b.start + 0.0005 && c.start + c.length >= b.start + b.length - 0.0005; }).sort(function (a, c) { return (a.depth || 0) - (c.depth || 0); }); }
+    var STAGES = ['input', 'update', 'draw', 'gpu'], STAGE_NAME = { input: 'Input', update: 'Update', draw: 'Draw', gpu: 'GPU' };
+    var STAGE_SAYS = { input: 'What a player pressed in this time is in this frame.', update: 'The game\u2019s systems and its Ui.', draw: 'Writes the commands for the GPU.', gpu: 'Runs the commands of the frame.', waitgpu: 'Until the GPU was done with an earlier frame.', waitscreen: 'Until it was time for another image.' };
+    function stageItems(kind) { var out = []; stages.forEach(function (x, i) { if (x.frame === f.number && x.stage === kind && !(x.wait && x.length < 0.05)) out.push(i); }); return out.sort(function (a, b) { return stages[a].start - stages[b].start; }); }
+    function stageMain(kind) { var l = stageItems(kind), m = l.filter(function (i) { return !stages[i].wait; }); return m.length ? m[0] : l.length ? l[0] : null; }
+    function stageName(x) { return x.wait ? (x.wait === 'gpu' ? 'Wait for the GPU' : 'Wait for the screen') : STAGE_NAME[x.stage]; }
+    function whole() { var g = stageMain('gpu'), end = g != null ? stages[g].start + stages[g].length : 0; return Math.max(f.ms, end, 0.001) * 1.02; }
     function view() {
-      if (zoom === 'target') return [0, Math.max(okay * 1.15, f.ms * 1.02)];
-      if (zoom === 'step' && cur) { var span = Math.max(cur.length * 12, f.ms / 40), a = Math.max(0, cur.start - span * 0.35); return [a, a + span]; }
-      return [0, Math.max(f.ms * 1.02, 0.001)];
+      var w = whole(), c = cur || curStage;
+      if (zoom === 'target') return [0, Math.max(okay * 1.15, w)];
+      if (zoom === 'step' && c) { var span = Math.min(w, Math.max(c.length * 12, f.ms / 40)), a = Math.min(Math.max(0, c.start - span * 0.35), w - span); return [a, a + span]; }
+      return [0, w];
     }
+    function firstRow(t) { for (var n = 0; n < rows.length; n++) { var hit = nearest(n, t); if (hit != null) return hit; } return null; }
     function onKey(e) {
       var k = e.key, c = cur;
       if (mode !== 'timeline' && (k === 'ArrowUp' || k === 'ArrowDown')) rowS[1](Math.min(tableRows.length - 1, Math.max(0, trow + (k === 'ArrowUp' ? -1 : 1))));
       else if (mode !== 'timeline' && (k === 'Enter' || k === ' ' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'z' || k === 'Z')) { if (mode === 'totals' && (k === 'Enter' || k === ' ') && tableRows[trow] && p.onShowInTimeline) p.onShowInTimeline(tableRows[trow]); }
       else if (k === 'ArrowLeft' || k === 'ArrowRight') {
-        if (!c) { setSel(nearest(0, 0)); } else { var l = leaves(c.row), i = l.indexOf(sel); if (i < 0) i = l.indexOf(nearest(c.row, c.start)); setSel(l[Math.min(l.length - 1, Math.max(0, i + (k === 'ArrowLeft' ? -1 : 1)))]); }
+        if (curStage) { var sl = stageItems(curStage.stage), si = sl.indexOf(stSel); setStage(sl[Math.min(sl.length - 1, Math.max(0, si + (k === 'ArrowLeft' ? -1 : 1)))]); }
+        else if (!c) { setSel(firstRow(0)); } else { var l = leaves(c.row), i = l.indexOf(sel); if (i < 0) i = l.indexOf(nearest(c.row, c.start)); setSel(l[Math.min(l.length - 1, Math.max(0, i + (k === 'ArrowLeft' ? -1 : 1)))]); }
       } else if (k === 'ArrowUp' || k === 'ArrowDown') {
-        var r = c ? c.row : 0, d = k === 'ArrowUp' ? -1 : 1, t = c ? c.start : 0;
-        for (var n = r + d; n >= 0 && n < rows.length; n += d) { var hit = nearest(n, t); if (hit != null) { setSel(hit); break; } }
-      } else if (k === 'Enter' || k === ' ') setSame(!same);
+        var d = k === 'ArrowUp' ? -1 : 1, found = false, q;
+        if (curStage) {
+          for (q = STAGES.indexOf(curStage.stage) + d; q >= 0 && q < 4; q += d) { var m = stageMain(STAGES[q]); if (m != null) { setStage(m); found = true; break; } }
+          if (!found && d > 0) { var fb = firstRow(Math.max(0, curStage.start)); if (fb != null) setSel(fb); }
+        } else if (!c) { setSel(firstRow(0)); }
+        else {
+          for (var n = c.row + d; n >= 0 && n < rows.length; n += d) { var hit = nearest(n, c.start); if (hit != null) { setSel(hit); found = true; break; } }
+          if (!found && d < 0) for (q = 3; q >= 0; q--) { var m2 = stageMain(STAGES[q]); if (m2 != null) { setStage(m2); break; } }
+        }
+      } else if (k === 'Enter' || k === ' ') { if (c) setSame(!same); }
       else if (k === '[' || k === 'PageUp') { if (p.onFrame) p.onFrame(-1); }
       else if (k === ']' || k === 'PageDown') { if (p.onFrame) p.onFrame(1); }
       else if (k === 'z' || k === 'Z') setZoom(TL_ZOOMS[(TL_ZOOMS.indexOf(zoom) + 1) % 3]);
       else if (k === 's' || k === 'S') { if (p.onSlowest) p.onSlowest(); }
+      else if (k === 'p' || k === 'P') { if (p.onPause) p.onPause(); else return; }
+      else if (k === '`') { if (p.onClose) p.onClose(); else return; }
       else if (k === 'Escape' || k === 'Backspace') { if (p.onBack) p.onBack(); else return; }
       else return;
       e.preventDefault(); e.stopPropagation();
@@ -267,20 +290,24 @@
       var s = parseFloat(cs.getPropertyValue('--ds')) || 1, alpha = parseFloat(cs.getPropertyValue('--dv-alpha')); if (!(alpha >= 0)) alpha = 1;
       var W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1, g = c.getContext('2d');
       c.width = W * dpr; c.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      var L = 96 * s, R = 44 * s, top = 18 * s, axis = 20 * s, v = view(), a = v[0], b = v[1];
+      var L = 96 * s, R = 44 * s, top = 18 * s, axis = 20 * s, v = view(), a = v[0], b = v[1], bottom = H - axis;
       var X = function (t) { return L + (t - a) / (b - a) * (W - L - R); };
+      var stageTop = top, threadsTop = top + (hasStages ? 62 * s : 0);
       var lanes = rows.map(function (r, i) { var m = 0; blocks.forEach(function (x) { if (x.row === i) m = Math.max(m, x.depth || 0); }); return r.kind === 'game' ? m + 1 : 1; });
       var fixed = 0, flex = 0; rows.forEach(function (r, i) { if (r.kind === 'game') fixed += lanes[i] * 12 * s + 6 * s; else flex++; });
-      var rh = flex ? Math.max(10 * s, Math.min(24 * s, (H - top - axis - fixed) / flex)) : 24 * s;
-      var ys = [], y = top; rows.forEach(function (r, i) { ys.push(y); y += r.kind === 'game' ? lanes[i] * 12 * s + 6 * s : rh; });
-      var bottom = H - axis, scroll = 0, cr = cur ? cur.row : 0;
-      if (y > bottom && ys[cr] + rh > bottom) scroll = Math.min(y - bottom, ys[cr] + rh - bottom + rh);
-      geo.current = { L: L, R: R, a: a, b: b, W: W, ys: ys, rh: rh, lanes: lanes, s: s, scroll: scroll, top: top, bottom: bottom };
-      g.save(); g.globalAlpha = alpha; g.fillStyle = col('bg-viewport'); g.fillRect(0, 0, W, H); g.restore();
+      var rh = flex ? Math.max(10 * s, Math.min(24 * s, (bottom - threadsTop - fixed) / flex)) : 24 * s;
+      var ys = [], y = threadsTop, pinnedBottom = threadsTop, pinned = true;
+      rows.forEach(function (r, i) { ys.push(y); y += r.kind === 'game' ? lanes[i] * 12 * s + 6 * s : rh; if (r.kind !== 'game') pinned = false; if (pinned) pinnedBottom = y; });
+      /* The stages and the game's thread stay in place. Only the workers' rows scroll, to keep the selected one in view. */
+      var scroll = 0, cr = cur ? cur.row : -1;
+      if (y > bottom && cr >= 0 && rows[cr].kind !== 'game' && ys[cr] + rh > bottom) scroll = Math.min(y - bottom, ys[cr] + rh - bottom);
+      geo.current = { L: L, R: R, a: a, b: b, W: W, ys: ys, rh: rh, lanes: lanes, s: s, scroll: scroll, top: top, bottom: bottom, stageTop: stageTop, pinnedBottom: pinnedBottom };
+      /* One see-through layer in each place: the bands under the plot, the viewport colour under the names, the shares and the axis. */
+      g.save(); g.globalAlpha = alpha; g.fillStyle = col('bg-viewport'); g.fillRect(0, 0, L, bottom); g.fillRect(W - R, 0, R, bottom); g.fillRect(0, bottom, W, axis); g.restore();
       g.save(); g.beginPath(); g.rect(L, 0, W - L - R, bottom); g.clip();
-      [[0, target, 'frame-target'], [target, okay, 'frame-acceptable'], [okay, 1e9, 'frame-slow']].forEach(function (z) {
+      [[-1e9, target, 'frame-target'], [target, okay, 'frame-acceptable'], [okay, 1e9, 'frame-slow']].forEach(function (z) {
         var x0 = Math.max(L, X(z[0])), x1 = Math.min(W - R, X(z[1])); if (x1 <= x0) return;
-        g.globalAlpha = alpha; g.fillStyle = col(z[2]); g.fillRect(x0, top - 2 * s, x1 - x0, bottom - top + 2 * s); g.globalAlpha = 1;
+        g.globalAlpha = alpha; g.fillStyle = col(z[2]); g.fillRect(x0, 0, x1 - x0, bottom); g.globalAlpha = 1;
       });
       g.font = '500 ' + 11 * s + 'px ' + col('font-mono'); g.textBaseline = 'alphabetic';
       [[0, 'Within ' + (p.target || 60) + ' FPS'], [target, 'Within ' + (p.acceptable || 30) + ' FPS'], [okay, 'Too slow']].forEach(function (z) {
@@ -288,56 +315,104 @@
         if (z[0] > 0 && x > L) { g.fillStyle = col('text-muted'); g.fillRect(x, 0, 1, bottom); }
       });
       g.restore();
-      g.save(); g.beginPath(); g.rect(0, top - 2 * s, W, bottom - top + 2 * s); g.clip(); g.translate(0, -scroll);
-      rows.forEach(function (r, i) { g.fillStyle = col('divider'); g.fillRect(0, ys[i] - 1, W, 1); });
-      g.save(); g.beginPath(); g.rect(L, 0, W - L - R, y + 10); g.clip();
-      var lastEnd = {};
-      blocks.forEach(function (x, i) {
-        var r = rows[x.row]; if (!r) return;
-        var game = r.kind === 'game', bh = game ? 11 * s : Math.max(6 * s, rh - 8 * s), by = ys[x.row] + (game ? (x.depth || 0) * 12 * s + 3 * s : (rh - bh) / 2);
-        var px = X(x.start), w = X(x.start + x.length) - px; if (px > W || px + w < L) return;
-        var key = x.row + ':' + (x.depth || 0), le = lastEnd[key];
-        if (w < 1 && le && le.name === x.name && px - le.x < 1) return;
-        w = Math.max(w, 1); lastEnd[key] = { x: px + w, name: x.name };
-        var off = same && cur && x.name !== cur.name;
-        g.fillStyle = off ? col('border-strong') : col(x.category ? 'block-' + x.category : 'block-other'); g.globalAlpha = off ? 0.55 : 1;
-        g.fillRect(px, by, Math.max(w - (w > 3 ? 1 : 0), 1), bh); g.globalAlpha = 1;
-        if (w > 48 * s && !off && bh >= 10 * s) { g.fillStyle = col('on-accent'); g.font = '600 ' + 10 * s + 'px ' + col('font-sans'); if (g.measureText(x.name).width < w - 6 * s) g.fillText(x.name, Math.max(px, L) + 3 * s, by + bh - (bh - 7 * s) / 2 - 0.5 * s); }
-        if (i === sel) { g.strokeStyle = col('accent'); g.lineWidth = 2; g.strokeRect(px - 1, by - 1, Math.max(w, 2) + 1, bh + 2); }
-      });
-      if (zoom !== 'step') { g.fillStyle = col('text'); g.fillRect(X(f.ms), 0, 2, y + 10); }
-      g.restore();
-      g.font = '400 ' + 12 * s + 'px ' + col('font-sans');
-      rows.forEach(function (r, i) {
-        var ty = ys[i] + (r.kind === 'game' ? 13 * s : rh / 2 + 4 * s);
-        g.fillStyle = cur && cur.row === i ? col('text') : col('text-muted'); g.fillText(r.label, 8 * s, ty);
-        if (r.note) { g.fillStyle = col('text-muted'); g.fillText(r.note, L + 6 * s, ty); }
-        if (r.busy != null) { g.font = '400 ' + 12 * s + 'px ' + col('font-mono'); g.fillStyle = col('text-muted'); var t = Math.round(r.busy * 100) + '%'; g.fillText(t, W - 6 * s - g.measureText(t).width, ty); g.font = '400 ' + 12 * s + 'px ' + col('font-sans'); }
-      });
-      g.restore();
-      g.save(); g.globalAlpha = alpha; g.fillStyle = col('bg-viewport'); g.fillRect(0, bottom, W, axis); g.restore();
+      var label = '600 ' + 10 * s + 'px ' + col('font-sans'), names = '400 ' + 12 * s + 'px ' + col('font-sans'), nums = '400 ' + 12 * s + 'px ' + col('font-mono');
+      if (hasStages) {
+        g.fillStyle = col('divider'); g.fillRect(0, stageTop - 1, W, 1);
+        g.save(); g.beginPath(); g.rect(L, stageTop, W - L - R, 62 * s); g.clip();
+        [false, true].forEach(function (shownPass) {
+          stages.forEach(function (x, i) {
+            var shown = x.frame === f.number; if (shown !== shownPass) return;
+            var row = STAGES.indexOf(x.stage); if (row < 0 || (x.wait && x.length < 0.05)) return;
+            var by = stageTop + 3 * s + row * 14 * s, bh = 13 * s, px = X(x.start), w = Math.max(1, X(x.start + x.length) - px); if (px > W - R || px + w < L) return;
+            var ink = shown ? col('text') : col('border-strong');
+            if (x.wait) { g.strokeStyle = ink; g.globalAlpha = shown ? 1 : 0.55; g.lineWidth = 1; g.strokeRect(px + 0.5, by + 0.5, Math.max(w - 2, 1), bh - 1); g.globalAlpha = 1; }
+            else { if (shown) g.clearRect(px, by, w, bh); g.fillStyle = ink; g.globalAlpha = shown ? 1 : 0.55; g.fillRect(px, by, Math.max(w - (w > 3 ? 1 : 0), 1), bh); g.globalAlpha = 1; }
+            var words = x.wait ? [stageName(x) + (shown ? ', ' + tlMs(x.length) : ''), stageName(x), 'Wait'] : shown ? ['Frame ' + x.frame + ', ' + tlMs(x.length), 'Frame ' + x.frame, String(x.frame)] : ['Frame ' + x.frame, String(x.frame)];
+            var tx = Math.max(px, L) + 3 * s, room = Math.min(px + w, W - R) - tx - 3 * s; g.font = label;
+            for (var k = 0; k < words.length; k++) if (g.measureText(words[k]).width <= room) { g.fillStyle = shown && !x.wait ? col('on-accent') : col('text'); g.fillText(words[k], tx, by + bh - 3.5 * s); break; }
+            if (i === stSel && shown) { g.strokeStyle = col('accent'); g.lineWidth = 2; g.strokeRect(px - 1, by - 1, Math.max(w, 2) + 1, bh + 2); }
+          });
+        });
+        g.restore();
+        var gpuTimed = stages.some(function (x) { return x.stage === 'gpu'; });
+        STAGES.forEach(function (kind, row) {
+          var ty = stageTop + 3 * s + row * 14 * s + 10.5 * s, m = stageMain(kind);
+          g.font = names; g.fillStyle = curStage && curStage.stage === kind ? col('text') : col('text-muted'); g.fillText(STAGE_NAME[kind], 8 * s, ty);
+          if (kind === 'gpu' && !gpuTimed) { g.fillStyle = col('text-muted'); g.fillText('not timed', L + 6 * s, ty); }
+          if (kind !== 'input' && m != null && f.ms > 0) { g.font = nums; g.fillStyle = col('text-muted'); var t = Math.round(stages[m].length / f.ms * 100) + '%'; g.fillText(t, W - 6 * s - g.measureText(t).width, ty); }
+        });
+      }
+      function threads(pin) {
+        g.save(); g.beginPath();
+        if (pin) g.rect(0, threadsTop - 1, W, Math.min(pinnedBottom, bottom) - threadsTop + 1); else { g.rect(0, pinnedBottom, W, Math.max(0, bottom - pinnedBottom)); }
+        g.clip(); if (!pin) g.translate(0, -scroll);
+        var mine = function (i) { return (rows[i].kind === 'game' && ys[i] < pinnedBottom) === pin; };
+        rows.forEach(function (r, i) { if (!mine(i)) return; g.fillStyle = col('divider'); g.fillRect(0, ys[i] - 1, W, 1); });
+        g.save(); g.beginPath(); g.rect(L, 0, W - L - R, y + 10); g.clip();
+        var lastEnd = {};
+        function one(x, i, ghost) {
+          var r = rows[x.row]; if (!r || !mine(x.row)) return;
+          var game = r.kind === 'game', bh = game ? 11 * s : Math.max(6 * s, rh - 8 * s), by = ys[x.row] + (game ? (x.depth || 0) * 12 * s + 3 * s : (rh - bh) / 2);
+          var px = X(x.start), w = X(x.start + x.length) - px; if (px > W || px + w < L) return;
+          var key = (ghost ? 'g' : '') + x.row + ':' + (x.depth || 0), le = lastEnd[key];
+          if (w < 1 && le && le.name === x.name && px - le.x < 1) return;
+          w = Math.max(w, 1); lastEnd[key] = { x: px + w, name: x.name };
+          var off = ghost || (same && cur && x.name !== cur.name);
+          g.fillStyle = off ? col('border-strong') : col(x.category ? 'block-' + x.category : 'block-other'); g.globalAlpha = off ? 0.55 : 1;
+          g.fillRect(px, by, Math.max(w - (w > 3 ? 1 : 0), 1), bh); g.globalAlpha = 1;
+          if (w > 48 * s && !off && bh >= 10 * s) { g.fillStyle = col('on-accent'); g.font = label; if (g.measureText(x.name).width < w - 6 * s) g.fillText(x.name, Math.max(px, L) + 3 * s, by + bh - (bh - 7 * s) / 2 - 0.5 * s); }
+          if (!ghost && i === sel) { g.strokeStyle = col('accent'); g.lineWidth = 2; g.strokeRect(px - 1, by - 1, Math.max(w, 2) + 1, bh + 2); }
+        }
+        blocks.forEach(function (x, i) { one(x, i, false); });
+        if (nextBlocks.length) { g.save(); g.beginPath(); g.rect(X(f.ms) + 2, 0, W, y + 10); g.clip(); nextBlocks.forEach(function (x) { one(x, -1, true); }); g.restore(); }
+        g.restore();
+        rows.forEach(function (r, i) {
+          if (!mine(i)) return;
+          var small = r.kind !== 'game' && rh < 14 * s, ty = ys[i] + (r.kind === 'game' ? 13 * s : small ? rh - 1.5 * s : rh / 2 + 4 * s);
+          g.font = small ? '400 ' + 9 * s + 'px ' + col('font-sans') : names; g.fillStyle = cur && cur.row === i ? col('text') : col('text-muted'); g.fillText(r.label, 8 * s, ty);
+          if (r.note) { g.fillStyle = col('text-muted'); g.fillText(r.note, L + 6 * s, ty); }
+          if (r.busy != null) { g.font = small ? '400 ' + 9 * s + 'px ' + col('font-mono') : nums; g.fillStyle = col('text-muted'); var t = Math.round(r.busy * 100) + '%'; g.fillText(t, W - 6 * s - g.measureText(t).width, ty); }
+        });
+        g.restore();
+      }
+      threads(true); threads(false);
+      var xe = X(f.ms); if (xe >= L && xe <= W - R) { g.fillStyle = col('text'); g.fillRect(xe, 0, 2, bottom); }
+      if (y > bottom) {
+        var workers = [], seen = []; rows.forEach(function (r, i) { if (r.kind === 'game' && ys[i] < pinnedBottom) return; workers.push(i); if (ys[i] - scroll >= pinnedBottom - 1 && ys[i] + rh - scroll <= bottom + 1) seen.push(workers.length); });
+        if (seen.length) { g.font = '500 ' + 11 * s + 'px ' + col('font-mono'); g.fillStyle = col('text'); g.fillText(seen[0] + ' to ' + seen[seen.length - 1] + ' of ' + workers.length, 8 * s, 12 * s); }
+      }
       g.fillStyle = col('divider'); g.fillRect(0, bottom, W, 1);
       var steps = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100], st = steps.filter(function (q) { return (W - L - R) * q / (b - a) > 76 * s; })[0] || 100;
       g.font = '400 ' + 11 * s + 'px ' + col('font-mono'); g.fillStyle = col('text-muted');
       for (var u = Math.ceil(a / st) * st; u < b; u += st) { var ux = X(u); if (ux > W - R - 30 * s) break; g.fillRect(ux, bottom, 1, 4 * s); g.fillText(st < 0.1 ? (u * 1000).toFixed(0) + ' \u00B5s' : u.toFixed(st < 1 ? 1 : 0) + ' ms', ux + 3 * s, bottom + 14 * s); }
     });
     function click(e) {
-      var G = geo.current; if (!G) return; var q = cv.current.getBoundingClientRect(), mx = e.clientX - q.left, my = e.clientY - q.top + G.scroll;
+      var G = geo.current; if (!G) return; var q = cv.current.getBoundingClientRect(), mx = e.clientX - q.left, py = e.clientY - q.top;
       var t = G.a + (mx - G.L) / (G.W - G.L - G.R) * (G.b - G.a), tol = (G.b - G.a) / (G.W - G.L - G.R) * 4, best = null;
-      blocks.forEach(function (x, i) {
-        var r = rows[x.row]; if (!r) return; var game = r.kind === 'game', by = G.ys[x.row] + (game ? (x.depth || 0) * 12 * G.s : 0), bh = game ? 12 * G.s : G.rh;
-        if (my >= by && my < by + bh && t >= x.start - tol && t <= x.start + x.length + tol && (best == null || (x.depth || 0) >= (blocks[best].depth || 0))) best = i;
-      });
-      if (best != null) setSel(best);
+      if (hasStages && py >= G.stageTop && py < G.stageTop + 62 * G.s) {
+        var row = Math.min(3, Math.max(0, Math.floor((py - G.stageTop - 3 * G.s) / (14 * G.s)))), hit = null;
+        stageItems(STAGES[row]).forEach(function (i) { var x = stages[i]; if (t >= x.start - tol && t <= x.start + x.length + tol) hit = i; });
+        if (hit != null) setStage(hit);
+      } else {
+        blocks.forEach(function (x, i) {
+          var r = rows[x.row]; if (!r) return; var game = r.kind === 'game', my = py + (game && G.ys[x.row] < G.pinnedBottom ? 0 : G.scroll);
+          if (!game && py < G.pinnedBottom) return;
+          var by = G.ys[x.row] + (game ? (x.depth || 0) * 12 * G.s : 0), bh = game ? 12 * G.s : G.rh;
+          if (my >= by && my < by + bh && t >= x.start - tol && t <= x.start + x.length + tol && (best == null || (x.depth || 0) >= (blocks[best].depth || 0))) best = i;
+        });
+        if (best != null) setSel(best);
+      }
       if (wrap.current) wrap.current.focus({ preventScroll: true });
     }
     var zone = f.ms <= target ? 0 : f.ms <= okay ? 1 : 2, pad = p.device === 'gamepad';
     var kindCount = cur ? blocks.filter(function (x) { return x.name === cur.name; }) : [], par = cur ? parents(cur) : [];
+    var sIn = stageMain('input'), sUp = stageMain('update'), sGpu = stageMain('gpu');
+    var reach = sIn != null && sUp != null && sGpu != null ? [stages[sGpu].start + stages[sGpu].length - stages[sUp].start, stages[sGpu].start + stages[sGpu].length - stages[sIn].start] : null;
     var frameHint = p.onFrame ? { key: pad ? 'LB RB' : '[ ]', label: 'Frame' } : null;
     var hints = p.hints || (mode === 'timeline'
-      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Block and thread' }, { action: 'confirm', label: same ? 'Show all kinds' : 'Show this kind' }, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null]
+      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Move' }, cur ? { action: 'confirm', label: same ? 'Show all names' : 'Show this name' } : null, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]
       : [{ action: 'move', label: mode === 'totals' ? 'Scope' : 'Allocator' }, mode === 'totals' && p.onShowInTimeline ? { action: 'confirm', label: 'Show in timeline' } : null, frameHint, p.onBack ? { action: 'back', label: 'Back to game' } : null]).filter(Boolean);
-    var plotH = 'calc(' + (p.height || (18 + 20 + rows.reduce(function (n, r, i) { return n + (r.kind === 'game' ? 66 : 24); }, 0))) + 'px * var(--ds, 1))';
+    var plotH = 'calc(' + (p.height || (18 + 20 + (hasStages ? 62 : 0) + rows.reduce(function (n, r, i) { return n + (r.kind === 'game' ? 66 : 24); }, 0))) + 'px * var(--ds, 1))';
     function swatch(cat) { return h('i', { className: 'dv-profile__swatch', style: { background: 'var(--block-' + (cat || 'other') + ')' } }); }
     function totalsView() {
       var list = p.totals || [], root = list.reduce(function (n, x) { return n + ((x.depth || 0) === 0 ? x.ms : 0); }, 0) || 1, t = list[trow];
@@ -387,8 +462,11 @@
       mode === 'totals' ? totalsView() : mode === 'memory' ? memoryView() : null,
       mode !== 'timeline' ? null : h('div', { className: 'dv-profile__info', 'aria-live': 'polite' },
         cur ? h('div', { className: 'dv-profile__line' }, h('strong', null, cur.name), h('span', null, tlMs(cur.length)), h('span', null, 'from ' + tlMs(cur.start)), h('span', null, 'on ' + (rows[cur.row] ? rows[cur.row].label : '')),
-          cur.category && p.categories && p.categories[cur.category - 1] ? h('span', null, p.categories[cur.category - 1]) : null) : h('div', { className: 'dv-profile__line' }, h('span', null, 'No block selected. Move with the arrows to choose one.')),
-        h('div', { className: 'dv-profile__line is-muted' }, cur ? (par.length ? 'In ' + par.map(function (x) { return x.name; }).join(' \u203A ') + '. ' : '') + kindCount.length + ' of this kind in the frame, ' + tlMs(kindCount.reduce(function (n, x) { return n + x.length; }, 0)) + ' in all.' : '\u00A0')),
+          cur.category && p.categories && p.categories[cur.category - 1] ? h('span', null, p.categories[cur.category - 1]) : null)
+          : curStage ? h('div', { className: 'dv-profile__line' }, h('strong', null, stageName(curStage)), h('span', null, tlMs(curStage.length)))
+          : reach ? h('div', { className: 'dv-profile__line' }, h('strong', null, 'From input to finished image: ' + tlMs(reach[0]) + ' to ' + tlMs(reach[1]))) : null,
+        h('div', { className: 'dv-profile__line is-muted' }, cur ? (par.length ? 'In ' + par.map(function (x) { return x.name; }).join(' \u203A ') + '. ' : '') + kindCount.length + ' with this name in the frame, ' + tlMs(kindCount.reduce(function (n, x) { return n + x.length; }, 0)) + ' in all.'
+          : curStage ? STAGE_SAYS[curStage.wait ? 'wait' + curStage.wait : curStage.stage] : 'No block selected. Move with the ' + (pad ? 'd-pad' : 'arrow keys') + ' to choose one.')),
       mode !== 'memory' && p.categories && p.categories.length ? h('div', { className: 'dv-profile__legend', 'aria-label': 'Kinds of work' }, p.categories.map(function (n, i) { return h('span', { key: n }, h('i', { style: { background: 'var(--block-' + (i + 1) + ')' } }), n); }), h('span', null, h('i', { style: { background: 'var(--block-other)' } }), 'Other')) : null,
       p.hints === false ? null : h(DevHints, { device: p.device, hints: hints }));
   }

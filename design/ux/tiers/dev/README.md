@@ -30,7 +30,7 @@ Mockup: `previews/DevMockup.html`.
 
 ---
 
-The Dev tier is what a programmer or technical artist sees inside the running game: a frame-time graph in a corner, a profiler, a debug menu, a log. It is drawn by the engine over the game, in development builds only. Its components are all named `Dev…`.
+The Dev tier is what a programmer or technical artist sees inside the running game: a frame-time graph in a corner, a profiler, a debug menu, a log. It is drawn by the engine over the game. A published game has it only if the developer includes it: see Shipping. Its components are all named `Dev…`.
 
 It is for looking and toggling. Creating and changing things (assets, scenes, code through the assistant) happens in [Studio](../studio/README.md). Dev may assume technical knowledge; Studio may not, because designers, product owners and managers use it too.
 
@@ -54,6 +54,7 @@ On a console devkit there may be no mouse and no keyboard. So:
 - **One thing has focus.** At most one Dev surface takes input, and it shows a 2px `accent` outline. Stats and graphs are passive: they never take focus.
 - **Opening is a deliberate chord.** The debug menu opens with `` ` `` on a keyboard, or a controller chord a player would not press by accident (both sticks pressed, for now). The same chord closes it.
 - **Everything is reached from the debug menu.** Each overlay is a row in `DevMenu`, and each profile view is its own row under Profile. Nothing else has its own key, and no surface has a button that switches it to another.
+- **The same keys everywhere.** In a profile view, `` ` `` closes the view and back only gives input back to the game. On a controller the Menu button pauses and resumes; the chord closes.
 - **A closed menu collapses to its title bar.** The bar sits in the top right corner, where the menu opens, with the frame time, the frame rate and the key that opens the menu, so the essentials stay in view while playing. A row in the menu hides the bar too.
 - **The game keeps its input.** While nothing in the Dev tier has focus, every button goes to the game. While the debug menu is open, input goes to it and the game either pauses or ignores input; say which in the menu.
 - **Show the buttons.** `DevHints` lists what the buttons do, with glyphs for the device in the hand. Switch glyphs when the device changes.
@@ -84,7 +85,7 @@ These are starting values. The scale is one setting in the debug menu, and the e
 
 ## The game's clock
 
-Three rows in the debug menu control the game's clock. The Dev tier, the camera and drawing keep running while it is stopped.
+Three rows in the debug menu control the game's clock. `DevProfileTimeline` can pause and resume it too, with P or the Menu button. A player who joined someone else's game can't pause it, so their hint is hidden. The Dev tier, the camera and drawing keep running while it is stopped.
 
 | Row | What it does |
 |---|---|
@@ -130,7 +131,7 @@ Dev text is 12px (11px for mono captions), times the dev scale. The one smaller 
 
 ## Memory
 
-Memory is shown against a budget, like frame time. An allocator at 90% of its budget is `warning` and says "nearly full"; past it, `error` and "over budget". One number with its budget is a `DevStat` with `of`. Every allocator at once is `DevProfileMemoryBudgets`.
+Memory is shown against a budget, like frame time. Anything with a budget in bytes, in `DevStat` too, is `warning` from 90% and says "nearly full"; past the budget it is `error` and says "over budget". One number with its budget is a `DevStat` with `of`. Every allocator at once is `DevProfileMemoryBudgets`.
 
 ## Menus
 
