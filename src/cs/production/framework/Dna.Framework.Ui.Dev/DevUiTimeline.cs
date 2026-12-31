@@ -14,7 +14,7 @@ internal struct DevUiTimeline
     public bool IsGamePaused;
     public bool IsPausedByTimeline;
     public DevUiTimelineZoom Zoom;
-    public int ShownWorkerCount;
+    public int FirstShownWorker;
     public bool IsBlockSelected;
     public ProfilerStage SelectedStage;
     public int SelectedThread;

@@ -52,7 +52,8 @@ public static partial class DevUi
                     ref state,
                     layout,
                     time.EndTicks - time.StartTicks,
-                    top);
+                    top,
+                    1);
             }
 
             if (stage == ProfilerStage.Gpu && Profiler.FindNewestDrawnFrame() == 0)
@@ -228,6 +229,19 @@ public static partial class DevUi
                 return;
             }
         }
+    }
+
+    private static ProfilerStage FindStageOfRow(long frameNumber, int row)
+    {
+        for (var stage = ProfilerStage.Gpu; stage > ProfilerStage.None; stage--)
+        {
+            if (GetStageRow(stage) == row && IsStageShown(stage, Profiler.GetStageTime(frameNumber, stage)))
+            {
+                return stage;
+            }
+        }
+
+        return ProfilerStage.None;
     }
 
     private static ProfilerStage FindNearestStage(

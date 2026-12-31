@@ -154,9 +154,22 @@ public sealed partial class DevUiTimelineTests
         for (var press = 0; press < 4; press++)
         {
             _ = Down(Key.DownArrow);
+            selected.Add(DevUi.State.Timeline.SelectedStage);
         }
 
-        Assert.Equal([ProfilerStage.Gpu, ProfilerStage.Draw, ProfilerStage.Update, ProfilerStage.Input, ProfilerStage.Input], selected);
+        ProfilerStage[] expected =
+        [
+            ProfilerStage.Gpu,
+            ProfilerStage.Draw,
+            ProfilerStage.Update,
+            ProfilerStage.Input,
+            ProfilerStage.Input,
+            ProfilerStage.Update,
+            ProfilerStage.Draw,
+            ProfilerStage.Gpu,
+            ProfilerStage.None
+        ];
+        Assert.Equal(expected, selected);
         Assert.Equal("Steps", GetSelectedName());
         Assert.Equal(ProfilerStage.None, DevUi.State.Timeline.SelectedStage);
     }
@@ -220,7 +233,7 @@ public sealed partial class DevUiTimelineTests
         InitializeOrSkip();
         ShowStages();
 
-        _ = Click(new Vector2(GetTracksLeft() + (float)(milliseconds * GetTracksWidth() / (20 * 1.02f)), FindBand().TopLeft.Y + top));
+        _ = Click(new Vector2(GetTracksLeft() + (float)(milliseconds * GetTracksWidth() / (20 * 1.02f)), DevUi.State.Layout.Tracks.Position.Y + top));
 
         Assert.Equal(stage, DevUi.State.Timeline.SelectedStage);
         Assert.False(DevUi.State.Timeline.IsBlockSelected);
@@ -303,7 +316,7 @@ public sealed partial class DevUiTimelineTests
         InitializeOrSkip();
         ShowStages();
         SelectStage(ProfilerStage.Gpu);
-        SetStageOfAKeptFrame(2, ProfilerStage.Gpu, 16.48, 16.58);
+        SetStageOfAKeptFrame(2, ProfilerStage.Gpu, 17, 17.1);
 
         _ = Down(Key.Z);
         _ = Down(Key.Z);
