@@ -39,6 +39,14 @@ public sealed unsafe class MemorySharedRegistryTests
         Assert.Equal(sizeof(ProfilerState), FindStateSizeBytes("Profiler"u8));
     }
 
+    [Fact]
+    public void WhenMultiplayerIsUsed_ThenItsStateIsInTheSharedRegistry()
+    {
+        _ = Multiplayer.IsClient;
+
+        Assert.Equal(sizeof(MultiplayerSharedState), FindStateSizeBytes("Multiplayer"u8));
+    }
+
     private static int FindStateSizeBytes(ReadOnlySpan<byte> name)
     {
         var registry = (MemorySharedRegistry*)Memory.SharedRegistryAddress;

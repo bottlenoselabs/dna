@@ -34,7 +34,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     {
         _host.Destroy();
         _client.Destroy();
-        _ = App.Recording.Destroy();
+        _ = Multiplayer.Recording.Destroy();
         Multiplayer.MatchReplay = default;
         _ = Multiplayer.ChooseMatch(default);
         _replay.Destroy();
@@ -62,8 +62,8 @@ public sealed class MultiplayerRecordingTests : IDisposable
     [InlineData(100)]
     public void GivenARecordedClient_WhenItIsReplayedAlone_ThenItPlaysTheSameSteps(int networkDelayMilliseconds)
     {
-        var commandLine = new AppCommandLine { NetworkDelay = TimeSpan.FromMilliseconds(networkDelayMilliseconds) };
-        Assert.False(Multiplayer.ChooseMatch(commandLine).IsError);
+        var matchOptions = new MultiplayerMatchOptions { NetworkDelay = TimeSpan.FromMilliseconds(networkDelayMilliseconds) };
+        Assert.False(Multiplayer.ChooseMatch(matchOptions).IsError);
         var options = CreateOptions("1.0"u8);
         _host = MultiplayerSession.CreateHost(options, 0).Value;
         var hostAddress = GetAddress(_host.Port);
@@ -104,10 +104,10 @@ public sealed class MultiplayerRecordingTests : IDisposable
     public void WhenAClientIsRecorded_ThenNeitherTheRecordingNorTheLogHasTheHostsRealAddress()
     {
         BeginRecording();
-        Assert.False(Multiplayer.ChooseMatch(new AppCommandLine { HostToJoin = GetAddress(4000) }).IsError);
+        Assert.False(Multiplayer.ChooseMatch(new MultiplayerMatchOptions { HostToJoin = GetAddress(4000) }).IsError);
 
         _client = MultiplayerSession.CreateClient(CreateOptions("1.0"u8), Multiplayer.HostToJoin).Value;
-        Assert.True(App.Recording.Destroy());
+        Assert.True(Multiplayer.Recording.Destroy());
 
         var text = System.IO.File.ReadAllText(_path);
         Assert.Contains("1 Join 10.0.0.1:4000\n", text, StringComparison.Ordinal);
@@ -119,15 +119,15 @@ public sealed class MultiplayerRecordingTests : IDisposable
     [Fact]
     public void WhenAGameHostsWhileItIsRecorded_ThenTheRecordingSaysSo()
     {
-        var commandLine = new AppCommandLine
+        var matchOptions = new MultiplayerMatchOptions
         {
             IsHosting = true,
             HostPort = 4000
         };
         BeginRecording();
 
-        Assert.False(Multiplayer.ChooseMatch(commandLine).IsError);
-        Assert.True(App.Recording.Destroy());
+        Assert.False(Multiplayer.ChooseMatch(matchOptions).IsError);
+        Assert.True(Multiplayer.Recording.Destroy());
 
         Assert.Equal("1 Host 4000\n", System.IO.File.ReadAllText(_path));
     }
@@ -139,13 +139,13 @@ public sealed class MultiplayerRecordingTests : IDisposable
     {
         System.IO.File.WriteAllText(_path, "1 Host 4000\n");
         BeginReplay();
-        var commandLine = new AppCommandLine
+        var matchOptions = new MultiplayerMatchOptions
         {
             IsHosting = isHosting,
             HostToJoin = portToJoin == 0 ? default : GetAddress(portToJoin)
         };
 
-        var chosen = Multiplayer.ChooseMatch(commandLine);
+        var chosen = Multiplayer.ChooseMatch(matchOptions);
 
         Assert.True(chosen.IsError);
     }
@@ -157,11 +157,11 @@ public sealed class MultiplayerRecordingTests : IDisposable
         var packet = new byte[UdpSocket.MostPacketBytes];
         packet.AsSpan().Fill(0xA7);
         BeginRecording();
-        Assert.True(App.Recording.BeginFrame(1, FrameTime));
+        Assert.True(Multiplayer.Recording.BeginFrame(1, FrameTime));
 
         for (var i = 0; i < packetCount; i++)
         {
-            App.Recording.WritePacket(GetAddress(4000), packet);
+            Multiplayer.Recording.WritePacket(GetAddress(4000), packet);
         }
 
         BeginReplay();
@@ -229,7 +229,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
 
         socket.Destroy();
         sender.Destroy();
-        Assert.True(App.Recording.Destroy());
+        Assert.True(Multiplayer.Recording.Destroy());
         Assert.Equal(ofMatch, received);
         Assert.EndsWith(" 444e413105\n", Assert.Single(System.IO.File.ReadAllLines(_path)) + "\n", StringComparison.Ordinal);
     }
@@ -317,14 +317,14 @@ public sealed class MultiplayerRecordingTests : IDisposable
 
     private void BeginRecording()
     {
-        Assert.False(InputRecording.Create(Encoding.UTF8.GetBytes(_path), out App.Recording).IsError);
+        Assert.False(InputRecording.Create(Encoding.UTF8.GetBytes(_path), out Multiplayer.Recording).IsError);
     }
 
     private void BeginReplay()
     {
         _host.Destroy();
         _client.Destroy();
-        Assert.True(App.Recording.Destroy());
+        Assert.True(Multiplayer.Recording.Destroy());
         Assert.False(InputReplay.Create(Encoding.UTF8.GetBytes(_path), out _replay).IsError);
         Multiplayer.MatchReplay = MultiplayerReplay.Create(_replay.Text);
     }
@@ -334,14 +334,14 @@ public sealed class MultiplayerRecordingTests : IDisposable
         var options = CreateOptions("1.0"u8);
         BeginRecording();
         _host = MultiplayerSession.CreateHost(options, 0).Value;
-        var recording = App.Recording;
-        App.Recording = default;
+        var recording = Multiplayer.Recording;
+        Multiplayer.Recording = default;
         _client = MultiplayerSession.CreateClient(options, GetAddress(_host.Port)).Value;
-        App.Recording = recording;
+        Multiplayer.Recording = recording;
         var steps = PlayTogether(_host, _hostWorld, _client, _clientWorld);
         _host.Destroy();
         _client.Destroy();
-        Assert.True(App.Recording.Destroy());
+        Assert.True(Multiplayer.Recording.Destroy());
         return steps;
     }
 
@@ -367,7 +367,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         while (bothPlayedCount < StepsToPlay && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _frameCount++;
-            Assert.True(App.Recording.BeginFrame(_frameCount, FrameTime));
+            Assert.True(Multiplayer.Recording.BeginFrame(_frameCount, FrameTime));
             Play(recorded, ref clock, recordedWorld, steps);
             Play(other, ref otherClock, otherWorld, otherSteps);
             bothPlayedCount = steps.Count(static step => step.EndsWith("client 7", StringComparison.Ordinal));

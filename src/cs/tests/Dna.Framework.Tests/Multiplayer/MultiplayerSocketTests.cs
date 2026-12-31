@@ -15,7 +15,7 @@ public sealed class MultiplayerSocketTests : IDisposable
     {
         LogMessages.Capture();
         _sender = UdpSocket.Create(0).Value;
-        Assert.False(Multiplayer.ChooseMatch(new AppCommandLine { NetworkDelay = Delay }).IsError);
+        Assert.False(Multiplayer.ChooseMatch(new MultiplayerMatchOptions { NetworkDelay = Delay }).IsError);
         Assert.False(MultiplayerSocket.Create(0, out _socket).IsError);
     }
 

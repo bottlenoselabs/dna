@@ -22,10 +22,7 @@ internal ref struct AppCommandLine
     public StringSpan ImageFolder;
     public bool HasImageInterval;
     public long ImageInterval;
-    public bool IsHosting;
-    public ushort HostPort;
-    public NetworkAddress HostToJoin;
-    public TimeSpan NetworkDelay;
+    public MultiplayerMatchOptions Match;
     public StringSpan UnknownArgument;
 
     public static ReadOnlySpan<byte> SafeMode => "--safe-mode"u8;
@@ -114,7 +111,7 @@ internal ref struct AppCommandLine
             }
 
             var value = equals < 0 ? TakeArgument(ref arguments) : argument[(equals + 1)..];
-            if (isJoin && !NetworkAddress.TryParse(value, MultiplayerSession.DefaultPort, out commandLine.HostToJoin))
+            if (isJoin && !NetworkAddress.TryParse(value, MultiplayerSession.DefaultPort, out commandLine.Match.HostToJoin))
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --join needs the host's address, such as --join 192.168.1.20 or --join 192.168.1.20:36210."u8);
             }
@@ -170,7 +167,7 @@ internal ref struct AppCommandLine
             }
         }
 
-        if (commandLine.IsHosting && !commandLine.HostToJoin.IsNone)
+        if (commandLine.Match.IsHosting && !commandLine.Match.HostToJoin.IsNone)
         {
             return new Error(ErrorCode.NotSupported, "A game can't --host and --join at once."u8);
         }
@@ -198,8 +195,8 @@ internal ref struct AppCommandLine
         ReadOnlySpan<byte> value,
         ref AppCommandLine commandLine)
     {
-        commandLine.IsHosting = true;
-        commandLine.HostPort = MultiplayerSession.DefaultPort;
+        commandLine.Match.IsHosting = true;
+        commandLine.Match.HostPort = MultiplayerSession.DefaultPort;
         if (!hasPort)
         {
             return true;
@@ -210,7 +207,7 @@ internal ref struct AppCommandLine
             return false;
         }
 
-        commandLine.HostPort = (ushort)port;
+        commandLine.Match.HostPort = (ushort)port;
         return true;
     }
 
@@ -222,7 +219,7 @@ internal ref struct AppCommandLine
             return false;
         }
 
-        commandLine.NetworkDelay = TimeSpan.FromMilliseconds(milliseconds);
+        commandLine.Match.NetworkDelay = TimeSpan.FromMilliseconds(milliseconds);
         return true;
     }
 

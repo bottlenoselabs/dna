@@ -281,7 +281,7 @@ public readonly struct MultiplayerSession
         State.Confirmed.Destroy();
         State.HeardSounds.Destroy();
         State.Socket.Destroy();
-        App.IsMultiplayer = false;
+        Multiplayer.IsInMatch = false;
         Multiplayer.IsClient = false;
         _allocator.Free(State.Block);
         _allocator.Destroy();
@@ -324,7 +324,7 @@ public readonly struct MultiplayerSession
         state.Block = block;
         state.Rules = rules;
         state.Socket = socket;
-        App.IsMultiplayer = true;
+        Multiplayer.IsInMatch = true;
         return new MultiplayerSession(allocator, (MultiplayerSessionState*)block.Address);
     }
 

@@ -38,7 +38,7 @@ internal struct MultiplayerSocket
             }
         }
 
-        if (Multiplayer.MatchReplay.IsAlive || App.Recording.IsAlive)
+        if (Multiplayer.MatchReplay.IsAlive || Multiplayer.Recording.IsAlive)
         {
             socket._ips = ArrayBounded.Create<uint>(Memory.Allocator, MostIps);
         }
@@ -82,10 +82,10 @@ internal struct MultiplayerSocket
         var isReceived = _socket.IsAlive
             ? TryReceiveOnTime(destination, out from, out packetBytes)
             : Multiplayer.MatchReplay.TryReadPacket(destination, out from, out packetBytes);
-        if (isReceived && _ips.IsAlive && App.Recording.IsAlive)
+        if (isReceived && _ips.IsAlive && Multiplayer.Recording.IsAlive)
         {
-            App.Recording.WritePacket(from, destination[..packetBytes]);
-            App.Recording.Flush();
+            Multiplayer.Recording.WritePacket(from, destination[..packetBytes]);
+            Multiplayer.Recording.Flush();
         }
 
         return isReceived;
