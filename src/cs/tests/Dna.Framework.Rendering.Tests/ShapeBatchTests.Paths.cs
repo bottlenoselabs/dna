@@ -365,11 +365,63 @@ public sealed partial class ShapeBatchTests
 
         var pixels = DrawAndRead();
 
-        ForEachPixel((x, y) =>
+        AssertBlendedOnce(pixels, opaque);
+    }
+
+    [Theory]
+    [MemberData(nameof(GetGentleBendsBesideSharpOnes))]
+    public void GivenAGentleBendBesideASharpOne_WhenAPathIsDrawn_ThenEachPixelBlendsOnce(
+        Vector2[] points,
+        ShapeJoin join,
+        ShapeCap cap,
+        float width,
+        Vector2 inside)
+    {
+        InitializeOrSkip(default);
+        var path = new ShapePathOptions
         {
-            var expected = GetCoverage(GetPixel(opaque, x, y)) * SeeThrough.A / 255;
-            Assert.True(MathF.Abs(GetCoverage(GetPixel(pixels, x, y)) - expected) < 0.01f, $"The pixel at {x}, {y} is {GetCoverage(GetPixel(pixels, x, y))}, not {expected}.");
-        });
+            Join = join,
+            StartCap = cap,
+            EndCap = cap
+        };
+        _shapes.AddPath(default, points, width, path, Filled);
+        var opaque = DrawAndRead();
+        _shapes.AddPath(default, points, width, path, new ShapeOptions { Color = SeeThrough });
+
+        var pixels = DrawAndRead();
+
+        Assert.Equal(Black, GetPixel(opaque, (int)inside.X, (int)inside.Y));
+        AssertBlendedOnce(pixels, opaque);
+    }
+
+    [Theory]
+    [InlineData(0.25f)]
+    [InlineData(-0.25f)]
+    public void GivenAGentleBendBesideASharpOneOnASlantedPlane_WhenAPathIsDrawn_ThenItHasNoHoles(float scale)
+    {
+        InitializeOrSkip(default);
+        var plane = Matrix4x4.CreateScale(1, scale, 1) * Matrix4x4.CreateTranslation(0, scale < 0 ? Size : 0, 0);
+        _shapes.AddPath(_shapes.AddPlane(plane), [new Vector2(44, 112), new Vector2(61, 91), new Vector2(63, 68), new Vector2(62, 89)], 20, default, CreateFill(ShapeWidthUnit.Plane));
+
+        var pixels = DrawAndRead();
+
+        for (var x = 54; x <= 58; x++)
+        {
+            Assert.Equal(Black, GetPixel(pixels, x, scale < 0 ? Size - 1 - 22 : 22));
+        }
+    }
+
+    [Fact]
+    public void GivenASlantedPlane_WhenAPathWithAGentleBendIsDrawn_ThenItsInsideCornerIsFilled()
+    {
+        InitializeOrSkip(default);
+        var plane = _shapes.AddPlane(Matrix4x4.CreateScale(1, 0.125f, 1));
+        _shapes.AddPath(plane, [new Vector2(56, 48), new Vector2(56, 192), new Vector2(16, 224)], 20, default, CreateFill(ShapeWidthUnit.Plane));
+
+        var pixels = DrawAndRead();
+
+        Assert.Equal(Black, GetPixel(pixels, 46, 23));
+        Assert.Equal(Black, GetPixel(pixels, 47, 23));
     }
 
     [Fact]
@@ -529,12 +581,41 @@ public sealed partial class ShapeBatchTests
 
         var pixels = DrawAndRead(CreatePerspective());
 
-        ForEachPixel((x, y) =>
-        {
-            var expected = GetCoverage(GetPixel(opaque, x, y)) * SeeThrough.A / 255;
-            Assert.True(MathF.Abs(GetCoverage(GetPixel(pixels, x, y)) - expected) < 0.01f, $"The pixel at {x}, {y} is {GetCoverage(GetPixel(pixels, x, y))}, not {expected}.");
-        });
+        AssertBlendedOnce(pixels, opaque);
         Assert.InRange(GetDrawnArea(pixels), 50, 2000);
+    }
+
+    [Fact]
+    public void GivenAGentleBendOnALeaningPlane_WhenAPathIsDrawnWithAWidthInPixels_ThenItNeverBlendsTwice()
+    {
+        InitializeOrSkip(default);
+        var plane = Matrix4x4.CreateRotationX(1.4f) * Matrix4x4.CreateTranslation(0, -0.5f, 0);
+        ReadOnlySpan<Vector2> points = [new Vector2(-0.7f, 1.4f), new Vector2(-0.8f, 0.3f), new Vector2(-0.8f, -2.1f), new Vector2(0.4f, -5)];
+        _shapes.AddPath(_shapes.AddPlane(plane), points, 13, default, Filled);
+        var opaque = DrawAndRead(CreatePerspective());
+        _shapes.AddPath(_shapes.AddPlane(plane), points, 13, default, new ShapeOptions { Color = SeeThrough });
+
+        var pixels = DrawAndRead(CreatePerspective());
+
+        AssertBlendedOnce(pixels, opaque);
+    }
+
+    [Theory]
+    [InlineData(ShapeJoin.Round, ShapeWidthUnit.Pixels)]
+    [InlineData(ShapeJoin.Bevel, ShapeWidthUnit.Pixels)]
+    [InlineData(ShapeJoin.Round, ShapeWidthUnit.Plane)]
+    [InlineData(ShapeJoin.Bevel, ShapeWidthUnit.Plane)]
+    public void GivenAShortFirstSegmentAndAWideBorder_WhenAPathIsDrawnFromItsEnd_ThenItsBorderLooksTheSame(ShapeJoin join, ShapeWidthUnit unit)
+    {
+        InitializeOrSkip(default);
+        var border = CreateBorder(BlackColor, 8.5f, unit);
+        _shapes.AddPath(default, [new Vector2(57, 26), new Vector2(19, 32), new Vector2(10, 32)], 53, CreateFlatPath(join), border);
+        var expected = DrawAndRead();
+        _shapes.AddPath(default, [new Vector2(10, 32), new Vector2(19, 32), new Vector2(57, 26)], 53, CreateFlatPath(join), border);
+
+        var pixels = DrawAndRead();
+
+        Assert.InRange(GetLargestDifference(pixels, expected), 0, 3);
     }
 
     [Fact]
@@ -668,6 +749,19 @@ public sealed partial class ShapeBatchTests
         Assert.Contains("round or flat ends", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
+    public static TheoryData<Vector2[], ShapeJoin, ShapeCap, float, Vector2> GetGentleBendsBesideSharpOnes()
+    {
+        return new TheoryData<Vector2[], ShapeJoin, ShapeCap, float, Vector2>
+        {
+            { [new Vector2(32), new Vector2(39, 32), new Vector2(46, 33), new Vector2(20, 29)], ShapeJoin.Miter, ShapeCap.Flat, 32, new Vector2(38, 37) },
+            { [new Vector2(32), new Vector2(37, 32), new Vector2(48, 33), new Vector2(49, 12)], ShapeJoin.Bevel, ShapeCap.Flat, 32, new Vector2(37, 24) },
+            { [new Vector2(32), new Vector2(43, 32), new Vector2(50, 31), new Vector2(48, 31)], ShapeJoin.Bevel, ShapeCap.Round, 32, new Vector2(43, 36) },
+            { [new Vector2(32), new Vector2(36, 32), new Vector2(47, 33), new Vector2(50, 49)], ShapeJoin.Round, ShapeCap.Flat, 32, new Vector2(35, 37) },
+            { [new Vector2(38.47f, 37.16f), new Vector2(29.69f, 36.15f), new Vector2(32.13f, 36.15f), new Vector2(41.94f, 37.18f), new Vector2(41.98f, 43.22f)], ShapeJoin.Miter, ShapeCap.Round, 20, new Vector2(33, 36) },
+            { [new Vector2(33.67f, 36.23f), new Vector2(30.3f, 37.35f), new Vector2(32.37f, 37.35f), new Vector2(41.6f, 37.84f), new Vector2(37.09f, 24.57f)], ShapeJoin.Bevel, ShapeCap.Square, 20, new Vector2(33, 36) }
+        };
+    }
+
     public static TheoryData<int, bool, ShapeWidthUnit> GetPaths()
     {
         var paths = new TheoryData<int, bool, ShapeWidthUnit>();
@@ -772,6 +866,15 @@ public sealed partial class ShapeBatchTests
             StartCap = ShapeCap.Flat,
             EndCap = ShapeCap.Flat
         };
+    }
+
+    private static void AssertBlendedOnce(uint[] pixels, uint[] opaque)
+    {
+        ForEachPixel((x, y) =>
+        {
+            var expected = GetCoverage(GetPixel(opaque, x, y)) * SeeThrough.A / 255;
+            Assert.True(MathF.Abs(GetCoverage(GetPixel(pixels, x, y)) - expected) < 0.01f, $"The pixel at {x}, {y} is {GetCoverage(GetPixel(pixels, x, y))}, not {expected}.");
+        });
     }
 
     private static void ForEachPixel(Action<int, int> check)
