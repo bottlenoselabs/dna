@@ -52,14 +52,24 @@ public static partial class DevUi
             return true;
         }
 
-        var isKey = inputEvent.Type is InputEventType.KeyDown or InputEventType.KeyRepeat;
-        if (!isKey || !timeline.IsFocused)
+        if (!timeline.IsFocused)
         {
             return false;
         }
 
-        HandleTimelineKey(ref timeline, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
-        return true;
+        switch (inputEvent.Type)
+        {
+            case InputEventType.KeyDown or InputEventType.KeyRepeat:
+                HandleTimelineKey(ref timeline, inputEvent.Key, inputEvent.Type == InputEventType.KeyRepeat);
+                return true;
+            case InputEventType.MouseButtonDown:
+                HandleTimelinePress(ref timeline, inputEvent);
+                return true;
+            case InputEventType.MouseMove or InputEventType.MouseWheel:
+                return true;
+            default:
+                return false;
+        }
     }
 
     public static void Update(ref StepClock clock)

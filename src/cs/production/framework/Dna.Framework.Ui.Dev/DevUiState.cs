@@ -6,5 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct DevUiState
 {
     public DevUiTimeline Timeline;
+    public DevUiTimelineLayout Layout;
     public DevUiKinds Kinds;
 }

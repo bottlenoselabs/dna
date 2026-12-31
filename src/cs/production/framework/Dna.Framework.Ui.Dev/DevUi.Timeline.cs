@@ -65,7 +65,8 @@ public static partial class DevUi
         ref var timeline = ref State.Timeline;
         KeepShownFrame(ref state, ref timeline);
 
-        var layout = default(DevUiTimelineLayout);
+        ref var layout = ref State.Layout;
+        layout = default;
         layout.FrameNumber = timeline.FrameNumber;
         if (!Profiler.TryGetFrame(layout.FrameNumber, out layout.StartTicks, out layout.EndTicks))
         {
@@ -149,7 +150,8 @@ public static partial class DevUi
                 return Math.Max((double)Stopwatch.Frequency / AcceptableFrameRate * RoomAfterTheTargets, wholeFrame);
             case DevUiTimelineZoom.CloseUp:
                 ref readonly var selected = ref GetSelected(timeline);
-                var shownTicks = Math.Max((selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths, Math.Max(frameTicks / CloseUpsPerFrame, 1));
+                var blockTicks = (selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths;
+                var shownTicks = Math.Min(Math.Max(blockTicks, frameTicks / CloseUpsPerFrame), wholeFrame);
                 layout.ShownStartTicks = Math.Max(selected.StartTicks - (shownTicks * ShareBeforeACloseUp), layout.StartTicks);
                 return shownTicks;
             default:
