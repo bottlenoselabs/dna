@@ -58,7 +58,7 @@ public sealed class GpuApiTests : IDisposable
         var renderPass = new GpuRenderPass
         {
             ColorTarget = target,
-            ClearColor = Vector4.One
+            ClearColor = new ColorSrgb(255, 255, 255)
         };
 
         var commands = pool.Begin();

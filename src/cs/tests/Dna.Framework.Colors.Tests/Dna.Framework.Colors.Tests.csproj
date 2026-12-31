@@ -1,0 +1,20 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+  <PropertyGroup>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
+    <RootNamespace>bottlenoselabs.Dna.Framework.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
+
+</Project>

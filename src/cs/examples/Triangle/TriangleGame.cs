@@ -40,7 +40,7 @@ internal struct TriangleGame : IApp
         };
         var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
-        var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
+        var clearColor = new ColorSrgb(89, 89, 97);
 
         while (App.BeginFrame(out var frame))
         {

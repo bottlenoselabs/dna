@@ -9,6 +9,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Bedrock.WebGpu")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Checks")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Collections")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Colors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Display")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Entities")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Errors")]

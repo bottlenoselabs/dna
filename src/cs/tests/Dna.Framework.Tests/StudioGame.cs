@@ -96,7 +96,7 @@ internal struct StudioGame : IApp
         var renderPass = new GpuRenderPass
         {
             ColorTarget = texture,
-            ClearColor = new Vector4(1, 0, 1, 1)
+            ClearColor = new ColorSrgb(255, 0, 255)
         };
         commands.BeginRenderPass(renderPass);
         commands.EndRenderPass();

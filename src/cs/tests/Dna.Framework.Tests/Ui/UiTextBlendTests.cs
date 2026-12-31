@@ -12,6 +12,8 @@ public sealed class UiTextBlendTests : IDisposable
 
     private static readonly Vector4 BlackColor = new(0, 0, 0, 1);
     private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly ColorSrgb BlackFill = new(0, 0, 0);
+    private static readonly ColorSrgb WhiteFill = new(255, 255, 255);
 
     public UiTextBlendTests()
     {
@@ -33,12 +35,12 @@ public sealed class UiTextBlendTests : IDisposable
         var coverage = Draw(
             GpuFormat.Rgba8Unorm,
             WhiteColor,
-            BlackColor);
+            BlackFill);
 
         var drawn = Draw(
             GpuFormat.Rgba8Srgb,
             BlackColor,
-            WhiteColor);
+            WhiteFill);
 
         AssertDrawn(
             coverage,
@@ -54,14 +56,15 @@ public sealed class UiTextBlendTests : IDisposable
         var coverage = Draw(
             GpuFormat.Rgba8Unorm,
             WhiteColor,
-            BlackColor);
+            BlackFill);
 
         var fill = UiColors.ToggleOn;
-        var linearFill = new Vector4(ToLinear(fill.X), ToLinear(fill.Y), ToLinear(fill.Z), 1);
+        var fillBytes = fill * 255;
+        var fillColor = new ColorSrgb((byte)MathF.Round(fillBytes.X), (byte)MathF.Round(fillBytes.Y), (byte)MathF.Round(fillBytes.Z));
         var drawn = Draw(
             GpuFormat.Rgba8Srgb,
             UiColors.OnToggle,
-            linearFill);
+            fillColor);
 
         AssertDrawn(
             coverage,
@@ -77,14 +80,14 @@ public sealed class UiTextBlendTests : IDisposable
         var coverage = Draw(
             GpuFormat.Rgba8Unorm,
             WhiteColor,
-            BlackColor);
+            BlackFill);
 
         foreach (var color in (Vector4[])[UiColors.TextMuted, UiColors.Success])
         {
             var drawn = Draw(
                 GpuFormat.Rgba8Srgb,
                 color,
-                BlackColor);
+                BlackFill);
 
             var linearGreen = ToLinear(color.Y);
             AssertDrawn(
@@ -102,12 +105,12 @@ public sealed class UiTextBlendTests : IDisposable
         var coverage = Draw(
             GpuFormat.Rgba8Unorm,
             WhiteColor,
-            BlackColor);
+            BlackFill);
 
         var drawn = Draw(
             GpuFormat.Rgba8Unorm,
             BlackColor,
-            WhiteColor);
+            WhiteFill);
 
         AssertDrawn(
             coverage,
@@ -153,7 +156,7 @@ public sealed class UiTextBlendTests : IDisposable
     private static byte[] Draw(
         GpuFormat format,
         Vector4 color,
-        Vector4 fill)
+        ColorSrgb fill)
     {
         var completion = GpuDevice.CreateTimeline().Value;
         var commandPool = GpuDevice.CreateCommandPool().Value;

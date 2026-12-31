@@ -13,8 +13,8 @@ public sealed class BlendTests : IDisposable
 
     private static readonly Vector4 HalfRed = new(1, 0, 0, 0.5f);
     private static readonly Vector4 HalfWhite = new(1, 1, 1, 0.5f);
-    private static readonly Vector4 Blue = new(0, 0, 1, 1);
-    private static readonly Vector4 Black = new(0, 0, 0, 1);
+    private static readonly ColorSrgb Blue = new(0, 0, 255);
+    private static readonly ColorSrgb Black = new(0, 0, 0);
 
     public void Dispose()
     {
@@ -58,7 +58,7 @@ public sealed class BlendTests : IDisposable
         GpuFormat format,
         GpuBlend blend,
         Vector4 color,
-        Vector4 clearColor)
+        ColorSrgb clearColor)
     {
         TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);

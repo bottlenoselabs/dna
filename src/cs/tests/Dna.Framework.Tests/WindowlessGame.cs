@@ -37,7 +37,7 @@ internal struct WindowlessGame : IApp
                 var renderPass = new GpuRenderPass
                 {
                     ColorTarget = lastRenderTarget,
-                    ClearColor = new Vector4(0, 0, DrawnCount == FrameCount ? 1 : 0, 1)
+                    ClearColor = new ColorSrgb(0, 0, DrawnCount == FrameCount ? byte.MaxValue : byte.MinValue)
                 };
                 frame.Commands.BeginRenderPass(renderPass);
                 frame.Commands.EndRenderPass();

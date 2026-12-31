@@ -21,7 +21,7 @@ internal struct MyGame : IApp
 {
     public static int Run()
     {
-        var clearColor = new Vector4(0.1f, 0.1f, 0.12f, 1);
+        var clearColor = new ColorSrgb(89, 89, 97);
         while (App.BeginFrame(out var frame))
         {
             if (frame.TryGetRenderTarget(out var renderTarget))

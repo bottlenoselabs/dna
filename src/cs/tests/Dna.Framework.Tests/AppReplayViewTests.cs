@@ -99,7 +99,7 @@ public sealed class AppReplayViewTests : IDisposable
             var renderPass = new GpuRenderPass
             {
                 ColorTarget = image,
-                ClearColor = new Vector4(0.8f, 0.1f, 0, 1)
+                ClearColor = new ColorSrgb(Orange[0], Orange[1], Orange[2])
             };
             commands.BeginRenderPass(renderPass);
             commands.EndRenderPass();

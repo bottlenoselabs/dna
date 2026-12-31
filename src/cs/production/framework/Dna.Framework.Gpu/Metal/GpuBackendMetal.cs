@@ -391,7 +391,7 @@ internal static partial class GpuBackendMetal
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetTexture, colorTarget.Texture);
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLoadAction, LoadActionClear);
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionStore);
-            var clearColor = renderPass.ClearColor;
+            var clearColor = renderPass.GetClearValues();
             var metalClearColor = new MTLClearColor
             {
                 Red = clearColor.X,
