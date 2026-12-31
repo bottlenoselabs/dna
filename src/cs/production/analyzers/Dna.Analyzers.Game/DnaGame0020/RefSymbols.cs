@@ -21,7 +21,7 @@ internal static class RefSymbols
 
     public static bool IsEntities(ITypeSymbol? type)
     {
-        return type is { Name: "World" or "WorldState" or "Entity" or "EntityTable" } && IsIn(type, Framework);
+        return type is { Name: "World" or "WorldState" or "Entity" or "EntityTable" or "EntityBatch" } && IsIn(type, Framework);
     }
 
     public static bool IsSystem(ITypeSymbol? type)

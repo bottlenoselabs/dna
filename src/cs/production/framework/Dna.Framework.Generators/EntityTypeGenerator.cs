@@ -182,7 +182,8 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             ("EntityQuery", "With" or "Without") => EntityTypeKind.None,
             ("EntityComponents", "GetIndex") => EntityTypeKind.None,
             ("EntityTable", "GetSpan" or "GetSingleton") => EntityTypeKind.Component,
-            ("EntityTable", "GetTargets") => EntityTypeKind.Relationship,
+            ("EntityBatch", "Read" or "Write" or "GetSingleton") => EntityTypeKind.Component,
+            ("EntityTable" or "EntityBatch", "GetTargets") => EntityTypeKind.Relationship,
             _ => null
         };
     }

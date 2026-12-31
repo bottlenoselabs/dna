@@ -9,25 +9,22 @@ internal readonly struct GrazersStep : IParallelSystem
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        var entities = table.GetEntities();
-        var herds = table.GetTargets<ChildOf>();
-        var places = table.GetSpan<Place>();
-        var grazers = table.GetSpan<Grazer>();
-        ref readonly var cells = ref table.GetSingleton<Cells>();
-        ref readonly var day = ref table.GetSingleton<Day>();
+        var entities = batch.GetEntities();
+        var herds = batch.GetTargets<ChildOf>();
+        var places = batch.Write<Place>();
+        var grazers = batch.Write<Grazer>();
+        ref readonly var cells = ref batch.GetSingleton<Cells>();
+        ref readonly var day = ref batch.GetSingleton<Day>();
         ReadOnlySpan<Ground> ground = cells.Ground;
         ReadOnlySpan<SeaLevelTemperatureOfDay> seaLevelTemperatures = cells.Table.GetSpan<SeaLevelTemperatureOfDay>();
         ReadOnlySpan<PlantCarbon> carbon = cells.Table.GetSpan<PlantCarbon>();
         ReadOnlySpan<Grazing> grazing = cells.Table.GetSpan<Grazing>();
-        for (var row = start; row < end; row++)
+        foreach (var row in batch)
         {
-            ref var grazer = ref grazers[row];
-            ref var place = ref places[row];
+            ref var grazer = ref grazers.Get(row);
+            ref var place = ref places.Get(row);
             var cell = place.Cell;
             var food = grazing[cell].FoodOfEach;
             grazer.Gained = food - Grazers.GetBreathed(grazer.Carbon);

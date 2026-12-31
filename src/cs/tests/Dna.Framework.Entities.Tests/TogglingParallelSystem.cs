@@ -5,13 +5,12 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal readonly struct TogglingParallelSystem : IParallelSystem
 {
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        foreach (var entity in table.GetEntities()[start..end])
+        var entities = batch.GetEntities();
+        foreach (var row in batch)
         {
+            var entity = entities[row];
             _ = entity.Has<TestSleeping>() ? entity.Remove<TestSleeping>() : entity.Add<TestSleeping>();
         }
     }

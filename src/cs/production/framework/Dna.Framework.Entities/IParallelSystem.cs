@@ -10,8 +10,5 @@ public interface IParallelSystem
 
     static virtual int ProgressesPerRun => 1;
 
-    void Run(
-        in EntityTable table,
-        int start,
-        int end);
+    void Run(in EntityBatch batch);
 }

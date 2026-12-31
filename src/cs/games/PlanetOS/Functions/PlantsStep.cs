@@ -5,21 +5,17 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal static class PlantsStep
 {
-    public static void Run(
-        in EntityTable table,
-        int start,
-        int end,
-        bool isEvenStep)
+    public static void Run(in EntityBatch batch, bool isEvenStep)
     {
-        var carbonDioxide = Air.GetPressure(table.GetSingleton<Totals>().CarbonInAir);
+        var carbonDioxide = Air.GetPressure(batch.GetSingleton<Totals>().CarbonInAir);
         var coverThatCarbonDioxideAllows = Plants.GetCoverThatCarbonDioxideAllows(carbonDioxide);
-        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
-        ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = table.GetSpan<SeaLevelTemperature>();
-        ReadOnlySpan<Ice> ice = table.GetSpan<Ice>();
-        ReadOnlySpan<Wetness> wetness = table.GetSpan<Wetness>();
-        var carbon = table.GetSpan<PlantCarbon>();
-        var cover = table.GetSpan<PlantCover>();
-        for (var cell = start; cell < end; cell++)
+        var ground = batch.Read<Ground>();
+        var seaLevelTemperatures = batch.Read<SeaLevelTemperature>();
+        var ice = batch.Read<Ice>();
+        var wetness = batch.Read<Wetness>();
+        var carbon = batch.Write<PlantCarbon>();
+        var cover = batch.Write<PlantCover>();
+        foreach (var cell in batch)
         {
             var height = ground[cell].Height;
             if (height == 0)
@@ -30,12 +26,12 @@ internal static class PlantsStep
             var temperature = Climate.GetTemperature(seaLevelTemperatures[cell].Get(!isEvenStep), height);
             var canGrow = Plants.GetCoverThatCanGrow(temperature, wetness[cell].Value, ice[cell].Value) * coverThatCarbonDioxideAllows;
             var carbonWhenCovered = ground[cell].Share * Plants.CarbonOfAllThePlanetCovered;
-            var now = carbon[cell].Value;
+            var now = carbon.Get(cell).Value;
             var target = canGrow * carbonWhenCovered;
             var change = target > now ? Plants.GrowthPerStep : Plants.DyingPerStep;
             var next = now + (int)((target - now) * change);
-            carbon[cell].Value = next;
-            cover[cell].Value = next / carbonWhenCovered;
+            carbon.Get(cell).Value = next;
+            cover.Get(cell).Value = next / carbonWhenCovered;
         }
     }
 }

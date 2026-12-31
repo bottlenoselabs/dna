@@ -5,24 +5,20 @@ namespace bottlenoselabs.Dna.Games.PlanetOS;
 
 internal static class AirStep
 {
-    public static void Run(
-        in EntityTable table,
-        int start,
-        int end,
-        bool isEvenStep)
+    public static void Run(in EntityBatch batch, bool isEvenStep)
     {
-        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
-        ReadOnlySpan<SeaLevelTemperature> seaLevelTemperatures = table.GetSpan<SeaLevelTemperature>();
-        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
-        ReadOnlySpan<AirFlow> flows = table.GetSpan<AirFlow>();
-        ReadOnlySpan<AirMotion> motions = table.GetSpan<AirMotion>();
-        ReadOnlySpan<PlantCover> plants = table.GetSpan<PlantCover>();
-        var moistureOfSteps = table.GetSpan<Moisture>();
-        ReadOnlySpan<Moisture> moisture = moistureOfSteps;
-        var wetness = table.GetSpan<Wetness>();
-        var clouds = table.GetSpan<CloudCover>();
-        var cloudsOfDay = table.GetSpan<CloudsOfDay>();
-        for (var cell = start; cell < end; cell++)
+        var ground = batch.Read<Ground>();
+        var seaLevelTemperatures = batch.Read<SeaLevelTemperature>();
+        var neighbors = batch.Read<Neighbors>();
+        var flows = batch.Read<AirFlow>();
+        var motions = batch.Read<AirMotion>();
+        var plants = batch.Read<PlantCover>();
+        var moisture = batch.Read<Moisture>();
+        var moistureOfSteps = batch.Write<Moisture>();
+        var wetness = batch.Write<Wetness>();
+        var clouds = batch.Write<CloudCover>();
+        var cloudsOfDay = batch.Write<CloudsOfDay>();
+        foreach (var cell in batch)
         {
             var height = ground[cell].Height;
             var isSea = height == 0;
@@ -48,13 +44,13 @@ internal static class AirStep
             var rainStarts = motions[cell].RainStartsAt * capacity;
             var rain = Maths.MaxBranchless(next - rainStarts, 0) * Air.FractionOfExcessRainedPerStep;
             var moistureLeft = next - rain;
-            moistureOfSteps[cell].SetNext(isEvenStep, moistureLeft);
+            moistureOfSteps.Get(cell).SetNext(isEvenStep, moistureLeft);
             var cloudCover = Clouds.GetCover(moistureLeft, capacity);
-            clouds[cell].Value = cloudCover;
-            ref var cloudsOfCellOfDay = ref cloudsOfDay[cell].Value;
+            clouds.Get(cell).Value = cloudCover;
+            ref var cloudsOfCellOfDay = ref cloudsOfDay.Get(cell).Value;
             cloudsOfCellOfDay += (cloudCover - cloudsOfCellOfDay) / Climate.StepsPerDay;
             var rainPerDay = rain / Climate.DaysPerStep;
-            ref var wetnessOfCell = ref wetness[cell].Value;
+            ref var wetnessOfCell = ref wetness.Get(cell).Value;
             wetnessOfCell += (rainPerDay - wetnessOfCell) * Air.WetnessChangePerStep;
         }
     }

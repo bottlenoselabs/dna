@@ -48,15 +48,15 @@ internal struct CollisionHitsOfPoints
     }
 
     [UnscopedRef]
-    public readonly Span<CollisionHit> GetHits(in EntityTable table)
+    public readonly Span<CollisionHit> GetHits(ReadOnlySpan<Entity> entitiesOfTable)
     {
-        return _hits.AsSpan().Slice(MostHitsOfAPoint * FindFirstPoint(table), MostHitsOfAPoint * table.Count);
+        return _hits.AsSpan().Slice(MostHitsOfAPoint * FindFirstPoint(entitiesOfTable), MostHitsOfAPoint * entitiesOfTable.Length);
     }
 
     [UnscopedRef]
-    public readonly Span<byte> GetHitCounts(in EntityTable table)
+    public readonly Span<byte> GetHitCounts(ReadOnlySpan<Entity> entitiesOfTable)
     {
-        return _hitCounts.AsSpan().Slice(FindFirstPoint(table), table.Count);
+        return _hitCounts.AsSpan().Slice(FindFirstPoint(entitiesOfTable), entitiesOfTable.Length);
     }
 
     public readonly ArrayFrozen<CollisionHit> Gather(out int count)
@@ -76,9 +76,9 @@ internal struct CollisionHitsOfPoints
         return _hits;
     }
 
-    private readonly int FindFirstPoint(in EntityTable table)
+    private readonly int FindFirstPoint(ReadOnlySpan<Entity> entitiesOfTable)
     {
-        var firstEntity = table.GetEntities()[0];
+        var firstEntity = entitiesOfTable[0];
         ReadOnlySpan<CollisionPointTable> tables = _tables.AsSpan();
         var index = 0;
         while (tables[index].FirstEntity != firstEntity)

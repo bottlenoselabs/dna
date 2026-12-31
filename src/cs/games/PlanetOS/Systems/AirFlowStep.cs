@@ -9,19 +9,16 @@ internal readonly struct AirFlowStep : IParallelSystem
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
-        ReadOnlySpan<AirMotion> motions = table.GetSpan<AirMotion>();
-        var flows = table.GetSpan<AirFlow>();
-        for (var cell = start; cell < end; cell++)
+        var neighbors = batch.Read<Neighbors>();
+        var motions = batch.Read<AirMotion>();
+        var flows = batch.Write<AirFlow>();
+        foreach (var cell in batch)
         {
             var cellNeighbors = neighbors[cell];
             var flowOut = motions[cell].FlowsOut;
-            flows[cell] = new AirFlow
+            flows.Get(cell) = new AirFlow
             {
                 InFromLeft = GetFlowFrom(motions, neighbors, cellNeighbors.Left, cell),
                 InFromRight = GetFlowFrom(motions, neighbors, cellNeighbors.Right, cell),

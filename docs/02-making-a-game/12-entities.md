@@ -114,7 +114,7 @@ var itsHerd = grazer.GetTarget<ChildOf>();
 
 - **`entity.Add<R>(target)`** adds the relationship, or gives it another target if the entity has it already: an entity has one target for each relationship. A target that was destroyed, is of another world, or is the entity itself, is a failed check.
 - **`entity.GetTarget<R>()`** gives the target, or no entity if it hasn't the relationship. `Has<R>()` and `Remove<R>()` work as they do for tags, and so do `With<R>()` and `Without<R>()` in queries.
-- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query, as here, or in a [parallel system](#systems), which can only read the targets:
+- **`table.GetTargets<R>()`** gives the target of each row, in a loop over a query, as here, and `batch.GetTargets<R>()` does in a [parallel system](#systems), which can only read the targets:
 
 ```csharp
 foreach (var table in grazers.With<ChildOf>())
@@ -237,17 +237,14 @@ An `IParallelSystem` runs on the rows of a query, on all of the CPU's cores. pla
 ```csharp
 internal readonly struct GrazersStep : IParallelSystem
 {
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        var grazers = table.GetSpan<Grazer>();
-        ReadOnlySpan<Place> places = table.GetSpan<Place>();
-        ReadOnlySpan<Grazing> grazing = table.GetSingleton<Cells>().Table.GetSpan<Grazing>();
-        for (var row = start; row < end; row++)
+        var grazers = batch.Write<Grazer>();
+        var places = batch.Read<Place>();
+        ReadOnlySpan<Grazing> grazing = batch.GetSingleton<Cells>().Table.GetSpan<Grazing>();
+        foreach (var row in batch)
         {
-            grazers[row].Carbon += grazing[places[row].Cell].FoodOfEach;
+            grazers.Get(row).Carbon += grazing[places[row].Cell].FoodOfEach;
         }
     }
 }
@@ -257,8 +254,8 @@ internal readonly struct GrazersStep : IParallelSystem
 world.AddSystem(default(GrazersStep), world.Query<Place, Grazer>().With<ChildOf>(), SystemPhase.OnUpdate);
 ```
 
-- **The world splits each table of the query into batches of rows,** runs them on the [workers](11-workers.md), and waits for them before the next system. A system's `Run` gets one batch: the rows from `start` up to `end`.
-- **Each row is written only by its own batch.** It can read any row, the singletons, which it gets with `table.GetSingleton`, and the rows of other tables.
+- **The world splits each table of the query into batches of rows,** runs them on the [workers](11-workers.md), and waits for them before the next system. A system's `Run` gets one batch, and a `foreach` over it gives its rows.
+- **Each row is written only by its own batch,** with `batch.Write`. It can read any row, with `batch.Read`, the singletons, with `batch.GetSingleton`, and the rows of other tables.
 - **It has no memory of its own between runs,** and no `Destroy`. What it keeps goes in components and singletons.
 - **Its changes to entities follow the rules below,** but it can't make entities, which is a failed check. The world makes them in the order of the tables and rows, however they were split, so a game does the same on every computer.
 

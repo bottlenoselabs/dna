@@ -9,18 +9,15 @@ internal readonly struct GrazingStep : IParallelSystem
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
-        var grazing = table.GetSpan<Grazing>();
-        var carbon = table.GetSpan<PlantCarbon>();
-        var cover = table.GetSpan<PlantCover>();
-        for (var cell = start; cell < end; cell++)
+        var ground = batch.Read<Ground>();
+        var grazing = batch.Write<Grazing>();
+        var carbon = batch.Write<PlantCarbon>();
+        var cover = batch.Write<PlantCover>();
+        foreach (var cell in batch)
         {
-            ref var grazingOfCell = ref grazing[cell];
+            ref var grazingOfCell = ref grazing.Get(cell);
             var count = grazingOfCell.Count;
             if (count == 0)
             {
@@ -28,10 +25,10 @@ internal readonly struct GrazingStep : IParallelSystem
                 continue;
             }
 
-            var food = Grazers.GetFoodOfEach(carbon[cell].Value, count);
+            var food = Grazers.GetFoodOfEach(carbon.Get(cell).Value, count);
             grazingOfCell.FoodOfEach = food;
-            carbon[cell].Value -= food * count;
-            cover[cell].Value = Plants.GetCover(carbon[cell].Value, ground[cell].Share);
+            carbon.Get(cell).Value -= food * count;
+            cover.Get(cell).Value = Plants.GetCover(carbon.Get(cell).Value, ground[cell].Share);
         }
     }
 }

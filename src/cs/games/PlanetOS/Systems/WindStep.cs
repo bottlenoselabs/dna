@@ -9,20 +9,17 @@ internal readonly struct WindStep : IParallelSystem
 
     public static int ProgressesPerRun => Climate.StepsPerDay;
 
-    public void Run(
-        in EntityTable table,
-        int start,
-        int end)
+    public void Run(in EntityBatch batch)
     {
-        ref readonly var air = ref table.GetSingleton<Air>();
+        ref readonly var air = ref batch.GetSingleton<Air>();
         var latitudeOfRisingAir = air.LatitudeOfRisingAir;
         ReadOnlySpan<float> temperaturesOfBands = air.TemperaturesOfBands;
-        ReadOnlySpan<Ground> ground = table.GetSpan<Ground>();
-        ReadOnlySpan<WindPlace> places = table.GetSpan<WindPlace>();
-        ReadOnlySpan<Neighbors> neighbors = table.GetSpan<Neighbors>();
-        ReadOnlySpan<SeaLevelTemperatureOfDay> temperaturesOfDay = table.GetSpan<SeaLevelTemperatureOfDay>();
-        var motions = table.GetSpan<AirMotion>();
-        for (var cell = start; cell < end; cell++)
+        var ground = batch.Read<Ground>();
+        var places = batch.Read<WindPlace>();
+        var neighbors = batch.Read<Neighbors>();
+        var temperaturesOfDay = batch.Read<SeaLevelTemperatureOfDay>();
+        var motions = batch.Write<AirMotion>();
+        foreach (var cell in batch)
         {
             var center = ground[cell].Center;
             ref readonly var place = ref places[cell];
@@ -34,7 +31,7 @@ internal readonly struct WindStep : IParallelSystem
             var circulation = Wind.GetCirculation(place, latitudeOfRisingAir, out var rainStartsAt);
             var wind = Wind.GetNoFasterThanFastest(circulation + fromHeat);
             var cellsPerStep = Wind.GetCellsPerStep(wind);
-            ref var motion = ref motions[cell];
+            ref var motion = ref motions.Get(cell);
             motion.WindVelocity = wind;
             motion.FlowsOut = new Vector4(
                 Math.Max(Vector3.Dot(cellsPerStep, place.TowardLeft), 0),
