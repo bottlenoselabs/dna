@@ -114,6 +114,19 @@ public sealed class AnimationTests : IDisposable
     }
 
     [Fact]
+    public void GivenALoopingClip_WhenItPlaysBeforeItsFirstKey_ThenItsPartMovesFromItsLastKeyToIt()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0.5f, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 0.75f, 0, new Vector2(3, 0));
+        var part = CreatePart(CreateCharacter(AddClip(1, isLooping: true, keys)), default(AnimationPart));
+
+        _world.Progress();
+
+        AssertNear(new Vector2(1, 0), part.Get<Transform>().Matrix.Translation);
+    }
+
+    [Fact]
     public void GivenASpeed_WhenAClipPlays_ThenItsTimeIsScaledByIt()
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
@@ -139,6 +152,42 @@ public sealed class AnimationTests : IDisposable
         _world.Progress();
 
         Assert.Equal(0.75f, character.Get<AnimationPlaying>().Seconds);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1.25f, 2)]
+    [InlineData(2.25f, 2)]
+    [InlineData(-0.25f, 6)]
+    [InlineData(-1e9f, 0)]
+    [InlineData(1e9f, 0)]
+    [InlineData(float.PositiveInfinity, 0)]
+    [InlineData(float.NaN, 0)]
+    public void GivenALoopingClipWithKeysAtBothEnds_WhenItIsPosedOutsideItsTime_ThenItsPartIsWhereTheLoopPutsIt(float seconds, float expectedX)
+    {
+        var character = CreateCharacter(AddClipWithKeysAtBothEnds());
+        character.Get<AnimationPlaying>().Seconds = seconds;
+        var part = CreatePart(character, default(AnimationPart));
+
+        Animation.Pose(_world);
+
+        AssertNear(new Vector2(expectedX, 0), part.Get<Transform>().Matrix.Translation);
+        AssertTurnedBy(QuarterTurn * expectedX / 8, part.Get<Transform>().Matrix);
+    }
+
+    [Fact]
+    public void GivenALoopingClipJustAfterItsStart_WhenItPlaysBackwardPastIt_ThenItsPartKeepsAPose()
+    {
+        var character = CreateCharacter(AddClipWithKeysAtBothEnds());
+        character.Get<AnimationPlaying>().Seconds = MathF.BitDecrement(StepSeconds);
+        character.Get<AnimationPlaying>().Speed = -1;
+        var part = CreatePart(character, default(AnimationPart));
+
+        _world.Progress();
+
+        Assert.Equal(0, character.Get<AnimationPlaying>().Seconds);
+        AssertNear(Vector2.Zero, part.Get<Transform>().Matrix.Translation);
+        AssertTurnedBy(0, part.Get<Transform>().Matrix);
     }
 
     [Fact]
@@ -582,6 +631,14 @@ public sealed class AnimationTests : IDisposable
     {
         Span<AnimationKey> keys = stackalloc AnimationKey[1];
         keys[0] = AnimationKey.Create(0, 0, angle, offset);
+        return AddClip(1, isLooping: true, keys);
+    }
+
+    private AnimationClip AddClipWithKeysAtBothEnds()
+    {
+        Span<AnimationKey> keys = stackalloc AnimationKey[2];
+        keys[0] = AnimationKey.Create(0, 0, 0, Vector2.Zero);
+        keys[1] = AnimationKey.Create(0, 1, QuarterTurn, new Vector2(8, 0));
         return AddClip(1, isLooping: true, keys);
     }
 

@@ -169,11 +169,22 @@ public partial struct AnimationClips
 
         GetPoseBetweenKeys(
             GetKeys(clipState, trackState),
-            seconds,
+            clipState.IsLooping ? GetSecondsInLoop(seconds, clipState.DurationSeconds) : seconds,
             clipState.DurationSeconds,
             clipState.IsLooping,
             out angle,
             out offset);
+    }
+
+    internal static float GetSecondsInLoop(float seconds, float durationSeconds)
+    {
+        var secondsInLoop = seconds % durationSeconds;
+        if (secondsInLoop < 0)
+        {
+            secondsInLoop += durationSeconds;
+        }
+
+        return secondsInLoop < durationSeconds ? secondsInLoop : 0;
     }
 
     private static ReadOnlySpan<AnimationKey> GetKeys(in AnimationClipState clip, in AnimationTrackState track)
