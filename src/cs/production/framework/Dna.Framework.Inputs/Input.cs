@@ -13,14 +13,6 @@ public static class Input
     private static bool _isTextWanted;
     private static bool _isTextAlwaysWanted;
 
-    public static bool PollEvent(out InputEvent inputEvent)
-    {
-        _lock.Enter();
-        var isTaken = _queue.TryTake(out inputEvent);
-        _lock.Exit();
-        return isTaken;
-    }
-
     public static void PushEvent(in InputEvent inputEvent)
     {
         switch (inputEvent.Type)
@@ -70,34 +62,17 @@ public static class Input
         }
     }
 
-    internal static void BeginFrame()
+    internal static ArrayFrozen<InputEvent> TakeEvents(MemoryStack stack)
     {
         _lock.Enter();
-        _queue.BeginFrame(out var isLossNew);
+        var events = _queue.TakeAll(stack, out var lostCount);
         _lock.Exit();
-        if (isLossNew)
+        if (lostCount > 0)
         {
-            Log.Write(LogLevel.Warning, "Input events are being lost, because too many are waiting. Poll all of them in each frame, with Input.PollEvent."u8);
+            Log.Warning("{0} input events were lost, because at most {1} can come for one frame."u8, lostCount, InputQueue.Capacity);
         }
-    }
 
-    internal static int NewEventCount
-    {
-        get
-        {
-            _lock.Enter();
-            var count = _queue.NewCount;
-            _lock.Exit();
-            return count;
-        }
-    }
-
-    internal static InputEvent GetNewEvent(int index)
-    {
-        _lock.Enter();
-        var inputEvent = _queue.GetNew(index);
-        _lock.Exit();
-        return inputEvent;
+        return events;
     }
 
     internal static void BeginReplay()

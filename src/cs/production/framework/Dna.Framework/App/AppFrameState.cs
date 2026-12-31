@@ -10,6 +10,7 @@ internal struct AppFrameState
     public int MemoryIndex;
     public GpuTexture RenderTexture;
     public TimeSpan ElapsedTime;
+    public ArrayFrozen<InputEvent> InputEvents;
     public ulong StateHash;
     public GpuCommands Commands;
     public GpuSwapchainFrame SwapchainFrame;

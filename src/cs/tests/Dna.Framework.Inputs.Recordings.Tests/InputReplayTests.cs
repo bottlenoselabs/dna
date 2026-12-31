@@ -54,11 +54,11 @@ public sealed class InputReplayTests : IDisposable
     {
         CreateReplay("1 MouseMove 5 6 0 0\n2 MouseMoveTo \"A\"\n2 MouseButtonDown Left\n");
         Assert.False(ReadFrame(1, null).IsError);
-        _ = PollEvents();
+        _ = TakeEvents();
 
         Assert.False(ReadFrame(2, new Vector2(30, 40)).IsError);
 
-        var events = PollEvents();
+        var events = TakeEvents();
         Assert.Equal(2, events.Count);
         Assert.Equal(InputEventType.MouseMove, events[0].Type);
         Assert.Equal(new Vector2(30, 40), events[0].MousePosition);
@@ -99,7 +99,7 @@ public sealed class InputReplayTests : IDisposable
         var read = ReadFrame(1, null);
 
         Assert.Equal(ErrorCode.NotFound, read.Error.Code);
-        Assert.Empty(PollEvents());
+        Assert.Empty(TakeEvents());
     }
 
     private void CreateReplay(string text)
@@ -118,15 +118,11 @@ public sealed class InputReplayTests : IDisposable
         return _replay.ReadFrame(frame, widgetPosition, ref _elapsedTime);
     }
 
-    private static List<InputEvent> PollEvents()
+    private static List<InputEvent> TakeEvents()
     {
-        Input.BeginFrame();
-        var events = new List<InputEvent>();
-        while (Input.PollEvent(out var inputEvent))
-        {
-            events.Add(inputEvent);
-        }
-
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var events = new List<InputEvent>(Input.TakeEvents(stack).AsSpan().ToArray());
+        stack.Destroy();
         return events;
     }
 }

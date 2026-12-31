@@ -42,7 +42,7 @@ internal struct StudioGame : IApp
         var wasProgramRunning = false;
         while (!workspace.IsQuitting && App.BeginFrame(out var frame))
         {
-            while (Input.PollEvent(out var inputEvent))
+            foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 var isCapture = CapturedFrameFunctions.TryHandle(
                     ref workspace.Chat.Frame,

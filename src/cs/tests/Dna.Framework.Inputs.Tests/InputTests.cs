@@ -8,14 +8,23 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class InputTests : IDisposable
 {
+    private readonly Queue<InputEvent> _events = [];
+    private readonly MemoryStack _stack;
+
     public InputTests()
     {
         LogMessages.Capture();
         Assert.False(Input.Initialize().IsError);
+        _stack = MemoryStack.Create(Memory.Allocator);
     }
 
     public void Dispose()
     {
+        if (_stack.IsAlive)
+        {
+            _stack.Destroy();
+        }
+
         Input.Shutdown();
         LogMessages.Release();
     }
@@ -26,20 +35,20 @@ public sealed class InputTests : IDisposable
         Input.SetKey(Key.Space, true);
         Input.SetMouseButton(MouseButton.Left, true);
         Input.SetKey(Key.Space, false);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
 
-        Input.BeginFrame();
+        BeginFrame();
         Input.SetKey(Key.W, true);
 
         AssertKey(InputEventType.KeyDown, Key.Space);
         AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Left);
         AssertKey(InputEventType.KeyUp, Key.Space);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
 
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.W);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
@@ -49,27 +58,36 @@ public sealed class InputTests : IDisposable
         Input.SetKey(Key.A, true);
         Input.SetKey(Key.A, true);
         Input.RepeatKey(Key.A);
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.A);
         AssertKey(InputEventType.KeyRepeat, Key.A);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
-    public void GivenAnEventThatWasNotPolled_WhenTheNextFrameBegins_ThenItIsKept()
+    public void GivenAnEventOfTheLastFrame_WhenTheNextFrameBegins_ThenItHasOnlyItsOwn()
     {
         Input.SetKey(Key.A, true);
-        Input.SetKey(Key.A, false);
-        Input.BeginFrame();
-        AssertKey(InputEventType.KeyDown, Key.A);
-
+        BeginFrame();
         Input.SetKey(Key.B, true);
-        Input.BeginFrame();
 
-        AssertKey(InputEventType.KeyUp, Key.A);
+        BeginFrame();
+
         AssertKey(InputEventType.KeyDown, Key.B);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
+    }
+
+    [Fact]
+    public void GivenAMoveOfTheLastFrame_WhenTheMouseMovesAgain_ThenItIsAnotherEvent()
+    {
+        Input.MoveMouse(new Vector2(10, 20), new Vector2(3, 4));
+        BeginFrame();
+        Input.MoveMouse(new Vector2(11, 20), new Vector2(1, 0));
+
+        BeginFrame();
+
+        AssertMove(new Vector2(11, 20), new Vector2(1, 0));
     }
 
     [Fact]
@@ -77,16 +95,16 @@ public sealed class InputTests : IDisposable
     {
         Input.SetKey(Key.LeftShift, true);
         Input.SetMouseButton(MouseButton.Right, true);
-        Input.BeginFrame();
+        BeginFrame();
         AssertKey(InputEventType.KeyDown, Key.LeftShift);
         AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
 
         Input.ReleaseAll();
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyUp, Key.LeftShift);
         AssertMouseButton(InputEventType.MouseButtonUp, MouseButton.Right);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
@@ -98,18 +116,18 @@ public sealed class InputTests : IDisposable
         Input.MoveMouse(new Vector2(12, 19), new Vector2(1, 0));
         Input.TurnMouseWheel(new Vector2(0, 1));
         Input.TurnMouseWheel(new Vector2(0, 0.5f));
-        Input.BeginFrame();
+        BeginFrame();
         Input.MoveMouse(new Vector2(13, 19), new Vector2(1, 0));
 
         AssertMove(new Vector2(11, 19), new Vector2(4, 3));
-        Assert.True(Input.PollEvent(out var press));
+        Assert.True(TryRead(out var press));
         Assert.Equal(InputEventType.MouseButtonDown, press.Type);
         Assert.Equal(new Vector2(11, 19), press.MousePosition);
         AssertMove(new Vector2(12, 19), new Vector2(1, 0));
-        Assert.True(Input.PollEvent(out var wheel));
+        Assert.True(TryRead(out var wheel));
         Assert.Equal(InputEventType.MouseWheel, wheel.Type);
         Assert.Equal(new Vector2(0, 1.5f), wheel.MouseWheel);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
@@ -133,22 +151,22 @@ public sealed class InputTests : IDisposable
             MouseWheel = new Vector2(0, 2)
         };
         Input.PushEvent(turn);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
 
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.Space);
         AssertKey(InputEventType.KeyRepeat, Key.Space);
         AssertKey(InputEventType.KeyUp, Key.Space);
         AssertMove(new Vector2(30, 40), new Vector2(3, 4));
         AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
-        Assert.True(Input.PollEvent(out var release));
+        Assert.True(TryRead(out var release));
         Assert.Equal(InputEventType.MouseButtonUp, release.Type);
         Assert.Equal(new Vector2(30, 40), release.MousePosition);
-        Assert.True(Input.PollEvent(out var wheel));
+        Assert.True(TryRead(out var wheel));
         Assert.Equal(InputEventType.MouseWheel, wheel.Type);
         Assert.Equal(new Vector2(0, 2), wheel.MouseWheel);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -162,13 +180,13 @@ public sealed class InputTests : IDisposable
         Push(InputEventType.KeyUp, Key.A);
         Push(InputEventType.KeyDown, Key.B);
         Input.ReleaseAll();
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.A);
         AssertKey(InputEventType.KeyUp, Key.A);
         AssertKey(InputEventType.KeyDown, Key.B);
         AssertKey(InputEventType.KeyUp, Key.B);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -182,15 +200,15 @@ public sealed class InputTests : IDisposable
             Character = 0x1F642
         };
         Input.PushEvent(pushed);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.True(Input.PollEvent(out var typed));
-        Assert.True(Input.PollEvent(out var pushedAgain));
+        Assert.True(TryRead(out var typed));
+        Assert.True(TryRead(out var pushedAgain));
 
         Assert.Equal(InputEventType.Text, typed.Type);
         Assert.Equal(0xE9, typed.Character);
         Assert.Equal(0x1F642, pushedAgain.Character);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -198,50 +216,50 @@ public sealed class InputTests : IDisposable
     public void WhenTextIsTyped_ThenItComesOneCharacterAtATimeWithoutWhatCannotBeTyped()
     {
         Input.TypeText("a\t\ré🙂"u8, false);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.True(Input.PollEvent(out var first));
-        Assert.True(Input.PollEvent(out var second));
-        Assert.True(Input.PollEvent(out var third));
+        Assert.True(TryRead(out var first));
+        Assert.True(TryRead(out var second));
+        Assert.True(TryRead(out var third));
 
         Assert.Equal('a', first.Character);
         Assert.Equal(0xE9, second.Character);
         Assert.Equal(0x1F642, third.Character);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
     public void WhenTextWithALineBreakIsPasted_ThenTheBreakComesOnce()
     {
         Input.TypeText("a\r\nb"u8, false);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.True(Input.PollEvent(out var first));
-        Assert.True(Input.PollEvent(out var second));
-        Assert.True(Input.PollEvent(out var third));
+        Assert.True(TryRead(out var first));
+        Assert.True(TryRead(out var second));
+        Assert.True(TryRead(out var third));
 
         Assert.Equal('a', first.Character);
         Assert.Equal('\n', second.Character);
         Assert.Equal('b', third.Character);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
     public void WhenTextReplacesACharacter_ThenItComesAfterABackspace()
     {
         Input.TypeText("é"u8, true);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.True(Input.PollEvent(out var pressed));
-        Assert.True(Input.PollEvent(out var released));
-        Assert.True(Input.PollEvent(out var typed));
+        Assert.True(TryRead(out var pressed));
+        Assert.True(TryRead(out var released));
+        Assert.True(TryRead(out var typed));
 
         Assert.Equal(InputEventType.KeyDown, pressed.Type);
         Assert.Equal(Key.Backspace, pressed.Key);
         Assert.Equal(InputEventType.KeyUp, released.Type);
         Assert.Equal(Key.Backspace, released.Key);
         Assert.Equal(0xE9, typed.Character);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Theory]
@@ -260,9 +278,9 @@ public sealed class InputTests : IDisposable
         };
 
         Input.PushEvent(inputEvent);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Contains("a Character that's typed", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -276,15 +294,15 @@ public sealed class InputTests : IDisposable
         };
         Input.PushEvent(pushed);
         Input.CommandText(InputTextCommand.SelectAll);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.True(Input.PollEvent(out var cut));
-        Assert.True(Input.PollEvent(out var selectAll));
+        Assert.True(TryRead(out var cut));
+        Assert.True(TryRead(out var selectAll));
 
         Assert.Equal(InputEventType.TextCommand, cut.Type);
         Assert.Equal(InputTextCommand.Cut, cut.TextCommand);
         Assert.Equal(InputTextCommand.SelectAll, selectAll.TextCommand);
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -300,9 +318,9 @@ public sealed class InputTests : IDisposable
         };
 
         Input.PushEvent(inputEvent);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Contains("without its TextCommand", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
 
@@ -314,9 +332,9 @@ public sealed class InputTests : IDisposable
         Push(InputEventType.KeyDown, (Key)200);
         Push(InputEventType.MouseButtonUp, MouseButton.None);
         Push(InputEventType.MouseButtonDown, (MouseButton)(-1));
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Equal(5, LogMessages.Messages.Count);
     }
 
@@ -349,15 +367,15 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnEventThatWasNotPolled_WhenTheInputIsInitializedAgain_ThenItIsForgotten()
+    public void GivenAWaitingEvent_WhenTheInputIsInitializedAgain_ThenItIsForgotten()
     {
         Input.SetKey(Key.Space, true);
-        Input.BeginFrame();
         Input.Shutdown();
 
         Assert.False(Input.Initialize().IsError);
+        BeginFrame();
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -365,6 +383,7 @@ public sealed class InputTests : IDisposable
     public void GivenNoMemory_WhenTheInputIsInitialized_ThenItIsAnError()
     {
         Input.Shutdown();
+        _stack.Destroy();
         Memory.Shutdown();
 
         var result = Input.Initialize();
@@ -381,37 +400,11 @@ public sealed class InputTests : IDisposable
         Input.Shutdown();
 
         Input.SetKey(Key.A, true);
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
         Assert.Contains("before the input was initialized", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         Assert.False(Input.Initialize().IsError);
-    }
-
-    [Fact]
-    public void GivenAnEventThatWasNotPolled_WhenTheNextFrameBegins_ThenOnlyTheEventAfterItIsNew()
-    {
-        Input.SetKey(Key.A, true);
-        Input.BeginFrame();
-        Input.SetKey(Key.B, true);
-
-        Input.BeginFrame();
-
-        Assert.Equal(1, Input.NewEventCount);
-        Assert.Equal(Key.B, Input.GetNewEvent(0).Key);
-    }
-
-    [Fact]
-    public void GivenANewEvent_WhenItIsPolled_ThenItIsNotNewAnymore()
-    {
-        Input.SetKey(Key.A, true);
-        Input.SetKey(Key.B, true);
-        Input.BeginFrame();
-
-        _ = Input.PollEvent(out _);
-
-        Assert.Equal(1, Input.NewEventCount);
-        Assert.Equal(Key.B, Input.GetNewEvent(0).Key);
     }
 
     [Fact]
@@ -423,7 +416,7 @@ public sealed class InputTests : IDisposable
             Input.SetKey(key, true);
         }
 
-        Input.BeginFrame();
+        BeginFrame();
 
         Assert.Equal(Key.None, keys[0]);
         for (var i = 1; i < keys.Length; i++)
@@ -431,7 +424,7 @@ public sealed class InputTests : IDisposable
             AssertKey(InputEventType.KeyDown, keys[i]);
         }
 
-        Assert.False(Input.PollEvent(out _));
+        Assert.False(TryRead(out _));
     }
 
     [Fact]
@@ -448,15 +441,14 @@ public sealed class InputTests : IDisposable
         Input.SetKey(Key.A, false);
         Input.SetKey(Key.W, false);
         Input.SetMouseButton(MouseButton.Left, false);
-        Input.BeginFrame();
 
-        Input.BeginFrame();
+        BeginFrame();
 
-        Assert.Contains("Input events are being lost", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+        Assert.Contains("5 input events were lost", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
         var last = default(InputEvent);
         var beforeLast = default(InputEvent);
         var count = 0;
-        while (Input.PollEvent(out var inputEvent))
+        while (TryRead(out var inputEvent))
         {
             Assert.NotEqual(Key.A, inputEvent.Key);
             beforeLast = last;
@@ -480,19 +472,17 @@ public sealed class InputTests : IDisposable
 
         Input.SetKey(Key.A, true);
         Input.SetKey(Key.A, false);
-        Input.BeginFrame();
-        while (Input.PollEvent(out _))
-        {
-        }
+        BeginFrame();
 
         Input.SetKey(Key.A, true);
-        Input.BeginFrame();
+        BeginFrame();
 
         AssertKey(InputEventType.KeyDown, Key.A);
+        _ = Assert.Single(LogMessages.Messages);
     }
 
     [Fact]
-    public void WhenTheQueueGoesRoundItsArray_ThenEventsStayInOrder()
+    public void WhenFramesHaveManyEvents_ThenEachHasItsOwnInOrder()
     {
         const int eventsPerFrame = (InputQueue.Capacity / 2) + 100;
         var isDown = false;
@@ -504,10 +494,10 @@ public sealed class InputTests : IDisposable
                 Input.SetKey(Key.A, isDown);
             }
 
-            Input.BeginFrame();
+            BeginFrame();
             var count = 0;
             var expectsDown = true;
-            while (Input.PollEvent(out var inputEvent))
+            while (TryRead(out var inputEvent))
             {
                 Assert.Equal(expectsDown ? InputEventType.KeyDown : InputEventType.KeyUp, inputEvent.Type);
                 expectsDown = !expectsDown;
@@ -521,20 +511,34 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
-    public void WhenInputComesAndIsPolled_ThenNoGarbageIsMade()
+    public void WhenInputComesAndIsTaken_ThenNoGarbageIsMade()
     {
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < 1000; i++)
         {
             Input.SetKey(Key.A, (i & 1) == 0);
             Input.MoveMouse(Vector2.One, Vector2.One);
-            Input.BeginFrame();
-            while (Input.PollEvent(out _))
-            {
-            }
+            _ = Input.TakeEvents(_stack);
+            _stack.Clear();
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
+    }
+
+    private void BeginFrame()
+    {
+        _stack.Clear();
+        _events.Clear();
+        var events = Input.TakeEvents(_stack);
+        foreach (ref readonly var inputEvent in events.AsSpan())
+        {
+            _events.Enqueue(inputEvent);
+        }
+    }
+
+    private bool TryRead(out InputEvent inputEvent)
+    {
+        return _events.TryDequeue(out inputEvent);
     }
 
     private static void Push(InputEventType type, Key key)
@@ -557,23 +561,23 @@ public sealed class InputTests : IDisposable
         Input.PushEvent(inputEvent);
     }
 
-    private static void AssertKey(InputEventType type, Key key)
+    private void AssertKey(InputEventType type, Key key)
     {
-        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.True(TryRead(out var inputEvent));
         Assert.Equal(type, inputEvent.Type);
         Assert.Equal(key, inputEvent.Key);
     }
 
-    private static void AssertMouseButton(InputEventType type, MouseButton button)
+    private void AssertMouseButton(InputEventType type, MouseButton button)
     {
-        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.True(TryRead(out var inputEvent));
         Assert.Equal(type, inputEvent.Type);
         Assert.Equal(button, inputEvent.MouseButton);
     }
 
-    private static void AssertMove(Vector2 position, Vector2 movement)
+    private void AssertMove(Vector2 position, Vector2 movement)
     {
-        Assert.True(Input.PollEvent(out var inputEvent));
+        Assert.True(TryRead(out var inputEvent));
         Assert.Equal(InputEventType.MouseMove, inputEvent.Type);
         Assert.Equal(position, inputEvent.MousePosition);
         Assert.Equal(movement, inputEvent.MouseMovement);

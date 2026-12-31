@@ -21,6 +21,8 @@ public readonly struct AppFrame
 
     public TimeSpan ElapsedTime => App.GetFrame(_number).ElapsedTime;
 
+    public ReadOnlySpan<InputEvent> InputEvents => App.GetFrame(_number).InputEvents.AsSpan();
+
     public bool TryGetRenderTarget(out GpuTexture renderTarget)
     {
         ref var state = ref App.GetFrame(_number);
@@ -55,6 +57,7 @@ public readonly struct AppFrame
         }
     }
 
+    [EndsRef]
     public void End()
     {
         App.EndFrame(_number);
