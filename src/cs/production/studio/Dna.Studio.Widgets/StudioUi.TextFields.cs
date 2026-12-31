@@ -405,29 +405,13 @@ public static partial class StudioUi
         return cursor;
     }
 
-    private static int FindNextCharacter(ReadOnlySpan<byte> utf8, int index)
-    {
-        var next = index + 1;
-        while (next < utf8.Length && IsContinuationByte(utf8[next]))
-        {
-            next++;
-        }
-
-        return Math.Min(next, utf8.Length);
-    }
-
-    private static bool IsContinuationByte(byte value)
-    {
-        return (value & 0xC0) == 0x80;
-    }
-
     private static int FindCursorAt(ReadOnlySpan<byte> utf8, float x)
     {
         var cursor = 0;
         var left = 0f;
         while (cursor < utf8.Length)
         {
-            var next = FindNextCharacter(utf8, cursor);
+            var next = Utf8.FindNextCharacter(utf8, cursor);
             var right = Ui.MeasureText(utf8[..next]).X;
             if (x < (left + right) / 2)
             {

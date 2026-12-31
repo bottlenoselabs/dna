@@ -277,7 +277,7 @@ public sealed class UiTextTests : IDisposable
 
         var quads = Ui.State.Shapes.Items;
         Assert.Equal(4, quads.Length);
-        Assert.Equal(UiFont.GetCell(UiTextStyle.Value, new Rune('?')), quads[0].KindValues);
+        Assert.Equal(UiFont.GetCell(UiTextStyle.Value, '?'), quads[0].KindValues);
         Assert.Equal(quads[3].KindValues, quads[0].KindValues);
         Assert.Equal(quads[3].ShapeTopLeft, quads[0].ShapeTopLeft);
         Assert.Equal(new Vector2(2 * Advance, 12), Ui.MeasureText("≈語"u8, UiTextStyle.Value));
@@ -326,21 +326,21 @@ public sealed class UiTextTests : IDisposable
     public void WhenAPrintableCharactersGlyphIsLookedUp_ThenItIsNotTheUnknownOne()
     {
         InitializeOrSkip();
-        var unknown = UiFont.GetCell(UiTextStyle.Value, new Rune('?'));
+        var unknown = UiFont.GetCell(UiTextStyle.Value, '?');
 
         for (var character = ' '; character <= '~'; character++)
         {
-            var glyph = UiFont.GetCell(UiTextStyle.Value, new Rune(character));
+            var glyph = UiFont.GetCell(UiTextStyle.Value, character);
             Assert.True(character == '?' || glyph != unknown, $"'{character}' has no glyph.");
             Assert.True(character == ' ' || glyph.Z > glyph.X, $"'{character}' has no cell.");
         }
 
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('°')));
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('µ')));
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('²')));
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('₂')));
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('×')));
-        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, new Rune('я')));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, '°'));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, 'µ'));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, '²'));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, '₂'));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, '×'));
+        Assert.NotEqual(unknown, UiFont.GetCell(UiTextStyle.Value, 'я'));
         Assert.Empty(LogMessages.Messages);
     }
 

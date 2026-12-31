@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Text;
-
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
@@ -291,16 +289,16 @@ public static partial class Ui
         var remaining = utf8.AsUtf8();
         while (!remaining.IsEmpty)
         {
-            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
+            var codePoint = Utf8.ReadCodePoint(remaining, out var length);
             remaining = remaining[length..];
-            if (rune.Value == '\n')
+            if (codePoint == '\n')
             {
                 lineStart.Y += textStyle.LineHeight * pixelsPerUnit;
                 pen = lineStart;
                 continue;
             }
 
-            var index = UiFont.GetGlyph(ref font, face, UiFont.GetShownRune(style, rune));
+            var index = UiFont.GetGlyph(ref font, face, UiFont.GetShownCodePoint(style, codePoint));
             ref readonly var glyph = ref font.Glyphs[textStyle.FirstGlyph + index];
             if (glyph.Size.X > 0)
             {

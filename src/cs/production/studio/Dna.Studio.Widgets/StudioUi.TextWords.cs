@@ -15,7 +15,7 @@ public static partial class StudioUi
         int cursor,
         bool isByWord)
     {
-        return isByWord ? FindWordEnd(utf8, cursor) : FindNextCharacter(utf8, cursor);
+        return isByWord ? FindWordEnd(utf8, cursor) : Utf8.FindNextCharacter(utf8, cursor);
     }
 
     private static int FindPrevious(
@@ -85,7 +85,7 @@ public static partial class StudioUi
         var start = 0;
         while (start < utf8.Length)
         {
-            var next = FindNextCharacter(utf8, start);
+            var next = Utf8.FindNextCharacter(utf8, start);
             if (x < Ui.MeasureText(utf8[..next]).X)
             {
                 return start;

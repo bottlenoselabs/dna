@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Text;
 
 namespace bottlenoselabs.Dna.Studio.Widgets.Tests;
 
@@ -163,7 +162,7 @@ public sealed class StudioUiWidgetTests : IDisposable
         Initialize(isDrawn: false);
         var value = 2.5f;
         var whole = 2;
-        var two = UiFont.GetCell(UiTextStyle.Value, new Rune('2'));
+        var two = UiFont.GetCell(UiTextStyle.Value, '2');
         var widthOfACharacter = Ui.MeasureText("2"u8, UiTextStyle.Value).X;
         _ = ShowSlider(ref value);
         _ = ShowSlider(ref value);

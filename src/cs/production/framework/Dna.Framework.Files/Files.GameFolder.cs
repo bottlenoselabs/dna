@@ -129,18 +129,13 @@ public static partial class Files
 
         for (var i = 0; i < text.Length; i++)
         {
-            if (ToLowerCase(text[i]) != lowerCase[i])
+            if (Utf8.ToLowerAscii(text[i]) != lowerCase[i])
             {
                 return false;
             }
         }
 
         return true;
-    }
-
-    internal static byte ToLowerCase(byte character)
-    {
-        return IsLetter(character) ? (byte)(character | 0x20) : character;
     }
 
     private static bool IsLetter(byte character)

@@ -124,12 +124,7 @@ internal static class JsonFunctions
             return text.Append(utf8);
         }
 
-        while (room > 0 && (utf8[room] & 0xC0) == 0x80)
-        {
-            room--;
-        }
-
-        _ = text.Append(utf8[..room]);
+        _ = text.Append(utf8[..Utf8.FindCharacterStart(utf8, room)]);
         return false;
     }
 

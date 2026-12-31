@@ -176,4 +176,57 @@ public sealed class Utf8Tests
     {
         Assert.Equal(start, Utf8.FindCharacterStart("aéb"u8, index));
     }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 3)]
+    [InlineData(3, 4)]
+    [InlineData(4, 4)]
+    public void WhenTheNextCharacterIsFound_ThenItIsAfterAllOfItsBytes(int index, int next)
+    {
+        Assert.Equal(next, Utf8.FindNextCharacter("aéb"u8, index));
+    }
+
+    [Theory]
+    [InlineData('a', 'A')]
+    [InlineData('A', 'A')]
+    [InlineData('1', '1')]
+    [InlineData('é', 'É')]
+    [InlineData('ÿ', 'Ÿ')]
+    [InlineData('ß', 'ß')]
+    [InlineData('ž', 'Ž')]
+    [InlineData('я', 'Я')]
+    [InlineData('ё', 'Ё')]
+    [InlineData('語', '語')]
+    [InlineData(0x1F642, 0x1F642)]
+    [InlineData(0xD800, 0xD800)]
+    [InlineData(-1, -1)]
+    public void WhenACharacterIsMadeUppercase_ThenOnlyALowercaseLetterChanges(int character, int uppercase)
+    {
+        Assert.Equal(uppercase, Utf8.ToUpper(character));
+    }
+
+    [Theory]
+    [InlineData((byte)'A', (byte)'a')]
+    [InlineData((byte)'Z', (byte)'z')]
+    [InlineData((byte)'a', (byte)'a')]
+    [InlineData((byte)'@', (byte)'@')]
+    [InlineData((byte)'[', (byte)'[')]
+    [InlineData((byte)0xC9, (byte)0xC9)]
+    public void WhenAByteIsMadeLowercase_ThenOnlyAnAsciiLetterChanges(byte value, byte lowercase)
+    {
+        Assert.Equal(lowercase, Utf8.ToLowerAscii(value));
+    }
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("0123456789", true)]
+    [InlineData("12a", false)]
+    [InlineData("-1", false)]
+    [InlineData("1/", false)]
+    [InlineData("1:", false)]
+    public void WhenTextIsCheckedForDigits_ThenEachByteHasToBeOne(string text, bool isDigits)
+    {
+        Assert.Equal(isDigits, Utf8.IsDigits(Encoding.UTF8.GetBytes(text)));
+    }
 }

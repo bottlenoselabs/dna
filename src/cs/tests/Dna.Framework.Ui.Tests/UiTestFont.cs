@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Buffers.Binary;
-using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -152,9 +151,9 @@ internal sealed class UiTestFont
         var remaining = utf8;
         while (!remaining.IsEmpty)
         {
-            var rune = new Rune(Utf8.ReadCodePoint(remaining, out var length));
+            var codePoint = Utf8.ReadCodePoint(remaining, out var length);
             remaining = remaining[length..];
-            var index = UiFont.GetGlyph(ref font, face, rune);
+            var index = UiFont.GetGlyph(ref font, face, codePoint);
             var glyph = font.Glyphs[textStyle.FirstGlyph + index];
             AddGlyph(
                 coverage,
