@@ -12,4 +12,5 @@ internal struct UiFontState
     public ArrayBounded<UiGlyph> Glyphs;
     public UiAtlasState Atlas;
     public bool IsMissingLogged;
+    public bool IsBrokenTextLogged;
 }
