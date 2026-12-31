@@ -21,6 +21,7 @@
 <li>Put what is used most first. Ten rows or fewer is still the easiest menu to use.</li>
 <li>Mark an action that loses state (<code>danger</code>) in <code>error</code>: "Reset save data". It is never first in the list.</li>
 <li>It opens in the top right corner of <code>DevOverlay</code> with a chord, and the same chord closes it. The centre of the game stays in view. Say in a row whether the game is paused while it is open.</li>
+<li><strong>It is not a window, and never goes in one.</strong> There is one debug menu, it is the way to everything else, and it collapses instead of closing. A <code>DevWindow</code> is what one of its rows opens.</li>
 <li><code>status</code> puts a few live values at the right of the title bar: frame time and frame rate, at most three. A value outside a target is <code>warning</code> or <code>error</code> and says so in words, as the tier's frame-rate targets say.</li>
 <li><code>collapsed</code> is the closed menu: only the title bar, with <code>status</code> and the key that opens it. It goes in the top right corner of <code>DevOverlay</code>, where the menu opens, takes no input, and is hidden while a profile view fills the screen. Offer a row that hides it, for a clean screen.</li>
 <li>It draws its own button hints for the current <code>device</code>.</li>

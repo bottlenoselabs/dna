@@ -29,8 +29,9 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 (function () {
 var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
 ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'row' },
-  h(E.DevWindow, { title: 'Cheats', meta: 'Harbor', focused: true, onClose: function () {}, width: 320 }, h(E.DevMenu, { hints: false, items: [{ id: 'god', label: 'No damage', kind: 'toggle', value: true }, { id: 'ammo', label: 'Endless ammo', kind: 'toggle', value: false }, { id: 'tp', label: 'Teleport to pier', kind: 'action' }] })),
-  h(E.DevWindow, { title: 'Log', width: 320 }, h(E.DevConsole, { lines: [{ time: '12:04:11', text: 'Loaded scene Harbor' }, { time: '12:04:19', level: 'warning', text: 'Lightmaps are stale' }], device: 'gamepad', commands: ['reload shaders', 'toggle wireframe'] }))));
+  h(E.DevWindow, { title: 'Log', meta: 'Harbor', focused: true, onClose: function () {}, width: 320 }, h(E.DevConsole, { lines: [{ time: '12:04:11', text: 'Loaded scene Harbor' }, { time: '12:04:19', level: 'warning', text: 'Lightmaps are stale' }], device: 'gamepad', commands: ['reload shaders', 'toggle wireframe'] })),
+  h(E.DevWindow, { title: 'Network', meta: '4 players', width: 240 }, h('div', { style: { padding: '4px 8px', fontFamily: 'var(--font-mono)', display: 'grid', gridTemplateColumns: '1fr auto', gap: '0 16px' } },
+    ['Ping', '38 ms', 'Sent', '12.4 KB/s', 'Received', '31.0 KB/s', 'Lost', '0.2%'].map(function (t, i) { return h('span', { key: i, style: { color: i % 2 ? 'var(--text)' : 'var(--text-muted)', textAlign: i % 2 ? 'right' : 'left' } }, t); })))));
 })();
 </script>
 </body>
