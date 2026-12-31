@@ -13,4 +13,6 @@ public readonly struct ShapeOptions
     public float BorderWidth { get; init; }
 
     public ShapeWidthUnit WidthUnit { get; init; }
+
+    public float Rotation { get; init; }
 }

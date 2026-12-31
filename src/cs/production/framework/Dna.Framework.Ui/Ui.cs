@@ -105,7 +105,7 @@ public static partial class Ui
             ColorFormat = colorFormat,
             MaximumShapeCount = maximumQuadCount
         };
-        var shapes = ShapeBatch.Create(shapeOptions);
+        var shapes = ShapeBatch.CreateForUi(shapeOptions);
         if (shapes.IsError)
         {
             sampler.Value.Destroy();
@@ -476,7 +476,7 @@ public static partial class Ui
 
         var pixelsPerTexel = size.X / (texels.Z - texels.X);
         shape.Color = color;
-        shape.Cell = UiAtlas.GetCell(atlas, texels);
+        shape.KindValues = UiAtlas.GetCell(atlas, texels);
         shape.Image = atlas.Texture.GpuId;
         shape.DistanceRange = atlas.DistanceRange * pixelsPerTexel;
         shape.Kind = ShapeKind.Symbol;

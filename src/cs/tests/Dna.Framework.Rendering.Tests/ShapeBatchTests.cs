@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
 [CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-public sealed class ShapeBatchTests : IDisposable
+public sealed partial class ShapeBatchTests : IDisposable
 {
     private const int Size = 64;
     private const int BytesPerPixel = 4;
