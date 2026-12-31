@@ -18,6 +18,8 @@ public sealed class DevUiTimelineTests : IDisposable
 
     private static readonly GpuViewport GameArea = new() { Size = new Vector2(Width, Height) };
 
+    private StepClock _clock = new(60);
+
     public DevUiTimelineTests()
     {
         LogMessages.Capture();
@@ -25,6 +27,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
     public void Dispose()
     {
+        Multiplayer.IsClient = false;
         Ui.Shutdown();
         Profiler.Stop();
         ProfiledFrames.MarkNext();
@@ -887,8 +890,8 @@ public sealed class DevUiTimelineTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, "WholeframeEscBacktogame`Close")]
-    [InlineData(true, "AgainstthetargetsEscBacktogame`Close")]
+    [InlineData(false, "WholeframePPauseEscBacktogame`Close")]
+    [InlineData(true, "AgainstthetargetsPPauseEscBacktogame`Close")]
     public void WhenTheTimelineHasFocus_ThenItsKeysAreWritten(bool isZoomed, string hints)
     {
         InitializeOrSkip();
@@ -1010,6 +1013,251 @@ public sealed class DevUiTimelineTests : IDisposable
 
         Assert.Equal(DevUiTimelineZoom.WholeFrame, Ui.State.Timeline.Zoom);
         Assert.False(Ui.State.Shapes.Items.IsEmpty);
+    }
+
+    [Fact]
+    public void WhenTheTimelineOpens_ThenTheGameRunsOn()
+    {
+        InitializeOrSkip();
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+        Assert.DoesNotContain("Paused", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAnOpenTimeline_WhenPIsPressed_ThenTheGamePausesAndTheShownFrameStays()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var shown = Ui.State.Timeline.FrameNumber;
+        RunFrameWithClock();
+        RunFrameWithClock();
+
+        _ = Down(Key.P);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.True(_clock.IsPaused);
+        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.Contains("Paused", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("PResumeEsc", ReadText(), StringComparison.Ordinal);
+        Assert.Equal(5, FindWorkerBlocks().Length);
+    }
+
+    [Fact]
+    public void GivenAPausedGame_WhenPIsPressedAgain_ThenItRunsAndTheNewestFrameIsShown()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var shown = Ui.State.Timeline.FrameNumber;
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        _ = Down(Key.P);
+        for (var frame = 0; frame < 20; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.False(_clock.IsPaused);
+        Assert.True(Ui.State.Timeline.FrameNumber > shown);
+        Assert.DoesNotContain("Paused", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenPIsHeldDown_ThenTheGamePausesOnce()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.P);
+
+        var isUsed = Send(InputEventType.KeyRepeat, Key.P);
+        RunFrameWithClock();
+
+        Assert.True(isUsed);
+        Assert.True(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void WhenPIsPressedTwiceInAFrame_ThenTheGameRunsOn()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+
+        _ = Down(Key.P);
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAGameThatTheTimelinePaused_WhenTheTimelineCloses_ThenTheGameRuns()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAGameThatPausedItself_WhenTheTimelineOpensAndCloses_ThenTheGameStaysPaused()
+    {
+        InitializeOrSkip();
+        _clock.IsPaused = true;
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+        RunFrameWithClock();
+        var text = ReadText();
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.True(_clock.IsPaused);
+        Assert.Contains("Paused", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenAGameThatPausedItselfAfterTheTimelineDid_WhenTheTimelineCloses_ThenTheGameStaysPaused()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.P);
+        RunFrameWithClock();
+        _clock.IsPaused = false;
+        RunFrameWithClock();
+        _clock.IsPaused = true;
+        RunFrameWithClock();
+
+        _ = Down(Key.Grave);
+        RunFrameWithClock();
+
+        Assert.True(_clock.IsPaused);
+    }
+
+    [Fact]
+    public void GivenAPausedGameAndASelectedBlock_WhenEscapeIsPressed_ThenTheGameAndTheFrameStay()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var shown = Ui.State.Timeline.FrameNumber;
+        _ = Down(Key.P);
+        _ = Down(Key.RightArrow);
+        RunFrameWithClock();
+
+        _ = Down(Key.Escape);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.True(_clock.IsPaused);
+        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.False(Down(Key.P));
+    }
+
+    [Fact]
+    public void GivenAPausedGameAndASelectedBlock_WhenTheGameRunsAgain_ThenTheFrameStays()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var shown = Ui.State.Timeline.FrameNumber;
+        _ = Down(Key.P);
+        _ = Down(Key.RightArrow);
+        RunFrameWithClock();
+
+        _ = Down(Key.P);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.False(_clock.IsPaused);
+        Assert.Equal(shown, Ui.State.Timeline.FrameNumber);
+        Assert.Equal("Wind", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenAPausedGame_WhenTheProfilerForgetsItsFrames_ThenALaterOneIsShown()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.P);
+        RunFrameWithClock();
+        Profiler.RecordForTimeline(false);
+        RunFrameWithClock();
+        Profiler.RecordForTimeline(true);
+
+        for (var frame = 0; frame < 4; frame++)
+        {
+            RunFrameWithClock();
+        }
+
+        Assert.True(_clock.IsPaused);
+        Assert.False(Ui.State.Shapes.Items.IsEmpty);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenAGameThatJoinedAMatch_WhenPIsPressed_ThenItRunsOn()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        Multiplayer.IsClient = true;
+
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Assert.False(_clock.IsPaused);
+        Assert.Contains("WholeframeEscBacktogame", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void WhenTheGameIsPaused_ThenTheBlocksThatWereLostBeforeAreCounted()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        for (var batch = 0; batch < Profiler.EventsPerThread; batch++)
+        {
+            AddEvent(1, "Later"u8, 17, 18, 0);
+        }
+
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Assert.Equal(3, Ui.State.Timeline.LostCount);
+    }
+
+    [Fact]
+    public void GivenAGameThatTheTimelinePaused_WhenTheUiStartsAgain_ThenALaterPauseIsNotTheTimelines()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Down(Key.P);
+        RunFrameWithClock();
+
+        Ui.Shutdown();
+        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        RunFrameWithClock();
+
+        Assert.True(_clock.IsPaused);
+    }
+
+    private void RunFrameWithClock()
+    {
+        DevUi.Update(ref _clock);
+        RunFrame();
     }
 
     private static int ShowMoreWorkersThanFitInHalf()

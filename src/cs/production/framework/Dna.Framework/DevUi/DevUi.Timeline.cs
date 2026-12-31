@@ -49,10 +49,12 @@ public static partial class DevUi
 
     internal static void SwitchTimeline(ref DevUiTimeline timeline, bool isShown)
     {
-        LetGo(ref timeline);
+        var isPausedByTimeline = timeline.IsPausedByTimeline;
         timeline = default;
         timeline.IsShown = isShown;
         timeline.IsFocused = isShown;
+        timeline.IsPausedByTimeline = isPausedByTimeline;
+        HoldShownFrame(ref timeline);
         Profiler.RecordForTimeline(isShown);
     }
 
@@ -76,7 +78,7 @@ public static partial class DevUi
         AddTimes(ref state, layout);
         AddInfo(ref state, layout);
         AddLegend(layout);
-        AddHints(layout, timeline.Zoom);
+        AddHints(layout, timeline);
         AddOutline(layout, timeline.IsFocused);
         AddThreads(ref state, layout);
     }
@@ -85,7 +87,7 @@ public static partial class DevUi
     {
         var isTimeForTheNext = state.Time - timeline.FrameShownAt >= TimePerFrameShown;
         var isKept = Profiler.TryGetFrame(timeline.FrameNumber, out _, out _);
-        if (timeline.IsBlockSelected && isKept)
+        if (isKept && (timeline.IsBlockSelected || timeline.IsGamePaused))
         {
             return;
         }
@@ -262,6 +264,11 @@ public static partial class DevUi
         state.Text.Clear();
         _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
+        if (state.Timeline.IsGamePaused)
+        {
+            AddHeaderText(ref position, "Paused"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
+        }
+
         AddWhatIsLeftOut(ref state, ref position, layout);
 
         var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);

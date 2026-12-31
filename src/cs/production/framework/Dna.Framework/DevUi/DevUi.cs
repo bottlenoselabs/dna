@@ -30,6 +30,14 @@ public static partial class DevUi
         return true;
     }
 
+    public static void Update(ref StepClock clock)
+    {
+        if (Profiler.IsEnabled && Ui.IsInitialized)
+        {
+            UpdatePause(ref Ui.State.Timeline, ref clock);
+        }
+    }
+
     public static void Show(in GpuViewport gameArea)
     {
         if (!Profiler.IsEnabled || !Ui.IsInitialized)

@@ -132,7 +132,7 @@ public static partial class DevUi
         _ = milliseconds < SmallestWithATenth ? state.Text.AppendFormat("{0:F2} ms"u8, milliseconds) : state.Text.AppendFormat("{0:F1} ms"u8, milliseconds);
     }
 
-    private static void AddHints(in DevUiTimelineLayout layout, DevUiTimelineZoom zoom)
+    private static void AddHints(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
     {
         if (layout.HintsHeight == 0)
         {
@@ -144,13 +144,18 @@ public static partial class DevUi
         PushRowClip(layout, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Block and thread"u8);
-        var zoomText = zoom switch
+        var zoomText = timeline.Zoom switch
         {
             DevUiTimelineZoom.Targets => "Zoom: Against the targets"u8,
             DevUiTimelineZoom.CloseUp => "Zoom: Close up"u8,
             _ => "Zoom: Whole frame"u8
         };
         AddHint(ref position, "Z"u8, zoomText);
+        if (!Multiplayer.IsClient)
+        {
+            AddHint(ref position, "P"u8, timeline.IsGamePaused ? "Resume"u8 : "Pause"u8);
+        }
+
         AddHint(ref position, "Esc"u8, "Back to game"u8);
         AddHint(ref position, "`"u8, "Close"u8);
         Ui.PopClip();
