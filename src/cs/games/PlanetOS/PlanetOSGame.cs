@@ -128,6 +128,8 @@ internal struct PlanetOSGame : IApp
                 menus.Show(ref world.Get<View>(), ref clock, isPlanetKept);
                 DevUi.Show(gameArea);
                 Profiler.End();
+                frame.EndUpdate();
+                frame.BeginDraw();
                 Profiler.Begin("Image"u8, budgetShare: 0.06f);
                 image.Draw(
                     frame.Commands,

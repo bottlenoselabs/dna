@@ -289,15 +289,20 @@ public sealed class JobFibersTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 2)]
-    [InlineData(3, 3)]
-    [InlineData(3, 4)]
-    [InlineData(7, 5)]
-    [InlineData(7, 6)]
+    [InlineData(0, 1, false)]
+    [InlineData(1, 2, false)]
+    [InlineData(3, 3, false)]
+    [InlineData(3, 4, false)]
+    [InlineData(7, 5, false)]
+    [InlineData(7, 6, false)]
+    [InlineData(0, 7, true)]
+    [InlineData(1, 8, true)]
+    [InlineData(3, 9, true)]
+    [InlineData(7, 10, true)]
     public void WhenJobsWaitForEachOtherAtRandom_ThenEachRunsAfterTheOnesItWaitsFor(
         int workerCount,
-        uint seed)
+        uint seed,
+        bool isInOneStage)
     {
         const int jobCount = 300;
         var options = new JobsOptions
@@ -327,15 +332,21 @@ public sealed class JobFibersTests : IDisposable
                     After = Next(ref random, number)
                 };
                 batchCounts[number] = 1 + Next(ref random, 3);
+                Jobs.CurrentStage = isInOneStage ? FrameStage.Update : (FrameStage)Next(ref random, JobQueues.Length);
                 jobs[number] = Jobs.ScheduleBatches(
                     graphJob,
                     batchCounts[number],
                     1,
-                    jobs[graphJob.After],
-                    (JobPriority)Next(ref random, JobQueues.Length));
+                    jobs[graphJob.After]);
                 all = Jobs.Combine(all, jobs[number]);
             }
 
+            if (isInOneStage)
+            {
+                Jobs.EnterStage(FrameStage.None);
+            }
+
+            Assert.True(!isInOneStage || all.IsDone);
             all.Wait();
 
             Assert.Equal(0, *wrongCount);

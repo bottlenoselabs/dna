@@ -31,15 +31,17 @@ internal readonly struct FillingHeights : IJobBatch
 
 ```csharp
 var job = new FillingHeights { Heights = heights };
-var filling = Jobs.ScheduleBatches(job, heights.Count, 256, default, JobPriority.NextFrame);
+var filling = Jobs.ScheduleBatches(job, heights.Count, 256);
 
 filling.Wait();
 ```
 
 - **`Schedule`** runs an `IJob` once, and **`ScheduleBatches`** splits an `IJobBatch`'s items into batches. Both can start after another job, and `Jobs.Combine` makes one job of two.
 - **`Wait`** returns when the job is done. A job can wait too: with Zero C#, its worker runs other jobs meanwhile, and the job may go on on another thread.
-- **A priority says when the work is needed:** `CurrentFrame`, the default, `NextFrame` or `AnyFrame`. The most urgent batch runs first. A batch that runs isn't interrupted, so split long work into short ones. What a job starts after, or waits for, is at least as urgent as the job.
-- **A signal is for what isn't a job,** such as something that the game loop finds out later. Make it with `Jobs.CreateSignal`, wait for its `Job`, and call `Send` from any thread. The game can't end while a job waits for a signal that isn't sent.
+- **A job belongs to the stage of the frame that schedules it:** the update until [`frame.EndUpdate`](01-game.md), or drawing from `frame.BeginDraw` to `frame.End`. A stage isn't done until its jobs are, so they can use the frame's memory.
+- **A job that's scheduled outside of a stage, such as between two frames, can take many frames.** It runs when no frame's job is ready, and can't use a frame's memory. Wait for it in a set step, so that a replay stays the same.
+- **A batch that runs isn't interrupted,** so split long work into short ones.
+- **A signal is for what isn't a job,** such as something that the game loop finds out later. Make it with `Jobs.CreateSignal`, wait for its `Job`, and call `Send` from any thread. A stage can't end while one of its jobs waits for a signal that isn't sent, and neither can the game.
 - **A job doesn't use a world's entities.** That's what [systems](12-entities.md#systems) are for.
 - **When the game ends,** jobs that have started are finished, and the others don't run.
 - **`AppOptions.Jobs`** says how many workers there are, and at most how many fibers, `MaximumFiberCount`. Each worker uses a fiber, and so does each job that waits. With Zero C#, a game that needs more stops, and its log says so.

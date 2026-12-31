@@ -265,6 +265,8 @@ internal struct ArenaOSGame : IApp
 
                 world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
 
+                frame.EndUpdate();
+                frame.BeginDraw();
                 var camera = world.Get<Camera>();
                 var worldPass = glowRenderer.GetWorldPass(
                     ref renderer,

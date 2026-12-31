@@ -57,6 +57,16 @@ public readonly struct AppFrame
         }
     }
 
+    public void EndUpdate()
+    {
+        App.EndUpdate(_number);
+    }
+
+    public void BeginDraw()
+    {
+        App.BeginDraw(_number);
+    }
+
     [EndsRef]
     public void End()
     {
