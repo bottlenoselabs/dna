@@ -92,9 +92,9 @@ public readonly struct GpuMemoryInfo : IStringFormattable
         return StringFormatValue.From(in value);
     }
 
-    internal static void MeasureBudget()
+    internal static void MeasureBudget(long frameNumber)
     {
-        if (Memory.FrameNumber % MeasureFrames == 1 && Current.IsKnown)
+        if (frameNumber % MeasureFrames == 1 && Current.IsKnown)
         {
             Memory.GpuBudget.SetMeasured(Current.GetUsed());
         }

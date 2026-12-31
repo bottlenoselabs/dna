@@ -91,7 +91,6 @@ public static partial class Memory
     {
         var cpu = Cpu;
         writer.WriteStartObject();
-        writer.WriteNumber("frame"u8, FrameNumber);
         writer.WriteNumber("size"u8, Size);
         writer.WriteNumber("givenBudgetBytes"u8, GivenBudgetBytes);
         writer.WriteNumber("minimumSize"u8, MinimumSize);
@@ -166,7 +165,6 @@ public static partial class Memory
             var isKnown = MemoryRegistryFunctions.TryFindCallSite(e.CallSite, out var file, out var line);
             writer.WriteStartObject();
             writer.WriteNumber("timestamp"u8, e.Timestamp);
-            writer.WriteNumber("frame"u8, e.Frame);
             writer.WriteString("kind"u8, MemoryKindNames.Get(e.Kind).AsUtf8());
             writer.WriteNumber("allocator"u8, e.AllocatorId);
             writer.WriteString("allocatorName"u8, allocator.Name.AsUtf8());

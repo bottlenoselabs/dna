@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct MemoryEvent(
     long timestamp,
-    long frame,
     long size,
     uint allocatorId,
     int callSite,
@@ -15,8 +14,6 @@ public readonly struct MemoryEvent(
     MemoryEventKind kind)
 {
     public long Timestamp { get; } = timestamp;
-
-    public long Frame { get; } = frame;
 
     public long Size { get; } = size;
 

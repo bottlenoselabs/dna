@@ -315,7 +315,6 @@ public sealed class AppTests : IDisposable
         {
             Assert.Equal(0, App.Run<NumberedGame>(appOptions));
 
-            Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], NumberedGame.MemoryNumbers);
             Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], NumberedGame.LastProfiledNumbers);
         }
 
