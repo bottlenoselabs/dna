@@ -6,7 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Dna.Framework.Bedrock.Tests/Dna.Framework.Bedrock.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Colors.Tests/Dna.Framework.Colors.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />
@@ -23,6 +22,7 @@
     <ProjectReference Include="../Dna.Framework.Text.Tests/Dna.Framework.Text.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Threads.Tests/Dna.Framework.Threads.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Time.Tests/Dna.Framework.Time.Tests.csproj" />
+    <ProjectReference Include="../Dna.Native.Tests/Dna.Native.Tests.csproj" />
     <ProjectReference Include="../Dna.Testing/Dna.Testing.csproj" />
     <ProjectReference Include="../Dna.Testing.Generators/Dna.Testing.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>

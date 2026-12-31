@@ -27,10 +27,6 @@
   <ItemGroup>
     <ProjectReference Include="../Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
-    <ProjectReference Include="../Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
-    <ProjectReference Include="../Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />
-    <ProjectReference Include="../Dna.Framework.Bedrock.Vulkan/Dna.Framework.Bedrock.Vulkan.csproj" />
-    <ProjectReference Include="../Dna.Framework.Bedrock.WebGpu/Dna.Framework.Bedrock.WebGpu.csproj" />
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
@@ -43,6 +39,10 @@
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
+    <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
+    <ProjectReference Include="../../native/Dna.Native.Metal/Dna.Native.Metal.csproj" />
+    <ProjectReference Include="../../native/Dna.Native.Vulkan/Dna.Native.Vulkan.csproj" />
+    <ProjectReference Include="../../native/Dna.Native.WebGpu/Dna.Native.WebGpu.csproj" />
   </ItemGroup>
 
   <ItemGroup>

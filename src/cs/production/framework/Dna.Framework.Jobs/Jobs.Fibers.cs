@@ -3,6 +3,7 @@
 
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Process = bottlenoselabs.Dna.Native.Process;
 
 namespace bottlenoselabs.Dna.Framework;
 

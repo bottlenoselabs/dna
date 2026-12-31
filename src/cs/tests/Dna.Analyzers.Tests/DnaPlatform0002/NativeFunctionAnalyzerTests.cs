@@ -23,16 +23,16 @@ public sealed class NativeFunctionAnalyzerTests
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Framework.Bedrock")]
-    [InlineData("bottlenoselabs.Dna.Framework.Bedrock.Metal")]
+    [InlineData("bottlenoselabs.Dna.Native")]
+    [InlineData("bottlenoselabs.Dna.Native.Metal")]
     [InlineData("Dna.Framework.App.Tests")]
-    public async Task GivenANativeFunctionInBedrockOrTests_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string assemblyName)
+    public async Task GivenANativeFunctionInDnaNativeOrTests_WhenTheCodeIsAnalyzed_ThenThereIsNoWarning(string assemblyName)
     {
         Assert.Empty(await RunAsync(Import, assemblyName));
     }
 
     [Theory]
-    [InlineData("bottlenoselabs.Dna.Framework.BedrockTools")]
+    [InlineData("bottlenoselabs.Dna.NativeTools")]
     [InlineData("bottlenoselabs.Dna.Framework.Memory")]
     [InlineData("Game")]
     public async Task GivenANativeFunctionInAnotherProject_WhenTheCodeIsAnalyzed_ThenItHasAWarning(string assemblyName)

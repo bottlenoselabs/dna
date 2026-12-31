@@ -27,10 +27,6 @@
     <Project Path="production/framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <Project Path="production/framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <Project Path="production/framework/Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
-    <Project Path="production/framework/Dna.Framework.Bedrock/Dna.Framework.Bedrock.csproj" />
-    <Project Path="production/framework/Dna.Framework.Bedrock.Metal/Dna.Framework.Bedrock.Metal.csproj" />
-    <Project Path="production/framework/Dna.Framework.Bedrock.Vulkan/Dna.Framework.Bedrock.Vulkan.csproj" />
-    <Project Path="production/framework/Dna.Framework.Bedrock.WebGpu/Dna.Framework.Bedrock.WebGpu.csproj" />
     <Project Path="production/framework/Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <Project Path="production/framework/Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <Project Path="production/framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
@@ -62,6 +58,12 @@
     <Project Path="production/framework/Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
     <Project Path="production/framework/Dna.Framework.Ui.Game/Dna.Framework.Ui.Game.csproj" />
   </Folder>
+  <Folder Name="/production/native/">
+    <Project Path="production/native/Dna.Native/Dna.Native.csproj" />
+    <Project Path="production/native/Dna.Native.Metal/Dna.Native.Metal.csproj" />
+    <Project Path="production/native/Dna.Native.Vulkan/Dna.Native.Vulkan.csproj" />
+    <Project Path="production/native/Dna.Native.WebGpu/Dna.Native.WebGpu.csproj" />
+  </Folder>
   <Folder Name="/production/studio/">
     <Project Path="production/studio/Dna.Studio/Dna.Studio.csproj" />
     <Project Path="production/studio/Dna.Studio.Widgets/Dna.Studio.Widgets.csproj" />
@@ -78,7 +80,6 @@
     <Project Path="tests/Dna.Framework.App.Tests/Dna.Framework.App.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Assets.Tests/Dna.Framework.Assets.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />
-    <Project Path="tests/Dna.Framework.Bedrock.Tests/Dna.Framework.Bedrock.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Colors.Tests/Dna.Framework.Colors.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Display.Tests/Dna.Framework.Display.Tests.csproj" />
@@ -108,6 +109,7 @@
     <Project Path="tests/Dna.Framework.Ui.Dev.Tests/Dna.Framework.Ui.Dev.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Game.Tests/Dna.Framework.Ui.Game.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Tests/Dna.Framework.Ui.Tests.csproj" />
+    <Project Path="tests/Dna.Native.Tests/Dna.Native.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Tests/Dna.Studio.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Widgets.Tests/Dna.Studio.Widgets.Tests.csproj" />
     <Project Path="tests/Dna.Testing.Generators/Dna.Testing.Generators.csproj" />
