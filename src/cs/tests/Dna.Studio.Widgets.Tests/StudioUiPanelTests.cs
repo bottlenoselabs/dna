@@ -291,9 +291,9 @@ public sealed class StudioUiPanelTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        ColorSrgb color)
     {
-        var expected = (uint)MathF.Round(color.X * 255) | ((uint)MathF.Round(color.Y * 255) << 8) | ((uint)MathF.Round(color.Z * 255) << 16);
+        var expected = color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
         var index = ((int)position.Y * Size) + (int)position.X;
         return (pixels[index] & 0xFFFFFF) == expected;
     }

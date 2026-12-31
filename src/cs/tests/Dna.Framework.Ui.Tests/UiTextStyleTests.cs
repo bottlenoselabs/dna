@@ -14,7 +14,7 @@ public sealed class UiTextStyleTests : IDisposable
     private const int Scale = 2;
     private const uint MostlyInked = 127;
 
-    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
     private static readonly Vector2 Inset = new(1, 1);
 
     private GpuTimeline _completion;

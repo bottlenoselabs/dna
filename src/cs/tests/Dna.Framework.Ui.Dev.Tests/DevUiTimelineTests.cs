@@ -289,7 +289,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
         var surfaces = FindSurfaces();
         Assert.NotEmpty(surfaces);
-        Assert.All(surfaces, surface => Assert.Equal(opacity, surface.Color.W, 0.001f));
+        Assert.All(surfaces, surface => Assert.Equal(opacity, surface.Color.Opacity, 0.002f));
     }
 
     [Fact]
@@ -2051,14 +2051,14 @@ public sealed class DevUiTimelineTests : IDisposable
         DevUi.Show(GameArea);
     }
 
-    private static Shape[] FindBlocks(Vector4 color)
+    private static Shape[] FindBlocks(ColorSrgb color)
     {
         return [.. FindQuads(color).Where(static quad => quad.CornerRadii == Vector4.Zero)];
     }
 
     private static Shape[] FindGrayBlocks()
     {
-        return [.. Ui.State.Shapes.Items.ToArray().Where(static quad => quad.Kind == ShapeKind.Rectangle && quad.Color.W is > 0 and < 1 && quad.Color with { W = 1 } == UiColors.BorderStrong)];
+        return [.. Ui.State.Shapes.Items.ToArray().Where(static quad => quad.Kind == ShapeKind.Rectangle && quad.Color.Opacity is > 0 and < 1 && quad.Color with { A = byte.MaxValue } == UiColors.BorderStrong)];
     }
 
     private static void ShowInHalf()
@@ -2159,7 +2159,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return [.. outlines];
     }
 
-    private static void AssertOutlined(Vector4 color)
+    private static void AssertOutlined(ColorSrgb color)
     {
         var outline = Assert.Single(FindSelectionOutlines());
         var border = new Vector2(2);
@@ -2258,7 +2258,7 @@ public sealed class DevUiTimelineTests : IDisposable
             frameStart + (long)(end.TotalSeconds * Stopwatch.Frequency));
     }
 
-    private static bool HasColor(Vector4 color)
+    private static bool HasColor(ColorSrgb color)
     {
         foreach (var quad in Ui.State.Shapes.Items)
         {
@@ -2271,7 +2271,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static bool HasOutline(Vector2 size, Vector4 color)
+    private static bool HasOutline(Vector2 size, ColorSrgb color)
     {
         foreach (var quad in Ui.State.Shapes.Items)
         {
@@ -2284,7 +2284,7 @@ public sealed class DevUiTimelineTests : IDisposable
         return false;
     }
 
-    private static Shape[] FindQuads(Vector4 color)
+    private static Shape[] FindQuads(ColorSrgb color)
     {
         var quads = new List<Shape>();
         foreach (var quad in Ui.State.Shapes.Items)
@@ -2303,7 +2303,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var blocks = new List<Shape>();
         foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Kind == ShapeKind.Rectangle && quad.Color.W > 0 && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
+            if (quad.Kind == ShapeKind.Rectangle && quad.Color.Opacity > 0 && quad.BottomRight.Y - quad.TopLeft.Y == WorkerBlockHeight)
             {
                 blocks.Add(quad);
             }
@@ -2317,7 +2317,7 @@ public sealed class DevUiTimelineTests : IDisposable
         var surfaces = new List<Shape>();
         foreach (var quad in Ui.State.Shapes.Items)
         {
-            if (quad.Kind == ShapeKind.Rectangle && quad.Color.W is > 0 and < 1)
+            if (quad.Kind == ShapeKind.Rectangle && quad.Color.Opacity is > 0 and < 1)
             {
                 surfaces.Add(quad);
             }
@@ -2340,14 +2340,14 @@ public sealed class DevUiTimelineTests : IDisposable
         return !isItself && topLeft.X < bottomRight.X && topLeft.Y < bottomRight.Y;
     }
 
-    private static bool HasSurface(Vector4 color)
+    private static bool HasSurface(ColorSrgb color)
     {
         return FindSurfaces().Any(surface => HasSameHue(surface.Color, color));
     }
 
-    private static bool HasSameHue(Vector4 surface, Vector4 color)
+    private static bool HasSameHue(ColorSrgb surface, ColorSrgb color)
     {
-        color.W = surface.W;
+        color.A = surface.A;
         return surface == color;
     }
 

@@ -329,7 +329,7 @@ public static partial class StudioUi
         return utf8.IsEmpty ? Sizes.Icon : Sizes.Icon + Sizes.Space1;
     }
 
-    private static Vector4 GetTextColor(StudioUiTextColor color)
+    private static ColorSrgb GetTextColor(StudioUiTextColor color)
     {
         return color switch
         {
@@ -343,7 +343,7 @@ public static partial class StudioUi
     private static void AddTextIcon(
         in UiRectangle item,
         in StudioUiTextOptions options,
-        Vector4 color)
+        ColorSrgb color)
     {
         if (options.Icon == UiIcon.None)
         {
@@ -575,7 +575,7 @@ public static partial class StudioUi
     private static void AddRoundRectangle(
         in UiRectangle rectangle,
         float radius,
-        Vector4 color)
+        ColorSrgb color)
     {
         var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(radius) };
         Ui.AddRectangle(rectangle, color, options);
@@ -584,8 +584,8 @@ public static partial class StudioUi
     private static void AddBorderedRectangle(
         in UiRectangle rectangle,
         float radius,
-        Vector4 color,
-        Vector4 borderColor)
+        ColorSrgb color,
+        ColorSrgb borderColor)
     {
         var options = new UiRectangleOptions
         {

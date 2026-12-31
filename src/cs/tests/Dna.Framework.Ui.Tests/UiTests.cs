@@ -13,8 +13,8 @@ public sealed class UiTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
 
-    private static readonly Vector4 RedColor = new(1, 0, 0, 1);
-    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly ColorSrgb RedColor = new(255, 0, 0);
+    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
     private static readonly UiRectangle Circle = new()
     {
         Position = new Vector2(2, 2),
@@ -230,7 +230,7 @@ public sealed class UiTests : IDisposable
 
         var everything = new UiRectangle { Size = new Vector2(Size, Size) };
         Ui.AddRectangle(everything, RedColor);
-        Ui.AddRectangle(everything, new Vector4(1, 1, 1, 0.5f));
+        Ui.AddRectangle(everything, new ColorSrgb(255, 255, 255, 128));
 
         var pixel = DrawAndRead()[0];
         Assert.Equal(255u, pixel & 0xFF);

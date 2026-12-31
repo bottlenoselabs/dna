@@ -10,5 +10,5 @@ internal static class UiShadow
     public const float Deviation = Blur / 2;
     public const float Reach = Deviation * 3;
 
-    public static readonly Vector4 Color = new(0, 0, 0, 0.5f);
+    public static readonly ColorSrgb Color = new(0, 0, 0, 0x80);
 }

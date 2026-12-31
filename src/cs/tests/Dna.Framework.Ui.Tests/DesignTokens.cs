@@ -30,7 +30,7 @@ internal static class DesignTokens
         {
             var name = GetName(field.Name);
             Assert.True(tokens.TryGetValue(name, out var value), $"{colors.Name}.{field.Name} has no design token '{name}'.");
-            Assert.Equal(ParseColor(value), (Vector4)field.GetValue(null)!);
+            Assert.Equal(ParseColor(value), (ColorSrgb)field.GetValue(null)!);
         }
     }
 
@@ -51,7 +51,7 @@ internal static class DesignTokens
         return name.Replace("background", "bg").ToString();
     }
 
-    private static Vector4 ParseColor(string hex)
+    private static ColorSrgb ParseColor(string hex)
     {
         if (hex.StartsWith("rgba(", StringComparison.Ordinal))
         {
@@ -59,20 +59,20 @@ internal static class DesignTokens
         }
 
         Assert.Matches("^#[0-9a-f]{6}$", hex);
-        var red = int.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        var green = int.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        var blue = int.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
+        var red = byte.Parse(hex.AsSpan(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var green = byte.Parse(hex.AsSpan(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        var blue = byte.Parse(hex.AsSpan(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return new ColorSrgb(red, green, blue);
     }
 
-    private static Vector4 ParseColorWithAlpha(string rgba)
+    private static ColorSrgb ParseColorWithAlpha(string rgba)
     {
         Assert.Matches(@"^rgba\(\d+, \d+, \d+, [0-9.]+\)$", rgba);
         var parts = rgba["rgba(".Length..^1].Split(", ");
-        var red = int.Parse(parts[0], CultureInfo.InvariantCulture);
-        var green = int.Parse(parts[1], CultureInfo.InvariantCulture);
-        var blue = int.Parse(parts[2], CultureInfo.InvariantCulture);
+        var red = byte.Parse(parts[0], CultureInfo.InvariantCulture);
+        var green = byte.Parse(parts[1], CultureInfo.InvariantCulture);
+        var blue = byte.Parse(parts[2], CultureInfo.InvariantCulture);
         var alpha = float.Parse(parts[3], CultureInfo.InvariantCulture);
-        return new Vector4(red / 255f, green / 255f, blue / 255f, alpha);
+        return new ColorSrgb(red, green, blue).WithOpacity(alpha);
     }
 }

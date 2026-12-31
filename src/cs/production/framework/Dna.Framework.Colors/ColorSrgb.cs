@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [StructLayout(LayoutKind.Sequential)]
-public struct ColorSrgb
+public struct ColorSrgb : IEquatable<ColorSrgb>
 {
     private const float LargestByte = 255;
     private const float LargestLinearByte = 10;
@@ -30,6 +30,44 @@ public struct ColorSrgb
         A = a;
     }
 
+    public readonly float Opacity => A / LargestByte;
+
+    public static bool operator ==(ColorSrgb left, ColorSrgb right)
+    {
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(ColorSrgb left, ColorSrgb right)
+    {
+        return !left.Equals(right);
+    }
+
+    public static ColorSrgb FromVector4(Vector4 color)
+    {
+        return new ColorSrgb(
+            ToByte(color.X),
+            ToByte(color.Y),
+            ToByte(color.Z),
+            ToByte(color.W));
+    }
+
+    public static ColorSrgb Lerp(
+        ColorSrgb start,
+        ColorSrgb end,
+        float share)
+    {
+        return FromVector4(Vector4.Lerp(start.ToVector4(), end.ToVector4(), share));
+    }
+
+    public readonly ColorSrgb WithOpacity(float opacity)
+    {
+        return new ColorSrgb(
+            R,
+            G,
+            B,
+            ToByte(opacity));
+    }
+
     public readonly Vector4 ToVector4()
     {
         return new Vector4(R, G, B, A) / LargestByte;
@@ -42,6 +80,26 @@ public struct ColorSrgb
             ToLinear(G),
             ToLinear(B),
             A / LargestByte);
+    }
+
+    public readonly bool Equals(ColorSrgb other)
+    {
+        return R == other.R && G == other.G && B == other.B && A == other.A;
+    }
+
+    public override readonly bool Equals(object? obj)
+    {
+        return obj is ColorSrgb other && Equals(other);
+    }
+
+    public override readonly int GetHashCode()
+    {
+        return R | (G << 8) | (B << 16) | (A << 24);
+    }
+
+    private static byte ToByte(float part)
+    {
+        return (byte)MathF.Round(Math.Clamp(part, 0, 1) * LargestByte);
     }
 
     private static float ToLinear(byte part)

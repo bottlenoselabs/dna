@@ -346,15 +346,15 @@ public sealed class StudioUiTreeRowTests : IDisposable
         return Ui.HandleEvent(inputEvent);
     }
 
-    private static uint ToPixel(Vector4 color)
+    private static uint ToPixel(ColorSrgb color)
     {
-        return (uint)MathF.Round(color.X * 255) | ((uint)MathF.Round(color.Y * 255) << 8) | ((uint)MathF.Round(color.Z * 255) << 16);
+        return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
 
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        ColorSrgb color)
     {
         var index = ((int)position.Y * Size) + (int)position.X;
         return (pixels[index] & 0xFFFFFF) == ToPixel(color);

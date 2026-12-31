@@ -6,9 +6,9 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct ShapeOptions
 {
-    public Vector4 Color { get; init; }
+    public ColorSrgb Color { get; init; }
 
-    public Vector4 BorderColor { get; init; }
+    public ColorSrgb BorderColor { get; init; }
 
     public float BorderWidth { get; init; }
 

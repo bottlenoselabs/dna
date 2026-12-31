@@ -7,25 +7,25 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public struct UiColorSettings
 {
-    public Vector4 BackgroundViewport;
-    public Vector4 BackgroundPanel;
-    public Vector4 BackgroundRaised;
-    public Vector4 Divider;
-    public Vector4 BorderStrong;
-    public Vector4 Text;
-    public Vector4 TextMuted;
-    public Vector4 Accent;
-    public Vector4 OnAccent;
-    public Vector4 ToggleOn;
-    public Vector4 OnToggle;
-    public Vector4 AxisX;
-    public Vector4 AxisY;
-    public Vector4 AxisZ;
-    public Vector4 Success;
-    public Vector4 OnStatus;
-    public Vector4 Warning;
-    public Vector4 Error;
-    public Vector4 Scrim;
+    public ColorSrgb BackgroundViewport;
+    public ColorSrgb BackgroundPanel;
+    public ColorSrgb BackgroundRaised;
+    public ColorSrgb Divider;
+    public ColorSrgb BorderStrong;
+    public ColorSrgb Text;
+    public ColorSrgb TextMuted;
+    public ColorSrgb Accent;
+    public ColorSrgb OnAccent;
+    public ColorSrgb ToggleOn;
+    public ColorSrgb OnToggle;
+    public ColorSrgb AxisX;
+    public ColorSrgb AxisY;
+    public ColorSrgb AxisZ;
+    public ColorSrgb Success;
+    public ColorSrgb OnStatus;
+    public ColorSrgb Warning;
+    public ColorSrgb Error;
+    public ColorSrgb Scrim;
 
     public static UiColorSettings CreateDefault()
     {

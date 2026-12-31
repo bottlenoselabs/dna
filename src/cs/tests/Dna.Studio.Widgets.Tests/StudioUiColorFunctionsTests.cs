@@ -16,14 +16,14 @@ public sealed class StudioUiColorFunctionsTests
     [InlineData(255, 255, 255, 0f, 0f, 1f)]
     [InlineData(0, 0, 0, 0f, 0f, 0f)]
     public void WhenAColorIsConverted_ThenItHasAHueASaturationAndABrightness(
-        int red,
-        int green,
-        int blue,
+        byte red,
+        byte green,
+        byte blue,
         float hue,
         float saturation,
         float brightness)
     {
-        var picked = StudioUiColorFunctions.ToHueSaturationBrightness(ToColor(red, green, blue));
+        var picked = StudioUiColorFunctions.ToHueSaturationBrightness(new ColorSrgb(red, green, blue));
 
         Assert.Equal(hue, picked.X, 1e-6f);
         Assert.Equal(saturation, picked.Y);
@@ -39,9 +39,9 @@ public sealed class StudioUiColorFunctionsTests
             {
                 for (var blue = 0; blue < 256; blue += 15)
                 {
-                    var color = ToColor(red, green, blue);
+                    var color = new ColorSrgb((byte)red, (byte)green, (byte)blue);
 
-                    Assert.Equal(color, StudioUiColorFunctions.FromHueSaturationBrightness(StudioUiColorFunctions.ToHueSaturationBrightness(color), 1));
+                    Assert.Equal(color, StudioUiColorFunctions.FromHueSaturationBrightness(StudioUiColorFunctions.ToHueSaturationBrightness(color), 255));
                 }
             }
         }
@@ -52,15 +52,15 @@ public sealed class StudioUiColorFunctionsTests
     [InlineData("4C9DFF", 0x4c, 0x9d, 0xff)]
     public void WhenHexIsReadWithOrWithoutItsSignInEitherCase_ThenItIsTheColorAndTheOpacityIsKept(
         string hex,
-        int red,
-        int green,
-        int blue)
+        byte red,
+        byte green,
+        byte blue)
     {
-        var color = new Vector4(0, 0, 0, 0.5f);
+        var color = new ColorSrgb(0, 0, 0, 128);
 
         Assert.True(StudioUiColorFunctions.TryReadHex(Encoding.UTF8.GetBytes(hex), false, ref color));
 
-        Assert.Equal(ToColor(red, green, blue) with { W = 0.5f }, color);
+        Assert.Equal(new ColorSrgb(red, green, blue) with { A = 128 }, color);
     }
 
     [Theory]
@@ -74,28 +74,20 @@ public sealed class StudioUiColorFunctionsTests
     [InlineData("#4c9dff9900", true)]
     public void WhenHexThatIsNotAColorIsRead_ThenTheColorIsAsItWas(string hex, bool hasOpacity)
     {
-        var color = Vector4.One;
+        var color = new ColorSrgb(255, 255, 255);
 
         Assert.False(StudioUiColorFunctions.TryReadHex(Encoding.UTF8.GetBytes(hex), hasOpacity, ref color));
 
-        Assert.Equal(Vector4.One, color);
+        Assert.Equal(new ColorSrgb(255, 255, 255), color);
     }
 
     [Fact]
     public void WhenHexWithAnOpacityIsRead_ThenTheOpacityIsTheLastTwoDigits()
     {
-        var color = Vector4.One;
+        var color = new ColorSrgb(255, 255, 255);
 
         Assert.True(StudioUiColorFunctions.TryReadHex("#0a0b0d99"u8, true, ref color));
 
-        Assert.Equal(ToColor(0x0a, 0x0b, 0x0d) with { W = 0x99 / 255f }, color);
-    }
-
-    private static Vector4 ToColor(
-        int red,
-        int green,
-        int blue)
-    {
-        return new Vector4(red / 255f, green / 255f, blue / 255f, 1);
+        Assert.Equal(new ColorSrgb(0x0a, 0x0b, 0x0d) with { A = 0x99 }, color);
     }
 }

@@ -202,7 +202,7 @@ internal static class HotReloadFunctions
         in HotReload hotReload,
         StringBounded label,
         out UiIcon icon,
-        out Vector4 iconColor)
+        out ColorSrgb iconColor)
     {
         label.Clear();
         if (hotReload.CodeState == HotReloadCodeState.Failed)

@@ -112,7 +112,7 @@ public struct ShapeBatch
         float radius,
         in ShapeOptions options)
     {
-        if (options.Color.W > 0)
+        if (options.Color.A > 0)
         {
             AddRectangle(
                 plane,

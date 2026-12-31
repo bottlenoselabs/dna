@@ -57,7 +57,7 @@ public sealed class UiImageTests : IDisposable
             2,
             () =>
             {
-                Ui.AddRectangle(CreateSquare(0, 0, 2), new Vector4(1, 1, 1, 1));
+                Ui.AddRectangle(CreateSquare(0, 0, 2), new ColorSrgb(255, 255, 255));
                 Ui.AddImage(CreateSquare(2, 2, 4), orange);
                 Ui.AddImage(CreateSquare(8, 2, 4), blue);
             });

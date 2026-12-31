@@ -183,7 +183,7 @@ public static partial class DevUi
         ref readonly var added = ref events[block.Index];
         if (IsGray(added.Name))
         {
-            Ui.AddRectangle(shown, Ui.Colors.BorderStrong with { W = GrayOpacity });
+            Ui.AddRectangle(shown, Ui.Colors.BorderStrong.WithOpacity(GrayOpacity));
             return;
         }
 
@@ -216,7 +216,7 @@ public static partial class DevUi
             BorderWidth = FocusWidth,
             BorderColor = Ui.Colors.Accent
         };
-        Ui.AddRectangle(outline, Vector4.Zero, options);
+        Ui.AddRectangle(outline, default, options);
     }
 
     private static int GetLane(int thread, in ProfilerEvent added)

@@ -52,7 +52,7 @@ public static partial class DevUi
         return kinds.Names.Count;
     }
 
-    private static Vector4 GetBlockColor(in StringInline block)
+    private static ColorSrgb GetBlockColor(in StringInline block)
     {
         ref var kinds = ref State.Kinds;
         if (kinds.Names.Count == 0 || !kinds.Numbers.TryGetValue(block, out var number))
@@ -76,7 +76,7 @@ public static partial class DevUi
         return true;
     }
 
-    private static Vector4 GetKindColor(int number)
+    private static ColorSrgb GetKindColor(int number)
     {
         return number switch
         {
@@ -160,7 +160,7 @@ public static partial class DevUi
     private static void AddKind(
         Vector2 position,
         StringSpan kind,
-        Vector4 color)
+        ColorSrgb color)
     {
         var square = new UiRectangle
         {

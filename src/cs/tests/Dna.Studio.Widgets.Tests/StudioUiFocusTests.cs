@@ -1091,11 +1091,11 @@ public sealed class StudioUiFocusTests : IDisposable
     private static bool IsColor(
         uint[] pixels,
         Vector2 position,
-        Vector4 color)
+        ColorSrgb color)
     {
-        var red = (uint)MathF.Round(color.X * 255);
-        var green = (uint)MathF.Round(color.Y * 255);
-        var blue = (uint)MathF.Round(color.Z * 255);
+        var red = (uint)color.R;
+        var green = (uint)color.G;
+        var blue = (uint)color.B;
         var pixel = pixels[((int)position.Y * Size) + (int)position.X];
         return (pixel & 0xFFFFFF) == (red | (green << 8) | (blue << 16));
     }

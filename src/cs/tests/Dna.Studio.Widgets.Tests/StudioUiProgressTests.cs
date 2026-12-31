@@ -67,7 +67,7 @@ public sealed class StudioUiProgressTests : IDisposable
 
         Assert.Equal(quads[0].ShapeTopLeft, quads[1].ShapeTopLeft);
         Assert.Equal(quads[0].ShapeBottomRight, quads[1].ShapeBottomRight);
-        Assert.Equal(UiColors.Accent with { W = 0.5f }, quads[1].Color);
+        Assert.Equal(UiColors.Accent.WithOpacity(0.5f), quads[1].Color);
     }
 
     [Theory]

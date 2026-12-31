@@ -82,7 +82,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         _ = Show(default, state);
 
         var mark = Assert.Single(GetQuads(), static quad => quad.ShapeBottomRight - quad.ShapeTopLeft == new Vector2(8, 8));
-        Vector4[] fills = [default, Ui.Colors.Success, Ui.Colors.Warning];
+        ColorSrgb[] fills = [default, Ui.Colors.Success, Ui.Colors.Warning];
         Assert.Equal(fills[color], mark.Color);
         Assert.Equal(state == StudioUiPictureState.NotRunning ? 1 : 0, mark.BorderWidth);
         Assert.Equal(state == StudioUiPictureState.Paused ? 1 : 4, mark.CornerRadii.X);

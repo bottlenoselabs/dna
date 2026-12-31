@@ -9,7 +9,7 @@ internal struct SpaceImage
     private const int VerticesPerBody = 6 * 24 * 24 * 6;
     private const float OrbitWidthOfImageHeight = 0.0027f;
 
-    private static readonly Vector3 OrbitColor = new(0.63f, 0.7f, 0.83f);
+    private static readonly ColorSrgb OrbitColor = new(161, 179, 212);
 
     private GpuRenderPipeline _bodiesPipeline;
     private ShapeBatch _orbits;
@@ -137,7 +137,7 @@ internal struct SpaceImage
     {
         var orbitOptions = new ShapeOptions
         {
-            BorderColor = new Vector4(OrbitColor, opacity),
+            BorderColor = OrbitColor.WithOpacity(opacity),
             BorderWidth = width
         };
         foreach (var table in world.Query<Orbit>())

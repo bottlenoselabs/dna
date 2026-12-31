@@ -51,4 +51,84 @@ public sealed class ColorSrgbTests
 
         Assert.Equal(128 / 255f, linear.W, Tolerance);
     }
+
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(0, 0)]
+    [InlineData(0.6f, 153)]
+    [InlineData(0.9f, 230)]
+    [InlineData(1, 255)]
+    [InlineData(2, 255)]
+    public void GivenAVector_WhenItIsMadeAColor_ThenEachPartIsTheNearestByte(float part, byte expected)
+    {
+        var vector = new Vector4(part);
+
+        var color = ColorSrgb.FromVector4(vector);
+
+        Assert.Equal(new ColorSrgb(expected, expected, expected, expected), color);
+    }
+
+    [Fact]
+    public void GivenEveryByte_WhenAColorIsMadeAVectorAndBack_ThenItIsTheSame()
+    {
+        for (var part = 0; part <= byte.MaxValue; part++)
+        {
+            var color = new ColorSrgb((byte)part, (byte)(byte.MaxValue - part), (byte)part, (byte)part);
+
+            Assert.Equal(color, ColorSrgb.FromVector4(color.ToVector4()));
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 10, 200, 0, 255)]
+    [InlineData(0.5f, 20, 150, 50, 155)]
+    [InlineData(1, 30, 100, 100, 55)]
+    public void GivenTwoColors_WhenTheyAreMixed_ThenEachPartIsThatShareOfTheWay(
+        float share,
+        byte red,
+        byte green,
+        byte blue,
+        byte alpha)
+    {
+        var start = new ColorSrgb(10, 200, 0);
+        var end = new ColorSrgb(30, 100, 100, 55);
+
+        var mixed = ColorSrgb.Lerp(start, end, share);
+
+        Assert.Equal(new ColorSrgb(red, green, blue, alpha), mixed);
+    }
+
+    [Fact]
+    public void GivenAColor_WhenItGetsAnOpacity_ThenOnlyItsAlphaChanges()
+    {
+        var color = new ColorSrgb(1, 2, 3, 4);
+
+        var faded = color.WithOpacity(0.2f);
+
+        Assert.Equal(new ColorSrgb(1, 2, 3, 51), faded);
+        Assert.Equal(0.2f, faded.Opacity);
+    }
+
+    [Theory]
+    [InlineData(1, 2, 3, 4, true)]
+    [InlineData(0, 2, 3, 4, false)]
+    [InlineData(1, 0, 3, 4, false)]
+    [InlineData(1, 2, 0, 4, false)]
+    [InlineData(1, 2, 3, 0, false)]
+    public void GivenTwoColors_WhenTheyAreCompared_ThenTheyAreEqualOnlyIfEachPartIs(
+        byte red,
+        byte green,
+        byte blue,
+        byte alpha,
+        bool expected)
+    {
+        var color = new ColorSrgb(1, 2, 3, 4);
+        var other = new ColorSrgb(red, green, blue, alpha);
+
+        var isEqual = color == other;
+
+        Assert.Equal(expected, isEqual);
+        Assert.Equal(!expected, color != other);
+        Assert.Equal(expected, color.GetHashCode() == other.GetHashCode());
+    }
 }

@@ -12,8 +12,8 @@ public sealed class UiIconTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
 
-    private static readonly Vector4 RedColor = new(1, 0, 0, 1);
-    private static readonly Vector4 WhiteColor = new(1, 1, 1, 1);
+    private static readonly ColorSrgb RedColor = new(255, 0, 0);
+    private static readonly ColorSrgb WhiteColor = new(255, 255, 255);
     private static readonly UiRectangle Everything = new() { Size = new Vector2(Size, Size) };
 
     private GpuTimeline _completion;

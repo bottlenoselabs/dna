@@ -398,9 +398,9 @@ public sealed class StudioUiNumberScrubberTests : IDisposable
         return rectangle.Position + (rectangle.Size / 2);
     }
 
-    private static uint ToPixel(Vector4 color)
+    private static uint ToPixel(ColorSrgb color)
     {
-        return (uint)MathF.Round(color.X * 255) | ((uint)MathF.Round(color.Y * 255) << 8) | ((uint)MathF.Round(color.Z * 255) << 16);
+        return color.R | ((uint)color.G << 8) | ((uint)color.B << 16);
     }
 
     private static void Click(Vector2 position)

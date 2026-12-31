@@ -351,7 +351,7 @@ public static partial class StudioUi
         return Ui.IsInClip(row);
     }
 
-    private static Vector4 GetTableIconColor(UiIcon icon)
+    private static ColorSrgb GetTableIconColor(UiIcon icon)
     {
         return icon switch
         {

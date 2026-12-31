@@ -24,7 +24,7 @@ public sealed class StudioUiSettingsTests : IDisposable
 
     public static TheoryData<string> Sizes => GetNames(typeof(UiSettings), typeof(float));
 
-    public static TheoryData<string> Colors => GetNames(typeof(UiColorSettings), typeof(Vector4));
+    public static TheoryData<string> Colors => GetNames(typeof(UiColorSettings), typeof(ColorSrgb));
 
     public void Dispose()
     {
@@ -120,7 +120,7 @@ public sealed class StudioUiSettingsTests : IDisposable
     {
         var color = typeof(UiColorSettings).GetField(name)!;
         object colors = Ui.Settings.Colors;
-        color.SetValue(colors, (Vector4)color.GetValue(colors)! * 0.5f);
+        color.SetValue(colors, ColorSrgb.FromVector4(((ColorSrgb)color.GetValue(colors)!).ToVector4() * 0.5f));
         Ui.Settings.Colors = (UiColorSettings)colors;
     }
 

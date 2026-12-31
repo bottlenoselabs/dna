@@ -7,8 +7,6 @@ struct Shape
     float2 clipMinimum;
     float2 clipMaximum;
     float4 cornerRadii;
-    float4 color;
-    float4 borderColor;
     float4 cell;
     Texture2D<float4>.Handle image;
     float2 right;
@@ -20,6 +18,10 @@ struct Shape
     uint kind;
     float distanceRange;
     float deviation;
+    uint color;
+    uint borderColor;
+    float hue;
+    uint padding;
 };
 
 struct ShapePlaneAxes
@@ -243,7 +245,7 @@ float3 getGradientColor(Rasterized rasterized)
         return toTargetColor(float4(getHue(share.x), 1)).rgb;
     }
 
-    float3 brightest = lerp(1, getHue(rasterized.color.a), share.x);
+    float3 brightest = lerp(1, getHue(drawing.shapes[rasterized.shapeIndex].hue), share.x);
     return toTargetColor(float4(brightest * (1 - share.y), 1)).rgb;
 }
 
@@ -291,21 +293,22 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
 
     fromCenter = clamp(fromCenter, shape.clipMinimum - shape.center, shape.clipMaximum - shape.center);
 
+    float4 color = unpackUnorm4x8ToFloat(shape.color);
     Rasterized rasterized;
     rasterized.position = center + right * fromCenter.x + up * fromCenter.y;
     rasterized.fromCenter = fromCenter;
     rasterized.halfSize = shape.halfSize;
     rasterized.cornerRadii = min(shape.cornerRadii, min(shape.halfSize.x, shape.halfSize.y));
     rasterized.outsetPixels = shape.outsetPixels;
-    rasterized.color = toTargetColor(shape.color);
-    rasterized.borderColor = toTargetColor(shape.borderColor);
+    rasterized.color = toTargetColor(color);
+    rasterized.borderColor = toTargetColor(unpackUnorm4x8ToFloat(shape.borderColor));
     rasterized.borderWidth = shape.borderWidth;
     rasterized.widthUnit = shape.widthUnit;
     rasterized.cell = shape.cell;
     rasterized.kind = shape.kind;
     rasterized.distanceRange = shape.distanceRange;
     rasterized.deviation = shape.deviation;
-    rasterized.darkness = getDarkness(shape.color.rgb);
+    rasterized.darkness = getDarkness(color.rgb);
     rasterized.shapeIndex = instanceIndex;
     return rasterized;
 }

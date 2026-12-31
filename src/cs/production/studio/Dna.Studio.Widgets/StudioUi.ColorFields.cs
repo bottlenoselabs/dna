@@ -22,7 +22,7 @@ public static partial class StudioUi
 
     private static float SwatchValueLeft => SwatchLeft + Sizes.Icon + Sizes.Space2;
 
-    public static bool ColorField(StringSpan label, ref Vector4 color)
+    public static bool ColorField(StringSpan label, ref ColorSrgb color)
     {
         return ColorField(
             label,
@@ -32,7 +32,7 @@ public static partial class StudioUi
 
     public static bool ColorField(
         StringSpan label,
-        ref Vector4 color,
+        ref ColorSrgb color,
         in StudioUiColorFieldOptions options)
     {
         ref var state = ref State;
@@ -85,11 +85,11 @@ public static partial class StudioUi
     private static bool ShowColorPicker(
         ref StudioUiState state,
         uint id,
-        ref Vector4 color,
+        ref ColorSrgb color,
         in StudioUiColorFieldOptions options)
     {
         var oldColor = color;
-        var isPicked = state.PickedColorId == id && StudioUiColorFunctions.FromHueSaturationBrightness(state.PickedColor, color.W) == StudioUiColorFunctions.Round(color);
+        var isPicked = state.PickedColorId == id && StudioUiColorFunctions.FromHueSaturationBrightness(state.PickedColor, color.A) == color;
         if (!isPicked)
         {
             state.PickedColorId = id;
@@ -100,12 +100,13 @@ public static partial class StudioUi
         isMoved |= PickHue(ref state);
         if (isMoved)
         {
-            color = StudioUiColorFunctions.FromHueSaturationBrightness(state.PickedColor, color.W);
+            color = StudioUiColorFunctions.FromHueSaturationBrightness(state.PickedColor, color.A);
         }
 
-        if (options.HasOpacity && Slider("Opacity"u8, ref color.W, 0, 1))
+        var opacity = color.Opacity;
+        if (options.HasOpacity && Slider("Opacity"u8, ref opacity, 0, 1))
         {
-            color = StudioUiColorFunctions.Round(color);
+            color = color.WithOpacity(opacity);
         }
 
         EditHex(
@@ -150,7 +151,7 @@ public static partial class StudioUi
         DrawColorThumb(
             square,
             new Vector2(picked.Y, 1 - picked.Z),
-            StudioUiColorFunctions.FromHueSaturationBrightness(picked, 1),
+            StudioUiColorFunctions.FromHueSaturationBrightness(picked, byte.MaxValue),
             isFocused);
         return picked != old;
     }
@@ -195,14 +196,14 @@ public static partial class StudioUi
         DrawColorThumb(
             strip,
             new Vector2(hue, 0),
-            StudioUiColorFunctions.FromHueSaturationBrightness(new Vector3(hue, 1, 1), 1),
+            StudioUiColorFunctions.FromHueSaturationBrightness(new Vector3(hue, 1, 1), byte.MaxValue),
             isFocused);
         return hue != old;
     }
 
     private static void EditHex(
         ref StudioUiState state,
-        ref Vector4 color,
+        ref ColorSrgb color,
         in StudioUiColorFieldOptions options)
     {
         if (!TryPlaceItem(new Vector2(state.PopupLayout.ContentWidth, Sizes.RowHeight), out var field))
@@ -263,7 +264,7 @@ public static partial class StudioUi
     private static void DrawColorThumb(
         in UiRectangle area,
         Vector2 share,
-        Vector4 color,
+        ColorSrgb color,
         bool isFocused)
     {
         var travel = Vector2.Max(area.Size - new Vector2(ColorThumbSize), Vector2.Zero);
@@ -280,7 +281,7 @@ public static partial class StudioUi
     private static void DrawColorDisc(
         in UiRectangle thumb,
         float size,
-        Vector4 color)
+        ColorSrgb color)
     {
         var disc = new UiRectangle
         {
@@ -292,7 +293,7 @@ public static partial class StudioUi
 
     private static void DrawColorButton(
         in UiRectangle button,
-        Vector4 color,
+        ColorSrgb color,
         in StudioUiColorFieldOptions options,
         bool isLit)
     {
@@ -306,7 +307,7 @@ public static partial class StudioUi
             Position = button.Position + new Vector2(SwatchLeft, SwatchTop),
             Size = new Vector2(Sizes.Icon)
         };
-        AddRoundRectangle(swatch, Sizes.RadiusSmall, color with { W = 1 });
+        AddRoundRectangle(swatch, Sizes.RadiusSmall, color with { A = byte.MaxValue });
         if (options.HasOpacity)
         {
             DrawOpacity(swatch, color);
@@ -327,7 +328,7 @@ public static partial class StudioUi
             ControlTextColor);
     }
 
-    private static void DrawOpacity(in UiRectangle swatch, Vector4 color)
+    private static void DrawOpacity(in UiRectangle swatch, ColorSrgb color)
     {
         var half = new UiRectangle
         {
