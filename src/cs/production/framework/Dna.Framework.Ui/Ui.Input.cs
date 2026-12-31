@@ -121,7 +121,7 @@ public static partial class Ui
         BeginFocus();
     }
 
-    private static void NotePress(
+    internal static void NotePress(
         ref UiState state,
         MouseButton button,
         bool isOnUi)

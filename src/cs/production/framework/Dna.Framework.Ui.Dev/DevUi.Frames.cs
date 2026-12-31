@@ -29,38 +29,54 @@ public static partial class DevUi
             return;
         }
 
+        var index = 0;
         var isBlockMoved = timeline.IsBlockSelected && number != timeline.FrameNumber;
-        var timeInFrame = isBlockMoved ? GetTimeInFrame(timeline) : 0;
+        var isBlockFound = isBlockMoved && TryFindSelectedIn(
+            timeline,
+            number,
+            startTicks,
+            out index);
         timeline.IsFrameChosen = true;
         timeline.FrameNumber = number;
         HoldShownFrame(timeline);
-        if (isBlockMoved)
+        if (isBlockFound)
         {
-            SelectAtTime(ref timeline, startTicks + timeInFrame);
+            Select(ref timeline, timeline.SelectedThread, index);
         }
-    }
-
-    private static long GetTimeInFrame(in DevUiTimeline timeline)
-    {
-        _ = Profiler.TryGetFrame(timeline.FrameNumber, out var startTicks, out _);
-        return GetSelected(timeline).StartTicks - startTicks;
-    }
-
-    private static void SelectAtTime(ref DevUiTimeline timeline, long ticks)
-    {
-        var thread = timeline.SelectedThread;
-        if (TryFindNearest(
-            timeline.FrameNumber,
-            thread,
-            ticks,
-            out var index))
-        {
-            Select(ref timeline, thread, index);
-        }
-        else
+        else if (isBlockMoved)
         {
             LetGoOfTheBlock(ref timeline);
         }
+    }
+
+    private static bool TryFindSelectedIn(
+        in DevUiTimeline timeline,
+        long number,
+        long startTicks,
+        out int index)
+    {
+        _ = Profiler.TryGetFrame(timeline.FrameNumber, out var shownStartTicks, out _);
+        ref readonly var selected = ref GetSelected(timeline);
+        var wantedTicks = startTicks + selected.StartTicks - shownStartTicks;
+        index = 0;
+        var smallestDistance = long.MaxValue;
+        var events = Profiler.GetEvents(number, timeline.SelectedThread);
+        for (var i = 0; i < events.Length; i++)
+        {
+            ref readonly var added = ref events[i];
+            var distance = Math.Abs(added.StartTicks - wantedTicks);
+            if (distance < smallestDistance && added.Depth == selected.Depth && added.Name == selected.Name)
+            {
+                smallestDistance = distance;
+                index = i;
+            }
+        }
+
+        return smallestDistance != long.MaxValue || TryFindNearest(
+            number,
+            timeline.SelectedThread,
+            wantedTicks,
+            out index);
     }
 
     private static void HoldShownFrame(in DevUiTimeline timeline)

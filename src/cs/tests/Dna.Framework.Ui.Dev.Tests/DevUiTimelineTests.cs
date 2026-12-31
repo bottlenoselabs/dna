@@ -574,7 +574,7 @@ public sealed class DevUiTimelineTests : IDisposable
 
     [Theory]
     [InlineData(InputEventType.KeyUp)]
-    [InlineData(InputEventType.MouseButtonDown)]
+    [InlineData(InputEventType.MouseButtonUp)]
     public void GivenAnOpenTimeline_WhenAnotherInputComes_ThenItIsTheGames(InputEventType type)
     {
         InitializeOrSkip();
@@ -1111,6 +1111,311 @@ public sealed class DevUiTimelineTests : IDisposable
 
         Assert.Contains("Draw", before, StringComparison.Ordinal);
         Assert.DoesNotContain("Draw", ReadText(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Early", 1, 1)]
+    [InlineData("Late", 1, 1)]
+    [InlineData("Far", 3, 1)]
+    [InlineData("Step", 0, 1)]
+    [InlineData("Air", 0, 1)]
+    [InlineData("Wind", 0, 1)]
+    [InlineData("Draw", 0, 1)]
+    [InlineData("Wind", 0, 2)]
+    [InlineData("Far", 3, 2)]
+    public void WhenABlockIsClicked_ThenItIsSelected(
+        string name,
+        int thread,
+        int scale)
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind(Encoding.UTF8.GetBytes(name), "Clicked"u8);
+        ShowBlocks();
+        UiTestFrame.Begin(Width * scale, Height * scale, scale);
+        DevUi.Show(new GpuViewport { Size = new Vector2(Width, Height) * scale });
+        var block = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        var isUsed = Click((block.TopLeft + block.BottomRight) / 2);
+
+        Assert.True(isUsed);
+        Assert.Equal(name, GetSelectedName());
+        Assert.Equal(thread, DevUi.State.Timeline.SelectedThread);
+    }
+
+    [Theory]
+    [InlineData(-4, true)]
+    [InlineData(-5, false)]
+    [InlineData(4, true)]
+    [InlineData(5, false)]
+    public void WhenAClickIsBesideABlock_ThenItIsSelectedOnlyIfItIsNear(float distance, bool isSelected)
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Late"u8, "Clicked"u8);
+        ShowBlocks();
+        var block = Assert.Single(FindBlocks(DevUiColors.Block1));
+        var side = distance < 0 ? block.TopLeft : block.BottomRight;
+
+        _ = Click(new Vector2(side.X + distance, block.TopLeft.Y));
+
+        Assert.Equal(isSelected, DevUi.State.Timeline.IsBlockSelected);
+    }
+
+    [Fact]
+    public void GivenTwoBlocksNearTheMouse_WhenItIsClicked_ThenTheNearerIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Right"u8, "Clicked"u8);
+        ShowBlocks();
+        AddEvent(1, "Left"u8, 5, 5.94, 0);
+        AddEvent(1, "Right"u8, 6, 7, 0);
+        ShowNewest();
+        var right = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        _ = Click(right.TopLeft + new Vector2(-1, 1));
+
+        Assert.Equal("Right", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenBlocksThatTouch_WhenTheFirstPixelOfTheLaterOneIsClicked_ThenItIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Right"u8, "Clicked"u8);
+        ShowBlocks();
+        AddEvent(1, "Left"u8, 5, 6, 0);
+        AddEvent(1, "Right"u8, 6, 7, 0);
+        ShowNewest();
+        var right = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        _ = Click(right.TopLeft);
+
+        Assert.Equal("Right", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenAClickedBlockWithOthersInIt_WhenTheNextFrameIsAskedFor_ThenTheSameBlockIsSelectedInIt()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Step"u8, "Clicked"u8);
+        ShowBlocks();
+        AddBlock("Step"u8, 0.1, 0.2, 1);
+        AddBlock("Other"u8, 0, 0.3, 0);
+        AddBlock("Wind"u8, 0.4, 1, 1);
+        AddBlock("Step"u8, 0.4, 5, 0);
+        AddBlock("Step"u8, 6, 7, 0);
+        ProfiledFrames.MarkNext();
+        var step = Assert.Single(FindBlocks(DevUiColors.Block1));
+        _ = Click(step.TopLeft);
+        var before = GetSelectedName();
+
+        _ = Down(Key.RightBracket);
+
+        Assert.Equal("Step", before);
+        Assert.Equal("Step", GetSelectedName());
+        Assert.Equal(0.4, GetSelectedStart(), 0.001);
+    }
+
+    [Fact]
+    public void GivenALongBlock_WhenItIsZoomedCloseUp_ThenNoMoreThanTheWholeFrameIsShown()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Step"u8, "Clicked"u8);
+        ShowBlocks();
+        var before = Assert.Single(FindBlocks(DevUiColors.Block1));
+        _ = Click(before.TopLeft);
+
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        ShowAgain();
+
+        Assert.Equal(DevUiTimelineZoom.CloseUp, DevUi.State.Timeline.Zoom);
+        var closeUp = Assert.Single(FindBlocks(DevUiColors.Block1));
+        Assert.Equal(before.BottomRight.X - before.TopLeft.X, closeUp.BottomRight.X - closeUp.TopLeft.X);
+    }
+
+    [Fact]
+    public void GivenTinyBlocksInOnePixel_WhenTheyAreClicked_ThenTheOneOnTopIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Top"u8, "Clicked"u8);
+        ShowBlocks();
+        AddEvent(1, "Top"u8, 5, 5.001, 0);
+        AddEvent(1, "Under"u8, 5.001, 5.002, 0);
+        ShowNewest();
+        var top = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        _ = Click(top.TopLeft);
+
+        Assert.Equal("Top", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenABlockInMoreThanTheRowHasLanes_WhenTheLowestLaneIsClickedAtItsEdge_ThenItIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Deep"u8, "Clicked"u8);
+        ShowBlocks();
+        AddBlock("Deep"u8, 5, 6, 7);
+        ShowNewest();
+        var deep = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        _ = Click(new Vector2(deep.TopLeft.X, deep.BottomRight.Y + 3));
+
+        Assert.Equal("Deep", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenACloseUp_WhenItsEdgesAreClicked_ThenNoBlockOutsideItIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Middle"u8, "Clicked"u8);
+        ShowBlocks();
+        var middle = Assert.Single(FindBlocks(DevUiColors.Block1));
+        _ = Click((middle.TopLeft + middle.BottomRight) / 2);
+        _ = Down(Key.Z);
+        _ = Down(Key.Z);
+        ShowAgain();
+        var zoom = DevUi.State.Timeline.Zoom;
+
+        _ = Click(new Vector2(GetTracksLeft() + 1, middle.TopLeft.Y));
+        var atTheLeft = GetSelectedName();
+        _ = Click(new Vector2(GetTracksLeft() + GetTracksWidth() - 1, middle.TopLeft.Y));
+
+        Assert.Equal(DevUiTimelineZoom.CloseUp, zoom);
+        Assert.Equal("Middle", atTheLeft);
+        Assert.Equal("Middle", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenMoreWorkersThanFit_WhenTheGpuIsClicked_ThenNoHiddenBlockIsSelected()
+    {
+        InitializeOrSkip();
+        _ = ShowMoreWorkersThanFitInHalf();
+        ShowInHalf();
+        var layout = DevUi.State.Layout;
+        var gpuTop = layout.Tracks.Position.Y + 66 + (layout.WorkerCount * layout.ThreadRowHeight);
+        var start = GetTracksLeft() + (float)(Stopwatch.Frequency / 1000.0 * layout.PixelsPerTick * 1.5);
+
+        _ = Click(new Vector2(start, gpuTop + 2));
+        var isSelected = DevUi.State.Timeline.IsBlockSelected;
+        _ = Click(new Vector2(start, gpuTop - 2));
+
+        Assert.False(isSelected);
+        Assert.Equal("Cells", GetSelectedName());
+        Assert.Equal(layout.WorkerCount, DevUi.State.Timeline.SelectedThread);
+    }
+
+    [Fact]
+    public void GivenASelectedBlock_WhenNoBlockIsClicked_ThenItStaysSelected()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        SelectCells();
+        var tracksLeft = GetTracksLeft();
+        var top = Ui.GetSafeArea(GameArea).Position.Y;
+
+        foreach (var position in new[] { Vector2.Zero, new Vector2(tracksLeft + 5, top + 5), new Vector2(tracksLeft - 20, top + 60), new Vector2(tracksLeft + 5, Height - 80), new Vector2(Width) })
+        {
+            Assert.True(Click(position));
+        }
+
+        Assert.Equal("Cells", GetSelectedName());
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenANewerFrameThatIsNotDrawnYet_WhenABlockIsClicked_ThenTheOneThatWasOnScreenIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Late"u8, "Clicked"u8);
+        ShowBlocks();
+        var shown = DevUi.State.Timeline.FrameNumber;
+        var block = Assert.Single(FindBlocks(DevUiColors.Block1));
+        AddEvent(1, "Newer"u8, 1, 15, 0);
+        ProfiledFrames.MarkNext();
+
+        _ = Click((block.TopLeft + block.BottomRight) / 2);
+        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
+        {
+            RunFrame();
+        }
+
+        Assert.Equal(shown, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal("Late", GetSelectedName());
+    }
+
+    [Fact]
+    public void GivenAnotherFrameThatIsNotDrawnYet_WhenABlockIsClicked_ThenNothingIsSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Late"u8, "Clicked"u8);
+        ShowBlocks();
+        var block = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        _ = Down(Key.LeftBracket);
+        _ = Click((block.TopLeft + block.BottomRight) / 2);
+
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
+    }
+
+    [Fact]
+    public void WhenAnotherMouseButtonIsPressedOnABlock_ThenItIsNotSelected()
+    {
+        InitializeOrSkip();
+        DevUi.SetBlockKind("Late"u8, "Clicked"u8);
+        ShowBlocks();
+        var block = Assert.Single(FindBlocks(DevUiColors.Block1));
+
+        var isUsed = SendMouse(InputEventType.MouseButtonDown, MouseButton.Right, block.TopLeft);
+
+        Assert.True(isUsed);
+        Assert.False(DevUi.State.Timeline.IsBlockSelected);
+    }
+
+    [Theory]
+    [InlineData(InputEventType.MouseButtonDown)]
+    [InlineData(InputEventType.MouseMove)]
+    [InlineData(InputEventType.MouseWheel)]
+    public void WhenTheMouseIsUsed_ThenItIsTheTimelinesUntilEscape(InputEventType type)
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        var position = new Vector2(Width, Height) / 2;
+
+        var isUsed = SendMouse(type, MouseButton.Left, position);
+        _ = Down(Key.Escape);
+        var isUsedAfterwards = SendMouse(type, MouseButton.Left, position);
+
+        Assert.True(isUsed);
+        Assert.False(isUsedAfterwards);
+    }
+
+    [Fact]
+    public void GivenAPressOnTheTimeline_WhenItIsReleasedAfterEscape_ThenTheGameDoesNotGetIt()
+    {
+        InitializeOrSkip();
+        ShowBlocks();
+        _ = Click(Vector2.Zero);
+        _ = Down(Key.Escape);
+
+        var isUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
+        var isAnotherUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
+
+        Assert.True(isUsed);
+        Assert.False(isAnotherUsed);
+    }
+
+    [Fact]
+    public void GivenAPressInTheGame_WhenItIsReleasedAfterTheTimelineOpened_ThenTheGameGetsIt()
+    {
+        InitializeOrSkip();
+        var isPressUsed = Click(Vector2.Zero);
+        ShowBlocks();
+
+        var isUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
+
+        Assert.False(isPressUsed);
+        Assert.False(isUsed);
     }
 
     [Fact]
@@ -1704,6 +2009,33 @@ public sealed class DevUiTimelineTests : IDisposable
         Assert.InRange(shownWorkerCount, 1, MoreWorkers - 2);
         Assert.Equal(MoreWorkers, DevUi.State.Timeline.ShownWorkerCount);
         return shownWorkerCount;
+    }
+
+    private static bool Click(Vector2 position)
+    {
+        return SendMouse(InputEventType.MouseButtonDown, MouseButton.Left, position);
+    }
+
+    private static bool SendMouse(
+        InputEventType type,
+        MouseButton button,
+        Vector2 position)
+    {
+        var inputEvent = new InputEvent
+        {
+            Type = type,
+            MouseButton = button,
+            MousePosition = position
+        };
+        return Ui.HandleEvent(inputEvent) || DevUi.HandleEvent(inputEvent);
+    }
+
+    private static void ShowNewest()
+    {
+        ProfiledFrames.MarkNext();
+        SetFrameLength(16);
+        DevUi.State.Timeline.FrameNumber = Profiler.NewestFrameNumber;
+        ShowAgain();
     }
 
     private static void SelectCells()
