@@ -28,7 +28,7 @@ public sealed partial class DevUiTimelineTests
 
         Assert.Equal(isCaught, _clock.IsPaused);
         Assert.Equal(isCaught, DevUi.State.Timeline.IsShown);
-        Assert.Equal(isCaught, !Ui.State.Shapes.Items.IsEmpty);
+        Assert.Equal(isCaught, HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenNoTrap_WhenAFrameIsSlow_ThenNothingIsTimedOrShown()
+    public void GivenNoTrap_WhenAFrameIsSlow_ThenNothingIsTimedAndOnlyTheBarIsShown()
     {
         InitializeOrSkip();
 
@@ -57,7 +57,7 @@ public sealed partial class DevUiTimelineTests
 
         Assert.False(Profiler.IsRecording);
         Assert.False(_clock.IsPaused);
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
     }
 
     [Theory]
@@ -146,7 +146,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
 
         Assert.False(_clock.IsPaused);
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
     }
 
     [Fact]

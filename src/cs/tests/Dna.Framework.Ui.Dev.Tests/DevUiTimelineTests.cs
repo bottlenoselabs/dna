@@ -40,14 +40,14 @@ public sealed partial class DevUiTimelineTests : IDisposable
     }
 
     [Fact]
-    public void GivenATimelineThatIsNotOpen_WhenTheDevUiIsShown_ThenNothingIsDrawnOrTimed()
+    public void GivenATimelineThatIsNotOpen_WhenTheDevUiIsShown_ThenOnlyTheBarIsDrawnAndNothingIsTimed()
     {
         InitializeOrSkip();
 
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
         Assert.False(Profiler.IsRecording);
     }
 
@@ -74,7 +74,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
         Assert.False(Profiler.IsRecording);
     }
 
@@ -213,7 +213,7 @@ public sealed partial class DevUiTimelineTests : IDisposable
         RunFrame();
         RunFrame();
 
-        Assert.True(Ui.State.Shapes.Items.IsEmpty);
+        AssertOnlyTheBarIsShown();
         Assert.False(Profiler.IsRecording);
     }
 
