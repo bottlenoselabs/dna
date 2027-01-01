@@ -208,6 +208,25 @@ public sealed class AudioTests : IDisposable
     }
 
     [Fact]
+    public void GivenASoundThatPlaysAndOneThatWaits_WhenTheSoundsAreForgotten_ThenNeitherIsHeardAndTheirMemoryIsFreed()
+    {
+        var liveCount = Memory.Allocator.LiveCount;
+        var playing = Read(CookLong(Quarter)).Value;
+        var waiting = Read(CookLong(2 * Quarter)).Value;
+        Play(playing, 1);
+        _ = Mix(1);
+        Play(waiting, 1);
+
+        Audio.ForgetSounds();
+
+        Assert.Equal([0, 0], Mix(1));
+        playing.Destroy();
+        waiting.Destroy();
+        Audio.Poll();
+        Assert.Equal(liveCount, Memory.Allocator.LiveCount);
+    }
+
+    [Fact]
     public void WhenASoundIsDestroyedTwiceOrWasNeverRead_ThenNothingHappens()
     {
         var sound = Read(Cook(1, Quarter)).Value;

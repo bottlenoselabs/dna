@@ -11,7 +11,7 @@ internal partial struct AudioOutput
     private AudioOutputBuffers _buffers;
 
     [SupportedOSPlatform("macos")]
-    private Result CreateOnMacOS()
+    private Result OpenOnMacOS()
     {
         const int SampleBytes = AudioMixer.ChannelCount * sizeof(float);
         var format = new AudioFormat
@@ -59,7 +59,7 @@ internal partial struct AudioOutput
     }
 
     [SupportedOSPlatform("macos")]
-    private void DestroyOnMacOS()
+    private void CloseOnMacOS()
     {
         if (_queue != 0)
         {
