@@ -70,6 +70,7 @@ internal static partial class WebGpu
         byte* fragmentEntryPoint,
         int fragmentEntryPointLength,
         int blend,
+        int cull,
         int hasDepthTarget,
         int depthCompare,
         int isDepthWritten);

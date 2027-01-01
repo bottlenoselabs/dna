@@ -192,6 +192,12 @@ A pipeline replaces the colors that are in the render target. With `Blend` in it
 - **`GpuBlend.Alpha`** mixes by the alpha that the fragment shader returns: 1 covers what's there, 0 leaves it, and 0.5 is half of each. The shader returns its color as it is, not multiplied by its alpha.
 - **The order matters.** What's drawn later mixes with what was drawn before it, so draw what you can see through last, from far to near.
 
+## Back faces
+
+A pipeline draws a triangle from both sides. With `Cull = GpuCull.Back` in its options, it leaves out triangles that show their back, such as the far side of a planet, which costs the GPU less.
+
+**A triangle's front is the side from which its corners go counterclockwise on the screen.**
+
 ## Shadows
 
 A shadow map is the depth of what the light sees. Draw it in a render pass with only a `DepthTarget`, which has its own size, and keep its depth:

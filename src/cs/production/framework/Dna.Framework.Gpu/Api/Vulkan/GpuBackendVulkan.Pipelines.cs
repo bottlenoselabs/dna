@@ -9,6 +9,9 @@ internal static partial class GpuBackendVulkan
     private const uint FragmentShader = 0x10;
     private const uint ComputeShader = 0x20;
     private const uint TriangleList = 3;
+    private const uint CullNone = 0;
+    private const uint CullBack = 2;
+    private const uint FrontFaceCounterclockwise = 0;
     private const uint AllColorChannels = 0xF;
     private const uint BlendFactorOne = 1;
     private const uint BlendFactorSourceAlpha = 6;
@@ -150,6 +153,8 @@ internal static partial class GpuBackendVulkan
             var rasterization = new VkPipelineRasterizationStateCreateInfo
             {
                 Type = VkStructureType.PipelineRasterizationStateCreateInfo,
+                CullMode = options.Cull == GpuCull.Back ? CullBack : CullNone,
+                FrontFace = FrontFaceCounterclockwise,
                 LineWidth = 1
             };
             var multisample = new VkPipelineMultisampleStateCreateInfo

@@ -211,6 +211,10 @@ internal static class MetalSelectors
 
     public static readonly nint SetDepthStencilState = ObjectiveC.Selector("setDepthStencilState:"u8);
 
+    public static readonly nint SetCullMode = ObjectiveC.Selector("setCullMode:"u8);
+
+    public static readonly nint SetFrontFacingWinding = ObjectiveC.Selector("setFrontFacingWinding:"u8);
+
     public static readonly nint DrawIndexedPrimitivesInstanced = ObjectiveC.Selector("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferLength:instanceCount:"u8);
 
     public static readonly nint SetComputeFunctionDescriptor = ObjectiveC.Selector("setComputeFunctionDescriptor:"u8);

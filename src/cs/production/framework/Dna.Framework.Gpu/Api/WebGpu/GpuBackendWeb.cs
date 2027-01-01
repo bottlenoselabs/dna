@@ -305,6 +305,7 @@ internal static partial class GpuBackendWeb
                     fragmentStart,
                     options.FragmentEntryPoint.Length,
                     (int)options.Blend,
+                    (int)options.Cull,
                     hasDepthTarget ? 1 : 0,
                     (int)options.DepthCompare,
                     options.IsDepthWritten ? 1 : 0);

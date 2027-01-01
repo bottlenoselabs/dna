@@ -27,6 +27,9 @@ internal static partial class GpuBackendMetal
     private const nint BlendStateEnabled = 1;
     private const nint BlendFactorSourceAlpha = 4;
     private const nint BlendFactorOneMinusSourceAlpha = 5;
+    private const nint CullNone = 0;
+    private const nint CullBack = 2;
+    private const nint WindingCounterclockwise = 1;
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
     private const nint PixelFormatRgba8Srgb = 71;
@@ -423,6 +426,7 @@ internal static partial class GpuBackendMetal
             ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
         }
 
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetFrontFacingWinding, WindingCounterclockwise);
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
 
@@ -446,6 +450,7 @@ internal static partial class GpuBackendMetal
     {
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetRenderPipelineState, pipeline.Pipeline);
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetDepthStencilState, usesDepth ? pipeline.DepthState : 0);
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetCullMode, pipeline.Cull == GpuCull.Back ? CullBack : CullNone);
     }
 
     public static void Draw(
