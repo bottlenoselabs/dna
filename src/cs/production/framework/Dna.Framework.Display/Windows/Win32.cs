@@ -452,7 +452,7 @@ internal static class Win32
             case KillFocusMessage:
                 Volatile.Write(ref Display.Windows.Get(handle).IsFocused, false);
                 WindowsMouse.Release();
-                Input.ReleaseAll();
+                Input.ReleaseKeysAndMouseButtons();
                 WindowsInput.ForgetMousePosition();
                 return 0;
             case ExitSizeMoveMessage:

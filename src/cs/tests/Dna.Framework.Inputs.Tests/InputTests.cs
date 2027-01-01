@@ -108,6 +108,23 @@ public sealed class InputTests : IDisposable
     }
 
     [Fact]
+    public void GivenAHeldKeyAndButton_WhenKeysAndMouseButtonsAreReleased_ThenBothAreReleased()
+    {
+        Input.SetKey(Key.LeftShift, true);
+        Input.SetMouseButton(MouseButton.Right, true);
+        BeginFrame();
+        AssertKey(InputEventType.KeyDown, Key.LeftShift);
+        AssertMouseButton(InputEventType.MouseButtonDown, MouseButton.Right);
+
+        Input.ReleaseKeysAndMouseButtons();
+        BeginFrame();
+
+        AssertKey(InputEventType.KeyUp, Key.LeftShift);
+        AssertMouseButton(InputEventType.MouseButtonUp, MouseButton.Right);
+        Assert.False(TryRead(out _));
+    }
+
+    [Fact]
     public void WhenTheMouseMovesWithNothingInBetween_ThenTheMovesAreOneEvent()
     {
         Input.MoveMouse(new Vector2(10, 20), new Vector2(3, 4));

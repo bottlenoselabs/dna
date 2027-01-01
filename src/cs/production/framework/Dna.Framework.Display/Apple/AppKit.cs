@@ -433,7 +433,7 @@ internal static class AppKit
     {
         SetFocused(false);
         AppleMouse.Release();
-        Input.ReleaseAll();
+        Input.ReleaseKeysAndMouseButtons();
         Display.AddChange();
     }
 

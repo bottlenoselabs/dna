@@ -128,6 +128,43 @@ public sealed class InputGamepadTests : IDisposable
     }
 
     [Fact]
+    public void GivenAReadingFromBeforeTheWindowLostFocus_WhenItArrivesAfterwards_ThenItsHeldButtonIsNotPressedAgain()
+    {
+        var reading = default(GamepadReading);
+        reading.Buttons.Hold((int)GamepadButton.South);
+        Input.UpdateGamepad(1, reading);
+        Input.ReleaseKeysAndMouseButtons();
+
+        Input.UpdateGamepad(1, reading);
+
+        Assert.Equal([CreateButton(InputEventType.GamepadButtonDown, 1, GamepadButton.South)], TakeEvents());
+    }
+
+    [Fact]
+    public void GivenAPushedButton_WhenTheWindowLosesFocus_ThenItIsReleased()
+    {
+        Input.ReadGamepads(true);
+        Push(CreateButton(InputEventType.GamepadButtonDown, 4, GamepadButton.South));
+        _ = TakeEvents();
+
+        Input.ReadGamepads(false);
+
+        Assert.Equal([CreateButton(InputEventType.GamepadButtonUp, 4, GamepadButton.South)], TakeEvents());
+    }
+
+    [Fact]
+    public void GivenAWindowWithoutFocus_WhenAButtonIsPushed_ThenItStaysHeld()
+    {
+        Input.ReadGamepads(true);
+        Input.ReadGamepads(false);
+
+        Push(CreateButton(InputEventType.GamepadButtonDown, 4, GamepadButton.South));
+        Input.ReadGamepads(false);
+
+        Assert.Equal([CreateButton(InputEventType.GamepadButtonDown, 4, GamepadButton.South)], TakeEvents());
+    }
+
+    [Fact]
     public void WhenEveryButtonIsPressed_ThenEachIsItsOwn()
     {
         for (var button = GamepadButton.South; button <= GamepadButton.RightArrow; button++)

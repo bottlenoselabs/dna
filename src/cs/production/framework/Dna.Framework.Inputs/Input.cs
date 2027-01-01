@@ -132,6 +132,7 @@ public static partial class Input
         _queue.Destroy();
         _gamepads.Destroy();
         _gamepads = default;
+        _wasFocused = false;
         _state = default;
         _isReplaying = false;
         _isTextWanted = false;
@@ -264,17 +265,29 @@ public static partial class Input
         _lock.Exit();
     }
 
+    internal static void ReleaseKeysAndMouseButtons()
+    {
+        _lock.Enter();
+        ReleaseEveryKey();
+        ReleaseEveryMouseButton();
+        _lock.Exit();
+    }
+
     internal static void ReleaseAll()
     {
         _lock.Enter();
+        ReleaseEveryKey();
+        ReleaseEveryMouseButton();
+        ReleaseEveryGamepad();
+        _lock.Exit();
+    }
+
+    private static void ReleaseEveryKey()
+    {
         for (var i = 0; i < InputButtons.Count; i++)
         {
             ChangeKey((Key)i, false);
         }
-
-        ReleaseEveryMouseButton();
-        ReleaseEveryGamepad();
-        _lock.Exit();
     }
 
     private static void ReleaseEveryMouseButton()
