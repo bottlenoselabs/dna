@@ -22,6 +22,7 @@ public sealed class MultiplayerTests : IDisposable
     public void Dispose()
     {
         _match.Dispose();
+        FailedChecks.Release();
         LogMessages.Release();
     }
 
@@ -476,29 +477,34 @@ public sealed class MultiplayerTests : IDisposable
     }
 
     [Fact]
-    public void WhenPacketsAreCutOrChanged_ThenNothingFails()
+    public void WhenPacketsAreCutOrChanged_ThenNoCheckFails()
     {
+        const int roundCount = 20;
+        const int headerBytes = 13;
+        const int changedEnd = 80;
         var client = _match.Join(2);
         _match.Run(1);
-        var numbers = new MultiplayerTestNumbers();
         var packets = _match.Network.Sent.ToArray();
+        var numbers = new MultiplayerTestNumbers();
+        FailedChecks.Capture();
 
-        foreach (var packet in packets)
+        for (var i = 0; i < roundCount * packets.Length; i++)
         {
-            var bytes = packet.Bytes.AsSpan(0, numbers.Next(0, packet.Bytes.Length + 1)).ToArray();
-            for (var i = 13; i < bytes.Length; i += numbers.Next(1, 40))
+            var packet = packets[i % packets.Length];
+            var length = numbers.Next(0, 2) == 0 ? packet.Bytes.Length : numbers.Next(0, packet.Bytes.Length);
+            var bytes = packet.Bytes.AsSpan(0, length).ToArray();
+            if (length > headerBytes)
             {
-                bytes[i] = (byte)numbers.Next(0, 256);
+                bytes[numbers.Next(headerBytes, Math.Min(length, changedEnd))] = (byte)numbers.Next(0, 256);
             }
 
-            var changed = packet with { Bytes = bytes };
             var game = packet.To == client.Address ? client : _match.Host;
-            game.Receive([changed], TimeSpan.FromSeconds(1));
+            game.Receive([packet with { Bytes = bytes }], _match.Now);
+            _match.RunFrame();
         }
 
-        Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("Check failed", StringComparison.Ordinal));
-        _match.Run(1);
-        Assert.True(_match.Host.StepCount > 100);
+        Assert.Empty(FailedChecks.Messages);
+        Assert.Equal(MultiplayerStatus.Playing, client.Client.Status);
     }
 
     [Theory]
