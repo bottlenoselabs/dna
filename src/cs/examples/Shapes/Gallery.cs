@@ -10,7 +10,8 @@ internal static partial class Gallery
     private const int GradientLook = 3;
     private const int GradientKindCount = 7;
     private const int ShapeCount = 2 * ColumnCount;
-    private const int RowCount = (ShapeCount / ColumnCount * LooksPerShape) + 1;
+    private const int DashedRowCount = 2;
+    private const int RowCount = (ShapeCount / ColumnCount * LooksPerShape) + DashedRowCount;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -55,7 +56,7 @@ internal static partial class Gallery
             }
         }
 
-        AddDashedRow(
+        AddDashedRows(
             ref shapes,
             gradients[0],
             borderGradient,

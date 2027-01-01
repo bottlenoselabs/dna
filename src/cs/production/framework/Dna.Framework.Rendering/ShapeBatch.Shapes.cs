@@ -29,6 +29,7 @@ public partial struct ShapeBatch
             HalfThickness = smallestRadius,
             Kind = ShapeKind.Ellipse
         };
+        SetBorderDash(ref shape, options, GetEllipseLength(radii));
         Add(plane, ref shape, options);
     }
 
@@ -93,6 +94,7 @@ public partial struct ShapeBatch
                 center + Rotate(centerToCircle, options.Rotation),
                 largestRadius,
                 centerToCircle,
+                signedDoubleArea < 0,
                 options);
             return;
         }
@@ -103,20 +105,26 @@ public partial struct ShapeBatch
         var centerToSecond = (second - center) * scale;
         var centerToThird = (third - center) * scale;
         var farthest = Vector2.Max(Vector2.Max(Vector2.Abs(centerToFirst), Vector2.Abs(centerToSecond)), Vector2.Abs(centerToThird));
-        var start = signedDoubleArea > 0 ? centerToFirst : centerToSecond;
-        var end = signedDoubleArea > 0 ? centerToSecond : centerToFirst;
+        var isReversed = signedDoubleArea < 0;
+        var end = isReversed ? centerToThird : centerToSecond;
         var shape = new Shape
         {
             Center = center + Rotate(centerToInset, options.Rotation),
             HalfSize = farthest + new Vector2(Math.Max(cornerRadius, 0)),
             Right = Vector2.UnitX,
             CornerRadii = new Vector4(Math.Max(cornerRadius, 0)),
-            KindValues = new Vector4(start.X, start.Y, end.X, end.Y),
+            KindValues = new Vector4(centerToFirst.X, centerToFirst.Y, end.X, end.Y),
             HalfThickness = largestRadius,
             DistanceRange = centerToInset.X,
             Deviation = centerToInset.Y,
             Kind = ShapeKind.Triangle
         };
+        SetBorderDash(
+            ref shape,
+            options,
+            (perimeter * scale) + (MathF.Tau * shape.CornerRadii.X),
+            0,
+            isReversed);
         Add(plane, ref shape, options);
     }
 
@@ -185,7 +193,8 @@ public partial struct ShapeBatch
             return;
         }
 
-        var halfAngle = Math.Abs(endAngle - startAngle) / 2;
+        var turn = Math.Clamp(endAngle - startAngle, -MathF.Tau, MathF.Tau);
+        var halfAngle = Math.Abs(turn) / 2;
         var isWhole = halfAngle >= HalfAngleOfAWholeTurn;
         if (cap == ShapeCap.Flat && halfAngle == 0)
         {
@@ -194,7 +203,7 @@ public partial struct ShapeBatch
 
         var halfWidth = width / 2;
         var halfWidthOnPlane = options.WidthUnit == ShapeWidthUnit.Plane ? halfWidth : 0;
-        var (middleSin, middleCos) = Maths.SinCos((startAngle + endAngle) / 2);
+        var (middleSin, middleCos) = Maths.SinCos(startAngle + (turn / 2));
         var (endSin, endCos) = isWhole ? (0, -1) : Maths.SinCos(halfAngle);
         var isFlat = cap == ShapeCap.Flat && !isWhole;
         var shape = new Shape
@@ -207,6 +216,12 @@ public partial struct ShapeBatch
             HalfThickness = isFlat ? GetHalfChord(radius + halfWidthOnPlane, halfAngle) : halfWidthOnPlane,
             Kind = isFlat ? ShapeKind.FlatArc : ShapeKind.RoundArc
         };
+        SetArcDash(
+            ref shape,
+            options.Dash,
+            2 * halfAngle * radius,
+            isWhole,
+            endAngle < startAngle);
         Add(plane, ref shape, options);
     }
 
@@ -225,6 +240,8 @@ public partial struct ShapeBatch
                 plane,
                 center,
                 radius,
+                Vector2.Zero,
+                endAngle < startAngle,
                 options);
             return;
         }
@@ -246,6 +263,12 @@ public partial struct ShapeBatch
             HalfThickness = GetHalfChord(radius, halfAngle),
             Kind = ShapeKind.FlatArc
         };
+        SetBorderDash(
+            ref shape,
+            options,
+            2 * radius * (1 + halfAngle),
+            0,
+            endAngle < startAngle);
         Add(plane, ref shape, options);
     }
 
@@ -272,6 +295,7 @@ public partial struct ShapeBatch
             HalfThickness = largestCut,
             Kind = ShapeKind.RectangleChamfered
         };
+        SetBorderDash(ref shape, options, GetRectangleChamferedLength(halfSize, shape.KindValues));
         Add(plane, ref shape, options);
     }
 
@@ -307,16 +331,28 @@ public partial struct ShapeBatch
 
         var insetRadius = Math.Max(cornerRadius, 0);
         var scale = 1 - (insetRadius / largestRadius);
+        var outlineRadii = GetRadiiOfStarOutline(
+            radius,
+            innerRadius,
+            pointToNotchAngle,
+            scale,
+            insetRadius);
         var shape = new Shape
         {
             Center = center,
             HalfSize = new Vector2((Math.Max(radius, innerRadius) * scale) + insetRadius),
             Right = Vector2.UnitY,
-            CornerRadii = new Vector4(insetRadius),
+            CornerRadii = new Vector4(insetRadius, insetRadius, outlineRadii.X, outlineRadii.Y),
             KindValues = new Vector4(point.X * scale, notch.X * scale, notch.Y * scale, pointToNotchAngle),
             HalfThickness = largestRadius,
             Kind = ShapeKind.Star
         };
+        var length = GetStarLength(
+            outlineRadii,
+            pointToNotchAngle,
+            pointCount,
+            insetRadius);
+        SetBorderDash(ref shape, options, length);
         Add(plane, ref shape, options);
     }
 }

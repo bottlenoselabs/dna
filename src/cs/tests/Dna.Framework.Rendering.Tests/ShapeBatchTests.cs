@@ -455,13 +455,13 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         Submit(commands);
 
         var pixels = ReadPixels();
-        for (var x = 6; x < Size; x += 12)
+        for (var x = 5; x < Size - 5; x += 10)
         {
             Assert.Equal(Black, GetPixel(pixels, x, 20));
             Assert.Equal(White, GetPixel(pixels, x, 44));
         }
 
-        Assert.Equal(5, _shapes.Count);
+        Assert.Equal(6, _shapes.Count);
     }
 
     [Fact]
@@ -481,7 +481,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         Submit(commands);
 
         var pixels = ReadPixels();
-        for (var x = 6; x < Size; x += 12)
+        for (var x = 5; x < Size - 5; x += 10)
         {
             Assert.Equal(Black, GetPixel(pixels, x, 20));
         }
@@ -639,7 +639,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         }
 
         Assert.Equal(drawnCounts.Order(), drawnCounts);
-        Assert.Equal([0, 1, 2, 3, 4, 5], drawnCounts.Distinct());
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6], drawnCounts.Distinct());
     }
 
     [Theory]
@@ -756,7 +756,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
 
     private static int CountDrawnFromTheLeft(uint[] pixels)
     {
-        ReadOnlySpan<int> columns = [6, 18, 30, 42, 54];
+        ReadOnlySpan<int> columns = [5, 15, 25, 35, 45, 55];
         var count = 0;
         foreach (var x in columns)
         {
@@ -799,11 +799,13 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             EndColor = BlackColor
         };
         var gradient = _shapes.AddGradient(gradientOptions);
-        _shapes.AddRectangle(default, new Vector2(6, y), new Vector2(8), 0, Filled);
-        _shapes.AddRectangle(default, new Vector2(18, y), new Vector2(8), 0, new ShapeOptions { Gradient = gradient });
-        AddLinePath(28, 4, y);
-        AddLinePath(40, 6, y);
-        _shapes.AddLine(default, new Vector2(52, y), new Vector2(56, y), 4, CreateDashed(9, 1, ShapeCap.Flat));
+        _shapes.AddRectangle(default, new Vector2(5, y), new Vector2(8), 0, Filled);
+        _shapes.AddRectangle(default, new Vector2(15, y), new Vector2(8), 0, new ShapeOptions { Gradient = gradient });
+        AddLinePath(23, 4, y);
+        AddLinePath(33, 6, y);
+        _shapes.AddLine(default, new Vector2(43, y), new Vector2(47, y), 4, CreateDashed(9, 1, ShapeCap.Flat));
+        var border = CreateBorder(BlackColor, 8, ShapeWidthUnit.Plane);
+        _shapes.AddRectangle(default, new Vector2(55, y), new Vector2(8), 0, border with { Dash = CreateDashed(9, 0.01f, ShapeCap.Flat).Dash });
     }
 
     private void AddLinePath(
