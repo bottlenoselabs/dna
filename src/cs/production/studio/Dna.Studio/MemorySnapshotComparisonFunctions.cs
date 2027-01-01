@@ -30,7 +30,7 @@ internal static class MemorySnapshotComparisonFunctions
         comparison.Added = usedAfter - comparison.Kept;
     }
 
-    private static MemorySnapshotComparisonState CountKept(
+    private static MemorySnapshotBlocksState CountKept(
         in MemorySnapshot before,
         in MemorySnapshot after,
         long maximum,
@@ -39,17 +39,17 @@ internal static class MemorySnapshotComparisonFunctions
         kept = 0;
         if (before.AllocationCount > MaximumBlockCount || after.AllocationCount > MaximumBlockCount)
         {
-            return MemorySnapshotComparisonState.TooMany;
+            return MemorySnapshotBlocksState.TooMany;
         }
 
         var sizes = HashMapBounded.Create<MemorySnapshotBlockKey, long>(Memory.Allocator, MaximumBlockCount);
         if (!sizes.IsAlive)
         {
-            return MemorySnapshotComparisonState.TooMany;
+            return MemorySnapshotBlocksState.TooMany;
         }
 
         var state = ReadSizes(before.Path, sizes);
-        if (state == MemorySnapshotComparisonState.Compared)
+        if (state == MemorySnapshotBlocksState.Read)
         {
             state = AddKept(
                 after.Path,
@@ -62,11 +62,11 @@ internal static class MemorySnapshotComparisonFunctions
         return state;
     }
 
-    private static MemorySnapshotComparisonState ReadSizes(StringSpan path, in HashMapBounded<MemorySnapshotBlockKey, long> sizes)
+    private static MemorySnapshotBlocksState ReadSizes(StringSpan path, in HashMapBounded<MemorySnapshotBlockKey, long> sizes)
     {
-        var reader = MemorySnapshotBlockReader.Create(path);
+        var reader = MemorySnapshotBlockReader.Create(path, default);
         var isTooMany = false;
-        while (!isTooMany && reader.TryRead(out var block))
+        while (!isTooMany && reader.TryRead(out var block, out _))
         {
             isTooMany = sizes.IsFull;
             if (!isTooMany)
@@ -75,19 +75,19 @@ internal static class MemorySnapshotComparisonFunctions
             }
         }
 
-        var state = reader.IsWhole ? MemorySnapshotComparisonState.Compared : MemorySnapshotComparisonState.Unreadable;
+        var state = reader.IsWhole ? MemorySnapshotBlocksState.Read : MemorySnapshotBlocksState.Unreadable;
         reader.Destroy();
-        return isTooMany ? MemorySnapshotComparisonState.TooMany : state;
+        return isTooMany ? MemorySnapshotBlocksState.TooMany : state;
     }
 
-    private static MemorySnapshotComparisonState AddKept(
+    private static MemorySnapshotBlocksState AddKept(
         StringSpan path,
         in HashMapBounded<MemorySnapshotBlockKey, long> sizes,
         long maximum,
         ref long kept)
     {
-        var reader = MemorySnapshotBlockReader.Create(path);
-        while (reader.TryRead(out var block))
+        var reader = MemorySnapshotBlockReader.Create(path, default);
+        while (reader.TryRead(out var block, out _))
         {
             if (sizes.TryGetValue(block.Key, out var size))
             {
@@ -96,7 +96,7 @@ internal static class MemorySnapshotComparisonFunctions
             }
         }
 
-        var state = reader.IsWhole ? MemorySnapshotComparisonState.Compared : MemorySnapshotComparisonState.Unreadable;
+        var state = reader.IsWhole ? MemorySnapshotBlocksState.Read : MemorySnapshotBlocksState.Unreadable;
         reader.Destroy();
         return state;
     }

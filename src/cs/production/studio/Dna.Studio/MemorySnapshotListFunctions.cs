@@ -65,6 +65,7 @@ internal static class MemorySnapshotListFunctions
         if (list.TickedFirst == 0)
         {
             list.TickedFirst = number;
+            ReadLines(ref list);
             return;
         }
 
@@ -76,6 +77,16 @@ internal static class MemorySnapshotListFunctions
             ref list.Comparison,
             list.Snapshots[before],
             list.Snapshots[after]);
+        ReadLines(ref list);
+    }
+
+    public static void SetOpen(
+        ref MemorySnapshotList list,
+        in StringInline allocator,
+        bool isOpen)
+    {
+        list.Lines.Allocator = isOpen ? allocator : default;
+        ReadLines(ref list);
     }
 
     public static void WriteDifference(in MemorySnapshotList list, int index)
@@ -150,6 +161,30 @@ internal static class MemorySnapshotListFunctions
 
         list.TickedFirst = number == list.TickedFirst ? list.TickedLast : list.TickedFirst;
         list.TickedLast = 0;
+        ReadLines(ref list);
+    }
+
+    private static void ReadLines(ref MemorySnapshotList list)
+    {
+        if (list.Lines.Allocator.IsEmpty || list.TickedFirst == 0)
+        {
+            MemorySnapshotLineFunctions.Clear(ref list.Lines);
+            return;
+        }
+
+        if (list.TickedLast == 0)
+        {
+            MemorySnapshotLineFunctions.Read(
+                ref list.Lines,
+                default,
+                list.Snapshots[Find(list, list.TickedFirst)]);
+            return;
+        }
+
+        MemorySnapshotLineFunctions.Read(
+            ref list.Lines,
+            list.Snapshots[Find(list, Math.Min(list.TickedFirst, list.TickedLast))],
+            list.Snapshots[Find(list, Math.Max(list.TickedFirst, list.TickedLast))]);
     }
 
     private static void Add(ref MemorySnapshotList list, StringSpan path)

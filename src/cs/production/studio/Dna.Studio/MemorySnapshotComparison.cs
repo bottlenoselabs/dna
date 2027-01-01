@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Studio;
 internal struct MemorySnapshotComparison
 {
     public ArrayBounded<MemorySnapshotChange> Changes;
-    public MemorySnapshotComparisonState State;
+    public MemorySnapshotBlocksState State;
     public long Kept;
     public long Freed;
     public long Added;
