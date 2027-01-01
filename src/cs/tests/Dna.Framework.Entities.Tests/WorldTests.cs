@@ -7,12 +7,14 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
 public sealed class WorldTests : IDisposable
 {
+    private const int WorkerCount = 3;
+
     private readonly World _world;
 
     public WorldTests()
     {
         LogMessages.Capture();
-        Assert.False(Jobs.Initialize(3).IsError);
+        Assert.False(Jobs.Initialize(WorkerCount).IsError);
         _world = World.Create("Test"u8);
     }
 
@@ -978,6 +980,7 @@ public sealed class WorldTests : IDisposable
     [Fact]
     public void GivenSystemsThatRan_WhenTheyRunAgain_ThenNoGarbageIsMade()
     {
+        JobWorkers.WaitUntilStarted(WorkerCount);
         _world.Set(default(TestRecord));
         _ = _world.CreateEntity().Set(new TestSpeed { Value = 2 });
         _world.AddSystem(default(ChangingSystem));
@@ -1088,6 +1091,7 @@ public sealed class WorldTests : IDisposable
     [Fact]
     public void GivenASystemWhoseJobsChangedEntities_WhenItRunsAgain_ThenNoGarbageIsMade()
     {
+        JobWorkers.WaitUntilStarted(WorkerCount);
         _world.Set(default(TestRecord));
         var target = _world.CreateEntity();
         for (var index = 0; index < 64; index++)

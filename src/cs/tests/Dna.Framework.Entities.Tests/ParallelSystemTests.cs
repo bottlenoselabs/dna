@@ -8,12 +8,14 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(Checks))]
 public sealed class ParallelSystemTests : IDisposable
 {
+    private const int WorkerCount = 3;
+
     private readonly World _world;
 
     public ParallelSystemTests()
     {
         LogMessages.Capture();
-        Assert.False(Jobs.Initialize(3).IsError);
+        Assert.False(Jobs.Initialize(WorkerCount).IsError);
         _world = World.Create("Parallel"u8);
     }
 
@@ -209,6 +211,7 @@ public sealed class ParallelSystemTests : IDisposable
     [Fact]
     public void GivenAParallelSystemThatRan_WhenItRunsAgain_ThenNoGarbageIsMade()
     {
+        JobWorkers.WaitUntilStarted(WorkerCount);
         _ = CreateMoving(3000);
         _world.AddSystem(default(MovingSystem), _world.Query<TestPosition, TestSpeed>());
         _world.Progress();
