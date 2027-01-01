@@ -23,7 +23,7 @@ public static partial class GameUi
         screen.HasTabs = true;
         screen.Tabs = default;
         screen.TabLeft = screen.Margin.X;
-        AddTabKey(ref screen, PreviousKey);
+        AddTabKey(ref screen, GameUiAction.Previous);
     }
 
     public static bool Tab(StringSpan label, bool isActive)
@@ -86,7 +86,7 @@ public static partial class GameUi
             return;
         }
 
-        AddTabKey(ref screen, NextKey);
+        AddTabKey(ref screen, GameUiAction.Next);
         screen.AreTabsOpen = false;
         screen.Top += TabHeight + Spacing;
     }
@@ -101,9 +101,14 @@ public static partial class GameUi
         };
     }
 
-    private static void AddTabKey(ref GameUiScreen screen, StringSpan key)
+    private static void AddTabKey(ref GameUiScreen screen, GameUiAction action)
     {
         var position = new Vector2(screen.TabLeft, screen.Top + ((TabHeight - KeySize) / 2));
-        screen.TabLeft += AddKeyCap(position, key, Ui.Colors.Text) + TabSpacing;
+        var keyWidth = AddKeyCap(
+            position,
+            GetKeyText(action),
+            false,
+            Ui.Colors.Text);
+        screen.TabLeft += keyWidth + TabSpacing;
     }
 }

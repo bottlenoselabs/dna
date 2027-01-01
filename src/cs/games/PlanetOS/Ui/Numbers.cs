@@ -73,7 +73,8 @@ internal readonly struct Numbers
     {
         var safeArea = Ui.GetSafeArea(gameArea);
         var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
-        GameUi.KeyPrompt(center / pixelsPerScreenPixel, "Esc"u8, "Pause"u8);
+        var key = Ui.IsGamepadUsed ? "Menu"u8 : "Esc"u8;
+        GameUi.KeyPrompt(center / pixelsPerScreenPixel, key, "Pause"u8);
     }
 
     public void AddCell(

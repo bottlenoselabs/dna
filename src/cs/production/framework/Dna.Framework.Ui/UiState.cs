@@ -69,6 +69,11 @@ public struct UiState
     internal uint ContextMenuKeyIdSoon;
     internal StringBounded TypedSoon;
     internal int LastGamepad;
+    internal UiStick LeftStick;
+    internal UiStick RightStick;
+    internal Key RepeatedKey;
+    internal TimeSpan RepeatTime;
+    internal bool IsRepeatIgnored;
     internal bool IsLeftControlDown;
     internal bool IsRightControlDown;
     internal bool IsLeftSuperDown;
