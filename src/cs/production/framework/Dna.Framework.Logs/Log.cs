@@ -30,7 +30,7 @@ public static partial class Log
             return;
         }
 
-        var time = DateTime.Now;
+        var time = LocalTime.Now;
         Keep(level, time, message, callSite.Place.Id);
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
         var isReadByAProgram = IsReadByAProgram;

@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal struct HotReloadEvent
 {
-    public DateTime Time;
+    public LocalTime Time;
     public HotReloadEventKind Kind;
     public int AssetOffset;
     public int AssetLength;

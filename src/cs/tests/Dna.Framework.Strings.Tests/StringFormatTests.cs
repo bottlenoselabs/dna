@@ -103,13 +103,13 @@ public sealed class StringFormatTests
     public void WhenTimesAreWritten_ThenTheyAreAsDotNetWritesThem()
     {
         var time = new DateTime(2026, 12, 5, 7, 4, 9, 87).AddTicks(6543);
-        Assert.Equal("2026-12-05 07:04:09", Utf8Strings.ToString(time));
+        Assert.Equal("2026-12-05 07:04:09", Utf8Strings.ToString(new LocalTime(time.Ticks)));
         foreach (var format in new[] { "HH:mm:ss.fff", "yyyy-MM-dd", "yy/M/d h:m:s", "HH:mm:ss.fffffff", "dd.MM.yyyy HH:mm", "f ff ffff" })
         {
-            Assert.Equal(time.ToString(format, CultureInfo.InvariantCulture), Utf8Strings.ToString(time, Encoding.ASCII.GetBytes(format)));
+            Assert.Equal(time.ToString(format, CultureInfo.InvariantCulture), Utf8Strings.ToString(new LocalTime(time.Ticks), Encoding.ASCII.GetBytes(format)));
         }
 
-        var afternoon = new DateTime(2026, 1, 1, 15, 30, 0);
+        var afternoon = new LocalTime(2026, 1, 1, 15, 30, 0);
         Assert.Equal("03:30", Utf8Strings.ToString(afternoon, "hh:mm"u8));
     }
 
@@ -169,7 +169,7 @@ public sealed class StringFormatTests
     public void WhenATemplateIsWritten_ThenNoGarbageIsMade()
     {
         Span<byte> text = stackalloc byte[256];
-        var time = new DateTime(2026, 12, 5, 7, 4, 9);
+        var time = new LocalTime(2026, 12, 5, 7, 4, 9);
         var point = new FormattedPoint(1, 2);
         _ = Strings.Format(text, "{0} {1:F2} {2:X8} {3:HH:mm:ss.fff} {4} {5}"u8, 6, 42, 3.25, 255u, time, TimeSpan.FromSeconds(90), point, out _);
         var before = GC.GetAllocatedBytesForCurrentThread();

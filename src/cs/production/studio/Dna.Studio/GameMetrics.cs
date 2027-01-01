@@ -24,7 +24,7 @@ internal struct GameMetrics
     public ArrayBounded<GameMetricsBudget> Budgets;
     public ArrayBounded<GameMetricsAllocator> Allocators;
     public StringBounded Label;
-    public DateTime NextRequestTime;
+    public LocalTime NextRequestTime;
     public long TimedFrameCount;
     public float FrameBudgetMilliseconds;
     public long MemorySize;

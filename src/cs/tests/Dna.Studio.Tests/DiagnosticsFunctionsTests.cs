@@ -55,7 +55,7 @@ public sealed class DiagnosticsFunctionsTests : IDisposable
     {
         Add("09:05:07.042 info: Ada joined");
 
-        Assert.Equal(new TimeSpan(0, 9, 5, 7, 42), _diagnostics.Entries[0].Time.TimeOfDay);
+        Assert.Equal(new TimeSpan(0, 9, 5, 7, 42), _diagnostics.Entries[0].Time.Subtract(default));
     }
 
     [Fact]

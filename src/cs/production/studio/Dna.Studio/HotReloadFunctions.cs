@@ -79,7 +79,7 @@ internal static class HotReloadFunctions
         in GameRun run,
         ref Diagnostics diagnostics,
         bool isAssetyardFree,
-        DateTime now)
+        LocalTime now)
     {
         var shouldRun = run.Step == GameRunStep.Playing && run.Kind == GameRunKind.Playing && !run.IsStopping;
         if (shouldRun && !hotReload.IsActive)
@@ -132,7 +132,7 @@ internal static class HotReloadFunctions
 
         if (hotReload.IsActive && hotReload.IsEnabled && (shouldCheckAssets || now >= hotReload.NextPollTime))
         {
-            hotReload.NextPollTime = now.AddTicks(HotReload.PollTicks);
+            hotReload.NextPollTime = now + TimeSpan.FromTicks(HotReload.PollTicks);
             if (hotReload.WatchCode.IsWatching)
             {
                 PollCodeState(
@@ -153,7 +153,7 @@ internal static class HotReloadFunctions
         ExpireFlash(ref hotReload, now);
     }
 
-    internal static void ExpireFlash(ref HotReload hotReload, DateTime now)
+    internal static void ExpireFlash(ref HotReload hotReload, LocalTime now)
     {
         if (hotReload.HasSuccessFlash && now - hotReload.LastSuccessTime >= TimeSpan.FromTicks(HotReload.FlashTicks))
         {
@@ -164,7 +164,7 @@ internal static class HotReloadFunctions
     public static bool TryReadReload(
         ref HotReload hotReload,
         StringSpan line,
-        DateTime now)
+        LocalTime now)
     {
         var utf8 = line.AsUtf8();
         if (!utf8.StartsWith(ReloadPrefix))
@@ -270,7 +270,7 @@ internal static class HotReloadFunctions
         ReadOnlySpan<byte> text,
         ref Diagnostics diagnostics,
         StringSpan gameFolder,
-        DateTime now)
+        LocalTime now)
     {
         var remaining = text;
         var state = ParseCodeState(TakeLine(ref remaining));
@@ -327,7 +327,7 @@ internal static class HotReloadFunctions
     internal static void ApplyAssetList(
         ref HotReload hotReload,
         ReadOnlySpan<byte> text,
-        DateTime now)
+        LocalTime now)
     {
         if (text.SequenceEqual(hotReload.AssetListText.AsUtf8()))
         {
@@ -389,7 +389,7 @@ internal static class HotReloadFunctions
         ReadOnlySpan<byte> asset,
         ReadOnlySpan<byte> error,
         int milliseconds,
-        DateTime now)
+        LocalTime now)
     {
         var slot = hotReload.NextEventSlot;
         hotReload.NextEventSlot = (slot + 1) % HotReload.MaximumEventCount;
@@ -453,7 +453,7 @@ internal static class HotReloadFunctions
         ref Diagnostics diagnostics,
         StringSpan gameFolder,
         int elapsedMs,
-        DateTime now)
+        LocalTime now)
     {
         var firstSource = ReadOnlySpan<byte>.Empty;
         var firstMessage = ReadOnlySpan<byte>.Empty;
@@ -504,7 +504,7 @@ internal static class HotReloadFunctions
         ReadOnlySpan<byte> source,
         ReadOnlySpan<byte> message,
         StringSpan gameFolder,
-        DateTime now)
+        LocalTime now)
     {
         var text = Memory.LocalStack.CreateStringBounded(MaximumDiagnosticLineBytes);
         if (time.Length == 12)
@@ -696,7 +696,7 @@ internal static class HotReloadFunctions
         ref HotReload hotReload,
         ref Diagnostics diagnostics,
         StringSpan gameFolder,
-        DateTime now)
+        LocalTime now)
     {
         var path = MakePath(hotReload.OutputFolder, CodeStateFile);
         if (!Files.Exists(FileFolder.System, path))
@@ -723,7 +723,7 @@ internal static class HotReloadFunctions
         Memory.Allocator.Free(text);
     }
 
-    private static void PollAssetProblems(ref HotReload hotReload, DateTime now)
+    private static void PollAssetProblems(ref HotReload hotReload, LocalTime now)
     {
         if (hotReload.AssetListPath.IsEmpty || !Files.Exists(FileFolder.System, hotReload.AssetListPath))
         {

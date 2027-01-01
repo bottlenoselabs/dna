@@ -24,7 +24,7 @@ internal struct Chat
     public ChildProgram Program;
     public AnswerReader Reader;
     public int ShownMessageCount;
-    public DateTime ShownFrameTime;
+    public LocalTime ShownFrameTime;
     public bool IsStopping;
     public bool IsNewChatAsked;
 

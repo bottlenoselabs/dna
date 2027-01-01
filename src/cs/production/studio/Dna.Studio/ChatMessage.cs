@@ -9,8 +9,8 @@ internal struct ChatMessage
     public int Start;
     public int Length;
     public AnswerEnding Ending;
-    public DateTime Time;
-    public DateTime FrameTime;
+    public LocalTime Time;
+    public LocalTime FrameTime;
     public StudioUiWrappedSize Size;
     public float CardHeight;
 }

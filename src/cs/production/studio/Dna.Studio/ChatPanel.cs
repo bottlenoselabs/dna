@@ -195,7 +195,7 @@ internal static class ChatPanel
         }
     }
 
-    private static void ShowTime(DateTime time)
+    private static void ShowTime(LocalTime time)
     {
         if (time == default)
         {

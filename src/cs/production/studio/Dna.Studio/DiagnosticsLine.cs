@@ -8,6 +8,6 @@ internal ref struct DiagnosticsLine
     public ReadOnlySpan<byte> Message;
     public ReadOnlySpan<byte> Source;
     public ReadOnlySpan<byte> SourceLine;
-    public DateTime Time;
+    public LocalTime Time;
     public LogLevel Level;
 }

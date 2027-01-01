@@ -62,7 +62,7 @@ internal static class GameMetricsFunctions
         in ChildProgram program,
         bool isRunning,
         bool isPanelVisible,
-        DateTime now)
+        LocalTime now)
     {
         if (!isRunning || !isPanelVisible || metrics.IsWaiting || now < metrics.NextRequestTime)
         {
@@ -72,7 +72,7 @@ internal static class GameMetricsFunctions
         if (!program.WriteInput(RequestLine).IsError)
         {
             metrics.IsWaiting = true;
-            metrics.NextRequestTime = now.AddTicks(GameMetrics.PollTicks);
+            metrics.NextRequestTime = now + TimeSpan.FromTicks(GameMetrics.PollTicks);
         }
     }
 

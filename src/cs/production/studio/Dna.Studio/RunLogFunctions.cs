@@ -53,7 +53,7 @@ internal static class RunLogFunctions
         }
 
         var text = Memory.LocalStack.CreateStringBounded(line.Length + TimeAndLevelBytes);
-        _ = text.AppendFormat("{0:HH:mm:ss.fff} info: {1}\n"u8, DateTime.Now, line);
+        _ = text.AppendFormat("{0:HH:mm:ss.fff} info: {1}\n"u8, LocalTime.Now, line);
         _ = log.Writer.Write(text.AsUtf8());
         text.Destroy();
     }

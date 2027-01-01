@@ -152,6 +152,12 @@ internal static partial class Unix
         byte* buffer,
         nint count);
 
+    [LibraryImport(NativeLibraries.C, EntryPoint = "gettimeofday")]
+    public static unsafe partial int ReadClock(ClockTime* time, nint timeZone);
+
+    [LibraryImport(NativeLibraries.C, EntryPoint = "localtime_r")]
+    public static unsafe partial nint ConvertToLocalTime(long* seconds, CalendarTime* time);
+
     [LibraryImport(NativeLibraries.C, EntryPoint = "close")]
     public static safe partial int CloseDescriptor(int descriptor);
 

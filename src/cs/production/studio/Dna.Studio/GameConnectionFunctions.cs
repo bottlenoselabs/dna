@@ -28,7 +28,7 @@ internal static class GameConnectionFunctions
             ref view,
             ref hotReload,
             log,
-            DateTime.Now);
+            LocalTime.Now);
     }
 
     public static void Update(
@@ -37,7 +37,7 @@ internal static class GameConnectionFunctions
         ref GameView view,
         ref HotReload hotReload,
         in RunLog log,
-        DateTime now)
+        LocalTime now)
     {
         var metrics = default(GameMetrics);
         Update(
@@ -57,7 +57,7 @@ internal static class GameConnectionFunctions
         ref HotReload hotReload,
         ref GameMetrics metrics,
         in RunLog log,
-        DateTime now)
+        LocalTime now)
     {
         ReadAnswers(
             ref connection,
@@ -130,7 +130,7 @@ internal static class GameConnectionFunctions
         ref HotReload hotReload,
         ref GameMetrics metrics,
         in RunLog log,
-        DateTime now)
+        LocalTime now)
     {
         int length;
         do

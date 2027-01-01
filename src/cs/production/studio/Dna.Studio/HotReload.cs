@@ -28,9 +28,9 @@ internal struct HotReload
     public LineBuffer AssetyardOutput;
     public ArrayBounded<HotReloadEvent> Events;
     public RunLog ToolLog;
-    public DateTime LastSuccessTime;
-    public DateTime BuildStartTime;
-    public DateTime NextPollTime;
+    public LocalTime LastSuccessTime;
+    public LocalTime BuildStartTime;
+    public LocalTime NextPollTime;
     public HotReloadCodeState CodeState;
     public int CodeErrorCount;
     public int FailedAssetCount;

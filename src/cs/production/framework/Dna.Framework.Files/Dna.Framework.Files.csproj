@@ -25,6 +25,7 @@
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../Dna.Framework.Threads/Dna.Framework.Threads.csproj" />
+    <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
     <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>
 

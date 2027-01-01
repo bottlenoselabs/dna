@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal struct DiagnosticsEntry
 {
-    public DateTime Time;
+    public LocalTime Time;
     public int TextStart;
     public int SourceBytes;
     public int MessageBytes;

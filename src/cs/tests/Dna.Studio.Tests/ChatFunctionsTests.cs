@@ -13,7 +13,7 @@ public sealed class ChatFunctionsTests
     private const string WaitForSignal = "i=0\nwhile [ $i -lt 1000000 ]; do i=$((i+1)); done\n";
 
     private static readonly TimeSpan MostTime = TimeSpan.FromSeconds(30);
-    private static readonly DateTime FrameTime = new(2026, 12, 29, 12, 4, 11);
+    private static readonly LocalTime FrameTime = new(2026, 12, 29, 12, 4, 11);
 
     [Fact]
     public void WhenAQuestionIsSent_ThenClaudeGetsItWithoutToolsAndItsAnswerIsInTheChat()
@@ -656,15 +656,15 @@ public sealed class ChatFunctionsTests
     {
         using var claude = new FakeClaude(FakeClaude.Say("Hi") + FakeClaude.End());
         var chat = CreateWithDraft("Hello");
-        var start = DateTime.Now;
+        var start = LocalTime.Now;
 
         ChatFunctions.Send(ref chat, claude.ProgramPath);
         var timeWhileAnswering = chat.Messages[1].Time;
         ReadWholeAnswer(ref chat);
 
         Assert.Equal(default, timeWhileAnswering);
-        Assert.InRange(chat.Messages[0].Time, start, DateTime.Now);
-        Assert.InRange(chat.Messages[1].Time, chat.Messages[0].Time, DateTime.Now);
+        Assert.InRange(chat.Messages[0].Time.Ticks, start.Ticks, LocalTime.Now.Ticks);
+        Assert.InRange(chat.Messages[1].Time.Ticks, chat.Messages[0].Time.Ticks, LocalTime.Now.Ticks);
         chat.Destroy();
     }
 

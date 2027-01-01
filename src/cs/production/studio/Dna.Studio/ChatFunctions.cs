@@ -155,7 +155,7 @@ internal static class ChatFunctions
     private static void AskNext(
         ref Chat chat,
         StringSpan question,
-        DateTime frameTime,
+        LocalTime frameTime,
         StringSpan programName)
     {
         CopySession(chat.Session, chat.EarlierSession);
@@ -166,9 +166,9 @@ internal static class ChatFunctions
         Ask(ref chat, programName);
     }
 
-    private static DateTime GetTime()
+    private static LocalTime GetTime()
     {
-        return App.IsReplaying ? default : DateTime.Now;
+        return App.IsReplaying ? default : LocalTime.Now;
     }
 
     private static void Ask(ref Chat chat, StringSpan programName)

@@ -19,6 +19,7 @@
     <ProjectReference Include="../Dna.Framework.Process/Dna.Framework.Process.csproj" />
     <ProjectReference Include="../Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
+    <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

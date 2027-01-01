@@ -22,7 +22,7 @@ internal static class LogFiles
             return;
         }
 
-        var time = DateTime.Now;
+        var time = LocalTime.Now;
         Span<byte> path = stackalloc byte[MaximumPathLength];
         var pathLength = WritePath(path, time, version);
         var created = Files.CreateWithoutLog(FileFolder.PlayerData, path[..pathLength]);
@@ -53,7 +53,7 @@ internal static class LogFiles
 
     public static int WritePath(
         Span<byte> destination,
-        DateTime time,
+        LocalTime time,
         StringSpan version)
     {
         var isNamed = CanNameAFile(version);

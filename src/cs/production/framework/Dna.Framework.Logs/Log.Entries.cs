@@ -109,7 +109,7 @@ public static partial class Log
 
     private static void Keep(
         LogLevel level,
-        DateTime time,
+        LocalTime time,
         StringSpan message,
         int callSite)
     {
@@ -129,7 +129,7 @@ public static partial class Log
     private static bool TryRepeatLast(
         ref LogState state,
         LogLevel level,
-        DateTime time,
+        LocalTime time,
         ReadOnlySpan<byte> text,
         int callSite)
     {
@@ -152,7 +152,7 @@ public static partial class Log
     private static void AddEntry(
         ref LogState state,
         LogLevel level,
-        DateTime time,
+        LocalTime time,
         ReadOnlySpan<byte> text,
         int callSite)
     {

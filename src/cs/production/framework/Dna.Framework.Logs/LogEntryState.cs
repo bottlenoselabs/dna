@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct LogEntryState
 {
-    public DateTime Time;
+    public LocalTime Time;
     public long TextStart;
     public int TextLength;
     public int Count;

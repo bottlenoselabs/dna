@@ -33,7 +33,7 @@ public sealed class StringFormatCheckTests : IDisposable
     [Fact]
     public void GivenAFractionOfASecondWithMoreThanSevenDigits_WhenATimeIsWritten_ThenACheckFails()
     {
-        var text = Utf8Strings.ToString(DateTime.UnixEpoch, "ffffffff"u8);
+        var text = Utf8Strings.ToString(default(LocalTime), "ffffffff"u8);
 
         Assert.Equal(string.Empty, text);
         Assert.Contains("the format 'ffffffff'", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);

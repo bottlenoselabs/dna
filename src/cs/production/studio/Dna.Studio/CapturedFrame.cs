@@ -8,7 +8,7 @@ internal struct CapturedFrame
     public GpuTexture Picture;
     public MemoryBlock Png;
     public StringBounded GameName;
-    public DateTime Time;
+    public LocalTime Time;
     public bool IsCaptureAsked;
     public bool IsRemoveAsked;
     public bool HasFailed;

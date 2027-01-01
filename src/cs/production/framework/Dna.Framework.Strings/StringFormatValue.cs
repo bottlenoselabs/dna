@@ -107,9 +107,9 @@ public readonly ref struct StringFormatValue
         return FromChar(value);
     }
 
-    public static implicit operator StringFormatValue(DateTime value)
+    public static implicit operator StringFormatValue(LocalTime value)
     {
-        return FromDateTime(value);
+        return FromLocalTime(value);
     }
 
     public static implicit operator StringFormatValue(TimeSpan value)
@@ -187,7 +187,7 @@ public readonly ref struct StringFormatValue
         return new StringFormatValue(StringFormatKind.Char, value, sizeof(char));
     }
 
-    public static StringFormatValue FromDateTime(DateTime value)
+    public static StringFormatValue FromLocalTime(LocalTime value)
     {
         return new StringFormatValue(StringFormatKind.Time, (ulong)value.Ticks, sizeof(long));
     }
@@ -230,7 +230,7 @@ public readonly ref struct StringFormatValue
             case StringFormatKind.Char:
                 return Utf8.Write((char)_bits, destination, out isWhole);
             case StringFormatKind.Time:
-                return StringFormatTimes.WriteTime(new DateTime((long)_bits), format.AsUtf8(), destination, out isWhole);
+                return StringFormatTimes.WriteTime(new LocalTime((long)_bits), format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Duration:
                 return StringFormatTimes.WriteDuration(new TimeSpan((long)_bits), format.AsUtf8(), destination, out isWhole);
             case StringFormatKind.Custom:

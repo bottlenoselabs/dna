@@ -11,6 +11,7 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Plugins")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Process")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Threads")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Time")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native.Metal")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native.Vulkan")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native.WebGpu")]

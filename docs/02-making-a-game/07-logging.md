@@ -17,7 +17,7 @@ Text is UTF-8. A message can have up to 6 values, each with a format, such as `{
 A value can be:
 
 - a number, a `bool` or a `char`
-- a `DateTime` or a `TimeSpan`
+- a `LocalTime`, such as `LocalTime.Now`, or a `TimeSpan`
 - UTF-8 text, such as `"Ada"u8`, or a `StringSpan`, `StringBounded` or `StringInline`
 - a DNA type that writes itself, such as an `Error` or a `MemoryCallSite`
 
@@ -31,7 +31,7 @@ A value can be:
 | `X`, `X8`, `x` | A whole number in hexadecimal | 255 → FF |
 | `HH:mm:ss.fff` | A time: `yyyy`, `yy`, `MM`, `dd`, `HH`, `hh`, `mm`, `ss`, and `f` to `fffffff` for parts of a second | 19:24:05.478 |
 
-Without a format, a `float` is written with up to 7 significant digits and a `double` with up to 15. A `DateTime` is written as 2026-12-05 19:24:05, and a `TimeSpan` as 1.02:03:04. A format that DNA doesn't know fails a [check](#checks).
+Without a format, a `float` is written with up to 7 significant digits and a `double` with up to 15. A `LocalTime` is written as 2026-12-05 19:24:05, and a `TimeSpan` as 1.02:03:04. A format that DNA doesn't know fails a [check](#checks).
 
 A game's own struct can be a value too. It writes itself, and converts to a `StringFormatValue`:
 

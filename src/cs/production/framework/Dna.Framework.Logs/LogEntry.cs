@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct LogEntry
 {
-    public DateTime Time { get; init; }
+    public LocalTime Time { get; init; }
 
     public LogLevel Level { get; init; }
 

@@ -30,7 +30,7 @@ public sealed class LogEntriesTests : IDisposable
     [Fact]
     public void WhenMessagesAreLogged_ThenTheyAreKeptWithTheirLevelsAndTimes()
     {
-        var before = DateTime.Now;
+        var before = LocalTime.Now;
         Log.Info("{0} joined"u8, "Ada"u8);
         Log.Error("Lost"u8);
 
@@ -39,7 +39,7 @@ public sealed class LogEntriesTests : IDisposable
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var last));
         Assert.Equal((LogLevel.Info, LogLevel.Error), (first.Level, last.Level));
         Assert.Equal((1, 0), (first.Count, first.MessageBytes));
-        Assert.InRange(first.Time, before, last.Time);
+        Assert.InRange(first.Time.Ticks, before.Ticks, last.Time.Ticks);
     }
 
     [Fact]
@@ -130,16 +130,16 @@ public sealed class LogEntriesTests : IDisposable
     {
         Log.Warning("Slow"u8);
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var first));
-        var later = DateTime.Now;
+        var later = LocalTime.Now;
         while (later <= first.Time)
         {
-            later = DateTime.Now;
+            later = LocalTime.Now;
         }
 
         Log.Warning("Slow"u8);
 
         Assert.True(Log.TryGetEntry(Log.LastEntryNumber, default, out var last));
-        Assert.InRange(last.Time, later, DateTime.Now);
+        Assert.InRange(last.Time.Ticks, later.Ticks, LocalTime.Now.Ticks);
     }
 
     [Fact]

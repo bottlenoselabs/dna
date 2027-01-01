@@ -131,7 +131,7 @@ public sealed class LogTests : IDisposable
     {
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
 
-        var length = LogLine.Write(line, level, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, default);
+        var length = LogLine.Write(line, level, new LocalTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, default);
 
         Assert.Equal($"09:05:07.042 {name}: Low memory\n", Encoding.UTF8.GetString(line[..length]));
     }
@@ -156,7 +156,7 @@ public sealed class LogTests : IDisposable
         var id = 0L;
         var callSite = MemoryCallSite.Get(ref id, "Systems/Storm.cs"u8, 41);
 
-        var length = LogLine.Write(line, LogLevel.Error, new DateTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, callSite);
+        var length = LogLine.Write(line, LogLevel.Error, new LocalTime(2026, 12, 13, 9, 5, 7, 42), "Low memory"u8, callSite);
 
         Assert.Equal("09:05:07.042 fail (Systems/Storm.cs:41): Low memory\n", Encoding.UTF8.GetString(line[..length]));
     }
@@ -216,14 +216,14 @@ public sealed class LogTests : IDisposable
         }
 
         Span<byte> line = stackalloc byte[LogLine.MaximumLength];
-        _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Warm"u8, default);
+        _ = LogLine.Write(line, LogLevel.Info, LocalTime.Now, "Warm"u8, default);
         Log.Info("{0} {1:F2}"u8, 1, 2.0);
 
         var before = GC.GetAllocatedBytesForCurrentThread();
         for (var i = 0; i < RepeatCount; i++)
         {
             Log.Info("{0} {1:F2}"u8, i, 2.0);
-            _ = LogLine.Write(line, LogLevel.Info, DateTime.Now, "Frame"u8, default);
+            _ = LogLine.Write(line, LogLevel.Info, LocalTime.Now, "Frame"u8, default);
         }
 
         Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);

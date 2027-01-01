@@ -53,7 +53,7 @@ internal static class DiagnosticsLineFunctions
         line = new DiagnosticsLine
         {
             Message = isCrash ? text[CrashStart.Length..] : text,
-            Time = DateTime.Now,
+            Time = LocalTime.Now,
             Level = isError ? LogLevel.Error : LogLevel.Info
         };
     }
@@ -90,7 +90,7 @@ internal static class DiagnosticsLineFunctions
         return true;
     }
 
-    private static bool TryReadTime(ReadOnlySpan<byte> text, out DateTime time)
+    private static bool TryReadTime(ReadOnlySpan<byte> text, out LocalTime time)
     {
         var isRead = TryReadNumber(text[..2], out var hours)
             & TryReadNumber(text[3..5], out var minutes)
@@ -102,7 +102,7 @@ internal static class DiagnosticsLineFunctions
             minutes,
             seconds,
             milliseconds);
-        time = new DateTime(timeOfDay.Ticks);
+        time = new LocalTime(timeOfDay.Ticks);
         return isRead && text[2] == (byte)':' && text[5] == (byte)':' && text[8] == (byte)'.';
     }
 
@@ -137,7 +137,7 @@ internal static class DiagnosticsLineFunctions
         out DiagnosticsLine line)
     {
         line = default;
-        line.Time = DateTime.Now;
+        line.Time = LocalTime.Now;
         var errorStart = text.IndexOf(ErrorWord);
         var warningStart = text.IndexOf(WarningWord);
         var isWarning = warningStart >= 0 && (errorStart < 0 || warningStart < errorStart);

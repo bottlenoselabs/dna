@@ -147,7 +147,7 @@ internal struct StudioGame : IApp
             workspace.GameRun.Program,
             workspace.GameRun.Step == GameRunStep.Playing && workspace.GameRun.Connection.IsAlive,
             isMetricsVisible,
-            DateTime.Now);
+            LocalTime.Now);
         if (workspace.Panels.BeginWindow(Panel.Performance))
         {
             PerformancePanel.Show(ref workspace.GameRun.Metrics, workspace.GameRun);

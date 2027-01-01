@@ -9,7 +9,7 @@ namespace bottlenoselabs.Dna.Studio.Tests;
 [Collection(nameof(AppSharedState))]
 public sealed class HotReloadFunctionsTests : IDisposable
 {
-    private static readonly DateTime StartTime = new(2026, 1, 1, 12, 0, 0);
+    private static readonly LocalTime StartTime = new(2026, 1, 1, 12, 0, 0);
 
     private HotReload _hotReload;
     private Diagnostics _diagnostics;
@@ -88,7 +88,7 @@ public sealed class HotReloadFunctionsTests : IDisposable
                 Encoding.UTF8.GetBytes($"asset-{i}"),
                 default,
                 i * 100,
-                StartTime.AddSeconds(i));
+                StartTime + TimeSpan.FromSeconds(i));
         }
 
         Assert.Equal(HotReload.MaximumEventCount, _hotReload.Events.Count);
@@ -128,7 +128,7 @@ public sealed class HotReloadFunctionsTests : IDisposable
             "Ready"u8,
             ref _diagnostics,
             "/game"u8,
-            StartTime.AddMilliseconds(400));
+            StartTime + TimeSpan.FromMilliseconds(400));
 
         Assert.Equal(HotReloadCodeState.Ready, _hotReload.CodeState);
         Assert.Equal(1, _hotReload.Events.Count);
@@ -153,7 +153,7 @@ public sealed class HotReloadFunctionsTests : IDisposable
             failure,
             ref _diagnostics,
             "/game"u8,
-            StartTime.AddSeconds(1));
+            StartTime + TimeSpan.FromSeconds(1));
 
         Assert.Equal(HotReloadCodeState.Failed, _hotReload.CodeState);
         Assert.Equal(2, _hotReload.CodeErrorCount);
@@ -167,7 +167,7 @@ public sealed class HotReloadFunctionsTests : IDisposable
             "Ready"u8,
             ref _diagnostics,
             "/game"u8,
-            StartTime.AddSeconds(2));
+            StartTime + TimeSpan.FromSeconds(2));
 
         Assert.Equal(HotReloadCodeState.Ready, _hotReload.CodeState);
         Assert.Equal(0, _hotReload.CodeErrorCount);
@@ -189,7 +189,7 @@ public sealed class HotReloadFunctionsTests : IDisposable
         Assert.Equal("a.slang", Encoding.UTF8.GetString(HotReloadFunctions.GetAsset(_hotReload, _hotReload.Events[0]).AsUtf8()));
         Assert.Equal("Line 4: unknown symbol", Encoding.UTF8.GetString(HotReloadFunctions.GetError(_hotReload, _hotReload.Events[0]).AsUtf8()));
 
-        HotReloadFunctions.ApplyAssetList(ref _hotReload, fixedList, StartTime.AddSeconds(1));
+        HotReloadFunctions.ApplyAssetList(ref _hotReload, fixedList, StartTime + TimeSpan.FromSeconds(1));
 
         Assert.Equal(0, _hotReload.FailedAssetCount);
     }
@@ -260,11 +260,11 @@ public sealed class HotReloadFunctionsTests : IDisposable
             0,
             StartTime);
 
-        HotReloadFunctions.ExpireFlash(ref _hotReload, StartTime.AddMilliseconds(4999));
+        HotReloadFunctions.ExpireFlash(ref _hotReload, StartTime + TimeSpan.FromMilliseconds(4999));
         Assert.True(_hotReload.HasSuccessFlash);
         AssertStatus("Reloaded jump.sound", UiIcon.Success);
 
-        HotReloadFunctions.ExpireFlash(ref _hotReload, StartTime.AddSeconds(5));
+        HotReloadFunctions.ExpireFlash(ref _hotReload, StartTime + TimeSpan.FromSeconds(5));
         Assert.False(_hotReload.HasSuccessFlash);
         AssertStatus("Hot reload on", UiIcon.Bolt);
     }

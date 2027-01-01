@@ -18,6 +18,12 @@ internal static partial class Kernel32
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "CloseHandle")]
     public static safe partial int CloseHandle(nint handle);
 
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetSystemTimePreciseAsFileTime")]
+    public static unsafe partial void ReadPreciseTime(long* fileTime);
+
+    [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "FileTimeToLocalFileTime")]
+    public static unsafe partial int ConvertToLocalFileTime(long* fileTime, long* localFileTime);
+
     [LibraryImport(NativeLibraries.Kernel32, EntryPoint = "GetCurrentThreadId")]
     public static safe partial uint GetCurrentThreadId();
 

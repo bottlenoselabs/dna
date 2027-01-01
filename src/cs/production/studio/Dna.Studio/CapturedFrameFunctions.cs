@@ -110,7 +110,7 @@ internal static class CapturedFrameFunctions
         var gameName = GameListFunctions.GetName(run.Project);
         frame.GameName = StringBounded.Create(Memory.Allocator, gameName.Length);
         _ = frame.GameName.Append(gameName);
-        frame.Time = DateTime.Now;
+        frame.Time = LocalTime.Now;
     }
 
     private static void ReadPixels(

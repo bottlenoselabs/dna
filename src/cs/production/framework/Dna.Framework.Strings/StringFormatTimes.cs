@@ -12,7 +12,7 @@ internal static class StringFormatTimes
     private static ReadOnlySpan<byte> DefaultTimeFormat => "yyyy-MM-dd HH:mm:ss"u8;
 
     public static int WriteTime(
-        DateTime time,
+        LocalTime time,
         ReadOnlySpan<byte> format,
         Span<byte> destination,
         out bool isWhole)

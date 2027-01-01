@@ -16,7 +16,7 @@ public struct StepClock
     {
         if (stepsPerSecond < 1)
         {
-            Checks.Fail("A StepClock needs at least 1 step per second, and was given {0}."u8, stepsPerSecond);
+            Checks.Fail("A StepClock needs at least 1 step per second."u8);
             stepsPerSecond = 1;
         }
 

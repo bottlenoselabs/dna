@@ -10,7 +10,7 @@ public sealed class LogFilesTests : IDisposable
 {
     private const int TimeLength = 12;
 
-    private static readonly DateTime Time = new(2026, 12, 5, 9, 4, 7, 32);
+    private static readonly LocalTime Time = new(2026, 12, 5, 9, 4, 7, 32);
 
     public LogFilesTests()
     {

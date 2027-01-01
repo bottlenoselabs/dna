@@ -49,7 +49,7 @@ internal static class GameRunFunctions
             return;
         }
 
-        _ = run.RecordingPath.AppendFormat("/{0:yyyy-MM-dd_HH-mm-ss}.recording"u8, DateTime.Now);
+        _ = run.RecordingPath.AppendFormat("/{0:yyyy-MM-dd_HH-mm-ss}.recording"u8, LocalTime.Now);
         Start(
             ref run,
             project,
@@ -84,7 +84,7 @@ internal static class GameRunFunctions
 
     public static void Update(ref GameRun run, bool isAssetyardFree)
     {
-        var now = DateTime.Now;
+        var now = LocalTime.Now;
         HotReloadFunctions.Update(
             ref run.HotReload,
             run,

@@ -10,7 +10,7 @@ internal static class LogLine
     public static int Write(
         Span<byte> destination,
         LogLevel level,
-        DateTime time,
+        LocalTime time,
         StringSpan message,
         MemoryCallSite callSite)
     {
