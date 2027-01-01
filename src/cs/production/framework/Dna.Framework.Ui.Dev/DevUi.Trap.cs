@@ -41,8 +41,6 @@ public static partial class DevUi
         state.Pause.IsPausedByDevUi |= isPausedByTrap;
         state.Pause.IsSwitched = false;
         timeHistory.IsFrameChosen = Multiplayer.IsClient;
-        state.IsViewFocused = true;
-        state.HasViewHadAKeyDown = false;
         timeHistory.FrameNumber = number;
         timeHistory.CaughtFrame = number;
     }

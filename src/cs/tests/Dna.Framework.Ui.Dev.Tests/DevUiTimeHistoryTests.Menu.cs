@@ -144,17 +144,62 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
     }
 
-    [Fact]
-    public void GivenATimeHistoryWithoutFocus_WhenTheMenusKeyIsPressed_ThenItClosesAndNoMenuOpens()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenATimeHistory_WhenTheMenusKeyIsPressed_ThenItClosesAndNoMenuOpens(bool isTrapOn)
     {
         InitializeOrSkip();
+        DevUi.State.Trap.Rate = isTrapOn ? DevUiTrapRate.BelowTarget : DevUiTrapRate.Off;
         ShowBlocks();
-        _ = Down(Key.Escape);
 
         _ = Down(Key.Grave);
         RunFrame();
 
         AssertOnlyTheBarIsShown();
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void GivenAView_WhenEscapeIsPressed_ThenTheMenuIsShownOnItsRow(int row)
+    {
+        InitializeOrSkip();
+        ShowView(row);
+
+        var isUsed = Down(Key.Escape);
+        RunFrame();
+
+        Assert.True(isUsed);
+        Assert.StartsWith("Debug/Profile", ReadText(), StringComparison.Ordinal);
+        AssertProfilePageIsOn(row);
+    }
+
+    [Fact]
+    public void GivenAViewThatEscapeClosed_WhenEscapeRepeats_ThenTheProfilePageStays()
+    {
+        InitializeOrSkip();
+        ShowView(1);
+        _ = Down(Key.Escape);
+
+        var isUsed = Send(InputEventType.KeyRepeat, Key.Escape);
+
+        Assert.True(isUsed);
+        AssertProfilePageIsOn(1);
+    }
+
+    [Fact]
+    public void GivenAViewThatEscapeClosed_WhenEnterIsPressed_ThenItOpensAgain()
+    {
+        InitializeOrSkip();
+        ShowView(2);
+        _ = Down(Key.Escape);
+
+        _ = Down(Key.Enter);
+
+        Assert.Equal(DevUiView.MemoryHistory, DevUi.State.View);
+        Assert.False(DevUi.State.Menu.IsShown);
     }
 
     [Theory]
@@ -504,6 +549,26 @@ public sealed partial class DevUiTimeHistoryTests
 
         Assert.Equal(3, focusedRow);
         Assert.Contains("ProfiletrapBelow60FPS", ReadText(), StringComparison.Ordinal);
+    }
+
+    private static void AssertProfilePageIsOn(int row)
+    {
+        Assert.Equal(DevUiView.None, DevUi.State.View);
+        Assert.True(DevUi.State.Menu.IsShown);
+        Assert.True(DevUi.State.Menu.IsProfileShown);
+        Assert.Equal(row, DevUi.State.Menu.FocusedRow);
+    }
+
+    private static void ShowView(int row)
+    {
+        ShowProfilePage();
+        for (var i = 0; i < row; i++)
+        {
+            _ = Down(Key.DownArrow);
+        }
+
+        _ = Down(Key.Enter);
+        RunFrame();
     }
 
     private static void ShowProfilePage()

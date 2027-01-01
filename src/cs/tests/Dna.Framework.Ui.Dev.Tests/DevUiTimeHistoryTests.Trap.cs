@@ -117,27 +117,25 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenACaughtFrame_WhenTheTimeHistoryCloses_ThenTheTrapsRowIsShownAndTheGameStaysPaused()
+    public void GivenACaughtFrame_WhenEscapeIsPressed_ThenTheMenuIsShownAndTheGameStaysPaused()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         RunFrameWithTrap(Slow);
 
-        _ = Down(Key.Grave);
+        _ = Down(Key.Escape);
         RunFrameWithTrap(Slow);
 
         Assert.True(_clock.IsPaused);
-        Assert.False(DevUi.State.View == DevUiView.TimeHistory);
+        AssertProfilePageIsOn(0);
         Assert.Contains("ProfiletrapBelow30FPSTakememorysnapshotThegameispaused.", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void GivenTheTrapsRowAfterACatch_WhenTheMenuClosesInASlowGame_ThenTheGameRunsUntilItsNextSlowFrame()
+    public void GivenACaughtFrame_WhenTheTimeHistoryClosesInASlowGame_ThenTheGameRunsUntilItsNextSlowFrame()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        RunFrameWithTrap(Slow);
-        _ = Down(Key.Grave);
         RunFrameWithTrap(Slow);
 
         _ = Down(Key.Grave);
@@ -156,9 +154,11 @@ public sealed partial class DevUiTimeHistoryTests
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         RunFrameWithTrap(Slow);
-        _ = Down(Key.Grave);
+        _ = Down(Key.Escape);
         RunFrameWithTrap(Slow);
 
+        _ = Down(Key.UpArrow);
+        _ = Down(Key.UpArrow);
         _ = Down(Key.RightArrow);
         _ = Down(Key.Grave);
         RunFrameWithTrap(Slow);
@@ -238,7 +238,7 @@ public sealed partial class DevUiTimeHistoryTests
         DevUi.Update(ref _clock);
 
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.IsViewFocused);
+        Assert.Equal(DevUiView.TimeHistory, DevUi.State.View);
     }
 
     [Fact]
@@ -254,18 +254,20 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.False(DevUi.State.View == DevUiView.TimeHistory);
     }
 
-    [Fact]
-    public void GivenAKeyHeldForTheGame_WhenASlowFrameIsCaught_ThenItsRepeatsDoNothing()
+    [Theory]
+    [InlineData(Key.RightArrow)]
+    [InlineData(Key.Escape)]
+    public void GivenAKeyHeldForTheGame_WhenASlowFrameIsCaught_ThenItsRepeatsDoNothing(Key key)
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeHistory();
         RunFrameWithTrap(Quick);
-        _ = Down(Key.Escape);
+        _ = Down(key);
         RunFrameWithTrap(Slow);
 
-        _ = Send(InputEventType.KeyRepeat, Key.RightArrow);
+        _ = Send(InputEventType.KeyRepeat, key);
 
+        Assert.Equal(DevUiView.TimeHistory, DevUi.State.View);
         Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
     }
 
@@ -304,22 +306,20 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenACaughtFrameInARunningGame_WhenEscIsPressed_ThenAnOlderFrameIsNotCaught()
+    public void GivenACaughtFrameInARunningGame_WhenTheTimeHistoryCloses_ThenAnOlderFrameIsNotCaught()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         Multiplayer.IsClient = true;
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.TimeHistory.CaughtFrame;
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Quick);
 
-        _ = Down(Key.Escape);
+        _ = Down(Key.Grave);
         DevUi.Update(ref _clock);
 
-        Assert.Equal(caught, DevUi.State.TimeHistory.CaughtFrame);
-        Assert.False(DevUi.State.IsViewFocused);
+        Assert.Equal(DevUiView.None, DevUi.State.View);
     }
 
     [Fact]
@@ -390,18 +390,16 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenAnOpenTimeHistoryWithoutFocus_WhenASlowFrameIsCaught_ThenItGetsTheKeysAndKeepsItsZoom()
+    public void GivenAnOpenTimeHistory_WhenASlowFrameIsCaught_ThenItKeepsItsZoom()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         OpenTimeHistory();
         RunFrameWithTrap(Quick);
         _ = Down(Key.Z);
-        _ = Down(Key.Escape);
 
         RunFrameWithTrap(Slow);
 
-        Assert.True(DevUi.State.IsViewFocused);
         Assert.Equal(DevUiTimeHistoryZoom.Targets, DevUi.State.TimeHistory.Zoom);
         Assert.Contains("Profiletrap", ReadText(), StringComparison.Ordinal);
     }

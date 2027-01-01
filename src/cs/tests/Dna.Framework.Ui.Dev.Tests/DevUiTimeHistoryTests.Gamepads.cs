@@ -119,18 +119,28 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenAView_WhenEastIsPressed_ThenItStaysAndTheGameGetsTheNextButton()
+    public void GivenAView_WhenEastIsPressed_ThenTheMenuIsShownOnItsRow()
     {
         InitializeOrSkip();
-        OpenTimeHistory();
-        RunFrame();
+        ShowMemoryHistory();
 
         var isTaken = PressButton(GamepadButton.East);
-        var isNextTaken = PressButton(GamepadButton.South);
 
         Assert.True(isTaken);
-        Assert.False(isNextTaken);
-        Assert.Equal(DevUiView.TimeHistory, DevUi.State.View);
+        AssertProfilePageIsOn(2);
+    }
+
+    [Fact]
+    public void GivenADirectionHeldInAView_WhenEastIsPressed_ThenTheMenusRowStays()
+    {
+        InitializeOrSkip();
+        ShowMemoryBudgets();
+        _ = SendButton(InputEventType.GamepadButtonDown, GamepadButton.DownArrow);
+
+        _ = PressButton(GamepadButton.East);
+        ShowFramesAgain(FramesBeforeARepeat);
+
+        AssertProfilePageIsOn(1);
     }
 
     [Theory]
@@ -202,6 +212,22 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Equal([0, 1, 2], ReadSampleSeconds());
     }
 
+    [Fact]
+    public void GivenASnapshotInTheMemoryHistory_WhenLeftShoulderIsPressed_ThenTheCursorIsOnIt()
+    {
+        InitializeOrSkip();
+        RunSecondsWithJobs(10, 64);
+        ShowMemoryHistory();
+        _ = Down(Key.C);
+        RunSecondsWithJobs(3, 64);
+
+        _ = PressButton(GamepadButton.LeftShoulder);
+        RunFrame();
+
+        Assert.Contains("Snapshot1wastakenat9s.", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("D-padMoveintimeLBRBSnapshotViewTakesnapshot", ReadText(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(GamepadButton.DownArrow)]
     [InlineData(GamepadButton.LeftTrigger)]
@@ -260,13 +286,13 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenAButtonHeldInAView_WhenEscapeIsPressed_ThenTheGameGetsTheNextButton()
+    public void GivenAButtonHeldInAView_WhenTheViewCloses_ThenTheGameGetsTheNextButton()
     {
         InitializeOrSkip();
         ShowFrames(10, 11);
         _ = SendButton(InputEventType.GamepadButtonDown, GamepadButton.LeftShoulder);
 
-        _ = Down(Key.Escape);
+        _ = Down(Key.Grave);
         ShowFramesAgain(FramesBeforeARepeat);
 
         Assert.False(PressButton(GamepadButton.South));
@@ -377,7 +403,7 @@ public sealed partial class DevUiTimeHistoryTests
         RunFrame();
 
         var text = ReadText();
-        Assert.Contains("D-padMoveLBRBFrameXZoom:WholeframeYSlowestframeMenuPauseBBacktogameL3+R3Close", text, StringComparison.Ordinal);
+        Assert.Contains("D-padMoveLBRBFrameXZoom:WholeframeYSlowestframeMenuPauseBBackL3+R3Close", text, StringComparison.Ordinal);
         Assert.Contains("MovewiththeD-padtochooseone.", text, StringComparison.Ordinal);
     }
 

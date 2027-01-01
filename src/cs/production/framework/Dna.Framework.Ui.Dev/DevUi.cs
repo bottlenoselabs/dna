@@ -209,20 +209,14 @@ public static partial class DevUi
 
     private static bool HasInput(in DevUiState state)
     {
-        return state.Menu.IsShown || state.IsViewFocused;
+        return state.Menu.IsShown || state.View != DevUiView.None;
     }
 
     private static void SwitchMenuOrView(ref DevUiState state)
     {
         if (state.View != DevUiView.None)
         {
-            var isTrapRowWanted = state.View == DevUiView.TimeHistory && state.Trap.Rate != DevUiTrapRate.Off;
             SwitchView(ref state, DevUiView.None);
-            if (isTrapRowWanted)
-            {
-                ShowProfileInMenu(ref state.Menu, TrapRow);
-            }
-
             return;
         }
 

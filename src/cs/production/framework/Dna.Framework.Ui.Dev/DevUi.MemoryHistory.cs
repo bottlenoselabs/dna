@@ -133,7 +133,7 @@ public static partial class DevUi
         }
 
         Ui.PopClip();
-        AddOutline(window, State.IsViewFocused);
+        AddOutline(window, true);
     }
 
     private static void LayOutMemoryHistory(
@@ -145,9 +145,9 @@ public static partial class DevUi
         var room = window.Size.Y - HeaderHeight - TimesHeight - SmallestHistoryPlotHeight;
         var hasNotice = view.IsStartOverAsked || State.MemorySnapshots.Notice != DevUiMemorySnapshotNotice.None;
         view.Window = window;
-        view.HintsHeight = TakeRoom(ref room, State.IsViewFocused ? HintsHeight : 0);
+        view.HintsHeight = TakeRoom(ref room, HintsHeight);
         view.NoticeHeight = TakeRoom(ref room, hasNotice ? NoticeHeight : 0);
-        view.InfoHeight = TakeRoom(ref room, State.IsViewFocused ? BudgetInfoHeight : 0);
+        view.InfoHeight = TakeRoom(ref room, BudgetInfoHeight);
         var heightAbove = HeaderHeight + view.NoticeHeight;
         var heightOutside = heightAbove + TimesHeight + view.InfoHeight + view.HintsHeight;
         var legendWidth = Math.Min(HistoryLegendWidth, MathF.Floor(window.Size.X / 2));

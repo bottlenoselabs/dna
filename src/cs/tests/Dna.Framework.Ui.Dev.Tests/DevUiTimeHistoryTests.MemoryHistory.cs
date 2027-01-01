@@ -25,7 +25,7 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Contains("Jobs0BEntities", text, StringComparison.Ordinal);
         Assert.Contains("Inuse", text, StringComparison.Ordinal);
         Assert.Contains("Now,0s", text, StringComparison.Ordinal);
-        Assert.EndsWith("←→MoveintimeCTakesnapshotZZoom:WholerunRStartoverPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
+        Assert.EndsWith("←→MoveintimeCTakesnapshotZZoom:WholerunRStartoverPPauseEscBack`Close", text, StringComparison.Ordinal);
         Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);
@@ -522,23 +522,6 @@ public sealed partial class DevUiTimeHistoryTests
         var size = Ui.GetSafeArea(GameArea).Size;
         Assert.Equal(size.X * size.Y, surfaces.Sum(static surface => GetArea(surface)), 1f);
         Assert.DoesNotContain(surfaces, surface => surfaces.Any(other => AreOverlapping(surface, other)));
-    }
-
-    [Fact]
-    public void WhenEscapeIsPressed_ThenTheHistoryStaysAndTheKeysAreTheGames()
-    {
-        InitializeOrSkip();
-        ShowMemoryHistory();
-
-        _ = Down(Key.Escape);
-        var isNextUsed = Down(Key.LeftArrow);
-        RunFrame();
-
-        var text = ReadText();
-        Assert.False(isNextUsed);
-        Assert.StartsWith("Memoryhistory", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("Close", text, StringComparison.Ordinal);
-        Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.BorderStrong));
     }
 
     [Theory]

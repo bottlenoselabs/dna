@@ -28,7 +28,7 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Contains("Entities", text, StringComparison.Ordinal);
         Assert.Contains("Jobs0B256MB0B", text, StringComparison.Ordinal);
         Assert.Contains("GPU", text, StringComparison.Ordinal);
-        Assert.EndsWith("↑↓BudgetCTakesnapshotPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
+        Assert.EndsWith("↑↓BudgetCTakesnapshotPPauseEscBack`Close", text, StringComparison.Ordinal);
         Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);
@@ -163,38 +163,14 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Equal("General", ReadSelectedBudget());
     }
 
-    [Fact]
-    public void WhenEscapeIsPressed_ThenTheBudgetsStayAndTheKeysAreTheGames()
-    {
-        InitializeOrSkip();
-        ShowMemoryBudgets();
-
-        _ = Down(Key.Escape);
-        var isNextUsed = Down(Key.DownArrow);
-        RunFrame();
-
-        var text = ReadText();
-        Assert.False(isNextUsed);
-        Assert.StartsWith("Memorybudgets", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("used", text, StringComparison.Ordinal);
-        Assert.DoesNotContain("Close", text, StringComparison.Ordinal);
-        Assert.Empty(FindQuads(UiColors.Accent));
-        Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.BorderStrong));
-    }
-
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void WhenTheMenusKeyIsPressed_ThenTheBudgetsCloseWithoutTheMenu(bool isInTheGame, bool isTrapOn)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhenTheMenusKeyIsPressed_ThenTheBudgetsCloseWithoutTheMenu(bool isTrapOn)
     {
         InitializeOrSkip();
         DevUi.State.Trap.Rate = isTrapOn ? DevUiTrapRate.BelowTarget : DevUiTrapRate.Off;
         ShowMemoryBudgets();
-        if (isInTheGame)
-        {
-            _ = Down(Key.Escape);
-        }
 
         var isUsed = Down(Key.Grave);
         RunFrame();

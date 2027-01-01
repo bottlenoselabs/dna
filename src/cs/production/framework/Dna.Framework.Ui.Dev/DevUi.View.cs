@@ -8,7 +8,6 @@ public static partial class DevUi
     private static void SwitchView(ref DevUiState state, DevUiView view)
     {
         state.View = view;
-        state.IsViewFocused = view != DevUiView.None;
         state.HasViewHadAKeyDown = false;
         state.MemoryBudgets = default;
         state.MemoryHistory = default;
@@ -16,6 +15,18 @@ public static partial class DevUi
         Profiler.SetShownFrame(0);
         HoldShownFrame(state.TimeHistory);
         RecordIfWanted(state);
+    }
+
+    private static void GoBackToMenu(ref DevUiState state)
+    {
+        var row = state.View switch
+        {
+            DevUiView.MemoryBudgets => MemoryBudgetsRow,
+            DevUiView.MemoryHistory => MemoryHistoryRow,
+            _ => TimeHistoryRow
+        };
+        SwitchView(ref state, DevUiView.None);
+        ShowProfileInMenu(ref state.Menu, row);
     }
 
     private static void HandleViewKey(
@@ -29,7 +40,12 @@ public static partial class DevUi
             return;
         }
 
-        state.IsViewFocused = key != Key.Escape;
+        if (key == Key.Escape)
+        {
+            GoBackToMenu(ref state);
+            return;
+        }
+
         var isOfMemory = state.View is DevUiView.MemoryBudgets or DevUiView.MemoryHistory;
         if (key == Key.C && !isRepeated && isOfMemory)
         {
@@ -69,7 +85,7 @@ public static partial class DevUi
             ref position,
             "Esc"u8,
             "B"u8,
-            "Back to game"u8);
+            "Back"u8);
         AddHint(
             ref position,
             "`"u8,

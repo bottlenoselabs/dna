@@ -73,7 +73,7 @@ public static partial class DevUi
         AddInfo(ref state, layout);
         AddLegend(layout);
         AddHints(layout, timeHistory);
-        AddOutline(layout.Window, State.IsViewFocused);
+        AddOutline(layout.Window, true);
         AddThreads(ref state, layout);
     }
 
@@ -102,8 +102,8 @@ public static partial class DevUi
         var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
         layout.NoticeHeight = TakeRoom(ref room, IsCaughtFrameShown(timeHistory) ? NoticeHeight : 0);
-        layout.HintsHeight = TakeRoom(ref room, State.IsViewFocused ? HintsHeight : 0);
-        layout.InfoHeight = TakeRoom(ref room, State.IsViewFocused ? InfoHeight : 0);
+        layout.HintsHeight = TakeRoom(ref room, HintsHeight);
+        layout.InfoHeight = TakeRoom(ref room, InfoHeight);
         layout.LegendHeight = TakeRoom(ref room, GetLegendHeight(layout.Window.Size.X));
         var heightAboveTracks = HeaderHeight + layout.NoticeHeight + BandNamesHeight;
         var heightOutsideTracks = heightAboveTracks + TimesHeight + GetFooterHeight(layout);

@@ -13,7 +13,6 @@ internal struct DevUiState
     public DevUiPause Pause;
     public DevUiTrap Trap;
     public DevUiView View;
-    public bool IsViewFocused;
     public bool HasViewHadAKeyDown;
     public DevUiMemoryBudgets MemoryBudgets;
     public DevUiMemoryHistory MemoryHistory;
