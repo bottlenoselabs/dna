@@ -43,6 +43,33 @@ public sealed class WorldTests : IDisposable
     }
 
     [Fact]
+    public void GivenEntitiesThatTheGameKeeps_WhenOneIsDestroyed_ThenTheCheckFailsAndItStays()
+    {
+        _world.KeepEntities<TestPosition>();
+        var kept = _world.CreateEntity().Set(default(TestPosition)).Add<TestSleeping>();
+
+        kept.Destroy();
+
+        Assert.True(kept.IsAlive);
+        Assert.Contains("the game needs", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenEntitiesThatTheGameKeeps_WhenAnotherIsDestroyed_ThenItIsGone()
+    {
+        _world.KeepEntities<TestPosition>();
+        var other = _world.CreateEntity().Set(default(TestSpeed));
+        _ = _world.TryGetRow(other, out var table, out _);
+        var isKept = table.IsKept;
+
+        other.Destroy();
+
+        Assert.False(isKept);
+        Assert.False(other.IsAlive);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
     public void WhenAnEntityIsGivenAComponent_ThenItHasOnlyThatOne()
     {
         var position = new TestPosition

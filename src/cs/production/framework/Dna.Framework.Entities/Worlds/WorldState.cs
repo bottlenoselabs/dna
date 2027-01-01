@@ -31,6 +31,7 @@ internal partial struct WorldState
     private int _unfinishedBatchCount;
     private long _progressCount;
     private WorldSingletons _singletons;
+    private EntityMask _keptComponents;
 
     public readonly int Count => _count;
 
@@ -68,6 +69,7 @@ internal partial struct WorldState
         _unfinishedBatchCount = 0;
         _progressCount = 0;
         _singletons = default;
+        _keptComponents = default;
         var empty = default(EntityMask);
         return _records.IsAlive && _tables.IsAlive && _moves.IsAlive && _queries.IsAlive && _queryTables.IsAlive && _systems.IsAlive && _stack.IsAlive && _records.Add(default) && GetTable(empty) == 0;
     }
@@ -220,6 +222,12 @@ internal partial struct WorldState
             return;
         }
 
+        if (IsTableKept(_records[entity.Slot].Table))
+        {
+            Checks.Fail("An entity was destroyed that the game needs: it has a component that World.KeepEntities was called with."u8);
+            return;
+        }
+
         _records[entity.Slot].IsDying = true;
         if (_records[entity.Slot].SourceCount > 0)
         {
@@ -239,6 +247,16 @@ internal partial struct WorldState
         _firstFree = entity.Slot;
         _count--;
         RemoveRow(table, row);
+    }
+
+    public void KeepEntities(int component)
+    {
+        _keptComponents.Add(component);
+    }
+
+    public readonly bool IsTableKept(int table)
+    {
+        return _tables[table].Mask.HasAny(_keptComponents);
     }
 
     public readonly bool TryGetRow(

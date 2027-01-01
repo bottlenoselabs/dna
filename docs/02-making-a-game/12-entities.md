@@ -65,6 +65,7 @@ entity.Destroy();
 - **`Set`** sets a component, and adds it if the entity doesn't have it yet. **`Remove`** takes one away. Both return the entity, so calls can follow one another.
 - **`Get`** gives a `ref` to the entity's component, to read or change in place. Asking for a component that the entity doesn't have is a failed check. `Has` tells whether it has it.
 - **`IsAlive`** tells whether an entity is still there. An `Entity` that was destroyed stays destroyed: a new entity in its place is a different `Entity`. `default(Entity)` is none, and `IsNone` says so.
+- **`world.KeepEntities<T>()`** says that the game needs every entity with a `T`, such as planetOS's map cells. Destroying one is a failed check, and so is destroying its parent.
 - **`Slot`** is the entity's number in its world, from 1. A new entity can get the slot of one that was destroyed, so it tells apart only entities that are alive, such as in a key to [sort](05-collections.md#sorting) them by.
 
 `Get` and the spans below point into a table. Use them before making or destroying entities, or adding or removing components, which can move the table.
