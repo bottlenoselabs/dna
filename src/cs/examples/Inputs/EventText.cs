@@ -43,6 +43,22 @@ internal static class EventText
             case InputEventType.TextCommand:
                 _ = text.AppendFormat("TextCommand {0}"u8, GetName(inputEvent.TextCommand));
                 break;
+            case InputEventType.GamepadButtonDown:
+                _ = text.AppendFormat("GamepadButtonDown {0} {1}"u8, inputEvent.Gamepad, GamepadButtonNames.Get(inputEvent.GamepadButton));
+                break;
+            case InputEventType.GamepadButtonUp:
+                _ = text.AppendFormat("GamepadButtonUp {0} {1}"u8, inputEvent.Gamepad, GamepadButtonNames.Get(inputEvent.GamepadButton));
+                break;
+            case InputEventType.GamepadStickMove:
+                var stick = inputEvent.GamepadStick == GamepadStick.Left ? "Left"u8 : "Right"u8;
+                _ = text.AppendFormat("GamepadStickMove {0} {1} {2:F2} {3:F2}"u8, inputEvent.Gamepad, stick, inputEvent.StickPosition.X, inputEvent.StickPosition.Y);
+                break;
+            case InputEventType.GamepadAdded:
+                _ = text.AppendFormat("GamepadAdded {0}"u8, inputEvent.Gamepad);
+                break;
+            case InputEventType.GamepadRemoved:
+                _ = text.AppendFormat("GamepadRemoved {0}"u8, inputEvent.Gamepad);
+                break;
         }
 
         return text;

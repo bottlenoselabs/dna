@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Examples.Inputs;
 
 internal struct TypedText
 {
-    public const int CharactersPerRow = 64;
+    public const int CharactersPerRow = 32;
     public const int RowCount = 16;
 
     private ArrayBoundedInline<int, TypedCharacters> _characters;
