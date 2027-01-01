@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class WorldCopyTests : IDisposable
+public sealed class WorldCopyTests : IDisposable
 {
     private const int EntityCount = 100;
 
@@ -346,7 +346,7 @@ public sealed unsafe class WorldCopyTests : IDisposable
         var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
 
         _world.Save(_copy);
-        Volatile.Write(ref *isReleased, 1);
+        blockingJob.Release();
         job.Wait();
 
         Assert.Contains("while its systems or a job ran", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);

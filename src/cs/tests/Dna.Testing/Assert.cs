@@ -117,6 +117,30 @@ public static class Assert
         }
     }
 
+    public static void Contains<T>(
+        T expected,
+        IReadOnlyList<T> items,
+        [CallerLineNumber] int line = 0)
+    {
+        Contains(items, item => EqualityComparer<T>.Default.Equals(expected, item), line);
+    }
+
+    public static void Contains<T>(
+        IReadOnlyList<T> items,
+        Predicate<T> isMatch,
+        [CallerLineNumber] int line = 0)
+    {
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (isMatch(items[i]))
+            {
+                return;
+            }
+        }
+
+        throw new AssertException($"Line {line}: expected an item that matches, but none of the {items.Count} does.");
+    }
+
     public static void EndsWith(
         string expected,
         string actual,
@@ -149,6 +173,20 @@ public static class Assert
         for (var i = 0; i < items.Count; i++)
         {
             NotEqual(expected, items[i], line);
+        }
+    }
+
+    public static void DoesNotContain<T>(
+        IReadOnlyList<T> items,
+        Predicate<T> isMatch,
+        [CallerLineNumber] int line = 0)
+    {
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (isMatch(items[i]))
+            {
+                throw new AssertException($"Line {line}: expected no item that matches, but it's {items[i]}.");
+            }
         }
     }
 

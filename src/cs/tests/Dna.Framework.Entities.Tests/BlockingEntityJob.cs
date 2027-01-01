@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly unsafe struct BlockingEntityJob : IEntityJob
+internal readonly struct BlockingEntityJob : IEntityJob
 {
     public int* IsReleased { get; init; }
 
@@ -12,9 +12,20 @@ internal readonly unsafe struct BlockingEntityJob : IEntityJob
         int start,
         int end)
     {
-        while (Volatile.Read(ref *IsReleased) == 0)
+        unsafe
         {
-            System.Threading.Thread.Sleep(1);
+            while (Volatile.Read(ref *IsReleased) == 0)
+            {
+                Thread.Sleep(1);
+            }
+        }
+    }
+
+    public void Release()
+    {
+        unsafe
+        {
+            Volatile.Write(ref *IsReleased, 1);
         }
     }
 }

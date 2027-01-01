@@ -1,6 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Globalization;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -48,8 +49,10 @@ public sealed class EntityTypeTests : IDisposable
             EntityComponentIndex<TestSpeed>.Value
         ];
 
-        Assert.Equal(numbers.Order(), numbers);
-        Assert.Equal(numbers.Length, numbers.Distinct().Count());
+        for (var i = 1; i < numbers.Length; i++)
+        {
+            Assert.True(numbers[i - 1] < numbers[i]);
+        }
     }
 
     [Fact]
@@ -109,7 +112,8 @@ public sealed class EntityTypeTests : IDisposable
         entity.Destroy();
         EntityFields.Write(_text, entity);
 
-        Assert.Matches("^#[0-9]+$", alive);
+        Assert.Equal('#', alive[0]);
+        Assert.True(int.TryParse(alive.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out _));
         Assert.Equal(alive + ", destroyed", GetText());
     }
 

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [NotState]
-internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
+internal readonly struct MeetingParallelSystem : IParallelSystem
 {
     public const int BatchCount = 2;
 
@@ -18,7 +18,11 @@ internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
 
     public void Run(in EntityBatch batch)
     {
-        ThreadIds[batch.Start == 0 ? 0 : 1] = Thread.CurrentId;
+        unsafe
+        {
+            ThreadIds[batch.Start == 0 ? 0 : 1] = Thread.CurrentId;
+        }
+
         var positions = batch.Write<TestPosition>();
         var items = Memory.LocalStack.CreateArrayBounded<int>(batch.Count);
         MeetTheOther();
@@ -41,12 +45,15 @@ internal readonly unsafe struct MeetingParallelSystem : IParallelSystem
 
     private void MeetTheOther()
     {
-        var arrived = Interlocked.Increment(ref *ArrivedCount);
-        var awaited = (arrived + 1) / BatchCount * BatchCount;
-        var giveUpAt = Environment.TickCount64 + MillisecondsToWait;
-        while (Volatile.Read(ref *ArrivedCount) < awaited && Environment.TickCount64 < giveUpAt)
+        unsafe
         {
-            System.Threading.Thread.Sleep(1);
+            var arrived = Interlocked.Increment(ref *ArrivedCount);
+            var awaited = (arrived + 1) / BatchCount * BatchCount;
+            var giveUpAt = Environment.TickCount64 + MillisecondsToWait;
+            while (Volatile.Read(ref *ArrivedCount) < awaited && Environment.TickCount64 < giveUpAt)
+            {
+                Thread.Sleep(1);
+            }
         }
     }
 }

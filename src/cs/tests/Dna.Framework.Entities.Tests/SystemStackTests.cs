@@ -49,13 +49,18 @@ public sealed class SystemStackTests : IDisposable
             Assert.Equal(speed < 4 ? -speed : speed, entities[i].Get<TestPosition>().X);
         }
 
-        Assert.Equal(Enumerable.Range(0, items.Capacity), items.AsSpan().ToArray());
+        Assert.Equal(items.Capacity, items.Count);
+        for (var i = 0; i < items.Count; i++)
+        {
+            Assert.Equal(i, items[i]);
+        }
+
         items.Destroy();
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public unsafe void GivenAParallelSystemOnTwoThreads_WhenBothUseTheirStacksAtOnce_ThenEachHasItsOwnItems()
+    public void GivenAParallelSystemOnTwoThreads_WhenBothUseTheirStacksAtOnce_ThenEachHasItsOwnItems()
     {
         var arrivedCount = 0;
         var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
@@ -64,13 +69,21 @@ public sealed class SystemStackTests : IDisposable
 
         _world.Progress();
 
-        Assert.NotEqual(threadIds[0], threadIds[1]);
-        Assert.Equal(Enumerable.Range(0, entities.Length), entities.Select(static entity => entity.Get<TestPosition>().X));
+        unsafe
+        {
+            Assert.NotEqual(threadIds[0], threadIds[1]);
+        }
+
+        for (var i = 0; i < entities.Length; i++)
+        {
+            Assert.Equal(i, entities[i].Get<TestPosition>().X);
+        }
+
         Assert.Empty(LogMessages.Messages);
     }
 
     [Fact]
-    public unsafe void GivenAParallelSystemThatLeavesAnArrayOnAWorkersStack_WhenItRunsTwice_ThenItIsAProblem()
+    public void GivenAParallelSystemThatLeavesAnArrayOnAWorkersStack_WhenItRunsTwice_ThenItIsAProblem()
     {
         var arrivedCount = 0;
         var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
@@ -85,7 +98,7 @@ public sealed class SystemStackTests : IDisposable
     }
 
     [Fact]
-    public unsafe void GivenArraysLeftOnTheStacksOfTwoThreads_WhenMemoryShutsDown_ThenItIsAProblemForEachThread()
+    public void GivenArraysLeftOnTheStacksOfTwoThreads_WhenMemoryShutsDown_ThenItIsAProblemForEachThread()
     {
         var arrivedCount = 0;
         var threadIds = stackalloc ulong[MeetingParallelSystem.BatchCount];
@@ -202,7 +215,7 @@ public sealed class SystemStackTests : IDisposable
         return entities;
     }
 
-    private unsafe Entity[] AddMeetingSystem(
+    private Entity[] AddMeetingSystem(
         int* arrivedCount,
         ulong* threadIds,
         bool leavesItsArray)

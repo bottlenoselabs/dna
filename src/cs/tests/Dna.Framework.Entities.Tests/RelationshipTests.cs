@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class RelationshipTests : IDisposable
+public sealed class RelationshipTests : IDisposable
 {
     private readonly World _world;
 
@@ -97,7 +97,7 @@ public sealed unsafe class RelationshipTests : IDisposable
 
         _ = items.Add(2);
         Assert.False(child.IsAlive);
-        Assert.Equal([1, 2], items.AsSpan());
+        Assert.Equal([1, 2], items.AsSpan().ToArray());
         items.Destroy();
         Assert.False(items.IsAlive);
     }
@@ -152,7 +152,7 @@ public sealed unsafe class RelationshipTests : IDisposable
 
         parent.Destroy();
 
-        var firstPageBytes = Environment.SystemPageSize;
+        var firstPageBytes = Memory.Cpu.PageSize;
         Assert.Equal(0, _world.Count);
         Assert.InRange(GetAllocatedBytes() - before, (childCount * sizeof(EntityCommand)) - firstPageBytes, long.MaxValue);
     }
@@ -281,9 +281,7 @@ public sealed unsafe class RelationshipTests : IDisposable
 
     private static long GetAllocatedBytes()
     {
-        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
-        var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Relationships"u8)).AllocatedBytes;
+        return TestStatistics.Get("Relationships"u8).AllocatedBytes;
     }
 
     private void DestroyAParent()

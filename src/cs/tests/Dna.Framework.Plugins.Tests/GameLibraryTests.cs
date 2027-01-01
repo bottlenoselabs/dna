@@ -110,7 +110,7 @@ public sealed unsafe class GameLibraryTests : IDisposable
     private static PluginLoadState CreateLoad(TestEntityRegistry build)
     {
         PluginLibrary.CreateLoad(out var load);
-        load.GameBuild = build.Address;
+        load.GameBuild = (EntityRegistryState*)build.Address;
         return load;
     }
 }

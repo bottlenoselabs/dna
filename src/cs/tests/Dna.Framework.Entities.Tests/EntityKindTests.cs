@@ -124,7 +124,8 @@ public sealed class EntityKindTests : IDisposable
         }
 
         Assert.Equal(2, _world.Get<TestRecord>().CountDuringRun);
-        Assert.Equal([1, 2, 11, 12], speeds.Order());
+        speeds.Sort();
+        Assert.Equal([1, 2, 11, 12], speeds);
         Assert.Equal(1, positionTables);
         Assert.Equal(4, _world.Count);
     }
