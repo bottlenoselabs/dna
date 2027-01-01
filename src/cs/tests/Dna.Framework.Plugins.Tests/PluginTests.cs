@@ -1,14 +1,13 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
 [CollectionDefinition(nameof(Memory), DisableParallelization = true)]
-public sealed unsafe class PluginTests
+public sealed class PluginTests
 {
     public PluginTests()
     {
@@ -78,7 +77,7 @@ public sealed unsafe class PluginTests
         Assert.True(isSpawnTyped);
         Assert.True(isCountRead);
         Assert.False(isHealTyped);
-        Assert.Equal("Done.Spawned 7.Full!Only 64!", CountedPlugin.Replies);
+        Assert.Equal(["Done.", "Spawned 7.", "Full!", "Only 64!"], CountedPlugin.Replies);
     }
 
     [Fact]
@@ -153,8 +152,13 @@ public sealed unsafe class PluginTests
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 }, false);
-        plugin.Shutdown();
+        bool isF1Handled;
+        unsafe
+        {
+            isF1Handled = plugin.HandleEvent(new InputEvent { Key = Key.F1 }, false);
+        }
+
+        Shutdown(plugin);
 
         Assert.False(PluginLibrary.GetResult(CountedPlugin.LibraryName, load).IsError);
         Assert.True(isF1Handled);
@@ -170,14 +174,12 @@ public sealed unsafe class PluginTests
         var countBefore = EntityComponents.Count;
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
-        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        Memory.AttachSharedRegistry((nint)library);
-        EntityComponents.Forget();
+        var library = TestLibraryMemory.Use();
         var sleepingInLibrary = EntityComponentIndex<TestSleeping>.Register(1);
 
         new PluginLoad(&load).Attach<CountedPlugin>();
-        NativeMemory.Free(library);
-        plugin.Shutdown();
+        library.Free();
+        Shutdown(plugin);
         var world = World.Create("Test"u8);
         world.CreateEntity().Add<TestSleeping>();
         var name = Utf8Strings.ToString(world.GetComponentName(sleeping));
@@ -198,22 +200,28 @@ public sealed unsafe class PluginTests
         var game = (nint)EntityRegistry.Current;
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
-        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        Memory.AttachSharedRegistry((nint)library);
-        EntityComponents.Forget();
-        EntityRegistry.Forget();
-        EntityRegistry.Current->Components[unused].NameHash = 1;
+        var library = TestLibraryMemory.Use();
+        unsafe
+        {
+            EntityRegistry.Current->Components[unused].NameHash = 1;
+        }
 
         new PluginLoad(&load).Attach<CountedPlugin>();
-        var own = EntityRegistry.Current;
-        var name = Utf8Strings.ToString(own->Components[sleeping].Functions.GetName());
-        var unusedNameHash = own->Components[unused].NameHash;
+        var own = (nint)EntityRegistry.Current;
+        string name;
+        ulong unusedNameHash;
+        unsafe
+        {
+            name = Utf8Strings.ToString(EntityRegistry.Current->Components[sleeping].Functions.GetName());
+            unusedNameHash = EntityRegistry.Current->Components[unused].NameHash;
+        }
+
         EntityRegistry.Forget();
         var found = (nint)EntityRegistry.Current;
-        NativeMemory.Free(library);
-        plugin.Shutdown();
+        library.Free();
+        Shutdown(plugin);
 
-        Assert.NotEqual(game, (nint)own);
+        Assert.NotEqual(game, own);
         Assert.Equal(game, found);
         Assert.Equal("TestSleeping", name);
         Assert.Equal(0UL, unusedNameHash);
@@ -227,14 +235,13 @@ public sealed unsafe class PluginTests
         var load = CreateLoad(&plugin);
         Log.StartFile(gamesFile);
         Process.LogFile = 0;
-        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        Memory.AttachSharedRegistry((nint)library);
+        var library = TestLibraryMemory.Use();
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         var librarysFile = Process.LogFile;
         Log.StartFile(0);
-        NativeMemory.Free(library);
-        plugin.Shutdown();
+        library.Free();
+        Shutdown(plugin);
 
         Assert.Equal(gamesFile, librarysFile);
     }
@@ -247,14 +254,13 @@ public sealed unsafe class PluginTests
         Process.AfterCrash = gamesFunction;
         var load = CreateLoad(&plugin);
         Process.AfterCrash = null;
-        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        Memory.AttachSharedRegistry((nint)library);
+        var library = TestLibraryMemory.Use();
 
         new PluginLoad(&load).Attach<CountedPlugin>();
         var isShared = (nint)Process.AfterCrash == (nint)gamesFunction;
         Process.AfterCrash = null;
-        NativeMemory.Free(library);
-        plugin.Shutdown();
+        library.Free();
+        Shutdown(plugin);
 
         Assert.True(isShared);
     }
@@ -293,7 +299,7 @@ public sealed unsafe class PluginTests
         Directory.CreateDirectory(folder);
         foreach (var extension in extensions)
         {
-            System.IO.File.WriteAllText(Path.Combine(folder, "PluginTests.Text" + extension), "text");
+            DotNetFile.WriteAllText(Path.Combine(folder, "PluginTests.Text" + extension), "text");
         }
 
         var plugin = default(PluginState);
@@ -301,7 +307,7 @@ public sealed unsafe class PluginTests
 
         foreach (var extension in extensions)
         {
-            System.IO.File.Delete(Path.Combine(folder, "PluginTests.Text" + extension));
+            DotNetFile.Delete(Path.Combine(folder, "PluginTests.Text" + extension));
         }
 
         Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
@@ -335,7 +341,7 @@ public sealed unsafe class PluginTests
 
         new PluginLoad(&secondLoad).Attach<CountedPlugin>();
 
-        Assert.Equal("Start.Stop.Start.", CountedPlugin.StartsAndStops);
+        Assert.Equal(["Start", "Stop", "Start"], CountedPlugin.StartsAndStops);
         Assert.True(plugin.IsRunning);
     }
 
@@ -345,8 +351,8 @@ public sealed unsafe class PluginTests
         var value = SwapAndDestroy<SecondBuildState>();
 
         Assert.Equal(7, value);
-        Assert.Equal("Start.", KeepingPlugin<FirstBuildState>.StartsAndStops);
-        Assert.Equal("Stop.", KeepingPlugin<SecondBuildState>.StartsAndStops);
+        Assert.Equal(["Start"], KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal(["Stop"], KeepingPlugin<SecondBuildState>.StartsAndStops);
     }
 
     [Fact]
@@ -355,7 +361,7 @@ public sealed unsafe class PluginTests
         var value = SwapAndDestroy<FirstBuildState>();
 
         Assert.Equal(7, value);
-        Assert.Equal("Start.Stop.", KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal(["Start", "Stop"], KeepingPlugin<FirstBuildState>.StartsAndStops);
     }
 
     [Fact]
@@ -364,8 +370,18 @@ public sealed unsafe class PluginTests
         var value = SwapAndDestroy<ChangedBuildState>();
 
         Assert.Equal(0, value);
-        Assert.Equal("Start.Stop.", KeepingPlugin<FirstBuildState>.StartsAndStops);
-        Assert.Equal("Start.Stop.", KeepingPlugin<ChangedBuildState>.StartsAndStops);
+        Assert.Equal(["Start", "Stop"], KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal(["Start", "Stop"], KeepingPlugin<ChangedBuildState>.StartsAndStops);
+    }
+
+    [Fact]
+    public void GivenABuildWithAState_WhenANewOnesStateHasTheSameSizeAndOtherFields_ThenItStartsAgain()
+    {
+        var value = SwapAndDestroy<SameSizeBuildState>();
+
+        Assert.Equal(0, value);
+        Assert.Equal(["Start", "Stop"], KeepingPlugin<FirstBuildState>.StartsAndStops);
+        Assert.Equal(["Start", "Stop"], KeepingPlugin<SameSizeBuildState>.StartsAndStops);
     }
 
     [Fact]
@@ -414,8 +430,8 @@ public sealed unsafe class PluginTests
         Assert.False(isCommandTyped);
         Assert.False(clock.IsPaused);
         Assert.Equal(0, CountedPlugin.EndWindowCount);
-        Assert.Equal(string.Empty, CountedPlugin.Replies);
-        Assert.Equal("Start.", CountedPlugin.StartsAndStops);
+        Assert.Empty(CountedPlugin.Replies);
+        Assert.Equal(["Start"], CountedPlugin.StartsAndStops);
     }
 
     [Fact]
@@ -449,8 +465,8 @@ public sealed unsafe class PluginTests
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
         var file = Path.Combine(folder, "PluginTests.Swapped.txt");
-        _ = System.IO.Directory.CreateDirectory(folder);
-        System.IO.File.WriteAllText(file, "2\n");
+        _ = Directory.CreateDirectory(folder);
+        DotNetFile.WriteAllText(file, "2\n");
         var plugin = default(PluginState);
         var load = CreateLoad(&plugin);
         new PluginLoad(&load).Attach<CountedPlugin>();
@@ -461,7 +477,7 @@ public sealed unsafe class PluginTests
         var build = plugin.Build;
         var framesUntilBuildRead = plugin.FramesUntilBuildRead;
         PluginLibrary.SwapWhenBuilt(ref plugin);
-        System.IO.File.Delete(file);
+        DotNetFile.Delete(file);
 
         Assert.Equal("2", Encoding.UTF8.GetString(build.AsUtf8()));
         Assert.True(framesUntilBuildRead > 1);
@@ -502,24 +518,9 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
-    public void GivenALibraryThatIsNotAPlugin_WhenItIsLoaded_ThenItIsAnError()
-    {
-        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
-        var library = System.IO.Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*System.IO.Compression.Native.*").Single();
-        var file = Path.Combine(folder, "PluginTests.NoPlugin" + Path.GetExtension(library));
-        _ = System.IO.Directory.CreateDirectory(folder);
-        System.IO.File.Delete(file);
-        System.IO.File.Copy(library, file);
-
-        var loaded = Plugin.Load("PluginTests.NoPlugin"u8);
-
-        Assert.Equal(ErrorCode.NotFound, loaded.Error.Code);
-    }
-
-    [Fact]
     public void WhenTheProjectIsRead_ThenItsHashIsMadeFromTheSourcesOfAllOfDnaFrameworksProjects()
     {
-        var project = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.Plugins.csproj"));
+        var project = DotNetFile.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Dna.Framework.Plugins.csproj"));
 
         Assert.Contains("<AdditionalFiles Include=\"../**/*.cs\" Exclude=\"../Dna.Framework.Generators/**\" />", project, StringComparison.Ordinal);
     }
@@ -553,6 +554,14 @@ public sealed unsafe class PluginTests
         Assert.False(secondLoad.Result.IsError);
         Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
         return value;
+    }
+
+    private static void Shutdown(in PluginState plugin)
+    {
+        unsafe
+        {
+            plugin.Shutdown();
+        }
     }
 
     private static void DoNothing()

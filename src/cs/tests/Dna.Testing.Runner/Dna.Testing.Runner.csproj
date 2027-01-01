@@ -24,6 +24,7 @@
     <ProjectReference Include="../Dna.Framework.Memory.Tests/Dna.Framework.Memory.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Network.Multiplayer.Tests/Dna.Framework.Network.Multiplayer.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Network.Tests/Dna.Framework.Network.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Plugins.Tests/Dna.Framework.Plugins.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Process.Tests/Dna.Framework.Process.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Profiler.Tests/Dna.Framework.Profiler.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Spans.Tests/Dna.Framework.Spans.Tests.csproj" />

@@ -10,11 +10,11 @@ internal struct KeepingPlugin<TState> : IPlugin
 
     public static bool HasInput => false;
 
-    public static string StartsAndStops { get; private set; } = string.Empty;
+    public static List<string> StartsAndStops { get; } = [];
 
     public static void Reset()
     {
-        StartsAndStops = string.Empty;
+        StartsAndStops.Clear();
     }
 
     public static void RegisterEntityTypes(EntityRegistry registry)
@@ -23,13 +23,13 @@ internal struct KeepingPlugin<TState> : IPlugin
 
     public static Result Initialize()
     {
-        StartsAndStops += "Start.";
+        StartsAndStops.Add("Start");
         return Result.Success;
     }
 
     public static void Shutdown()
     {
-        StartsAndStops += "Stop.";
+        StartsAndStops.Add("Stop");
     }
 
     public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)

@@ -1,13 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Memory))]
-public sealed unsafe class GameLibraryTests : IDisposable
+public sealed class GameLibraryTests : IDisposable
 {
     private readonly TestMemory _memory = new();
 
@@ -41,14 +40,11 @@ public sealed unsafe class GameLibraryTests : IDisposable
         var game = (nint)EntityRegistry.Current;
         var build = TestEntityRegistry.CreateBuild();
         var load = CreateLoad(build);
-        var library = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        Memory.AttachSharedRegistry((nint)library);
-        EntityComponents.Forget();
-        EntityRegistry.Forget();
+        var library = TestLibraryMemory.Use();
         var own = (nint)EntityRegistry.Current;
 
         var result = Attach(ref load);
-        NativeMemory.Free(library);
+        library.Free();
 
         Assert.False(result.IsError);
         Assert.NotEqual(game, own);

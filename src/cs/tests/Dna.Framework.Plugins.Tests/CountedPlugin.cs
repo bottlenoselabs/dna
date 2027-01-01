@@ -19,9 +19,9 @@ internal partial struct CountedPlugin : IPlugin
 
     public static int EndWindowCount { get; private set; }
 
-    public static string Replies { get; private set; } = string.Empty;
+    public static List<string> Replies { get; } = [];
 
-    public static string StartsAndStops { get; private set; } = string.Empty;
+    public static List<string> StartsAndStops { get; } = [];
 
     public static void Reset()
     {
@@ -29,21 +29,21 @@ internal partial struct CountedPlugin : IPlugin
         ShutdownCount = 0;
         EventCount = 0;
         EndWindowCount = 0;
-        Replies = string.Empty;
-        StartsAndStops = string.Empty;
+        Replies.Clear();
+        StartsAndStops.Clear();
     }
 
     public static Result Initialize()
     {
         InitializeCount++;
-        StartsAndStops += "Start.";
+        StartsAndStops.Add("Start");
         return Result.Success;
     }
 
     public static void Shutdown()
     {
         ShutdownCount++;
-        StartsAndStops += "Stop.";
+        StartsAndStops.Add("Stop");
     }
 
     public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)
@@ -86,11 +86,11 @@ internal partial struct CountedPlugin : IPlugin
 
     public static void CommandReply(StringSpan utf8)
     {
-        Replies += $"{Utf8Strings.ToString(utf8.AsUtf8())}.";
+        Replies.Add($"{Utf8Strings.ToString(utf8.AsUtf8())}.");
     }
 
     public static void CommandError(StringSpan utf8)
     {
-        Replies += $"{Utf8Strings.ToString(utf8.AsUtf8())}!";
+        Replies.Add($"{Utf8Strings.ToString(utf8.AsUtf8())}!");
     }
 }
