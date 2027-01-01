@@ -12,7 +12,7 @@ internal struct ArenaOSGame : IApp
     public static int Run()
     {
         var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
-        var rendererResult = Renderer.Create(GpuFormat.Bgra8Srgb);
+        var rendererResult = Renderer.Create(GlowRenderer.WorldFormat);
         if (uiResult.IsError || rendererResult.IsError)
         {
             Log.Error("The game couldn't be drawn: {0}"u8, uiResult.IsError ? uiResult.Error : rendererResult.Error);

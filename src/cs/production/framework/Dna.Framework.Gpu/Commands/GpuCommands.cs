@@ -32,7 +32,7 @@ public readonly struct GpuCommands
     public void BeginRenderPass(in GpuRenderPass renderPass)
     {
         ref var state = ref State;
-        state.HasColor = !renderPass.ColorTarget.IsNone;
+        state.ColorFormat = renderPass.ColorTarget.IsNone ? GpuFormat.None : renderPass.ColorTarget.Format;
         state.HasDepth = !renderPass.DepthTarget.IsNone;
         state.ClearDepth = renderPass.ClearDepth;
         state.IsSkippingDraws = false;
@@ -69,7 +69,7 @@ public readonly struct GpuCommands
         ref var state = ref State;
         ref var pipelineState = ref pipeline.State;
         var usesDepth = pipelineState.UsesDepth;
-        state.IsSkippingDraws = !CheckColor(pipelineState.HasColor, state.HasColor);
+        state.IsSkippingDraws = !CheckColor(pipelineState.ColorFormat, state.ColorFormat);
         if (state.IsSkippingDraws)
         {
             return;
@@ -170,6 +170,12 @@ public readonly struct GpuCommands
         long offset,
         GpuTexture texture)
     {
+        if (texture.Format == GpuFormat.Rgba16Float)
+        {
+            Checks.Fail("CopyToTexture doesn't work with GpuFormat.Rgba16Float: only draw to its textures."u8);
+            return;
+        }
+
         var length = (long)texture.Width * GpuTexture.BytesPerPixel * texture.Height;
         if (offset < 0 || offset > heap.Size - length || offset % GpuTexture.BytesPerPixel != 0)
         {
@@ -266,16 +272,18 @@ public readonly struct GpuCommands
         return false;
     }
 
-    private static bool CheckColor(bool pipelineHasColor, bool renderPassHasColor)
+    private static bool CheckColor(GpuFormat pipelineFormat, GpuFormat renderPassFormat)
     {
-        if (pipelineHasColor == renderPassHasColor)
+        if (pipelineFormat == renderPassFormat)
         {
             return true;
         }
 
-        Checks.Fail(pipelineHasColor
+        Checks.Fail(renderPassFormat == GpuFormat.None
             ? "A pipeline with a ColorFormat was bound in a render pass without a ColorTarget, so its draws are skipped."u8
-            : "A pipeline without a ColorFormat was bound in a render pass with a ColorTarget, so its draws are skipped."u8);
+            : pipelineFormat == GpuFormat.None
+                ? "A pipeline without a ColorFormat was bound in a render pass with a ColorTarget, so its draws are skipped."u8
+                : "A pipeline was bound in a render pass whose ColorTarget has another format than its ColorFormat, so its draws are skipped."u8);
         return false;
     }
 

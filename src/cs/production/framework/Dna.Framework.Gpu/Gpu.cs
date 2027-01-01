@@ -80,6 +80,11 @@ public static class Gpu
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
+        if (options.SwapchainFormat == GpuFormat.Rgba16Float)
+        {
+            return new Error(ErrorCode.NotSupported, "The swapchain's format can't be Rgba16Float: draw to a render texture with it first."u8);
+        }
+
         State.IsWithoutGpu = options.IsWithoutGpu;
         State.IsFrameMemoryFullLogged = false;
         var initialized = CreatePools(out var error) ? GpuBackend.Initialize(options) : Result.FromError(error);
@@ -145,9 +150,9 @@ public static class Gpu
 
     public static Result<GpuTexture> CreateTexture(in GpuTextureOptions options)
     {
-        if (options.Format == GpuFormat.Depth32Float)
+        if (options.Format is GpuFormat.Depth32Float or GpuFormat.Rgba16Float)
         {
-            return new Error(ErrorCode.NotSupported, "Make a depth texture with CreateRenderTexture."u8);
+            return new Error(ErrorCode.NotSupported, "A texture with GpuFormat.Depth32Float or Rgba16Float can only be made by CreateRenderTexture."u8);
         }
 
         if (options.IsWrittenByShaders && options.Format != GpuFormat.Rgba8Unorm)
@@ -398,7 +403,7 @@ public static class Gpu
         {
             DepthCompare = options.DepthCompare,
             UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten,
-            HasColor = options.ColorFormat != GpuFormat.None,
+            ColorFormat = options.ColorFormat,
             Cull = options.Cull
         };
     }

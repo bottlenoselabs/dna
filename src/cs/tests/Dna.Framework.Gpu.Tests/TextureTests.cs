@@ -153,6 +153,7 @@ public sealed class TextureTests : IDisposable
     [InlineData(4, -1, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
     [InlineData(20000, 4, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
     [InlineData(4, 4, GpuFormat.None, ErrorCode.NotSupported)]
+    [InlineData(4, 4, GpuFormat.Rgba16Float, ErrorCode.NotSupported)]
     public void WhenATextureIsMadeWithoutASizeOrAFormatThatWorks_ThenItIsAnError(
         int width,
         int height,

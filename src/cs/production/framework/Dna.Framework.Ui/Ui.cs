@@ -113,7 +113,7 @@ public static partial class Ui
 
         state.Shapes = shapes.Value;
         state.Sampler = sampler.Value;
-        state.ConvertsToLinear = colorFormat is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
+        state.ConvertsToLinear = GpuFormatFunctions.TakesLinearColors(colorFormat);
         state.FrameCount = 0;
         state.IsFullLogged = false;
         InitializeInput();

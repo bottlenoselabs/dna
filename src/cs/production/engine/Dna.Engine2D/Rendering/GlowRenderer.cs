@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 public struct GlowRenderer
 {
     public const float MaximumStrength = 4;
+    public const GpuFormat WorldFormat = GpuFormat.Rgba16Float;
 
     private const int BlurredRowCount = 180;
 
@@ -165,7 +166,7 @@ public struct GlowRenderer
         var pixelsPerBlurredPixel = Math.Max(1, (int)MathF.Round((float)height / BlurredRowCount));
         var blurredWidth = Math.Max(1, width / pixelsPerBlurredPixel);
         var blurredHeight = Math.Max(1, height / pixelsPerBlurredPixel);
-        _worldTarget = Gpu.CreateRenderTexture(width, height, _colorFormat).Value;
+        _worldTarget = Gpu.CreateRenderTexture(width, height, WorldFormat).Value;
         _glowing = Gpu.CreateRenderTexture(width, height, _colorFormat).Value;
         _blurredAcross = Gpu.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;
         _blurred = Gpu.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;

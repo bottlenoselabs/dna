@@ -19,7 +19,7 @@ public readonly struct GpuRenderPass
 
     internal Vector4 GetClearValues()
     {
-        var convertsToSrgb = !ColorTarget.IsNone && ColorTarget.Format is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb;
-        return convertsToSrgb ? ClearColor.ToLinear() : ClearColor.ToVector4();
+        var isLinear = !ColorTarget.IsNone && GpuFormatFunctions.TakesLinearColors(ColorTarget.Format);
+        return isLinear ? ClearColor.ToLinear() : ClearColor.ToVector4();
     }
 }
