@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Checks))]
+[Collection(nameof(Gpu))]
 public sealed class KeptNumbersTests : IDisposable
 {
     public KeptNumbersTests()

@@ -135,7 +135,8 @@
       "bottlenoselabs.Dna.Framework.Bytes": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Spans": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Checks": {
