@@ -31,7 +31,7 @@ internal static class SystemAccessTypes
 
     public static bool HasMemory(ITypeSymbol type)
     {
-        return HasField(type, static x => x.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer || x.IsReferenceType || x.IsRefLikeType, 0);
+        return HasField(type, static x => x.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer || x is { IsReferenceType: true, SpecialType: not SpecialType.System_String } || x.IsRefLikeType, 0);
     }
 
     public static bool HasItemsInline(ITypeSymbol type)
@@ -47,7 +47,8 @@ internal static class SystemAccessTypes
         }
 
         var isOfDotNet = assembly.Identity.IsStrongName && (assembly.Name == "System" || assembly.Name.StartsWith("System.", StringComparison.Ordinal));
-        return isOfDotNet || AssembliesBelowEntities.Contains(assembly.Name);
+        var isCoreLibrary = assembly.GetTypeByMetadataName("System.Object") != null;
+        return isOfDotNet || isCoreLibrary || AssembliesBelowEntities.Contains(assembly.Name);
     }
 
     public static bool UsesOnlyArguments(INamedTypeSymbol type)
@@ -75,7 +76,7 @@ internal static class SystemAccessTypes
         Func<ITypeSymbol, bool> isFound,
         int depth)
     {
-        if (isFound(type))
+        if (type is ITypeParameterSymbol || isFound(type))
         {
             return true;
         }

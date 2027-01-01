@@ -11,19 +11,29 @@ namespace bottlenoselabs.Dna.Framework.Generators;
 internal sealed class SystemAccessReader
 {
     private const int DeepestCall = 64;
+    private const int MostVisits = 4096;
 
     private readonly Compilation _compilation;
     private readonly CancellationToken _cancellationToken;
+    private readonly IMethodSymbol? _function;
     private readonly SortedSet<string> _reads = new(StringComparer.Ordinal);
     private readonly SortedSet<string> _writes = new(StringComparer.Ordinal);
     private readonly HashSet<INamedTypeSymbol> _visitedStatics = new(SymbolEqualityComparer.Default);
+    private readonly HashSet<INamedTypeSymbol> _visitedArguments = new(SymbolEqualityComparer.Default);
     private readonly HashSet<IMethodSymbol> _visited = new(SymbolEqualityComparer.Default);
+    private SystemAccessFinding? _usesMore;
     private int _depth;
     private bool _usesMemory;
+    private bool _usesStatic;
+    private bool _usesEntities;
     private bool _isAlone;
 
-    private SystemAccessReader(Compilation compilation, CancellationToken cancellationToken)
+    private SystemAccessReader(
+        Compilation compilation,
+        IMethodSymbol? function,
+        CancellationToken cancellationToken)
     {
+        _function = function;
         _compilation = compilation;
         _cancellationToken = cancellationToken;
     }
@@ -33,10 +43,33 @@ internal sealed class SystemAccessReader
         Compilation compilation,
         CancellationToken cancellationToken)
     {
-        var reader = new SystemAccessReader(compilation, cancellationToken);
+        var reader = new SystemAccessReader(compilation, function: null, cancellationToken);
         reader.VisitSystem(system);
         return reader.Write();
     }
+
+    public static SystemAccessFinding? FindUseOfMoreThanArguments(
+        IMethodSymbol function,
+        Compilation compilation,
+        CancellationToken cancellationToken)
+    {
+        var reader = new SystemAccessReader(compilation, function, cancellationToken);
+        reader.Visit(function);
+        reader.Find(null);
+        return reader._usesMore;
+    }
+
+    public static SystemAccessFinding? FindUseOfMoreThanArguments(
+        INamedTypeSymbol type,
+        Compilation compilation,
+        CancellationToken cancellationToken)
+    {
+        var reader = new SystemAccessReader(compilation, function: null, cancellationToken);
+        reader.VisitStatics(type);
+        return reader._usesMore;
+    }
+
+    private bool IsTooMuch => _depth == DeepestCall || _visited.Count + _visitedStatics.Count > MostVisits;
 
     private static IMethodSymbol? FindRun(INamedTypeSymbol system)
     {
@@ -75,6 +108,12 @@ internal sealed class SystemAccessReader
         return SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, _compilation.Assembly);
     }
 
+    private bool IsCheckedByCaller(ITypeSymbol parameter)
+    {
+        var owner = parameter.ContainingSymbol;
+        return SymbolEqualityComparer.Default.Equals(owner, _function) || SymbolEqualityComparer.Default.Equals(owner, _function?.ContainingType);
+    }
+
     private void VisitSystem(INamedTypeSymbol system)
     {
         _usesMemory = SystemAccessTypes.HasMemory(system);
@@ -86,6 +125,15 @@ internal sealed class SystemAccessReader
         }
 
         Visit(run);
+    }
+
+    private void Find(SyntaxNode? place)
+    {
+        if (_usesMore == null && (_isAlone || _usesEntities || _usesStatic))
+        {
+            var what = _usesEntities ? "uses the world's entities" : _usesStatic ? "uses static state" : "has code that can't be followed";
+            _usesMore = new SystemAccessFinding(place?.GetLocation(), what);
+        }
     }
 
     private string Write()
@@ -107,19 +155,30 @@ internal sealed class SystemAccessReader
             return;
         }
 
-        if (method.IsImplicitlyDeclared)
+        if (method is { IsImplicitlyDeclared: true, MethodKind: MethodKind.PropertyGet or MethodKind.PropertySet })
         {
-            _isAlone |= method.MethodKind is not (MethodKind.Constructor or MethodKind.PropertyGet or MethodKind.PropertySet);
             return;
         }
 
-        if (_depth == DeepestCall)
+        var isConstructor = method.MethodKind == MethodKind.Constructor;
+        var isOfStruct = method.ContainingType.TypeKind == TypeKind.Struct;
+        if (method.IsImplicitlyDeclared && isConstructor && isOfStruct)
+        {
+            return;
+        }
+
+        if (method.IsImplicitlyDeclared || (isConstructor && !isOfStruct) || IsTooMuch)
         {
             _isAlone = true;
             return;
         }
 
         _depth++;
+        if (isConstructor)
+        {
+            VisitInitializers(method, isStatic: false);
+        }
+
         VisitCode(method);
         _depth--;
     }
@@ -133,11 +192,11 @@ internal sealed class SystemAccessReader
             return;
         }
 
-        _isAlone |= implementation.ContainingType.StaticConstructors.Any(static constructor => !constructor.IsImplicitlyDeclared);
+        VisitStaticConstructor(implementation.ContainingType);
         var declaration = implementation.DeclaringSyntaxReferences[0].GetSyntax(_cancellationToken);
         if (IsAutoAccessor(implementation, declaration))
         {
-            VisitAutoProperty((IPropertySymbol)implementation.AssociatedSymbol!);
+            VisitAutoProperty((IPropertySymbol)method.AssociatedSymbol!, declaration);
             return;
         }
 
@@ -152,23 +211,63 @@ internal sealed class SystemAccessReader
         foreach (var operation in body.DescendantsAndSelf())
         {
             Look(operation, method, model);
+            Find(operation.Syntax);
         }
     }
 
-    private void VisitAutoProperty(IPropertySymbol property)
+    private void VisitAutoProperty(IPropertySymbol property, SyntaxNode place)
     {
         if (property.IsStatic)
         {
-            _isAlone |= property.SetMethod != null;
-            _usesMemory |= SystemAccessTypes.HasMemory(property.Type);
-            VisitStatics(property.ContainingType);
+            UseStatic(
+                property.ContainingType,
+                property.Type,
+                canChange: property.SetMethod != null,
+                place);
+        }
+    }
+
+    private void UseStatic(
+        ITypeSymbol? owner,
+        ITypeSymbol? type,
+        bool canChange,
+        SyntaxNode place)
+    {
+        if (owner is not INamedTypeSymbol named || type == null)
+        {
+            _isAlone = true;
+            return;
+        }
+
+        var hasMemory = SystemAccessTypes.HasMemory(type);
+        _usesMemory |= hasMemory;
+        _isAlone |= canChange || SystemAccessTypes.HasItemsInline(type);
+        _usesStatic |= hasMemory || canChange || SystemAccessTypes.HasItemsInline(type);
+        Find(place);
+        VisitStatics(named);
+    }
+
+    private void VisitStaticConstructor(INamedTypeSymbol type)
+    {
+        var constructor = type.StaticConstructors.FirstOrDefault(static constructor => !constructor.IsImplicitlyDeclared);
+        if (constructor != null)
+        {
+            _isAlone = true;
+            _usesStatic = true;
+            Find(constructor.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(_cancellationToken));
         }
     }
 
     private void VisitStatics(INamedTypeSymbol type)
     {
-        if (!_visitedStatics.Add(type))
+        if (_isAlone || !_visitedStatics.Add(type))
         {
+            return;
+        }
+
+        if (IsTooMuch)
+        {
+            _isAlone = true;
             return;
         }
 
@@ -178,27 +277,30 @@ internal sealed class SystemAccessReader
             return;
         }
 
-        _isAlone |= type.StaticConstructors.Any(static constructor => !constructor.IsImplicitlyDeclared);
-        foreach (var initializer in SystemAccessOperations.GetInitializers(type, isStatic: true, _cancellationToken))
+        VisitStaticConstructor(type);
+        var constructor = type.StaticConstructors.FirstOrDefault();
+        if (constructor != null)
         {
-            VisitInitializer(initializer, type);
+            _depth++;
+            VisitInitializers(constructor, isStatic: true);
+            _depth--;
         }
     }
 
-    private void VisitInitializer(EqualsValueClauseSyntax initializer, INamedTypeSymbol type)
+    private void VisitInitializers(IMethodSymbol constructor, bool isStatic)
     {
-        var model = _compilation.GetSemanticModel(initializer.SyntaxTree);
-        var value = model.GetOperation(initializer.Value, _cancellationToken);
-        var caller = type.StaticConstructors.FirstOrDefault();
-        if (value == null || caller == null)
+        var initializers = SystemAccessOperations.GetInitializers(constructor.ContainingType, isStatic, _cancellationToken);
+        foreach (var initializer in initializers)
         {
-            _isAlone = true;
-            return;
-        }
-
-        foreach (var operation in value.DescendantsAndSelf())
-        {
-            Look(operation, caller, model);
+            var model = _compilation.GetSemanticModel(initializer.SyntaxTree);
+            var value = model.GetOperation(initializer, _cancellationToken);
+            _isAlone |= value == null;
+            Find(initializer);
+            foreach (var operation in value?.Descendants() ?? [])
+            {
+                Look(operation, constructor, model);
+                Find(operation.Syntax);
+            }
         }
     }
 
@@ -216,7 +318,6 @@ internal sealed class SystemAccessReader
                 Call(operation, Resolve(invocation.TargetMethod, caller));
                 break;
             case IObjectCreationOperation { Constructor: { } constructor } creation:
-                _isAlone |= IsOfThisProject(constructor) && SystemAccessOperations.HasInitializers(constructor.ContainingType, _cancellationToken);
                 Call(operation, Resolve(constructor, caller));
                 break;
             case IPropertyReferenceOperation reference:
@@ -259,9 +360,11 @@ internal sealed class SystemAccessReader
                 _isAlone |= !SystemAccessTypes.IsBelowEntities(indexer.IndexerSymbol.ContainingAssembly);
                 break;
             case IFieldReferenceOperation { Field: { IsStatic: true, IsConst: false } field }:
-                _isAlone |= !field.IsReadOnly;
-                _usesMemory |= SystemAccessTypes.HasMemory(field.Type);
-                VisitStatics(field.ContainingType);
+                UseStatic(
+                    Resolve(field.ContainingType, caller),
+                    Resolve(field.Type, caller),
+                    canChange: !field.IsReadOnly,
+                    operation.Syntax);
                 break;
             case IInvalidOperation invalid:
                 CallInvalid(invalid, model);
@@ -380,13 +483,19 @@ internal sealed class SystemAccessReader
 
     private void VisitImplementations(ITypeSymbol type)
     {
+        if (type is ITypeParameterSymbol)
+        {
+            _isAlone |= !IsCheckedByCaller(type);
+            return;
+        }
+
         if (type is not INamedTypeSymbol named)
         {
             _isAlone = true;
             return;
         }
 
-        if (named.TypeKind == TypeKind.Enum)
+        if (named.TypeKind == TypeKind.Enum || !_visitedArguments.Add(named))
         {
             return;
         }
@@ -439,12 +548,14 @@ internal sealed class SystemAccessReader
                 break;
             default:
                 _isAlone = true;
+                _usesEntities = true;
                 break;
         }
     }
 
     private void Add(IMethodSymbol method, SortedSet<string> types)
     {
+        _usesEntities = true;
         var type = method.TypeArguments.Length == 1 ? method.TypeArguments[0] : null;
         if (type is not INamedTypeSymbol named || !EntityTypeGenerator.IsClosed(named) || !_compilation.IsSymbolAccessibleWithin(named, _compilation.Assembly))
         {
@@ -483,14 +594,31 @@ internal sealed class SystemAccessReader
                 return parameter.Ordinal < caller.TypeArguments.Length ? caller.TypeArguments[parameter.Ordinal] : null;
             case ITypeParameterSymbol parameter:
                 return FindTypeArgument(parameter, caller.ContainingType);
-            case INamedTypeSymbol { TypeArguments.Length: > 0, IsTupleType: false } named when named.ContainingType is not { IsGenericType: true }:
-                var arguments = named.TypeArguments.Select(argument => Resolve(argument, caller)).ToArray();
-                return arguments.Any(static argument => argument is null) ? null : named.ConstructedFrom.Construct(arguments!);
+            case INamedTypeSymbol { IsGenericType: true, IsTupleType: false } named:
+                return ResolveGeneric(named, caller);
             case INamedTypeSymbol named:
                 return EntityTypeGenerator.IsClosed(named) ? named : null;
             default:
                 return type;
         }
+    }
+
+    private INamedTypeSymbol? ResolveGeneric(INamedTypeSymbol type, IMethodSymbol caller)
+    {
+        var definition = type.ConstructedFrom;
+        if (type.ContainingType is { IsGenericType: true })
+        {
+            var outer = Resolve(type.ContainingType, caller) as INamedTypeSymbol;
+            definition = outer?.GetTypeMembers(type.Name, type.Arity).Single();
+        }
+
+        var arguments = type.TypeArguments.Select(argument => Resolve(argument, caller)).ToArray();
+        if (definition == null || arguments.Any(static argument => argument is null))
+        {
+            return null;
+        }
+
+        return arguments.Length == 0 ? definition : definition.Construct(arguments!);
     }
 
     private static ITypeSymbol? FindTypeArgument(ITypeParameterSymbol parameter, INamedTypeSymbol? type)

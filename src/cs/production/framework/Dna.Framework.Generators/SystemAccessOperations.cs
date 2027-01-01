@@ -66,11 +66,6 @@ internal static class SystemAccessOperations
         OperationKind.VariableInitializer
     ];
 
-    public static bool HasInitializers(INamedTypeSymbol type, CancellationToken cancellationToken)
-    {
-        return type.TypeKind != TypeKind.Struct || GetInitializers(type, isStatic: false, cancellationToken).Any();
-    }
-
     public static IEnumerable<EqualsValueClauseSyntax> GetInitializers(
         INamedTypeSymbol type,
         bool isStatic,
@@ -78,7 +73,7 @@ internal static class SystemAccessOperations
     {
         return type.GetMembers()
             .Where(member => member.IsStatic == isStatic && member is not IFieldSymbol { IsConst: true })
-            .SelectMany(static member => member.DeclaringSyntaxReferences)
+            .SelectMany(GetDeclarations)
             .Select(reference => reference.GetSyntax(cancellationToken))
             .Select(static declaration => (declaration as VariableDeclaratorSyntax)?.Initializer ?? (declaration as PropertyDeclarationSyntax)?.Initializer)
             .OfType<EqualsValueClauseSyntax>();
@@ -103,6 +98,12 @@ internal static class SystemAccessOperations
             { Kind: OperationKind.None } => operation.Syntax is StackAllocArrayCreationExpressionSyntax or ImplicitStackAllocArrayCreationExpressionSyntax || model.GetSymbolInfo(operation.Syntax).Symbol is ITypeSymbol,
             _ => KnownKinds.Contains(operation.Kind)
         };
+    }
+
+    private static IEnumerable<SyntaxReference> GetDeclarations(ISymbol member)
+    {
+        var declarations = member.DeclaringSyntaxReferences;
+        return member.OriginalDefinition is IPropertySymbol { PartialImplementationPart: { } part } ? declarations.Concat(part.DeclaringSyntaxReferences) : declarations;
     }
 
     private static bool HasMethod(DeconstructionInfo deconstruction)
