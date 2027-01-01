@@ -22,7 +22,7 @@
     <ProjectReference Include="../Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
-    <ProjectReference Include="../Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
+    <ProjectReference Include="../Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
     <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />

@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../production/framework/Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
+    <ProjectReference Include="../../production/framework/Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
   </ItemGroup>
 
   <ItemGroup>

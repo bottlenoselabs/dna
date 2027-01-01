@@ -44,8 +44,8 @@
     <Project Path="production/framework/Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <Project Path="production/framework/Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <Project Path="production/framework/Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
-    <Project Path="production/framework/Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
     <Project Path="production/framework/Dna.Framework.Network/Dna.Framework.Network.csproj" />
+    <Project Path="production/framework/Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
     <Project Path="production/framework/Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
     <Project Path="production/framework/Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
     <Project Path="production/framework/Dna.Framework.Process/Dna.Framework.Process.csproj" />
@@ -98,7 +98,7 @@
     <Project Path="tests/Dna.Framework.Logs.Tests/Dna.Framework.Logs.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Maths.Tests/Dna.Framework.Maths.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Memory.Tests/Dna.Framework.Memory.Tests.csproj" />
-    <Project Path="tests/Dna.Framework.Multiplayer.Tests/Dna.Framework.Multiplayer.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Network.Multiplayer.Tests/Dna.Framework.Network.Multiplayer.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Network.Tests/Dna.Framework.Network.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Plugins.Tests/Dna.Framework.Plugins.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Process.Tests/Dna.Framework.Process.Tests.csproj" />
