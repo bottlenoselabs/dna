@@ -54,6 +54,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Dna.Framework.App.Tests" />
+    <InternalsVisibleTo Include="Dna.Studio.Plugin.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
   </ItemGroup>

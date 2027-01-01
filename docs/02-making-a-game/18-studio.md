@@ -23,6 +23,14 @@ A game answers these buttons, and can be shown in DNA Studio, when it gives DNA 
 App.UpdateClock(ref clock);
 ```
 
+For its performance, memory and entities, its project file also lists DNA Studio's [plugin](14-plugins.md), which a game built with .NET doesn't have:
+
+```xml
+<ItemGroup>
+  <Plugin Include="../../production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" Host="" />
+</ItemGroup>
+```
+
 **Capture Frame,** in the Assistant menu or with F1, takes the picture of a game that's shown in DNA Studio, and pauses the game. Claude gets the picture with your next message, unless you press **Remove**.
 
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.
@@ -44,6 +52,12 @@ The **Performance**, **Memory** and **Snapshots** tabs sit next to **Diagnostics
 - **Performance:** Toggle **Record** to start or stop the profiler, filter blocks by budget or short duration, and inspect frame time, blocks, jobs, and workers.
 - **Memory:** Inspect total memory usage, budget limits and peaks, the memory history plot, and per-allocator statistics.
 - **Snapshots:** See each [memory snapshot](01-game.md#memory-budgets) that the game saves, and tick one to see what's in it, or two to see what changed between them. They stay until another run saves its first.
+
+## Entities
+
+The **Entities** tab sits next to **Recordings** at the left of DNA Studio. While it is visible and a game started with **Play** is running, DNA Studio inspects the game's worlds, systems, singletons, tables, and paged entities, and can destroy an entity.
+
+It can't destroy one that [the game keeps](12-entities.md#making-and-changing-entities), or any in a multiplayer client or while the game records or replays.
 
 ## Recording and replaying
 

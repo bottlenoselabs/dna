@@ -286,6 +286,28 @@ public sealed unsafe class PluginTests
     }
 
     [Fact]
+    public void GivenAFileThatIsNotALibrary_WhenItIsLoaded_ThenTheErrorIsNotThatItIsMissing()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
+        string[] extensions = [".dll", ".dylib", ".so"];
+        Directory.CreateDirectory(folder);
+        foreach (var extension in extensions)
+        {
+            System.IO.File.WriteAllText(Path.Combine(folder, "PluginTests.Text" + extension), "text");
+        }
+
+        var plugin = default(PluginState);
+        var loaded = PluginLibrary.Load("PluginTests.Text"u8, ref plugin);
+
+        foreach (var extension in extensions)
+        {
+            System.IO.File.Delete(Path.Combine(folder, "PluginTests.Text" + extension));
+        }
+
+        Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
+    }
+
+    [Fact]
     public void WhenALibraryThatIsMissingUnnamedOrNamedTooLongIsLoaded_ThenItIsAnError()
     {
         var plugin = default(PluginState);
@@ -295,10 +317,10 @@ public sealed unsafe class PluginTests
         var longest = PluginLibrary.Load("PluginTests.MissingWith31Letters"u8[..31], ref plugin);
         var tooLong = PluginLibrary.Load("PluginTests.MissingWith32Letters"u8, ref plugin);
 
-        Assert.Equal(ErrorCode.NativeLibraryMissing, missing.Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, missing.Error.Code);
         Assert.Contains("Plugins/PluginTests.Missing", Utf8Strings.ToString(missing.Error), StringComparison.Ordinal);
         Assert.Equal(ErrorCode.OutOfRange, unnamed.Error.Code);
-        Assert.Equal(ErrorCode.NativeLibraryMissing, longest.Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, longest.Error.Code);
         Assert.Equal(ErrorCode.OutOfRange, tooLong.Error.Code);
     }
 

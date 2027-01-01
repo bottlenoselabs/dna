@@ -18,6 +18,8 @@ public readonly struct EntityTable
 
     public int Count => World.GetRowCount(_index);
 
+    public bool IsKept => World.IsTableKept(_index);
+
     public EntityBatch AllRows => new(this, 0, Count);
 
     internal int Index => _index;

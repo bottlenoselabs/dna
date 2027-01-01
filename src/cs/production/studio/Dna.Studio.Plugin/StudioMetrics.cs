@@ -1,7 +1,7 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Studio.Plugin;
 
 internal static class StudioMetrics
 {
@@ -179,6 +179,6 @@ internal static class StudioMetrics
 
     private static void WriteLine(ReadOnlySpan<byte> line)
     {
-        _ = ParentProgram.WriteOutput(line);
+        _ = StudioConnection.Write(line);
     }
 }

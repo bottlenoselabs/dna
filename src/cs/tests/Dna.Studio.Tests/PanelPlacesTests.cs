@@ -13,6 +13,7 @@ public sealed class PanelPlacesTests
         var places = PanelPlaces.Create();
 
         Assert.Equal(Panel.Recordings, places.FindShownPanel(StudioUiDock.Left));
+        Assert.Equal(StudioUiDock.Left, places.Entities.Dock);
         Assert.Equal(Panel.Assistant, places.FindShownPanel(StudioUiDock.Right));
         Assert.Equal(StudioUiDock.Right, places.Sound.Dock);
         Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Bottom));
@@ -33,6 +34,7 @@ public sealed class PanelPlacesTests
     {
         var places = PanelPlaces.Create();
         places.Assistant.IsOpen = false;
+        places.Entities.IsOpen = false;
         places.Recordings.Dock = StudioUiDock.Right;
         places.Recordings.IsOpen = isRecordingsOpen;
         places.Right.ActivePanel = (Panel)active;
@@ -46,6 +48,7 @@ public sealed class PanelPlacesTests
     {
         var places = PanelPlaces.Create();
         places.Assistant.IsOpen = false;
+        places.Entities.IsOpen = false;
         places.Recordings.Dock = StudioUiDock.Right;
         places.Right.ActivePanel = Panel.Recordings;
         places.Sound.IsOpen = false;

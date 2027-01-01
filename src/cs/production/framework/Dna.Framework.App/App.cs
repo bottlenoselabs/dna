@@ -161,6 +161,7 @@ public static class App
         return isBegun;
     }
 
+    [EndsRef]
     public static void UpdateClock(ref StepClock clock)
     {
         StudioConnection.Update(ref clock);

@@ -1,0 +1,12 @@
+<Project>
+
+  <Import Project="../../../build/Plugin/Sdk.props" />
+
+  <PropertyGroup>
+    <AssemblyName>Dna.Studio.Plugin</AssemblyName>
+    <RootNamespace>bottlenoselabs.Dna.Studio.Plugin</RootNamespace>
+  </PropertyGroup>
+
+  <Import Project="../../../build/Plugin/Sdk.targets" />
+
+</Project>

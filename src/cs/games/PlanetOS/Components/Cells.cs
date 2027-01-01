@@ -64,6 +64,7 @@ internal readonly struct Cells
 
         heights.Destroy();
         centers.Destroy();
+        world.KeepEntities<Ground>();
         var query = world.Query<Ground>();
         var cells = default(Cells);
         foreach (var table in query)

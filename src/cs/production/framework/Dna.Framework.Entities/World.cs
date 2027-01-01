@@ -100,6 +100,12 @@ public readonly struct World
         return State.CreateEntity(kind);
     }
 
+    public void KeepEntities<T>()
+        where T : unmanaged
+    {
+        State.KeepEntities(EntityComponentIndex<T>.Value);
+    }
+
     public void Set<T>(in T value)
         where T : unmanaged
     {

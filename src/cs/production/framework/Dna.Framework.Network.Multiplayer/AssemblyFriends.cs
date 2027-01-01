@@ -9,3 +9,4 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Studio.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Game.Tests")]
+[assembly: InternalsVisibleTo("Dna.Studio.Plugin.Tests")]

@@ -12,5 +12,6 @@ internal enum Panel
     Diagnostics,
     Performance,
     Memory,
-    Snapshots
+    Snapshots,
+    Entities
 }

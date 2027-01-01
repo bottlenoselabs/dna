@@ -351,6 +351,7 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
         var view = default(GameView);
         var hotReload = default(HotReload);
         var metrics = default(GameMetrics);
+        var entities = default(GameEntities);
 
         var isTold = SpinWait.SpinUntil(
             () =>
@@ -362,6 +363,7 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
                     ref hotReload,
                     ref metrics,
                     ref _list,
+                    ref entities,
                     default,
                     DateTime.Now);
                 return !_list.Snapshots.IsEmpty;
