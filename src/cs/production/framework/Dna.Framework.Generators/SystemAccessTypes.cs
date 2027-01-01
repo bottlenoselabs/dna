@@ -21,6 +21,7 @@ internal static class SystemAccessTypes
         FrameworkAssemblyPrefix + "Logs",
         FrameworkAssemblyPrefix + "Maths",
         FrameworkAssemblyPrefix + "Memory",
+        FrameworkAssemblyPrefix + "Spans",
         FrameworkAssemblyPrefix + "Strings"
     ];
 

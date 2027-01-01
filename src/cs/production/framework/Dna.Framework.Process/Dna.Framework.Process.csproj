@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
+    <ProjectReference Include="../Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../../native/Dna.Native/Dna.Native.csproj" />
   </ItemGroup>

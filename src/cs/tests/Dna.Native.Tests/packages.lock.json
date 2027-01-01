@@ -135,6 +135,12 @@
       "bottlenoselabs.Dna.Framework.Platform": {
         "type": "Project"
       },
+      "bottlenoselabs.Dna.Framework.Spans": {
+        "type": "Project",
+        "dependencies": {
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )"
+        }
+      },
       "bottlenoselabs.Dna.Framework.Text": {
         "type": "Project",
         "dependencies": {
@@ -146,6 +152,7 @@
         "dependencies": {
           "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Platform": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Spans": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
         }
       }

@@ -30,6 +30,7 @@ public sealed class ProfilerTests : IDisposable
         Assert.True(isInTheGamesSettings);
         Assert.True(isEnabled);
         Assert.True(Profiler.IsEnabled);
+        Assert.Equal(Profiler.IsEnabledSwitch, FeatureSwitches.IsEnabledProfilerName);
         Assert.Contains($"_DnaZeroFeature Include=\"{Profiler.IsEnabledSwitch}=$(IsEnabledProfiler)\"", targets, StringComparison.Ordinal);
     }
 

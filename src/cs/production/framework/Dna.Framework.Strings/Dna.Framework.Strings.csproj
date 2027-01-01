@@ -17,6 +17,7 @@
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <ProjectReference Include="../Dna.Framework.Process/Dna.Framework.Process.csproj" />
+    <ProjectReference Include="../Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
   </ItemGroup>
 

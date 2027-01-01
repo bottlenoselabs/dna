@@ -14,8 +14,6 @@ internal static class TargetPlatform
     public const string IsWindowsSwitch = "bottlenoselabs.Dna.Framework.IsWindows";
     public const string IsZeroCSharpSwitch = "bottlenoselabs.Dna.Framework.IsZeroCSharp";
 
-    private static readonly bool IsZeroCSharpValue = AppContext.TryGetSwitch(IsZeroCSharpSwitch, out var isEnabled) && isEnabled;
-
     [FeatureSwitchDefinition(IsBrowserSwitch)]
     [SupportedOSPlatformGuard("browser")]
     public static bool IsBrowser => OperatingSystem.IsBrowser();
@@ -33,7 +31,7 @@ internal static class TargetPlatform
     public static bool IsWindows => OperatingSystem.IsWindows();
 
     [FeatureSwitchDefinition(IsZeroCSharpSwitch)]
-    public static bool IsZeroCSharp => IsZeroCSharpValue;
+    public static bool IsZeroCSharp => FeatureSwitches.IsZeroCSharp;
 
     [SupportedOSPlatformGuard("linux")]
     [SupportedOSPlatformGuard("macos")]

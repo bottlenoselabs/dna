@@ -25,6 +25,7 @@
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
     <ProjectReference Include="../Dna.Framework.Profiler/Dna.Framework.Profiler.csproj" />
+    <ProjectReference Include="../Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
   </ItemGroup>
 

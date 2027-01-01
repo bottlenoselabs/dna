@@ -17,10 +17,6 @@
     <MinimumLogLevel>Info</MinimumLogLevel>
   </PropertyGroup>
 
-  <ItemGroup Condition=" '$(IsZeroCSharp)' != 'true' ">
-    <Compile Remove="AppContextExtensions.cs" />
-  </ItemGroup>
-
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
     <Compile Remove="FilesDotNetTests.cs" />
     <Compile Remove="ListFilesDotNetTests.cs" />
