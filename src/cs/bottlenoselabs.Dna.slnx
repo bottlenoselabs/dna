@@ -27,6 +27,7 @@
     <Project Path="production/framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <Project Path="production/framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <Project Path="production/framework/Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
+    <Project Path="production/framework/Dna.Framework.Bytes/Dna.Framework.Bytes.csproj" />
     <Project Path="production/framework/Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <Project Path="production/framework/Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <Project Path="production/framework/Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
@@ -82,6 +83,7 @@
     <Project Path="tests/Dna.Framework.App.Tests/Dna.Framework.App.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Assets.Tests/Dna.Framework.Assets.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />
+    <Project Path="tests/Dna.Framework.Bytes.Tests/Dna.Framework.Bytes.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Colors.Tests/Dna.Framework.Colors.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Display.Tests/Dna.Framework.Display.Tests.csproj" />

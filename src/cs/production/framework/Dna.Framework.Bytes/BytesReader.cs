@@ -40,7 +40,7 @@ internal ref struct BytesReader
             number |= (ulong)(part & 0x7F) << shift;
             if (part < 0x80)
             {
-                return number;
+                return IsPastEnd ? 0 : number;
             }
         }
 
