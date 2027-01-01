@@ -17,6 +17,7 @@ public sealed partial class RendererTests : IDisposable
     private const uint Green = 0xFF00FF00;
     private const uint Blue = 0xFFFF0000;
     private const uint White = 0xFFFFFFFF;
+    private const uint HalfRed = 0x800000FF;
     private const uint HalfGreen = 0x8000FF00;
     private const uint HalfBlue = 0x80FF0000;
     private const uint Nothing = 0x00000000;
@@ -216,6 +217,44 @@ public sealed partial class RendererTests : IDisposable
         _ = _world.CreateEntity().Set(Transform.Identity).Set(later);
 
         Assert.All(Draw(), static pixel => AssertNear(0xFF804000, pixel));
+    }
+
+    [Fact]
+    public void GivenASpriteBehindOneThatAdds_WhenTheyAreDrawn_ThenItGetsBrighter()
+    {
+        InitializeOrSkip(default);
+        var behind = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
+        var light = CreateGlass(HalfGreen) with { Blend = GpuBlend.Add };
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(light);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(behind);
+
+        Assert.All(Draw(), static pixel => AssertNear(0xFF0080FF, pixel));
+    }
+
+    [Fact]
+    public void GivenGlassBetweenTwoLights_WhenTheyAreDrawn_ThenItDimsOnlyTheOneBehindIt()
+    {
+        InitializeOrSkip(default);
+        var near = CreateGlass(HalfRed) with { Blend = GpuBlend.Add };
+        var glass = CreateGlass(HalfBlue);
+        var far = CreateGlass(HalfGreen) with { Blend = GpuBlend.Add };
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 3 }).Set(near);
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 2 }).Set(glass);
+        _ = _world.CreateEntity().Set(Transform.Identity with { Depth = 1 }).Set(far);
+
+        Assert.All(Draw(), static pixel => AssertNear(0xFF804080, pixel));
+    }
+
+    [Fact]
+    public void GivenALightAndGlassWithTheSameDepth_WhenTheyAreDrawn_ThenTheLightIsOnTop()
+    {
+        InitializeOrSkip(default);
+        var light = CreateGlass(HalfGreen) with { Blend = GpuBlend.Add };
+        var glass = CreateGlass(HalfBlue);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(light);
+        _ = _world.CreateEntity().Set(Transform.Identity).Set(glass);
+
+        Assert.All(Draw(), static pixel => AssertNear(0xFF808000, pixel));
     }
 
     [Fact]

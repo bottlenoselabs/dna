@@ -173,13 +173,14 @@ internal static partial class GpuBackendVulkan
             {
                 ColorWriteMask = AllColorChannels
             };
-            if (options.Blend == GpuBlend.Alpha)
+            if (options.Blend != GpuBlend.None)
             {
+                var destinationFactor = options.Blend == GpuBlend.Add ? BlendFactorOne : BlendFactorOneMinusSourceAlpha;
                 blendAttachment.BlendEnable = 1;
                 blendAttachment.SourceColorBlendFactor = BlendFactorSourceAlpha;
-                blendAttachment.DestinationColorBlendFactor = BlendFactorOneMinusSourceAlpha;
+                blendAttachment.DestinationColorBlendFactor = destinationFactor;
                 blendAttachment.SourceAlphaBlendFactor = BlendFactorOne;
-                blendAttachment.DestinationAlphaBlendFactor = BlendFactorOneMinusSourceAlpha;
+                blendAttachment.DestinationAlphaBlendFactor = destinationFactor;
             }
 
             var colorBlend = new VkPipelineColorBlendStateCreateInfo

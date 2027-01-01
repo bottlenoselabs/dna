@@ -13,6 +13,8 @@ public readonly struct WorldFrameDrawer
 
     internal GpuRenderPipeline BlendedPipeline { get; init; }
 
+    internal GpuRenderPipeline AddedPipeline { get; init; }
+
     internal GpuRenderPipeline TileMapPipeline { get; init; }
 
     internal ulong SamplerId { get; init; }
@@ -48,7 +50,7 @@ public readonly struct WorldFrameDrawer
         DrawTileMaps(commands);
         if (order.IsAlive)
         {
-            DrawSprites(commands, BlendedPipeline, order.GetGpuSpan(CutOutCount, SpriteCount - CutOutCount));
+            DrawBlendedSprites(commands, order);
         }
     }
 
@@ -113,6 +115,24 @@ public readonly struct WorldFrameDrawer
         }
 
         return glowingCount;
+    }
+
+    private void DrawBlendedSprites(GpuCommands commands, GpuArray<uint> order)
+    {
+        ReadOnlySpan<ulong> keys = Keys.AsSpan()[..SpriteCount];
+        var start = CutOutCount;
+        while (start < SpriteCount)
+        {
+            var isAdded = DrawKey.IsAdded(keys[start]);
+            var end = start + 1;
+            while (end < SpriteCount && DrawKey.IsAdded(keys[end]) == isAdded)
+            {
+                end++;
+            }
+
+            DrawSprites(commands, isAdded ? AddedPipeline : BlendedPipeline, order.GetGpuSpan(start, end - start));
+            start = end;
+        }
     }
 
     private void DrawSprites(

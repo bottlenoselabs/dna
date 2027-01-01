@@ -54,7 +54,7 @@ var turretInWorld = turret.Get<WorldTransform>().Matrix.Translation;
 - **A child's depth is added to its parent's.** A turret with a depth of 1 is one above its ship.
 - **A layer is an entity** with a `Transform`, whose children are what's on it. Give layers depths that are far apart, such as 0 for the background and 1,000 for the characters. Moving, hiding or destroying the layer does the same to everything on it.
 - **Depths go from -8,388,608 to 8,388,607.** A depth past either end is drawn as that end.
-- **Of two sprites with the same depth,** the one whose entity has the higher [`Slot`](12-entities.md#making-and-changing-entities) is on top. Give them different depths where it matters.
+- **Of two sprites with the same depth and [`Blend`](#sprites),** the one whose entity has the higher [`Slot`](12-entities.md#making-and-changing-entities) is on top. Give them different depths where it matters.
 - **A tile map has one depth,** for all its tiles. A sprite with the same depth as a tile map is on top of it. Give tile maps that cover each other different depths.
 
 ### Layers that scroll at their own speed
@@ -91,7 +91,10 @@ var player = world.CreateEntity().Set(Transform.Create(position)).Set(frame);
 - **`Sprite.Create`** takes an image. For a part of it, it takes the part's top left corner and its size, in the image's pixels.
 - **`Size`** is how wide and high the sprite is, in the world's units, before its transform's scale. `Create` makes it the size of the image, or of the part.
 - **Its middle is where its entity is.** For a sprite that turns around another point, such as a door around its hinge, make it the child of an entity at that point.
-- **`Blend`** is `GpuBlend.None` for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole. With `GpuBlend.Alpha`, each pixel is mixed with what's behind it by its alpha, for glass, smoke and soft edges. Blended sprites cost more.
+- **`Blend`** is how it's drawn over what's behind it. Sprites that aren't cut out cost more:
+  - `GpuBlend.None` is for a cut-out sprite: a pixel whose alpha is under a half isn't drawn, and the others are drawn whole.
+  - `GpuBlend.Alpha` mixes each pixel with what's behind it by its alpha, for glass, smoke and soft edges.
+  - `GpuBlend.Add` makes what's behind it brighter, for light, such as sparks.
 - **Sprites with different images are drawn together,** so there's no need to put images on one sheet to draw fast.
 - **A sprite without an image,** such as a `default` one, isn't drawn. Don't destroy a texture while a sprite that's drawn still has its image.
 - **A sprite is drawn once its entity has a `WorldTransform`,** which is after the first `world.Progress()` since it was made.

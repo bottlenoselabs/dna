@@ -14,6 +14,7 @@ public sealed class BlendTests : IDisposable
     private static readonly Vector4 HalfRed = new(1, 0, 0, 0.5f);
     private static readonly Vector4 HalfWhite = new(1, 1, 1, 0.5f);
     private static readonly Color Blue = new(0, 0, 255);
+    private static readonly Color ClearBlue = new(0, 0, 255, 64);
     private static readonly Color Black = new(0, 0, 0);
 
     public void Dispose()
@@ -30,6 +31,17 @@ public sealed class BlendTests : IDisposable
         Assert.Equal(0, pixel[1]);
         Assert.InRange(pixel[2], 127, 128);
         Assert.Equal(255, pixel[3]);
+    }
+
+    [Fact]
+    public void GivenAPipelineThatAdds_WhenItDraws_ThenItsColorIsAddedToTheRenderTargetsByItsAlpha()
+    {
+        var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.Add, HalfRed, ClearBlue);
+
+        Assert.InRange(pixel[0], 127, 128);
+        Assert.Equal(0, pixel[1]);
+        Assert.Equal(255, pixel[2]);
+        Assert.InRange(pixel[3], 191, 192);
     }
 
     [Fact]

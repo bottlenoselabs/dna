@@ -190,6 +190,7 @@ var renderPass = new GpuRenderPass
 A pipeline replaces the colors that are in the render target. With `Blend` in its options, it mixes its colors with them:
 
 - **`GpuBlend.Alpha`** mixes by the alpha that the fragment shader returns: 1 covers what's there, 0 leaves it, and 0.5 is half of each. The shader returns its color as it is, not multiplied by its alpha.
+- **`GpuBlend.Add`** adds its color, times its alpha, to what's there, for light, such as fire.
 - **The order matters.** What's drawn later mixes with what was drawn before it, so draw what you can see through last, from far to near.
 
 ## Back faces
