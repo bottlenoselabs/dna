@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed unsafe class AudioMixerTests : IDisposable
+public sealed class AudioMixerTests : IDisposable
 {
     private const int Mono = 1;
     private const int Stereo = 2;
@@ -181,9 +181,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
     [Fact]
     public void GivenALoudSoundThatEnded_WhenAQuietOneGoesOn_ThenItsVolumeComesBackSlowly()
     {
-        var quiet = new short[AudioMixer.SamplesPerSecond];
-        Array.Fill(quiet, Quarter);
-        _mixer.Play(Create(Mono, quiet), Vector2.One);
+        _mixer.Play(Create(Mono, TestSound.Repeat(Quarter, AudioMixer.SamplesPerSecond)), Vector2.One);
         _mixer.Play(Create(Mono, Loudest), new Vector2(4));
 
         var mix = Mix(AudioMixer.SamplesPerSecond);
@@ -221,9 +219,7 @@ public sealed unsafe class AudioMixerTests : IDisposable
 
     private SoundSamples* CreateLong(short sample)
     {
-        var samples = new short[LongSampleCount];
-        Array.Fill(samples, sample);
-        return Create(Mono, samples);
+        return Create(Mono, TestSound.Repeat(sample, LongSampleCount));
     }
 
     private SoundSamples* Create(int channelCount, params short[] samples)

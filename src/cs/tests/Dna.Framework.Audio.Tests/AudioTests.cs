@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -289,10 +288,10 @@ public sealed class AudioTests : IDisposable
         AssertDamaged(cooked[..7]);
         AssertDamaged(cooked[..^1]);
         AssertDamaged([.. cooked, 0]);
-        AssertDamaged(CreateHeader(1, 0));
-        AssertDamaged(CreateHeader(0, 1));
-        AssertDamaged([.. CreateHeader(3, 1), 0, 0, 0, 0, 0, 0]);
-        AssertDamaged(CreateHeader(2, int.MaxValue));
+        AssertDamaged(TestSound.CreateHeader(1, 0));
+        AssertDamaged(TestSound.CreateHeader(0, 1));
+        AssertDamaged([.. TestSound.CreateHeader(3, 1), 0, 0, 0, 0, 0, 0]);
+        AssertDamaged(TestSound.CreateHeader(2, int.MaxValue));
         Assert.True(Sound.ReadFromFile("missing.sound"u8).IsError);
     }
 
@@ -307,22 +306,14 @@ public sealed class AudioTests : IDisposable
         Assert.Equal(ErrorCode.OutOfRange, Read(Cook(1, Quarter)).Error.Code);
     }
 
-    private static byte[] CreateHeader(int channelCount, int sampleCount)
-    {
-        var header = new byte[2 * sizeof(int)];
-        BinaryPrimitives.WriteInt32LittleEndian(header, channelCount);
-        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(sizeof(int)), sampleCount);
-        return header;
-    }
-
     private static byte[] Cook(int channelCount, params short[] samples)
     {
-        return [.. CreateHeader(channelCount, samples.Length / channelCount), .. samples.SelectMany(BitConverter.GetBytes)];
+        return TestSound.Cook(channelCount, samples);
     }
 
     private static byte[] CookLong(short sample)
     {
-        return Cook(1, [.. Enumerable.Repeat(sample, LongSampleCount)]);
+        return Cook(1, TestSound.Repeat(sample, LongSampleCount));
     }
 
     private static float[] Mix(int sampleCount)

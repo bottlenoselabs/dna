@@ -5,23 +5,23 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal sealed class TestCookedAssets : IDisposable
 {
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
-
-    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("dna-cooked-");
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
+    private readonly TestCookedAssetsFile _file;
 
     public TestCookedAssets()
     {
-        System.IO.File.WriteAllText(CookedAssetsFile, _folder.FullName + Path.DirectorySeparatorChar);
+        _ = Directory.CreateDirectory(_folder);
+        _file = new TestCookedAssetsFile(_folder + Path.DirectorySeparatorChar);
     }
 
     public void Dispose()
     {
-        System.IO.File.Delete(CookedAssetsFile);
-        _folder.Delete(true);
+        _file.Dispose();
+        Directory.Delete(_folder, true);
     }
 
     public void Write(string name, ReadOnlySpan<byte> bytes)
     {
-        System.IO.File.WriteAllBytes(Path.Combine(_folder.FullName, name), bytes);
+        DotNetFile.WriteAllBytes(Path.Combine(_folder, name), bytes);
     }
 }
