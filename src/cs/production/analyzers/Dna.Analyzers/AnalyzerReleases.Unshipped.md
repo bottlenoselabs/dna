@@ -14,5 +14,6 @@ DnaPlatform0001 | bottlenoselabs.Dna.Platform | Warning | PlatformFileAnalyzer: 
 DnaPlatform0002 | bottlenoselabs.Dna.Platform | Warning | NativeFunctionAnalyzer: a native function that's declared outside Dna.Native, tests and scripts
 DnaTesting0001 | bottlenoselabs.Dna.Testing | Warning | TestNameAnalyzer: a test whose name doesn't say Given, When and Then
 DnaTesting0002 | bottlenoselabs.Dna.Testing | Warning | CollectionDefinitionAnalyzer: a collection of tests that runs at the same time as others
+DnaTesting0003 | bottlenoselabs.Dna.Testing | Warning | PublicTestAnalyzer: a test that isn't public, which Zero C# never runs
 DnaZeroCSharp0001 | bottlenoselabs.Dna.ZeroCSharp | Warning | ReturnedFunctionPointerAnalyzer: a method that returns a managed function pointer
 DnaZeroCSharp0002 | bottlenoselabs.Dna.ZeroCSharp | Warning | ThreadStaticFieldAnalyzer: a [ThreadStatic] field used in a function that can be inlined

@@ -200,16 +200,16 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Theory]
-    [InlineData(ProfilerStage.Input, "Input3.00msWhataplayerpressed")]
-    [InlineData(ProfilerStage.Update, "Update9.00msThegame'ssystems")]
-    [InlineData(ProfilerStage.Draw, "Draw2.00msWritesthecommands")]
-    [InlineData(ProfilerStage.Gpu, "GPU5.00msRunsthecommands")]
-    internal void WhenAStageIsSelected_ThenWhatItIsIsWrittenAndItIsOutlined(ProfilerStage stage, string text)
+    [InlineData((int)ProfilerStage.Input, "Input3.00msWhataplayerpressed")]
+    [InlineData((int)ProfilerStage.Update, "Update9.00msThegame'ssystems")]
+    [InlineData((int)ProfilerStage.Draw, "Draw2.00msWritesthecommands")]
+    [InlineData((int)ProfilerStage.Gpu, "GPU5.00msRunsthecommands")]
+    public void WhenAStageIsSelected_ThenWhatItIsIsWrittenAndItIsOutlined(int stage, string text)
     {
         InitializeOrSkip();
         ShowStages();
 
-        SelectStage(stage);
+        SelectStage((ProfilerStage)stage);
         ShowAgain();
 
         Assert.Contains(text, ReadText(), StringComparison.Ordinal);
@@ -217,15 +217,15 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Theory]
-    [InlineData(ProfilerStage.Input, 1, 7)]
-    [InlineData(ProfilerStage.GpuWait, 0.5, 21)]
-    [InlineData(ProfilerStage.ScreenWait, 2, 21)]
-    [InlineData(ProfilerStage.Update, 8, 21)]
-    [InlineData(ProfilerStage.Draw, 13, 35)]
-    [InlineData(ProfilerStage.Gpu, 18, 49)]
-    [InlineData(ProfilerStage.None, 8, 49)]
-    internal void WhenAStageIsClicked_ThenItIsSelected(
-        ProfilerStage stage,
+    [InlineData((int)ProfilerStage.Input, 1, 7)]
+    [InlineData((int)ProfilerStage.GpuWait, 0.5, 21)]
+    [InlineData((int)ProfilerStage.ScreenWait, 2, 21)]
+    [InlineData((int)ProfilerStage.Update, 8, 21)]
+    [InlineData((int)ProfilerStage.Draw, 13, 35)]
+    [InlineData((int)ProfilerStage.Gpu, 18, 49)]
+    [InlineData((int)ProfilerStage.None, 8, 49)]
+    public void WhenAStageIsClicked_ThenItIsSelected(
+        int stage,
         double milliseconds,
         float top)
     {
@@ -234,7 +234,7 @@ public sealed partial class DevUiTimeHistoryTests
 
         _ = Click(new Vector2(GetTracksLeft() + (float)(milliseconds * GetTracksWidth() / (20 * 1.02f)), DevUi.State.Layout.Tracks.Position.Y + top));
 
-        Assert.Equal(stage, DevUi.State.TimeHistory.SelectedStage);
+        Assert.Equal((ProfilerStage)stage, DevUi.State.TimeHistory.SelectedStage);
         Assert.False(DevUi.State.TimeHistory.IsBlockSelected);
     }
 

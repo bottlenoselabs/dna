@@ -163,11 +163,12 @@ public sealed class CookerTests : IDisposable
     }
 
     [Theory]
-    [InlineData(GpuApi.Metal)]
-    [InlineData(GpuApi.Vulkan)]
-    [InlineData(GpuApi.WebGpu)]
-    internal void WhenThePathsToHashOfAShaderAreRead_ThenTheFileItIncludesIsOneOfThem(GpuApi gpuApi)
+    [InlineData((int)GpuApi.Metal)]
+    [InlineData((int)GpuApi.Vulkan)]
+    [InlineData((int)GpuApi.WebGpu)]
+    public void WhenThePathsToHashOfAShaderAreRead_ThenTheFileItIncludesIsOneOfThem(int api)
     {
+        var gpuApi = (GpuApi)api;
         var paths = Cooker.GetPathsToHash("a.slang", RawAssetKind.Shader, gpuApi);
 
         Assert.Equal(["a.slang", ShaderCooker.GetIncludePath(gpuApi)], paths);
