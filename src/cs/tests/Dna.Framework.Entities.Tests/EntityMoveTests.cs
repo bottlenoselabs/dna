@@ -318,7 +318,11 @@ public sealed class EntityMoveTests : IDisposable
         where T : unmanaged
     {
         var filled = default(T);
-        MemoryMarshal.AsBytes(new Span<T>(ref filled)).Fill(value);
+        unsafe
+        {
+            MemoryMarshal.AsBytes(new Span<T>(ref filled)).Fill(value);
+        }
+
         return filled;
     }
 

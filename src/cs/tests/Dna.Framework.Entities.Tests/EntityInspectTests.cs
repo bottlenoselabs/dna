@@ -112,7 +112,7 @@ public sealed class EntityInspectTests : IDisposable
         Assert.Equal("RecordingSystem", Encoding.UTF8.GetString(_world.GetSystemName(0).AsUtf8()));
         Assert.Equal(SystemPhase.PostUpdate, _world.GetSystemPhase(0));
         Assert.Empty(TestFieldEditor.EditedFields);
-        Assert.Contains("DestroyCount: int*", TestFieldEditor.ShownFields);
+        Assert.Contains("DestroyCount: nint", TestFieldEditor.ShownFields);
     }
 
     [Fact]

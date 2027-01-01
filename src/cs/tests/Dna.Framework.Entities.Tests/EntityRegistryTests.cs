@@ -1,13 +1,12 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class EntityRegistryTests : IDisposable
+public sealed class EntityRegistryTests : IDisposable
 {
     private readonly TestEntityRegistry _saved;
 
@@ -17,7 +16,16 @@ public sealed unsafe class EntityRegistryTests : IDisposable
         _saved = TestEntityRegistry.CreateCopy();
     }
 
-    private static ref EntityRegistryState Game => ref *EntityRegistry.Current;
+    private static ref EntityRegistryState Game
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *EntityRegistry.Current;
+            }
+        }
+    }
 
     public void Dispose()
     {
@@ -227,13 +235,14 @@ public sealed unsafe class EntityRegistryTests : IDisposable
         var build = TestEntityRegistry.CreateBuild<NumberedGameLibrary<NumberedSystem>>();
         _ = WorldList.Count;
         var game = Memory.SharedRegistryAddress;
-        var emptyGame = NativeMemory.AllocZeroed((nuint)sizeof(MemorySharedRegistry));
-        AttachSharedRegistry((nint)emptyGame);
+        var emptyGame = Memory.Allocator.Allocate<MemorySharedRegistry>(1);
+        emptyGame.Bytes.Clear();
+        AttachSharedRegistry((nint)emptyGame.Address);
 
         var result = Game.Take(build.State);
         var componentCount = EntityComponents.Count;
         AttachSharedRegistry(game);
-        NativeMemory.Free(emptyGame);
+        Memory.Allocator.Free(emptyGame);
 
         Assert.False(result.IsError);
         Assert.Equal(World.MaximumComponentCount, componentCount);
@@ -513,7 +522,7 @@ public sealed unsafe class EntityRegistryTests : IDisposable
 
         AssertIsError(result, message);
         Assert.Equal(componentCount, EntityComponents.Count);
-        Assert.True(before.IsSameAs(EntityRegistry.Current));
+        Assert.True(before.IsSameAsCurrent());
         before.Destroy();
         build.Destroy();
     }

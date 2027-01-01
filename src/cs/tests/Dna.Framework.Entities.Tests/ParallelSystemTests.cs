@@ -256,9 +256,7 @@ public sealed class ParallelSystemTests : IDisposable
 
     private static long CountAllocations()
     {
-        var statistics = new MemoryAllocatorStatistics[Memory.AllocatorCount];
-        var count = Memory.GetStatistics(statistics);
-        return statistics.Take(count).Single(static allocator => allocator.Name == new StringInline("Parallel"u8)).AllocationCount;
+        return TestStatistics.Get("Parallel"u8).AllocationCount;
     }
 
     private Entity[] CreateMoving(int count)

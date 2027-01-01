@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed unsafe class WorldBytesTests : IDisposable
+public sealed class WorldBytesTests : IDisposable
 {
     private const int EntityCount = 20;
     private const int MostBytes = 256 * 1024;
@@ -87,7 +87,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Write(bytes);
 
         Assert.Equal(bytes.Capacity, bytes.Count);
-        Assert.Equal([1, 2, 3], bytes.AsSpan()[..3].ToArray());
+        Assert.Equal<byte>([1, 2, 3], bytes.AsSpan()[..3].ToArray());
         AddSystems(_read);
         Assert.False(_read.Read(bytes.AsSpan()[3..]).IsError);
         Assert.Equal(_written.GetStateHash(), _read.GetStateHash());
@@ -105,7 +105,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Write(bytes);
 
         Assert.Contains("with room for", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-        Assert.Equal([1], bytes.AsSpan().ToArray());
+        Assert.Equal<byte>([1], bytes.AsSpan().ToArray());
         bytes.Destroy();
     }
 
@@ -263,9 +263,11 @@ public sealed unsafe class WorldBytesTests : IDisposable
     {
         _ = _written.CreateEntity().Set(new TestPosition { X = 1 }).Set(new TestSpeed { Value = 2 });
         _written.Write(_bytes);
-        var types = MemoryMarshal.Cast<byte, WorldBytesType>(_bytes.AsSpan().Slice(sizeof(WorldBytesHeader), 2 * sizeof(WorldBytesType)));
-        (types[0], types[1]) = (types[1], types[0]);
-        var tables = sizeof(WorldBytesHeader) + (types.Length * sizeof(WorldBytesType)) + (2 * sizeof(uint));
+        var first = Read<WorldBytesType>(sizeof(WorldBytesHeader));
+        var second = Read<WorldBytesType>(sizeof(WorldBytesHeader) + sizeof(WorldBytesType));
+        Write(sizeof(WorldBytesHeader), second);
+        Write(sizeof(WorldBytesHeader) + sizeof(WorldBytesType), first);
+        var tables = sizeof(WorldBytesHeader) + (2 * sizeof(WorldBytesType)) + (2 * sizeof(uint));
         var numberOfFirstTable = tables + (2 * sizeof(WorldBytesTable));
         var numbersOfSecondTable = numberOfFirstTable + sizeof(int) + sizeof(WorldBytesTable);
         SwapNumber(numberOfFirstTable);
@@ -288,13 +290,13 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Set(new TestTarget { Entity = _written.CreateEntity() });
         _written.Write(_bytes);
         var numbers = sizeof(WorldBytesHeader) + (2 * sizeof(WorldBytesType));
-        var isSpeedFirst = MemoryMarshal.Read<int>(_bytes.AsSpan()[^(sizeof(int) + entityBytes)..]) == 2;
+        var isSpeedFirst = Read<int>(_bytes.Count - sizeof(int) - entityBytes) == 2;
         SwapNumber(numbers);
         SwapNumber(numbers + sizeof(int));
         var data = _bytes.AsSpan()[^(sizeof(int) + entityBytes)..].ToArray();
         var firstLength = isSpeedFirst ? sizeof(int) : entityBytes;
         byte[] swapped = [.. data[firstLength..], .. data[..firstLength]];
-        swapped.CopyTo(_bytes.AsSpan()[^swapped.Length..]);
+        swapped.AsSpan().CopyTo(_bytes.AsSpan()[^swapped.Length..]);
         Rehash();
 
         Assert.False(_read.Read(_bytes.AsSpan()).IsError);
@@ -342,7 +344,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
         _written.Write(_bytes);
         Assert.Equal(0, _written.Query<TestOnlyAskedFor>().Count);
         var type = new WorldBytesType(EntityComponents.GetNameHash(EntityComponentIndex<TestOnlyAskedFor>.Value), 0);
-        MemoryMarshal.Write(_bytes.AsSpan()[sizeof(WorldBytesHeader)..], type);
+        Write(sizeof(WorldBytesHeader), type);
         Rehash();
 
         AssertRefused(ErrorCode.WrongVersion);
@@ -400,17 +402,17 @@ public sealed unsafe class WorldBytesTests : IDisposable
     }
 
     [Theory]
-    [InlineData(BytesUse.Read)]
-    [InlineData(BytesUse.Count)]
-    [InlineData(BytesUse.Write)]
-    internal void WhenASystemUsesTheBytesOfItsWorld_ThenACheckFails(BytesUse use)
+    [InlineData((int)BytesUse.Read)]
+    [InlineData((int)BytesUse.Count)]
+    [InlineData((int)BytesUse.Write)]
+    public void WhenASystemUsesTheBytesOfItsWorld_ThenACheckFails(int use)
     {
         _written.Write(_bytes);
         var length = _bytes.Count;
         var system = new BytesSystem
         {
             Bytes = _bytes,
-            Use = use
+            Use = (BytesUse)use
         };
         _read.AddSystem(system);
 
@@ -439,8 +441,8 @@ public sealed unsafe class WorldBytesTests : IDisposable
     {
         var child = _written.CreateEntity().Add<ChildOf>(_written.CreateEntity());
         _written.Write(_bytes);
-        MemoryMarshal.Write(_bytes.AsSpan()[^(sizeof(int) + sizeof(uint))..], child.Slot);
-        MemoryMarshal.Write(_bytes.AsSpan()[^sizeof(uint)..], child.Generation);
+        Write(_bytes.Count - sizeof(int) - sizeof(uint), child.Slot);
+        Write(_bytes.Count - sizeof(uint), child.Generation);
         Rehash();
 
         AssertRefused(ErrorCode.NotParsed);
@@ -507,7 +509,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
             foreach (var number in wrongNumbers)
             {
                 SetBytes(whole);
-                MemoryMarshal.Write(_bytes.AsSpan()[offset..], number);
+                Write(offset, number);
                 Rehash();
                 var hash = _read.GetStateHash();
                 if (_read.Read(_bytes.AsSpan()).IsError)
@@ -566,7 +568,7 @@ public sealed unsafe class WorldBytesTests : IDisposable
     private static void LeaveUsedMemory()
     {
         var items = new int[20_000];
-        Array.Fill(items, -1);
+        items.AsSpan().Fill(-1);
         var arrays = new ArrayDynamic<int>[8];
         for (var i = 0; i < arrays.Length; i++)
         {
@@ -612,10 +614,27 @@ public sealed unsafe class WorldBytesTests : IDisposable
 
     private void SwapNumber(int offset)
     {
-        var bytes = _bytes.AsSpan()[offset..];
-        var number = MemoryMarshal.Read<int>(bytes);
+        var number = Read<int>(offset);
         Assert.InRange(number, 0, 1);
-        MemoryMarshal.Write(bytes, 1 - number);
+        Write(offset, 1 - number);
+    }
+
+    private T Read<T>(int offset)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            return MemoryMarshal.Read<T>(_bytes.AsSpan()[offset..]);
+        }
+    }
+
+    private void Write<T>(int offset, T value)
+        where T : unmanaged
+    {
+        unsafe
+        {
+            MemoryMarshal.Write(_bytes.AsSpan()[offset..], value);
+        }
     }
 
     private void SetBytes(ReadOnlySpan<byte> bytes)
@@ -632,9 +651,9 @@ public sealed unsafe class WorldBytesTests : IDisposable
             return;
         }
 
-        var header = MemoryMarshal.Read<WorldBytesHeader>(bytes);
+        var header = Read<WorldBytesHeader>(0);
         header.Hash = BytesHash.Add(BytesHash.Empty, bytes[sizeof(WorldBytesHeader)..]);
-        MemoryMarshal.Write(bytes, header);
+        Write(0, header);
     }
 
     private void FillWithRelationships()

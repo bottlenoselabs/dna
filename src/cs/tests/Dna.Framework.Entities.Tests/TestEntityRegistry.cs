@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly unsafe struct TestEntityRegistry
+internal readonly struct TestEntityRegistry
 {
     private readonly MemoryBlock _block;
 
@@ -12,9 +12,27 @@ internal readonly unsafe struct TestEntityRegistry
         _block = block;
     }
 
-    public ref EntityRegistryState State => ref *Address;
+    public ref EntityRegistryState State
+    {
+        get
+        {
+            unsafe
+            {
+                return ref *(EntityRegistryState*)Address;
+            }
+        }
+    }
 
-    public EntityRegistryState* Address => (EntityRegistryState*)_block.Address;
+    public nint Address
+    {
+        get
+        {
+            unsafe
+            {
+                return (nint)_block.Address;
+            }
+        }
+    }
 
     public static TestEntityRegistry CreateBuild()
     {
@@ -27,26 +45,40 @@ internal readonly unsafe struct TestEntityRegistry
         where TLibrary : IGameLibrary
     {
         var registry = CreateBuild();
-        TLibrary.RegisterEntityTypes(new EntityRegistry(registry.Address));
+        unsafe
+        {
+            TLibrary.RegisterEntityTypes(new EntityRegistry((EntityRegistryState*)registry.Address));
+        }
+
         return registry;
     }
 
     public static TestEntityRegistry CreateCopy()
     {
         var registry = new TestEntityRegistry(Memory.Allocator.Allocate<EntityRegistryState>(1));
-        registry.State = *EntityRegistry.Current;
+        unsafe
+        {
+            registry.State = *EntityRegistry.Current;
+        }
+
         return registry;
     }
 
-    public bool IsSameAs(EntityRegistryState* other)
+    public bool IsSameAsCurrent()
     {
-        var size = sizeof(EntityRegistryState);
-        return new ReadOnlySpan<byte>(Address, size).SequenceEqual(new ReadOnlySpan<byte>(other, size));
+        unsafe
+        {
+            return _block.Bytes.SequenceEqual(new ReadOnlySpan<byte>(EntityRegistry.Current, sizeof(EntityRegistryState)));
+        }
     }
 
     public void Restore()
     {
-        *EntityRegistry.Current = State;
+        unsafe
+        {
+            *EntityRegistry.Current = State;
+        }
+
         Destroy();
     }
 

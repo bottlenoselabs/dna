@@ -4,13 +4,13 @@
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [NotState]
-internal unsafe struct RecordingSystem : ISystem
+internal struct RecordingSystem : ISystem
 {
     private int _runs;
 
     public int Number { get; init; }
 
-    public int* DestroyCount { get; init; }
+    public nint DestroyCount { get; init; }
 
     public void Run(World world)
     {
@@ -22,9 +22,12 @@ internal unsafe struct RecordingSystem : ISystem
 
     public readonly void Destroy()
     {
-        if (DestroyCount != null)
+        if (DestroyCount != 0)
         {
-            *DestroyCount += 1;
+            unsafe
+            {
+                *(int*)DestroyCount += 1;
+            }
         }
     }
 }

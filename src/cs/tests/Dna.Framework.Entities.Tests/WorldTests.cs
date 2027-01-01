@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
 [CollectionDefinition(nameof(Checks), DisableParallelization = true)]
-public sealed unsafe class WorldTests : IDisposable
+public sealed class WorldTests : IDisposable
 {
     private readonly World _world;
 
@@ -234,7 +234,8 @@ public sealed unsafe class WorldTests : IDisposable
             columnCounts.Add(table.ColumnCount);
         }
 
-        Assert.Equal([0, 1], columnCounts.Order());
+        columnCounts.Sort();
+        Assert.Equal([0, 1], columnCounts);
     }
 
     [Fact]
@@ -310,7 +311,7 @@ public sealed unsafe class WorldTests : IDisposable
 
         var created = _world.CreateEntity();
         _ = entity.Set(default(TestWind));
-        Volatile.Write(ref *isReleased, 1);
+        blockingJob.Release();
         job.Wait();
 
         Assert.True(created.IsNone);
@@ -327,7 +328,7 @@ public sealed unsafe class WorldTests : IDisposable
         var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
 
         var speeds = _world.Query<TestSpeed>();
-        Volatile.Write(ref *isReleased, 1);
+        blockingJob.Release();
         job.Wait();
 
         Assert.True(speeds.IsNone);
@@ -343,7 +344,7 @@ public sealed unsafe class WorldTests : IDisposable
         var job = _world.Schedule(blockingJob, _world.Query<TestPosition>(), 1);
 
         var positions = _world.Query<TestPosition>();
-        Volatile.Write(ref *isReleased, 1);
+        blockingJob.Release();
         job.Wait();
 
         Assert.Equal(1, positions.Count);
@@ -516,7 +517,9 @@ public sealed unsafe class WorldTests : IDisposable
 
         Assert.Equal(0, before);
         Assert.Equal(2, query.Count);
-        Assert.Equal([1, 4], GetSpeeds(query).Order());
+        var speeds = GetSpeeds(query);
+        speeds.Sort();
+        Assert.Equal([1, 4], speeds);
     }
 
     [Fact]
@@ -637,7 +640,7 @@ public sealed unsafe class WorldTests : IDisposable
 
         _world.Set(new TestWind { Value = 2 });
         var isRemoved = _world.Remove<TestWind>();
-        Volatile.Write(ref *isReleased, 1);
+        blockingJob.Release();
         job.Wait();
 
         Assert.False(isRemoved);
@@ -670,7 +673,8 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.True(entity.Has<TestLikes>());
         Assert.False(IsReadAsComponent<TestSleeping>(entity));
         Assert.False(IsReadAsComponent<TestLikes>(entity));
-        Assert.Equal(2, LogMessages.Messages.Count(static message => message.Contains("doesn't have", StringComparison.Ordinal)));
+        Assert.Equal(2, LogMessages.Messages.Count);
+        Assert.All(LogMessages.Messages, static message => Assert.Contains("doesn't have", message, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -897,7 +901,9 @@ public sealed unsafe class WorldTests : IDisposable
         Assert.True(sleepy.Has<TestSleeping>());
         Assert.False(moving.Has<TestSpeed>());
         Assert.Equal(3, moving.Get<TestPosition>().X);
-        Assert.Equal([2, 9], GetSpeeds(_world.Query<TestSpeed>()).Order());
+        var speeds = GetSpeeds(_world.Query<TestSpeed>());
+        speeds.Sort();
+        Assert.Equal([2, 9], speeds);
         Assert.Equal(3, _world.Count);
         Assert.Empty(LogMessages.Messages);
     }
@@ -990,7 +996,7 @@ public sealed unsafe class WorldTests : IDisposable
     {
         _world.Set(default(TestRecord));
         var target = _world.CreateEntity();
-        var entities = stackalloc Entity[8];
+        var entities = new Entity[8];
         for (var index = 0; index < 8; index++)
         {
             entities[index] = _world.CreateEntity().Set(new TestSpeed { Value = index + 1 });
@@ -1104,12 +1110,15 @@ public sealed unsafe class WorldTests : IDisposable
     {
         var world = World.Create("Systems"u8);
         var destroyCount = stackalloc int[1];
-        world.AddSystem(new RecordingSystem { DestroyCount = destroyCount });
-        world.AddSystem(new RecordingSystem { DestroyCount = destroyCount }, SystemPhase.OnStore);
+        world.AddSystem(new RecordingSystem { DestroyCount = (nint)destroyCount });
+        world.AddSystem(new RecordingSystem { DestroyCount = (nint)destroyCount }, SystemPhase.OnStore);
 
         world.Destroy();
 
-        Assert.Equal(2, *destroyCount);
+        unsafe
+        {
+            Assert.Equal(2, *destroyCount);
+        }
     }
 
     [Fact]

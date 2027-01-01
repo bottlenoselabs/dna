@@ -75,8 +75,13 @@ public sealed class EntityBatchTests : IDisposable
             positions.Get(row).X = 100 + row;
         }
 
-        var all = batch.Read<TestPosition>().ToArray();
-        Assert.Equal([0, 1, 102, 103, 4, 5], all.Select(position => position.X));
+        var all = new List<int>();
+        foreach (ref readonly var position in batch.Read<TestPosition>())
+        {
+            all.Add(position.X);
+        }
+
+        Assert.Equal([0, 1, 102, 103, 4, 5], all);
     }
 
     [Theory]
