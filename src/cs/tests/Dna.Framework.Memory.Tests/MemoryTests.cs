@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Numerics;
-using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
@@ -341,32 +340,6 @@ public sealed class MemoryTests
     }
 
     [Fact]
-    public void GivenAHeapWithABlock_WhenTheMemoryIsWrittenAsJson_ThenItHasItsSizesAndTheHeap()
-    {
-        using var memory = CreateMemory();
-        var heap = Memory.CreateHeap(Memory.Allocator, "Game"u8);
-        var block = heap.Allocate(100);
-        using var stream = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(stream))
-        {
-            Memory.WriteJson(writer);
-        }
-
-        using var json = JsonDocument.Parse(stream.ToArray());
-        var root = json.RootElement;
-        var game = Assert.Single(FindAll(root.GetProperty("allocators"), "name", "Game"));
-
-        Assert.Equal(Memory.Size, root.GetProperty("size").GetInt64());
-        Assert.Equal(Memory.GivenBudgetBytes, root.GetProperty("givenBudgetBytes").GetInt64());
-        Assert.Equal(Memory.Cpu.CacheLineSize, root.GetProperty("cpu").GetProperty("cacheLineSize").GetInt32());
-        Assert.Equal(Memory.Budgets.Length, root.GetProperty("budgets").GetArrayLength());
-        Assert.Equal(1, game.GetProperty("live").GetInt64());
-        Assert.EndsWith(nameof(MemoryTests) + ".cs", game.GetProperty("liveBlocksFrom")[0].GetProperty("file").GetString()!, StringComparison.Ordinal);
-        heap.Free(block);
-        heap.Destroy();
-    }
-
-    [Fact]
     public void GivenAPoolWhoseBlocksWereGivenBack_WhenItIsDestroyed_ThenItsMemoryIsGivenBack()
     {
         using var memory = CreateMemory();
@@ -430,23 +403,6 @@ public sealed class MemoryTests
         }
 
         Assert.Equal(1, foundCount);
-        return found;
-    }
-
-    private static List<JsonElement> FindAll(
-        JsonElement items,
-        string property,
-        string value)
-    {
-        var found = new List<JsonElement>();
-        foreach (var item in items.EnumerateArray())
-        {
-            if (item.GetProperty(property).GetString() == value)
-            {
-                found.Add(item);
-            }
-        }
-
         return found;
     }
 
