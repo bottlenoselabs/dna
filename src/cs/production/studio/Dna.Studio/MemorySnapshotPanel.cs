@@ -34,11 +34,11 @@ internal static class MemorySnapshotPanel
         StudioUi.Gap();
         if (list.TickedLast != 0)
         {
-            ShowComparison(list);
+            ShowComparison(ref list);
         }
         else if (list.TickedFirst != 0)
         {
-            ShowMemory(list, list.Snapshots[MemorySnapshotListFunctions.Find(list, list.TickedFirst)]);
+            ShowMemory(ref list, list.Snapshots[MemorySnapshotListFunctions.Find(list, list.TickedFirst)]);
         }
         else
         {
@@ -87,7 +87,7 @@ internal static class MemorySnapshotPanel
         return StudioUi.EndCard();
     }
 
-    private static void ShowMemory(in MemorySnapshotList list, in MemorySnapshot snapshot)
+    private static void ShowMemory(ref MemorySnapshotList list, in MemorySnapshot snapshot)
     {
         WriteName(list.Label, snapshot.Number);
         _ = list.Label.Append(": what is in memory"u8);
@@ -99,10 +99,18 @@ internal static class MemorySnapshotPanel
         StudioUi.TableColumnNumber("SHARE"u8, NumberColumnWidth);
         foreach (ref readonly var row in snapshot.Rows.AsSpan())
         {
-            ShowRow(
+            var isOpen = ShowAllocator(
+                ref list,
+                row.Name,
+                row.IsMeasured);
+            ShowMemoryCells(
                 list.Label,
                 row,
                 snapshot.Used);
+            if (isOpen)
+            {
+                ShowLines(list, snapshot.Used);
+            }
         }
 
         var total = new MemorySnapshotRow
@@ -111,20 +119,105 @@ internal static class MemorySnapshotPanel
             Used = snapshot.Used,
             AllocationCount = snapshot.AllocationCount
         };
-        ShowRow(
+        StudioUi.TableRow();
+        StudioUi.TableCell(total.Name);
+        ShowMemoryCells(
             list.Label,
             total,
             snapshot.Used);
         StudioUi.EndTable();
     }
 
-    private static void ShowRow(
+    private static bool ShowAllocator(
+        ref MemorySnapshotList list,
+        in StringInline name,
+        bool isMeasured)
+    {
+        if (isMeasured || name.IsEmpty || name == MemorySnapshotFileFunctions.OtherAllocators)
+        {
+            StudioUi.TableRow();
+            StudioUi.TableCell(name);
+            return false;
+        }
+
+        var wasOpen = list.Lines.Allocator == name;
+        var isOpen = wasOpen;
+        StudioUi.TableRow(name, ref isOpen);
+        StudioUi.TableCell(name);
+        if (isOpen != wasOpen)
+        {
+            MemorySnapshotListFunctions.SetOpen(
+                ref list,
+                name,
+                isOpen);
+        }
+
+        return isOpen;
+    }
+
+    private static void ShowLines(in MemorySnapshotList list, long total)
+    {
+        if (!TryShowReason(list.Lines.State))
+        {
+            return;
+        }
+
+        foreach (var index in list.Lines.Order)
+        {
+            ref readonly var line = ref list.Lines.Items[index];
+            var row = new MemorySnapshotRow
+            {
+                Used = line.After,
+                AllocationCount = line.AllocationCount
+            };
+            StudioUi.TableRow();
+            StudioUi.TableCell(line.Site.Text, UiIcon.Script);
+            ShowMemoryCells(
+                list.Label,
+                row,
+                total);
+        }
+    }
+
+    private static void ShowChangedLines(in MemorySnapshotList list)
+    {
+        if (!TryShowReason(list.Lines.State))
+        {
+            return;
+        }
+
+        foreach (var index in list.Lines.Order)
+        {
+            ref readonly var line = ref list.Lines.Items[index];
+            StudioUi.TableRow();
+            StudioUi.TableCell(line.Site.Text, UiIcon.Script);
+            ShowChangeCells(
+                list.Label,
+                line.Before,
+                line.After);
+        }
+    }
+
+    private static bool TryShowReason(MemorySnapshotBlocksState state)
+    {
+        if (state == MemorySnapshotBlocksState.Read)
+        {
+            return true;
+        }
+
+        StudioUi.BeginTableDetail();
+        ShowHint(state == MemorySnapshotBlocksState.TooMany
+            ? "There are too many allocations to show the lines of code that made them."u8
+            : "A snapshot's file can't be read, so its lines of code aren't shown."u8);
+        StudioUi.EndTableDetail();
+        return false;
+    }
+
+    private static void ShowMemoryCells(
         StringBounded label,
         in MemorySnapshotRow row,
         long total)
     {
-        StudioUi.TableRow();
-        StudioUi.TableCell(row.Name);
         label.Clear();
         GameMetricsFunctions.AppendBytes(label, row.Used);
         StudioUi.TableCell(label);
@@ -138,7 +231,7 @@ internal static class MemorySnapshotPanel
         StudioUi.TableCell("{0:F1}%"u8, row.Used * Percent / Math.Max(1, total));
     }
 
-    private static void ShowComparison(in MemorySnapshotList list)
+    private static void ShowComparison(ref MemorySnapshotList list)
     {
         var before = Math.Min(list.TickedFirst, list.TickedLast);
         var after = Math.Max(list.TickedFirst, list.TickedLast);
@@ -146,7 +239,7 @@ internal static class MemorySnapshotPanel
         _ = list.Label.AppendFormat("What changed from Snapshot {0} to Snapshot {1}"u8, before, after);
         StudioUi.Text(list.Label, UiTextStyle.LabelStrong);
         ref readonly var comparison = ref list.Comparison;
-        if (comparison.State == MemorySnapshotComparisonState.Compared)
+        if (comparison.State == MemorySnapshotBlocksState.Read)
         {
             ShowParts(
                 list,
@@ -155,7 +248,7 @@ internal static class MemorySnapshotPanel
         }
         else
         {
-            ShowHint(comparison.State == MemorySnapshotComparisonState.TooMany
+            ShowHint(comparison.State == MemorySnapshotBlocksState.TooMany
                 ? "There are too many allocations to say which ones are new, so only the sizes are compared."u8
                 : "A snapshot's file can't be read, so only the sizes are compared."u8);
         }
@@ -166,7 +259,7 @@ internal static class MemorySnapshotPanel
         }
 
         ShowChanges(
-            list,
+            ref list,
             before,
             after);
         ShowHint("Biggest growth first. Memory that grows between two snapshots of the same moment in the game, such as two visits to the same menu, is worth a look."u8);
@@ -239,7 +332,7 @@ internal static class MemorySnapshotPanel
     }
 
     private static void ShowChanges(
-        in MemorySnapshotList list,
+        ref MemorySnapshotList list,
         long before,
         long after)
     {
@@ -255,25 +348,42 @@ internal static class MemorySnapshotPanel
         {
             total.Before += change.Before;
             total.After += change.After;
-            ShowChange(list.Label, change);
+            var isOpen = ShowAllocator(
+                ref list,
+                change.Name,
+                change.IsMeasured);
+            ShowChangeCells(
+                list.Label,
+                change.Before,
+                change.After);
+            if (isOpen)
+            {
+                ShowChangedLines(list);
+            }
         }
 
-        ShowChange(list.Label, total);
+        StudioUi.TableRow();
+        StudioUi.TableCell(total.Name);
+        ShowChangeCells(
+            list.Label,
+            total.Before,
+            total.After);
         StudioUi.EndTable();
     }
 
-    private static void ShowChange(StringBounded label, in MemorySnapshotChange change)
+    private static void ShowChangeCells(
+        StringBounded label,
+        long before,
+        long after)
     {
-        StudioUi.TableRow();
-        StudioUi.TableCell(change.Name);
         label.Clear();
-        GameMetricsFunctions.AppendBytes(label, change.Before);
+        GameMetricsFunctions.AppendBytes(label, before);
         StudioUi.TableCell(label);
         label.Clear();
-        GameMetricsFunctions.AppendBytes(label, change.After);
+        GameMetricsFunctions.AppendBytes(label, after);
         StudioUi.TableCell(label);
         label.Clear();
-        MemorySnapshotListFunctions.AppendChange(label, change.Difference);
+        MemorySnapshotListFunctions.AppendChange(label, after - before);
         StudioUi.TableCell(label);
     }
 

@@ -3,10 +3,12 @@
 
 namespace bottlenoselabs.Dna.Studio;
 
-internal enum MemorySnapshotComparisonState
+internal struct MemorySnapshotLine
 {
-    None,
-    Compared,
-    TooMany,
-    Unreadable
+    public MemorySnapshotSite Site;
+    public long Before;
+    public long After;
+    public long AllocationCount;
+
+    public readonly long Difference => After - Before;
 }

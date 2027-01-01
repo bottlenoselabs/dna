@@ -9,13 +9,13 @@ internal static class MemorySnapshotFileFunctions
 
     public static ReadOnlySpan<byte> NoSource => "0"u8;
 
+    public static ReadOnlySpan<byte> OtherAllocators => "Other allocators"u8;
+
     private static ReadOnlySpan<byte> Kind => "dna memory snapshot"u8;
 
     private static ReadOnlySpan<byte> Version => "1"u8;
 
     private static ReadOnlySpan<byte> End => "\nend\n"u8;
-
-    private static ReadOnlySpan<byte> OtherAllocators => "Other allocators"u8;
 
     public static MemorySnapshotFileState Read(StringSpan path, ref MemorySnapshot snapshot)
     {

@@ -12,23 +12,26 @@ internal struct MemorySnapshotBlockReader
     private FileReader _file;
     private LineBuffer _lines;
     private MemoryBlock _isSlotCounted;
+    private StringInline _allocator;
     private long _offset;
 
     public bool IsWhole { get; private set; }
 
-    public static MemorySnapshotBlockReader Create(StringSpan path)
+    public static MemorySnapshotBlockReader Create(StringSpan path, in StringInline allocator)
     {
         return new MemorySnapshotBlockReader
         {
             _file = File.Open(FileFolder.System, path),
             _lines = LineBuffer.Create(LinesCapacity),
-            _isSlotCounted = Memory.Allocator.Allocate(MaximumAllocatorSlotCount)
+            _isSlotCounted = Memory.Allocator.Allocate(MaximumAllocatorSlotCount),
+            _allocator = allocator
         };
     }
 
-    public bool TryRead(out MemorySnapshotBlock block)
+    public bool TryRead(out MemorySnapshotBlock block, out StringSpan site)
     {
         block = default;
+        site = default;
         if (!_lines.IsAlive || _isSlotCounted.IsEmpty)
         {
             return false;
@@ -48,11 +51,19 @@ internal struct MemorySnapshotBlockReader
             var isCounted = false;
             if (kind.SequenceEqual("block"u8))
             {
-                isRead = TryReadBlock(fields, ref block, out isCounted);
+                isRead = TryReadBlock(
+                    fields,
+                    ref block,
+                    out site,
+                    out isCounted);
             }
             else if (kind.SequenceEqual("stack"u8))
             {
-                isRead = TryReadStack(fields, ref block, out isCounted);
+                isRead = TryReadStack(
+                    fields,
+                    ref block,
+                    out site,
+                    out isCounted);
             }
             else if (kind.SequenceEqual("allocator"u8))
             {
@@ -102,24 +113,38 @@ internal struct MemorySnapshotBlockReader
         }
 
         _ = GameMetricsFunctions.TakeField(ref fields);
-        _isSlotCounted.Bytes[slot] = GameMetricsFunctions.TakeField(ref fields).SequenceEqual(MemorySnapshotFileFunctions.NoSource) ? (byte)1 : (byte)0;
+        var isCounted = GameMetricsFunctions.TakeField(ref fields).SequenceEqual(MemorySnapshotFileFunctions.NoSource);
+        _ = GameMetricsFunctions.TakeField(ref fields);
+        _ = GameMetricsFunctions.TakeField(ref fields);
+        _ = GameMetricsFunctions.TakeField(ref fields);
+        StringInline name = default;
+        GameMetricsFunctions.SetInline(ref name, fields);
+        isCounted = isCounted && (_allocator.IsEmpty || _allocator == name);
+        _isSlotCounted.Bytes[slot] = isCounted ? (byte)1 : (byte)0;
         return true;
     }
 
     private readonly bool TryReadBlock(
         ReadOnlySpan<byte> line,
-        ref MemorySnapshotBlock block,
+        scoped ref MemorySnapshotBlock block,
+        out StringSpan site,
         out bool isCounted)
     {
         var fields = line;
         var isIdRead = GameMetricsFunctions.TryReadLong(GameMetricsFunctions.TakeField(ref fields), out var id);
         block.Key = new MemorySnapshotBlockKey(id, GenerationOfBlocks);
-        return TryReadMemory(fields, ref block, out isCounted) && isIdRead;
+        var isMemoryRead = TryReadMemory(
+            fields,
+            ref block,
+            out site,
+            out isCounted);
+        return isMemoryRead && isIdRead;
     }
 
     private readonly bool TryReadStack(
         ReadOnlySpan<byte> line,
-        ref MemorySnapshotBlock block,
+        scoped ref MemorySnapshotBlock block,
+        out StringSpan site,
         out bool isCounted)
     {
         var fields = line;
@@ -128,18 +153,26 @@ internal struct MemorySnapshotBlockReader
         var isIdRead = GameMetricsFunctions.TryReadLong(name[..split], out var id);
         var isGenerationRead = GameMetricsFunctions.TryReadLong(name[Math.Min(split + 1, name.Length)..], out var generation);
         block.Key = new MemorySnapshotBlockKey(id, generation);
-        return TryReadMemory(fields, ref block, out isCounted) && isIdRead && isGenerationRead;
+        var isMemoryRead = TryReadMemory(
+            fields,
+            ref block,
+            out site,
+            out isCounted);
+        return isMemoryRead && isIdRead && isGenerationRead;
     }
 
     private readonly bool TryReadMemory(
         ReadOnlySpan<byte> line,
-        ref MemorySnapshotBlock block,
+        scoped ref MemorySnapshotBlock block,
+        out StringSpan site,
         out bool isCounted)
     {
         var fields = line;
         var isSlotRead = TryReadSlot(ref fields, out var slot);
         isCounted = isSlotRead && _isSlotCounted.Bytes[slot] != 0;
-        return GameMetricsFunctions.TryReadLong(GameMetricsFunctions.TakeField(ref fields), out block.Size) && isSlotRead && block.Size >= 0;
+        var isSizeRead = GameMetricsFunctions.TryReadLong(GameMetricsFunctions.TakeField(ref fields), out block.Size);
+        site = fields;
+        return isSlotRead && isSizeRead && block.Size >= 0;
     }
 
     private static bool TryReadSlot(scoped ref ReadOnlySpan<byte> fields, out int slot)

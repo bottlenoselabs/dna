@@ -168,7 +168,7 @@ public sealed class MemorySnapshotComparisonFunctionsTests : IDisposable
 
         Compare(1, 2);
 
-        Assert.Equal(MemorySnapshotComparisonState.TooMany, _list.Comparison.State);
+        Assert.Equal(MemorySnapshotBlocksState.TooMany, _list.Comparison.State);
         Assert.Equal(["Map 10 10"], GetChanges());
     }
 
@@ -266,7 +266,7 @@ public sealed class MemorySnapshotComparisonFunctionsTests : IDisposable
 
         Compare(1, 2);
 
-        Assert.Equal(MemorySnapshotComparisonState.Unreadable, _list.Comparison.State);
+        Assert.Equal(MemorySnapshotBlocksState.Unreadable, _list.Comparison.State);
         Assert.Equal(["Map 10 30"], GetChanges());
     }
 
@@ -290,7 +290,7 @@ public sealed class MemorySnapshotComparisonFunctionsTests : IDisposable
 
         Compare(1, 2);
 
-        Assert.Equal(MemorySnapshotComparisonState.Unreadable, _list.Comparison.State);
+        Assert.Equal(MemorySnapshotBlocksState.Unreadable, _list.Comparison.State);
     }
 
     [Theory]
@@ -307,8 +307,8 @@ public sealed class MemorySnapshotComparisonFunctionsTests : IDisposable
 
         Compare(1, 2);
 
-        Assert.Equal(isCompared, _list.Comparison.State == MemorySnapshotComparisonState.Compared);
-        Assert.Equal(!isCompared, _list.Comparison.State == MemorySnapshotComparisonState.TooMany);
+        Assert.Equal(isCompared, _list.Comparison.State == MemorySnapshotBlocksState.Read);
+        Assert.Equal(!isCompared, _list.Comparison.State == MemorySnapshotBlocksState.TooMany);
         Assert.Equal(["Map 10 10"], GetChanges());
     }
 
@@ -353,7 +353,7 @@ public sealed class MemorySnapshotComparisonFunctionsTests : IDisposable
         long freed,
         long added)
     {
-        Assert.Equal(MemorySnapshotComparisonState.Compared, _list.Comparison.State);
+        Assert.Equal(MemorySnapshotBlocksState.Read, _list.Comparison.State);
         Assert.Equal((kept, freed, added), (_list.Comparison.Kept, _list.Comparison.Freed, _list.Comparison.Added));
     }
 
