@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public ref struct ObjectPoolIterator<T>
+public ref struct PoolIterator<T>
     where T : unmanaged
 {
     private readonly ref IdTable<T> _items;
@@ -12,7 +12,7 @@ public ref struct ObjectPoolIterator<T>
     private IdTableId<T> _item;
     private uint _slot;
 
-    internal ObjectPoolIterator(ref IdTable<T> items, uint pool)
+    internal PoolIterator(ref IdTable<T> items, uint pool)
     {
         _items = ref items;
         _pool = pool;
@@ -20,7 +20,7 @@ public ref struct ObjectPoolIterator<T>
         _slot = 0;
     }
 
-    public readonly ObjectPoolEntry<T> Current => new(new Id<T>(_pool, _item), ref _items.GetState(_slot));
+    public readonly PoolEntry<T> Current => new(new Id<T>(_pool, _item), ref _items.GetState(_slot));
 
     public bool MoveNext()
     {

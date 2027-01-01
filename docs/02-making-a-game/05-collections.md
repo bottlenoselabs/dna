@@ -17,7 +17,7 @@ The other collections:
 | Collection | In place of .NET's |
 | --- | --- |
 | [`QueueBoundedInline<T, TItems>`](#queues) | `Queue<T>` |
-| `ObjectPoolBounded<T>` | A list of objects that other objects refer to |
+| `PoolBounded<T>` | A list of objects that other objects refer to |
 | [`HashMapBounded<TKey, TValue>`](#maps) | `Dictionary<TKey, TValue>`, or `HashSet<T>` if only the keys are used |
 
 A `…Bounded…` collection never grows: adding to a full one fails a check, which ends the game. Except for inline arrays, [queues](#queues) and [arrays on a stack](#arrays-on-a-stack), make one with `Create` and an allocator, and free it with `Destroy()`:
@@ -46,9 +46,9 @@ scores.Destroy();
 - Making one can fail, such as when there's no memory left. Then `IsAlive` is `false`, and adding or using items ends the game. The [log](07-logging.md) says why.
 - A copy of a collection that isn't inline is the same collection, so pass it by value. Don't use any copy after `Destroy()`.
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
-- Arrays, queues and object pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
+- Arrays, queues and pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - C# checks that a `ref` or a span, such as a string's text, doesn't outlive the variable that has the array or string. To return one from an array or string that a function is given, take it by `in`. To return one from an array or string in your own struct, mark the function `[UnscopedRef]`.
-- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in an [object pool](#object-pools) and keep its id.
+- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in a [pool](#pools) and keep its id.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
@@ -127,12 +127,12 @@ var oldest = temperatures.Peek();
 - `queue[0]` is the oldest item, and `queue[queue.Count - 1]` is the newest. `foreach` goes from the oldest to the newest.
 - `AsSpans` gives the items as two spans, from the oldest. The second is empty unless the items go round the end of the queue's memory. [`StudioUi.Plot`](10-ui.md#widgets) takes a queue as it is.
 
-## Object pools
+## Pools
 
-An object pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed, and never the item that takes its place:
+A pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed, and never the item that takes its place:
 
 ```csharp
-var enemies = ObjectPoolBounded.Create<Enemy>(Memory.Allocator, 256);
+var enemies = PoolBounded.Create<Enemy>(Memory.Allocator, 256);
 
 var target = enemies.Add(new Enemy { Health = 100 });
 

@@ -5,12 +5,12 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly ref struct ObjectPoolEntry<T>
+public readonly ref struct PoolEntry<T>
     where T : unmanaged
 {
     private readonly ref T _value;
 
-    internal ObjectPoolEntry(Id<T> id, ref T value)
+    internal PoolEntry(Id<T> id, ref T value)
     {
         Id = id;
         _value = ref value;

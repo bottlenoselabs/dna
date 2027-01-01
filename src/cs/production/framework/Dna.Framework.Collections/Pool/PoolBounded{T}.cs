@@ -5,14 +5,14 @@ namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
 [AllowCopy]
-public readonly struct ObjectPoolBounded<T>
+public readonly struct PoolBounded<T>
     where T : unmanaged
 {
     private readonly MemoryAllocator _allocator;
-    private readonly ObjectPoolState<T>* _state;
+    private readonly PoolState<T>* _state;
     private readonly uint _generation;
 
-    internal ObjectPoolBounded(MemoryAllocator allocator, ObjectPoolState<T>* state)
+    internal PoolBounded(MemoryAllocator allocator, PoolState<T>* state)
     {
         _allocator = allocator;
         _state = state;
@@ -39,7 +39,7 @@ public readonly struct ObjectPoolBounded<T>
         }
     }
 
-    private ref ObjectPoolState<T> State
+    private ref PoolState<T> State
     {
         get
         {
@@ -49,7 +49,7 @@ public readonly struct ObjectPoolBounded<T>
                 if (Checks.IsEnabled && (state == null || state->Generation != _generation))
                 {
                     FailUse();
-                    return ref Unsafe.NullRef<ObjectPoolState<T>>();
+                    return ref Unsafe.NullRef<PoolState<T>>();
                 }
 
                 return ref *state;
@@ -68,7 +68,7 @@ public readonly struct ObjectPoolBounded<T>
         ref var items = ref State.Items;
         if (id.Pool != _generation || !items.IsAlive(id.Item))
         {
-            Checks.Fail("An ObjectPoolBounded was asked for an item that it doesn't have: it was removed, or it's from another ObjectPoolBounded."u8);
+            Checks.Fail("A PoolBounded was asked for an item that it doesn't have: it was removed, or it's from another PoolBounded."u8);
             return ref Unsafe.NullRef<T>();
         }
 
@@ -81,7 +81,7 @@ public readonly struct ObjectPoolBounded<T>
         var added = state.Items.Add(item);
         if (added.IsNone)
         {
-            Checks.Fail("An ObjectPoolBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
+            Checks.Fail("A PoolBounded of {0} items is full, so an item wasn't added."u8, state.Capacity);
             return default;
         }
 
@@ -110,9 +110,9 @@ public readonly struct ObjectPoolBounded<T>
         }
     }
 
-    public ObjectPoolIterator<T> GetEnumerator()
+    public PoolIterator<T> GetEnumerator()
     {
-        return new ObjectPoolIterator<T>(ref State.Items, _generation);
+        return new PoolIterator<T>(ref State.Items, _generation);
     }
 
     [EndsRef]
@@ -134,6 +134,6 @@ public readonly struct ObjectPoolBounded<T>
 
     private static void FailUse()
     {
-        Checks.Fail("An ObjectPoolBounded was used before it was made, after making it failed, or after it was destroyed."u8);
+        Checks.Fail("A PoolBounded was used before it was made, after making it failed, or after it was destroyed."u8);
     }
 }

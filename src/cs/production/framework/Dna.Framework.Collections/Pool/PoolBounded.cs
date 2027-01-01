@@ -4,9 +4,9 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class ObjectPoolBounded
+public static class PoolBounded
 {
-    public static ObjectPoolBounded<T> Create<T>(
+    public static PoolBounded<T> Create<T>(
         MemoryAllocator allocator,
         int capacity,
         MemoryCallSite callSite = default)
@@ -14,11 +14,11 @@ public static class ObjectPoolBounded
     {
         if (capacity < 1 || IdTable<T>.GetSize((uint)capacity) > int.MaxValue)
         {
-            Checks.Fail("An ObjectPoolBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
+            Checks.Fail("A PoolBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
         }
 
-        var header = allocator.Allocate(sizeof(ObjectPoolState<T>), MemoryAllocator.DefaultAlignment, callSite);
+        var header = allocator.Allocate(sizeof(PoolState<T>), MemoryAllocator.DefaultAlignment, callSite);
         if (header.IsEmpty)
         {
             return default;
@@ -31,13 +31,13 @@ public static class ObjectPoolBounded
             return default;
         }
 
-        ref var state = ref header.GetRef<ObjectPoolState<T>>(0);
+        ref var state = ref header.GetRef<PoolState<T>>(0);
         state.Header = header;
         state.Data = data;
         state.Generation = MemoryStackFunctions.GetNextBlockGeneration();
         state.Items.Initialize(data.Address, (uint)capacity);
         state.Count = 0;
         state.Capacity = capacity;
-        return new ObjectPoolBounded<T>(allocator, (ObjectPoolState<T>*)header.Address);
+        return new PoolBounded<T>(allocator, (PoolState<T>*)header.Address);
     }
 }

@@ -124,7 +124,7 @@ public static partial class Audio
         state.EffectsVolume = new AudioVolume(DefaultVolumePercent);
         state.IsReloading = Assets.HasRaw();
         state.AssetChangeCount = HotReload.AssetChangeCount;
-        state.Sounds = ObjectPoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
+        state.Sounds = PoolBounded.Create<SoundState>(Memory.Allocator, MaximumSoundCount);
         if (!state.Sounds.IsAlive)
         {
             Shutdown();
