@@ -1,8 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Runtime.Versioning;
-
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed class FramePacingTests
@@ -73,10 +71,13 @@ public sealed class FramePacingTests
     }
 
     [Fact]
-    [SupportedOSPlatform("windows")]
     public void GivenWindows_WhenTheDisplayIsAsked_ThenItGivesItsFrameRateAndWaitsForARefresh()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows has this.");
+        if (!TargetPlatform.IsWindows)
+        {
+            Assert.Skip("Only Windows has this.");
+            return;
+        }
 
         WindowsRefreshes.Initialize();
 

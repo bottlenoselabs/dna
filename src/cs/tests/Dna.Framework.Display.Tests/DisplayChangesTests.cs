@@ -54,12 +54,11 @@ public sealed class DisplayChangesTests
         Assert.SkipUnless(TargetPlatform.IsMacOS, "Only macOS waits for a change.");
         _isAnyWaitTooLong = false;
         var firstTurn = Display.ChangeCount;
-        var other = new System.Threading.Thread(() => TakeTurns(firstTurn + 1));
-        other.Start();
+        var others = TestThreads.Start(1, _ => TakeTurns(firstTurn + 1));
 
         TakeTurns(firstTurn);
 
-        other.Join();
+        TestThreads.Join(others);
         Assert.False(_isAnyWaitTooLong);
         Assert.Equal(firstTurn + (2 * RoundCount), Display.ChangeCount);
     }
