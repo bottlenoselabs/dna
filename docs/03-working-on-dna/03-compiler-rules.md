@@ -128,7 +128,6 @@ These check all of DNA's C#, except generated code. A file whose name ends with 
 | --- | --- |
 | `DnaPlatform0001` | A method, property or constructor in a platform's file that isn't marked `[SupportedOSPlatform]` for that platform |
 | `DnaPlatform0002` | A native function, with `[LibraryImport]` or `[DllImport]`, that isn't in a `Dna.Native` project. Tests and the scripts in `src/cs/scripts` can have their own |
-| `DnaPlatform0003` | A use of `Dna.Native`'s functions, structs or constants for the operating system or a driver, from code that doesn't wrap them |
 
 Mark the member, or a type around it, with its platform. A `.Unix.cs` file needs both, or only the one that a member is for:
 
@@ -152,8 +151,6 @@ else if (TargetPlatform.IsUnix)
 ```
 
 A test of one platform's code is marked for that platform too. It still runs on every computer.
-
-When you get `DnaPlatform0003`, use a module that wraps it, such as [Files](../02-making-a-game/06-files.md). A new module that wraps the operating system is added to the lists in `NativeCallAnalyzer`.
 
 ## Testing rules
 
