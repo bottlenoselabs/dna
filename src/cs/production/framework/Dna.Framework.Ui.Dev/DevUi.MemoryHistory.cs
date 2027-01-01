@@ -40,6 +40,12 @@ public static partial class DevUi
             case Key.RightArrow:
                 MoveInMemoryHistory(ref view, state.MemorySamples, 1);
                 break;
+            case Key.LeftBracket:
+                MoveToMark(ref view, state.MemorySamples, -1);
+                break;
+            case Key.RightBracket:
+                MoveToMark(ref view, state.MemorySamples, 1);
+                break;
             case Key.Z when !isRepeated:
                 view.IsLastMinuteShown = !view.IsLastMinuteShown;
                 break;
@@ -106,7 +112,9 @@ public static partial class DevUi
         AddMemoryHistoryHeader(ref state, view, samples);
         AddAreas(view, samples);
         AddLimitLine(ref state, view);
+        AddMarks(view, samples);
         AddCursor(view, samples);
+        AddMarkNames(ref state, view, samples);
         AddAreaNames(ref state, view, samples);
         AddHistoryTimes(ref state, view, samples);
         var infoTop = plot.Position.Y + plot.Size.Y + TimesHeight;
@@ -121,7 +129,7 @@ public static partial class DevUi
 
         if (view.HintsHeight > 0)
         {
-            AddMemoryHistoryHints(view, infoTop + view.InfoHeight);
+            AddMemoryHistoryHints(view, samples, infoTop + view.InfoHeight);
         }
 
         Ui.PopClip();
@@ -253,10 +261,10 @@ public static partial class DevUi
         {
             var noticeTextTop = headerBottom + ((view.NoticeHeight - UiTextStyles.LabelHeight) / 2);
             AddRowLine(window, headerBottom + view.NoticeHeight);
-            Ui.AddText(
-                new Vector2(window.Position.X + UiSizes.Space2, noticeTextTop),
-                "Start over? This clears the history. Press R again to clear, or anything else to keep it."u8,
-                Ui.Colors.Error);
+            state.Text.Clear();
+            _ = state.Text.Append(HasMarks(samples) ? "Start over? This clears the history and its marks. Saved snapshots are kept."u8 : "Start over? This clears the history."u8);
+            _ = state.Text.Append(" Press R again to clear, or anything else to keep it."u8);
+            Ui.AddText(new Vector2(window.Position.X + UiSizes.Space2, noticeTextTop), state.Text, Ui.Colors.Error);
         }
     }
 
@@ -497,15 +505,29 @@ public static partial class DevUi
             AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
         }
 
+        AddLastMark(
+            ref state,
+            ref position,
+            samples,
+            cursor);
+
         Ui.PopClip();
     }
 
-    private static void AddMemoryHistoryHints(in DevUiMemoryHistory view, float top)
+    private static void AddMemoryHistoryHints(
+        in DevUiMemoryHistory view,
+        in DevUiMemorySamples samples,
+        float top)
     {
         var position = new Vector2(view.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddRowLine(view.Window, top);
         PushRowClip(view.Window, top, view.HintsHeight);
         AddHint(ref position, "←→"u8, "Move in time"u8);
+        if (HasMarks(samples))
+        {
+            AddHint(ref position, "[ ]"u8, "Snapshot"u8);
+        }
+
         AddSnapshotHint(ref position);
         AddHint(ref position, "Z"u8, view.IsLastMinuteShown ? "Zoom: Last minute"u8 : "Zoom: Whole run"u8);
         AddHint(ref position, "R"u8, view.IsStartOverAsked ? "Press again to start over"u8 : "Start over"u8);

@@ -12,8 +12,9 @@ public static partial class DevUi
 
     private static bool CanTakeSnapshots => Checks.IsEnabled && !TargetPlatform.IsBrowser;
 
-    private static void TakeSnapshot(ref DevUiMemorySnapshots snapshots)
+    private static void TakeSnapshot(ref DevUiState state)
     {
+        ref var snapshots = ref state.MemorySnapshots;
         if (!CanTakeSnapshots)
         {
             return;
@@ -27,7 +28,12 @@ public static partial class DevUi
         snapshots.FrameNumber = Profiler.NewestFrameNumber + 1;
         var number = snapshots.SavedCount + 1;
         var isSaved = SaveSnapshot(snapshots.StartTime, number);
-        snapshots.SavedCount += isSaved ? 1 : 0;
+        if (isSaved)
+        {
+            snapshots.SavedCount = number;
+            MarkSnapshot(ref state.MemorySamples, number);
+        }
+
         snapshots.Notice = isSaved ? DevUiMemorySnapshotNotice.Saved : DevUiMemorySnapshotNotice.NotSaved;
     }
 

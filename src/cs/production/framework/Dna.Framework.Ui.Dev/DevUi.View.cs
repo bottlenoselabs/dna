@@ -33,7 +33,7 @@ public static partial class DevUi
         var isOfMemory = state.View is DevUiView.MemoryBudgets or DevUiView.MemoryHistory;
         if (key == Key.C && !isRepeated && isOfMemory)
         {
-            TakeSnapshot(ref state.MemorySnapshots);
+            TakeSnapshot(ref state);
         }
 
         switch (state.View)

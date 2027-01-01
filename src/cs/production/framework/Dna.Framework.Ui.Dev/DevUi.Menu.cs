@@ -111,7 +111,7 @@ public static partial class DevUi
         {
             if (direction > 0)
             {
-                TakeSnapshot(ref state.MemorySnapshots);
+                TakeSnapshot(ref state);
             }
 
             return;
