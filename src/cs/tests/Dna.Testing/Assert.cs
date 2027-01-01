@@ -92,6 +92,14 @@ public static class Assert
         }
     }
 
+    public static void Null(object? actual, [CallerLineNumber] int line = 0)
+    {
+        if (actual != null)
+        {
+            throw new AssertException($"Line {line}: expected null, but it's {actual}.");
+        }
+    }
+
     public static void InRange<T>(
         T actual,
         T low,
@@ -139,6 +147,18 @@ public static class Assert
         }
 
         throw new AssertException($"Line {line}: expected an item that matches, but none of the {items.Count} does.");
+    }
+
+    public static void StartsWith(
+        string expected,
+        string actual,
+        StringComparison comparison,
+        [CallerLineNumber] int line = 0)
+    {
+        if (!actual.StartsWith(expected, comparison))
+        {
+            throw new AssertException($"Line {line}: expected a text that starts with '{expected}', but it's '{actual}'.");
+        }
     }
 
     public static void EndsWith(
