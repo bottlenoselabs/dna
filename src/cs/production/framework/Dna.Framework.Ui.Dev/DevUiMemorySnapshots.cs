@@ -7,6 +7,8 @@ internal struct DevUiMemorySnapshots
 {
     public DateTime StartTime;
     public int SavedCount;
+    public int ToldCount;
     public long FrameNumber;
     public DevUiMemorySnapshotNotice Notice;
+    public bool IsStartedByStudio;
 }

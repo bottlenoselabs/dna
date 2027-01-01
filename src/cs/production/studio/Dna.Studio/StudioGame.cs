@@ -160,6 +160,12 @@ internal struct StudioGame : IApp
             StudioUi.EndWindow();
         }
 
+        if (workspace.Panels.BeginWindow(Panel.Snapshots))
+        {
+            MemorySnapshotPanel.Show(ref workspace.GameRun.Snapshots);
+            StudioUi.EndWindow();
+        }
+
         ChatPanel.ShowNewChatQuestion(ref workspace.Chat);
     }
 }

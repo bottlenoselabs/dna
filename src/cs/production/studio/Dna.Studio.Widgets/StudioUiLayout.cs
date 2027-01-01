@@ -17,6 +17,11 @@ internal struct StudioUiLayout
     public float LineBottom;
     public float FormLabelWidth;
     public float CardTop;
+    public float CardRight;
+    public float CardRowBottom;
+    public float CardIndent;
+    public float CardInset;
+    public Vector2 CursorAfterCard;
     public float ContentRightOutsideCard;
     public int PanelCount;
     public int TreeDepth;

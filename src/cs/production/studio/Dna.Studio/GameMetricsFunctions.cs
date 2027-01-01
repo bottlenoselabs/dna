@@ -197,6 +197,25 @@ internal static class GameMetricsFunctions
         }
     }
 
+    internal static void SetInline(ref StringInline target, ReadOnlySpan<byte> value)
+    {
+        var length = Utf8.FindCharacterStart(value, StringInline.MaximumLength);
+        target = new StringInline(value[..length]);
+    }
+
+    internal static ReadOnlySpan<byte> TakeField(scoped ref ReadOnlySpan<byte> fields)
+    {
+        var index = fields.IndexOf((byte)'\t');
+        var field = index < 0 ? fields : fields[..index];
+        fields = index < 0 ? default : fields[(index + 1)..];
+        return field;
+    }
+
+    internal static bool TryReadLong(ReadOnlySpan<byte> text, out long value)
+    {
+        return Utf8.ReadInteger(text, out value) == text.Length && !text.IsEmpty;
+    }
+
     private static void BeginSnapshot(ref GameMetrics metrics)
     {
         metrics.FrameMilliseconds.Clear();
@@ -373,24 +392,5 @@ internal static class GameMetricsFunctions
         _ = TryReadLong(TakeField(ref fields), out allocator.Frees);
         SetInline(ref allocator.Budget, TakeField(ref fields));
         SetInline(ref allocator.Name, fields);
-    }
-
-    private static void SetInline(ref StringInline target, ReadOnlySpan<byte> value)
-    {
-        var length = Utf8.FindCharacterStart(value, StringInline.MaximumLength);
-        target = new StringInline(value[..length]);
-    }
-
-    private static ReadOnlySpan<byte> TakeField(scoped ref ReadOnlySpan<byte> fields)
-    {
-        var index = fields.IndexOf((byte)'\t');
-        var field = index < 0 ? fields : fields[..index];
-        fields = index < 0 ? default : fields[(index + 1)..];
-        return field;
-    }
-
-    private static bool TryReadLong(ReadOnlySpan<byte> text, out long value)
-    {
-        return Utf8.ReadInteger(text, out value) == text.Length && !text.IsEmpty;
     }
 }
