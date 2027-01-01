@@ -14,13 +14,13 @@ public sealed class PluginListTests : IDisposable
     public PluginListTests()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "Plugins");
-        _ = System.IO.Directory.CreateDirectory(folder);
+        _ = Directory.CreateDirectory(folder);
         _file = Path.Combine(folder, _host + ".plugins");
     }
 
     public void Dispose()
     {
-        System.IO.File.Delete(_file);
+        DotNetFile.Delete(_file);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class PluginListTests : IDisposable
     [InlineData("\n\r\n")]
     public void GivenAnEmptyList_WhenItsPluginsAreLoaded_ThenThereAreNone(string text)
     {
-        System.IO.File.WriteAllText(_file, text);
+        DotNetFile.WriteAllText(_file, text);
 
         var plugins = PluginList.Load(Encoding.UTF8.GetBytes(_host)).Value;
 
@@ -52,7 +52,7 @@ public sealed class PluginListTests : IDisposable
     [Fact]
     public void GivenAListThatIsTooLong_WhenItsPluginsAreLoaded_ThenItIsAnErrorAndNoMemoryIsKept()
     {
-        System.IO.File.WriteAllText(_file, new string('\n', 4096) + "PluginListTests.Gone\n");
+        DotNetFile.WriteAllText(_file, new string('\n', 4096) + "PluginListTests.Gone\n");
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
 
         var loaded = PluginList.Load(Encoding.UTF8.GetBytes(_host));
@@ -64,7 +64,7 @@ public sealed class PluginListTests : IDisposable
     [Fact]
     public void GivenAListWithAPluginThatIsGone_WhenItsPluginsAreLoaded_ThenItIsAnErrorAndNoMemoryIsKept()
     {
-        System.IO.File.WriteAllText(_file, "PluginListTests.Gone\n");
+        DotNetFile.WriteAllText(_file, "PluginListTests.Gone\n");
         UseTheMemoryOnThisThread();
         var allocatedBefore = Memory.Allocator.AllocatedBytes;
 
