@@ -11,9 +11,9 @@ public sealed class AssetBundleTests : IDisposable
 {
     private const int ManyTimes = 100;
 
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new();
     private readonly string _cookedFolder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
 
     private AssetBundle _bundle;
@@ -28,7 +28,7 @@ public sealed class AssetBundleTests : IDisposable
         _bundle.Destroy();
         Assets.CloseMainBundle();
         LogMessages.Release();
-        System.IO.File.Delete(CookedAssetsFile);
+        _cookedAssetsFile.Dispose();
         DeleteFolder(BundlesFolder);
         DeleteFolder(_cookedFolder);
     }
@@ -265,7 +265,7 @@ public sealed class AssetBundleTests : IDisposable
     {
         WriteAssets(true, ("a.bundle/a.txt", "First"));
         var path = Path.Combine(BundlesFolder, "a.bundle");
-        System.IO.File.WriteAllBytes(path, System.IO.File.ReadAllBytes(path)[..^1]);
+        DotNetFile.WriteAllBytes(path, DotNetFile.ReadAllBytes(path)[..^1]);
 
         Assert.Equal(ErrorCode.FileDamaged, Assets.LoadBundle("a.bundle"u8).Error.Code);
         Assert.False(Assets.Exists("a.bundle/a.txt"u8));
@@ -338,7 +338,7 @@ public sealed class AssetBundleTests : IDisposable
 
                 var path = Path.Combine(BundlesFolder, bundlePath);
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                System.IO.File.WriteAllBytes(path, TestBundle.Create(assets[start..end]));
+                DotNetFile.WriteAllBytes(path, TestBundle.Create(assets[start..end]));
                 start = end;
             }
 
@@ -349,9 +349,9 @@ public sealed class AssetBundleTests : IDisposable
         {
             var path = Path.Combine(_cookedFolder, assetPath);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            System.IO.File.WriteAllText(path, text);
+            DotNetFile.WriteAllText(path, text);
         }
 
-        System.IO.File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
+        _cookedAssetsFile.Write(_cookedFolder);
     }
 }

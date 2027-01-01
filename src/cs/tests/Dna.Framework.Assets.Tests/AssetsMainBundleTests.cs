@@ -12,6 +12,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     private const int HeaderBytes = TestBundle.HeaderBytes;
     private const int EntryBytes = TestBundle.EntryBytes;
 
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new();
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
     public AssetsMainBundleTests()
@@ -23,7 +24,8 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         Assets.CloseMainBundle();
         LogMessages.Release();
-        System.IO.File.Delete(_path);
+        _cookedAssetsFile.Dispose();
+        DotNetFile.Delete(_path);
     }
 
     [Fact]
@@ -149,7 +151,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle, 2);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        DotNetFile.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.WrongVersion, Open().Error.Code);
         Assert.False(Assets.Exists("A.txt"u8));
@@ -175,7 +177,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(start), value);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        DotNetFile.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
         Assert.False(Assets.Exists("A.txt"u8));
@@ -189,7 +191,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     public void GivenABundleThatWasCutOff_WhenItIsOpened_ThenItIsDamaged(int length)
     {
         var bundle = WriteBundle(("a.txt", "First"));
-        System.IO.File.WriteAllBytes(_path, bundle[..length]);
+        DotNetFile.WriteAllBytes(_path, bundle[..length]);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
     }
@@ -202,7 +204,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     private byte[] WriteBundle(params (string Path, string Text)[] assets)
     {
         var bundle = TestBundle.Create(assets);
-        System.IO.File.WriteAllBytes(_path, bundle);
+        DotNetFile.WriteAllBytes(_path, bundle);
         return bundle;
     }
 }

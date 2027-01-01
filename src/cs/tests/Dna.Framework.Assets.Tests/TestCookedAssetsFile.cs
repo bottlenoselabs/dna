@@ -9,24 +9,22 @@ internal sealed class TestCookedAssetsFile : IDisposable
 
     private readonly string? _textBefore = DotNetFile.Exists(FilePath) ? DotNetFile.ReadAllText(FilePath) : null;
 
-    public TestCookedAssetsFile(string? cookedFolder)
+    public TestCookedAssetsFile()
     {
-        Write(cookedFolder);
+        DotNetFile.Delete(FilePath);
     }
 
     public void Dispose()
     {
-        Write(_textBefore);
+        DotNetFile.Delete(FilePath);
+        if (_textBefore != null)
+        {
+            DotNetFile.WriteAllText(FilePath, _textBefore);
+        }
     }
 
-    private static void Write(string? text)
+    public void Write(string cookedFolder)
     {
-        if (text == null)
-        {
-            DotNetFile.Delete(FilePath);
-            return;
-        }
-
-        DotNetFile.WriteAllText(FilePath, text);
+        DotNetFile.WriteAllText(FilePath, cookedFolder + Path.DirectorySeparatorChar);
     }
 }
