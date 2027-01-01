@@ -136,6 +136,35 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(false, 0.5f, StudioUiPictureAction.Click)]
+    [InlineData(true, 0.5f, StudioUiPictureAction.None)]
+    [InlineData(false, 1.1f, StudioUiPictureAction.None)]
+    public void WhenThePictureIsClicked_ThenOnlyStudioInControlSeesItAndOnlyInsideThePicture(
+        bool hasControl,
+        float shareDown,
+        StudioUiPictureAction expected)
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        var picture = Gpu.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        _ = Show(
+            picture,
+            StudioUiPictureState.Live,
+            hasControl,
+            out var area);
+        Click(area.Position + (area.Size * new Vector2(0.5f, shareDown)));
+
+        StudioUiTestFrame.Begin(Width, Height, 1);
+        var action = Show(
+            picture,
+            StudioUiPictureState.Live,
+            hasControl,
+            out _);
+
+        Assert.Equal(expected, action);
+    }
+
     [Fact]
     public void WhenTheGameTakesControl_ThenTheFrameIsOutlinedAndItsPictureDoesNotMove()
     {

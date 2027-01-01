@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal static class GameControlFunctions
 {
+    private const int ClickCapacity = 64;
+
     private static Vector2 OutsideStudio => new(-1);
 
     public static void Take(ref GameView view)
@@ -64,6 +66,19 @@ internal static class GameControlFunctions
         }
 
         return true;
+    }
+
+    public static void SendClick(
+        in GameView view,
+        in ChildProgram program,
+        Vector2 mousePosition)
+    {
+        var mouse = new InputEvent { MousePosition = mousePosition };
+        var position = ConvertToPicture(view, mouse).MousePosition;
+        var request = Memory.LocalStack.CreateStringBounded(ClickCapacity);
+        _ = request.AppendFormat("click {0} {1}\n"u8, (int)position.X, (int)position.Y);
+        _ = program.WriteInput(request.AsUtf8());
+        request.Destroy();
     }
 
     internal static InputEvent ConvertToPicture(in GameView view, in InputEvent inputEvent)

@@ -246,6 +246,8 @@ internal struct ArenaOSGame : IApp
             {
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
                 gameArea = Ui.FreeArea;
+                world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
+                SelectedEntity.Show(world, gameArea, stepFraction);
                 if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(
@@ -269,8 +271,6 @@ internal struct ArenaOSGame : IApp
                     ref playerInput,
                     ref hudScale);
                 DevUi.Show(gameArea);
-
-                world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
 
                 drawArena = new DrawArena
                 {

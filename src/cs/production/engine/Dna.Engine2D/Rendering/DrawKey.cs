@@ -11,6 +11,7 @@ internal static class DrawKey
     private const int DepthCount = 16_777_216;
     private const int DepthBitCount = 24;
     private const int EntityBitCount = 32;
+    private const int BlendBitCount = 2;
     private const int DepthShift = EntityBitCount + 1;
     private const ulong Added = 1UL << EntityBitCount;
     private const ulong Blended = 1UL << (DepthBitCount + DepthShift);
@@ -36,6 +37,21 @@ internal static class DrawKey
     public static bool IsAdded(ulong key)
     {
         return (key & Added) != 0;
+    }
+
+    public static ulong GetOrderFromFar(
+        GpuBlend blend,
+        int depth,
+        int entitySlot)
+    {
+        var depthFromFar = (ulong)GetDepthFromFar(depth);
+        var blendFromFar = blend switch
+        {
+            GpuBlend.None => 0UL,
+            GpuBlend.Alpha => 1UL,
+            _ => 2UL
+        };
+        return (((depthFromFar << BlendBitCount) | blendFromFar) << EntityBitCount) | (uint)entitySlot;
     }
 
     public static float GetGpuDepth(int depth)

@@ -276,6 +276,16 @@ public sealed class GameControlTests : IDisposable
         Assert.Equal(isTyping, _view.Control.IsTyping);
     }
 
+    [Fact]
+    public void WhenThePictureIsClicked_ThenTheGameIsToldWhereInItsOwnPixels()
+    {
+        TakeControlOrSkip();
+
+        GameControlFunctions.SendClick(_view, _program, new Vector2(120, 60));
+
+        Assert.Equal(["click 40 20"], ReadRequests(1));
+    }
+
     private bool Handle(InputEventType type, Key key)
     {
         var inputEvent = new InputEvent

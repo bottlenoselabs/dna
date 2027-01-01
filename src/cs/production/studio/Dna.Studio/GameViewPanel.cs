@@ -54,6 +54,9 @@ internal static class GameViewPanel
             case StudioUiPictureAction.TakeControl:
                 GameControlFunctions.Take(ref run.View);
                 break;
+            case StudioUiPictureAction.Click:
+                GameControlFunctions.SendClick(run.View, run.Program, Ui.State.LastPressPixels);
+                break;
         }
 
         size.Destroy();

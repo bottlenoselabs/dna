@@ -18,6 +18,10 @@ internal static class StudioEntities
 
     private static ReadOnlySpan<byte> DestroyPrefix => "destroy\t"u8;
 
+    private static ReadOnlySpan<byte> SelectRequest => "select"u8;
+
+    private static ReadOnlySpan<byte> SelectPrefix => "select\t"u8;
+
     public static bool TryHandle(StringSpan request)
     {
         var utf8 = request.AsUtf8();
@@ -48,6 +52,18 @@ internal static class StudioEntities
         if (utf8.StartsWith(DestroyPrefix))
         {
             HandleDestroy(utf8[DestroyPrefix.Length..]);
+            return true;
+        }
+
+        if (utf8.SequenceEqual(SelectRequest))
+        {
+            StudioSelection.Select(default, default);
+            return true;
+        }
+
+        if (utf8.StartsWith(SelectPrefix))
+        {
+            HandleSelect(utf8[SelectPrefix.Length..]);
             return true;
         }
 
@@ -343,6 +359,19 @@ internal static class StudioEntities
         {
             entity.Destroy();
         }
+    }
+
+    private static void HandleSelect(ReadOnlySpan<byte> fields)
+    {
+        if (!TryReadInt(TakeField(ref fields), out var worldIndex)
+            || !TryReadInt(TakeField(ref fields), out var slot)
+            || !TryReadUInt(TakeField(ref fields), out var generation))
+        {
+            return;
+        }
+
+        var entity = TryGetWorld(worldIndex, out var world) ? FindEntity(world, slot, generation) : default;
+        StudioSelection.Select(world, entity);
     }
 
     private static bool CanDestroy(in EntityTable table)

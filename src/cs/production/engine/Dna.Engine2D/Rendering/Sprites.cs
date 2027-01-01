@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
-public static class Sprites
+public static partial class Sprites
 {
     public const int MaximumImageCount = 1_024;
 

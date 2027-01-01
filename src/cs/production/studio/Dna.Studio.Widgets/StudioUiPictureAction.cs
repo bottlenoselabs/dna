@@ -8,5 +8,6 @@ public enum StudioUiPictureAction
 {
     None,
     Start,
-    TakeControl
+    TakeControl,
+    Click
 }

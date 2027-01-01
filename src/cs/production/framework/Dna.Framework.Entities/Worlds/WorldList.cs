@@ -26,6 +26,30 @@ public static class WorldList
         }
     }
 
+    internal static bool TryGetIndex(Entity entity, out int index)
+    {
+        ref var state = ref State;
+        state.Lock.Enter();
+        index = 0;
+        var isFound = false;
+        unsafe
+        {
+            for (var world = state.First; world != null; world = world->Next)
+            {
+                isFound = world->Contains(entity);
+                if (isFound)
+                {
+                    break;
+                }
+
+                index++;
+            }
+        }
+
+        state.Lock.Exit();
+        return isFound;
+    }
+
     internal static void Add(WorldState* world)
     {
         ref var state = ref State;

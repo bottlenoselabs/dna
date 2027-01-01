@@ -66,6 +66,20 @@ public sealed class CameraTests
         Assert.Equal(new Vector2(360, 860), _camera.GetWorldPosition(new Vector2(-640, -360), ImageSize));
     }
 
+    [Theory]
+    [InlineData(1000, 500, 640, 360)]
+    [InlineData(680, 680, 0, 0)]
+    [InlineData(1320, 320, 1280, 720)]
+    [InlineData(360, 860, -640, -360)]
+    public void WhenSomethingInTheWorldIsLookedForInTheImage_ThenItIsWhereItIsDrawn(
+        float worldX,
+        float worldY,
+        float imageX,
+        float imageY)
+    {
+        Assert.Equal(new Vector2(imageX, imageY), _camera.GetPositionInImage(new Vector2(worldX, worldY), ImageSize));
+    }
+
     private static void AssertNear(Vector4 expected, Vector4 actual)
     {
         const float tolerance = 1e-5f;

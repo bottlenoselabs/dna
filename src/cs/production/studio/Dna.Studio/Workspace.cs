@@ -40,6 +40,11 @@ internal struct Workspace
         }
 
         GameRunFunctions.Update(ref GameRun, !Sound.IsUsingAssetyard);
+        if (GameEntitiesFunctions.TryTakeSelectedInGame(ref GameRun.Entities))
+        {
+            Panels.Open(Panel.Entities);
+        }
+
         ChatFunctions.ReadAnswer(ref Chat);
         SoundDraftFunctions.Update(ref Sound, !GameRun.IsUsingAssetyard);
         Player.Update(ref Sound);

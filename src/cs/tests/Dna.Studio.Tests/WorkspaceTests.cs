@@ -31,4 +31,21 @@ public sealed class WorkspaceTests
         Assert.Equal(canPlay, isPlayable);
         workspace.GameRun.Destroy();
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GivenAClosedEntitiesPanel_WhenTheGameSelectsAnEntity_ThenItOpens(bool isSelected)
+    {
+        TestMemory.InitializeShared();
+        var workspace = Workspace.Create();
+        workspace.Panels.Entities.IsOpen = false;
+        workspace.GameRun.Entities.IsSelectedInGame = isSelected;
+
+        workspace.Update();
+
+        var isOpen = workspace.Panels.Entities.IsOpen;
+        workspace.Destroy();
+        Assert.Equal(isSelected, isOpen);
+    }
 }
