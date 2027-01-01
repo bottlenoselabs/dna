@@ -384,14 +384,14 @@ public sealed partial class DevUiTimeHistoryTests
     {
         InitializeOrSkip();
         _ = Directory.CreateDirectory(PlayerDataFolder.FolderPath);
-        File.WriteAllText(SnapshotsFolder, string.Empty);
+        System.IO.File.WriteAllText(SnapshotsFolder, string.Empty);
         ShowMemoryHistory();
 
         _ = Down(Key.C);
         RunFrame();
         var failed = ReadText();
         var isErrorShown = HasColor(UiColors.Error);
-        File.Delete(SnapshotsFolder);
+        System.IO.File.Delete(SnapshotsFolder);
         _ = Down(Key.C);
         RunFrame();
 
@@ -533,7 +533,7 @@ public sealed partial class DevUiTimeHistoryTests
     private static string[][] ReadSnapshot(int number)
     {
         var path = Assert.Single(FindSnapshots(), path => path.EndsWith($"_{number}.txt", StringComparison.Ordinal));
-        return [.. File.ReadAllLines(path).Select(static line => line.Split('\t'))];
+        return [.. System.IO.File.ReadAllLines(path).Select(static line => line.Split('\t'))];
     }
 
     private static string[][] FindLines(string[][] lines, string kind)

@@ -56,9 +56,9 @@ public sealed class CrashTests
         }
 
         var id = "dna-" + Guid.NewGuid().ToString("N")[..16];
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes(id)).IsError);
-        var program = new byte[Files.MaximumPathLength];
-        var length = Files.ReadExecutablePath(program);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes(id)).IsError);
+        var program = new byte[File.MaximumPathLength];
+        var length = File.ReadExecutablePath(program);
 
         var isStarted = Process.StartProgram(
             program.AsSpan(0, length),
@@ -85,7 +85,7 @@ public sealed class CrashTests
             return;
         }
 
-        _ = Files.SetGameId(Encoding.UTF8.GetBytes(_arguments[2]));
+        _ = File.SetGameId(Encoding.UTF8.GetBytes(_arguments[2]));
         LogFiles.Start("0.1.0"u8);
         Process.AfterCrash = &End;
         Process.CatchCrashes();
@@ -195,7 +195,7 @@ public sealed class CrashTests
             }
         }
 
-        Files.CloseOpened(Process.LogFile);
+        File.CloseOpened(Process.LogFile);
         _ = Directory.CreateDirectory(PlayerDataFolder.GetPath(EndedFolder));
         Process.EndAtOnce(1);
     }
@@ -240,7 +240,7 @@ public sealed class CrashTests
         {
             foreach (var file in Directory.GetFiles(day))
             {
-                return File.ReadAllText(file);
+                return DotNetFile.ReadAllText(file);
             }
         }
 

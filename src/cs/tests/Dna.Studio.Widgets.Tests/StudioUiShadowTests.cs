@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Studio.Widgets.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class StudioUiShadowTests : IDisposable
 {
     private const int Size = 256;
@@ -81,7 +81,7 @@ public sealed class StudioUiShadowTests : IDisposable
     {
         StudioUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -393,9 +393,9 @@ public sealed class StudioUiShadowTests : IDisposable
             return;
         }
 
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
-        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
     }
 
     private uint[] DrawAndRead()
@@ -412,7 +412,7 @@ public sealed class StudioUiShadowTests : IDisposable
         commands.EndRenderPass();
         commands.End();
         _completionValue++;
-        GpuDevice.Submit(commands, _completion, _completionValue);
+        Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
         var pixels = new byte[Size * Size * BytesPerPixel];
         _color.ReadPixels(pixels);

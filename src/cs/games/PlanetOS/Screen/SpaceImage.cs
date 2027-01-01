@@ -25,7 +25,7 @@ internal struct SpaceImage
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var bodiesPipeline = GpuDevice.CreateRenderPipeline(bodiesOptions);
+        var bodiesPipeline = Gpu.CreateRenderPipeline(bodiesOptions);
         shader.Destroy();
         if (bodiesPipeline.IsError)
         {

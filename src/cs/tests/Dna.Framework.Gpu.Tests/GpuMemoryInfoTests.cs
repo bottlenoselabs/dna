@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuMemoryInfoTests
 {
     [Fact]
@@ -13,12 +13,12 @@ public sealed class GpuMemoryInfoTests
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64, "Only Macs with Apple silicon are known to have unified memory");
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         var gpu = GpuMemoryInfo.Current;
         var isKnown = gpu.IsKnown;
         var isUnified = gpu.IsUnified;
         var budget = gpu.Budget;
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.False(initialized.IsError);
         Assert.True(isKnown);

@@ -88,7 +88,7 @@ public sealed partial class ShapeBatchTests
         var pixels = DrawAndRead();
 
         var error = GetMeanErrorOfColumns(pixels, GetExpected);
-        var largestErrorHere = GpuDevice.Api == GpuApi.Vulkan ? LargestErrorWithRoundedOpacity : largestError;
+        var largestErrorHere = Gpu.Api == GpuApi.Vulkan ? LargestErrorWithRoundedOpacity : largestError;
         Assert.InRange(error, 0, largestErrorHere);
 
         float GetExpected(int x)

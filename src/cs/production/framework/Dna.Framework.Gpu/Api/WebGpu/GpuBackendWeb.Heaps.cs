@@ -51,7 +51,7 @@ internal static partial class GpuBackendWeb
         while (isMoved)
         {
             isMoved = false;
-            foreach (var entry in GpuDevice.Heaps)
+            foreach (var entry in Gpu.Heaps)
             {
                 var start = (long)entry.Value.GpuAddress;
                 var end = start + entry.Value.Block.Length;
@@ -90,7 +90,7 @@ internal static partial class GpuBackendWeb
 
     private static void UploadHeaps()
     {
-        foreach (var entry in GpuDevice.Heaps)
+        foreach (var entry in Gpu.Heaps)
         {
             UploadHeap(ref entry.Value);
         }

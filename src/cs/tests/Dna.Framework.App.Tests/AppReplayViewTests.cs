@@ -3,8 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-[Collection(nameof(GpuDevice))]
+[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
+[Collection(nameof(Gpu))]
 public sealed class AppReplayViewTests : IDisposable
 {
     private const int WindowSize = 16;
@@ -15,7 +15,7 @@ public sealed class AppReplayViewTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Theory]
@@ -46,7 +46,7 @@ public sealed class AppReplayViewTests : IDisposable
     public void GivenAnImageThatIsWiderThanTheWindow_WhenItIsDrawn_ThenItHasBarsAboveAndBelow()
     {
         InitializeOrSkip();
-        var image = GpuDevice.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
+        var image = Gpu.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
 
         var pixels = Draw(image);
 
@@ -71,7 +71,7 @@ public sealed class AppReplayViewTests : IDisposable
     public void GivenFrameMemoryWithoutRoom_WhenAnImageIsDrawn_ThenTheWindowIsBlack()
     {
         InitializeOrSkip();
-        var image = GpuDevice.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
+        var image = Gpu.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
 
         var pixels = Draw(image, 0);
 
@@ -82,17 +82,17 @@ public sealed class AppReplayViewTests : IDisposable
     private static void InitializeOrSkip()
     {
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }
 
     private static byte[] Draw(GpuTexture image, long frameMemoryBytes = 256)
     {
-        var window = GpuDevice.CreateRenderTexture(WindowSize, WindowSize, GpuFormat.Rgba8Srgb).Value;
+        var window = Gpu.CreateRenderTexture(WindowSize, WindowSize, GpuFormat.Rgba8Srgb).Value;
         Assert.False(AppReplayView.Create(GpuFormat.Rgba8Srgb, out var view).IsError);
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
         var commands = commandPool.Begin();
         if (image.IsAlive)
         {
@@ -107,7 +107,7 @@ public sealed class AppReplayViewTests : IDisposable
 
         view.Draw(commands, image, window);
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
         var pixels = new byte[WindowSize * WindowSize * BytesPerPixel];
         window.ReadPixels(pixels);

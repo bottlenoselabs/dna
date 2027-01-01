@@ -290,7 +290,7 @@ public partial struct ShapeBatch
             DepthCompare = options.DepthCompare,
             Blend = GpuBlend.Alpha
         };
-        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var created = Gpu.CreateRenderPipeline(pipelineOptions);
         pipeline = created.IsError ? default : created.Value;
         return created.IsError ? created.Error : Result.Success;
     }

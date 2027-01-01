@@ -9,13 +9,13 @@ internal static class KeptNumbers
 
     public static int Read(StringSpan path, int numberIfNotKept)
     {
-        if (!Files.Exists(FileFolder.PlayerData, path))
+        if (!File.Exists(FileFolder.PlayerData, path))
         {
             return numberIfNotKept;
         }
 
         Span<byte> text = stackalloc byte[MaximumNumberLength];
-        var file = Files.Open(FileFolder.PlayerData, path);
+        var file = File.Open(FileFolder.PlayerData, path);
         var read = file.Read(text, 0);
         file.Close();
         if (!read.TryGetValue(out var length) || length == 0)
@@ -47,7 +47,7 @@ internal static class KeptNumbers
             return;
         }
 
-        var replaced = Files.Replace(FileFolder.PlayerData, path, text.AsUtf8());
+        var replaced = File.Replace(FileFolder.PlayerData, path, text.AsUtf8());
         if (replaced.IsError)
         {
             Log.Warning("The next game won't have this setting: {0}"u8, replaced.Error);

@@ -14,7 +14,7 @@ public readonly struct GpuSampler
         _id = id;
     }
 
-    public bool IsAlive => GpuDevice.Samplers.IsAlive && GpuDevice.Samplers.Contains(_id);
+    public bool IsAlive => Gpu.Samplers.IsAlive && Gpu.Samplers.Contains(_id);
 
     public ulong GpuId => State.GpuId;
 
@@ -28,13 +28,13 @@ public readonly struct GpuSampler
                 return ref Unsafe.NullRef<GpuSamplerState>();
             }
 
-            return ref GpuDevice.Samplers.Get(_id);
+            return ref Gpu.Samplers.Get(_id);
         }
     }
 
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.Samplers, _id, out var state))
+        if (Gpu.Remove(Gpu.Samplers, _id, out var state))
         {
             GpuBackend.DestroySampler(state);
         }

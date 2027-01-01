@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct FilesSharedState
+internal struct FileSharedState
 {
     public StringInline GameId;
     public bool IsPlayerDataKept;

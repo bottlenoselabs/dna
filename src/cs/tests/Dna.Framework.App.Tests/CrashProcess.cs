@@ -69,7 +69,7 @@ internal static class CrashProcess
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static void FailACheckWithALog()
     {
-        _ = Files.SetGameId(Encoding.UTF8.GetBytes(GetGameId(Environment.ProcessId)));
+        _ = File.SetGameId(Encoding.UTF8.GetBytes(GetGameId(Environment.ProcessId)));
         LogFiles.Start("0.1.0"u8);
         Log.Error("The last line."u8);
         Checks.Fail("This check fails with a log."u8);
@@ -109,7 +109,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        _ = GpuDevice.Initialize(default);
+        _ = Gpu.Initialize(default);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -117,7 +117,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -125,7 +125,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        _ = GpuDevice.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
+        _ = Gpu.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -1,11 +1,11 @@
 # Files and paths
 
-`Files` opens and creates files. The game's own and the player's have a path in [one form for every operating system](#one-form-for-every-path). Others have the operating system's own path, such as a [recording of the input](02-input.md#recording-and-replaying). The game's assets are opened with [`Assets`](09-assets.md#opening-an-asset) instead.
+`File` opens and creates files. The game's own and the player's have a path in [one form for every operating system](#one-form-for-every-path). Others have the operating system's own path, such as a [recording of the input](02-input.md#recording-and-replaying). The game's assets are opened with [`Assets`](09-assets.md#opening-an-asset) instead.
 
 ## Reading and writing a file
 
 ```csharp
-var replaced = Files.Replace(FileFolder.PlayerData, "scores.txt"u8, "1200\n"u8);
+var replaced = File.Replace(FileFolder.PlayerData, "scores.txt"u8, "1200\n"u8);
 if (replaced.IsError)
 {
     Log.Warning("The scores couldn't be saved: {0}"u8, replaced.Error);
@@ -16,13 +16,13 @@ if (replaced.IsError)
   - `FileFolder.Game` is the [game's folder](#the-games-folder), with a path in [DNA's form](#one-form-for-every-path), such as `Levels/First.level`. A path that isn't in that form, such as `../secret.txt`, is `ErrorCode.NotParsed`.
   - `FileFolder.PlayerData` is the [player's folder](#the-players-folder), for settings and saved games.
   - `FileFolder.System` takes the operating system's own path, relative to the working directory.
-- **Creating and opening:** `Files.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `Files.Open` gives a `FileReader` to read one.
-- **Replacing a file:** `Files.Replace(folder, path, bytes)` writes the whole file, and keeps the old one if that fails, such as on a full disk. Use it for what someone made.
+- **Creating and opening:** `File.Create` makes a file, or empties the one that's there, and gives a `FileWriter` to write to it. `File.Open` gives a `FileReader` to read one.
+- **Replacing a file:** `File.Replace(folder, path, bytes)` writes the whole file, and keeps the old one if that fails, such as on a full disk. Use it for what someone made.
 - **Writing and reading:** a `FileWriter`'s `Write` adds bytes at the end of what's written. A `FileReader`'s `Read(destination, offset)` reads from anywhere in the file, and gives how many bytes it read: fewer than asked for at the end of the file. `GetSize` gives its size in bytes.
 - **Whole files:** a `FileReader`'s `ReadAll(allocator, out block)` reads the whole file into a block from a memory allocator, which the game frees.
 - **When a file can't be opened or created,** the [log](07-logging.md) names it, and the reader or writer isn't open: its `IsOpen` is false. Everything done with it returns the error, such as `ErrorCode.FileMissing`, so check the result where the file is used.
-- **A file that may be missing:** `Files.Exists` says whether it's there, without the log's error.
-- **The files in a folder:** `Files.ListFiles(folder, path, names)` writes their names into a span, each ended by a 0 byte, and gives how many bytes it wrote. They're in no particular order, and folders are left out. A browser can't list files.
+- **A file that may be missing:** `File.Exists` says whether it's there, without the log's error.
+- **The files in a folder:** `File.ListFiles(folder, path, names)` writes their names into a span, each ended by a 0 byte, and gives how many bytes it wrote. They're in no particular order, and folders are left out. A browser can't list files.
 - **Closing:** close a reader or writer when it's done. Closing one that isn't open does nothing.
 
 ## The player's folder
@@ -58,7 +58,7 @@ The game's folder is the folder of its executable, never the working directory: 
 A game started with `dotnet Game.dll` has `dotnet` as its executable. Then the game's folder is the folder of the first `.dll` on its command line, and the game mustn't change its working directory.
 
 ```csharp
-var file = Files.Open(FileFolder.Game, "textures/grass.png"u8);
+var file = File.Open(FileFolder.Game, "textures/grass.png"u8);
 var read = file.ReadAll(Memory.Allocator, out var block);
 file.Close();
 if (read.IsError)

@@ -19,14 +19,14 @@ public sealed class ModulesTests : IDisposable
         Memory.Shutdown();
 
         var initialized = Modules.Initialize(new ModulesOptions());
-        var isEachStarted = Modules.IsInitialized && Memory.IsInitialized && Jobs.IsInitialized && Input.IsInitialized && Audio.IsInitialized && GpuDevice.IsInitialized;
+        var isEachStarted = Modules.IsInitialized && Memory.IsInitialized && Jobs.IsInitialized && Input.IsInitialized && Audio.IsInitialized && Gpu.IsInitialized;
         var hasWindow = Display.IsInitialized || Display.Window.IsAlive;
         Modules.Shutdown();
 
         Assert.False(initialized.IsError);
         Assert.True(isEachStarted);
         Assert.False(hasWindow);
-        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || GpuDevice.IsInitialized);
+        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || Gpu.IsInitialized);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class ModulesTests : IDisposable
     {
         Memory.Shutdown();
         Assert.False(Modules.Initialize(new ModulesOptions()).IsError);
-        Assert.SkipWhen(GpuDevice.Api == GpuApi.None, "The Ui needs a GPU.");
+        Assert.SkipWhen(Gpu.Api == GpuApi.None, "The Ui needs a GPU.");
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
         UiTestFrame.Begin(1920, 1080, 1);
@@ -108,7 +108,7 @@ public sealed class ModulesTests : IDisposable
         var initialized = Modules.Initialize(options);
 
         Assert.True(initialized.IsError);
-        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || GpuDevice.IsInitialized);
+        Assert.False(Modules.IsInitialized || Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || Gpu.IsInitialized);
     }
 
     [Fact]

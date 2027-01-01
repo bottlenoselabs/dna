@@ -6,11 +6,11 @@ using System.Text;
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
-public sealed class FilesDotNetTests : IDisposable
+public sealed class FileDotNetTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-file-" + Guid.NewGuid().ToString("N") + ".txt");
 
-    public FilesDotNetTests()
+    public FileDotNetTests()
     {
         LogMessages.Capture();
     }
@@ -22,21 +22,21 @@ public sealed class FilesDotNetTests : IDisposable
     public void Dispose()
     {
         LogMessages.Release();
-        File.Delete(_path);
+        DotNetFile.Delete(_path);
     }
 
     [Fact]
     public void GivenAReadOnlyFile_WhenItIsReplaced_ThenItKeepsItsText()
     {
-        File.WriteAllText(_path, "Old");
-        File.SetAttributes(_path, FileAttributes.ReadOnly);
+        DotNetFile.WriteAllText(_path, "Old");
+        DotNetFile.SetAttributes(_path, FileAttributes.ReadOnly);
 
-        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
-        File.SetAttributes(_path, FileAttributes.Normal);
+        var replaced = File.Replace(FileFolder.System, PathBytes, "New"u8);
+        DotNetFile.SetAttributes(_path, FileAttributes.Normal);
 
         Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.Equal("Old", File.ReadAllText(_path));
-        Assert.False(File.Exists(WritingPath));
+        Assert.Equal("Old", DotNetFile.ReadAllText(_path));
+        Assert.False(DotNetFile.Exists(WritingPath));
     }
 
     [Theory]
@@ -45,27 +45,27 @@ public sealed class FilesDotNetTests : IDisposable
     public void GivenAFileThatCannotBeWrittenOrFlushed_WhenItIsReplaced_ThenItKeepsItsText(string device)
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a device that can't be written and one that can't be flushed.");
-        File.WriteAllText(_path, "Old");
-        _ = File.CreateSymbolicLink(WritingPath, device);
+        DotNetFile.WriteAllText(_path, "Old");
+        _ = DotNetFile.CreateSymbolicLink(WritingPath, device);
 
-        var replaced = Files.Replace(FileFolder.System, PathBytes, "New"u8);
+        var replaced = File.Replace(FileFolder.System, PathBytes, "New"u8);
 
         Assert.Equal(ErrorCode.FileUnwritable, replaced.Error.Code);
-        Assert.Equal("Old", File.ReadAllText(_path));
-        Assert.False(File.Exists(WritingPath));
+        Assert.Equal("Old", DotNetFile.ReadAllText(_path));
+        Assert.False(DotNetFile.Exists(WritingPath));
     }
 
     [Fact]
     public void GivenAFileThatCannotBeOpened_WhenItIsLookedFor_ThenItExistsAndNothingIsLogged()
     {
-        File.WriteAllText(_path, "Here");
-        using var lockedOnWindows = File.Open(_path, FileMode.Open, FileAccess.Read, FileShare.None);
+        DotNetFile.WriteAllText(_path, "Here");
+        using var lockedOnWindows = DotNetFile.Open(_path, FileMode.Open, FileAccess.Read, FileShare.None);
         if (!OperatingSystem.IsWindows())
         {
-            File.SetUnixFileMode(_path, UnixFileMode.None);
+            DotNetFile.SetUnixFileMode(_path, UnixFileMode.None);
         }
 
-        var exists = Files.Exists(FileFolder.System, PathBytes);
+        var exists = File.Exists(FileFolder.System, PathBytes);
 
         Assert.True(exists);
         Assert.Empty(LogMessages.Messages);
@@ -75,10 +75,10 @@ public sealed class FilesDotNetTests : IDisposable
     public void GivenAGamesId_WhenAPlayerDataPathIsWritten_ThenItIsWhereTheOperatingSystemExpectsIt()
     {
         var id = "dna-tests"u8;
-        var destination = new byte[Files.MaximumPathLength];
-        Assert.False(Files.SetGameId(id).IsError);
+        var destination = new byte[File.MaximumPathLength];
+        Assert.False(File.SetGameId(id).IsError);
 
-        var length = Files.WritePlayerDataPath("Saves/First.save"u8, destination, out _);
+        var length = File.WritePlayerDataPath("Saves/First.save"u8, destination, out _);
 
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         var prefix = OperatingSystem.IsWindows() ? @"\\?\" : string.Empty;

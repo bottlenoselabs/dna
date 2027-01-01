@@ -584,7 +584,7 @@ public sealed class ChatFunctionsTests
         var writtenBytes = chat.WrittenQuestionBytes;
         WaitForFile(folder, "ready", 1);
         ChatFunctions.Stop(ref chat);
-        File.WriteAllText(Path.Combine(folder.FullName, "go"), string.Empty);
+        System.IO.File.WriteAllText(Path.Combine(folder.FullName, "go"), string.Empty);
         WaitForFile(folder, "read", writtenBytes);
 
         ChatFunctions.ReadAnswer(ref chat);

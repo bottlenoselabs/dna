@@ -64,8 +64,8 @@ public sealed class ChildProgramDescriptorTests
         var alone = Run("ls\n/dev/fd");
         var folder = Directory.CreateTempSubdirectory("child program-");
         var path = Encoding.UTF8.GetBytes(Path.Combine(folder.FullName, "errors.txt"));
-        var file = Files.Create(FileFolder.System, path);
-        var reader = Files.Open(FileFolder.System, path);
+        var file = File.Create(FileFolder.System, path);
+        var reader = File.Open(FileFolder.System, path);
         var options = new ChildProgramOptions { ErrorFile = file };
         var other = ChildProgram.Create("sort"u8, options).Value;
 
@@ -85,7 +85,7 @@ public sealed class ChildProgramDescriptorTests
         var options = new ChildProgramOptions { Input = "a\n"u8 };
         var program = ChildProgram.Create("sort\n-o\n/dev/null"u8, options).Value;
         var folder = Directory.CreateTempSubdirectory("child program-");
-        var files = Enumerable.Range(0, 4).Select(i => File.Create(Path.Combine(folder.FullName, $"{i}"), 1)).ToArray();
+        var files = Enumerable.Range(0, 4).Select(i => System.IO.File.Create(Path.Combine(folder.FullName, $"{i}"), 1)).ToArray();
 
         program.Destroy();
 

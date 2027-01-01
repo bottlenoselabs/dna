@@ -37,7 +37,7 @@ public sealed class SoundKeepingTests
         using var sound = CreateSound();
         sound.Make("A jump");
         _ = Directory.CreateDirectory(sound.GetAssetPath("sounds"));
-        File.WriteAllText(sound.GetAssetPath("sounds/" + file), "mine");
+        System.IO.File.WriteAllText(sound.GetAssetPath("sounds/" + file), "mine");
 
         sound.Keep("jump");
 

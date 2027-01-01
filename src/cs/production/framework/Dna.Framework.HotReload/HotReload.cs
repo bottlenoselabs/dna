@@ -26,7 +26,7 @@ public static class HotReload
     internal static Result Initialize()
     {
         AssetChangeCount = 0;
-        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> directory = stackalloc byte[File.MaximumPathLength];
         var directoryLength = Assets.ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {

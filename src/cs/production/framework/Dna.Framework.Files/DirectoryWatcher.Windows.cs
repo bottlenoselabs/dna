@@ -18,14 +18,14 @@ internal static partial class DirectoryWatcher
     [SupportedOSPlatform("windows")]
     private static Result StartOnWindows(ReadOnlySpan<byte> directory)
     {
-        Span<byte> joined = stackalloc byte[Files.MaximumPathLength];
-        var joinedLength = directory.IsEmpty ? -1 : Files.Join(directory, default, true, joined);
+        Span<byte> joined = stackalloc byte[File.MaximumPathLength];
+        var joinedLength = directory.IsEmpty ? -1 : File.Join(directory, default, true, joined);
         if (joinedLength < 0)
         {
             return new Error(ErrorCode.OutOfRange, "The folder to watch for changes has no path, or one that's too long."u8);
         }
 
-        Span<char> path = stackalloc char[Files.MaximumPathLength + 1];
+        Span<char> path = stackalloc char[File.MaximumPathLength + 1];
         var length = Utf16.Write(joined[..joinedLength], path, out _);
         path[length] = '\0';
         fixed (char* start = path)

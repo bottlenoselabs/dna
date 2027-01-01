@@ -20,7 +20,7 @@ internal struct HotReloadQueue
         _events = ArrayFrozen.Create<HotReloadQueuedEvent>(Memory.Allocator, Capacity);
         foreach (ref var queuedEvent in _events.AsSpan())
         {
-            queuedEvent.Path = StringBounded.Create(Memory.Allocator, Files.MaximumPathLength);
+            queuedEvent.Path = StringBounded.Create(Memory.Allocator, File.MaximumPathLength);
         }
     }
 

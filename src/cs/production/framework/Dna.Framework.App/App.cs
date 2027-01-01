@@ -47,7 +47,7 @@ public static class App
 
     public static bool HasWindow => SharedState.HasWindow;
 
-    public static bool IsPlayerDataKept => Files.IsPlayerDataKept;
+    public static bool IsPlayerDataKept => File.IsPlayerDataKept;
 
     public static bool CanQuit => !TargetPlatform.IsBrowser;
 
@@ -55,7 +55,7 @@ public static class App
 
     public static bool IsReplaying => SharedState.IsReplaying;
 
-    public static bool IsSafeMode => Files.IsSafeMode;
+    public static bool IsSafeMode => File.IsSafeMode;
 
     public static bool IsRunningWhileHidden
     {
@@ -597,7 +597,7 @@ public static class App
         frame.IsSubmitted = true;
         if (frame.SwapchainFrame.IsAcquired)
         {
-            GpuDevice.SubmitAndPresent(
+            Gpu.SubmitAndPresent(
                 frame.Commands,
                 frame.SwapchainFrame,
                 _finishedFrames,
@@ -606,7 +606,7 @@ public static class App
         }
         else
         {
-            GpuDevice.Submit(frame.Commands, _finishedFrames, (ulong)frame.Number);
+            Gpu.Submit(frame.Commands, _finishedFrames, (ulong)frame.Number);
         }
 
         StudioView.Submit(frame.Number);
@@ -680,14 +680,14 @@ public static class App
             return Error.Create(ErrorCode.OutOfRange, "The command line is longer than {0} bytes."u8, Process.MaximumArgumentsLength);
         }
 
-        var appArguments = Files.GetAppArguments(rawArguments[..rawArgumentsLength]);
+        var appArguments = File.GetAppArguments(rawArguments[..rawArgumentsLength]);
         var commandLineRead = AppCommandLine.Read(appArguments, out var commandLine);
         if (commandLineRead.IsError)
         {
             return commandLineRead.Error;
         }
 
-        var idSet = Files.SetGameId(options.Id);
+        var idSet = File.SetGameId(options.Id);
         if (idSet.IsError)
         {
             return idSet.Error;
@@ -705,7 +705,7 @@ public static class App
             _hasWindow,
             Assets.HasRaw());
         SafeModeQuestion.Prepare(isPlayedByAPerson, commandLine.IsSafeMode);
-        Files.IsSafeMode = commandLine.IsSafeMode;
+        File.IsSafeMode = commandLine.IsSafeMode;
         Log.IsReadByAProgram = commandLine.IsStartedByStudio;
 
         if (!commandLine.UnknownArgument.IsEmpty && !IsRunByTests)
@@ -810,7 +810,7 @@ public static class App
         SharedState.IsReplaying = _replay.IsAlive;
         Display.Settings.IsReplaying = _replay.IsAlive;
         Display.Settings.IsShownInStudio = commandLine.IsShownInStudio;
-        Files.IsPlayerDataKept = KeepsPlayerData(_hasWindow, commandLine.IsShownInStudio, IsRecordingOrReplaying);
+        File.IsPlayerDataKept = KeepsPlayerData(_hasWindow, commandLine.IsShownInStudio, IsRecordingOrReplaying);
         Multiplayer.IsRecordingOrReplaying = IsRecordingOrReplaying;
         if (_hasWindow && _replay.IsAlive)
         {
@@ -916,7 +916,7 @@ public static class App
             return Result.Success;
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         return CreateRenderTextures(
             _replay.Width,
             _replay.Height,
@@ -948,7 +948,7 @@ public static class App
     {
         foreach (ref var frame in _frames.AsSpan())
         {
-            var renderTexture = GpuDevice.CreateRenderTexture(width, height, format);
+            var renderTexture = Gpu.CreateRenderTexture(width, height, format);
             if (renderTexture.IsError)
             {
                 return renderTexture.Error;
@@ -963,7 +963,7 @@ public static class App
 
     private static Result CreateFrames(long frameMemoryGpuBytes)
     {
-        var finishedFrames = GpuDevice.CreateTimeline();
+        var finishedFrames = Gpu.CreateTimeline();
         if (finishedFrames.IsError)
         {
             return finishedFrames.Error;
@@ -978,7 +978,7 @@ public static class App
 
         foreach (ref var frame in _frames.AsSpan())
         {
-            var commandPool = GpuDevice.CreateCommandPool(frameMemoryGpuBytes);
+            var commandPool = Gpu.CreateCommandPool(frameMemoryGpuBytes);
             if (commandPool.IsError)
             {
                 return commandPool.Error;
@@ -1033,7 +1033,7 @@ public static class App
         _pacing = FramePacing.Create(settings.FrameRateTarget, settings.FrameRate);
         Display.WaitForRefreshes(_pacing, _frameTimestamp);
         Display.Window.GetSizeInPixels(out var width, out var height);
-        return GpuDevice.Acquire(width, height);
+        return Gpu.Acquire(width, height);
     }
 
     private static TimeSpan MeasureElapsedTime()
@@ -1146,7 +1146,7 @@ public static class App
 
     private static void Shutdown()
     {
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         DestroyFrames();
         _replayView.Destroy();
         _frameImages.Destroy();
@@ -1156,8 +1156,8 @@ public static class App
         SharedState.HasWindow = false;
         SharedState.IsRecordingOrReplaying = false;
         SharedState.IsReplaying = false;
-        Files.IsPlayerDataKept = false;
-        Files.IsSafeMode = false;
+        File.IsPlayerDataKept = false;
+        File.IsSafeMode = false;
         Multiplayer.IsRecordingOrReplaying = false;
         Log.IsReadByAProgram = false;
         StudioConnection.Shutdown();

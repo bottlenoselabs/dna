@@ -31,7 +31,7 @@ public sealed class SafeModeQuestionTests
     public void GivenAVeryLongFolder_WhenTheMessageIsWritten_ThenItStillFits()
     {
         var text = new byte[SafeModeQuestion.MaximumTextLength];
-        var folder = new byte[Files.MaximumPathLength];
+        var folder = new byte[File.MaximumPathLength];
         folder.AsSpan().Fill((byte)'a');
 
         var length = SafeModeQuestion.WriteText(text, "arenaOS"u8, folder, false);

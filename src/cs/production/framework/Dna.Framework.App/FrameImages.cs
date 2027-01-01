@@ -14,7 +14,7 @@ internal struct FrameImages
 
     public static bool IsPossible(bool hasWindow)
     {
-        return !hasWindow && GpuDevice.Api != GpuApi.None;
+        return !hasWindow && Gpu.Api != GpuApi.None;
     }
 
     public static Result Create(
@@ -30,7 +30,7 @@ internal struct FrameImages
             return Error.Create(ErrorCode.NotSupported, "Images can only be written of 8-bit colors, and the game's images are {0}."u8, (int)format);
         }
 
-        var folderCreated = Files.CreateFolder(FileFolder.System, folder);
+        var folderCreated = File.CreateFolder(FileFolder.System, folder);
         if (folderCreated.IsError)
         {
             return folderCreated.Error;
@@ -51,16 +51,16 @@ internal struct FrameImages
 
     public readonly Result Write(long frame, GpuTexture renderTarget)
     {
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
+        Span<byte> path = stackalloc byte[File.MaximumPathLength + 1];
         var isFolderEnded = _folder.AsUtf8()[^1] is (byte)'/' or (byte)'\\';
         var template = isFolderEnded ? "{0}{1:D6}.png"u8 : "{0}/{1:D6}.png"u8;
         var pathLength = Strings.Format(path, template, 2, _folder, frame, default, default, out var isWhole);
-        if (!isWhole || pathLength > Files.MaximumPathLength)
+        if (!isWhole || pathLength > File.MaximumPathLength)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s image is longer than {1} bytes."u8, frame, Files.MaximumPathLength);
+            return Error.Create(ErrorCode.OutOfRange, "The path of frame {0}'s image is longer than {1} bytes."u8, frame, File.MaximumPathLength);
         }
 
-        var created = Files.CreateWithoutLog(FileFolder.System, path[..pathLength]);
+        var created = File.CreateWithoutLog(FileFolder.System, path[..pathLength]);
         if (created.IsError)
         {
             return created.Error;

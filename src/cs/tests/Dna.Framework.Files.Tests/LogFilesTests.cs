@@ -15,7 +15,7 @@ public sealed class LogFilesTests : IDisposable
     public LogFilesTests()
     {
         LogMessages.Capture();
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -45,7 +45,7 @@ public sealed class LogFilesTests : IDisposable
     [Fact]
     public void WhenThereIsNoLogYet_ThenItsFolderIsNotWritten()
     {
-        var folder = new byte[Files.MaximumPathLength];
+        var folder = new byte[File.MaximumPathLength];
 
         Assert.Equal(0, LogFiles.WriteFolder(folder));
     }
@@ -53,7 +53,7 @@ public sealed class LogFilesTests : IDisposable
     [Fact]
     public void GivenALog_WhenItsFolderIsWritten_ThenItIsWhereThePlayerFindsTheLog()
     {
-        var folder = new byte[Files.MaximumPathLength];
+        var folder = new byte[File.MaximumPathLength];
         LogFiles.Start("0.1.0"u8);
 
         var length = LogFiles.WriteFolder(folder);
@@ -107,14 +107,14 @@ public sealed class LogFilesTests : IDisposable
     {
         for (var day = 10; day < 30; day++)
         {
-            Assert.False(Files.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"logs/2025-01-{day}/10-00-00-000.txt"), "Log"u8).IsError);
+            Assert.False(File.Replace(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"logs/2025-01-{day}/10-00-00-000.txt"), "Log"u8).IsError);
         }
 
         LogFiles.Start("0.1.0"u8);
 
         for (var day = 10; day < 30; day++)
         {
-            Assert.True(File.Exists(PlayerDataFolder.GetPath($"logs/2025-01-{day}/10-00-00-000.txt")));
+            Assert.True(DotNetFile.Exists(PlayerDataFolder.GetPath($"logs/2025-01-{day}/10-00-00-000.txt")));
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class LogFilesTests : IDisposable
     [Fact]
     public void GivenAFileWhereTheLogsFolderGoes_WhenALogStarts_ThenThereIsNoneAndAMessageSaysSo()
     {
-        Assert.False(Files.Replace(FileFolder.PlayerData, "logs"u8, "A file"u8).IsError);
+        Assert.False(File.Replace(FileFolder.PlayerData, "logs"u8, "A file"u8).IsError);
 
         LogFiles.Start("0.1.0"u8);
 
@@ -164,7 +164,7 @@ public sealed class LogFilesTests : IDisposable
     {
         if (Process.LogFile != 0)
         {
-            Files.CloseOpened(Process.LogFile);
+            File.CloseOpened(Process.LogFile);
             Log.StartFile(0);
         }
     }
@@ -173,6 +173,6 @@ public sealed class LogFilesTests : IDisposable
     {
         CloseLog();
         var day = Assert.Single(Directory.GetDirectories(PlayerDataFolder.GetPath("logs")));
-        return File.ReadAllText(Assert.Single(Directory.GetFiles(day)));
+        return DotNetFile.ReadAllText(Assert.Single(Directory.GetFiles(day)));
     }
 }

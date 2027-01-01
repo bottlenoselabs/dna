@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class UiGamepadTests : IDisposable
 {
     public UiGamepadTests()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
@@ -17,7 +17,7 @@ public sealed class UiGamepadTests : IDisposable
     public void Dispose()
     {
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Theory]

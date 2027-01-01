@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class ShadowTests : IDisposable
 {
     private const int Size = 8;
@@ -32,7 +32,7 @@ public sealed class ShadowTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -153,7 +153,7 @@ public sealed class ShadowTests : IDisposable
             DepthCompare = depthCompare,
             IsDepthWritten = depthCompare != GpuCompare.None
         };
-        var created = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var created = Gpu.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
         return created;
     }
@@ -174,16 +174,16 @@ public sealed class ShadowTests : IDisposable
 
     private void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        _heap = GpuDevice.CreateHeap(HeapSize).Value;
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
-        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _shadowMap = GpuDevice.CreateRenderTexture(ShadowMapSize, ShadowMapSize, GpuFormat.Depth32Float).Value;
+        _heap = Gpu.CreateHeap(HeapSize).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _shadowMap = Gpu.CreateRenderTexture(ShadowMapSize, ShadowMapSize, GpuFormat.Depth32Float).Value;
         var samplerOptions = new GpuSamplerOptions { DepthCompare = GpuCompare.GreaterOrEqual };
-        _comparison = GpuDevice.CreateSampler(samplerOptions).Value;
+        _comparison = Gpu.CreateSampler(samplerOptions).Value;
         _caster = CreatePipeline("casterMain"u8, default, GpuFormat.None, GpuCompare.Greater).Value;
         _receiver = CreatePipeline("receiverMain"u8, "litMain"u8, GpuFormat.Rgba8Unorm, GpuCompare.None).Value;
 
@@ -230,7 +230,7 @@ public sealed class ShadowTests : IDisposable
     private uint[] Finish(GpuCommands commands)
     {
         commands.End();
-        GpuDevice.Submit(commands, _completion, 1);
+        Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
         var pixels = new byte[Size * Size * BytesPerPixel];
         _color.ReadPixels(pixels);

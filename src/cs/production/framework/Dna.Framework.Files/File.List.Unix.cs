@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     private const int DirectoryEntryTypeOffsetOnMacOS = 20;
     private const int DirectoryEntryTypeOffsetOnLinux = 18;

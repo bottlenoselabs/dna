@@ -18,8 +18,13 @@
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
-    <Compile Remove="FilesDotNetTests.cs" />
+    <Compile Remove="FileDotNetTests.cs" />
     <Compile Remove="ListFilesDotNetTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO.File" Alias="DotNetFile" Condition=" '$(IsZeroCSharp)' != 'true' " />
+    <Using Include="File" Alias="DotNetFile" Condition=" '$(IsZeroCSharp)' == 'true' " />
   </ItemGroup>
 
   <ItemGroup>

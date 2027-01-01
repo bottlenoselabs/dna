@@ -23,7 +23,7 @@ internal static class UiAtlas
             Height = height,
             Format = GpuFormat.Rgba8Unorm
         };
-        var texture = GpuDevice.CreateTexture(textureOptions);
+        var texture = Gpu.CreateTexture(textureOptions);
         if (texture.IsError)
         {
             return texture.Error;

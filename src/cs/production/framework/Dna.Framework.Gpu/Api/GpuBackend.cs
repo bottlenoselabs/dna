@@ -11,7 +11,7 @@ internal static class GpuBackend
 
     public static Result Initialize(in GpuOptions options)
     {
-        _isWithoutGpu = GpuDevice.Api == GpuApi.None;
+        _isWithoutGpu = Gpu.Api == GpuApi.None;
         return _isWithoutGpu ? GpuBackendNone.Initialize(options) : GpuBackendNative.Initialize(options);
     }
 

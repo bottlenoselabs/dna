@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 [SupportedOSPlatform("windows")]
 public sealed unsafe class DisplayFullScreenTests : IDisposable
 {

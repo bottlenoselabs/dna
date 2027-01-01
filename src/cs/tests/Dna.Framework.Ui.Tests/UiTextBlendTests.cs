@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class UiTextBlendTests : IDisposable
 {
     private const int Size = 64;
@@ -21,7 +21,7 @@ public sealed class UiTextBlendTests : IDisposable
     public void Dispose()
     {
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -139,7 +139,7 @@ public sealed class UiTextBlendTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }
@@ -149,9 +149,9 @@ public sealed class UiTextBlendTests : IDisposable
         Color color,
         Color fill)
     {
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
-        var target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, format).Value;
         var ui = Ui.Initialize(format);
         Assert.False(ui.IsError);
 
@@ -178,7 +178,7 @@ public sealed class UiTextBlendTests : IDisposable
         Ui.Draw(commands);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
         var pixels = new byte[Size * Size * BytesPerPixel];
         target.ReadPixels(pixels);

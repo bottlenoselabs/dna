@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     internal static bool IsGamePathValid(StringSpan path)
     {

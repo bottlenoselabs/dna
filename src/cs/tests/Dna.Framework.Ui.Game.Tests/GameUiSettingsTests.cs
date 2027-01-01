@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GameUiSettingsTests : IDisposable
 {
     private static readonly GpuViewport Area = new()
@@ -17,12 +17,12 @@ public sealed class GameUiSettingsTests : IDisposable
     public void Dispose()
     {
         Display.Settings.IsFullScreenRead = false;
-        Files.IsPlayerDataKept = false;
-        Files.IsSafeMode = false;
+        File.IsPlayerDataKept = false;
+        File.IsSafeMode = false;
         Audio.Shutdown();
         GameUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Fact]
@@ -261,12 +261,12 @@ public sealed class GameUiSettingsTests : IDisposable
         SetTestGameId();
         SetFacts(true, 120);
         KeptNumbers.Write("full-screen.txt"u8, 1);
-        Files.IsSafeMode = true;
+        File.IsSafeMode = true;
 
         GameUi.ReadSettings();
         ShowFullScreen();
 
-        Files.IsSafeMode = false;
+        File.IsSafeMode = false;
         var isFullScreen = Display.IsFullScreen;
         var kept = KeptNumbers.Read("full-screen.txt"u8, 90);
         SetFacts(false, 0);
@@ -294,7 +294,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static void SetTestGameId()
     {
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     private static void Send(InputEventType type, Vector2 position)
@@ -320,7 +320,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static void SetFacts(bool isPlayerDataKept, int frameRate)
     {
-        Files.IsPlayerDataKept = isPlayerDataKept;
+        File.IsPlayerDataKept = isPlayerDataKept;
         Display.Settings.FrameRate = frameRate;
     }
 
@@ -385,7 +385,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

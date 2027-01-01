@@ -208,7 +208,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
     {
         WriteFile("a.recording", "1");
         _ = _game.CreateSubdirectory("other/recordings");
-        File.WriteAllText(_game.FullName + "/other/recordings/a.recording", "123");
+        System.IO.File.WriteAllText(_game.FullName + "/other/recordings/a.recording", "123");
         Update();
 
         UpdateOther();
@@ -255,7 +255,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
         RecordingListFunctions.SaveAsText(ref _list, _result);
 
         Assert.False(_result.IsEmpty);
-        Assert.False(File.Exists(GetPath("bug.txt")));
+        Assert.False(System.IO.File.Exists(GetPath("bug.txt")));
     }
 
     [Fact]
@@ -271,7 +271,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
         state.IsReplaying = false;
 
         Assert.Equal("A replay doesn't save files.", Encoding.UTF8.GetString(_result.AsUtf8()));
-        Assert.False(File.Exists(GetPath("bug.txt")));
+        Assert.False(System.IO.File.Exists(GetPath("bug.txt")));
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
         RecordingListFunctions.SaveAsText(ref _list, _result);
 
         Assert.Equal("Saved in Fake, as recordings/bug.txt.", Encoding.UTF8.GetString(_result.AsUtf8()));
-        Assert.Contains("1 KeyDown W\n", File.ReadAllText(GetPath("bug.txt")), StringComparison.Ordinal);
+        Assert.Contains("1 KeyDown W\n", System.IO.File.ReadAllText(GetPath("bug.txt")), StringComparison.Ordinal);
         Assert.Equal(["bug.txt", "bug.recording"], GetNames());
         Assert.Equal("bug.recording", Chosen);
     }
@@ -311,7 +311,7 @@ public sealed class RecordingListFunctionsTests : IDisposable
         RecordingListFunctions.SaveAsText(ref _list, _result);
 
         Assert.Equal("bug.txt is there already.", Encoding.UTF8.GetString(_result.AsUtf8()));
-        Assert.Equal("mine", File.ReadAllText(GetPath("bug.txt")));
+        Assert.Equal("mine", System.IO.File.ReadAllText(GetPath("bug.txt")));
     }
 
     [Theory]
@@ -367,14 +367,14 @@ public sealed class RecordingListFunctionsTests : IDisposable
     private void WriteFile(string name, string text)
     {
         _ = _game.CreateSubdirectory("recordings");
-        File.WriteAllText(GetPath(name), text);
+        System.IO.File.WriteAllText(GetPath(name), text);
     }
 
     private void CreateRecording(string name)
     {
         WriteFile("made.txt", Text);
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(GetPath("made.txt")), Encoding.UTF8.GetBytes(GetPath(name + ".recording")));
-        File.Delete(GetPath("made.txt"));
+        System.IO.File.Delete(GetPath("made.txt"));
         Assert.False(converted.IsError);
     }
 

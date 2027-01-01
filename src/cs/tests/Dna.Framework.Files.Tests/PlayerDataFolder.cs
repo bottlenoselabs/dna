@@ -13,8 +13,8 @@ internal static class PlayerDataFolder
 
     public static string GetPath(string path)
     {
-        var destination = new byte[Files.MaximumPathLength];
-        var length = Files.WritePlayerDataPath(Encoding.UTF8.GetBytes(path), destination, out _);
+        var destination = new byte[File.MaximumPathLength];
+        var length = File.WritePlayerDataPath(Encoding.UTF8.GetBytes(path), destination, out _);
         var systemPath = Encoding.UTF8.GetString(destination, 0, length);
         return systemPath.StartsWith(LongPathPrefix, StringComparison.Ordinal) ? systemPath[LongPathPrefix.Length..] : systemPath;
     }

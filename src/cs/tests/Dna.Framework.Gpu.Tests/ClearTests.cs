@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class ClearTests : IDisposable
 {
     private const int BytesPerPixel = 4;
@@ -11,7 +11,7 @@ public sealed class ClearTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Theory]
@@ -21,16 +21,16 @@ public sealed class ClearTests : IDisposable
     public void GivenAColorOfAnyBytes_WhenATextureIsCleared_ThenItsPixelsHaveTheSameBytes(GpuFormat format)
     {
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
         var targets = new GpuTexture[ColorCount];
         var commands = commandPool.Begin();
         for (var i = 0; i < ColorCount; i++)
         {
-            targets[i] = GpuDevice.CreateRenderTexture(1, 1, format).Value;
+            targets[i] = Gpu.CreateRenderTexture(1, 1, format).Value;
             var renderPass = new GpuRenderPass
             {
                 ColorTarget = targets[i],
@@ -41,7 +41,7 @@ public sealed class ClearTests : IDisposable
         }
 
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
 
         for (var i = 0; i < ColorCount; i++)

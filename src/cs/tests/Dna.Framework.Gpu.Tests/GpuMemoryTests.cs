@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuMemoryTests : IDisposable
 {
     private const int HeapSize = 4096;
@@ -16,14 +16,14 @@ public sealed class GpuMemoryTests : IDisposable
     public GpuMemoryTests()
     {
         LogMessages.Capture();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
     }
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -33,7 +33,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(HeapSize, 0)]
     public void GivenAHeap_WhenASpanInsideItIsAskedFor_ThenItIsGiven(long offset, int count)
     {
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
 
         Assert.Equal(count, heap.GetSpan<byte>(offset, count).Length);
         Assert.Empty(LogMessages.Messages);
@@ -48,7 +48,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(long.MaxValue, 1)]
     public void GivenAHeap_WhenASpanOutsideItIsAskedFor_ThenItIsRefused(long offset, int count)
     {
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
 
         Assert.True(heap.GetSpan<byte>(offset, count).IsEmpty);
         Assert.Contains("which aren't all in it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public sealed class GpuMemoryTests : IDisposable
     {
         const int offset = 256;
         const int count = 3;
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
 
         var span = heap.GetGpuSpan<ulong>(offset, count);
 
@@ -71,7 +71,7 @@ public sealed class GpuMemoryTests : IDisposable
     [Fact]
     public void GivenAHeap_WhenAGpuSpanOutsideItIsAskedFor_ThenItIsRefused()
     {
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
 
         var span = heap.GetGpuSpan<ulong>(HeapSize - sizeof(ulong), 2);
 
@@ -96,7 +96,7 @@ public sealed class GpuMemoryTests : IDisposable
     [InlineData(long.MaxValue, false)]
     public void GivenAHeap_WhenAValueIsAskedFor_ThenItIsOnlyGivenInsideTheHeap(long offset, bool isInside)
     {
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
 
         Assert.Equal(isInside, !Unsafe.IsNullRef(ref heap.Get<ulong>(offset)));
         Assert.Equal(isInside ? 0 : 1, LogMessages.Messages.Count);
@@ -105,7 +105,7 @@ public sealed class GpuMemoryTests : IDisposable
     [Fact]
     public void GivenTooFewBytes_WhenPixelsAreReadIntoThem_ThenTheyAreNotRead()
     {
-        var target = GpuDevice.CreateRenderTexture(Side, Side, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Side, Side, GpuFormat.Rgba8Unorm).Value;
         var bytes = new byte[PixelsSize];
         Array.Fill(bytes, Untouched);
 

@@ -13,8 +13,8 @@ internal static partial class PluginLibrary
         entryPoint = 0;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
         filePath = filePath[..WriteFilePath(filePath, name, build, GetExtension())];
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength];
-        var pathLength = Files.WriteGamePath(filePath, path, out var pathError);
+        Span<byte> path = stackalloc byte[File.MaximumPathLength];
+        var pathLength = File.WriteGamePath(filePath, path, out var pathError);
         if (pathLength < 0)
         {
             return Result.FromError(pathError);

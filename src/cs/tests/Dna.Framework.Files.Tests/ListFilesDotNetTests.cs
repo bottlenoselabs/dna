@@ -14,12 +14,12 @@ public sealed class ListFilesDotNetTests
         var folder = Directory.CreateTempSubdirectory("dna-links-");
         var target = Directory.CreateTempSubdirectory("dna-target-");
         var file = Path.Combine(target.FullName, "file");
-        File.WriteAllText(file, string.Empty);
-        _ = File.CreateSymbolicLink(Path.Combine(folder.FullName, "to-file"), file);
+        DotNetFile.WriteAllText(file, string.Empty);
+        _ = DotNetFile.CreateSymbolicLink(Path.Combine(folder.FullName, "to-file"), file);
         _ = Directory.CreateSymbolicLink(Path.Combine(folder.FullName, "to-folder"), target.FullName);
         var names = new byte[64];
 
-        var listed = Files.ListFiles(FileFolder.System, Encoding.UTF8.GetBytes(folder.FullName), names);
+        var listed = File.ListFiles(FileFolder.System, Encoding.UTF8.GetBytes(folder.FullName), names);
         folder.Delete(true);
         target.Delete(true);
 
@@ -37,7 +37,7 @@ public sealed class ListFilesDotNetTests
 
         for (var i = 0; i < Count; i++)
         {
-            _ = Files.ListFiles(FileFolder.System, path, new byte[1]);
+            _ = File.ListFiles(FileFolder.System, path, new byte[1]);
         }
 
         var after = Directory.GetFileSystemEntries("/dev/fd").Length;

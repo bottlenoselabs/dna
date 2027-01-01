@@ -55,7 +55,7 @@ internal sealed class FakeSound : IDisposable
 
     public string ReadAsset(string path)
     {
-        return File.ReadAllText(GetAssetPath(path));
+        return System.IO.File.ReadAllText(GetAssetPath(path));
     }
 
     public string GetAssetPath(string path)

@@ -31,13 +31,13 @@ internal struct SwarmGame : IApp
             ColorFormat = GpuFormat.Bgra8Srgb,
             Blend = GpuBlend.Alpha
         };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
         var world = CreateWorld();
         var bees = world.Query<Bee>();
         world.AddSystem(default(Flying), bees, SystemPhase.OnUpdate);
         FlyUntilClosed(world, bees, pipeline);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         world.Destroy();
         pipeline.Destroy();
         return 0;

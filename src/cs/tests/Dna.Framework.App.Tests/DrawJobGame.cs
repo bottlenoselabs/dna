@@ -56,7 +56,7 @@ internal struct DrawJobGame : IApp
 
         DrawnCountAfterTheLastFrame = DrawingTest.DrawnFrames.Count;
         Profiler.RecordForTimeHistory(false);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         DrawingTest.LastTarget.ReadPixels(Pixels);
         return 0;
     }

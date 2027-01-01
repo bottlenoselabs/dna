@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuDeviceState
+internal struct GpuState
 {
-    public ObjectPoolBounded<GpuTextureState> Textures;
+    public PoolBounded<GpuTextureState> Textures;
     public GpuTimesState Times;
     public bool IsWithoutGpu;
     public bool IsFrameMemoryFullLogged;

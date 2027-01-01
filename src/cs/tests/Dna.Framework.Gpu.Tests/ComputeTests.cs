@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class ComputeTests : IDisposable
 {
     private const int ValueCount = 256;
@@ -26,7 +26,7 @@ public sealed class ComputeTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -109,7 +109,7 @@ public sealed class ComputeTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var moveCorners = CreatePipeline("makeTriangle"u8, 3);
-        var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -118,7 +118,7 @@ public sealed class ComputeTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var drawTriangle = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var drawTriangle = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
         _heap.GetSpan<TriangleVertex>(VerticesOffset, 3).Clear();
         _heap.Get<Numbers>(0) = new Numbers { Vertices = _heap.GetGpuSpan<Vector4>(VerticesOffset, 6) };
@@ -150,8 +150,8 @@ public sealed class ComputeTests : IDisposable
             Format = GpuFormat.Rgba8Unorm,
             IsWrittenByShaders = true
         };
-        var texture = GpuDevice.CreateTexture(textureOptions).Value;
-        var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var texture = Gpu.CreateTexture(textureOptions).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var shader = Shaders.Image;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -160,9 +160,9 @@ public sealed class ComputeTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var drawImage = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var drawImage = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
-        var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
+        var pixelated = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
         _heap.Get<Numbers>(0) = new Numbers { Texture = texture.GpuId };
         _heap.Get<Image>(SecondArgumentsOffset) = new Image
         {
@@ -197,7 +197,7 @@ public sealed class ComputeTests : IDisposable
         var pipeline = CreatePipeline("add"u8);
         var values = WriteValues();
         var arguments = WriteArguments(0, ValueCount, 1);
-        var target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
 
         var commands = _commandPool.Begin();
         commands.Compute(pipeline, arguments, -1);
@@ -225,7 +225,7 @@ public sealed class ComputeTests : IDisposable
             GroupWidth = GroupSize
         };
 
-        var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        var pipeline = Gpu.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
         Assert.True(pipeline.IsError);
@@ -251,7 +251,7 @@ public sealed class ComputeTests : IDisposable
             GroupHeight = height
         };
 
-        var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        var pipeline = Gpu.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
         Assert.True(pipeline.IsError);
@@ -271,7 +271,7 @@ public sealed class ComputeTests : IDisposable
             GroupWidth = GroupSize
         };
 
-        var pipeline = GpuDevice.CreateComputePipeline(pipelineOptions);
+        var pipeline = Gpu.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
 
         Assert.True(pipeline.IsError);
@@ -305,7 +305,7 @@ public sealed class ComputeTests : IDisposable
             IsWrittenByShaders = true
         };
 
-        var texture = GpuDevice.CreateTexture(textureOptions);
+        var texture = Gpu.CreateTexture(textureOptions);
 
         Assert.True(texture.IsError);
         Assert.Equal(ErrorCode.NotSupported, texture.Error.Code);
@@ -324,19 +324,19 @@ public sealed class ComputeTests : IDisposable
             GroupWidth = groupWidth,
             GroupHeight = groupHeight
         };
-        var created = GpuDevice.CreateComputePipeline(pipelineOptions);
+        var created = Gpu.CreateComputePipeline(pipelineOptions);
         shader.Destroy();
         return created.Value;
     }
 
     private void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        _heap = GpuDevice.CreateHeap(HeapSize).Value;
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _heap = Gpu.CreateHeap(HeapSize).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
     }
 
     private Span<uint> WriteValues()
@@ -366,7 +366,7 @@ public sealed class ComputeTests : IDisposable
     private void Finish(GpuCommands commands)
     {
         commands.End();
-        GpuDevice.Submit(commands, _completion, 1);
+        Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
     }
 }

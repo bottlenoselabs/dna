@@ -9,7 +9,7 @@ internal static class FullScreenSetting
 
     public static void Read()
     {
-        if (!Files.IsSafeMode)
+        if (!File.IsSafeMode)
         {
             Display.IsFullScreen = KeptNumbers.Read(Path, 0) != 0;
         }

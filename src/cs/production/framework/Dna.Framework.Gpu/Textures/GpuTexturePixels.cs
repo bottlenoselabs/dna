@@ -7,9 +7,9 @@ internal static class GpuTexturePixels
 {
     public static Result Copy(ReadOnlySpan<byte> pixels, GpuTexture texture)
     {
-        var createdHeap = GpuDevice.CreateHeap(pixels.Length);
-        var createdCommandPool = GpuDevice.CreateCommandPool(frameMemoryBytes: 0);
-        var createdCompletion = GpuDevice.CreateTimeline();
+        var createdHeap = Gpu.CreateHeap(pixels.Length);
+        var createdCommandPool = Gpu.CreateCommandPool(frameMemoryBytes: 0);
+        var createdCompletion = Gpu.CreateTimeline();
         var isCreated = createdHeap.TryGetValue(out var heap) & createdCommandPool.TryGetValue(out var commandPool) & createdCompletion.TryGetValue(out var completion);
         if (isCreated)
         {
@@ -17,7 +17,7 @@ internal static class GpuTexturePixels
             var commands = commandPool.Begin();
             commands.CopyToTexture(heap, 0, texture);
             commands.End();
-            GpuDevice.Submit(commands, completion, 1);
+            Gpu.Submit(commands, completion, 1);
             completion.Wait(1);
         }
 

@@ -25,7 +25,7 @@ internal struct StudioGame : IApp
         if (isAlive)
         {
             Show(ref workspace);
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
         }
         else
         {

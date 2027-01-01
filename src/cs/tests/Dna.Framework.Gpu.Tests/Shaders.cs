@@ -21,13 +21,13 @@ internal static class Shaders
 
     public static string GetCookedPath(string name)
     {
-        return Path.Combine(CookedAssets.Folder, "shaders", string.Concat(GpuDevice.Api.ToString().Select(char.ToLowerInvariant)), name + ".shader");
+        return Path.Combine(CookedAssets.Folder, "shaders", string.Concat(Gpu.Api.ToString().Select(char.ToLowerInvariant)), name + ".shader");
     }
 
     private static GpuShader Read(string name)
     {
         var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{name}.shader"));
-        Assert.True(!shader.Bytes.IsEmpty || GpuDevice.Api == GpuApi.None, $"The shader {name} is empty.");
+        Assert.True(!shader.Bytes.IsEmpty || Gpu.Api == GpuApi.None, $"The shader {name} is empty.");
         return shader;
     }
 }

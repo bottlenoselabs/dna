@@ -12,7 +12,7 @@ internal static partial class PluginLibrary
     [SupportedOSPlatform("windows")]
     private static nint OpenOnWindows(ReadOnlySpan<byte> path)
     {
-        Span<char> text = stackalloc char[Files.MaximumPathLength + 1];
+        Span<char> text = stackalloc char[File.MaximumPathLength + 1];
         var length = Utf16.Write(path, text, out _);
         text[length] = '\0';
         fixed (char* start = text)

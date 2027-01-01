@@ -86,7 +86,7 @@ public sealed class StudioGameTests : IDisposable
 
     private SystemProcess StartGame(params string[] arguments)
     {
-        string[] withoutAGpu = GpuDevice.Api == GpuApi.None ? ["--no-gpu"] : [];
+        string[] withoutAGpu = Gpu.Api == GpuApi.None ? ["--no-gpu"] : [];
         var start = new ProcessStartInfo(Environment.ProcessPath!, [.. arguments, .. withoutAGpu])
         {
             RedirectStandardInput = true,
@@ -115,8 +115,8 @@ public sealed class StudioGameTests : IDisposable
     {
         Memory.Shutdown();
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = GpuDevice.Initialize(default);
-        GpuDevice.Shutdown();
+        var result = Gpu.Initialize(default);
+        Gpu.Shutdown();
         Memory.Shutdown();
         TestMemory.InitializeShared();
         Assert.SkipWhen(result.IsError && result.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

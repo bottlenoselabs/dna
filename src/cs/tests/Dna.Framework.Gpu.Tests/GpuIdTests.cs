@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuIdTests : IDisposable
 {
     private const int Size = 16;
@@ -15,7 +15,7 @@ public sealed class GpuIdTests : IDisposable
     public void Dispose()
     {
         LogMessages.Release();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         TestMemory.InitializeShared();
     }
 
@@ -24,11 +24,11 @@ public sealed class GpuIdTests : IDisposable
     {
         Memory.Shutdown();
 
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
 
         Assert.True(initialized.IsError);
         Assert.Equal(ErrorCode.NotInitialized, initialized.Error.Code);
-        Assert.False(GpuDevice.IsInitialized);
+        Assert.False(Gpu.IsInitialized);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class GpuIdTests : IDisposable
         var height = isAlive ? texture.Height : 0;
         GamesTexture.Destroy();
 
-        Assert.False(GpuDevice.IsInitialized);
+        Assert.False(Gpu.IsInitialized);
         Assert.Equal(64, width);
         Assert.Equal(32, height);
         Assert.False(texture.IsAlive);
@@ -70,11 +70,11 @@ public sealed class GpuIdTests : IDisposable
     public void GivenObjects_WhenTheyAreDestroyed_ThenTheyAndTheirCopiesAreNotAlive()
     {
         InitializeOrSkip();
-        var heap = GpuDevice.CreateHeap(Size).Value;
-        var texture = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var sampler = GpuDevice.CreateSampler(default).Value;
-        var timeline = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var heap = Gpu.CreateHeap(Size).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var sampler = Gpu.CreateSampler(default).Value;
+        var timeline = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
         Assert.True(heap.IsAlive);
         Assert.True(texture.IsAlive);
         Assert.True(sampler.IsAlive);
@@ -103,10 +103,10 @@ public sealed class GpuIdTests : IDisposable
     public void GivenADestroyedHeap_WhenANewOneTakesItsPlace_ThenTheOldOneIsNotTheNewOne()
     {
         InitializeOrSkip();
-        var old = GpuDevice.CreateHeap(Size).Value;
+        var old = Gpu.CreateHeap(Size).Value;
         old.Destroy();
 
-        var heap = GpuDevice.CreateHeap(Size * 2).Value;
+        var heap = Gpu.CreateHeap(Size * 2).Value;
         old.Destroy();
 
         Assert.False(old.IsAlive);
@@ -118,13 +118,13 @@ public sealed class GpuIdTests : IDisposable
     public void GivenObjectsThatAreLeft_WhenTheGpuIsShutDown_ThenTheyAreDestroyed()
     {
         InitializeOrSkip();
-        var heap = GpuDevice.CreateHeap(Size).Value;
-        var texture = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var sampler = GpuDevice.CreateSampler(default).Value;
-        var timeline = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var heap = Gpu.CreateHeap(Size).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var sampler = Gpu.CreateSampler(default).Value;
+        var timeline = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
 
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.False(heap.IsAlive);
         Assert.False(texture.IsAlive);
@@ -146,8 +146,8 @@ public sealed class GpuIdTests : IDisposable
             for (var i = 0; i < RepeatCount; i++)
             {
                 var size = Size * ((thread * RepeatCount) + i + 1);
-                var heap = GpuDevice.CreateHeap(size).Value;
-                var timeline = GpuDevice.CreateTimeline().Value;
+                var heap = Gpu.CreateHeap(size).Value;
+                var timeline = Gpu.CreateTimeline().Value;
                 if (!heap.IsAlive || heap.Size != size || !timeline.IsAlive)
                 {
                     _ = Interlocked.Increment(ref wrongCount);
@@ -163,22 +163,22 @@ public sealed class GpuIdTests : IDisposable
         });
 
         Assert.Equal(0, wrongCount);
-        Assert.Equal(0, GpuDevice.Heaps.Count);
-        Assert.Equal(0, GpuDevice.Timelines.Count);
+        Assert.Equal(0, Gpu.Heaps.Count);
+        Assert.Equal(0, Gpu.Timelines.Count);
     }
 
     [Fact]
     public void WhenSamplersAreMade_ThenEachHasItsOwnGpuId()
     {
         InitializeOrSkip();
-        var nearest = GpuDevice.CreateSampler(default).Value;
+        var nearest = Gpu.CreateSampler(default).Value;
         var linearOptions = new GpuSamplerOptions
         {
             Filter = GpuFilter.Linear,
             MipmapFilter = GpuMipmapFilter.Linear,
             Wrap = GpuWrap.Repeat
         };
-        var linear = GpuDevice.CreateSampler(linearOptions).Value;
+        var linear = Gpu.CreateSampler(linearOptions).Value;
 
         Assert.NotEqual(0UL, nearest.GpuId);
         Assert.NotEqual(0UL, linear.GpuId);
@@ -191,7 +191,7 @@ public sealed class GpuIdTests : IDisposable
     {
         Memory.Allocator.Free(Memory.Allocator.Allocate(Size));
         _liveCount = Memory.Allocator.LiveCount;
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }

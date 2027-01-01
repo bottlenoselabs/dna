@@ -35,7 +35,7 @@ internal sealed class FakeGame : IDisposable
 
     public string[] GetArguments(string step)
     {
-        return File.ReadAllLines(Path.Combine(_folder.FullName, step + ".arguments"));
+        return System.IO.File.ReadAllLines(Path.Combine(_folder.FullName, step + ".arguments"));
     }
 
     public bool HasStarted(string step)
@@ -45,7 +45,7 @@ internal sealed class FakeGame : IDisposable
 
     public bool HasFile(string name)
     {
-        return File.Exists(Path.Combine(_folder.FullName, name));
+        return System.IO.File.Exists(Path.Combine(_folder.FullName, name));
     }
 
     public void Dispose()
@@ -57,10 +57,10 @@ internal sealed class FakeGame : IDisposable
     {
         var path = Path.Combine(_folder.FullName, step);
         var start = $"#!/bin/sh\ncd '{_folder.FullName}'\nprintf '%s\\n' \"$@\" > {step}.new\nmv {step}.new {step}.arguments\n";
-        File.WriteAllText(path, start + script);
+        System.IO.File.WriteAllText(path, start + script);
         if (!OperatingSystem.IsWindows())
         {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            System.IO.File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
 
         return Encoding.UTF8.GetBytes(path + "\n");

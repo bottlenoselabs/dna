@@ -36,13 +36,13 @@ public static partial class GameUi
 
     public static void ReadSettings()
     {
-        if (!Files.IsPlayerDataKept)
+        if (!File.IsPlayerDataKept)
         {
             return;
         }
 
         FullScreenSetting.Read();
-        if (Files.IsSafeMode)
+        if (File.IsSafeMode)
         {
             return;
         }
@@ -193,7 +193,7 @@ public static partial class GameUi
     private static void SetFrameRateTarget(int target)
     {
         Display.FrameRateTarget = target;
-        if (Files.IsPlayerDataKept)
+        if (File.IsPlayerDataKept)
         {
             KeptNumbers.Write(FrameRatePath, target);
         }
@@ -241,7 +241,7 @@ public static partial class GameUi
 
     private static void KeepVolume(StringSpan path, int percent)
     {
-        if (Files.IsPlayerDataKept)
+        if (File.IsPlayerDataKept)
         {
             KeptNumbers.Write(path, percent);
         }
@@ -250,7 +250,7 @@ public static partial class GameUi
     private static void SetSafeArea(float percent)
     {
         SafeAreaPercent = percent;
-        if (Files.IsPlayerDataKept)
+        if (File.IsPlayerDataKept)
         {
             KeptNumbers.Write(SafeAreaPath, (int)percent);
         }
@@ -259,7 +259,7 @@ public static partial class GameUi
     private static void SetReduceMotion(bool isReduced)
     {
         IsMotionReduced = isReduced;
-        if (Files.IsPlayerDataKept)
+        if (File.IsPlayerDataKept)
         {
             KeptNumbers.Write(ReduceMotionPath, isReduced ? 1 : 0);
         }

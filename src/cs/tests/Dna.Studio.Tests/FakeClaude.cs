@@ -19,16 +19,16 @@ internal sealed class FakeClaude : IDisposable
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         ProgramPath = Encoding.UTF8.GetBytes(Path.Combine(_folder.FullName, "claude"));
         var start = $"#!/bin/sh\ncd '{_folder.FullName}'\ncat > question\nprintf '%s\\n' \"$@\" > arguments\n";
-        File.WriteAllText(Path.Combine(_folder.FullName, "claude"), start + script);
+        System.IO.File.WriteAllText(Path.Combine(_folder.FullName, "claude"), start + script);
         if (!OperatingSystem.IsWindows())
         {
-            File.SetUnixFileMode(Path.Combine(_folder.FullName, "claude"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            System.IO.File.SetUnixFileMode(Path.Combine(_folder.FullName, "claude"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
     }
 
     public byte[] ProgramPath { get; }
 
-    public string Question => File.ReadAllText(Path.Combine(_folder.FullName, "question"));
+    public string Question => System.IO.File.ReadAllText(Path.Combine(_folder.FullName, "question"));
 
     public string ChatQuestion => ReadChatContent().Last().GetProperty("text").GetString()!;
 
@@ -41,7 +41,7 @@ internal sealed class FakeClaude : IDisposable
         }
     }
 
-    public string[] Arguments => File.ReadAllLines(Path.Combine(_folder.FullName, "arguments"));
+    public string[] Arguments => System.IO.File.ReadAllLines(Path.Combine(_folder.FullName, "arguments"));
 
     public static string Say(string text)
     {
@@ -55,7 +55,7 @@ internal sealed class FakeClaude : IDisposable
 
     public bool HasFile(string name)
     {
-        return File.Exists(Path.Combine(_folder.FullName, name));
+        return System.IO.File.Exists(Path.Combine(_folder.FullName, name));
     }
 
     public void WaitForFile(string name)
@@ -70,7 +70,7 @@ internal sealed class FakeClaude : IDisposable
 
     public void EndProgramIn(string name)
     {
-        var id = File.ReadAllText(Path.Combine(_folder.FullName, name)).Trim();
+        var id = System.IO.File.ReadAllText(Path.Combine(_folder.FullName, name)).Trim();
         using var program = Process.GetProcessById(int.Parse(id, CultureInfo.InvariantCulture));
         program.Kill();
     }

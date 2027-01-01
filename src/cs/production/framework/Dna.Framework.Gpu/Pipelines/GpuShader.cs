@@ -22,16 +22,16 @@ public struct GpuShader
 
     public static GpuShader ReadFromFile(StringSpan path)
     {
-        if (GpuDevice.Api == GpuApi.None)
+        if (Gpu.Api == GpuApi.None)
         {
             return default;
         }
 
-        Span<byte> cookedPath = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> cookedPath = stackalloc byte[File.MaximumPathLength];
         var cookedPathLength = WriteCookedPath(path, cookedPath);
         if (cookedPathLength < 0)
         {
-            Log.Error("The path of the shader '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
+            Log.Error("The path of the shader '{0}' is longer than {1} bytes."u8, path, File.MaximumPathLength);
             return default;
         }
 
@@ -115,7 +115,7 @@ public struct GpuShader
 
     private static int WriteCookedPath(StringSpan path, Span<byte> destination)
     {
-        var apiName = GpuApiFunctions.GetName(GpuDevice.Api).AsUtf8();
+        var apiName = GpuApiFunctions.GetName(Gpu.Api).AsUtf8();
         var length = path.Length + apiName.Length + 1;
         if (length > destination.Length)
         {
@@ -133,7 +133,7 @@ public struct GpuShader
 
     private static void LogNotOpened(StringSpan path, in Error error)
     {
-        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> directory = stackalloc byte[File.MaximumPathLength];
         var directoryLength = error.Code == ErrorCode.FileMissing ? Assets.ReadCookedAssetsDirectory(directory) : -1;
         if (directoryLength > 0)
         {
@@ -144,7 +144,7 @@ public struct GpuShader
                 path,
                 cookedDirectory,
                 projectDirectory,
-                GpuApiFunctions.GetName(GpuDevice.Api));
+                GpuApiFunctions.GetName(Gpu.Api));
             return;
         }
 

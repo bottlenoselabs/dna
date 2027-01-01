@@ -363,7 +363,7 @@ internal struct ArenaOSGame : IApp
         ref GlowRenderer glowRenderer)
     {
         session.Destroy();
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         world.Get<AnimationClips>().Destroy();
         MapWorld.Destroy(world);
         sounds.Destroy();

@@ -608,7 +608,7 @@ internal static class HotReloadFunctions
         StringSpan gameFolder)
     {
         var path = MakePath(outputFolder, commandFile);
-        var file = Files.Open(FileFolder.System, path);
+        var file = File.Open(FileFolder.System, path);
         var read = file.ReadAll(Memory.Allocator, out var arguments);
         file.Close();
         path.Destroy();
@@ -699,13 +699,13 @@ internal static class HotReloadFunctions
         DateTime now)
     {
         var path = MakePath(hotReload.OutputFolder, CodeStateFile);
-        if (!Files.Exists(FileFolder.System, path))
+        if (!File.Exists(FileFolder.System, path))
         {
             path.Destroy();
             return;
         }
 
-        var file = Files.Open(FileFolder.System, path);
+        var file = File.Open(FileFolder.System, path);
         var read = file.ReadAll(Memory.Allocator, out var text);
         file.Close();
         path.Destroy();
@@ -725,12 +725,12 @@ internal static class HotReloadFunctions
 
     private static void PollAssetProblems(ref HotReload hotReload, DateTime now)
     {
-        if (hotReload.AssetListPath.IsEmpty || !Files.Exists(FileFolder.System, hotReload.AssetListPath))
+        if (hotReload.AssetListPath.IsEmpty || !File.Exists(FileFolder.System, hotReload.AssetListPath))
         {
             return;
         }
 
-        var file = Files.Open(FileFolder.System, hotReload.AssetListPath);
+        var file = File.Open(FileFolder.System, hotReload.AssetListPath);
         var read = file.ReadAll(Memory.Allocator, out var text);
         file.Close();
         if (read.IsError)
@@ -748,13 +748,13 @@ internal static class HotReloadFunctions
     private static void FindAssetListPath(ref HotReload hotReload, StringSpan outputFolder)
     {
         var markerPath = MakePath(outputFolder, CookedAssetsFile);
-        if (!Files.Exists(FileFolder.System, markerPath))
+        if (!File.Exists(FileFolder.System, markerPath))
         {
             markerPath.Destroy();
             return;
         }
 
-        var file = Files.Open(FileFolder.System, markerPath);
+        var file = File.Open(FileFolder.System, markerPath);
         var read = file.ReadAll(Memory.Allocator, out var marker);
         file.Close();
         markerPath.Destroy();
@@ -784,7 +784,7 @@ internal static class HotReloadFunctions
         ReadOnlySpan<byte> fileName)
     {
         var path = MakePath(folder, fileName);
-        var exists = Files.Exists(FileFolder.System, path);
+        var exists = File.Exists(FileFolder.System, path);
         if (exists)
         {
             hotReload.AssetListPath.Clear();
@@ -803,7 +803,7 @@ internal static class HotReloadFunctions
         }
 
         var path = MakePath(folder, fileName);
-        var exists = Files.Exists(FileFolder.System, path);
+        var exists = File.Exists(FileFolder.System, path);
         path.Destroy();
         return exists;
     }

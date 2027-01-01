@@ -52,7 +52,7 @@ internal readonly struct DrawingTest : IDrawJob
         var waitsForUpdate = WaitsForUpdate;
         WereBeside.Add(SpinWait.SpinUntil(() => UpdatedFrame >= waitsForUpdate, TimeSpan.FromSeconds(10)));
         System.Threading.Thread.Sleep(1);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         var isDrawn = frame.TryGetRenderTarget(out var renderTarget) && frame.MemoryCpu.CreateArrayFrozen<int>(1).IsAlive && frame.MemoryGpu.CreateArray<int>(1).IsAlive;
         var renderPass = new GpuRenderPass
         {

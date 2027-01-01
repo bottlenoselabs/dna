@@ -20,7 +20,7 @@ internal static class StudioUiTestFrame
             TestGpu.SkipUnlessItDraws();
         }
 
-        var initialized = GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = !isDrawn });
+        var initialized = Gpu.Initialize(new GpuOptions { IsWithoutGpu = !isDrawn });
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

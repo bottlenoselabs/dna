@@ -8,7 +8,7 @@ public sealed class InputRecordingLimitsTests
     [Fact]
     public void WhenAnImageIsAsLargeAsItCanBe_ThenARecordingCanHaveItsSize()
     {
-        Assert.Equal(GpuDevice.MaximumTextureSize, InputText.MaximumSide);
+        Assert.Equal(Gpu.MaximumTextureSize, InputText.MaximumSide);
     }
 
     [Fact]

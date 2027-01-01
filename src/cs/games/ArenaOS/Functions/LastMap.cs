@@ -13,13 +13,13 @@ internal static class LastMap
 
     public static MapName Read()
     {
-        if (!App.IsPlayerDataKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!App.IsPlayerDataKept || App.IsSafeMode || !File.Exists(FileFolder.PlayerData, Path))
         {
             return MapName.Hills;
         }
 
         Span<byte> name = stackalloc byte[MaximumNameLength];
-        var file = Files.Open(FileFolder.PlayerData, Path);
+        var file = File.Open(FileFolder.PlayerData, Path);
         var read = file.Read(name, 0);
         file.Close();
         return read.TryGetValue(out var length) && name[..length].SequenceEqual(Towers) ? MapName.Towers : MapName.Hills;
@@ -33,7 +33,7 @@ internal static class LastMap
         }
 
         var name = mapName == MapName.Towers ? Towers : "Hills"u8;
-        var replaced = Files.Replace(FileFolder.PlayerData, Path, name);
+        var replaced = File.Replace(FileFolder.PlayerData, Path, name);
         if (replaced.IsError)
         {
             Log.Warning("The next game won't start in this map: {0}"u8, replaced.Error);

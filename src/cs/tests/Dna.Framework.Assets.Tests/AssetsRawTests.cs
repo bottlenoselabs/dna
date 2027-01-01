@@ -22,7 +22,7 @@ public sealed class AssetsRawTests : IDisposable
     public void Dispose()
     {
         LogMessages.Release();
-        File.Delete(CookedAssetsFile);
+        System.IO.File.Delete(CookedAssetsFile);
         _folder.Delete(true);
     }
 
@@ -69,7 +69,7 @@ public sealed class AssetsRawTests : IDisposable
 
         Assert.False(Assets.ReplaceRaw("Map.json"u8, "New"u8).IsError);
 
-        Assert.Equal("New", File.ReadAllText(RawFile));
+        Assert.Equal("New", System.IO.File.ReadAllText(RawFile));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class AssetsRawTests : IDisposable
 
         Assert.Equal(ErrorCode.NotParsed, Assets.ReplaceRaw("../raw/map.json"u8, "New"u8).Error.Code);
 
-        Assert.Equal("Old", File.ReadAllText(RawFile));
+        Assert.Equal("Old", System.IO.File.ReadAllText(RawFile));
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class AssetsRawTests : IDisposable
     [Fact]
     public void GivenAPathWithNoRoomForTheFileBeingWritten_WhenARawAssetIsReplaced_ThenItIsOutOfRange()
     {
-        const int systemPathBytes = Files.MaximumPathLength - 6;
+        const int systemPathBytes = File.MaximumPathLength - 6;
         UseARawAsset("Old");
         var rawFolderBytes = Encoding.UTF8.GetByteCount(Path.Combine(_folder.FullName, "raw")) + 1;
         var path = Encoding.UTF8.GetBytes(new string('a', systemPathBytes - rawFolderBytes));
@@ -116,7 +116,7 @@ public sealed class AssetsRawTests : IDisposable
     {
         var cooked = _folder.CreateSubdirectory("cooked");
         _ = _folder.CreateSubdirectory("raw");
-        File.WriteAllText(RawFile, text);
-        File.WriteAllText(CookedAssetsFile, cooked.FullName + Path.DirectorySeparatorChar);
+        System.IO.File.WriteAllText(RawFile, text);
+        System.IO.File.WriteAllText(CookedAssetsFile, cooked.FullName + Path.DirectorySeparatorChar);
     }
 }

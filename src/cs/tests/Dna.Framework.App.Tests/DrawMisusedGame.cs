@@ -15,7 +15,7 @@ internal struct DrawMisusedGame : IApp
         frame.Draw(default(DrawingTest));
         frame.End();
         _ = App.BeginFrame(out frame);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         DrawnCountAfterWaitIdle = DrawingTest.DrawnFrames.Count;
         _ = Assert.Throws<NullReferenceException>(static () => DrawingTest.LastFrame.Commands);
         frame.EndUpdate();

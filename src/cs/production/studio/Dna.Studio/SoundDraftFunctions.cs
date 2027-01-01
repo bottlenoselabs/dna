@@ -279,7 +279,7 @@ internal static class SoundDraftFunctions
         var path = Memory.LocalStack.CreateStringBounded(folder.Length + RawPath.Length);
         _ = path.Append(folder);
         _ = path.Append(RawPath);
-        var written = Files.Replace(FileFolder.System, path, recipe);
+        var written = File.Replace(FileFolder.System, path, recipe);
         path.Destroy();
         if (written.IsError)
         {

@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     public static Result<int> ListFiles(
         FileFolder folder,

@@ -32,7 +32,7 @@ public sealed class GameViewTests : IDisposable
         _program.Stop();
         _program.Destroy();
         _view.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         _folder.Delete(true);
     }
 
@@ -159,7 +159,7 @@ public sealed class GameViewTests : IDisposable
     [Fact]
     public void WhenTheGamesPanelIsShown_ThenItsPixelsAreKnownForTheNextGame()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
@@ -239,7 +239,7 @@ public sealed class GameViewTests : IDisposable
     private void CreateViewOrSkip()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Textures are only shared between programs on a Mac.");
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.SkipUnless(GpuSharedTextures.IsSupported, "Textures are only shared between programs with Metal.");
         Assert.False(GpuSharedTextures.Create(8, 8, out _view.Textures).IsError);
@@ -257,12 +257,12 @@ public sealed class GameViewTests : IDisposable
     {
         var path = Path.Combine(_folder.FullName, "requests");
         var start = Stopwatch.GetTimestamp();
-        while (!File.Exists(path) || File.ReadAllLines(path).Length < count)
+        while (!System.IO.File.Exists(path) || System.IO.File.ReadAllLines(path).Length < count)
         {
             Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
             System.Threading.Thread.Sleep(1);
         }
 
-        return File.ReadAllLines(path);
+        return System.IO.File.ReadAllLines(path);
     }
 }

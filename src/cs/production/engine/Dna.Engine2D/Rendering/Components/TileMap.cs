@@ -68,7 +68,7 @@ public struct TileMap
         var tileSetCounts = new Vector2(options.TileSetColumnCount, options.TileSetRowCount);
         var pixelsPerTile = new Vector2(options.TileSet.Width, options.TileSet.Height) / tileSetCounts;
         var wordCount = ((options.ColumnCount * options.RowCount) + CellsPerWord - 1) / CellsPerWord;
-        var cells = GpuDevice.CreateHeap((long)wordCount * sizeof(uint));
+        var cells = Gpu.CreateHeap((long)wordCount * sizeof(uint));
         if (cells.IsError)
         {
             return cells.Error;

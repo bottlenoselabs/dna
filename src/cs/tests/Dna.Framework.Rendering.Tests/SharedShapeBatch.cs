@@ -17,12 +17,12 @@ internal sealed class SharedShapeBatch : IDisposable
     public static void InitializeOrSkip()
     {
         TestGpu.SkipUnlessItDraws();
-        if (GpuDevice.IsInitialized)
+        if (Gpu.IsInitialized)
         {
             return;
         }
 
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
     }
@@ -42,7 +42,7 @@ internal sealed class SharedShapeBatch : IDisposable
     public void Shutdown()
     {
         _shapes.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     public static ShapeBatch Create(in ShapeBatchOptions options)

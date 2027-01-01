@@ -7,8 +7,8 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-[Collection(nameof(GpuDevice))]
+[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
+[Collection(nameof(Gpu))]
 public sealed partial class DevUiTimeHistoryTests : IDisposable
 {
     private const int Width = 1280;
@@ -25,7 +25,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     public DevUiTimeHistoryTests()
     {
         LogMessages.Capture();
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -43,7 +43,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
             0);
         ProfiledFrames.Stop();
         Profiler.SetWorkerCount(Jobs.WorkerThreadCount);
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
         PlayerDataFolder.Delete();
     }
@@ -2386,7 +2386,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

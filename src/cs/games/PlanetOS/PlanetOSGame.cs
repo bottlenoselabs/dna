@@ -171,7 +171,7 @@ internal struct PlanetOSGame : IApp
             PlanetSave.Write(world);
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         image.Destroy();
         planet.Destroy();
         return 0;

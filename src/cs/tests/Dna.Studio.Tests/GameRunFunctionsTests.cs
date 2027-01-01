@@ -22,7 +22,7 @@ public sealed class GameRunFunctionsTests : IDisposable
     public GameRunFunctionsTests()
     {
         TestMemory.InitializeShared();
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -65,7 +65,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             string.Empty,
             string.Empty);
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
         var run = Create(game);
         run.IsShownInStudio = isShownInStudio;
@@ -81,7 +81,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         var isStillLent = !GpuSharedTextures.OpenLent(out var lent).IsError;
         lent.Destroy();
         run.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.Equal(arguments.Split(' '), game.GetArguments("play"));
         Assert.False(isViewAlive);
@@ -96,7 +96,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             "rm play",
             string.Empty);
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
         var run = Create(game);
         run.IsShownInStudio = true;
@@ -109,7 +109,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         UpdateUntilItEnds(ref run);
         var isViewAlive = run.View.IsAlive;
         run.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.False(isViewAlive);
         Assert.False(game.HasStarted("play"));
@@ -450,7 +450,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             string.Empty,
             string.Empty);
-        File.WriteAllText(Path.Combine(game.FolderPath, "recordings"), string.Empty);
+        System.IO.File.WriteAllText(Path.Combine(game.FolderPath, "recordings"), string.Empty);
         var run = Create(game);
 
         GameRunFunctions.Record(ref run, game.Project);
@@ -662,7 +662,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         GameRunFunctions.Stop(ref run);
         UpdateUntilItEnds(ref run);
 
-        Assert.DoesNotContain("pause", File.ReadAllLines(Path.Combine(game.FolderPath, "requests")));
+        Assert.DoesNotContain("pause", System.IO.File.ReadAllLines(Path.Combine(game.FolderPath, "requests")));
         run.Destroy();
     }
 
@@ -757,7 +757,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             "echo hello >&2");
         var run = Create(game);
-        Assert.False(Files.CreateFolder(FileFolder.PlayerData, "run-1.txt"u8).IsError);
+        Assert.False(File.CreateFolder(FileFolder.PlayerData, "run-1.txt"u8).IsError);
 
         GameRunFunctions.Start(
             ref run,
@@ -806,7 +806,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         var run = Create(game);
         for (var i = 1; i < 10; i++)
         {
-            Assert.False(Files.CreateFolder(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"run-{i}.txt")).IsError);
+            Assert.False(File.CreateFolder(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"run-{i}.txt")).IsError);
         }
 
         GameRunFunctions.Start(

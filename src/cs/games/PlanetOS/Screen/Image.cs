@@ -21,7 +21,7 @@ internal struct Image
 
     public static Result<Image> Create(World world)
     {
-        var heapResult = GpuDevice.CreateHeap(HeapSize);
+        var heapResult = Gpu.CreateHeap(HeapSize);
         if (heapResult.IsError)
         {
             return heapResult.Error;
@@ -43,7 +43,7 @@ internal struct Image
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var pipelineResult = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
         if (pipelineResult.IsError)
         {
             shader.Destroy();
@@ -60,7 +60,7 @@ internal struct Image
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var cloudsPipelineResult = GpuDevice.CreateRenderPipeline(cloudsPipelineOptions);
+        var cloudsPipelineResult = Gpu.CreateRenderPipeline(cloudsPipelineOptions);
         if (cloudsPipelineResult.IsError)
         {
             shader.Destroy();
@@ -78,7 +78,7 @@ internal struct Image
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var windPipelineResult = GpuDevice.CreateRenderPipeline(windPipelineOptions);
+        var windPipelineResult = Gpu.CreateRenderPipeline(windPipelineOptions);
         if (windPipelineResult.IsError)
         {
             shader.Destroy();
@@ -97,7 +97,7 @@ internal struct Image
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var grazersPipelineResult = GpuDevice.CreateRenderPipeline(grazersPipelineOptions);
+        var grazersPipelineResult = Gpu.CreateRenderPipeline(grazersPipelineOptions);
         shader.Destroy();
         if (grazersPipelineResult.IsError)
         {

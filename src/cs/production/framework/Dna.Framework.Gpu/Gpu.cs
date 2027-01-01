@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class GpuDevice
+public static class Gpu
 {
     private const int MaximumGroupSize = 1024;
     internal const int MaximumTextureSize = 16384;
@@ -17,7 +17,7 @@ public static class GpuDevice
     private const int MaximumTimelineCount = 256;
     private const int MaximumCommandPoolCount = 256;
 
-    private static GpuDeviceState* _state;
+    private static GpuState* _state;
     private static MemoryLock _lock;
 
     public static bool IsInitialized { get; private set; }
@@ -26,27 +26,27 @@ public static class GpuDevice
 
     internal static bool AreTestsWithoutGpu { get; set; }
 
-    internal static ObjectPoolBounded<GpuHeapState> Heaps { get; private set; }
+    internal static PoolBounded<GpuHeapState> Heaps { get; private set; }
 
-    internal static ObjectPoolBounded<GpuTextureState> Textures
+    internal static PoolBounded<GpuTextureState> Textures
     {
         get => State.Textures;
         private set => State.Textures = value;
     }
 
-    internal static ObjectPoolBounded<GpuSamplerState> Samplers { get; private set; }
+    internal static PoolBounded<GpuSamplerState> Samplers { get; private set; }
 
-    internal static ObjectPoolBounded<GpuRenderPipelineState> RenderPipelines { get; private set; }
+    internal static PoolBounded<GpuRenderPipelineState> RenderPipelines { get; private set; }
 
-    internal static ObjectPoolBounded<GpuComputePipelineState> ComputePipelines { get; private set; }
+    internal static PoolBounded<GpuComputePipelineState> ComputePipelines { get; private set; }
 
-    internal static ObjectPoolBounded<GpuTimelineState> Timelines { get; private set; }
+    internal static PoolBounded<GpuTimelineState> Timelines { get; private set; }
 
-    internal static ObjectPoolBounded<GpuCommandPoolState> CommandPools { get; private set; }
+    internal static PoolBounded<GpuCommandPoolState> CommandPools { get; private set; }
 
     internal static ref GpuTimesState Times => ref State.Times;
 
-    private static ref GpuDeviceState State
+    private static ref GpuState State
     {
         get
         {
@@ -54,7 +54,7 @@ public static class GpuDevice
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+                    _state = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
                 }
 
                 return ref *_state;
@@ -92,7 +92,7 @@ public static class GpuDevice
         GpuShaderReloads.Initialize();
         GpuTextureReloads.Initialize();
         IsInitialized = true;
-        GpuMemoryInfo.OnGpuDeviceMade();
+        GpuMemoryInfo.OnGpuMade();
         return Result.Success;
     }
 
@@ -403,7 +403,7 @@ public static class GpuDevice
     }
 
     internal static void Replace<T>(
-        ObjectPoolBounded<T> pool,
+        PoolBounded<T> pool,
         Id<T> id,
         in T state,
         out T old)
@@ -417,7 +417,7 @@ public static class GpuDevice
     }
 
     internal static bool Remove<T>(
-        ObjectPoolBounded<T> pool,
+        PoolBounded<T> pool,
         Id<T> id,
         out T state)
         where T : unmanaged
@@ -504,7 +504,7 @@ public static class GpuDevice
         return new GpuTexture(id);
     }
 
-    private static Id<T> Add<T>(ObjectPoolBounded<T> pool, in T state)
+    private static Id<T> Add<T>(PoolBounded<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();
@@ -520,7 +520,7 @@ public static class GpuDevice
         GpuTextureReloads.Shutdown();
         DestroyPools();
         GpuBackend.Shutdown();
-        GpuMemoryInfo.OnGpuDeviceDestroyed();
+        GpuMemoryInfo.OnGpuDestroyed();
         State.IsWithoutGpu = false;
         IsInitialized = false;
     }
@@ -528,13 +528,13 @@ public static class GpuDevice
     private static bool CreatePools(out Error error)
     {
         var allocator = Memory.Allocator;
-        Heaps = ObjectPoolBounded.Create<GpuHeapState>(allocator, MaximumHeapCount);
-        Textures = ObjectPoolBounded.Create<GpuTextureState>(allocator, MaximumTextureCount);
-        Samplers = ObjectPoolBounded.Create<GpuSamplerState>(allocator, MaximumSamplerCount);
-        RenderPipelines = ObjectPoolBounded.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
-        ComputePipelines = ObjectPoolBounded.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
-        Timelines = ObjectPoolBounded.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
-        CommandPools = ObjectPoolBounded.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
+        Heaps = PoolBounded.Create<GpuHeapState>(allocator, MaximumHeapCount);
+        Textures = PoolBounded.Create<GpuTextureState>(allocator, MaximumTextureCount);
+        Samplers = PoolBounded.Create<GpuSamplerState>(allocator, MaximumSamplerCount);
+        RenderPipelines = PoolBounded.Create<GpuRenderPipelineState>(allocator, MaximumRenderPipelineCount);
+        ComputePipelines = PoolBounded.Create<GpuComputePipelineState>(allocator, MaximumComputePipelineCount);
+        Timelines = PoolBounded.Create<GpuTimelineState>(allocator, MaximumTimelineCount);
+        CommandPools = PoolBounded.Create<GpuCommandPoolState>(allocator, MaximumCommandPoolCount);
         var isCreated = Heaps.IsAlive && Textures.IsAlive && Samplers.IsAlive && RenderPipelines.IsAlive && ComputePipelines.IsAlive && Timelines.IsAlive && CommandPools.IsAlive;
         error = isCreated ? default : new Error(ErrorCode.OutOfMemory, "There's no memory left to keep track of the GPU's objects."u8);
         return isCreated;

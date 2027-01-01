@@ -23,7 +23,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         Assets.CloseMainBundle();
         LogMessages.Release();
-        File.Delete(_path);
+        System.IO.File.Delete(_path);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle, 2);
-        File.WriteAllBytes(_path, bundle);
+        System.IO.File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.WrongVersion, Open().Error.Code);
         Assert.False(Assets.Exists("A.txt"u8));
@@ -175,7 +175,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     {
         var bundle = WriteBundle(("a.txt", "First"));
         BinaryPrimitives.WriteInt32LittleEndian(bundle.AsSpan(start), value);
-        File.WriteAllBytes(_path, bundle);
+        System.IO.File.WriteAllBytes(_path, bundle);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
         Assert.False(Assets.Exists("A.txt"u8));
@@ -189,7 +189,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     public void GivenABundleThatWasCutOff_WhenItIsOpened_ThenItIsDamaged(int length)
     {
         var bundle = WriteBundle(("a.txt", "First"));
-        File.WriteAllBytes(_path, bundle[..length]);
+        System.IO.File.WriteAllBytes(_path, bundle[..length]);
 
         Assert.Equal(ErrorCode.FileDamaged, Open().Error.Code);
     }
@@ -202,7 +202,7 @@ public sealed class AssetsMainBundleTests : IDisposable
     private byte[] WriteBundle(params (string Path, string Text)[] assets)
     {
         var bundle = TestBundle.Create(assets);
-        File.WriteAllBytes(_path, bundle);
+        System.IO.File.WriteAllBytes(_path, bundle);
         return bundle;
     }
 }

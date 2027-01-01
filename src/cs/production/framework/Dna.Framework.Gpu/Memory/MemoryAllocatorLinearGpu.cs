@@ -32,7 +32,7 @@ public readonly struct MemoryAllocatorLinearGpu
         var start = (long)MemoryAllocatorFunctions.AlignUp((nuint)state.FrameMemoryUsedBytes, ArrayAlignment);
         if (state.FrameMemoryBytes == 0 || start + sizeBytes > state.FrameMemoryBytes)
         {
-            GpuDevice.LogFrameMemoryFull(state, sizeBytes);
+            Gpu.LogFrameMemoryFull(state, sizeBytes);
             return default;
         }
 

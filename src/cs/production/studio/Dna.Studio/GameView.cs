@@ -48,7 +48,7 @@ internal struct GameView
     {
         if (IsAlive)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
             Textures.Destroy();
         }
 

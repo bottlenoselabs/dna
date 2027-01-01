@@ -119,7 +119,7 @@ internal static class GpuShaderReloads
         reload.Hash = hash;
         if (!hasWaited)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
             hasWaited = true;
         }
 
@@ -180,14 +180,14 @@ internal static class GpuShaderReloads
             IsDepthWritten = reload.IsDepthWritten,
             Blend = reload.Blend
         };
-        var state = GpuDevice.GetRenderPipelineState(options);
+        var state = Gpu.GetRenderPipelineState(options);
         var created = GpuBackend.CreateRenderPipeline(options, ref state);
         if (created.IsError)
         {
             return created.Error;
         }
 
-        GpuDevice.Replace(GpuDevice.RenderPipelines, reload.RenderPipeline, state, out var old);
+        Gpu.Replace(Gpu.RenderPipelines, reload.RenderPipeline, state, out var old);
         GpuBackend.DestroyRenderPipeline(old);
         return Result.Success;
     }
@@ -207,7 +207,7 @@ internal static class GpuShaderReloads
             return created.Error;
         }
 
-        GpuDevice.Replace(GpuDevice.ComputePipelines, reload.ComputePipeline, state, out var old);
+        Gpu.Replace(Gpu.ComputePipelines, reload.ComputePipeline, state, out var old);
         GpuBackend.DestroyComputePipeline(old);
         return Result.Success;
     }

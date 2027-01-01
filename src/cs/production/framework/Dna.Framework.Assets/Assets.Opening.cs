@@ -31,7 +31,7 @@ public static partial class Assets
 
     public static FileReader OpenRaw(StringSpan path)
     {
-        Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
         var length = WriteRawAssetsPath(path, systemPath, out var error);
         var opened = length < 0 ? new Result<FileReader>(error) : OpenFile(systemPath[..length], path);
         if (opened.IsError)
@@ -45,14 +45,14 @@ public static partial class Assets
 
     public static Result ReplaceRaw(StringSpan path, ReadOnlySpan<byte> bytes)
     {
-        Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
         var length = WriteRawAssetsPath(path, systemPath, out var error);
         if (length < 0)
         {
             return Result.FromError(error);
         }
 
-        var replaced = Files.Replace(FileFolder.System, systemPath[..length], bytes);
+        var replaced = File.Replace(FileFolder.System, systemPath[..length], bytes);
         return replaced.IsError && replaced.Error.Code == ErrorCode.FileUnwritable
             ? Error.Create(ErrorCode.FileUnwritable, "The file '{0}' couldn't be replaced."u8, path)
             : replaced;
@@ -65,7 +65,7 @@ public static partial class Assets
             return asset.IsError ? asset.Error : asset.Value;
         }
 
-        Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
         var length = WriteAssetsPath(path, systemPath, out var error);
         if (length < 0)
         {
@@ -78,7 +78,7 @@ public static partial class Assets
 
     private static Result<FileReader> OpenFile(StringSpan systemPath, StringSpan path)
     {
-        var opened = Files.OpenWithoutLog(FileFolder.System, systemPath);
+        var opened = File.OpenWithoutLog(FileFolder.System, systemPath);
         return opened.IsError
             ? Error.Create(ErrorCode.FileMissing, "The file '{0}' couldn't be opened."u8, path)
             : opened.Value;

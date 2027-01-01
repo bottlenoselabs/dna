@@ -14,7 +14,7 @@ public readonly struct GpuComputePipeline
         _id = id;
     }
 
-    public bool IsAlive => GpuDevice.ComputePipelines.IsAlive && GpuDevice.ComputePipelines.Contains(_id);
+    public bool IsAlive => Gpu.ComputePipelines.IsAlive && Gpu.ComputePipelines.Contains(_id);
 
     internal ref GpuComputePipelineState State
     {
@@ -26,13 +26,13 @@ public readonly struct GpuComputePipeline
                 return ref Unsafe.NullRef<GpuComputePipelineState>();
             }
 
-            return ref GpuDevice.ComputePipelines.Get(_id);
+            return ref Gpu.ComputePipelines.Get(_id);
         }
     }
 
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.ComputePipelines, _id, out var state))
+        if (Gpu.Remove(Gpu.ComputePipelines, _id, out var state))
         {
             GpuBackend.DestroyComputePipeline(state);
         }

@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static partial class Files
+public static partial class File
 {
     public const int MaximumPathLength = 1024;
 

@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuTimesTests : IDisposable
 {
     private const int Size = 256;
@@ -25,12 +25,12 @@ public sealed class GpuTimesTests : IDisposable
 
     public void Dispose()
     {
-        if (GpuDevice.IsInitialized)
+        if (Gpu.IsInitialized)
         {
             GpuTimes.Clear();
         }
 
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -145,14 +145,14 @@ public sealed class GpuTimesTests : IDisposable
     private void InitializeOrSkip()
     {
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
         Assert.SkipUnless(GpuBackend.HasTimes, "This computer's driver can't give the GPU's times.");
-        _otherPool = GpuDevice.CreateCommandPool().Value;
-        _pool = GpuDevice.CreateCommandPool().Value;
-        _finished = GpuDevice.CreateTimeline().Value;
-        _target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _otherPool = Gpu.CreateCommandPool().Value;
+        _pool = Gpu.CreateCommandPool().Value;
+        _finished = Gpu.CreateTimeline().Value;
+        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
     }
 
     private void Submit(ulong value, bool isTimed)
@@ -172,6 +172,6 @@ public sealed class GpuTimesTests : IDisposable
         commands.BeginRenderPass(renderPass);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, _finished, value);
+        Gpu.Submit(commands, _finished, value);
     }
 }

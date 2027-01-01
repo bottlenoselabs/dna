@@ -65,7 +65,7 @@ internal static class SoundKeeping
         StringSpan folder,
         StringSpan name)
     {
-        var created = Files.CreateFolder(FileFolder.System, folder);
+        var created = File.CreateFolder(FileFolder.System, folder);
         if (created.IsError)
         {
             _ = draft.Result.Append(created.Error);
@@ -110,7 +110,7 @@ internal static class SoundKeeping
             folder,
             name,
             extension);
-        var exists = Files.Exists(FileFolder.System, path);
+        var exists = File.Exists(FileFolder.System, path);
         path.Destroy();
         return exists;
     }
@@ -120,7 +120,7 @@ internal static class SoundKeeping
         StringSpan path,
         ReadOnlySpan<byte> bytes)
     {
-        var written = Files.Replace(FileFolder.System, path, bytes);
+        var written = File.Replace(FileFolder.System, path, bytes);
         if (written.IsError)
         {
             _ = draft.Result.Append(written.Error);

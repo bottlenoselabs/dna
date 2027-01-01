@@ -137,7 +137,7 @@ internal static partial class GpuBackendVulkan
         out ulong buffer,
         out ulong offset)
     {
-        foreach (var entry in GpuDevice.Heaps)
+        foreach (var entry in Gpu.Heaps)
         {
             ref var heap = ref entry.Value;
             if (address >= heap.GpuAddress && address < heap.GpuAddress + (ulong)heap.Size)
