@@ -11,7 +11,7 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
 | The player | With a gamepad | What happens |
 |---|---|---|
 | A and D | The left stick | The character runs left and right |
-| W or Space | The lowest of the four buttons on the right | It jumps, when it's on the ground |
+| W | The left or the highest of the four buttons on the right | It jumps, when it's on the ground |
 | The mouse | The right stick | It aims there, and faces that way |
 | The left mouse button, held | The right trigger, held | It shoots 10 bullets a second toward where it aims |
 | 1 and 2 | | The map changes, to Hills or Towers. The game starts in it next time |

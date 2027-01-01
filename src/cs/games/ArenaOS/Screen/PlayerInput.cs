@@ -12,9 +12,9 @@ internal struct PlayerInput
     private PlayerButton _a;
     private PlayerButton _d;
     private PlayerButton _w;
-    private PlayerButton _space;
     private PlayerButton _leftMouse;
-    private PlayerButton _south;
+    private PlayerButton _west;
+    private PlayerButton _north;
     private PlayerButton _rightTrigger;
     private Vector2 _leftStick;
     private Vector2 _stickAimDirection;
@@ -49,7 +49,7 @@ internal struct PlayerInput
             case InputEventType.GamepadButtonUp:
                 SetGamepadButton(inputEvent.GamepadButton, false);
                 break;
-            case InputEventType.GamepadStickMove:
+            case InputEventType.GamepadStickMove when !isForUi || inputEvent.GamepadStick == GamepadStick.Left:
                 MoveStick(inputEvent.GamepadStick, inputEvent.StickPosition);
                 break;
         }
@@ -81,9 +81,9 @@ internal struct PlayerInput
         _a = default;
         _d = default;
         _w = default;
-        _space = default;
         _leftMouse = default;
-        _south = default;
+        _west = default;
+        _north = default;
         _rightTrigger = default;
     }
 
@@ -112,7 +112,7 @@ internal struct PlayerInput
         var controls = new Controls
         {
             RunDirection = right - left,
-            IsJumping = _w.IsDown || _space.IsDown || _south.IsDown,
+            IsJumping = _w.IsDown || _west.IsDown || _north.IsDown,
             IsShooting = _leftMouse.IsDown || _rightTrigger.IsDown,
             AimAt = GetAim(world, gameArea)
         };
@@ -125,9 +125,9 @@ internal struct PlayerInput
         _a.EndStep();
         _d.EndStep();
         _w.EndStep();
-        _space.EndStep();
         _leftMouse.EndStep();
-        _south.EndStep();
+        _west.EndStep();
+        _north.EndStep();
         _rightTrigger.EndStep();
     }
 
@@ -135,7 +135,7 @@ internal struct PlayerInput
     {
         return inputEvent.Type switch
         {
-            InputEventType.KeyDown => inputEvent.Key is Key.A or Key.D or Key.W or Key.Space,
+            InputEventType.KeyDown => inputEvent.Key is Key.A or Key.D or Key.W,
             InputEventType.MouseButtonDown => inputEvent.MouseButton == MouseButton.Left,
             _ => false
         };
@@ -169,8 +169,11 @@ internal struct PlayerInput
     {
         switch (button)
         {
-            case GamepadButton.South:
-                _south.Set(isHeld);
+            case GamepadButton.West:
+                _west.Set(isHeld);
+                break;
+            case GamepadButton.North:
+                _north.Set(isHeld);
                 break;
             case GamepadButton.RightTrigger:
                 _rightTrigger.Set(isHeld);
@@ -190,9 +193,6 @@ internal struct PlayerInput
                 break;
             case Key.W:
                 _w.Set(isHeld);
-                break;
-            case Key.Space:
-                _space.Set(isHeld);
                 break;
             case Key.Digit1 when isHeld:
                 ChooseMap(MapName.Hills);
