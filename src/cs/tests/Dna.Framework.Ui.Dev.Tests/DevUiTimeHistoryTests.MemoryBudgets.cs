@@ -424,8 +424,11 @@ public sealed partial class DevUiTimeHistoryTests
 
         ShowMemoryBudgetsIn(width, Height);
 
-        var nameRight = Ui.State.Shapes.Items.ToArray().Where(static quad => UiTestFont.IsGlyph(quad) && UiTestFont.GetCodePoint(quad) == 'W').Max(static quad => quad.BottomRight.X);
-        var usedLeft = Ui.State.Shapes.Items.ToArray().Where(static quad => UiTestFont.IsGlyph(quad) && UiTestFont.GetCodePoint(quad) == '0').Min(static quad => quad.TopLeft.X);
+        var glyphs = Ui.State.Shapes.Items.ToArray().Where(static quad => UiTestFont.IsGlyph(quad)).ToArray();
+        var name = glyphs.Where(static quad => UiTestFont.GetCodePoint(quad) == 'W').ToArray();
+        var row = glyphs.Where(quad => Math.Abs(quad.TopLeft.Y - name[0].TopLeft.Y) < UiSizes.RowHeight / 2);
+        var nameRight = name.Max(static quad => quad.BottomRight.X);
+        var usedLeft = row.Where(static quad => UiTestFont.GetCodePoint(quad) == '0').Min(static quad => quad.TopLeft.X);
         Assert.InRange(nameRight, 0, FindBudgetTracks().Select(static track => track.TopLeft.X).Append(usedLeft).Min());
     }
 
