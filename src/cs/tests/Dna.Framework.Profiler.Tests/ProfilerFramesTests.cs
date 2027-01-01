@@ -121,23 +121,23 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
-    public void GivenAProfilerThatRecordsForTheTimeline_WhenOneOfTheTwoStops_ThenItGoesOnForTheOther()
+    public void GivenAProfilerThatRecordsForTheTimeHistory_WhenOneOfTheTwoStops_ThenItGoesOnForTheOther()
     {
         Profiler.Start();
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.MarkNext();
 
         Profiler.Stop();
         ProfiledFrames.MarkNext();
-        var isRecordingForTheTimeline = Profiler.IsRecording;
+        var isRecordingForTheTimeHistory = Profiler.IsRecording;
         Profiler.Start();
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         ProfiledFrames.MarkNext();
         var isRecordingForTheGame = Profiler.IsRecording;
         Profiler.Stop();
         ProfiledFrames.MarkNext();
 
-        Assert.True(isRecordingForTheTimeline);
+        Assert.True(isRecordingForTheTimeHistory);
         Assert.True(isRecordingForTheGame);
         Assert.False(Profiler.IsRecording);
     }
@@ -456,18 +456,18 @@ public sealed class ProfilerFramesTests : IDisposable
     }
 
     [Fact]
-    public void GivenAProfilerThatStillRecords_WhenTheTimelineCloses_ThenItForgetsTheFramesAndKeepsNoMore()
+    public void GivenAProfilerThatStillRecords_WhenTheTimeHistoryCloses_ThenItForgetsTheFramesAndKeepsNoMore()
     {
         Profiler.Start();
         Start();
         RunFrame("Kept"u8);
         var before = ListEvents(1, Worker);
 
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         var isFoundAfterwards = Profiler.IsFrameKept(1);
         RunFrame("Not kept"u8);
         var newestWhileClosed = Profiler.NewestFrameNumber;
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         RunFrame("New"u8);
 
         Assert.Equal(["Kept 0"], before);
@@ -503,7 +503,7 @@ public sealed class ProfilerFramesTests : IDisposable
     [Fact]
     public void GivenKeptFrames_WhenTheNumbersStartAgain_ThenOnlyTheNewFramesAreKept()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.Mark(500);
         ProfiledFrames.Mark(501);
 
@@ -522,7 +522,7 @@ public sealed class ProfilerFramesTests : IDisposable
     [Fact]
     public void GivenARecordingThatStartsLater_WhenAFrameEnds_ThenItIsKeptUnderItsOwnNumber()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.Mark(500);
         Profiler.Begin("Step"u8);
         Profiler.End();
@@ -563,7 +563,7 @@ public sealed class ProfilerFramesTests : IDisposable
         Start();
         RunFrame("Held"u8);
         Profiler.HoldFrames(true);
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         ProfiledFrames.MarkNext();
         Start();
         RunFrame("Not kept"u8);
@@ -607,7 +607,7 @@ public sealed class ProfilerFramesTests : IDisposable
 
     private static void Start()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.MarkNext();
     }
 

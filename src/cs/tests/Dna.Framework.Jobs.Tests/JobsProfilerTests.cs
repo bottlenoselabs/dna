@@ -234,7 +234,7 @@ public sealed class JobsProfilerTests : IDisposable
     [Fact]
     public void WhenAJobRuns_ThenEachOfItsBatchesIsKeptOnceInTheFrame()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.MarkNext();
 
         RunSpinningJob();

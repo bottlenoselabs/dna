@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct DevUiTimeline
+internal struct DevUiTimeHistory
 {
     public bool IsShown;
     public long FrameNumber;
@@ -12,7 +12,7 @@ internal struct DevUiTimeline
     public long CaughtFrame;
     public bool IsFocused;
     public bool HasHadAKeyDown;
-    public DevUiTimelineZoom Zoom;
+    public DevUiTimeHistoryZoom Zoom;
     public int FirstShownWorker;
     public bool IsBlockSelected;
     public ProfilerStage SelectedStage;

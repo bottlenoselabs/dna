@@ -209,7 +209,7 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        var isWanted = state.IsWanted || state.IsWantedByTimeline;
+        var isWanted = state.IsWanted || state.IsWantedByTimeHistory;
         if (!state.IsRecording && !isWanted)
         {
             return;

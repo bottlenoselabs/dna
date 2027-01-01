@@ -25,7 +25,7 @@ internal struct DrawJobGame : IApp
         DrawnCounts.Clear();
         UpdateTimes.Clear();
         DrawTimes.Clear();
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         var number = 0L;
         while (App.BeginFrame(out var frame))
         {
@@ -55,7 +55,7 @@ internal struct DrawJobGame : IApp
         }
 
         DrawnCountAfterTheLastFrame = DrawingTest.DrawnFrames.Count;
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         GpuDevice.WaitIdle();
         DrawingTest.LastTarget.ReadPixels(Pixels);
         return 0;

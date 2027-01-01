@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct DevUiTimelineLayout
+internal struct DevUiTimeHistoryLayout
 {
     public UiRectangle Window;
     public UiRectangle Tracks;

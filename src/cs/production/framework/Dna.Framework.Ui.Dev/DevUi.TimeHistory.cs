@@ -50,32 +50,32 @@ public static partial class DevUi
 
     private static readonly TimeSpan TimePerFrameShown = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 4);
 
-    private static void SwitchTimeline(ref DevUiState state, bool isShown)
+    private static void SwitchTimeHistory(ref DevUiState state, bool isShown)
     {
-        ref var timeline = ref state.Timeline;
-        timeline = default;
-        timeline.IsShown = isShown;
-        timeline.IsFocused = isShown;
+        ref var timeHistory = ref state.TimeHistory;
+        timeHistory = default;
+        timeHistory.IsShown = isShown;
+        timeHistory.IsFocused = isShown;
         Profiler.SetShownFrame(0);
-        HoldShownFrame(timeline);
+        HoldShownFrame(timeHistory);
         RecordIfWanted(state);
     }
 
-    private static void ShowTimeline(ref UiState state, in GpuViewport gameArea)
+    private static void ShowTimeHistory(ref UiState state, in GpuViewport gameArea)
     {
-        ref var timeline = ref State.Timeline;
-        KeepShownFrame(ref state, ref timeline);
+        ref var timeHistory = ref State.TimeHistory;
+        KeepShownFrame(ref state, ref timeHistory);
 
         ref var layout = ref State.Layout;
         layout = default;
-        layout.FrameNumber = timeline.FrameNumber;
+        layout.FrameNumber = timeHistory.FrameNumber;
         if (!Profiler.TryGetFrame(layout.FrameNumber, out layout.StartTicks, out layout.EndTicks))
         {
             return;
         }
 
-        LayOutTimeline(ref layout, timeline, gameArea);
-        timeline.FirstShownWorker = layout.FirstWorker;
+        LayOutTimeHistory(ref layout, timeHistory, gameArea);
+        timeHistory.FirstShownWorker = layout.FirstWorker;
         AddSurfaces(layout);
         AddHeader(ref state, layout);
         AddNotice(ref state, layout);
@@ -83,38 +83,38 @@ public static partial class DevUi
         AddTimes(ref state, layout);
         AddInfo(ref state, layout);
         AddLegend(layout);
-        AddHints(layout, timeline);
-        AddOutline(layout.Window, timeline.IsFocused);
+        AddHints(layout, timeHistory);
+        AddOutline(layout.Window, timeHistory.IsFocused);
         AddThreads(ref state, layout);
     }
 
-    private static void KeepShownFrame(ref UiState state, ref DevUiTimeline timeline)
+    private static void KeepShownFrame(ref UiState state, ref DevUiTimeHistory timeHistory)
     {
-        var isTimeForTheNext = state.Time - timeline.FrameShownAt >= TimePerFrameShown;
-        if (IsShownFrameHeld(timeline))
+        var isTimeForTheNext = state.Time - timeHistory.FrameShownAt >= TimePerFrameShown;
+        if (IsShownFrameHeld(timeHistory))
         {
             return;
         }
 
-        LetGoOfAForgottenFrame(ref timeline);
-        if (isTimeForTheNext || !Profiler.IsFrameKept(timeline.FrameNumber))
+        LetGoOfAForgottenFrame(ref timeHistory);
+        if (isTimeForTheNext || !Profiler.IsFrameKept(timeHistory.FrameNumber))
         {
-            ShowNewestFrame(ref timeline);
-            timeline.FrameShownAt = state.Time;
+            ShowNewestFrame(ref timeHistory);
+            timeHistory.FrameShownAt = state.Time;
         }
     }
 
-    private static void LayOutTimeline(
-        ref DevUiTimelineLayout layout,
-        in DevUiTimeline timeline,
+    private static void LayOutTimeHistory(
+        ref DevUiTimeHistoryLayout layout,
+        in DevUiTimeHistory timeHistory,
         in GpuViewport gameArea)
     {
         layout.Window = GetSafeWindow(gameArea);
         var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
-        layout.NoticeHeight = TakeRoom(ref room, IsCaughtFrameShown(timeline) ? NoticeHeight : 0);
-        layout.HintsHeight = TakeRoom(ref room, timeline.IsFocused ? HintsHeight : 0);
-        layout.InfoHeight = TakeRoom(ref room, timeline.IsFocused ? InfoHeight : 0);
+        layout.NoticeHeight = TakeRoom(ref room, IsCaughtFrameShown(timeHistory) ? NoticeHeight : 0);
+        layout.HintsHeight = TakeRoom(ref room, timeHistory.IsFocused ? HintsHeight : 0);
+        layout.InfoHeight = TakeRoom(ref room, timeHistory.IsFocused ? InfoHeight : 0);
         layout.LegendHeight = TakeRoom(ref room, GetLegendHeight(layout.Window.Size.X));
         var heightAboveTracks = HeaderHeight + layout.NoticeHeight + BandNamesHeight;
         var heightOutsideTracks = heightAboveTracks + TimesHeight + GetFooterHeight(layout);
@@ -131,9 +131,9 @@ public static partial class DevUi
         layout.WorkerCount = Math.Clamp(Profiler.ThreadCount - 1, 0, largestWorkerCount);
         var threadRowHeight = MathF.Floor(threadRoom / Math.Max(layout.WorkerCount, 1));
         layout.ThreadRowHeight = Math.Clamp(threadRowHeight, SmallestThreadRowHeight, UiSizes.RowHeight);
-        layout.FirstWorker = GetFirstWorker(layout, timeline);
+        layout.FirstWorker = GetFirstWorker(layout, timeHistory);
 
-        var shownTicks = GetShownTicks(ref layout, timeline);
+        var shownTicks = GetShownTicks(ref layout, timeHistory);
         layout.PixelsPerTick = layout.Tracks.Size.X / shownTicks;
     }
 
@@ -149,31 +149,31 @@ public static partial class DevUi
         };
     }
 
-    private static int GetFirstWorker(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
+    private static int GetFirstWorker(in DevUiTimeHistoryLayout layout, in DevUiTimeHistory timeHistory)
     {
         var lastFirstWorker = Math.Max(Profiler.ThreadCount - layout.WorkerCount, 1);
-        var firstWorker = Math.Clamp(timeline.FirstShownWorker, 1, lastFirstWorker);
-        if (!timeline.IsBlockSelected || timeline.SelectedThread == GameThread || layout.WorkerCount == 0)
+        var firstWorker = Math.Clamp(timeHistory.FirstShownWorker, 1, lastFirstWorker);
+        if (!timeHistory.IsBlockSelected || timeHistory.SelectedThread == GameThread || layout.WorkerCount == 0)
         {
             return firstWorker;
         }
 
-        return Math.Clamp(firstWorker, timeline.SelectedThread - layout.WorkerCount + 1, timeline.SelectedThread);
+        return Math.Clamp(firstWorker, timeHistory.SelectedThread - layout.WorkerCount + 1, timeHistory.SelectedThread);
     }
 
-    private static double GetShownTicks(ref DevUiTimelineLayout layout, in DevUiTimeline timeline)
+    private static double GetShownTicks(ref DevUiTimeHistoryLayout layout, in DevUiTimeHistory timeHistory)
     {
         double frameTicks = layout.EndTicks - layout.StartTicks;
         var gpu = Profiler.GetStageTime(layout.FrameNumber, ProfilerStage.Gpu);
         double lastTicks = Math.Max(layout.EndTicks, gpu.EndTicks);
         var wholeFrame = Math.Max((lastTicks - layout.StartTicks) * RoomAfterTheFrame, 1);
         layout.ShownStartTicks = layout.StartTicks;
-        switch (timeline.Zoom)
+        switch (timeHistory.Zoom)
         {
-            case DevUiTimelineZoom.Targets:
+            case DevUiTimeHistoryZoom.Targets:
                 return Math.Max((double)Stopwatch.Frequency / AcceptableFrameRate * RoomAfterTheTargets, wholeFrame);
-            case DevUiTimelineZoom.CloseUp:
-                var selected = GetSelectedTime(timeline);
+            case DevUiTimeHistoryZoom.CloseUp:
+                var selected = GetSelectedTime(timeHistory);
                 var blockTicks = (selected.EndTicks - selected.StartTicks) * CloseUpBlockWidths;
                 var shownTicks = Math.Min(Math.Max(blockTicks, frameTicks / CloseUpsPerFrame), wholeFrame);
                 var wantedOffset = selected.StartTicks - layout.StartTicks - (shownTicks * ShareBeforeACloseUp);
@@ -195,12 +195,12 @@ public static partial class DevUi
         return height;
     }
 
-    private static float GetFooterHeight(in DevUiTimelineLayout layout)
+    private static float GetFooterHeight(in DevUiTimeHistoryLayout layout)
     {
         return layout.InfoHeight + layout.LegendHeight + layout.HintsHeight;
     }
 
-    private static float GetPlotTop(in DevUiTimelineLayout layout)
+    private static float GetPlotTop(in DevUiTimeHistoryLayout layout)
     {
         return layout.Window.Position.Y + HeaderHeight + layout.NoticeHeight;
     }
@@ -210,7 +210,7 @@ public static partial class DevUi
         return new Vector2(MathF.Round(position.X), MathF.Round(position.Y));
     }
 
-    private static void AddSurfaces(in DevUiTimelineLayout layout)
+    private static void AddSurfaces(in DevUiTimeHistoryLayout layout)
     {
         var window = layout.Window;
         var tracks = layout.Tracks;
@@ -286,15 +286,15 @@ public static partial class DevUi
         Ui.AddRectangle(window, default, options);
     }
 
-    private static void AddHeader(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddHeader(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         var textTop = (HeaderHeight - UiTextStyles.LabelHeight) / 2;
         var position = layout.Window.Position + new Vector2(UiSizes.Space2, textTop);
         AddRowLine(layout.Window, layout.Window.Position.Y + HeaderHeight);
-        AddHeaderText(ref position, "Timeline"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
+        AddHeaderText(ref position, "Time history"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
         state.Text.Clear();
         _ = state.Text.AppendFormat("Frame {0}"u8, layout.FrameNumber);
-        if (IsShownFrameHeld(State.Timeline))
+        if (IsShownFrameHeld(State.TimeHistory))
         {
             var framePosition = Profiler.GetFramePosition(layout.FrameNumber, out var frameCount);
             _ = state.Text.AppendFormat(" ({0} of {1})"u8, framePosition, frameCount);
@@ -330,7 +330,7 @@ public static partial class DevUi
     private static void AddWhatIsLeftOut(
         ref UiState state,
         ref Vector2 position,
-        in DevUiTimelineLayout layout)
+        in DevUiTimeHistoryLayout layout)
     {
         var lostCount = Profiler.CountLostEvents(layout.FrameNumber);
         if (lostCount > 0)
@@ -351,7 +351,7 @@ public static partial class DevUi
         position.X += Ui.MeasureText(text, style).X + UiSizes.Space3;
     }
 
-    private static void AddBands(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddBands(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         var left = layout.Tracks.Position.X;
         var right = left + layout.Tracks.Size.X;
@@ -383,7 +383,7 @@ public static partial class DevUi
     }
 
     private static void AddBand(
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         float left,
         float right,
         Color color,
@@ -426,7 +426,7 @@ public static partial class DevUi
         Ui.PopClip();
     }
 
-    private static void AddTimes(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddTimes(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         var ticksPerMicrosecond = Stopwatch.Frequency / MicrosecondsPerSecond;
         var pixelsPerMicrosecond = layout.PixelsPerTick * ticksPerMicrosecond;

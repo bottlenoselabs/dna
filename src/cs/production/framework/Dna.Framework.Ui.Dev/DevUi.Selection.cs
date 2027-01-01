@@ -5,97 +5,97 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class DevUi
 {
-    private static void HandleTimelineKey(
-        ref DevUiTimeline timeline,
+    private static void HandleTimeHistoryKey(
+        ref DevUiTimeHistory timeHistory,
         Key key,
         bool isRepeated)
     {
-        LetGoOfAForgottenFrame(ref timeline);
+        LetGoOfAForgottenFrame(ref timeHistory);
         switch (key)
         {
             case Key.LeftArrow:
-                SelectInThread(ref timeline, -1);
+                SelectInThread(ref timeHistory, -1);
                 break;
             case Key.RightArrow:
-                SelectInThread(ref timeline, 1);
+                SelectInThread(ref timeHistory, 1);
                 break;
             case Key.UpArrow:
-                SelectInOtherThread(ref timeline, -1);
+                SelectInOtherThread(ref timeHistory, -1);
                 break;
             case Key.DownArrow:
-                SelectInOtherThread(ref timeline, 1);
+                SelectInOtherThread(ref timeHistory, 1);
                 break;
             case Key.LeftBracket:
-                ChooseNextFrame(ref timeline, -1);
+                ChooseNextFrame(ref timeHistory, -1);
                 break;
             case Key.RightBracket:
-                ChooseNextFrame(ref timeline, 1);
+                ChooseNextFrame(ref timeHistory, 1);
                 break;
             case Key.S:
-                ChooseFrame(ref timeline, Profiler.FindSlowestFrame());
+                ChooseFrame(ref timeHistory, Profiler.FindSlowestFrame());
                 break;
             case Key.Enter when !isRepeated:
-                timeline.IsOnlyThisNameShown = timeline.IsBlockSelected && !timeline.IsOnlyThisNameShown;
+                timeHistory.IsOnlyThisNameShown = timeHistory.IsBlockSelected && !timeHistory.IsOnlyThisNameShown;
                 break;
             case Key.Z when !isRepeated:
-                timeline.Zoom = GetNextZoom(timeline);
+                timeHistory.Zoom = GetNextZoom(timeHistory);
                 break;
             case Key.Escape:
-                LetGo(ref timeline);
-                timeline.IsFocused = false;
+                LetGo(ref timeHistory);
+                timeHistory.IsFocused = false;
                 break;
         }
     }
 
-    private static DevUiTimelineZoom GetNextZoom(in DevUiTimeline timeline)
+    private static DevUiTimeHistoryZoom GetNextZoom(in DevUiTimeHistory timeHistory)
     {
-        return timeline.Zoom switch
+        return timeHistory.Zoom switch
         {
-            DevUiTimelineZoom.WholeFrame => DevUiTimelineZoom.Targets,
-            DevUiTimelineZoom.Targets when timeline.IsAnythingSelected => DevUiTimelineZoom.CloseUp,
-            _ => DevUiTimelineZoom.WholeFrame
+            DevUiTimeHistoryZoom.WholeFrame => DevUiTimeHistoryZoom.Targets,
+            DevUiTimeHistoryZoom.Targets when timeHistory.IsAnythingSelected => DevUiTimeHistoryZoom.CloseUp,
+            _ => DevUiTimeHistoryZoom.WholeFrame
         };
     }
 
-    private static void LetGo(ref DevUiTimeline timeline)
+    private static void LetGo(ref DevUiTimeHistory timeHistory)
     {
-        LetGoOfTheBlock(ref timeline);
-        timeline.IsFrameChosen = false;
-        HoldShownFrame(timeline);
+        LetGoOfTheBlock(ref timeHistory);
+        timeHistory.IsFrameChosen = false;
+        HoldShownFrame(timeHistory);
     }
 
-    private static void LetGoOfTheBlock(ref DevUiTimeline timeline)
+    private static void LetGoOfTheBlock(ref DevUiTimeHistory timeHistory)
     {
-        timeline.IsBlockSelected = false;
-        timeline.SelectedStage = ProfilerStage.None;
-        timeline.IsOnlyThisNameShown = false;
-        if (timeline.Zoom == DevUiTimelineZoom.CloseUp)
+        timeHistory.IsBlockSelected = false;
+        timeHistory.SelectedStage = ProfilerStage.None;
+        timeHistory.IsOnlyThisNameShown = false;
+        if (timeHistory.Zoom == DevUiTimeHistoryZoom.CloseUp)
         {
-            timeline.Zoom = DevUiTimelineZoom.WholeFrame;
+            timeHistory.Zoom = DevUiTimeHistoryZoom.WholeFrame;
         }
     }
 
-    private static void LetGoOfAForgottenFrame(ref DevUiTimeline timeline)
+    private static void LetGoOfAForgottenFrame(ref DevUiTimeHistory timeHistory)
     {
-        if (!Profiler.IsFrameKept(timeline.FrameNumber))
+        if (!Profiler.IsFrameKept(timeHistory.FrameNumber))
         {
-            LetGo(ref timeline);
+            LetGo(ref timeHistory);
         }
     }
 
-    private static ref readonly ProfilerEvent GetSelected(in DevUiTimeline timeline)
+    private static ref readonly ProfilerEvent GetSelected(in DevUiTimeHistory timeHistory)
     {
-        return ref Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread)[timeline.SelectedIndex];
+        return ref Profiler.GetEvents(timeHistory.FrameNumber, timeHistory.SelectedThread)[timeHistory.SelectedIndex];
     }
 
-    private static ProfilerStageTime GetSelectedTime(in DevUiTimeline timeline)
+    private static ProfilerStageTime GetSelectedTime(in DevUiTimeHistory timeHistory)
     {
-        if (!timeline.IsBlockSelected)
+        if (!timeHistory.IsBlockSelected)
         {
-            return Profiler.GetStageTime(timeline.FrameNumber, timeline.SelectedStage);
+            return Profiler.GetStageTime(timeHistory.FrameNumber, timeHistory.SelectedStage);
         }
 
-        ref readonly var selected = ref GetSelected(timeline);
+        ref readonly var selected = ref GetSelected(timeHistory);
         return new ProfilerStageTime
         {
             StartTicks = selected.StartTicks,
@@ -103,24 +103,24 @@ public static partial class DevUi
         };
     }
 
-    private static void SelectInThread(ref DevUiTimeline timeline, int direction)
+    private static void SelectInThread(ref DevUiTimeHistory timeHistory, int direction)
     {
-        if (timeline.SelectedStage != ProfilerStage.None)
+        if (timeHistory.SelectedStage != ProfilerStage.None)
         {
-            SelectInStageRow(ref timeline, direction);
+            SelectInStageRow(ref timeHistory, direction);
             return;
         }
 
-        if (!timeline.IsBlockSelected)
+        if (!timeHistory.IsBlockSelected)
         {
-            SelectInOtherThread(ref timeline, 1);
+            SelectInOtherThread(ref timeHistory, 1);
             return;
         }
 
-        var thread = timeline.SelectedThread;
-        var selected = timeline.SelectedIndex;
+        var thread = timeHistory.SelectedThread;
+        var selected = timeHistory.SelectedIndex;
         var next = selected;
-        var events = Profiler.GetEvents(timeline.FrameNumber, thread);
+        var events = Profiler.GetEvents(timeHistory.FrameNumber, thread);
         for (var i = 0; i < events.Length; i++)
         {
             var isInDirection = CompareStarts(events, i, selected) == direction;
@@ -131,7 +131,7 @@ public static partial class DevUi
             }
         }
 
-        Select(ref timeline, thread, next);
+        Select(ref timeHistory, thread, next);
     }
 
     private static int CompareStarts(
@@ -143,38 +143,38 @@ public static partial class DevUi
         return Math.Sign(order == 0 ? index.CompareTo(other) : order);
     }
 
-    private static void SelectInOtherThread(ref DevUiTimeline timeline, int direction)
+    private static void SelectInOtherThread(ref DevUiTimeHistory timeHistory, int direction)
     {
         var thread = GameThread;
         var startTicks = 0L;
-        if (timeline.IsAnythingSelected)
+        if (timeHistory.IsAnythingSelected)
         {
-            var selectedRow = timeline.IsBlockSelected ? timeline.SelectedThread : GetStageRow(timeline.SelectedStage);
+            var selectedRow = timeHistory.IsBlockSelected ? timeHistory.SelectedThread : GetStageRow(timeHistory.SelectedStage);
             thread = selectedRow + direction;
-            startTicks = GetSelectedTime(timeline).StartTicks;
+            startTicks = GetSelectedTime(timeHistory).StartTicks;
         }
-        else if (!Profiler.IsFrameKept(timeline.FrameNumber))
+        else if (!Profiler.IsFrameKept(timeHistory.FrameNumber))
         {
-            ShowNewestFrame(ref timeline);
+            ShowNewestFrame(ref timeHistory);
         }
 
         while (thread >= FirstStageRow && thread < Profiler.ThreadCount)
         {
-            var stage = thread < GameThread ? FindStageOfRow(timeline.FrameNumber, thread) : ProfilerStage.None;
+            var stage = thread < GameThread ? FindStageOfRow(timeHistory.FrameNumber, thread) : ProfilerStage.None;
             if (stage != ProfilerStage.None)
             {
-                SelectStage(ref timeline, stage);
+                SelectStage(ref timeHistory, stage);
                 return;
             }
 
             var hasRow = thread <= GameThread || State.Layout.WorkerCount > 0;
             if (hasRow && TryFindNearest(
-                timeline.FrameNumber,
+                timeHistory.FrameNumber,
                 thread,
                 startTicks,
                 out var index))
             {
-                Select(ref timeline, thread, index);
+                Select(ref timeHistory, thread, index);
                 return;
             }
 
@@ -210,34 +210,34 @@ public static partial class DevUi
     }
 
     private static void Select(
-        ref DevUiTimeline timeline,
+        ref DevUiTimeHistory timeHistory,
         int thread,
         int index)
     {
-        timeline.IsBlockSelected = true;
-        timeline.SelectedStage = ProfilerStage.None;
-        HoldShownFrame(timeline);
-        timeline.SelectedThread = thread;
-        timeline.SelectedIndex = index;
-        timeline.SelectedName = GetSelected(timeline).Name;
-        CountSameName(ref timeline);
+        timeHistory.IsBlockSelected = true;
+        timeHistory.SelectedStage = ProfilerStage.None;
+        HoldShownFrame(timeHistory);
+        timeHistory.SelectedThread = thread;
+        timeHistory.SelectedIndex = index;
+        timeHistory.SelectedName = GetSelected(timeHistory).Name;
+        CountSameName(ref timeHistory);
     }
 
-    private static void CountSameName(ref DevUiTimeline timeline)
+    private static void CountSameName(ref DevUiTimeHistory timeHistory)
     {
-        timeline.SameNameCount = 0;
-        timeline.SameNameTicks = 0;
+        timeHistory.SameNameCount = 0;
+        timeHistory.SameNameTicks = 0;
         for (var thread = 0; thread < Profiler.ThreadCount; thread++)
         {
-            var events = Profiler.GetEvents(timeline.FrameNumber, thread);
+            var events = Profiler.GetEvents(timeHistory.FrameNumber, thread);
             var countedFrom = long.MaxValue;
             for (var i = events.Length - 1; i >= 0; i--)
             {
                 ref readonly var added = ref events[i];
-                if (added.Name == timeline.SelectedName)
+                if (added.Name == timeHistory.SelectedName)
                 {
-                    timeline.SameNameCount++;
-                    timeline.SameNameTicks += Math.Max(Math.Min(added.EndTicks, countedFrom) - added.StartTicks, 0);
+                    timeHistory.SameNameCount++;
+                    timeHistory.SameNameTicks += Math.Max(Math.Min(added.EndTicks, countedFrom) - added.StartTicks, 0);
                     countedFrom = Math.Min(countedFrom, added.StartTicks);
                 }
             }

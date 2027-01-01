@@ -16,12 +16,12 @@ public static partial class DevUi
 
     private static void RecordIfWanted(in DevUiState state)
     {
-        Profiler.RecordForTimeline(state.Timeline.IsShown || state.Trap.Rate != DevUiTrapRate.Off);
+        Profiler.RecordForTimeHistory(state.TimeHistory.IsShown || state.Trap.Rate != DevUiTrapRate.Off);
     }
 
     private static void CatchSlowFrame(ref DevUiState state, ref StepClock clock)
     {
-        ref var timeline = ref state.Timeline;
+        ref var timeHistory = ref state.TimeHistory;
         var number = Profiler.NewestFrameNumber;
         var isChecked = number == state.Trap.CheckedFrame;
         state.Trap.CheckedFrame = number;
@@ -30,26 +30,26 @@ public static partial class DevUi
             return;
         }
 
-        if (!timeline.IsShown)
+        if (!timeHistory.IsShown)
         {
-            SwitchTimeline(ref state, true);
+            SwitchTimeHistory(ref state, true);
         }
 
         var isPausedByTrap = !clock.IsPaused && !Multiplayer.IsClient;
         clock.IsPaused |= isPausedByTrap;
         state.Pause.IsPausedByDevUi |= isPausedByTrap;
         state.Pause.IsSwitched = false;
-        timeline.IsFrameChosen = Multiplayer.IsClient;
-        timeline.IsFocused = true;
-        timeline.HasHadAKeyDown = false;
-        timeline.FrameNumber = number;
-        timeline.CaughtFrame = number;
+        timeHistory.IsFrameChosen = Multiplayer.IsClient;
+        timeHistory.IsFocused = true;
+        timeHistory.HasHadAKeyDown = false;
+        timeHistory.FrameNumber = number;
+        timeHistory.CaughtFrame = number;
     }
 
     private static bool IsTrapWaiting(in DevUiState state)
     {
         var isWanted = state.Trap.Rate != DevUiTrapRate.Off && !Multiplayer.IsRecordingOrReplaying;
-        return isWanted && !state.Menu.IsShown && !state.Pause.IsPausedByDevUi && !IsShownFrameHeld(state.Timeline);
+        return isWanted && !state.Menu.IsShown && !state.Pause.IsPausedByDevUi && !IsShownFrameHeld(state.TimeHistory);
     }
 
     private static bool IsSlow(long frameNumber, int frameRate)
@@ -69,17 +69,17 @@ public static partial class DevUi
         return rate == DevUiTrapRate.BelowTarget ? TargetFrameRate : AcceptableFrameRate;
     }
 
-    private static bool AreFramesAfterTheCaughtMissing(in DevUiTimeline timeline)
+    private static bool AreFramesAfterTheCaughtMissing(in DevUiTimeHistory timeHistory)
     {
-        return IsCaughtFrameShown(timeline) && Profiler.NewestFrameNumber - timeline.CaughtFrame < Profiler.FramesKeptAroundTheShown;
+        return IsCaughtFrameShown(timeHistory) && Profiler.NewestFrameNumber - timeHistory.CaughtFrame < Profiler.FramesKeptAroundTheShown;
     }
 
-    private static bool IsCaughtFrameShown(in DevUiTimeline timeline)
+    private static bool IsCaughtFrameShown(in DevUiTimeHistory timeHistory)
     {
-        return timeline.CaughtFrame == timeline.FrameNumber;
+        return timeHistory.CaughtFrame == timeHistory.FrameNumber;
     }
 
-    private static void AddNotice(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddNotice(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         if (layout.NoticeHeight == 0)
         {

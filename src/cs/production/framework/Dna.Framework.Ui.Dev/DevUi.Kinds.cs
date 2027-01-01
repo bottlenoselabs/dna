@@ -118,7 +118,7 @@ public static partial class DevUi
         return cursor.Y + UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
     }
 
-    private static void AddLegend(in DevUiTimelineLayout layout)
+    private static void AddLegend(in DevUiTimeHistoryLayout layout)
     {
         if (layout.LegendHeight == 0)
         {

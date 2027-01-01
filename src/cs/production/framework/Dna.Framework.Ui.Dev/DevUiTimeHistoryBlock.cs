@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal enum DevUiTimelineZoom
+internal struct DevUiTimeHistoryBlock
 {
-    WholeFrame,
-    Targets,
-    CloseUp
+    public int Index;
+    public float Left;
+    public float Right;
 }

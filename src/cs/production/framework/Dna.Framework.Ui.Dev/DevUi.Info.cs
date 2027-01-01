@@ -11,7 +11,7 @@ public static partial class DevUi
     private const float HintsHeight = KeySize + (UiSizes.Space1 * 2);
     private const float KeySize = 16;
 
-    private static void AddInfo(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddInfo(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         if (layout.InfoHeight == 0)
         {
@@ -23,11 +23,11 @@ public static partial class DevUi
         var textTop = UiSizes.Space1 + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + textTop);
         PushRowClip(layout, top, layout.InfoHeight);
-        if (State.Timeline.IsBlockSelected)
+        if (State.TimeHistory.IsBlockSelected)
         {
             AddSelectedBlock(ref state, layout, position);
         }
-        else if (State.Timeline.IsAnythingSelected)
+        else if (State.TimeHistory.IsAnythingSelected)
         {
             AddSelectedStage(ref state, layout, position);
         }
@@ -42,11 +42,11 @@ public static partial class DevUi
 
     private static void AddSelectedBlock(
         ref UiState state,
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         Vector2 position)
     {
-        ref var timeline = ref State.Timeline;
-        ref readonly var selected = ref GetSelected(timeline);
+        ref var timeHistory = ref State.TimeHistory;
+        ref readonly var selected = ref GetSelected(timeHistory);
         var secondLine = position + new Vector2(0, UiTextStyles.LabelLineHeight);
         AddHeaderText(ref position, selected.Name, UiTextStyle.Value, Ui.Colors.Text);
 
@@ -61,25 +61,25 @@ public static partial class DevUi
 
         state.Text.Clear();
         _ = state.Text.Append("on "u8);
-        AppendThread(ref state, timeline.SelectedThread);
+        AppendThread(ref state, timeHistory.SelectedThread);
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
         if (TryGetKind(selected.Name, out var kind))
         {
             AddHeaderText(ref position, kind, UiTextStyle.Value, Ui.Colors.TextMuted);
         }
 
-        AddBlocksAround(ref secondLine, timeline);
+        AddBlocksAround(ref secondLine, timeHistory);
         state.Text.Clear();
-        _ = state.Text.AppendFormat("{0} with this name in the frame, "u8, timeline.SameNameCount);
-        AppendLength(ref state, timeline.SameNameTicks);
+        _ = state.Text.AppendFormat("{0} with this name in the frame, "u8, timeHistory.SameNameCount);
+        AppendLength(ref state, timeHistory.SameNameTicks);
         _ = state.Text.Append(" in all."u8);
         AddHeaderText(ref secondLine, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
     }
 
-    private static void AddBlocksAround(ref Vector2 position, in DevUiTimeline timeline)
+    private static void AddBlocksAround(ref Vector2 position, in DevUiTimeHistory timeHistory)
     {
-        var events = Profiler.GetEvents(timeline.FrameNumber, timeline.SelectedThread);
-        var depth = events[timeline.SelectedIndex].Depth;
+        var events = Profiler.GetEvents(timeHistory.FrameNumber, timeHistory.SelectedThread);
+        var depth = events[timeHistory.SelectedIndex].Depth;
         if (depth == 0)
         {
             return;
@@ -87,7 +87,7 @@ public static partial class DevUi
 
         Span<int> around = stackalloc int[Profiler.MaximumDepth];
         var foundCount = 0;
-        for (var i = timeline.SelectedIndex + 1; i < events.Length && depth > 0; i++)
+        for (var i = timeHistory.SelectedIndex + 1; i < events.Length && depth > 0; i++)
         {
             var addedDepth = events[i].Depth;
             if (addedDepth < depth)
@@ -136,7 +136,7 @@ public static partial class DevUi
         _ = milliseconds < SmallestWithATenth ? state.Text.AppendFormat("{0:F2} ms"u8, milliseconds) : state.Text.AppendFormat("{0:F1} ms"u8, milliseconds);
     }
 
-    private static void AddHints(in DevUiTimelineLayout layout, in DevUiTimeline timeline)
+    private static void AddHints(in DevUiTimeHistoryLayout layout, in DevUiTimeHistory timeHistory)
     {
         if (layout.HintsHeight == 0)
         {
@@ -148,16 +148,16 @@ public static partial class DevUi
         PushRowClip(layout, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Move"u8);
-        if (timeline.IsBlockSelected)
+        if (timeHistory.IsBlockSelected)
         {
-            AddHint(ref position, "Enter"u8, timeline.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
+            AddHint(ref position, "Enter"u8, timeHistory.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
         }
 
         AddHint(ref position, "[ ]"u8, "Frame"u8);
-        var zoomText = timeline.Zoom switch
+        var zoomText = timeHistory.Zoom switch
         {
-            DevUiTimelineZoom.Targets => "Zoom: Against the targets"u8,
-            DevUiTimelineZoom.CloseUp => "Zoom: Close up"u8,
+            DevUiTimeHistoryZoom.Targets => "Zoom: Against the targets"u8,
+            DevUiTimeHistoryZoom.CloseUp => "Zoom: Close up"u8,
             _ => "Zoom: Whole frame"u8
         };
         AddHint(ref position, "Z"u8, zoomText);
@@ -173,7 +173,7 @@ public static partial class DevUi
     }
 
     private static void PushRowClip(
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         float top,
         float height)
     {

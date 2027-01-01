@@ -9,7 +9,7 @@ public static partial class DevUi
     private const int ProfileRow = 0;
     private const int BarRow = 1;
     private const int FirstPageRowCount = 2;
-    private const int TimelineRow = 0;
+    private const int TimeHistoryRow = 0;
     private const int TrapRow = 1;
     private const int ProfilePageRowCount = 2;
     private const float MenuHintHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
@@ -94,7 +94,7 @@ public static partial class DevUi
 
         if (!state.Menu.IsProfileShown)
         {
-            ShowProfileInMenu(ref state.Menu, TimelineRow);
+            ShowProfileInMenu(ref state.Menu, TimeHistoryRow);
             return;
         }
 
@@ -105,7 +105,7 @@ public static partial class DevUi
         }
 
         SwitchMenu(ref state.Menu, false);
-        SwitchTimeline(ref state, true);
+        SwitchTimeHistory(ref state, true);
     }
 
     private static void GoBackInMenu(ref DevUiMenu menu)
@@ -219,8 +219,8 @@ public static partial class DevUi
             return;
         }
 
-        AddMenuRowName(menu, TimelineRow, "Timeline"u8);
-        AddToggleValue(menu, TimelineRow, false);
+        AddMenuRowName(menu, TimeHistoryRow, "Time history"u8);
+        AddToggleValue(menu, TimeHistoryRow, false);
         AddMenuRowName(menu, TrapRow, "Profile trap"u8);
         AddTrapValue(menu);
     }
@@ -339,7 +339,7 @@ public static partial class DevUi
             return "Opening this menu doesn't pause the game."u8;
         }
 
-        return menu.FocusedRow == TrapRow ? "Pauses on a slow frame and shows its timeline."u8 : "One frame, thread by thread. It fills the screen."u8;
+        return menu.FocusedRow == TrapRow ? "Pauses the game on a slow frame and shows it."u8 : "One frame, thread by thread. It fills the screen."u8;
     }
 
     private static void AddMenuKeys(

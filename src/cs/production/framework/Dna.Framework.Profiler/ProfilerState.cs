@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct ProfilerState
 {
     public bool IsWanted;
-    public bool IsWantedByTimeline;
+    public bool IsWantedByTimeHistory;
     public bool AreFramesHeld;
     public bool IsRecording;
     public bool AreBlocksSkipped;

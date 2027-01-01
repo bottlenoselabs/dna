@@ -13,7 +13,7 @@ internal struct NumberedGame : IApp
     public static int Run()
     {
         LastProfiledNumbers.Clear();
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         while (App.BeginFrame(out var frame))
         {
             LastProfiledNumbers.Add(Profiler.NewestFrameNumber);
@@ -24,7 +24,7 @@ internal struct NumberedGame : IApp
             }
         }
 
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         return 0;
     }
 }

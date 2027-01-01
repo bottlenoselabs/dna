@@ -5,25 +5,25 @@ namespace bottlenoselabs.Dna.Framework;
 
 public static partial class DevUi
 {
-    private static void ShowNewestFrame(ref DevUiTimeline timeline)
+    private static void ShowNewestFrame(ref DevUiTimeHistory timeHistory)
     {
         var newestDrawn = Profiler.FindNewestDrawnFrame();
-        timeline.FrameNumber = newestDrawn == 0 ? Profiler.NewestFrameNumber : newestDrawn;
-        Profiler.SetShownFrame(timeline.FrameNumber);
+        timeHistory.FrameNumber = newestDrawn == 0 ? Profiler.NewestFrameNumber : newestDrawn;
+        Profiler.SetShownFrame(timeHistory.FrameNumber);
     }
 
-    private static void ChooseNextFrame(ref DevUiTimeline timeline, int direction)
+    private static void ChooseNextFrame(ref DevUiTimeHistory timeHistory, int direction)
     {
-        var isOlderThanTheLast = Profiler.NewestFrameNumber - timeline.FrameNumber >= Profiler.KeptFrameCount;
-        if (isOlderThanTheLast && !IsShownFrameHeld(timeline))
+        var isOlderThanTheLast = Profiler.NewestFrameNumber - timeHistory.FrameNumber >= Profiler.KeptFrameCount;
+        if (isOlderThanTheLast && !IsShownFrameHeld(timeHistory))
         {
-            ShowNewestFrame(ref timeline);
+            ShowNewestFrame(ref timeHistory);
         }
 
-        ChooseFrame(ref timeline, Profiler.FindNextFrame(timeline.FrameNumber, direction));
+        ChooseFrame(ref timeHistory, Profiler.FindNextFrame(timeHistory.FrameNumber, direction));
     }
 
-    private static void ChooseFrame(ref DevUiTimeline timeline, long number)
+    private static void ChooseFrame(ref DevUiTimeHistory timeHistory, long number)
     {
         if (!Profiler.TryGetFrame(number, out var startTicks, out _))
         {
@@ -31,39 +31,39 @@ public static partial class DevUi
         }
 
         var index = 0;
-        var isBlockMoved = timeline.IsBlockSelected && number != timeline.FrameNumber;
+        var isBlockMoved = timeHistory.IsBlockSelected && number != timeHistory.FrameNumber;
         var isBlockFound = isBlockMoved && TryFindSelectedIn(
-            timeline,
+            timeHistory,
             number,
             startTicks,
             out index);
-        var stage = timeline.SelectedStage;
+        var stage = timeHistory.SelectedStage;
         var isStageMissing = stage != ProfilerStage.None && !IsStageShown(stage, Profiler.GetStageTime(number, stage));
-        timeline.IsFrameChosen = true;
-        timeline.FrameNumber = number;
-        HoldShownFrame(timeline);
+        timeHistory.IsFrameChosen = true;
+        timeHistory.FrameNumber = number;
+        HoldShownFrame(timeHistory);
         if (isBlockFound)
         {
-            Select(ref timeline, timeline.SelectedThread, index);
+            Select(ref timeHistory, timeHistory.SelectedThread, index);
         }
         else if (isBlockMoved || isStageMissing)
         {
-            LetGoOfTheBlock(ref timeline);
+            LetGoOfTheBlock(ref timeHistory);
         }
     }
 
     private static bool TryFindSelectedIn(
-        in DevUiTimeline timeline,
+        in DevUiTimeHistory timeHistory,
         long number,
         long startTicks,
         out int index)
     {
-        _ = Profiler.TryGetFrame(timeline.FrameNumber, out var shownStartTicks, out _);
-        ref readonly var selected = ref GetSelected(timeline);
+        _ = Profiler.TryGetFrame(timeHistory.FrameNumber, out var shownStartTicks, out _);
+        ref readonly var selected = ref GetSelected(timeHistory);
         var wantedTicks = startTicks + selected.StartTicks - shownStartTicks;
         index = 0;
         var smallestDistance = long.MaxValue;
-        var events = Profiler.GetEvents(number, timeline.SelectedThread);
+        var events = Profiler.GetEvents(number, timeHistory.SelectedThread);
         for (var i = 0; i < events.Length; i++)
         {
             ref readonly var added = ref events[i];
@@ -77,19 +77,19 @@ public static partial class DevUi
 
         return smallestDistance != long.MaxValue || TryFindNearest(
             number,
-            timeline.SelectedThread,
+            timeHistory.SelectedThread,
             wantedTicks,
             out index);
     }
 
-    private static void HoldShownFrame(in DevUiTimeline timeline)
+    private static void HoldShownFrame(in DevUiTimeHistory timeHistory)
     {
-        Profiler.HoldFrames(IsShownFrameHeld(timeline) && !AreFramesAfterTheCaughtMissing(timeline));
+        Profiler.HoldFrames(IsShownFrameHeld(timeHistory) && !AreFramesAfterTheCaughtMissing(timeHistory));
     }
 
-    private static bool IsShownFrameHeld(in DevUiTimeline timeline)
+    private static bool IsShownFrameHeld(in DevUiTimeHistory timeHistory)
     {
-        var isWanted = timeline.IsFrameChosen || timeline.IsAnythingSelected || State.Pause.IsGamePaused;
-        return isWanted && Profiler.IsFrameKept(timeline.FrameNumber);
+        var isWanted = timeHistory.IsFrameChosen || timeHistory.IsAnythingSelected || State.Pause.IsGamePaused;
+        return isWanted && Profiler.IsFrameKept(timeHistory.FrameNumber);
     }
 }

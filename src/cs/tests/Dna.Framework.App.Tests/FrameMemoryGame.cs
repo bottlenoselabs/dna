@@ -28,7 +28,7 @@ internal struct FrameMemoryGame : IApp
         LastFinishedFrames.Clear();
         GpuArrayCount = 0;
         var arrays = new List<ArrayFrozen<long>>();
-        Profiler.RecordForTimeline(IsProfiled);
+        Profiler.RecordForTimeHistory(IsProfiled);
         while (App.BeginFrame(out var frame))
         {
             LastFinishedFrames.Add(App.LastFinishedFrame);
@@ -46,7 +46,7 @@ internal struct FrameMemoryGame : IApp
         }
 
         Profiler.HoldFrames(false);
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         return 0;
     }
     private static void HoldFrames(int frameNumber)

@@ -15,7 +15,7 @@ public static partial class DevUi
 
     private static readonly TimeSpan ShortestWaitShown = TimeSpan.FromMicroseconds(50);
 
-    private static void AddStages(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddStages(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         AddRowLine(layout.Window, layout.Tracks.Position.Y);
         AddStageTexts(ref state, layout);
@@ -32,7 +32,7 @@ public static partial class DevUi
         }
     }
 
-    private static void AddStageTexts(ref UiState state, in DevUiTimelineLayout layout)
+    private static void AddStageTexts(ref UiState state, in DevUiTimeHistoryLayout layout)
     {
         var left = layout.Window.Position.X + UiSizes.Space2;
         for (var stage = ProfilerStage.Input; stage <= ProfilerStage.Gpu; stage++)
@@ -43,7 +43,7 @@ public static partial class DevUi
             }
 
             var top = GetStageTop(layout, stage) + ((StageBlockHeight - UiTextStyles.LabelHeight) / 2);
-            var isSelected = State.Timeline.SelectedStage != ProfilerStage.None && GetStageRow(State.Timeline.SelectedStage) == GetStageRow(stage);
+            var isSelected = State.TimeHistory.SelectedStage != ProfilerStage.None && GetStageRow(State.TimeHistory.SelectedStage) == GetStageRow(stage);
             Ui.AddText(new Vector2(left, top), GetStageName(stage), isSelected ? Ui.Colors.Text : Ui.Colors.TextMuted);
             var time = Profiler.GetStageTime(layout.FrameNumber, stage);
             if (stage != ProfilerStage.Input && time.IsTimed)
@@ -65,7 +65,7 @@ public static partial class DevUi
 
     private static void AddStage(
         ref UiState state,
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         long frameNumber,
         ProfilerStage stage)
     {
@@ -112,7 +112,7 @@ public static partial class DevUi
 
     private static void MakeWayForTheShownFrame(
         ref ProfilerStageTime time,
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         long frameNumber,
         ProfilerStage stage)
     {
@@ -168,10 +168,10 @@ public static partial class DevUi
 
     private static void AddSelectedStage(
         ref UiState state,
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         Vector2 position)
     {
-        var stage = State.Timeline.SelectedStage;
+        var stage = State.TimeHistory.SelectedStage;
         var time = Profiler.GetStageTime(layout.FrameNumber, stage);
         var secondLine = position + new Vector2(0, UiTextStyles.LabelLineHeight);
         AddHeaderText(ref position, GetStageName(stage), UiTextStyle.Value, Ui.Colors.Text);
@@ -193,7 +193,7 @@ public static partial class DevUi
 
     private static void AddTimeToAnImage(ref UiState state, ref Vector2 position)
     {
-        var frameNumber = State.Timeline.FrameNumber;
+        var frameNumber = State.TimeHistory.FrameNumber;
         var input = Profiler.GetStageTime(frameNumber, ProfilerStage.Input);
         var gpu = Profiler.GetStageTime(frameNumber, ProfilerStage.Gpu);
         if (!input.IsTimed || !gpu.IsTimed)
@@ -210,22 +210,22 @@ public static partial class DevUi
         position.Y += UiTextStyles.LabelLineHeight;
     }
 
-    private static void SelectStage(ref DevUiTimeline timeline, ProfilerStage stage)
+    private static void SelectStage(ref DevUiTimeHistory timeHistory, ProfilerStage stage)
     {
-        timeline.IsBlockSelected = false;
-        timeline.IsOnlyThisNameShown = false;
-        timeline.SelectedStage = stage;
-        HoldShownFrame(timeline);
+        timeHistory.IsBlockSelected = false;
+        timeHistory.IsOnlyThisNameShown = false;
+        timeHistory.SelectedStage = stage;
+        HoldShownFrame(timeHistory);
     }
 
-    private static void SelectInStageRow(ref DevUiTimeline timeline, int direction)
+    private static void SelectInStageRow(ref DevUiTimeHistory timeHistory, int direction)
     {
-        var row = GetStageRow(timeline.SelectedStage);
-        for (var stage = timeline.SelectedStage + direction; stage is > ProfilerStage.None and <= ProfilerStage.Gpu; stage += direction)
+        var row = GetStageRow(timeHistory.SelectedStage);
+        for (var stage = timeHistory.SelectedStage + direction; stage is > ProfilerStage.None and <= ProfilerStage.Gpu; stage += direction)
         {
-            if (GetStageRow(stage) == row && IsStageShown(stage, Profiler.GetStageTime(timeline.FrameNumber, stage)))
+            if (GetStageRow(stage) == row && IsStageShown(stage, Profiler.GetStageTime(timeHistory.FrameNumber, stage)))
             {
-                SelectStage(ref timeline, stage);
+                SelectStage(ref timeHistory, stage);
                 return;
             }
         }
@@ -266,8 +266,8 @@ public static partial class DevUi
     }
 
     private static bool TryPressStage(
-        ref DevUiTimeline timeline,
-        in DevUiTimelineLayout layout,
+        ref DevUiTimeHistory timeHistory,
+        in DevUiTimeHistoryLayout layout,
         Vector2 position)
     {
         var top = position.Y - layout.Tracks.Position.Y;
@@ -292,14 +292,14 @@ public static partial class DevUi
             0);
         if (position.X >= block.Left - LargestClickDistance && position.X <= block.Right + LargestClickDistance)
         {
-            SelectStage(ref timeline, stage);
+            SelectStage(ref timeHistory, stage);
         }
 
         return true;
     }
 
     private static UiRectangle GetStageRectangle(
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         ProfilerStage stage,
         ProfilerStageTime time)
     {
@@ -315,7 +315,7 @@ public static partial class DevUi
         };
     }
 
-    private static float GetStageTop(in DevUiTimelineLayout layout, ProfilerStage stage)
+    private static float GetStageTop(in DevUiTimeHistoryLayout layout, ProfilerStage stage)
     {
         return layout.Tracks.Position.Y + GameRowPadding + ((GetStageRow(stage) - FirstStageRow) * StageLaneHeight);
     }

@@ -37,7 +37,7 @@ internal static class ProfiledFrames
     public static void Stop()
     {
         Profiler.Stop();
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         Profiler.HoldFrames(false);
         Profiler.MarkFrame(1);
         foreach (ref var stack in Stacks.AsSpan())
