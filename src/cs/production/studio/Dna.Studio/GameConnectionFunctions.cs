@@ -15,6 +15,8 @@ internal static class GameConnectionFunctions
 
     private static ReadOnlySpan<byte> ClockAnswer => "clock "u8;
 
+    private static ReadOnlySpan<byte> PluginMissingAnswer => "plugin missing"u8;
+
     public static void Update(
         ref GameConnection connection,
         ref ChildProgram program,
@@ -84,6 +86,12 @@ internal static class GameConnectionFunctions
     public static bool TryReadAnswer(ref GameConnection connection, StringSpan line)
     {
         var rest = line.AsUtf8();
+        if (rest.SequenceEqual(PluginMissingAnswer))
+        {
+            connection.IsPluginMissing = true;
+            return true;
+        }
+
         if (!rest.StartsWith(ClockAnswer))
         {
             return false;

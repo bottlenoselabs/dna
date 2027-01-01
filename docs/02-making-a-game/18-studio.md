@@ -23,6 +23,14 @@ A game answers these buttons, and can be shown in DNA Studio, when it gives DNA 
 App.UpdateClock(ref clock);
 ```
 
+For its performance, memory and entities, its project file also lists DNA Studio's [plugin](14-plugins.md), which a game built with .NET doesn't have:
+
+```xml
+<ItemGroup>
+  <Plugin Include="../../production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" Host="" />
+</ItemGroup>
+```
+
 **Capture Frame,** in the Assistant menu or with F1, takes the picture of a game that's shown in DNA Studio, and pauses the game. Claude gets the picture with your next message, unless you press **Remove**.
 
 **Stop** ends what's running, and so does closing DNA Studio. A game that hangs ends when Stop is pressed again.

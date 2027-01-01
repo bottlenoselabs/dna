@@ -77,6 +77,14 @@ public sealed class GameConnectionFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void WhenTheGameSaysThatItHasNoPlugin_ThenItIsKnown()
+    {
+        Assert.True(TryRead("plugin missing"));
+
+        Assert.True(_connection.IsPluginMissing);
+    }
+
+    [Fact]
     public void GivenAGameThatAnswers_WhenItsClockIsAsked_ThenItIsKnown()
     {
         Start(AnswerEachRequest);

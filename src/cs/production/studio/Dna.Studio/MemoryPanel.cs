@@ -32,7 +32,7 @@ internal static class MemoryPanel
 
         if (!metrics.HasData)
         {
-            StudioUi.Text("Waiting for memory statistics..."u8);
+            WaitingText.Show(run, "Waiting for memory statistics..."u8);
             return;
         }
 

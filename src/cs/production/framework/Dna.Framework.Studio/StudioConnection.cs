@@ -182,6 +182,10 @@ public static class StudioConnection
             {
                 _ = _plugin.Command(request);
             }
+            else
+            {
+                _ = Write("\nplugin missing\n"u8);
+            }
 
             return false;
         }

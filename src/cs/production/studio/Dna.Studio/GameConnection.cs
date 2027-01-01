@@ -12,6 +12,7 @@ internal struct GameConnection
     public long StepCount;
     public TimeSpan Time;
     public bool IsWaiting;
+    public bool IsPluginMissing;
 
     public readonly bool IsAlive => Lines.IsAlive;
 

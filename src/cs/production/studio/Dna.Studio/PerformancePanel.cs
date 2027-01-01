@@ -52,7 +52,7 @@ internal static class PerformancePanel
 
         if (!metrics.HasData)
         {
-            StudioUi.Text("Waiting for frame timings..."u8);
+            WaitingText.Show(run, "Waiting for frame timings..."u8);
             return;
         }
 
