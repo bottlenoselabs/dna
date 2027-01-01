@@ -128,7 +128,7 @@ public sealed partial class DevUiTimeHistoryTests
 
         Assert.True(_clock.IsPaused);
         Assert.False(DevUi.State.View == DevUiView.TimeHistory);
-        Assert.Contains("ProfiletrapBelow30FPSThegameispaused.", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("ProfiletrapBelow30FPSTakememorysnapshotThegameispaused.", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -488,6 +488,7 @@ public sealed partial class DevUiTimeHistoryTests
     {
         _ = Down(Key.Grave);
         _ = Down(Key.Enter);
+        _ = Down(Key.UpArrow);
         _ = Down(Key.UpArrow);
         for (var change = 0; change < changes; change++)
         {

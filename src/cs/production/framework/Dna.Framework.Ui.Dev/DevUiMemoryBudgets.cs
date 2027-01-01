@@ -11,4 +11,5 @@ internal struct DevUiMemoryBudgets
     public int FirstShownRow;
     public int EndShownRow;
     public UiRectangle Table;
+    public float NoticeHeight;
 }

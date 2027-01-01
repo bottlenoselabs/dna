@@ -336,15 +336,34 @@ internal static class MemoryRegistryFunctions
         return RegistryState.CallSites.TryFind(id, out file, out line);
     }
 
+    public static ref MemoryLiveBlockShard GetLiveBlocks(int shard)
+    {
+        return ref RegistryState.LiveBlocks[shard];
+    }
+
+    public static long GetNextBlockNumber()
+    {
+        return Interlocked.Increment(ref RegistryState.LastBlockNumber);
+    }
+
     public static void Track(
         uint allocatorId,
         byte* address,
         nuint size,
-        int callSite)
+        int callSite,
+        long number)
     {
+        var block = new MemoryLiveBlock
+        {
+            Address = (nint)address,
+            Size = size,
+            AllocatorId = allocatorId,
+            CallSite = callSite,
+            Number = number
+        };
         ref var shard = ref GetShard(address);
         shard.Lock.Enter();
-        shard.Add((nint)address, size, allocatorId, callSite);
+        shard.Add(block);
         shard.Lock.Exit();
         _ = Interlocked.Increment(ref GetAllocator(allocatorId).TrackedCount);
     }
@@ -352,11 +371,12 @@ internal static class MemoryRegistryFunctions
     public static bool Untrack(
         uint allocatorId,
         byte* address,
-        nuint size)
+        nuint size,
+        out long number)
     {
         ref var shard = ref GetShard(address);
         shard.Lock.Enter();
-        var isRemoved = shard.Remove((nint)address, size, allocatorId);
+        var isRemoved = shard.Remove((nint)address, size, allocatorId, out number);
         shard.Lock.Exit();
         if (isRemoved)
         {
@@ -382,7 +402,7 @@ internal static class MemoryRegistryFunctions
             for (var n = 0; n < shard.Capacity; n++)
             {
                 ref var entry = ref shard.GetEntry(n);
-                if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
+                if (entry.IsLent && entry.AllocatorId == allocatorId)
                 {
                     callSites.Add(entry.CallSite);
                     count++;

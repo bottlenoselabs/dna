@@ -25,7 +25,8 @@ public static partial class DevUi
         var number = Profiler.NewestFrameNumber;
         var isChecked = number == state.Trap.CheckedFrame;
         state.Trap.CheckedFrame = number;
-        if (isChecked || !IsTrapWaiting(state) || !IsSlow(number, GetTrapFrameRate(state.Trap.Rate)))
+        var isSlowedBySnapshot = number == state.MemorySnapshots.FrameNumber;
+        if (isChecked || isSlowedBySnapshot || !IsTrapWaiting(state) || !IsSlow(number, GetTrapFrameRate(state.Trap.Rate)))
         {
             return;
         }

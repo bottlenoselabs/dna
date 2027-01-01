@@ -30,6 +30,12 @@ public static partial class DevUi
         }
 
         state.IsViewFocused = key != Key.Escape;
+        var isOfMemory = state.View is DevUiView.MemoryBudgets or DevUiView.MemoryHistory;
+        if (key == Key.C && !isRepeated && isOfMemory)
+        {
+            TakeSnapshot(ref state.MemorySnapshots);
+        }
+
         switch (state.View)
         {
             case DevUiView.TimeHistory:

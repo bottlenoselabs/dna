@@ -25,6 +25,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     public DevUiTimeHistoryTests()
     {
         LogMessages.Capture();
+        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -44,6 +45,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         Profiler.SetWorkerCount(Jobs.WorkerThreadCount);
         GpuDevice.Shutdown();
         LogMessages.Release();
+        PlayerDataFolder.Delete();
     }
 
     [Fact]

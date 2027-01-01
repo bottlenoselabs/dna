@@ -10,5 +10,6 @@
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Tools")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Gpu.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Ui.Dev.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Ui.Game.Tests")]
 [assembly: InternalsVisibleTo("Dna.Studio.Tests")]

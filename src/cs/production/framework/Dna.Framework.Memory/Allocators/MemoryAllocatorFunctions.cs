@@ -96,7 +96,8 @@ internal static class MemoryAllocatorFunctions
         int callSite)
     {
         ref var source = ref MemoryRegistryFunctions.GetAllocator(sourceId);
-        if (Checks.IsEnabled && !Untrack(sourceId.Slot, address, oldSize))
+        var number = 0L;
+        if (Checks.IsEnabled && !MemoryRegistryFunctions.Untrack(sourceId.Slot, address, oldSize, out number))
         {
             Checks.Fail("A block was given to the allocator '{0}' to grow that it isn't lending: it was given back or grown already, or it's from another allocator."u8, source.Name);
             return null;
@@ -107,7 +108,7 @@ internal static class MemoryAllocatorFunctions
         {
             if (Checks.IsEnabled)
             {
-                Track(sourceId.Slot, address, oldSize, callSite);
+                MemoryRegistryFunctions.Track(sourceId.Slot, address, oldSize, callSite, number);
             }
 
             return null;
@@ -127,7 +128,7 @@ internal static class MemoryAllocatorFunctions
         GetBudget(ref source).Add(change);
         if (Checks.IsEnabled)
         {
-            Track(sourceId.Slot, moved, size, callSite);
+            MemoryRegistryFunctions.Track(sourceId.Slot, moved, size, callSite, number);
         }
 
         return moved;
@@ -217,7 +218,7 @@ internal static class MemoryAllocatorFunctions
         nuint size,
         int callSite)
     {
-        MemoryRegistryFunctions.Track(allocatorId, address, size, callSite);
+        MemoryRegistryFunctions.Track(allocatorId, address, size, callSite, MemoryRegistryFunctions.GetNextBlockNumber());
     }
 
     public static bool Untrack(
@@ -225,7 +226,7 @@ internal static class MemoryAllocatorFunctions
         byte* address,
         nuint size)
     {
-        return MemoryRegistryFunctions.Untrack(allocatorId, address, size);
+        return MemoryRegistryFunctions.Untrack(allocatorId, address, size, out _);
     }
 
     public static void ReportLeaks(IdTableId<MemoryAllocatorState> id)

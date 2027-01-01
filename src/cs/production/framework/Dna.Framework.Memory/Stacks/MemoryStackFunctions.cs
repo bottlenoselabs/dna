@@ -243,7 +243,7 @@ internal static class MemoryStackFunctions
         return true;
     }
 
-    private static ref MemoryStackState Get(MemoryStackState* address)
+    public static ref MemoryStackState Get(MemoryStackState* address)
     {
         unsafe
         {
@@ -346,7 +346,7 @@ internal static class MemoryStackFunctions
         return true;
     }
 
-    private static MemoryStackState* GetFirst()
+    public static MemoryStackState* GetFirst()
     {
         ref var stacks = ref MemoryRegistryFunctions.GetStacks();
         stacks.Lock.Enter();

@@ -25,7 +25,7 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Contains("Jobs0BEntities", text, StringComparison.Ordinal);
         Assert.Contains("Inuse", text, StringComparison.Ordinal);
         Assert.Contains("Now,0s", text, StringComparison.Ordinal);
-        Assert.EndsWith("←→MoveintimeZZoom:WholerunRStartoverPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
+        Assert.EndsWith("←→MoveintimeCTakesnapshotZZoom:WholerunRStartoverPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
         Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);

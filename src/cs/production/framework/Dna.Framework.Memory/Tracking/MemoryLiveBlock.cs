@@ -3,6 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
+[AllowCopy]
 internal struct MemoryLiveBlock
 {
     public const nint Empty = 0;
@@ -12,4 +13,7 @@ internal struct MemoryLiveBlock
     public nuint Size;
     public uint AllocatorId;
     public int CallSite;
+    public long Number;
+
+    public readonly bool IsLent => Address is not Empty and not Removed;
 }
