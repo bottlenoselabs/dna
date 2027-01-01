@@ -484,6 +484,11 @@ public static class App
         _frameNumber = frameNumber;
         _isFrameBegun = true;
         PumpBrowserEvents();
+        if (_hasWindow)
+        {
+            Display.ReadGamepads();
+        }
+
         record.InputEvents = Input.TakeEvents(GetStack(ref record));
         Profiler.MarkInput();
         Profiler.BeginStage(ProfilerStage.Update);

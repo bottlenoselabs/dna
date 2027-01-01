@@ -236,6 +236,9 @@ internal static partial class ObjectiveC
     public static safe partial double SendDouble(nint receiver, nint selector);
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
+    public static safe partial float SendFloat(nint receiver, nint selector);
+
+    [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
     public static safe partial CGRect SendRectangle(nint receiver, nint selector);
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]

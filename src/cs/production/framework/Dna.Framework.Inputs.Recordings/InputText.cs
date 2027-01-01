@@ -10,7 +10,7 @@ internal static partial class InputText
 
     public static Vector2 UnknownMousePosition => new(float.NaN, float.NaN);
 
-    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand"u8;
+    private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand GamepadButtonDown GamepadButtonUp GamepadStickMove GamepadRemoved"u8;
 
     private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
 
@@ -124,6 +124,9 @@ internal static partial class InputText
             case InputEventType.TextCommand:
                 length += WriteWord(GetName(inputEvent.TextCommand), destination[length..]);
                 break;
+            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved:
+                length += WriteGamepad(inputEvent, destination[length..]);
+                break;
             default:
                 length += WriteVector(inputEvent.MouseWheel, destination[length..]);
                 break;
@@ -200,6 +203,9 @@ internal static partial class InputText
             InputEventType.MouseWheel => ReadMouseWheel(ref trimmed, out inputEvent),
             InputEventType.Text => ReadText(ref trimmed, out inputEvent),
             InputEventType.TextCommand => ReadTextCommand(ref trimmed, out inputEvent),
+            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp => ReadGamepadButton(type, ref trimmed, out inputEvent),
+            InputEventType.GamepadStickMove => ReadGamepadStick(ref trimmed, out inputEvent),
+            InputEventType.GamepadRemoved => ReadGamepadRemoved(ref trimmed, out inputEvent),
             _ => false
         };
         if (!isRead)

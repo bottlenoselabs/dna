@@ -5,12 +5,21 @@ namespace bottlenoselabs.Dna.Games.ArenaOS;
 
 internal struct PlayerInput
 {
+    private const float AimDistance = 1000;
+    private const float StickRunsAt = 0.3f;
+
     private Vector2 _mousePosition;
     private PlayerButton _a;
     private PlayerButton _d;
     private PlayerButton _w;
     private PlayerButton _space;
     private PlayerButton _leftMouse;
+    private PlayerButton _south;
+    private PlayerButton _rightTrigger;
+    private Vector2 _leftStick;
+    private Vector2 _stickAimDirection;
+    private bool _isAimingWithStick;
+    private int _lastGamepad;
     private bool _isMapChosen;
     private MapName _chosenMap;
 
@@ -25,14 +34,46 @@ internal struct PlayerInput
                 SetKey(inputEvent.Key, false);
                 break;
             case InputEventType.MouseButtonDown when !isForUi && inputEvent.MouseButton == MouseButton.Left:
+                _isAimingWithStick = false;
                 _leftMouse.Set(true);
                 break;
             case InputEventType.MouseButtonUp when inputEvent.MouseButton == MouseButton.Left:
                 _leftMouse.Set(false);
                 break;
+            case InputEventType.MouseMove:
+                _isAimingWithStick = false;
+                break;
+            case InputEventType.GamepadButtonDown when !isForUi:
+                SetGamepadButton(inputEvent.GamepadButton, true);
+                break;
+            case InputEventType.GamepadButtonUp:
+                SetGamepadButton(inputEvent.GamepadButton, false);
+                break;
+            case InputEventType.GamepadStickMove:
+                MoveStick(inputEvent.GamepadStick, inputEvent.StickPosition);
+                break;
         }
 
         _mousePosition = inputEvent.MousePosition;
+        if (inputEvent.Gamepad != 0)
+        {
+            _lastGamepad = inputEvent.Gamepad;
+        }
+        else if (!isForUi && IsPlaying(inputEvent))
+        {
+            _lastGamepad = 0;
+        }
+    }
+
+    public readonly bool IsPausing(in InputEvent inputEvent)
+    {
+        return inputEvent.Type switch
+        {
+            InputEventType.KeyDown => inputEvent.Key == Key.Escape,
+            InputEventType.GamepadButtonDown => inputEvent.GamepadButton == GamepadButton.Menu,
+            InputEventType.GamepadRemoved => inputEvent.Gamepad == _lastGamepad,
+            _ => false
+        };
     }
 
     public void LetGo()
@@ -42,6 +83,8 @@ internal struct PlayerInput
         _w = default;
         _space = default;
         _leftMouse = default;
+        _south = default;
+        _rightTrigger = default;
     }
 
     public void ChooseMap(MapName mapName)
@@ -58,16 +101,20 @@ internal struct PlayerInput
         return isChosen;
     }
 
-    public Controls TakeControlsForStep(Camera camera, in GpuViewport gameArea)
+    public Controls TakeControlsForStep(
+        World world,
+        in GpuViewport gameArea,
+        bool isForUi)
     {
-        var right = _d.IsDown ? 1 : 0;
-        var left = _a.IsDown ? 1 : 0;
+        var stickRun = isForUi ? 0 : _leftStick.X;
+        var right = _d.IsDown || stickRun > StickRunsAt ? 1 : 0;
+        var left = _a.IsDown || stickRun < -StickRunsAt ? 1 : 0;
         var controls = new Controls
         {
             RunDirection = right - left,
-            IsJumping = _w.IsDown || _space.IsDown,
-            IsShooting = _leftMouse.IsDown,
-            AimAt = camera.GetWorldPosition(_mousePosition - gameArea.Position, gameArea.Size)
+            IsJumping = _w.IsDown || _space.IsDown || _south.IsDown,
+            IsShooting = _leftMouse.IsDown || _rightTrigger.IsDown,
+            AimAt = GetAim(world, gameArea)
         };
         ForgetPresses();
         return controls;
@@ -80,6 +127,55 @@ internal struct PlayerInput
         _w.EndStep();
         _space.EndStep();
         _leftMouse.EndStep();
+        _south.EndStep();
+        _rightTrigger.EndStep();
+    }
+
+    private static bool IsPlaying(in InputEvent inputEvent)
+    {
+        return inputEvent.Type switch
+        {
+            InputEventType.KeyDown => inputEvent.Key is Key.A or Key.D or Key.W or Key.Space,
+            InputEventType.MouseButtonDown => inputEvent.MouseButton == MouseButton.Left,
+            _ => false
+        };
+    }
+
+    private readonly Vector2 GetAim(World world, in GpuViewport gameArea)
+    {
+        var player = PlayerFunctions.FindLocal(world);
+        if (_isAimingWithStick && player.IsAlive)
+        {
+            return player.Get<Transform>().Matrix.Translation + (_stickAimDirection * AimDistance);
+        }
+
+        return world.Get<Camera>().GetWorldPosition(_mousePosition - gameArea.Position, gameArea.Size);
+    }
+
+    private void MoveStick(GamepadStick stick, Vector2 position)
+    {
+        if (stick == GamepadStick.Left)
+        {
+            _leftStick = position;
+        }
+        else if (position != Vector2.Zero)
+        {
+            _stickAimDirection = Vector2.Normalize(position);
+            _isAimingWithStick = true;
+        }
+    }
+
+    private void SetGamepadButton(GamepadButton button, bool isHeld)
+    {
+        switch (button)
+        {
+            case GamepadButton.South:
+                _south.Set(isHeld);
+                break;
+            case GamepadButton.RightTrigger:
+                _rightTrigger.Set(isHeld);
+                break;
+        }
     }
 
     private void SetKey(Key key, bool isHeld)

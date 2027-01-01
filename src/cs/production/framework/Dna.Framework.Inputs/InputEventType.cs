@@ -15,5 +15,9 @@ public enum InputEventType
     MouseMove,
     MouseWheel,
     Text,
-    TextCommand
+    TextCommand,
+    GamepadButtonDown,
+    GamepadButtonUp,
+    GamepadStickMove,
+    GamepadRemoved
 }

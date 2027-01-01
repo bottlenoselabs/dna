@@ -161,6 +161,18 @@ internal struct InputRecording
             case InputEventType.TextCommand:
                 writer.Write((byte)inputEvent.TextCommand);
                 break;
+            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp:
+                writer.Write((byte)inputEvent.Gamepad);
+                writer.Write((byte)inputEvent.GamepadButton);
+                break;
+            case InputEventType.GamepadStickMove:
+                writer.Write((byte)inputEvent.Gamepad);
+                writer.Write((byte)inputEvent.GamepadStick);
+                writer.Write(inputEvent.StickPosition);
+                break;
+            case InputEventType.GamepadRemoved:
+                writer.Write((byte)inputEvent.Gamepad);
+                break;
             default:
                 writer.Write(inputEvent.MouseWheel);
                 break;

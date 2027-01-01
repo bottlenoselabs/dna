@@ -22,4 +22,12 @@ public readonly struct InputEvent
     public int Character { get; init; }
 
     public InputTextCommand TextCommand { get; init; }
+
+    public int Gamepad { get; init; }
+
+    public GamepadButton GamepadButton { get; init; }
+
+    public GamepadStick GamepadStick { get; init; }
+
+    public Vector2 StickPosition { get; init; }
 }

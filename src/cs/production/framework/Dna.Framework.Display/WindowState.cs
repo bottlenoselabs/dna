@@ -11,6 +11,7 @@ internal struct WindowState
     public int DisplayFrameRate;
     public Win32WindowPlacement PlacementBeforeFullScreen;
     public bool IsVisible;
+    public bool IsFocused;
     public bool IsFullScreen;
     public bool IsChangingFullScreen;
     public bool IsCloseRequested;

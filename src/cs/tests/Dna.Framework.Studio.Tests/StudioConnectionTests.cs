@@ -29,6 +29,9 @@ public sealed class StudioConnectionTests : IDisposable
     [InlineData(InputEventType.MouseWheel)]
     [InlineData(InputEventType.Text)]
     [InlineData(InputEventType.TextCommand)]
+    [InlineData(InputEventType.GamepadButtonDown)]
+    [InlineData(InputEventType.GamepadStickMove)]
+    [InlineData(InputEventType.GamepadRemoved)]
     public void WhenStudioSendsAnEvent_ThenTheGameGetsTheSameOne(InputEventType type)
     {
         Assert.False(Input.Initialize().IsError);
@@ -41,7 +44,11 @@ public sealed class StudioConnectionTests : IDisposable
             MouseMovement = type == InputEventType.MouseMove ? new Vector2(-3, 0.25f) : Vector2.Zero,
             MouseWheel = type == InputEventType.MouseWheel ? new Vector2(0, -1.5f) : Vector2.Zero,
             Character = type == InputEventType.Text ? 'é' : 0,
-            TextCommand = type == InputEventType.TextCommand ? InputTextCommand.Copy : InputTextCommand.None
+            TextCommand = type == InputEventType.TextCommand ? InputTextCommand.Copy : InputTextCommand.None,
+            Gamepad = type >= InputEventType.GamepadButtonDown ? 3 : 0,
+            GamepadButton = type == InputEventType.GamepadButtonDown ? GamepadButton.Menu : GamepadButton.None,
+            GamepadStick = type == InputEventType.GamepadStickMove ? GamepadStick.Right : GamepadStick.None,
+            StickPosition = type == InputEventType.GamepadStickMove ? new Vector2(0.1f, -0.7f) : Vector2.Zero
         };
 
         Assert.True(StudioConnection.TryObeyNow(GetRequest(sent).AsSpan()));

@@ -1,6 +1,6 @@
 # Input
 
-The keyboard and the mouse come in as events. Each frame has its own, in `InputEvents`, without the ones that the [debug menu](15-profiler.md#time-history) used:
+The keyboard, the mouse and gamepads come in as events. Each frame has its own, in `InputEvents`, without the ones that the [debug menu](15-profiler.md#time-history) used:
 
 ```csharp
 while (App.BeginFrame(out var frame))
@@ -46,12 +46,15 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `MouseWheel` | The wheel turns, or the player scrolls on a trackpad | `MouseWheel` |
 | `Text` | The player types or pastes a character, while a [text field](10-ui.md#text-fields) has focus | `Character`, its Unicode code point |
 | `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
+| `GamepadButtonDown`, `GamepadButtonUp` | The player presses or releases a gamepad's button | `Gamepad`, `GamepadButton` |
+| `GamepadStickMove` | A gamepad's stick moves | `Gamepad`, `GamepadStick`, `StickPosition` |
+| `GamepadRemoved` | A gamepad is unplugged or turned off | `Gamepad` |
 
 - `App.BeginFrame` gives the frame the events that came in since the last one, up to the moment that the game can start on it.
 - Any part of the game can read them, until the frame's `End`. The next frame doesn't have them again, so keep what a later step needs, such as the last buttons of a combo, in a [component](12-entities.md).
 - A frame gets up to 1,024 events. After that, new ones are lost, and the [log](07-logging.md) says so.
 
-A `KeyUp` or `MouseButtonUp` is never lost. When the player switches to another program, everything that's held is released, with its events. So a game can rely on these events to know what's held, as `isWalking` does above.
+A `KeyUp`, `MouseButtonUp` or `GamepadButtonUp` is never lost. When the player switches to another program, everything that's held is released, with its events. So a game can rely on these events to know what's held, as `isWalking` does above.
 
 ## Keys
 
@@ -95,6 +98,25 @@ Display.IsMouseKeptInWindow = !menus.IsShown;
 
 The mouse can't be hidden.
 
+## Gamepads
+
+Up to four gamepads can be used on a Mac. On Windows and in a browser, they can't be yet ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
+
+```csharp
+case InputEventType.GamepadButtonDown when inputEvent.GamepadButton == GamepadButton.South:
+    Jump();
+    break;
+case InputEventType.GamepadStickMove when inputEvent.GamepadStick == GamepadStick.Left:
+    walkDirection = inputEvent.StickPosition;
+    break;
+```
+
+- **`Gamepad`** is its number, from 1 to 4. A gamepad that's removed gives its number to the next one.
+- **A `GamepadButton` is a place on the gamepad.** `South`, `East`, `West` and `North` are the four on the right, because their letters differ between gamepads. `LeftStick` and `RightStick` are the sticks when they're pressed.
+- **`StickPosition`** is right and up, from the middle. Its length is 1 at the edge, and 0 near the middle.
+- **A stick that's held still sends nothing,** so keep its last position, as `walkDirection` does.
+- **A gamepad that's removed** releases its buttons and its sticks go back to the middle first, as when the player switches to another program.
+
 ## Fake input
 
 A test or a tool can play a game without a person. `Input.PushEvent` adds an event, as if the player did it:
@@ -111,7 +133,7 @@ Input.PushEvent(press);
 - The game gets it in the next frame, together with the player's own events. Any thread can push events, also when the game has [no window](01-game.md#without-a-window).
 - Fake and real events follow the same rules. Pressing a key that's already held does nothing, and neither does releasing or repeating one that isn't.
 - To click somewhere, push a `MouseMove` with its `MousePosition` first. The other events get the position that the mouse has at that moment, not the one that's pushed with them.
-- An event without a `Type`, or without the `Key` or `MouseButton` that it's for, isn't added. The [log](07-logging.md) says so.
+- An event without a `Type`, or without the `Key`, button or stick that it's for, isn't added. The [log](07-logging.md) says so.
 
 ## Recording and replaying
 
@@ -148,7 +170,7 @@ Each line of the text is for a frame, by its number, counted from 1:
 - `Time` is the frame's `ElapsedTime`, in seconds. A frame without one gets its usual time.
 - `Size` is the size of the frame's image, in pixels, when it differs from the last frame's. `0 0` is a frame without an image, such as while the window is hidden.
 - `State` is the hash of the game's state at the end of the frame. See [Checking that a replay plays the same](#checking-that-a-replay-plays-the-same).
-- An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn.
+- An event is its `InputEventType`, then its `Key` or `MouseButton`, by name. `MouseMove` has the position, then the movement, and `MouseWheel` has the wheel's turn. A gamepad's event has its number first, as in `GamepadStickMove 1 Left 0.5 -0.25`.
 - **Everything the player types or pastes is in it,** as the numbers of its characters. Don't share a recording in which someone typed something private, such as a password.
 - Lines go in the order of their frames. Blank lines and lines that start with `#` are skipped.
 

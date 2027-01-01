@@ -108,8 +108,28 @@ internal struct InputRecordingText
             InputEventType.MouseMove => inputEvent with { MouseMovement = reader.Read<Vector2>() },
             InputEventType.Text => inputEvent with { Character = (int)reader.ReadNumber() },
             InputEventType.TextCommand => inputEvent with { TextCommand = (InputTextCommand)reader.Read<byte>() },
+            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved => ReadGamepadEvent(ref reader, inputEvent),
             _ => inputEvent with { MouseWheel = reader.Read<Vector2>() }
         };
+    }
+
+    private static InputEvent ReadGamepadEvent(ref BytesReader reader, in InputEvent inputEvent)
+    {
+        var gamepadEvent = inputEvent with { Gamepad = reader.Read<byte>() };
+        switch (inputEvent.Type)
+        {
+            case InputEventType.GamepadRemoved:
+                return gamepadEvent;
+            case InputEventType.GamepadStickMove:
+                var stick = (GamepadStick)reader.Read<byte>();
+                return gamepadEvent with
+                {
+                    GamepadStick = stick,
+                    StickPosition = reader.Read<Vector2>()
+                };
+            default:
+                return gamepadEvent with { GamepadButton = (GamepadButton)reader.Read<byte>() };
+        }
     }
 
     private static NetworkAddress ReadAddress(ref BytesReader reader)

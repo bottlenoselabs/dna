@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class Input
+public static partial class Input
 {
     private static MemoryLock _lock;
     private static InputQueue _queue;
@@ -55,6 +55,9 @@ public static class Input
                 break;
             case InputEventType.TextCommand:
                 CommandText(inputEvent.TextCommand);
+                break;
+            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved:
+                PushGamepadEvent(inputEvent);
                 break;
             default:
                 Checks.Fail("An input event was pushed without its Type."u8);
@@ -117,7 +120,8 @@ public static class Input
         }
 
         _lock.Enter();
-        var isCreated = _queue.Create(Memory.Allocator);
+        _gamepads = ArrayFrozen.Create<GamepadState>(Memory.Allocator, MostGamepads);
+        var isCreated = _gamepads.IsAlive && _queue.Create(Memory.Allocator);
         _lock.Exit();
         return isCreated ? Result.Success : new Error(ErrorCode.OutOfMemory, "There's no memory left for input events."u8);
     }
@@ -126,6 +130,8 @@ public static class Input
     {
         _lock.Enter();
         _queue.Destroy();
+        _gamepads.Destroy();
+        _gamepads = default;
         _state = default;
         _isReplaying = false;
         _isTextWanted = false;
@@ -267,6 +273,7 @@ public static class Input
         }
 
         ReleaseEveryMouseButton();
+        ReleaseEveryGamepad();
         _lock.Exit();
     }
 
@@ -280,7 +287,7 @@ public static class Input
 
     private static void AddEvent(in InputEvent inputEvent)
     {
-        _ = TryAddEvent(inputEvent, _state.HeldCount);
+        _ = TryAddEvent(inputEvent, CountHeld());
     }
 
     private static bool TryAddEvent(in InputEvent inputEvent, int reservedCount)
@@ -337,7 +344,7 @@ public static class Input
             return;
         }
 
-        var releaseCount = _state.HeldCount + 1;
+        var releaseCount = CountHeld() + 1;
         if (TryAddEvent(inputEvent, releaseCount))
         {
             buttons.Hold(index);

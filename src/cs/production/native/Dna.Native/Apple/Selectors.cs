@@ -155,6 +155,8 @@ internal static class Selectors
 
     public static readonly nint SetAcceptsMouseMovedEvents = ObjectiveC.Selector("setAcceptsMouseMovedEvents:"u8);
 
+    public static readonly nint WindowDidBecomeKey = ObjectiveC.Selector("windowDidBecomeKey:"u8);
+
     public static readonly nint WindowDidResignKey = ObjectiveC.Selector("windowDidResignKey:"u8);
 
     public static readonly nint WindowDidEndLiveResize = ObjectiveC.Selector("windowDidEndLiveResize:"u8);

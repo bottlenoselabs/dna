@@ -20,6 +20,16 @@ public sealed class InputTextTests
             Assert.Equal(button.ToString(), Encoding.UTF8.GetString(InputText.GetName(button)));
         }
 
+        foreach (var button in Enum.GetValues<GamepadButton>())
+        {
+            Assert.Equal(button.ToString(), Encoding.UTF8.GetString(InputText.GetName(button)));
+        }
+
+        foreach (var stick in Enum.GetValues<GamepadStick>())
+        {
+            Assert.Equal(stick.ToString(), Encoding.UTF8.GetString(InputText.GetName(stick)));
+        }
+
         foreach (var type in Enum.GetValues<InputEventType>())
         {
             Assert.Equal(type.ToString(), Encoding.UTF8.GetString(InputText.GetName(type)));
@@ -68,6 +78,10 @@ public sealed class InputTextTests
     [InlineData("4 Text 233", "4 Text 233\n")]
     [InlineData("4 Text 32 3 4", "4 Text 32 3 4\n")]
     [InlineData("4 TextCommand Copy", "4 TextCommand Copy\n")]
+    [InlineData("4 GamepadButtonDown 1 South", "4 GamepadButtonDown 1 South\n")]
+    [InlineData("4 GamepadButtonUp 4 RightArrow 3 4", "4 GamepadButtonUp 4 RightArrow 3 4\n")]
+    [InlineData("4 GamepadStickMove 2 Left 0.5 -0.25", "4 GamepadStickMove 2 Left 0.5 -0.25\n")]
+    [InlineData("4 GamepadRemoved 1", "4 GamepadRemoved 1\n")]
     public void WhenAnEventIsWritten_ThenItsPositionIsOnlyWrittenIfTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
@@ -179,6 +193,7 @@ public sealed class InputTextTests
     [InlineData("1 Text")]
     [InlineData("1 Text a")]
     [InlineData("1 Text 65a")]
+    [InlineData("4 GamepadButtonDown 1x South")]
     [InlineData("1 Text 9")]
     [InlineData("1 Text 127")]
     [InlineData("1 Text 55296")]
@@ -207,6 +222,14 @@ public sealed class InputTextTests
     [InlineData("1 MouseMoveTo \"Window\" > \"\"")]
     [InlineData("1 MouseMoveTo \"Window\" > [x]")]
     [InlineData("1 MouseMoveTo \"Window\" > [2")]
+    [InlineData("4 GamepadButtonDown 0 South")]
+    [InlineData("4 GamepadButtonDown 5 South")]
+    [InlineData("4 GamepadButtonDown South")]
+    [InlineData("4 GamepadButtonUp 1 Nowhere")]
+    [InlineData("4 GamepadStickMove 1 Middle 0 0")]
+    [InlineData("4 GamepadStickMove 1 Left 0")]
+    [InlineData("4 GamepadStickMove 1 Left 1 1")]
+    [InlineData("4 GamepadRemoved")]
     public void WhenALineThatIsNotATimeAStateAnEventOrAWidgetIsRead_ThenItIsDamaged(string text)
     {
         var position = Vector2.Zero;

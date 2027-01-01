@@ -108,6 +108,7 @@ internal static class AppKit
             return false;
         }
 
+        AppleGamepads.Initialize();
         while (!Volatile.Read(ref _isGameDone))
         {
             var pool = ObjectiveC.PushAutoreleasePool();
@@ -119,6 +120,7 @@ internal static class AppKit
         }
 
         thread.Value.Join();
+        AppleGamepads.Shutdown();
         return true;
     }
 
@@ -263,6 +265,14 @@ internal static class AppKit
         Volatile.Write(ref state.DisplayFrameRate, (int)ObjectiveC.Send(screen, Selectors.MaximumFramesPerSecond));
     }
 
+    private static void SetFocused(bool isFocused)
+    {
+        foreach (var entry in Display.Windows)
+        {
+            Volatile.Write(ref entry.Value.IsFocused, isFocused);
+        }
+    }
+
     private static void BeginFullScreenChange(bool isFullScreen)
     {
         foreach (var entry in Display.Windows)
@@ -351,6 +361,7 @@ internal static class AppKit
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeOcclusionState, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeBackingProperties, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidChangeScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidChange, "v@:@"u8);
+            ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidBecomeKey, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidBecomeKey, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidResignKey, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidResignKey, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowDidEndLiveResize, (delegate* unmanaged<nint, nint, nint, void>)&WindowDidEndLiveResize, "v@:@"u8);
             ObjectiveC.AddMethod(windowDelegateClass, Selectors.WindowWillEnterFullScreen, (delegate* unmanaged<nint, nint, nint, void>)&WindowWillEnterFullScreen, "v@:@"u8);
@@ -406,11 +417,21 @@ internal static class AppKit
     }
 
     [UnmanagedCallersOnly]
+    private static void WindowDidBecomeKey(
+        nint instance,
+        nint selector,
+        nint notification)
+    {
+        SetFocused(true);
+    }
+
+    [UnmanagedCallersOnly]
     private static void WindowDidResignKey(
         nint instance,
         nint selector,
         nint notification)
     {
+        SetFocused(false);
         AppleMouse.Release();
         Input.ReleaseAll();
         Display.AddChange();
