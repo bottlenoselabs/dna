@@ -18,5 +18,7 @@ public readonly struct ShapeOptions
 
     public ShapeWidthUnit WidthUnit { get; init; }
 
+    public ShapeDash Dash { get; init; }
+
     public float Rotation { get; init; }
 }

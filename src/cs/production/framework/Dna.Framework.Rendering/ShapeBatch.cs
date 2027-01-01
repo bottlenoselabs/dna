@@ -20,6 +20,7 @@ public partial struct ShapeBatch
     private GpuRenderPipeline _gradientPipeline;
     private GpuRenderPipeline _pathPipeline;
     private GpuRenderPipeline _taperedPathPipeline;
+    private GpuRenderPipeline _dashedPathPipeline;
     private ArrayBounded<Shape> _shapes;
     private ArrayBounded<ShapePlaneAxes> _planes;
     private ArrayBounded<ShapeGradientValues> _gradients;
@@ -49,6 +50,7 @@ public partial struct ShapeBatch
         _gradients.Destroy();
         _planes.Destroy();
         _shapes.Destroy();
+        _dashedPathPipeline.Destroy();
         _taperedPathPipeline.Destroy();
         _pathPipeline.Destroy();
         _gradientPipeline.Destroy();
@@ -121,6 +123,17 @@ public partial struct ShapeBatch
     {
         var startToEnd = end - start;
         var length = startToEnd.Length();
+        if (length > 0 && !options.Dash.IsSolid)
+        {
+            AddPath(
+                plane,
+                [start, end],
+                width,
+                default,
+                options);
+            return;
+        }
+
         var radius = width / 2;
         var radiusOnPlane = options.WidthUnit == ShapeWidthUnit.Plane ? radius : 0;
         var shape = new Shape
@@ -247,6 +260,7 @@ public partial struct ShapeBatch
             _gradientPipeline = pipelines._gradientPipeline,
             _pathPipeline = pipelines._pathPipeline,
             _taperedPathPipeline = pipelines._taperedPathPipeline,
+            _dashedPathPipeline = pipelines._dashedPathPipeline,
             _shapes = ArrayBounded.Create<Shape>(Memory.Allocator, maximumShapeCount),
             _planes = planes,
             _gradients = gradients,
@@ -366,12 +380,23 @@ public partial struct ShapeBatch
             return createdPath.Error;
         }
 
-        return CreatePipeline(
+        var createdTaperedPath = CreatePipeline(
             shader,
             "taperedPathVertexMain"u8,
             "taperedPathFragmentMain"u8,
             options,
             out _taperedPathPipeline);
+        if (createdTaperedPath.IsError)
+        {
+            return createdTaperedPath.Error;
+        }
+
+        return CreatePipeline(
+            shader,
+            "taperedPathVertexMain"u8,
+            "dashedPathFragmentMain"u8,
+            options,
+            out _dashedPathPipeline);
     }
 
     private readonly bool TryWrite(
@@ -415,6 +440,7 @@ public partial struct ShapeBatch
         values = new ShapeArguments
         {
             Shapes = shapes.GetGpuSpan(),
+            Dashes = shapes.GetGpuSpan(),
             Planes = planes.GetGpuSpan(),
             Gradients = gradients.GetGpuSpan(),
             GradientStops = gradientStops.GetGpuSpan(),
@@ -472,6 +498,7 @@ public partial struct ShapeBatch
             ShapePipeline.Gradient => _gradientPipeline,
             ShapePipeline.Path => _pathPipeline,
             ShapePipeline.PathTapered => _taperedPathPipeline,
+            ShapePipeline.PathDashed => _dashedPathPipeline,
             _ => _pipeline
         };
         var end = first + 1;
@@ -491,6 +518,7 @@ public partial struct ShapeBatch
         {
             ShapeKind.PathSegment => ShapePipeline.Path,
             ShapeKind.PathSegmentTapered => ShapePipeline.PathTapered,
+            ShapeKind.PathSegmentDashed => ShapePipeline.PathDashed,
             _ => hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain
         };
     }

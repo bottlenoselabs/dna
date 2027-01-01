@@ -24,6 +24,20 @@ struct Shape
     float halfThickness;
 };
 
+struct ShapeDash
+{
+    float4 unused1;
+    float4 unused2;
+    float4 unused3;
+    float4 unused4;
+    float period;
+    uint steps;
+    float2 unused5;
+    float4 unused6;
+    float4 unused7;
+    float4 unused8;
+};
+
 struct ShapePlaneAxes
 {
     float4 right;
@@ -66,6 +80,7 @@ struct ShapeAxes
 struct ShapeArguments
 {
     GpuSpan<Shape> shapes;
+    GpuSpan<ShapeDash> dashes;
     GpuSpan<ShapePlaneAxes> planes;
     GpuSpan<ShapeGradient> gradients;
     GpuSpan<ShapeGradientStop> gradientStops;
@@ -206,11 +221,59 @@ struct GradientPosition
     float2 acrossPixelY;
 };
 
+struct PathDash
+{
+    float period;
+    float length;
+    float offset;
+    float pathLength;
+    float tolerance;
+    bool isFlat;
+    bool hasEnds;
+};
+
+struct PathPart
+{
+    float2 start;
+    float2 end;
+    float startHalfWidth;
+    float endHalfWidth;
+    float lengthBefore;
+};
+
+struct PathCut
+{
+    float2 toCut;
+    float2 direction;
+    float halfWidth;
+};
+
+struct PathView
+{
+    ShapeAxes axes;
+    PathPixel pixel;
+    PathSpace space;
+    bool isOnImage;
+};
+
+struct DashedEdge
+{
+    Edge edge;
+    float2 direction;
+    float lengthScale;
+};
+
 struct PathCoverage
 {
     float distance;
     float unitsPerPixel;
     float halfWidth;
+    float solidDistance;
+    float borderDistance;
+    float borderUnitsPerPixel;
+    float dashPixels;
+    float gapPixels;
+    float periodPixels;
     bool isDrawnByThis;
 };
 
@@ -236,6 +299,10 @@ static const uint endCapShift = 6;
 static const uint styleMask = 3;
 static const uint previousStartsStraight = 1 << 8;
 static const uint nextEndsStraight = 1 << 9;
+static const uint hasFlatDashes = 1 << 10;
+static const uint hasDashesWithEnds = 1 << 11;
+static const float stepsPerPeriod = 1 << 16;
+static const uint mostSegmentsToCut = 32;
 static const uint linearGradient = 0;
 static const uint radialGradient = 1;
 static const uint conicalGradient = 2;
@@ -1161,6 +1228,198 @@ Edge getPathSegmentEdge(PathSegment segment, float2 position, PathSpace space, b
     return edge;
 }
 
+PathDash getPathDash(ShapeDash values, uint variant, PathSegment segment)
+{
+    PathDash dash;
+    dash.period = values.period;
+    dash.length = (values.steps & 0xFFFF) / stepsPerPeriod * dash.period;
+    dash.offset = (values.steps >> 16) / stepsPerPeriod * dash.period;
+    dash.pathLength = segment.lengthBefore + distance(segment.start, segment.end) + segment.lengthAfter;
+    dash.tolerance = (min(dash.period, dash.pathLength) + dash.pathLength) / stepsPerPeriod;
+    dash.isFlat = (variant & hasFlatDashes) != 0;
+    dash.hasEnds = (variant & hasDashesWithEnds) != 0;
+    return dash;
+}
+
+float3 fromPixel(PathView view, float2 position)
+{
+    return view.isOnImage ? toImage(view.axes, view.pixel, position) : float3(toSpace(view.space, position - view.pixel.position), 1);
+}
+
+PathCut getPathCut(PathDash dash, int index, float alongSegment, PathView view, float side)
+{
+    PathSegment segment = getPathSegment(drawing.shapes[index], true);
+    float segmentLength = distance(segment.start, segment.end);
+    for (uint step = 0; step < mostSegmentsToCut; step++)
+    {
+        float towardDash = alongSegment - side * dash.tolerance;
+        int toCut = towardDash < 0 ? segment.toPrevious : towardDash > segmentLength ? segment.toNext : 0;
+        if (toCut == 0)
+        {
+            break;
+        }
+
+        bool isBefore = towardDash < 0;
+        alongSegment -= isBefore ? 0 : segmentLength;
+        index += toCut;
+        segment = getPathSegment(drawing.shapes[index], true);
+        segmentLength = distance(segment.start, segment.end);
+        alongSegment += isBefore ? segmentLength : 0;
+    }
+
+    float share = alongSegment / segmentLength;
+    PathCut cut;
+    float3 start = fromPixel(view, segment.start);
+    float3 end = fromPixel(view, segment.end);
+    if (min(start.z, end.z) <= smallestDepth)
+    {
+        view.isOnImage = false;
+        start = fromPixel(view, segment.start);
+        end = fromPixel(view, segment.end);
+    }
+
+    cut.toCut = fromPixel(view, lerp(segment.start, segment.end, share)).xy;
+    cut.direction = normalize(end.xy - start.xy);
+    float shareInView = saturate(share) * end.z / lerp(start.z, end.z, saturate(share));
+    cut.halfWidth = lerp(segment.startHalfWidth, segment.endHalfWidth, shareInView);
+    return cut;
+}
+
+Edge getCutEdge(PathDash dash, PathPart part, int index, float lengthBefore, PathView view, float atCut, float pastCutOnPath, bool isInDash, float side)
+{
+    PathCut cut = getPathCut(dash, index, atCut - lengthBefore, view, side);
+    if (!dash.isFlat)
+    {
+        return getRoundEndEdge(cut.toCut, cut.direction * side, cut.halfWidth);
+    }
+
+    float pastCut = -dot(cut.toCut, cut.direction) * side;
+    if (!isInDash)
+    {
+        return createEdge(max(pastCut, pastCutOnPath), cut.direction * side);
+    }
+
+    float partEnd = part.lengthBefore + distance(part.start, part.end);
+    bool isCutOnPart = atCut >= part.lengthBefore - dash.tolerance && atCut <= partEnd + dash.tolerance;
+    return createEdge(isCutOnPart ? pastCut : min(pastCut, pastCutOnPath), cut.direction * side);
+}
+
+Edge getInnerEdge(Edge first, Edge second)
+{
+    if (first.distance < second.distance)
+    {
+        return first;
+    }
+
+    return second;
+}
+
+DashedEdge getDashedPartEdge(PathDash dash, PathPart part, int index, float lengthBeforeIndex, PathView view, bool isNeighbor)
+{
+    float3 start = fromPixel(view, part.start);
+    float3 end = fromPixel(view, part.end);
+    float2 startToEnd = end.xy - start.xy;
+    float partLength = distance(part.start, part.end);
+    float lengthInSpace = length(startToEnd);
+    float lengthScale = length(toSpace(view.space, part.end - part.start)) / partLength;
+    float2 direction = startToEnd / lengthInSpace;
+    float2 across = float2(-direction.y, direction.x);
+    float share = -dot(start.xy, direction) / lengthInSpace;
+    float beside = -dot(start.xy, across);
+    float pastSide = abs(beside) - lerp(part.startHalfWidth, part.endHalfWidth, saturate(share));
+    float shareOnPlane = saturate(share) * start.z / lerp(end.z, start.z, saturate(share));
+    float along = part.lengthBefore + shareOnPlane * partLength;
+    float pastPathEnd = dash.length > 0 ? -dash.tolerance : dash.tolerance;
+    if (dash.hasEnds && dash.length > 0)
+    {
+        along = clamp(along, 2 * dash.tolerance, dash.pathLength - 2 * dash.tolerance);
+    }
+
+    float dashStart = dash.offset + floor((along - dash.offset) / dash.period) * dash.period;
+    float dashEnd = dashStart + dash.length;
+    float nextStart = dashStart + dash.period;
+    bool isInDash = along <= dashEnd;
+    bool hasStart = !dash.hasEnds || dashStart > dash.tolerance;
+    bool hasEnd = !dash.hasEnds || (isInDash ? dashEnd < dash.pathLength - dash.tolerance : dashEnd > -pastPathEnd);
+    bool hasNext = !dash.hasEnds || nextStart < dash.pathLength + pastPathEnd;
+
+    DashedEdge dashed;
+    dashed.direction = direction;
+    dashed.lengthScale = lengthScale;
+    dashed.edge = createEdge(farAway, direction);
+    if (isNeighbor && (!isInDash || share < 0 || share > 1))
+    {
+        return dashed;
+    }
+
+    if (isInDash)
+    {
+        dashed.edge = createEdge(-farAway, direction);
+        if (isNeighbor)
+        {
+            dashed.edge = createEdge(pastSide, across * (beside < 0 ? -1 : 1));
+        }
+
+        if (hasStart && (dash.isFlat || along - dashStart <= dash.tolerance))
+        {
+            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashStart, (dashStart - along) * lengthScale, true, -1));
+        }
+
+        if (hasEnd && (dash.isFlat || dashEnd - along <= dash.tolerance))
+        {
+            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashEnd, (along - dashEnd) * lengthScale, true, 1));
+        }
+
+        return dashed;
+    }
+
+    if (hasEnd)
+    {
+        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashEnd, (along - dashEnd) * lengthScale, false, 1));
+    }
+
+    if (hasNext)
+    {
+        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, nextStart, (nextStart - along) * lengthScale, false, -1));
+    }
+
+    return dashed;
+}
+
+DashedEdge getDashedEdge(PathDash dash, PathSegment segment, int index, PathView view)
+{
+    PathPart part;
+    part.start = segment.start;
+    part.end = segment.end;
+    part.startHalfWidth = segment.startHalfWidth;
+    part.endHalfWidth = segment.endHalfWidth;
+    part.lengthBefore = segment.lengthBefore;
+    DashedEdge dashed = getDashedPartEdge(dash, part, index, segment.lengthBefore, view, false);
+    if (segment.toPrevious != 0)
+    {
+        PathPart previous;
+        previous.start = segment.previous;
+        previous.end = segment.start;
+        previous.startHalfWidth = segment.previousHalfWidth;
+        previous.endHalfWidth = segment.startHalfWidth;
+        previous.lengthBefore = segment.lengthBefore - distance(segment.previous, segment.start);
+        dashed.edge = getInnerEdge(dashed.edge, getDashedPartEdge(dash, previous, index, segment.lengthBefore, view, true).edge);
+    }
+
+    if (segment.toNext != 0)
+    {
+        PathPart next;
+        next.start = segment.end;
+        next.end = segment.next;
+        next.startHalfWidth = segment.endHalfWidth;
+        next.endHalfWidth = segment.nextHalfWidth;
+        next.lengthBefore = segment.lengthBefore + distance(segment.start, segment.end);
+        dashed.edge = getInnerEdge(dashed.edge, getDashedPartEdge(dash, next, index, segment.lengthBefore, view, true).edge);
+    }
+
+    return dashed;
+}
+
 float getUnitsAcrossPixel(float2 outward, float2 acrossPixelX, float2 acrossPixelY)
 {
     return max(length(float2(dot(outward, acrossPixelX), dot(outward, acrossPixelY))), smallest);
@@ -1195,7 +1454,7 @@ Edge getEdgeOfKind(Rasterized rasterized, float2 acrossPixelX, float2 acrossPixe
     }
 }
 
-PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered)
+PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashed)
 {
     Shape shape = drawing.shapes[rasterized.shapeIndex];
     ShapeAxes axes = getShapeAxes(shape);
@@ -1212,6 +1471,12 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered)
     coverage.distance = farAway;
     coverage.unitsPerPixel = 1;
     coverage.halfWidth = 0;
+    coverage.solidDistance = farAway;
+    coverage.borderDistance = farAway;
+    coverage.borderUnitsPerPixel = 1;
+    coverage.dashPixels = 0;
+    coverage.gapPixels = 0;
+    coverage.periodPixels = 1;
     int nearest = -1;
     int index = int(rasterized.shapeIndex) + int(rasterized.halfSize.x);
     uint count = uint(rasterized.halfSize.y);
@@ -1219,10 +1484,13 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered)
     bool2 hasWholeEnds = count == 1 && toCutNeighbors != 0;
     for (uint neighbor = 0; neighbor < count; neighbor++)
     {
-        PathSegment segment = getPathSegment(drawing.shapes[index], isTapered);
+        Shape neighborShape = drawing.shapes[index];
+        PathSegment segment = getPathSegment(neighborShape, isTapered);
+        PathSegment segmentOnPlane = segment;
         PathSpace segmentSpace = space;
         float2 position = pixel.position;
-        if (isTapered && isInPixels && hasPerspective && tryPutOnImage(segment, axes, pixel))
+        bool isOnImage = isTapered && isInPixels && hasPerspective && tryPutOnImage(segment, axes, pixel);
+        if (isOnImage)
         {
             segmentSpace = getPlaneSpace();
             position = 0;
@@ -1232,12 +1500,48 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered)
         Edge edge = getPathSegmentEdge(segment, position, segmentSpace, hasWholeEnds, halfWidth);
         float unitsPerPixel = isInPixels ? 1 : getUnitsAcrossPixel(edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
         float distance = edge.distance / unitsPerPixel;
+        float solidDistance = distance;
+        float borderDistance = distance;
+        float borderUnitsPerPixel = unitsPerPixel;
+        float dashPixels = 0;
+        float gapPixels = 0;
+        float periodPixels = 1;
+        if (isDashed && distance < 1)
+        {
+            PathDash dash = getPathDash(drawing.dashes[index], uint(neighborShape.variant), segmentOnPlane);
+            PathView view;
+            view.axes = axes;
+            view.pixel = pixel;
+            view.space = space;
+            view.isOnImage = isOnImage;
+            DashedEdge dashed = getDashedEdge(dash, segmentOnPlane, index, view);
+            float dashedUnitsPerPixel = isInPixels ? 1 : getUnitsAcrossPixel(dashed.edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
+            float dashedDistance = dashed.edge.distance / dashedUnitsPerPixel;
+            distance = max(distance, dashedDistance);
+            if (dashedDistance + rasterized.borderWidth / dashedUnitsPerPixel > solidDistance + rasterized.borderWidth / unitsPerPixel)
+            {
+                borderDistance = dashedDistance;
+                borderUnitsPerPixel = dashedUnitsPerPixel;
+            }
+
+            float pixelsPerLength = dashed.lengthScale / (isInPixels ? 1 : getUnitsAcrossPixel(dashed.direction, pixel.acrossPixelX, pixel.acrossPixelY));
+            dashPixels = (dash.length + (dash.isFlat ? 0 : halfWidth / dashed.lengthScale * pi / 2)) * pixelsPerLength;
+            gapPixels = (dash.period - dash.length) * pixelsPerLength;
+            periodPixels = dash.period * pixelsPerLength;
+        }
+
         if (distance < coverage.distance || (distance == coverage.distance && index < nearest))
         {
             nearest = index;
             coverage.distance = distance;
             coverage.unitsPerPixel = unitsPerPixel;
             coverage.halfWidth = halfWidth;
+            coverage.solidDistance = solidDistance;
+            coverage.borderDistance = borderDistance;
+            coverage.borderUnitsPerPixel = borderUnitsPerPixel;
+            coverage.dashPixels = dashPixels;
+            coverage.gapPixels = gapPixels;
+            coverage.periodPixels = periodPixels;
         }
 
         index += segment.toNext;
@@ -1767,19 +2071,34 @@ Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)
     return rasterized;
 }
 
-float4 getPathColor(Rasterized rasterized, bool isTapered)
+float4 getPathColor(Rasterized rasterized, bool isTapered, bool isDashed)
 {
     float2 acrossPixelX = ddx(rasterized.fromCenter);
     float2 acrossPixelY = ddy(rasterized.fromCenter);
-    PathCoverage path = getPathCoverage(rasterized, isTapered);
+    PathCoverage path = getPathCoverage(rasterized, isTapered, isDashed);
     if (!path.isDrawnByThis)
     {
         return 0;
     }
 
     setGradientColors(rasterized, true, acrossPixelX, acrossPixelY);
-    float coverage = clamp(0.5 - path.distance, 0, saturate(2 * path.halfWidth / path.unitsPerPixel));
-    float4 color = getBorderedColor(rasterized, path.distance, path.unitsPerPixel, coverage);
+    float mostCoverage = saturate(2 * path.halfWidth / path.unitsPerPixel);
+    float distance = path.distance;
+    float borderUnitsPerPixel = path.unitsPerPixel;
+    float coverage = clamp(0.5 - distance, 0, mostCoverage);
+    if (isDashed)
+    {
+        float meanOfDashes = saturate(path.dashPixels / path.periodPixels);
+        float solidCoverage = clamp(0.5 - path.solidDistance, 0, mostCoverage);
+        float sharpness = saturate(path.periodPixels - 1);
+        float leastCoverage = solidCoverage * saturate(1 - path.gapPixels);
+        float dashCoverage = max(min(coverage, path.dashPixels), leastCoverage);
+        coverage = lerp(solidCoverage * meanOfDashes, dashCoverage, sharpness);
+        distance = lerp(path.solidDistance, path.borderDistance, sharpness);
+        borderUnitsPerPixel = lerp(path.unitsPerPixel, path.borderUnitsPerPixel, sharpness);
+    }
+
+    float4 color = getBorderedColor(rasterized, distance, borderUnitsPerPixel, coverage);
     return any(rasterized.gradientIndices != 0) ? dither(color, rasterized.position.xy) : color;
 }
 
@@ -1792,7 +2111,7 @@ Rasterized pathVertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : S
 [shader("fragment")]
 float4 pathFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getPathColor(rasterized, false);
+    return getPathColor(rasterized, false, false);
 }
 
 [shader("vertex")]
@@ -1804,5 +2123,11 @@ Rasterized taperedPathVertexMain(uint vertexIndex : SV_VertexID, uint instanceIn
 [shader("fragment")]
 float4 taperedPathFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getPathColor(rasterized, true);
+    return getPathColor(rasterized, true, false);
+}
+
+[shader("fragment")]
+float4 dashedPathFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return getPathColor(rasterized, true, true);
 }
