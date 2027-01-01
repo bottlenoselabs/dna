@@ -55,6 +55,27 @@ public sealed class GameRunFunctionsTests : IDisposable
         run.Destroy();
     }
 
+    [Fact]
+    public void GivenAListOfSnapshots_WhenAGameIsStarted_ThenTheyAreOfAnEarlierRun()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            string.Empty);
+        var run = Create(game);
+
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+
+        var isOfEarlierRun = run.Snapshots.IsOfEarlierRun;
+        UpdateUntilItEnds(ref run);
+        run.Destroy();
+        Assert.True(isOfEarlierRun);
+    }
+
     [Theory]
     [InlineData(true, "--studio --studio-view")]
     [InlineData(false, "--studio")]

@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Text;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -212,6 +214,51 @@ public sealed class StudioConnectionTests : IDisposable
         var line = request.AsUtf8().TrimEnd((byte)'\n').ToArray();
         request.Destroy();
         return line;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhenTheConnectionStarts_ThenTheDebugMenuKnowsIfDnaStudioIsTold(bool isStartedByStudio)
+    {
+        StudioConnection.Initialize(isStartedByStudio);
+        var isTold = DevUi.IsStartedByStudio;
+        StudioConnection.Shutdown();
+
+        Assert.Equal(isStartedByStudio, isTold);
+        Assert.False(DevUi.IsStartedByStudio);
+    }
+
+    [Fact]
+    public void WhenASnapshotIsTold_ThenItsWholePathIsALineOfItsOwn()
+    {
+        Assert.False(File.SetGameId("test.studio-connection"u8).IsError);
+        var line = StringBounded.Create(Memory.Allocator, StudioConnection.SnapshotLineCapacity);
+
+        var isWritten = StudioConnection.TryWriteSnapshot(line, "snapshots/a_1.txt"u8);
+
+        var text = Utf8Strings.ToString(line);
+        line.Destroy();
+        Assert.True(isWritten);
+        Assert.StartsWith("\nsnapshot ", text, StringComparison.Ordinal);
+        Assert.EndsWith("a_1.txt\n", text, StringComparison.Ordinal);
+        Assert.True(Path.IsPathFullyQualified(text["\nsnapshot ".Length..^1]));
+    }
+
+    [Fact]
+    public void GivenAPathThatAPipeCannotTakeAtOnce_WhenASnapshotIsTold_ThenItIsLeftOutWithAWarning()
+    {
+        LogMessages.Capture();
+        Assert.False(File.SetGameId("test.studio-connection"u8).IsError);
+        var line = StringBounded.Create(Memory.Allocator, StudioConnection.SnapshotLineCapacity);
+
+        var isWritten = StudioConnection.TryWriteSnapshot(line, Encoding.UTF8.GetBytes(new string('a', 500)).AsSpan());
+
+        var messages = LogMessages.Messages.ToArray();
+        LogMessages.Release();
+        line.Destroy();
+        Assert.False(isWritten);
+        _ = Assert.Single(messages);
     }
 
     private static List<InputEvent> TakeEvents()

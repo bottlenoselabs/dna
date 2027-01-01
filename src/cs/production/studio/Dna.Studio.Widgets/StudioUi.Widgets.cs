@@ -619,6 +619,7 @@ public static partial class StudioUi
         layout.IsSameLine = false;
         layout.IsInForm = false;
         layout.IsInCard = false;
+        layout.CardRight = 0;
         layout.IsRowFull = false;
         layout.PanelCount = 0;
         layout.TreeDepth = 0;

@@ -8,6 +8,8 @@ public static class StudioConnection
 {
     public const int MaximumEventBytes = InputText.MaximumLineLength;
 
+    internal const int SnapshotLineCapacity = ProgramPipe.MaximumWriteBytes;
+
     private const int RequestCapacity = 1024;
     private const int ClockRequestCapacity = 256;
     private const int AnswerCapacity = 128;
@@ -21,6 +23,8 @@ public static class StudioConnection
     private static bool _hasEnded;
 
     private static StringSpan ReloadPrefix => "\nreload "u8;
+
+    private static StringSpan SnapshotPrefix => "\nsnapshot "u8;
 
     public static void WriteEvent(in InputEvent inputEvent, StringBounded request)
     {
@@ -74,6 +78,7 @@ public static class StudioConnection
         {
             _requests = LineBuffer.Create(RequestCapacity);
             _clockRequests = LineBuffer.Create(ClockRequestCapacity);
+            DevUi.IsStartedByStudio = true;
         }
     }
 
@@ -101,6 +106,7 @@ public static class StudioConnection
 
         TellIfTyping();
         TellReloads();
+        TellSnapshot();
         if (_hasEnded)
         {
             StudioView.Abandon();
@@ -109,6 +115,11 @@ public static class StudioConnection
 
     internal static void Shutdown()
     {
+        if (_requests.IsAlive)
+        {
+            DevUi.IsStartedByStudio = false;
+        }
+
         _requests.Destroy();
         _clockRequests.Destroy();
         _isAnswerDue = false;
@@ -204,6 +215,21 @@ public static class StudioConnection
             (long)clock.Time.TotalMilliseconds);
     }
 
+    internal static bool TryWriteSnapshot(StringBounded line, StringSpan playerDataPath)
+    {
+        Span<byte> path = stackalloc byte[File.MaximumPathLength];
+        var length = File.WritePlayerDataPath(playerDataPath, path, out _);
+        if (length < 0 || SnapshotPrefix.Length + length >= SnapshotLineCapacity)
+        {
+            Log.Warning("DNA Studio can't list the memory snapshot '{0}', because its path is too long."u8, playerDataPath);
+            return false;
+        }
+
+        _ = line.Append(SnapshotPrefix);
+        _ = line.Append(path[..length]);
+        return line.Append("\n"u8);
+    }
+
     private static void KeepForClock(StringSpan request)
     {
         var free = _clockRequests.GetFree();
@@ -247,6 +273,23 @@ public static class StudioConnection
             _ = ParentProgram.WriteOutput(line.AsUtf8());
             line.Destroy();
         }
+    }
+
+    private static void TellSnapshot()
+    {
+        var path = Memory.LocalStack.CreateStringBounded(File.MaximumPathLength);
+        if (DevUi.TryGetUntoldSnapshot(path))
+        {
+            var line = Memory.LocalStack.CreateStringBounded(SnapshotLineCapacity);
+            if (!TryWriteSnapshot(line, path) || !ParentProgram.WriteOutput(line.AsUtf8()).IsError)
+            {
+                DevUi.SetSnapshotTold();
+            }
+
+            line.Destroy();
+        }
+
+        path.Destroy();
     }
 
     private static StringSpan GetClockState(in StepClock clock)

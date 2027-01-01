@@ -18,6 +18,7 @@ public sealed class PanelPlacesTests
         Assert.Equal(Panel.Diagnostics, places.FindShownPanel(StudioUiDock.Bottom));
         Assert.Equal(StudioUiDock.Bottom, places.Performance.Dock);
         Assert.Equal(StudioUiDock.Bottom, places.Memory.Dock);
+        Assert.Equal(StudioUiDock.Bottom, places.Snapshots.Dock);
     }
 
     [Theory]
@@ -89,6 +90,7 @@ public sealed class PanelPlacesTests
         places.Diagnostics.Dock = StudioUiDock.Left;
         places.Performance.IsOpen = false;
         places.Memory.IsOpen = false;
+        places.Snapshots.IsOpen = false;
 
         places.Open(Panel.Diagnostics);
 
@@ -106,5 +108,18 @@ public sealed class PanelPlacesTests
         Assert.True(places.IsVisible(Panel.Performance));
         Assert.False(places.IsVisible(Panel.Diagnostics));
         Assert.False(places.IsVisible(Panel.Memory));
+    }
+
+    [Fact]
+    public void WhenTheSnapshotsAreOpened_ThenTheyAreTheOnesShownInTheBottomDock()
+    {
+        var places = PanelPlaces.Create();
+
+        places.Open(Panel.Snapshots);
+        places.Bottom.ShownPanel = places.FindShownPanel(StudioUiDock.Bottom);
+
+        Assert.Equal(Panel.Snapshots, places.Bottom.ShownPanel);
+        Assert.True(places.IsVisible(Panel.Snapshots));
+        Assert.True(PanelPlaces.GetTitle(Panel.Snapshots) == "Snapshots"u8);
     }
 }

@@ -23,6 +23,7 @@
     <ProjectReference Include="../Dna.Framework.HotReload/Dna.Framework.HotReload.csproj" />
     <ProjectReference Include="../Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
     <ProjectReference Include="../Dna.Framework.Inputs.Recordings/Dna.Framework.Inputs.Recordings.csproj" />
+    <ProjectReference Include="../Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
@@ -31,6 +32,7 @@
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
+    <ProjectReference Include="../Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
   </ItemGroup>
 
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />

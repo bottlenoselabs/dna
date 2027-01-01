@@ -496,6 +496,52 @@ public sealed partial class DevUiTimeHistoryTests
         allocator.Destroy();
     }
 
+    [Theory]
+    [InlineData(false, "Snapshot1saved.")]
+    [InlineData(true, "Snapshot1saved.OpenitinDNAStudio.")]
+    public void WhenASnapshotIsSaved_ThenOnlyAGameOfDnaStudioSaysWhereToOpenIt(bool isInStudio, string notice)
+    {
+        InitializeOrSkip();
+        DevUi.IsStartedByStudio = isInStudio;
+        ShowMemoryHistory();
+
+        _ = Down(Key.C);
+        RunFrame();
+
+        Assert.Contains(notice, ReadText(), StringComparison.Ordinal);
+        Assert.Equal(isInStudio, ReadText().Contains("DNAStudio", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void GivenSavedSnapshots_WhenDnaStudioIsToldOfThem_ThenItIsToldOfEachOnceInTheirOrder()
+    {
+        InitializeOrSkip();
+        ShowMemoryHistory();
+        var untold = ReadUntoldSnapshot();
+        _ = Down(Key.C);
+        _ = Down(Key.C);
+
+        var first = ReadUntoldSnapshot();
+        var firstAgain = ReadUntoldSnapshot();
+        DevUi.SetSnapshotTold();
+        var second = ReadUntoldSnapshot();
+        DevUi.SetSnapshotTold();
+
+        Assert.Null(untold);
+        string[] told = [PlayerDataFolder.GetPath(first!), PlayerDataFolder.GetPath(second!)];
+        Assert.Equal(FindSnapshots(), told);
+        Assert.Equal(first, firstAgain);
+        Assert.Null(ReadUntoldSnapshot());
+    }
+
+    private static string? ReadUntoldSnapshot()
+    {
+        var path = StringBounded.Create(Memory.Allocator, File.MaximumPathLength);
+        var text = DevUi.TryGetUntoldSnapshot(path) ? Utf8Strings.ToString(path) : null;
+        path.Destroy();
+        return text;
+    }
+
     private static void ShowSnapshotRow()
     {
         ShowProfilePage();

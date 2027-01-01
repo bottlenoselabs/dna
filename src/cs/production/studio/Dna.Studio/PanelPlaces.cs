@@ -16,6 +16,7 @@ internal struct PanelPlaces
     public PanelPlace Diagnostics;
     public PanelPlace Performance;
     public PanelPlace Memory;
+    public PanelPlace Snapshots;
     public PanelDock Left;
     public PanelDock Right;
     public PanelDock Bottom;
@@ -52,6 +53,11 @@ internal struct PanelPlaces
             Dock = StudioUiDock.Bottom,
             IsOpen = true
         };
+        var snapshots = new PanelPlace
+        {
+            Dock = StudioUiDock.Bottom,
+            IsOpen = true
+        };
         return new PanelPlaces
         {
             Assistant = assistant,
@@ -60,6 +66,7 @@ internal struct PanelPlaces
             Diagnostics = diagnostics,
             Performance = performance,
             Memory = memory,
+            Snapshots = snapshots,
             Left = new PanelDock { Size = SideDockWidth },
             Right = new PanelDock { Size = SideDockWidth },
             Bottom = new PanelDock { Size = BottomDockHeight }
@@ -114,7 +121,7 @@ internal struct PanelPlaces
             return active;
         }
 
-        for (var panel = Panel.Assistant; panel <= Panel.Memory; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Snapshots; panel++)
         {
             if (IsInDock(panel, dock))
             {
@@ -135,6 +142,7 @@ internal struct PanelPlaces
             Panel.Diagnostics => Diagnostics,
             Panel.Performance => Performance,
             Panel.Memory => Memory,
+            Panel.Snapshots => Snapshots,
             _ => default
         };
         if (!place.IsOpen)
@@ -160,6 +168,7 @@ internal struct PanelPlaces
             Panel.Recordings => "Recordings"u8,
             Panel.Performance => "Performance"u8,
             Panel.Memory => "Memory"u8,
+            Panel.Snapshots => "Snapshots"u8,
             _ => "Diagnostics"u8
         };
     }
@@ -174,7 +183,7 @@ internal struct PanelPlaces
         }
 
         StudioUi.BeginDock(dock, ref shown.Size);
-        for (var panel = Panel.Assistant; panel <= Panel.Memory; panel++)
+        for (var panel = Panel.Assistant; panel <= Panel.Snapshots; panel++)
         {
             ShowTab(
                 panel,
@@ -246,6 +255,8 @@ internal struct PanelPlaces
                 return ref Performance;
             case Panel.Memory:
                 return ref Memory;
+            case Panel.Snapshots:
+                return ref Snapshots;
             default:
                 return ref Diagnostics;
         }

@@ -234,6 +234,10 @@ internal static class Menus
             ref panels,
             Panel.Memory,
             ref panels.Memory.IsOpen);
+        ShowPanel(
+            ref panels,
+            Panel.Snapshots,
+            ref panels.Snapshots.IsOpen);
         StudioUi.Separator();
         if (StudioUi.MenuItem("Reset Layout"u8))
         {

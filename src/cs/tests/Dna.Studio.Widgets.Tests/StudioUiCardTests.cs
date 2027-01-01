@@ -11,6 +11,8 @@ public sealed class StudioUiCardTests : IDisposable
     private const float ContentTop = 50;
     private const float ContentWidth = 212;
     private const float Padding = 8;
+    private const float NarrowWidth = 100;
+    private const float CardGap = 8;
     private const float CardHeight = (Padding * 2) + UiTextStyles.LabelLineHeight;
 
     private static readonly StudioUiWindowOptions WindowOptions = new()
@@ -147,6 +149,135 @@ public sealed class StudioUiCardTests : IDisposable
     }
 
     [Fact]
+    public void GivenCardsWithAWidth_WhenTwoFit_ThenTheyAreSideBySideAndTheThirdIsUnderTheTallest()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+
+        var first = ShowNarrowCard(1);
+        var second = ShowNarrowCard(2);
+        var third = ShowNarrowCard(1);
+        StudioUi.Text("Under"u8);
+        var under = LastItem.Position;
+        StudioUi.EndWindow();
+
+        var secondRow = ContentTop + CardHeight + UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
+        Assert.Equal(new Vector2(ContentLeft + Padding, ContentTop + Padding), first);
+        Assert.Equal(new Vector2(ContentLeft + NarrowWidth + CardGap + Padding, ContentTop + Padding), second);
+        Assert.Equal(new Vector2(ContentLeft + Padding, secondRow + Padding), third);
+        Assert.Equal(new Vector2(ContentLeft, secondRow + CardHeight + UiSizes.Space1), under);
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void GivenATallCardBesideALowOne_WhenAWidgetFollows_ThenItIsUnderTheTallOne()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+
+        _ = ShowNarrowCard(2);
+        _ = ShowNarrowCard(1);
+        StudioUi.Text("Under"u8);
+        var under = LastItem.Position;
+        StudioUi.EndWindow();
+
+        Assert.Equal(ContentTop + CardHeight + UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2), under.Y);
+    }
+
+    [Fact]
+    public void GivenATallCardInTheFrameBefore_WhenItIsLower_ThenTheNextWidgetMovesUp()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+        _ = ShowNarrowCard(4);
+        StudioUi.EndWindow();
+        BeginWindow();
+
+        _ = ShowNarrowCard(1);
+        StudioUi.Text("Under"u8);
+        var under = LastItem.Position;
+        StudioUi.EndWindow();
+
+        Assert.Equal(ContentTop + CardHeight + UiSizes.Space1, under.Y);
+    }
+
+    [Fact]
+    public void GivenAWindowWhereTheCardsOfAnotherEnd_WhenItHasACard_ThenTheCardIsAtItsLeft()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+        _ = ShowNarrowCard(1);
+        StudioUi.EndWindow();
+        var options = new StudioUiWindowOptions
+        {
+            Position = WindowOptions.Position + new Vector2(0, CardHeight + UiSizes.Space1),
+            Size = WindowOptions.Size
+        };
+        Assert.True(StudioUi.BeginWindow("Other"u8, options));
+
+        var card = ShowNarrowCard(1);
+        StudioUi.EndWindow();
+
+        Assert.Equal(ContentLeft + Padding, card.X);
+    }
+
+    [Fact]
+    public void GivenACardWithAWidth_WhenAWidgetIsUnderIt_ThenTheNextCardIsUnderTheWidget()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+        _ = ShowNarrowCard(1);
+        StudioUi.Text("Between"u8);
+        var bottom = LastItem.Position.Y + LastItem.Size.Y;
+
+        var next = ShowNarrowCard(1);
+        StudioUi.EndWindow();
+
+        Assert.Equal(new Vector2(ContentLeft + Padding, bottom + UiSizes.Space1 + Padding), next);
+    }
+
+    [Fact]
+    public void GivenACardWithAWidth_WhenAWideButtonIsInIt_ThenItIsPaddedOnBothSides()
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+        _ = ShowNarrowCard(1);
+
+        StudioUi.BeginCard(new StudioUiCardOptions { Width = NarrowWidth });
+        _ = StudioUi.WideButton("Wide"u8);
+        var button = LastItem;
+        _ = StudioUi.EndCard();
+        var layout = StudioUi.State.WindowLayout;
+        StudioUi.EndWindow();
+
+        Assert.Equal(ContentLeft + NarrowWidth + CardGap + Padding, button.Position.X);
+        Assert.Equal(NarrowWidth - (Padding * 2), button.Size.X);
+        Assert.Equal(ContentWidth, layout.ContentWidth);
+        Assert.Equal(0, layout.Indent);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhenACardIsSelected_ThenOnlyItHasABorder(bool isSelected)
+    {
+        StudioUiTestFrame.Initialize(isDrawn: false);
+        BeginWindow();
+        var options = new StudioUiCardOptions
+        {
+            Height = CardHeight,
+            IsSelected = isSelected
+        };
+
+        StudioUi.BeginCard(options);
+        var ground = Ui.State.Shapes.Items[Ui.State.Shapes.Count - 1];
+        _ = StudioUi.EndCard();
+        StudioUi.EndWindow();
+
+        Assert.Equal(isSelected, ground.BorderWidth > 0);
+    }
+
+    [Fact]
     public void WhenACardEndsWithoutABeginning_ThenItIsAProblem()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
@@ -172,6 +303,20 @@ public sealed class StudioUiCardTests : IDisposable
         StudioUi.EndWindow();
 
         Assert.Equal(ContentTop + UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 3), under.Y);
+    }
+
+    private static Vector2 ShowNarrowCard(int lineCount)
+    {
+        StudioUi.BeginCard(new StudioUiCardOptions { Width = NarrowWidth });
+        StudioUi.Text("In"u8);
+        var first = LastItem.Position;
+        for (var line = 1; line < lineCount; line++)
+        {
+            StudioUi.Text("In"u8);
+        }
+
+        _ = StudioUi.EndCard();
+        return first;
     }
 
     private static void BeginWindow()

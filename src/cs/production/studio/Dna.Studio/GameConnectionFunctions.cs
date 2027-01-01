@@ -40,12 +40,14 @@ internal static class GameConnectionFunctions
         DateTime now)
     {
         var metrics = default(GameMetrics);
+        var snapshots = default(MemorySnapshotList);
         Update(
             ref connection,
             ref program,
             ref view,
             ref hotReload,
             ref metrics,
+            ref snapshots,
             log,
             now);
     }
@@ -56,6 +58,7 @@ internal static class GameConnectionFunctions
         ref GameView view,
         ref HotReload hotReload,
         ref GameMetrics metrics,
+        ref MemorySnapshotList snapshots,
         in RunLog log,
         DateTime now)
     {
@@ -65,6 +68,7 @@ internal static class GameConnectionFunctions
             ref view,
             ref hotReload,
             ref metrics,
+            ref snapshots,
             log,
             now);
         if (!connection.IsWaiting)
@@ -129,6 +133,7 @@ internal static class GameConnectionFunctions
         ref GameView view,
         ref HotReload hotReload,
         ref GameMetrics metrics,
+        ref MemorySnapshotList snapshots,
         in RunLog log,
         DateTime now)
     {
@@ -143,6 +148,7 @@ internal static class GameConnectionFunctions
                     && !TryReadFrame(ref view, line)
                     && !TryReadTyping(ref view, line)
                     && !(metrics.IsAlive && GameMetricsFunctions.TryReadLine(ref metrics, line))
+                    && !(snapshots.IsAlive && MemorySnapshotListFunctions.TryReadLine(ref snapshots, line))
                     && !(hotReload.IsAlive && HotReloadFunctions.TryReadReload(ref hotReload, line, now))
                     && !TryReadAnswer(ref connection, line))
                 {

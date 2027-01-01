@@ -11,5 +11,6 @@ internal enum Panel
     Recordings,
     Diagnostics,
     Performance,
-    Memory
+    Memory,
+    Snapshots
 }

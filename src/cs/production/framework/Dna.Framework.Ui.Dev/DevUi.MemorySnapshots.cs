@@ -10,7 +10,30 @@ public static partial class DevUi
     private const int SnapshotBytesAtOnce = 4096;
     private const int LongestSnapshotLineBytes = 2048;
 
+    internal static bool IsStartedByStudio
+    {
+        get => State.MemorySnapshots.IsStartedByStudio;
+        set => State.MemorySnapshots.IsStartedByStudio = value;
+    }
+
     private static bool CanTakeSnapshots => Checks.IsEnabled && !TargetPlatform.IsBrowser;
+
+    internal static bool TryGetUntoldSnapshot(StringBounded path)
+    {
+        ref readonly var snapshots = ref State.MemorySnapshots;
+        if (snapshots.ToldCount == snapshots.SavedCount)
+        {
+            return false;
+        }
+
+        WriteSnapshotPath(path, snapshots.StartTime, snapshots.ToldCount + 1);
+        return true;
+    }
+
+    internal static void SetSnapshotTold()
+    {
+        State.MemorySnapshots.ToldCount++;
+    }
 
     private static void TakeSnapshot(ref DevUiState state)
     {
@@ -40,7 +63,7 @@ public static partial class DevUi
     private static bool SaveSnapshot(DateTime startTime, int number)
     {
         var path = Memory.LocalStack.CreateStringBounded(SnapshotPathCapacity);
-        _ = path.AppendFormat("snapshots/{0:yyyy-MM-dd_HH-mm-ss-fff}_{1}.txt"u8, startTime, number);
+        WriteSnapshotPath(path, startTime, number);
         var file = new DevUiMemorySnapshotFile
         {
             Writer = File.Create(FileFolder.PlayerData, path),
@@ -58,6 +81,14 @@ public static partial class DevUi
         file.Text.Destroy();
         path.Destroy();
         return !file.HasFailed;
+    }
+
+    private static void WriteSnapshotPath(
+        StringBounded path,
+        DateTime startTime,
+        int number)
+    {
+        _ = path.AppendFormat("snapshots/{0:yyyy-MM-dd_HH-mm-ss-fff}_{1}.txt"u8, startTime, number);
     }
 
     private static void WriteSnapshot(ref DevUiMemorySnapshotFile file, int number)
@@ -188,6 +219,11 @@ public static partial class DevUi
 
         state.Text.Clear();
         _ = state.Text.AppendFormat("Snapshot {0} saved."u8, snapshots.SavedCount);
+        if (snapshots.IsStartedByStudio)
+        {
+            _ = state.Text.Append(" Open it in DNA Studio."u8);
+        }
+
         return state.Text;
     }
 
