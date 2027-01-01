@@ -7,6 +7,7 @@ internal struct DevUiState
 {
     public long ShownUiFrame;
     public bool IsLastKeyTaken;
+    public DevUiGamepad Gamepad;
     public DevUiBar Bar;
     public DevUiMenu Menu;
     public DevUiPause Pause;

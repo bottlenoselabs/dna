@@ -263,7 +263,7 @@ public static partial class DevUi
             AddRowLine(window, headerBottom + view.NoticeHeight);
             state.Text.Clear();
             _ = state.Text.Append(HasMarks(samples) ? "Start over? This clears the history and its marks. Saved snapshots are kept."u8 : "Start over? This clears the history."u8);
-            _ = state.Text.Append(" Press R again to clear, or anything else to keep it."u8);
+            _ = state.Text.Append(Ui.IsGamepadUsed ? " Press Y again to clear, or anything else to keep it."u8 : " Press R again to clear, or anything else to keep it."u8);
             Ui.AddText(new Vector2(window.Position.X + UiSizes.Space2, noticeTextTop), state.Text, Ui.Colors.Error);
         }
     }
@@ -522,15 +522,31 @@ public static partial class DevUi
         var position = new Vector2(view.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddRowLine(view.Window, top);
         PushRowClip(view.Window, top, view.HintsHeight);
-        AddHint(ref position, "←→"u8, "Move in time"u8);
+        AddHint(
+            ref position,
+            "←→"u8,
+            "D-pad"u8,
+            "Move in time"u8);
         if (HasMarks(samples))
         {
-            AddHint(ref position, "[ ]"u8, "Snapshot"u8);
+            AddHint(
+                ref position,
+                "[ ]"u8,
+                "LB RB"u8,
+                "Snapshot"u8);
         }
 
         AddSnapshotHint(ref position);
-        AddHint(ref position, "Z"u8, view.IsLastMinuteShown ? "Zoom: Last minute"u8 : "Zoom: Whole run"u8);
-        AddHint(ref position, "R"u8, view.IsStartOverAsked ? "Press again to start over"u8 : "Start over"u8);
+        AddHint(
+            ref position,
+            "Z"u8,
+            "X"u8,
+            view.IsLastMinuteShown ? "Zoom: Last minute"u8 : "Zoom: Whole run"u8);
+        AddHint(
+            ref position,
+            "R"u8,
+            "Y"u8,
+            view.IsStartOverAsked ? "Press again to start over"u8 : "Start over"u8);
         AddViewHints(ref position);
         Ui.PopClip();
     }

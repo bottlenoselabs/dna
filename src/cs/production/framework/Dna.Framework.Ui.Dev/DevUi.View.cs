@@ -65,7 +65,15 @@ public static partial class DevUi
             AddPauseHint(ref position);
         }
 
-        AddHint(ref position, "Esc"u8, "Back to game"u8);
-        AddHint(ref position, "`"u8, "Close"u8);
+        AddHint(
+            ref position,
+            "Esc"u8,
+            "B"u8,
+            "Back to game"u8);
+        AddHint(
+            ref position,
+            "`"u8,
+            "L3+R3"u8,
+            "Close"u8);
     }
 }

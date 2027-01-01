@@ -34,7 +34,8 @@ public static partial class DevUi
         else
         {
             AddTimeToAnImage(ref state, ref position);
-            AddHeaderText(ref position, "No block selected. Move with the arrow keys to choose one."u8, UiTextStyle.Value, Ui.Colors.TextMuted);
+            var howToSelect = Ui.IsGamepadUsed ? "No block selected. Move with the D-pad to choose one."u8 : "No block selected. Move with the arrow keys to choose one."u8;
+            AddHeaderText(ref position, howToSelect, UiTextStyle.Value, Ui.Colors.TextMuted);
         }
 
         Ui.PopClip();
@@ -147,21 +148,41 @@ public static partial class DevUi
         AddRowLine(layout.Window, top);
         PushRowClip(layout.Window, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
-        AddHint(ref position, "Arrows"u8, "Move"u8);
+        AddHint(
+            ref position,
+            "Arrows"u8,
+            "D-pad"u8,
+            "Move"u8);
         if (timeHistory.IsBlockSelected)
         {
-            AddHint(ref position, "Enter"u8, timeHistory.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
+            AddHint(
+                ref position,
+                "Enter"u8,
+                "A"u8,
+                timeHistory.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
         }
 
-        AddHint(ref position, "[ ]"u8, "Frame"u8);
+        AddHint(
+            ref position,
+            "[ ]"u8,
+            "LB RB"u8,
+            "Frame"u8);
         var zoomText = timeHistory.Zoom switch
         {
             DevUiTimeHistoryZoom.Targets => "Zoom: Against the targets"u8,
             DevUiTimeHistoryZoom.CloseUp => "Zoom: Close up"u8,
             _ => "Zoom: Whole frame"u8
         };
-        AddHint(ref position, "Z"u8, zoomText);
-        AddHint(ref position, "S"u8, "Slowest frame"u8);
+        AddHint(
+            ref position,
+            "Z"u8,
+            "X"u8,
+            zoomText);
+        AddHint(
+            ref position,
+            "S"u8,
+            "Y"u8,
+            "Slowest frame"u8);
         AddViewHints(ref position);
         Ui.PopClip();
     }
@@ -181,14 +202,24 @@ public static partial class DevUi
 
     private static void AddPauseHint(ref Vector2 position)
     {
-        AddHint(ref position, "P"u8, State.Pause.IsGamePaused ? "Resume"u8 : "Pause"u8);
+        AddHint(
+            ref position,
+            "P"u8,
+            "Menu"u8,
+            State.Pause.IsGamePaused ? "Resume"u8 : "Pause"u8);
     }
 
     private static void AddHint(
         ref Vector2 position,
         StringSpan key,
+        StringSpan button,
         StringSpan text)
     {
+        if (Ui.IsGamepadUsed)
+        {
+            key = button;
+        }
+
         AddKey(position, key);
         position.X += GetKeyWidth(key) + UiSizes.Space1;
         Ui.AddText(position + new Vector2(0, (KeySize - UiTextStyles.LabelHeight) / 2), text, Ui.Colors.TextMuted);
@@ -207,6 +238,7 @@ public static partial class DevUi
 
     private static void AddKey(Vector2 position, StringSpan key)
     {
+        var isFaceButton = Ui.IsGamepadUsed && key.Length == 1;
         var cap = new UiRectangle
         {
             Position = position,
@@ -214,7 +246,7 @@ public static partial class DevUi
         };
         var options = new UiRectangleOptions
         {
-            Corners = UiCorners.CreateRound(UiSizes.RadiusSmall),
+            Corners = UiCorners.CreateRound(isFaceButton ? KeySize / 2 : UiSizes.RadiusSmall),
             BorderWidth = UiSizes.BorderWidth,
             BorderColor = Ui.Colors.BorderStrong
         };

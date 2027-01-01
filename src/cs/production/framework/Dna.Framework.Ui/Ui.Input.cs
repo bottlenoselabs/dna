@@ -18,7 +18,7 @@ public static partial class Ui
         }
 
         state.MousePixels = inputEvent.MousePosition;
-        state.LastGamepad = GetLastGamepad(state.LastGamepad, inputEvent);
+        NoteDevice(ref state, inputEvent);
         var isOverUi = IsOverLayer(state.MousePixels / state.Scale) || IsModalShown(ref state);
         switch (inputEvent.Type)
         {
@@ -75,14 +75,10 @@ public static partial class Ui
             case InputEventType.GamepadButtonDown:
                 return PressGamepadKey(ref state, GetKey(inputEvent.GamepadButton));
             case InputEventType.GamepadButtonUp:
-                LetGoOfGamepadKey(ref state, GetKey(inputEvent.GamepadButton));
+                LetGoOfKey(ref state.GamepadKeys, GetKey(inputEvent.GamepadButton));
                 return false;
             case InputEventType.GamepadStickMove:
-                ref var stick = ref inputEvent.GamepadStick == GamepadStick.Left ? ref state.LeftStick : ref state.RightStick;
-                return MoveStick(
-                    ref state,
-                    ref stick,
-                    inputEvent.StickPosition);
+                return MoveStick(ref state, inputEvent);
             default:
                 return false;
         }

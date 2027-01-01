@@ -16,7 +16,7 @@ Up to four players' characters and six enemies, in one of two maps with walls, p
 | The left mouse button, held | The right trigger, held | It shoots 10 bullets a second toward where it aims |
 | 1 and 2 | | The map changes, to Hills or Towers. The game starts in it next time |
 | Escape | Menu | The game pauses, unless it's a multiplayer match |
-| `` ` `` | | The debug menu opens, which has the profiler's [time history](../02-making-a-game/15-profiler.md#time-history) |
+| `` ` `` | Both sticks, pressed together | The debug menu opens, which has the profiler's [time history](../02-making-a-game/15-profiler.md#time-history) |
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), such as `hills.map2d.json`.
 - **Each map is in a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/maps`, with its tiles' image. Only the one that's played is loaded.

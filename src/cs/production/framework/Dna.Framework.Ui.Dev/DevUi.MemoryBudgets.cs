@@ -81,7 +81,11 @@ public static partial class DevUi
             var position = new Vector2(window.Position.X + UiSizes.Space2, hintsTop + UiSizes.Space1);
             AddRowLine(window, hintsTop);
             PushRowClip(window, hintsTop, hintsHeight);
-            AddHint(ref position, "↑↓"u8, "Budget"u8);
+            AddHint(
+                ref position,
+                "↑↓"u8,
+                "D-pad"u8,
+                "Budget"u8);
             AddSnapshotHint(ref position);
             AddViewHints(ref position);
             Ui.PopClip();

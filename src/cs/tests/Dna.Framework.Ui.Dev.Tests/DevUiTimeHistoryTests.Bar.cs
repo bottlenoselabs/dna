@@ -390,6 +390,6 @@ public sealed partial class DevUiTimeHistoryTests
         _ = FindBarOutline();
         _ = Assert.Single(FindSurfaces());
         Assert.StartsWith("Debug", ReadText(), StringComparison.Ordinal);
-        Assert.EndsWith("`", ReadText(), StringComparison.Ordinal);
+        Assert.EndsWith(Ui.IsGamepadUsed ? "L3+R3" : "`", ReadText(), StringComparison.Ordinal);
     }
 }
