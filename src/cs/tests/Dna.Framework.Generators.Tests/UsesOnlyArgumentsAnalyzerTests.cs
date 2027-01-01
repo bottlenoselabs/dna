@@ -30,6 +30,7 @@ public sealed class UsesOnlyArgumentsAnalyzerTests
     [InlineData("private int _count = 1; public Gust(int count) { _count += count; }")]
     [InlineData("private static readonly string Name = \"Gust\"; public string Get() { return Name; }")]
     [InlineData("public int Count<T>(ArrayBounded<T> items) where T : unmanaged { return items.Count; }")]
+    [InlineData("public ulong Get(ReadOnlySpan<byte> name) { return Utf8.GetHash(name); }")]
     public async Task WhenAFunctionUsesOnlyWhatItIsGiven_ThenThereIsNoError(string members)
     {
         var diagnostics = await Analyze("[UsesOnlyArguments]", members);

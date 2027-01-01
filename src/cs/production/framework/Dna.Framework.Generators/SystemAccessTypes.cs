@@ -22,7 +22,8 @@ internal static class SystemAccessTypes
         FrameworkAssemblyPrefix + "Maths",
         FrameworkAssemblyPrefix + "Memory",
         FrameworkAssemblyPrefix + "Spans",
-        FrameworkAssemblyPrefix + "Strings"
+        FrameworkAssemblyPrefix + "Strings",
+        FrameworkAssemblyPrefix + "Text"
     ];
 
     public static bool IsOfFramework(ITypeSymbol? type, string name)
