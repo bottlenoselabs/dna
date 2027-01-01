@@ -38,6 +38,10 @@ internal struct GameEntities
     public int SelectedSingleton;
     public GameEntitiesSelectionKind SelectionKind;
     public bool IsMissingSelection;
+    public bool IsReadingPage;
+    public bool IsReadingSelection;
+    public bool IsPageShown;
+    public bool WasPageShown;
     public bool CanDestroySelection;
     public bool HasWorlds;
     public bool IsWaiting;

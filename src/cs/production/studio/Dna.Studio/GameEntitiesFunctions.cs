@@ -54,6 +54,10 @@ internal static class GameEntitiesFunctions
         entities.SelectionKind = GameEntitiesSelectionKind.None;
         entities.IsMissingSelection = false;
         entities.CanDestroySelection = false;
+        entities.IsReadingPage = false;
+        entities.IsReadingSelection = false;
+        entities.IsPageShown = false;
+        entities.WasPageShown = false;
         entities.HasWorlds = false;
         entities.IsWaiting = false;
         entities.NextPollTime = default;
@@ -134,19 +138,49 @@ internal static class GameEntitiesFunctions
         entities.NextPollTime = default;
     }
 
+    public static void BeginShow(ref GameEntities entities)
+    {
+        entities.WasPageShown = entities.IsPageShown;
+        entities.IsPageShown = false;
+    }
+
+    public static bool TryShowPage(ref GameEntities entities, int worldIndex)
+    {
+        if (entities.PageWorldIndex != worldIndex)
+        {
+            if (entities.WasPageShown || entities.IsPageShown)
+            {
+                return false;
+            }
+
+            SelectPage(ref entities, worldIndex);
+        }
+
+        entities.IsPageShown = true;
+        return true;
+    }
+
+    public static void SelectPage(ref GameEntities entities, int worldIndex)
+    {
+        entities.PageWorldIndex = worldIndex;
+        entities.FirstEntity = 0;
+        entities.TotalEntities = 0;
+        entities.PageEntities.Clear();
+        entities.IsReadingPage = false;
+        entities.NextPollTime = default;
+    }
+
     public static void SelectEntity(
         ref GameEntities entities,
         int worldIndex,
         int slot,
         uint generation)
     {
+        ClearSelection(ref entities);
         entities.SelectedWorldIndex = worldIndex;
         entities.SelectedSlot = slot;
         entities.SelectedGeneration = generation;
-        entities.SelectedSingleton = -1;
         entities.SelectionKind = GameEntitiesSelectionKind.Entity;
-        entities.IsMissingSelection = false;
-        entities.CanDestroySelection = false;
         entities.NextPollTime = default;
     }
 
@@ -155,13 +189,10 @@ internal static class GameEntitiesFunctions
         int worldIndex,
         int componentIndex)
     {
+        ClearSelection(ref entities);
         entities.SelectedWorldIndex = worldIndex;
         entities.SelectedSingleton = componentIndex;
-        entities.SelectedSlot = -1;
-        entities.SelectedGeneration = 0;
         entities.SelectionKind = GameEntitiesSelectionKind.Singleton;
-        entities.IsMissingSelection = false;
-        entities.CanDestroySelection = false;
         entities.NextPollTime = default;
     }
 
@@ -174,6 +205,7 @@ internal static class GameEntitiesFunctions
         entities.SelectionKind = GameEntitiesSelectionKind.None;
         entities.IsMissingSelection = false;
         entities.CanDestroySelection = false;
+        entities.IsReadingSelection = false;
         entities.InspectedComponents.Clear();
         entities.InspectedFields.Clear();
         entities.InspectText.Clear();
@@ -346,15 +378,24 @@ internal static class GameEntitiesFunctions
 
     private static void ReadPageBegin(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
+        _ = TryReadInt(TakeField(ref fields), out var worldIndex);
+        _ = TryReadInt(TakeField(ref fields), out var first);
+        _ = TryReadInt(TakeField(ref fields), out var total);
+        var askedFirst = Math.Clamp(entities.FirstEntity, 0, Math.Max(0, total - 1));
+        entities.IsReadingPage = worldIndex == entities.PageWorldIndex && first == askedFirst;
+        if (!entities.IsReadingPage)
+        {
+            return;
+        }
+
         entities.PageEntities.Clear();
-        _ = TryReadInt(TakeField(ref fields), out entities.PageWorldIndex);
-        _ = TryReadInt(TakeField(ref fields), out entities.FirstEntity);
-        _ = TryReadInt(TakeField(ref fields), out entities.TotalEntities);
+        entities.FirstEntity = first;
+        entities.TotalEntities = total;
     }
 
     private static void ReadEntityRow(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
-        if (entities.PageEntities.Count >= GameEntities.EntitiesPerPage)
+        if (!entities.IsReadingPage || entities.PageEntities.Count >= GameEntities.EntitiesPerPage)
         {
             return;
         }
@@ -378,20 +419,33 @@ internal static class GameEntitiesFunctions
 
     private static void ReadInspectBegin(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
+        _ = TryReadInt(TakeField(ref fields), out var worldIndex);
+        var kind = TakeField(ref fields);
+        _ = TryReadInt(TakeField(ref fields), out var number);
+        _ = TryReadLong(TakeField(ref fields), out var generation);
+        var isSingleton = kind.SequenceEqual("singleton"u8);
+        var isSelected = entities.SelectionKind switch
+        {
+            GameEntitiesSelectionKind.Entity => !isSingleton && number == entities.SelectedSlot && generation == entities.SelectedGeneration,
+            GameEntitiesSelectionKind.Singleton => isSingleton && number == entities.SelectedSingleton,
+            _ => false
+        };
+        entities.IsReadingSelection = isSelected && worldIndex == entities.SelectedWorldIndex;
+        if (!entities.IsReadingSelection)
+        {
+            return;
+        }
+
         entities.InspectedComponents.Clear();
         entities.InspectedFields.Clear();
         entities.InspectText.Clear();
-        _ = TakeField(ref fields);
-        var kind = TakeField(ref fields);
         entities.IsMissingSelection = kind.SequenceEqual("missing"u8);
-        _ = TakeField(ref fields);
-        _ = TakeField(ref fields);
         entities.CanDestroySelection = TakeField(ref fields).SequenceEqual("1"u8);
     }
 
     private static void ReadComponent(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
-        if (entities.InspectedComponents.Count >= GameEntities.MaximumComponentCount)
+        if (!entities.IsReadingSelection || entities.InspectedComponents.Count >= GameEntities.MaximumComponentCount)
         {
             return;
         }
@@ -420,7 +474,7 @@ internal static class GameEntitiesFunctions
 
     private static void ReadField(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
-        if (entities.InspectedComponents.IsEmpty || entities.InspectedFields.Count >= GameEntities.MaximumFieldCount)
+        if (!entities.IsReadingSelection || entities.InspectedComponents.IsEmpty || entities.InspectedFields.Count >= GameEntities.MaximumFieldCount)
         {
             return;
         }

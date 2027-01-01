@@ -26,7 +26,7 @@ internal static class EntitiesPanel
 
         if (!entities.HasWorlds)
         {
-            StudioUi.Text("Waiting for worlds..."u8);
+            WaitingText.Show(run, "Waiting for worlds..."u8);
             return;
         }
 
@@ -37,6 +37,7 @@ internal static class EntitiesPanel
             return;
         }
 
+        GameEntitiesFunctions.BeginShow(ref entities);
         for (var i = 0; i < worlds.Length; i++)
         {
             Ui.PushId(i);
@@ -171,12 +172,13 @@ internal static class EntitiesPanel
         in ChildProgram program,
         in GameWorldSummary world)
     {
-        if (entities.PageWorldIndex != world.WorldIndex)
+        if (!GameEntitiesFunctions.TryShowPage(ref entities, world.WorldIndex))
         {
-            entities.PageWorldIndex = world.WorldIndex;
-            entities.FirstEntity = 0;
-            entities.NextPollTime = default;
-            StudioUi.Text("Loading entities..."u8);
+            if (StudioUi.Button("Show Entities"u8))
+            {
+                GameEntitiesFunctions.SelectPage(ref entities, world.WorldIndex);
+            }
+
             return;
         }
 
