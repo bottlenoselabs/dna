@@ -52,8 +52,8 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _commandPool.Destroy();
         _completion.Destroy();
 
-        var isWarningLogged = LogMessages.Messages.Count > 0;
-        if (isWarningLogged)
+        var isWarningOfDeviceLogged = LogMessages.Messages.Any(static message => message.Contains("FrameMemoryGpuBytes", StringComparison.Ordinal));
+        if (isWarningOfDeviceLogged)
         {
             SharedShapeBatch.Instance.Shutdown();
         }
@@ -804,7 +804,8 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             MaximumGradientCount = options.MaximumGradientCount,
             MaximumGradientStopCount = options.MaximumGradientStopCount
         };
-        _isBatchShared = options.Equals(default(ShapeBatchOptions));
+        var optionsWithoutFormat = options with { ColorFormat = default };
+        _isBatchShared = optionsWithoutFormat.Equals(default(ShapeBatchOptions));
         _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Create(batchOptions);
     }
 

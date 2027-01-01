@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal sealed class SharedShapeBatch : IDisposable
 {
     private ShapeBatch _shapes;
+    private ShapeBatch _srgbShapes;
 
     public static SharedShapeBatch Instance { get; } = new();
 
@@ -29,12 +30,18 @@ internal sealed class SharedShapeBatch : IDisposable
 
     public ShapeBatch GetEmpty(in ShapeBatchOptions options)
     {
-        if (!_shapes.IsAlive)
+        ref var shared = ref _shapes;
+        if (options.ColorFormat == GpuFormat.Rgba8Srgb)
         {
-            _shapes = Create(options);
+            shared = ref _srgbShapes;
         }
 
-        var shapes = _shapes;
+        if (!shared.IsAlive)
+        {
+            shared = Create(options);
+        }
+
+        var shapes = shared;
         shapes.Clear();
         return shapes;
     }
@@ -42,6 +49,7 @@ internal sealed class SharedShapeBatch : IDisposable
     public void Shutdown()
     {
         _shapes.Destroy();
+        _srgbShapes.Destroy();
         Gpu.Shutdown();
     }
 
