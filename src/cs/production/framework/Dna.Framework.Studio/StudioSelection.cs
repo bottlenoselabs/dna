@@ -56,6 +56,35 @@ public static class StudioSelection
         return isClicked;
     }
 
+    public static void AddOutline(
+        Vector2 topLeft,
+        Vector2 bottomRight,
+        in GpuViewport gameArea)
+    {
+        ref readonly var settings = ref Ui.FrameSettings;
+        var middle = (topLeft + bottomRight) / (2 * Ui.Scale);
+        var inside = Vector2.Max((bottomRight - topLeft) / Ui.Scale, new Vector2(settings.Space2));
+        var size = inside + new Vector2(settings.FocusWidth * 2);
+        var outline = new UiRectangle
+        {
+            Position = middle - (size / 2),
+            Size = size
+        };
+        var options = new UiRectangleOptions
+        {
+            BorderWidth = settings.FocusWidth,
+            BorderColor = settings.Colors.Accent
+        };
+        var shownArea = new UiRectangle
+        {
+            Position = gameArea.Position / Ui.Scale,
+            Size = gameArea.Size / Ui.Scale
+        };
+        Ui.PushClip(shownArea);
+        Ui.AddRectangle(outline, default, options);
+        Ui.PopClip();
+    }
+
     internal static void ReadClick(ReadOnlySpan<byte> text)
     {
         var acrossLength = Utf8.ReadInteger(text, out int across);

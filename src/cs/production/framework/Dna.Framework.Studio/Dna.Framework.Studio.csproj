@@ -34,6 +34,7 @@
     <ProjectReference Include="../Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../Dna.Framework.Time/Dna.Framework.Time.csproj" />
+    <ProjectReference Include="../Dna.Framework.Ui/Dna.Framework.Ui.csproj" />
     <ProjectReference Include="../Dna.Framework.Ui.Dev/Dna.Framework.Ui.Dev.csproj" />
   </ItemGroup>
 

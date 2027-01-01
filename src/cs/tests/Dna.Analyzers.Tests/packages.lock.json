@@ -685,6 +685,7 @@
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Time": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Ui": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Ui.Dev": "[1.0.0, )"
         }
       },

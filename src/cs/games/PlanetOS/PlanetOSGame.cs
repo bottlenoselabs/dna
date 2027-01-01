@@ -119,12 +119,14 @@ internal struct PlanetOSGame : IApp
                     world,
                     daylight,
                     clock.StepFraction);
+                var planetImage = new PlanetImage(camera, sky, gameArea);
+                SelectedEntity.Show(world, planetImage, gameArea);
                 if (!menus.IsShown)
                 {
                     if (!camera.IsDragging && pointer.TryGetPlace(gameArea, out var place))
                     {
-                        var ray = Ray.CreateFromImage(place, camera.GetPlanetToScreen(gameArea.Size, sky));
-                        numbers.AddCell(world, daylight, ray);
+                        var pixel = gameArea.Position + (place * gameArea.Size);
+                        numbers.AddCell(world, daylight, planetImage.GetRay(pixel));
                     }
 
                     numbers.Show(gameArea, renderTarget.Width / screenWidth);

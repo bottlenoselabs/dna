@@ -8,34 +8,38 @@ internal static class Surface
     private const float LowestLand = 1.004f;
     private const float LandHeight = 0.09f;
     private const float HighestLand = LowestLand + LandHeight;
-    private const int LayerCount = 32;
+    private const float StepDistance = 0.001f;
+    private const int MaximumStepCount = 900;
+
+    public static float GetTop(float height)
+    {
+        return height > 0 ? LowestLand + (height * LandHeight) : 1;
+    }
 
     public static bool TryFindCell(
         in Ray ray,
         ReadOnlySpan<Ground> ground,
-        out int cell)
+        out int cell,
+        out float distance)
     {
-        for (var layer = LayerCount; layer >= 0; layer--)
+        cell = 0;
+        if (!ray.TryHit(new Sphere(Vector3.Zero, HighestLand), out distance))
         {
-            var radius = 1 + ((HighestLand - 1) * layer / LayerCount);
-            if (!ray.TryHit(new Sphere(Vector3.Zero, radius), out var distance))
-            {
-                break;
-            }
+            return false;
+        }
 
-            cell = Grid.GetCell(ray.GetPoint(distance));
-            if (GetTop(ground[cell].Height) >= radius)
+        for (var step = 0; step < MaximumStepCount; step++)
+        {
+            var point = ray.GetPoint(distance);
+            cell = Grid.GetCell(point);
+            if (point.Length() <= GetTop(ground[cell].Height))
             {
                 return true;
             }
+
+            distance += StepDistance;
         }
 
-        cell = 0;
         return false;
-    }
-
-    private static float GetTop(float height)
-    {
-        return height > 0 ? LowestLand + (height * LandHeight) : 1;
     }
 }

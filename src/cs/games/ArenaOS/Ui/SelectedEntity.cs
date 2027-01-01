@@ -24,10 +24,14 @@ internal static class SelectedEntity
             camera,
             stepFraction,
             out var bounds);
-        if (isShown)
+        if (!isShown)
         {
-            AddOutline(bounds, camera, gameArea);
+            return;
         }
+
+        var topLeft = camera.GetPositionInImage(new Vector2(bounds.Minimum.X, bounds.Maximum.Y), gameArea.Size);
+        var bottomRight = camera.GetPositionInImage(new Vector2(bounds.Maximum.X, bounds.Minimum.Y), gameArea.Size);
+        StudioSelection.AddOutline(gameArea.Position + topLeft, gameArea.Position + bottomRight, gameArea);
     }
 
     private static Entity FindWhole(Entity part)
@@ -40,33 +44,5 @@ internal static class SelectedEntity
         }
 
         return whole;
-    }
-
-    private static void AddOutline(
-        in Aabb bounds,
-        Camera camera,
-        in GpuViewport gameArea)
-    {
-        var topLeft = camera.GetPositionInImage(new Vector2(bounds.Minimum.X, bounds.Maximum.Y), gameArea.Size);
-        var bottomRight = camera.GetPositionInImage(new Vector2(bounds.Maximum.X, bounds.Minimum.Y), gameArea.Size);
-        var width = Ui.FrameSettings.FocusWidth;
-        var outline = new UiRectangle
-        {
-            Position = ((gameArea.Position + topLeft) / Ui.Scale) - new Vector2(width),
-            Size = ((bottomRight - topLeft) / Ui.Scale) + new Vector2(width * 2)
-        };
-        var options = new UiRectangleOptions
-        {
-            BorderWidth = width,
-            BorderColor = Ui.Colors.Accent
-        };
-        var shownArea = new UiRectangle
-        {
-            Position = gameArea.Position / Ui.Scale,
-            Size = gameArea.Size / Ui.Scale
-        };
-        Ui.PushClip(shownArea);
-        Ui.AddRectangle(outline, default, options);
-        Ui.PopClip();
     }
 }

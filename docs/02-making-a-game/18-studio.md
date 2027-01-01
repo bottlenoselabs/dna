@@ -59,18 +59,20 @@ The **Entities** tab sits next to **Recordings** at the left of DNA Studio. Whil
 
 It can't destroy one that [the game keeps](12-entities.md#making-and-changing-entities), or any in a multiplayer client or while the game records or replays.
 
-Click something in the game's picture to select its entity, playing or paused, but not after **Take control**. The game outlines the one that's selected, there or in the tab. arenaOS can do this, and your game can too:
+Click something in the game's picture to select its entity, playing or paused, but not after **Take control**. The game outlines the one that's selected, there or in the tab. arenaOS and planetOS can do this, and your game can too:
 
 ```csharp
 if (StudioSelection.TryTakeClick(out var click))
 {
-    var position = camera.GetWorldPosition(click, imageSize);
+    var position = camera.GetWorldPosition(click - gameArea.Position, gameArea.Size);
     StudioSelection.Select(world, Sprites.FindAt(world, position, camera, stepFraction));
 }
 
 if (Sprites.TryGetBounds(world, StudioSelection.Entity, camera, stepFraction, out var bounds))
 {
-    AddOutline(bounds);
+    var topLeft = camera.GetPositionInImage(new Vector2(bounds.Minimum.X, bounds.Maximum.Y), gameArea.Size);
+    var bottomRight = camera.GetPositionInImage(new Vector2(bounds.Maximum.X, bounds.Minimum.Y), gameArea.Size);
+    StudioSelection.AddOutline(gameArea.Position + topLeft, gameArea.Position + bottomRight, gameArea);
 }
 ```
 
