@@ -7,5 +7,6 @@ namespace bottlenoselabs.Dna.Framework;
 public enum GpuBlend
 {
     None,
-    Alpha
+    Alpha,
+    Add
 }

@@ -12,6 +12,7 @@ public partial struct Renderer
 
     private GpuRenderPipeline _cutOutPipeline;
     private GpuRenderPipeline _blendedPipeline;
+    private GpuRenderPipeline _addedPipeline;
     private GpuRenderPipeline _tileMapPipeline;
     private GpuSampler _sampler;
     private GpuTexture _depthTarget;
@@ -60,22 +61,23 @@ public partial struct Renderer
             return cutOutPipeline.Error;
         }
 
-        var blendedOptions = new GpuRenderPipelineOptions
-        {
-            Shader = shader,
-            VertexEntryPoint = "vertexMain"u8,
-            FragmentEntryPoint = "blendedFragmentMain"u8,
-            ColorFormat = colorFormat,
-            DepthCompare = GpuCompare.GreaterOrEqual,
-            Blend = GpuBlend.Alpha
-        };
-        var blendedPipeline = Gpu.CreateRenderPipeline(blendedOptions);
-        shader.Destroy();
+        var blendedPipeline = CreateBlendedPipeline(shader, colorFormat, GpuBlend.Alpha);
         if (blendedPipeline.IsError)
         {
+            shader.Destroy();
             cutOutPipeline.Value.Destroy();
             sampler.Value.Destroy();
             return blendedPipeline.Error;
+        }
+
+        var addedPipeline = CreateBlendedPipeline(shader, colorFormat, GpuBlend.Add);
+        shader.Destroy();
+        if (addedPipeline.IsError)
+        {
+            blendedPipeline.Value.Destroy();
+            cutOutPipeline.Value.Destroy();
+            sampler.Value.Destroy();
+            return addedPipeline.Error;
         }
 
         var tileMapShader = GpuShader.ReadFromFile("Dna/Engine2D/Rendering/TileMaps.shader"u8);
@@ -83,6 +85,7 @@ public partial struct Renderer
         tileMapShader.Destroy();
         if (tileMapPipeline.IsError)
         {
+            addedPipeline.Value.Destroy();
             blendedPipeline.Value.Destroy();
             cutOutPipeline.Value.Destroy();
             sampler.Value.Destroy();
@@ -93,6 +96,7 @@ public partial struct Renderer
         {
             _cutOutPipeline = cutOutPipeline.Value,
             _blendedPipeline = blendedPipeline.Value,
+            _addedPipeline = addedPipeline.Value,
             _tileMapPipeline = tileMapPipeline.Value,
             _sampler = sampler.Value,
             _maximumSpriteCount = maximumSpriteCount
@@ -109,6 +113,7 @@ public partial struct Renderer
         _depthTarget.Destroy();
         _sampler.Destroy();
         _tileMapPipeline.Destroy();
+        _addedPipeline.Destroy();
         _blendedPipeline.Destroy();
         _cutOutPipeline.Destroy();
         this = default;
@@ -160,6 +165,7 @@ public partial struct Renderer
         {
             CutOutPipeline = _cutOutPipeline,
             BlendedPipeline = _blendedPipeline,
+            AddedPipeline = _addedPipeline,
             TileMapPipeline = _tileMapPipeline,
             SamplerId = _sampler.GpuId,
             CameraPosition = camera.Position,
@@ -178,6 +184,23 @@ public partial struct Renderer
                 memoryCpu,
                 memoryGpu)
         };
+    }
+
+    private static Result<GpuRenderPipeline> CreateBlendedPipeline(
+        GpuShader shader,
+        GpuFormat colorFormat,
+        GpuBlend blend)
+    {
+        var options = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "vertexMain"u8,
+            FragmentEntryPoint = "blendedFragmentMain"u8,
+            ColorFormat = colorFormat,
+            DepthCompare = GpuCompare.GreaterOrEqual,
+            Blend = blend
+        };
+        return Gpu.CreateRenderPipeline(options);
     }
 
     private static void WriteSprite(

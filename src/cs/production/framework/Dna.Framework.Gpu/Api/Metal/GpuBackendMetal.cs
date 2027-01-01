@@ -25,6 +25,7 @@ internal static partial class GpuBackendMetal
     private const nint CompareGreaterOrEqual = 6;
     private const nint CompareAlways = 7;
     private const nint BlendStateEnabled = 1;
+    private const nint BlendFactorOne = 1;
     private const nint BlendFactorSourceAlpha = 4;
     private const nint BlendFactorOneMinusSourceAlpha = 5;
     private const nint CullNone = 0;
@@ -780,12 +781,13 @@ internal static partial class GpuBackendMetal
             var colorAttachments = ObjectiveC.Send(pipelineDescriptor, MetalSelectors.ColorAttachments);
             var colorAttachment = ObjectiveC.Send(colorAttachments, MetalSelectors.ObjectAtIndexedSubscript, 0);
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetPixelFormat, ToPixelFormat(options.ColorFormat));
-            if (options.Blend == GpuBlend.Alpha)
+            if (options.Blend != GpuBlend.None)
             {
+                var destinationFactor = options.Blend == GpuBlend.Add ? BlendFactorOne : BlendFactorOneMinusSourceAlpha;
                 ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetBlendingState, BlendStateEnabled);
                 ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetSourceRgbBlendFactor, BlendFactorSourceAlpha);
-                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationRgbBlendFactor, BlendFactorOneMinusSourceAlpha);
-                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationAlphaBlendFactor, BlendFactorOneMinusSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationRgbBlendFactor, destinationFactor);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationAlphaBlendFactor, destinationFactor);
             }
         }
 

@@ -98,7 +98,7 @@ internal static class EffectFunctions
         in Transform transform,
         float framesPerSecond)
     {
-        var firstFrame = Sprite.Create(image, Vector2.Zero, new Vector2(CellSize));
+        var firstFrame = Sprite.Create(image, Vector2.Zero, new Vector2(CellSize)) with { Blend = GpuBlend.Add };
         var kind = default(EntityKind)
             .With<Transform>()
             .With<WorldTransform>()
