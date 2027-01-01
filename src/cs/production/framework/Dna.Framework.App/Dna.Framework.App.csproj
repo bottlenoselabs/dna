@@ -17,6 +17,7 @@
     <ProjectReference Include="../Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <ProjectReference Include="../Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../Dna.Framework.Audio/Dna.Framework.Audio.csproj" />
+    <ProjectReference Include="../Dna.Framework.Bytes/Dna.Framework.Bytes.csproj" />
     <ProjectReference Include="../Dna.Framework.Checks/Dna.Framework.Checks.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections/Dna.Framework.Collections.csproj" />
     <ProjectReference Include="../Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
