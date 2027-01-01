@@ -258,7 +258,7 @@ var appOptions = new AppOptions
 - **A game that declares no `Size` has the sum of its budgets.**
 - **`GpuBudget` takes from `Size` only where the GPU shares the computer's memory,** as on a Mac.
 - **On a computer with less memory than `Size`,** each budget gets less, in proportion.
-- **The debug menu shows what each budget uses,** its limit and its peak, in a game that has the [time history](15-profiler.md#time-history). Choose Profile, then Memory budgets.
+- **The debug menu shows what each budget uses,** its limit and its peak, in a game that has the [time history](15-profiler.md#time-history). Choose Profile, then Memory budgets, or Memory history for all of the time since the game started.
 
 ## Without `App`
 

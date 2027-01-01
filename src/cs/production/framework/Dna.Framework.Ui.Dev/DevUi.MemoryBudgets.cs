@@ -102,7 +102,7 @@ public static partial class DevUi
             ref readonly var budget = ref budgets[i];
             ref var row = ref view.Rows[i];
             row.Name = budget.Name;
-            row.IsUnmeasured = budget.IsMeasured && budget.Peak == 0;
+            row.IsUnmeasured = IsUnmeasured(budget);
             row.Used = budget.Allocated;
             row.Limit = budget.Limit;
             row.Peak = budget.Peak;
@@ -327,6 +327,11 @@ public static partial class DevUi
         }
 
         return IsNearlyFull(row) ? Ui.Colors.Warning : usual;
+    }
+
+    private static bool IsUnmeasured(in MemoryBudget budget)
+    {
+        return budget.IsMeasured && budget.Peak == 0;
     }
 
     private static bool IsNearlyFull(in DevUiMemoryRow row)

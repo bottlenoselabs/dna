@@ -11,8 +11,9 @@ public static partial class DevUi
     private const int FirstPageRowCount = 2;
     private const int TimeHistoryRow = 0;
     private const int MemoryBudgetsRow = 1;
-    private const int TrapRow = 2;
-    private const int ProfilePageRowCount = 3;
+    private const int MemoryHistoryRow = 2;
+    private const int TrapRow = 3;
+    private const int ProfilePageRowCount = 4;
     private const float MenuHintHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
     private const float MenuPauseHeight = KeySize + UiSizes.Space1;
     private const float MenuToggleWidth = 32;
@@ -105,7 +106,12 @@ public static partial class DevUi
             return;
         }
 
-        var view = state.Menu.FocusedRow == MemoryBudgetsRow ? DevUiView.MemoryBudgets : DevUiView.TimeHistory;
+        var view = state.Menu.FocusedRow switch
+        {
+            MemoryBudgetsRow => DevUiView.MemoryBudgets,
+            MemoryHistoryRow => DevUiView.MemoryHistory,
+            _ => DevUiView.TimeHistory
+        };
         SwitchMenu(ref state.Menu, false);
         SwitchView(ref state, view);
     }
@@ -225,6 +231,8 @@ public static partial class DevUi
         AddToggleValue(menu, TimeHistoryRow, false);
         AddMenuRowName(menu, MemoryBudgetsRow, "Memory budgets"u8);
         AddToggleValue(menu, MemoryBudgetsRow, false);
+        AddMenuRowName(menu, MemoryHistoryRow, "Memory history"u8);
+        AddToggleValue(menu, MemoryHistoryRow, false);
         AddMenuRowName(menu, TrapRow, "Profile trap"u8);
         AddTrapValue(menu);
     }
@@ -346,6 +354,7 @@ public static partial class DevUi
         return menu.FocusedRow switch
         {
             MemoryBudgetsRow => "What each budget uses. It fills the screen."u8,
+            MemoryHistoryRow => "Memory since the game started. It fills the screen."u8,
             TrapRow => "Pauses the game on a slow frame and shows it."u8,
             _ => "One frame, thread by thread. It fills the screen."u8
         };

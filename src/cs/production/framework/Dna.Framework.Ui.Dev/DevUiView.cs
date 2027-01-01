@@ -7,5 +7,6 @@ internal enum DevUiView
 {
     None,
     TimeHistory,
-    MemoryBudgets
+    MemoryBudgets,
+    MemoryHistory
 }

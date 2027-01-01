@@ -33,6 +33,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         Multiplayer.IsRecordingOrReplaying = false;
         DevUi.Shutdown();
         Ui.Shutdown();
+        RemoveAddedBudgets();
         SetJobsBudget(0, JobsLimit, 0);
         SetBudget(
             Memory.GpuBudget,

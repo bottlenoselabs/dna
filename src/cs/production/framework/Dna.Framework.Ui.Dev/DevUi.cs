@@ -39,6 +39,8 @@ public static partial class DevUi
         state.Pause = default;
         state.Trap = default;
         SwitchView(ref state, DevUiView.None);
+        state.MemorySamples.Items.Destroy();
+        state.MemorySamples = default;
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
     }
@@ -60,6 +62,7 @@ public static partial class DevUi
         state.ShownUiFrame = Ui.State.FrameCount;
         Profiler.Begin("DevUi"u8);
         MeasureFrames(ref state.Bar, ref Ui.State);
+        SampleMemory(ref state.MemorySamples, Ui.State.Time);
         var layerOptions = new UiLayerOptions { Level = UiLayerLevel.Developer };
         Ui.BeginLayer(GetLayerId(), layerOptions);
         if (state.Menu.IsShown)
@@ -73,6 +76,10 @@ public static partial class DevUi
         else if (state.View == DevUiView.MemoryBudgets)
         {
             ShowMemoryBudgets(ref Ui.State, gameArea);
+        }
+        else if (state.View == DevUiView.MemoryHistory)
+        {
+            ShowMemoryHistory(ref Ui.State, gameArea);
         }
         else if (!state.Bar.IsHidden)
         {
@@ -228,9 +235,13 @@ public static partial class DevUi
         {
             HandleTimeHistoryPress(ref state.TimeHistory, inputEvent);
         }
-        else
+        else if (state.View == DevUiView.MemoryBudgets)
         {
             HandleMemoryBudgetsPress(ref state.MemoryBudgets, inputEvent);
+        }
+        else
+        {
+            HandleMemoryHistoryPress(ref state, inputEvent);
         }
     }
 }
