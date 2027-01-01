@@ -12,7 +12,7 @@ public static partial class Memory
             var count = 0;
             for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId(); id++)
             {
-                count += MemoryRegistryFunctions.TryGetAllocatorId(id, out _) ? 1 : 0;
+                count += MemoryRegistryFunctions.TryGetAllocatorHandle(id, out _) ? 1 : 0;
             }
 
             return count;
@@ -24,7 +24,7 @@ public static partial class Memory
         var count = 0;
         for (var id = 1u; id <= MemoryRegistryFunctions.GetHighestAllocatorId() && count < destination.Length; id++)
         {
-            if (MemoryRegistryFunctions.TryGetAllocatorId(id, out _))
+            if (MemoryRegistryFunctions.TryGetAllocatorHandle(id, out _))
             {
                 GetStatistics(id, out destination[count++]);
             }

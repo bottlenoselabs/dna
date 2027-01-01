@@ -112,7 +112,7 @@ internal struct MultiplayerHeardSounds
     {
         foreach (ref var heard in _heard.AsSpan())
         {
-            var isMatch = heard.MatchedStep == NoStep && heard.Sound.Id == played.Play.Sound.Id;
+            var isMatch = heard.MatchedStep == NoStep && heard.Sound.Handle == played.Play.Sound.Handle;
             if (isMatch && Math.Abs(heard.Step - played.Step) == stepsApart)
             {
                 heard.MatchedStep = played.Step;

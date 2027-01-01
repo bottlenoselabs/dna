@@ -9,7 +9,7 @@ public sealed class PoolBoundedTests
     private const int RepeatCount = 1000;
 
     [Fact]
-    public void GivenTwoItems_WhenOneIsChangedByItsId_ThenTheOtherIsNotChanged()
+    public void GivenTwoItems_WhenOneIsChangedByItsHandle_ThenTheOtherIsNotChanged()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -40,7 +40,7 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenAnItemThatWasRemoved_WhenAnotherTakesItsPlace_ThenTheOldIdDoesNotFindIt()
+    public void GivenAnItemThatWasRemoved_WhenAnotherTakesItsPlace_ThenTheOldHandleDoesNotFindIt()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 1);
         var old = pool.Add(1);
@@ -56,11 +56,11 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenAnIdOfABiggerPool_WhenItIsLookedFor_ThenItIsNotFound()
+    public void GivenAHandleOfABiggerPool_WhenItIsLookedFor_ThenItIsNotFound()
     {
         var small = PoolBounded.Create<int>(Memory.Allocator, 1);
         var big = PoolBounded.Create<int>(Memory.Allocator, 100);
-        var last = default(Id<int>);
+        var last = default(Handle<int>);
         for (var i = 0; i < 100; i++)
         {
             last = big.Add(i);
@@ -72,63 +72,63 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenAnIdOfAnotherPool_WhenItIsLookedFor_ThenItIsNotFound()
+    public void GivenAHandleOfAnotherPool_WhenItIsLookedFor_ThenItIsNotFound()
     {
         var first = PoolBounded.Create<int>(Memory.Allocator, 1);
         var second = PoolBounded.Create<int>(Memory.Allocator, 1);
-        var firstId = first.Add(1);
-        var secondId = second.Add(2);
+        var firstHandle = first.Add(1);
+        var secondHandle = second.Add(2);
 
-        Assert.False(first.Contains(secondId));
-        Assert.False(second.Contains(firstId));
+        Assert.False(first.Contains(secondHandle));
+        Assert.False(second.Contains(firstHandle));
         first.Destroy();
         second.Destroy();
     }
 
     [Fact]
-    public void GivenAnIdOfAnotherPool_WhenItIsRemoved_ThenNothingIsRemoved()
+    public void GivenAHandleOfAnotherPool_WhenItIsRemoved_ThenNothingIsRemoved()
     {
         var first = PoolBounded.Create<int>(Memory.Allocator, 1);
         var second = PoolBounded.Create<int>(Memory.Allocator, 1);
-        var firstId = first.Add(1);
-        var secondId = second.Add(2);
+        var firstHandle = first.Add(1);
+        var secondHandle = second.Add(2);
 
-        Assert.False(first.Remove(secondId));
+        Assert.False(first.Remove(secondHandle));
 
-        Assert.Equal(1, first.Get(firstId));
+        Assert.Equal(1, first.Get(firstHandle));
         Assert.Equal(1, first.Count);
         first.Destroy();
         second.Destroy();
     }
 
     [Fact]
-    public void GivenAnIdOfADestroyedPool_WhenItIsLookedForInANewOne_ThenItIsNotFound()
+    public void GivenAHandleOfADestroyedPool_WhenItIsLookedForInANewOne_ThenItIsNotFound()
     {
         var old = PoolBounded.Create<int>(Memory.Allocator, 1);
-        var oldId = old.Add(1);
+        var oldHandle = old.Add(1);
         old.Destroy();
         var added = PoolBounded.Create<int>(Memory.Allocator, 1);
         _ = added.Add(2);
 
-        Assert.False(added.Contains(oldId));
+        Assert.False(added.Contains(oldHandle));
         added.Destroy();
     }
 
     [Fact]
-    public void GivenIdsOfTwoPoolsAsKeys_WhenTheirValuesAreSet_ThenEachIdHasItsOwnValue()
+    public void GivenHandlesOfTwoPoolsAsKeys_WhenTheirValuesAreSet_ThenEachHandleHasItsOwnValue()
     {
         var first = PoolBounded.Create<int>(Memory.Allocator, 1);
         var second = PoolBounded.Create<int>(Memory.Allocator, 1);
-        var names = HashMapBounded.Create<Id<int>, int>(Memory.Allocator, 2);
-        var firstId = first.Add(1);
-        var secondId = second.Add(2);
+        var names = HashMapBounded.Create<Handle<int>, int>(Memory.Allocator, 2);
+        var firstHandle = first.Add(1);
+        var secondHandle = second.Add(2);
 
-        Assert.True(names.Set(firstId, 10));
-        Assert.True(names.Set(secondId, 20));
+        Assert.True(names.Set(firstHandle, 10));
+        Assert.True(names.Set(secondHandle, 20));
 
-        Assert.True(firstId != secondId);
-        Assert.True(names.TryGetValue(firstId, out var firstName));
-        Assert.True(names.TryGetValue(secondId, out var secondName));
+        Assert.True(firstHandle != secondHandle);
+        Assert.True(names.TryGetValue(firstHandle, out var firstName));
+        Assert.True(names.TryGetValue(secondHandle, out var secondName));
         Assert.Equal(10, firstName);
         Assert.Equal(20, secondName);
         names.Destroy();
@@ -137,7 +137,7 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotFound()
+    public void GivenADefaultHandle_WhenItIsLookedFor_ThenItIsNotFound()
     {
         var small = PoolBounded.Create<int>(Memory.Allocator, 1);
 
@@ -146,7 +146,7 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenAPoolWithARemovedItem_WhenItIsReadWithForeach_ThenItGivesEachItemLeftAndItsId()
+    public void GivenAPoolWithARemovedItem_WhenItIsReadWithForeach_ThenItGivesEachItemLeftAndItsHandle()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 4);
         var first = pool.Add(1);
@@ -156,7 +156,7 @@ public sealed class PoolBoundedTests
 
         foreach (var entry in pool)
         {
-            Assert.True(entry.Id == first || entry.Id == third);
+            Assert.True(entry.Handle == first || entry.Handle == third);
             entry.Value += 10;
         }
 
@@ -178,7 +178,7 @@ public sealed class PoolBoundedTests
         {
             if (entry.Value % 2 == 0)
             {
-                Assert.True(pool.Remove(entry.Id));
+                Assert.True(pool.Remove(entry.Handle));
             }
         }
 
@@ -194,7 +194,7 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenAFullPool_WhenItIsCleared_ThenItHasRoomAndOldIdsAreNotFound()
+    public void GivenAFullPool_WhenItIsCleared_ThenItHasRoomAndOldHandlesAreNotFound()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 2);
         var first = pool.Add(1);
@@ -213,10 +213,10 @@ public sealed class PoolBoundedTests
     }
 
     [Fact]
-    public void GivenIdsAsKeys_WhenAnItemTakesAnotherOnesPlace_ThenEachIdHasItsOwnValue()
+    public void GivenHandlesAsKeys_WhenAnItemTakesAnotherOnesPlace_ThenEachHandleHasItsOwnValue()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 2);
-        var names = HashMapBounded.Create<Id<int>, int>(Memory.Allocator, 2);
+        var names = HashMapBounded.Create<Handle<int>, int>(Memory.Allocator, 2);
         var old = pool.Add(1);
         Assert.True(names.Set(old, 10));
         Assert.True(pool.Remove(old));
@@ -261,7 +261,7 @@ public sealed class PoolBoundedTests
         foreach (var entry in pool)
         {
             sum -= entry.Value;
-            _ = pool.Remove(entry.Id);
+            _ = pool.Remove(entry.Handle);
         }
 
         return sum + pool.Count;

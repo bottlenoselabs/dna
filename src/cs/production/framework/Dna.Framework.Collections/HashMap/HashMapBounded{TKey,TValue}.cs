@@ -38,7 +38,7 @@ public readonly struct HashMapBounded<TKey, TValue>
 
     public bool IsAlive => (IsOnStack || _allocator.IsAlive) && ArrayFunctions.IsAlive(_array, _generation);
 
-    private bool IsOnStack => _allocator.Id.IsNone;
+    private bool IsOnStack => _allocator.Handle.IsNone;
 
     private MemoryStackArray* UsableArray
     {

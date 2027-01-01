@@ -28,7 +28,7 @@ public struct SoundQueue
         ref var plays = ref _plays;
         foreach (ref var queued in plays)
         {
-            if (queued.Sound.Id == sound.Id)
+            if (queued.Sound.Handle == sound.Handle)
             {
                 queued.Volume = Vector2.Max(queued.Volume, leftAndRightVolume);
                 return;

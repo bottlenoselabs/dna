@@ -190,7 +190,7 @@ public sealed class EndsRefAnalyzerTests
     [InlineData("static void F(World world, Entity e) { ref var level = ref world.Get<Level>(); ref var enemy = ref level.Enemies[0]; e.Destroy(); enemy.Health = 1; level.Step = 1; }")]
     [InlineData("static void F(Entity e) { ref var loot = ref e.Get<Enemy>().Loot[0]; _ = e.Add<Dead>(); loot = 1; }")]
     [InlineData("static void F(Entity e) { var name = e.Get<Backpack>().Name; _ = e.Add<Dead>(); _ = name.AsUtf8()[0]; }")]
-    [InlineData("static void F(PoolBounded<Enemy> pool) { foreach (var entry in pool) { if (entry.Value.Health <= 0) { _ = pool.Remove(entry.Id); } } }")]
+    [InlineData("static void F(PoolBounded<Enemy> pool) { foreach (var entry in pool) { if (entry.Value.Health <= 0) { _ = pool.Remove(entry.Handle); } } }")]
     [InlineData("static void F(ArrayDynamic<Enemy> a) { ref var first = ref a[0]; for (var i = 0; i < 3; i++) { first = ref a[i]; F(a); a.RemoveAt(0); } }")]
     [InlineData("static void F() { var a = Memory.LocalStack.CreateArrayBounded<Enemy>(4); var b = Memory.LocalStack.CreateArrayBounded<Enemy>(4); ref var first = ref a[0]; b.Destroy(); first.Health = 1; }")]
     [InlineData("static ArrayBounded<Enemy> Make() { return Memory.LocalStack.CreateArrayBounded<Enemy>(4); } static void F() { var a = Make(); var b = Make(); ref var first = ref a[0]; b.Destroy(); first.Health = 1; }")]

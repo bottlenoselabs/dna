@@ -5,30 +5,30 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class IdTableTests
+public sealed class HandleTableTests
 {
     private const uint Capacity = 3;
 
     [Fact]
-    public void WhenTheSizeOfAnIdIsRead_ThenItIs8Bytes()
+    public void WhenTheSizeOfAHandleIsRead_ThenItIs8Bytes()
     {
-        Assert.Equal(8, Unsafe.SizeOf<IdTableId<long>>());
+        Assert.Equal(8, Unsafe.SizeOf<TableHandle<long>>());
     }
 
     [Fact]
-    public void GivenADefaultId_WhenItIsLookedFor_ThenItIsNotAlive()
+    public void GivenADefaultHandle_WhenItIsLookedFor_ThenItIsNotAlive()
     {
         var block = CreateTable(out var table);
 
-        Assert.True(default(IdTableId<long>).IsNone);
+        Assert.True(default(TableHandle<long>).IsNone);
         Assert.False(table.IsAlive(default));
         Assert.False(table.Remove(default));
-        Assert.False(table.TryGetId(0, out _));
+        Assert.False(table.TryGetHandle(0, out _));
         Memory.Allocator.Free(block);
     }
 
     [Fact]
-    public void GivenTwoIds_WhenTheirStatesAreSet_ThenEachFindsItsOwn()
+    public void GivenTwoHandles_WhenTheirStatesAreSet_ThenEachFindsItsOwn()
     {
         var block = CreateTable(out var table);
         var first = table.Add(0);
@@ -43,7 +43,7 @@ public sealed class IdTableTests
     }
 
     [Fact]
-    public void GivenTwoIds_WhenOneIsRemoved_ThenOnlyTheOtherIsAlive()
+    public void GivenTwoHandles_WhenOneIsRemoved_ThenOnlyTheOtherIsAlive()
     {
         var block = CreateTable(out var table);
         var first = table.Add(0);
@@ -58,7 +58,7 @@ public sealed class IdTableTests
     }
 
     [Fact]
-    public void GivenAnIdThatWasRemoved_WhenItsPlaceIsReused_ThenTheOldIdIsNotAlive()
+    public void GivenAHandleThatWasRemoved_WhenItsPlaceIsReused_ThenTheOldHandleIsNotAlive()
     {
         var block = CreateTable(out var table);
         var old = table.Add(0);
@@ -77,7 +77,7 @@ public sealed class IdTableTests
     }
 
     [Fact]
-    public void GivenAFullTable_WhenAnIdIsAdded_ThenItIsNoneUntilOneIsRemoved()
+    public void GivenAFullTable_WhenAHandleIsAdded_ThenItIsNoneUntilOneIsRemoved()
     {
         var block = CreateTable(out var table);
         _ = table.Add(0);
@@ -94,24 +94,24 @@ public sealed class IdTableTests
     }
 
     [Fact]
-    public void GivenAnIdThatWasRemoved_WhenIdsAreLookedForByTheirSlot_ThenOnlyATakenOneIsFound()
+    public void GivenAHandleThatWasRemoved_WhenHandlesAreLookedForByTheirSlot_ThenOnlyATakenOneIsFound()
     {
         var block = CreateTable(out var table);
         var first = table.Add(0);
         var second = table.Add(0);
         _ = table.Remove(first);
 
-        Assert.False(table.TryGetId(first.Slot, out var none));
+        Assert.False(table.TryGetHandle(first.Slot, out var none));
         Assert.True(none.IsNone);
-        Assert.True(table.TryGetId(second.Slot, out var found));
+        Assert.True(table.TryGetHandle(second.Slot, out var found));
         Assert.True(table.IsAlive(found));
         Assert.Equal(second.Generation, found.Generation);
         Memory.Allocator.Free(block);
     }
 
-    private static MemoryBlock CreateTable(out IdTable<long> table)
+    private static MemoryBlock CreateTable(out HandleTable<long> table)
     {
-        var block = Memory.Allocator.Allocate((int)IdTable<long>.GetSize(Capacity));
+        var block = Memory.Allocator.Allocate((int)HandleTable<long>.GetSize(Capacity));
         table = default;
         table.Initialize(block.Address, Capacity);
         return block;

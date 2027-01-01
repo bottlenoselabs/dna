@@ -155,13 +155,13 @@ internal static class AppKit
             Window = window,
             Layer = layer
         };
-        var id = Display.Windows.Add(state);
+        var handle = Display.Windows.Add(state);
         ObjectiveC.SendVoid(window, Selectors.Center);
         ObjectiveC.SendVoid(window, Selectors.MakeKeyAndOrderFront, 0);
         ObjectiveC.SendVoid(_application, Selectors.Activate);
-        UpdateWindow(ref Display.Windows.Get(id));
+        UpdateWindow(ref Display.Windows.Get(handle));
         ObjectiveC.PopAutoreleasePool(pool);
-        return new Window(id);
+        return new Window(handle);
     }
 
     public static void RefuseFullScreen(nint window)
@@ -187,14 +187,14 @@ internal static class AppKit
         }
     }
 
-    public static void DestroyWindow(Id<WindowState> id)
+    public static void DestroyWindow(Handle<WindowState> handle)
     {
-        ref var state = ref Display.Windows.Get(id);
+        ref var state = ref Display.Windows.Get(handle);
         ObjectiveC.SendVoid(state.Window, Selectors.SetDelegate, 0);
         ObjectiveC.SendVoid(state.Window, Selectors.Close);
         Objects.Release(state.Window);
         Objects.Release(state.Layer);
-        _ = Display.Windows.Remove(id);
+        _ = Display.Windows.Remove(handle);
     }
 
     private static bool HandleEvent(nint untilDate)

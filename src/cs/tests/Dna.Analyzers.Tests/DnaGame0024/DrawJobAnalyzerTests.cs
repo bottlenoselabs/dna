@@ -21,7 +21,7 @@ public sealed class DrawJobAnalyzerTests
     [InlineData("ArrayFrozen<Entity> _a;", "Entity")]
     [InlineData("ArrayFrozen<T> _a; struct T { Entity _b; }", "T._b")]
     [InlineData("T _a; struct T { U _b; } struct U { int _c; World D { get; } }", "U.D")]
-    [InlineData("S<int> _a; struct S<T> { Id<S<S<T>>> _b; World _c; }", "S._c")]
+    [InlineData("S<int> _a; struct S<T> { Handle<S<S<T>>> _b; World _c; }", "S._c")]
     [InlineData("unsafe World* _a;", "World")]
     public async Task GivenADrawJobWithAFieldForEntities_WhenTheCodeIsAnalyzed_ThenTheFieldIsAnError(string fields, string type)
     {
@@ -86,7 +86,7 @@ public sealed class DrawJobAnalyzerTests
     [InlineData("struct Drawing : IDrawJob { public void Draw(in DrawFrame frame) { var a = 1; a += C.Value; } } static class C { public static int Value { get => 1; set => _ = WorldList.Count; } }")]
     [InlineData("struct Drawing : IDrawJob { public void Draw(in DrawFrame frame) { C.Value = 1; } } static class C { public static int Value { get => WorldList.Count; set { } } }")]
     [InlineData("struct Drawing : IDrawJob { public void Draw(in DrawFrame frame) { _ = World.MaximumComponentCount; } }")]
-    [InlineData("struct Drawing : IDrawJob { S<int> _a;" + EmptyDraw + " struct S<T> { Id<S<S<T>>> _b; }")]
+    [InlineData("struct Drawing : IDrawJob { S<int> _a;" + EmptyDraw + " struct S<T> { Handle<S<S<T>>> _b; }")]
     [InlineData("interface IDrawJob { } struct Drawing : IDrawJob { World _world; }")]
     [InlineData("struct Drawing : IDrawJob { World _world; public void Draw(in DrawFrame frame) { } public struct World { } }")]
     public async Task GivenADrawJobThatUsesNoEntities_WhenTheCodeIsAnalyzed_ThenThereIsNoError(string code)

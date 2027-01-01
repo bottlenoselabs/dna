@@ -6,26 +6,26 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuCommands
 {
-    private readonly Id<GpuCommandPoolState> _id;
+    private readonly Handle<GpuCommandPoolState> _handle;
 
-    internal GpuCommands(Id<GpuCommandPoolState> id)
+    internal GpuCommands(Handle<GpuCommandPoolState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public MemoryAllocatorLinearGpu MemoryGpu => new(_id);
+    public MemoryAllocatorLinearGpu MemoryGpu => new(_handle);
 
     internal ref GpuCommandPoolState State
     {
         get
         {
-            if (!Gpu.CommandPools.IsAlive || !Gpu.CommandPools.Contains(_id))
+            if (!Gpu.CommandPools.IsAlive || !Gpu.CommandPools.Contains(_handle))
             {
                 Checks.Fail("GpuCommands were used after their GpuCommandPool was destroyed, or before they were begun."u8);
                 return ref Unsafe.NullRef<GpuCommandPoolState>();
             }
 
-            return ref Gpu.CommandPools.Get(_id);
+            return ref Gpu.CommandPools.Get(_handle);
         }
     }
 

@@ -52,7 +52,7 @@ public readonly struct ArrayBounded<T>
 
     public bool IsAlive => (IsOnStack || _allocator.IsAlive) && ArrayFunctions.IsAlive(_array, _generation);
 
-    private bool IsOnStack => _allocator.Id.IsNone;
+    private bool IsOnStack => _allocator.Handle.IsNone;
 
     [UnscopedRef]
     public ref T this[int index]

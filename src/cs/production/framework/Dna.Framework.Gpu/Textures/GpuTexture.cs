@@ -9,14 +9,14 @@ public readonly struct GpuTexture
 {
     internal const int BytesPerPixel = 4;
 
-    private readonly Id<GpuTextureState> _id;
+    private readonly Handle<GpuTextureState> _handle;
 
-    internal GpuTexture(Id<GpuTextureState> id)
+    internal GpuTexture(Handle<GpuTextureState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_id);
+    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
 
     public int Width => State.Width;
 
@@ -28,7 +28,7 @@ public readonly struct GpuTexture
 
     public GpuFormat Format => State.Format;
 
-    internal bool IsNone => _id.IsNone;
+    internal bool IsNone => _handle.IsNone;
 
     internal ref GpuTextureState State
     {
@@ -40,7 +40,7 @@ public readonly struct GpuTexture
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref Gpu.Textures.Get(_id);
+            return ref Gpu.Textures.Get(_handle);
         }
     }
 
@@ -114,7 +114,7 @@ public readonly struct GpuTexture
 
     public void Destroy()
     {
-        if (IsAlive && !State.IsSwapchain && Gpu.CheckInGame() && Gpu.Remove(Gpu.Textures, _id, out var state))
+        if (IsAlive && !State.IsSwapchain && Gpu.CheckInGame() && Gpu.Remove(Gpu.Textures, _handle, out var state))
         {
             GpuBackend.DestroyTexture(state);
         }

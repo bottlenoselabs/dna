@@ -358,7 +358,7 @@ public static partial class Memory
     {
         for (var id = MemoryRegistryFunctions.GetHighestAllocatorId(); id > 0; id--)
         {
-            if (!MemoryRegistryFunctions.TryGetAllocatorId(id, out var allocator))
+            if (!MemoryRegistryFunctions.TryGetAllocatorHandle(id, out var allocator))
             {
                 continue;
             }

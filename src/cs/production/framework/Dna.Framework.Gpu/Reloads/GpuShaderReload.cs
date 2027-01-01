@@ -8,8 +8,8 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct GpuShaderReload
 {
     public MemoryBlock Next;
-    public Id<GpuRenderPipelineState> RenderPipeline;
-    public Id<GpuComputePipelineState> ComputePipeline;
+    public Handle<GpuRenderPipelineState> RenderPipeline;
+    public Handle<GpuComputePipelineState> ComputePipeline;
     public MemoryBlock Texts;
     public int PathLength;
     public int FirstEntryPointLength;

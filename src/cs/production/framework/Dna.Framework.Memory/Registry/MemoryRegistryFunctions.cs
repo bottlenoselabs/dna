@@ -183,14 +183,14 @@ internal static class MemoryRegistryFunctions
         return ref SharedRegistry.ThreadAllocations[threadIndex];
     }
 
-    public static ref MemoryBudgetState GetBudget(IdTableId<MemoryBudgetState> id)
+    public static ref MemoryBudgetState GetBudget(TableHandle<MemoryBudgetState> handle)
     {
-        return ref RegistryState.Budgets.GetState(id.Slot);
+        return ref RegistryState.Budgets.GetState(handle.Slot);
     }
 
-    public static ref MemoryAllocatorState GetAllocator(IdTableId<MemoryAllocatorState> id)
+    public static ref MemoryAllocatorState GetAllocator(TableHandle<MemoryAllocatorState> handle)
     {
-        return ref RegistryState.Allocators.GetState(id.Slot);
+        return ref RegistryState.Allocators.GetState(handle.Slot);
     }
 
     public static ref MemoryAllocatorState GetAllocator(uint id)
@@ -198,9 +198,9 @@ internal static class MemoryRegistryFunctions
         return ref RegistryState.Allocators.GetState(id);
     }
 
-    public static bool TryGetAllocatorId(uint slot, out IdTableId<MemoryAllocatorState> id)
+    public static bool TryGetAllocatorHandle(uint slot, out TableHandle<MemoryAllocatorState> handle)
     {
-        return RegistryState.Allocators.TryGetId(slot, out id);
+        return RegistryState.Allocators.TryGetHandle(slot, out handle);
     }
 
     public static bool IsStateAlive()
@@ -208,14 +208,14 @@ internal static class MemoryRegistryFunctions
         return HasRegistry && Volatile.Read(ref RegistryState.GetState().IsAlive) != 0;
     }
 
-    public static bool IsAlive(IdTableId<MemoryBudgetState> id)
+    public static bool IsAlive(TableHandle<MemoryBudgetState> handle)
     {
-        return HasRegistry && RegistryState.Budgets.IsAlive(id);
+        return HasRegistry && RegistryState.Budgets.IsAlive(handle);
     }
 
-    public static bool IsAlive(IdTableId<MemoryAllocatorState> id)
+    public static bool IsAlive(TableHandle<MemoryAllocatorState> handle)
     {
-        return HasRegistry && RegistryState.Allocators.IsAlive(id);
+        return HasRegistry && RegistryState.Allocators.IsAlive(handle);
     }
 
     public static int AllocatorCapacity => HasRegistry ? (int)RegistryState.Allocators.Capacity : 0;
@@ -227,8 +227,8 @@ internal static class MemoryRegistryFunctions
         ref var sharedRegistry = ref SharedRegistry;
         ref var registry = ref RegistryState;
         Create(ref registry, allocatorCapacity, callSiteCapacity);
-        registry.Budgets.StartGenerationsAfter(sharedRegistry.LastIdGeneration);
-        registry.Allocators.StartGenerationsAfter(sharedRegistry.LastIdGeneration);
+        registry.Budgets.StartGenerationsAfter(sharedRegistry.LastHandleGeneration);
+        registry.Allocators.StartGenerationsAfter(sharedRegistry.LastHandleGeneration);
         _ = Interlocked.Increment(ref sharedRegistry.Generation);
         Volatile.Write(ref registry.GetState().IsAlive, 1);
     }
@@ -241,37 +241,37 @@ internal static class MemoryRegistryFunctions
         registry.Lock.Exit();
     }
 
-    public static IdTableId<MemoryBudgetState> AddBudget()
+    public static TableHandle<MemoryBudgetState> AddBudget()
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
-        var id = registry.Budgets.Add(default);
+        var handle = registry.Budgets.Add(default);
         registry.Lock.Exit();
-        return id;
+        return handle;
     }
 
-    public static void RemoveBudget(IdTableId<MemoryBudgetState> id)
+    public static void RemoveBudget(TableHandle<MemoryBudgetState> handle)
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
-        _ = registry.Budgets.Remove(id);
+        _ = registry.Budgets.Remove(handle);
         registry.Lock.Exit();
     }
 
-    public static IdTableId<MemoryAllocatorState> AddAllocator()
+    public static TableHandle<MemoryAllocatorState> AddAllocator()
     {
         ref var registry = ref RegistryState;
         registry.Lock.Enter();
-        var id = registry.Allocators.Add(default);
+        var handle = registry.Allocators.Add(default);
         registry.Lock.Exit();
-        return id;
+        return handle;
     }
 
-    public static void RemoveAllocator(IdTableId<MemoryAllocatorState> id)
+    public static void RemoveAllocator(TableHandle<MemoryAllocatorState> handle)
     {
-        MemoryStackFunctions.DestroyAll(id);
+        MemoryStackFunctions.DestroyAll(handle);
         ref var registry = ref RegistryState;
-        ref var state = ref GetAllocator(id);
+        ref var state = ref GetAllocator(handle);
         if (Volatile.Read(ref state.TrackedCount) > 0)
         {
             var isFromSystem = state.Source.IsNone;
@@ -279,7 +279,7 @@ internal static class MemoryRegistryFunctions
             {
                 ref var shard = ref registry.LiveBlocks[i];
                 shard.Lock.Enter();
-                _ = isFromSystem ? shard.FreeAll(id.Slot) : shard.RemoveAll(id.Slot);
+                _ = isFromSystem ? shard.FreeAll(handle.Slot) : shard.RemoveAll(handle.Slot);
                 shard.Lock.Exit();
             }
 
@@ -287,7 +287,7 @@ internal static class MemoryRegistryFunctions
         }
 
         registry.Lock.Enter();
-        _ = registry.Allocators.Remove(id);
+        _ = registry.Allocators.Remove(handle);
         registry.Lock.Exit();
     }
 
@@ -302,7 +302,7 @@ internal static class MemoryRegistryFunctions
             shard.Lock.Exit();
         }
 
-        SharedRegistry.LastIdGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
+        SharedRegistry.LastHandleGeneration = Math.Max(registry.Budgets.GetHighestGeneration(), registry.Allocators.GetHighestGeneration());
         var records = registry.State;
         registry = default;
         unsafe
@@ -427,8 +427,8 @@ internal static class MemoryRegistryFunctions
         int callSiteCapacity)
     {
         var budgetsOffset = AlignRecords((nuint)sizeof(MemoryState));
-        var allocatorsOffset = AlignRecords(budgetsOffset + IdTable<MemoryBudgetState>.GetSize(MaximumBudgetCount));
-        var callSitesOffset = AlignRecords(allocatorsOffset + IdTable<MemoryAllocatorState>.GetSize((uint)allocatorCapacity));
+        var allocatorsOffset = AlignRecords(budgetsOffset + HandleTable<MemoryBudgetState>.GetSize(MaximumBudgetCount));
+        var callSitesOffset = AlignRecords(allocatorsOffset + HandleTable<MemoryAllocatorState>.GetSize((uint)allocatorCapacity));
         var size = callSitesOffset + MemoryCallSites.GetSize(callSiteCapacity);
         unsafe
         {

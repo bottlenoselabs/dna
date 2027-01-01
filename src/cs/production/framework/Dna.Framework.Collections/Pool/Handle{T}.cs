@@ -4,10 +4,10 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public readonly struct Id<T> : IEquatable<Id<T>>, IHashKey<Id<T>>
+public readonly struct Handle<T> : IEquatable<Handle<T>>, IHashKey<Handle<T>>
     where T : unmanaged
 {
-    internal Id(uint pool, IdTableId<T> item)
+    internal Handle(uint pool, TableHandle<T> item)
     {
         Pool = pool;
         Item = item;
@@ -17,29 +17,29 @@ public readonly struct Id<T> : IEquatable<Id<T>>, IHashKey<Id<T>>
 
     internal uint Pool { get; }
 
-    internal IdTableId<T> Item { get; }
+    internal TableHandle<T> Item { get; }
 
-    public static bool operator ==(Id<T> left, Id<T> right)
+    public static bool operator ==(Handle<T> left, Handle<T> right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(Id<T> left, Id<T> right)
+    public static bool operator !=(Handle<T> left, Handle<T> right)
     {
         return !left.Equals(right);
     }
 
-    static bool IHashKey<Id<T>>.AreEqual(in Id<T> left, in Id<T> right)
+    static bool IHashKey<Handle<T>>.AreEqual(in Handle<T> left, in Handle<T> right)
     {
         return left.Equals(right);
     }
 
-    static ulong IHashKey<Id<T>>.GetHash(in Id<T> key)
+    static ulong IHashKey<Handle<T>>.GetHash(in Handle<T> key)
     {
         return ((ulong)key.Item.Generation << 32) | key.Item.Slot;
     }
 
-    public bool Equals(Id<T> other)
+    public bool Equals(Handle<T> other)
     {
         return Pool == other.Pool && Item == other.Item;
     }

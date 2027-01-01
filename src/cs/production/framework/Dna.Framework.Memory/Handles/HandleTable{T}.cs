@@ -3,10 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct IdTable<T>
+internal struct HandleTable<T>
     where T : unmanaged
 {
-    private IdSlot<T>* _slots;
+    private HandleSlot<T>* _slots;
     private uint _capacity;
     private uint _highestSlot;
     private uint _firstFreeSlot;
@@ -27,18 +27,18 @@ internal struct IdTable<T>
 
     public static nuint GetSize(uint capacity)
     {
-        return ((nuint)capacity + 1) * (nuint)sizeof(IdSlot<T>);
+        return ((nuint)capacity + 1) * (nuint)sizeof(HandleSlot<T>);
     }
 
     public void Initialize(byte* zeroedMemory, uint capacity)
     {
-        _slots = (IdSlot<T>*)zeroedMemory;
+        _slots = (HandleSlot<T>*)zeroedMemory;
         _capacity = capacity;
     }
 
     public void StartGenerationsAfter(uint generation)
     {
-        _firstGeneration = IdSlot<T>.IsTaken(generation) ? generation + 1 : generation;
+        _firstGeneration = HandleSlot<T>.IsTaken(generation) ? generation + 1 : generation;
     }
 
     public readonly uint GetHighestGeneration()
@@ -52,7 +52,7 @@ internal struct IdTable<T>
         return highest;
     }
 
-    public IdTableId<T> Add(in T state)
+    public TableHandle<T> Add(in T state)
     {
         var slotNumber = TakeSlot();
         if (slotNumber == 0)
@@ -64,26 +64,26 @@ internal struct IdTable<T>
         var generation = (slot.Generation == 0 ? _firstGeneration : slot.Generation) + 1;
         slot.State = state;
         Volatile.Write(ref slot.Generation, generation);
-        return new IdTableId<T>(slotNumber, generation);
+        return new TableHandle<T>(slotNumber, generation);
     }
 
-    public bool Remove(IdTableId<T> id)
+    public bool Remove(TableHandle<T> handle)
     {
-        if (!IsAlive(id))
+        if (!IsAlive(handle))
         {
             return false;
         }
 
-        ref var slot = ref GetSlot(id.Slot);
-        Volatile.Write(ref slot.Generation, id.Generation + 1);
+        ref var slot = ref GetSlot(handle.Slot);
+        Volatile.Write(ref slot.Generation, handle.Generation + 1);
         slot.NextFreeSlot = _firstFreeSlot;
-        _firstFreeSlot = id.Slot;
+        _firstFreeSlot = handle.Slot;
         return true;
     }
 
-    public readonly bool IsAlive(IdTableId<T> id)
+    public readonly bool IsAlive(TableHandle<T> handle)
     {
-        return !id.IsNone && id.Slot <= _capacity && Volatile.Read(ref GetSlot(id.Slot).Generation) == id.Generation;
+        return !handle.IsNone && handle.Slot <= _capacity && Volatile.Read(ref GetSlot(handle.Slot).Generation) == handle.Generation;
     }
 
     public readonly ref T GetState(uint slot)
@@ -91,11 +91,11 @@ internal struct IdTable<T>
         return ref GetSlot(slot).State;
     }
 
-    public readonly bool TryGetId(uint slot, out IdTableId<T> id)
+    public readonly bool TryGetHandle(uint slot, out TableHandle<T> handle)
     {
         var generation = Volatile.Read(ref GetSlot(slot).Generation);
-        var isTaken = IdSlot<T>.IsTaken(generation);
-        id = isTaken ? new IdTableId<T>(slot, generation) : default;
+        var isTaken = HandleSlot<T>.IsTaken(generation);
+        handle = isTaken ? new TableHandle<T>(slot, generation) : default;
         return isTaken;
     }
 
@@ -118,7 +118,7 @@ internal struct IdTable<T>
         return slot;
     }
 
-    private readonly ref IdSlot<T> GetSlot(uint slot)
+    private readonly ref HandleSlot<T> GetSlot(uint slot)
     {
         unsafe
         {

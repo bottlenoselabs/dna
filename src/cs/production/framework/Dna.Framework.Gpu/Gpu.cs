@@ -119,14 +119,14 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(Heaps, state);
-        if (id.IsNone)
+        var handle = Add(Heaps, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyHeap(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU heaps at most."u8, MaximumHeapCount);
         }
 
-        return new GpuHeap(id);
+        return new GpuHeap(handle);
     }
 
     public static Result<GpuTexture> CreateRenderTexture(
@@ -200,15 +200,15 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(RenderPipelines, state);
-        if (id.IsNone)
+        var handle = Add(RenderPipelines, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyRenderPipeline(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU render pipelines at most."u8, MaximumRenderPipelineCount);
         }
 
-        GpuShaderReloads.Add(options, id);
-        return new GpuRenderPipeline(id);
+        GpuShaderReloads.Add(options, handle);
+        return new GpuRenderPipeline(handle);
     }
 
     public static Result<GpuComputePipeline> CreateComputePipeline(scoped in GpuComputePipelineOptions options)
@@ -225,15 +225,15 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(ComputePipelines, state);
-        if (id.IsNone)
+        var handle = Add(ComputePipelines, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyComputePipeline(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU compute pipelines at most."u8, MaximumComputePipelineCount);
         }
 
-        GpuShaderReloads.Add(options, id);
-        return new GpuComputePipeline(id);
+        GpuShaderReloads.Add(options, handle);
+        return new GpuComputePipeline(handle);
     }
 
     public static Result<GpuSampler> CreateSampler(in GpuSamplerOptions options)
@@ -244,14 +244,14 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(Samplers, state);
-        if (id.IsNone)
+        var handle = Add(Samplers, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroySampler(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU samplers at most."u8, MaximumSamplerCount);
         }
 
-        return new GpuSampler(id);
+        return new GpuSampler(handle);
     }
 
     public static Result<GpuTimeline> CreateTimeline()
@@ -262,14 +262,14 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(Timelines, state);
-        if (id.IsNone)
+        var handle = Add(Timelines, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyTimeline(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU timelines at most."u8, MaximumTimelineCount);
         }
 
-        return new GpuTimeline(id);
+        return new GpuTimeline(handle);
     }
 
     public static Result<GpuCommandPool> CreateCommandPool()
@@ -305,15 +305,15 @@ public static class Gpu
 
         state.FrameMemory = frameMemory;
         state.FrameMemoryBytes = frameMemoryBytes;
-        var id = Add(CommandPools, state);
-        if (id.IsNone)
+        var handle = Add(CommandPools, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyCommandPool(state);
             frameMemory.Destroy();
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU command pools at most."u8, MaximumCommandPoolCount);
         }
 
-        return new GpuCommandPool(id);
+        return new GpuCommandPool(handle);
     }
 
     public static GpuSwapchainFrame Acquire(int width, int height)
@@ -337,13 +337,13 @@ public static class Gpu
             return default;
         }
 
-        var id = Add(Textures, state);
-        if (id.IsNone)
+        var handle = Add(Textures, state);
+        if (handle.IsNone)
         {
             GpuBackend.ReleaseFrame(state);
         }
 
-        return new GpuSwapchainFrame(id);
+        return new GpuSwapchainFrame(handle);
     }
 
     public static void Submit(
@@ -404,13 +404,13 @@ public static class Gpu
 
     internal static void Replace<T>(
         PoolBounded<T> pool,
-        Id<T> id,
+        Handle<T> handle,
         in T state,
         out T old)
         where T : unmanaged
     {
         _lock.Enter();
-        ref var current = ref pool.Get(id);
+        ref var current = ref pool.Get(handle);
         old = current;
         current = state;
         _lock.Exit();
@@ -418,16 +418,16 @@ public static class Gpu
 
     internal static bool Remove<T>(
         PoolBounded<T> pool,
-        Id<T> id,
+        Handle<T> handle,
         out T state)
         where T : unmanaged
     {
         _lock.Enter();
-        var isRemoved = pool.IsAlive && pool.Contains(id);
-        state = isRemoved ? pool.Get(id) : default;
+        var isRemoved = pool.IsAlive && pool.Contains(handle);
+        state = isRemoved ? pool.Get(handle) : default;
         if (isRemoved)
         {
-            _ = pool.Remove(id);
+            _ = pool.Remove(handle);
         }
 
         _lock.Exit();
@@ -494,23 +494,23 @@ public static class Gpu
             return created.Error;
         }
 
-        var id = Add(Textures, state);
-        if (id.IsNone)
+        var handle = Add(Textures, state);
+        if (handle.IsNone)
         {
             GpuBackend.DestroyTexture(state);
             return Error.Create(ErrorCode.OutOfRange, "There can be {0} GPU textures at most."u8, MaximumTextureCount);
         }
 
-        return new GpuTexture(id);
+        return new GpuTexture(handle);
     }
 
-    private static Id<T> Add<T>(PoolBounded<T> pool, in T state)
+    private static Handle<T> Add<T>(PoolBounded<T> pool, in T state)
         where T : unmanaged
     {
         _lock.Enter();
-        var id = pool.Add(state);
+        var handle = pool.Add(state);
         _lock.Exit();
-        return id;
+        return handle;
     }
 
     private static void Destroy()
@@ -546,7 +546,7 @@ public static class Gpu
         {
             foreach (var entry in CommandPools)
             {
-                new GpuCommandPool(entry.Id).Destroy();
+                new GpuCommandPool(entry.Handle).Destroy();
             }
         }
 
@@ -554,7 +554,7 @@ public static class Gpu
         {
             foreach (var entry in Timelines)
             {
-                new GpuTimeline(entry.Id).Destroy();
+                new GpuTimeline(entry.Handle).Destroy();
             }
         }
 
@@ -562,7 +562,7 @@ public static class Gpu
         {
             foreach (var entry in ComputePipelines)
             {
-                new GpuComputePipeline(entry.Id).Destroy();
+                new GpuComputePipeline(entry.Handle).Destroy();
             }
         }
 
@@ -570,7 +570,7 @@ public static class Gpu
         {
             foreach (var entry in RenderPipelines)
             {
-                new GpuRenderPipeline(entry.Id).Destroy();
+                new GpuRenderPipeline(entry.Handle).Destroy();
             }
         }
 
@@ -578,7 +578,7 @@ public static class Gpu
         {
             foreach (var entry in Samplers)
             {
-                new GpuSampler(entry.Id).Destroy();
+                new GpuSampler(entry.Handle).Destroy();
             }
         }
 
@@ -588,11 +588,11 @@ public static class Gpu
             {
                 if (entry.Value.IsSwapchain)
                 {
-                    new GpuSwapchainFrame(entry.Id).Release();
+                    new GpuSwapchainFrame(entry.Handle).Release();
                 }
                 else
                 {
-                    new GpuTexture(entry.Id).Destroy();
+                    new GpuTexture(entry.Handle).Destroy();
                 }
             }
         }
@@ -601,7 +601,7 @@ public static class Gpu
         {
             foreach (var entry in Heaps)
             {
-                new GpuHeap(entry.Id).Destroy();
+                new GpuHeap(entry.Handle).Destroy();
             }
         }
 

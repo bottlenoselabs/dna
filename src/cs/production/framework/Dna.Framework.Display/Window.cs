@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct Window
 {
-    private readonly Id<WindowState> _id;
+    private readonly Handle<WindowState> _handle;
 
-    internal Window(Id<WindowState> id)
+    internal Window(Handle<WindowState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => Display.Windows.IsAlive && Display.Windows.Contains(_id);
+    public bool IsAlive => Display.Windows.IsAlive && Display.Windows.Contains(_handle);
 
     public bool IsCloseRequested => Volatile.Read(ref State.IsCloseRequested);
 
@@ -34,7 +34,7 @@ public readonly struct Window
 
     internal int DisplayFrameRate => Volatile.Read(ref State.DisplayFrameRate);
 
-    internal nint Handle => State.Window;
+    internal nint SystemWindow => State.Window;
 
     internal nint SurfaceHandle => TargetPlatform.IsMacOS ? State.Layer : State.Window;
 
@@ -48,7 +48,7 @@ public readonly struct Window
                 return ref Unsafe.NullRef<WindowState>();
             }
 
-            return ref Display.Windows.Get(_id);
+            return ref Display.Windows.Get(_handle);
         }
     }
 

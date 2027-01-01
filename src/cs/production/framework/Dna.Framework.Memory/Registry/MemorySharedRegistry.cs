@@ -8,7 +8,7 @@ internal struct MemorySharedRegistry
     public MemoryRegistryState Records;
     public MemoryStacks MemoryStacks;
     public int Generation;
-    public uint LastIdGeneration;
+    public uint LastHandleGeneration;
     public MemoryLock StatesLock;
     public int StateCount;
     public MemorySharedStates States;

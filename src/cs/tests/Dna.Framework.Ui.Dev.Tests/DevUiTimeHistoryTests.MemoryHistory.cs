@@ -381,8 +381,8 @@ public sealed partial class DevUiTimeHistoryTests
     {
         InitializeOrSkip();
         ShowMemoryHistory();
-        ref var general = ref MemoryRegistryFunctions.GetBudget(Memory.GeneralBudget.Id);
-        ref var entities = ref MemoryRegistryFunctions.GetBudget(Memory.EntitiesBudget.Id);
+        ref var general = ref MemoryRegistryFunctions.GetBudget(Memory.GeneralBudget.Handle);
+        ref var entities = ref MemoryRegistryFunctions.GetBudget(Memory.EntitiesBudget.Handle);
         var (generalUsed, generalLimit, entitiesLimit) = (general.Allocated, general.Limit, entities.Limit);
         (general.Allocated, general.Limit, entities.Limit) = (0, 0, 0);
         SetJobsBudget(megabytes * Megabyte, 500 * Megabyte, megabytes * Megabyte);

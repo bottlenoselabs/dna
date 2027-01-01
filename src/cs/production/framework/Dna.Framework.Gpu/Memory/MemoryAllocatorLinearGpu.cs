@@ -9,11 +9,11 @@ public readonly struct MemoryAllocatorLinearGpu
     private const long Megabyte = 1024 * 1024;
     private const int ArrayAlignment = 256;
 
-    private readonly Id<GpuCommandPoolState> _commandPoolId;
+    private readonly Handle<GpuCommandPoolState> _commandPoolHandle;
 
-    internal MemoryAllocatorLinearGpu(Id<GpuCommandPoolState> commandPoolId)
+    internal MemoryAllocatorLinearGpu(Handle<GpuCommandPoolState> commandPoolHandle)
     {
-        _commandPoolId = commandPoolId;
+        _commandPoolHandle = commandPoolHandle;
     }
 
     public static long DefaultBytes => (TargetPlatform.IsBrowser ? 2 : 4) * Megabyte;
@@ -27,7 +27,7 @@ public readonly struct MemoryAllocatorLinearGpu
             return default;
         }
 
-        ref var state = ref new GpuCommands(_commandPoolId).State;
+        ref var state = ref new GpuCommands(_commandPoolHandle).State;
         var sizeBytes = (long)count * sizeof(T);
         var start = (long)MemoryAllocatorFunctions.AlignUp((nuint)state.FrameMemoryUsedBytes, ArrayAlignment);
         if (state.FrameMemoryBytes == 0 || start + sizeBytes > state.FrameMemoryBytes)

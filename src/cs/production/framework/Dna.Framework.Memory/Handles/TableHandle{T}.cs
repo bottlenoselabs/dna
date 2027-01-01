@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly struct IdTableId<T>(uint slot, uint generation) : IEquatable<IdTableId<T>>
+internal readonly struct TableHandle<T>(uint slot, uint generation) : IEquatable<TableHandle<T>>
     where T : unmanaged
 {
     public bool IsNone => Slot == 0;
@@ -12,17 +12,17 @@ internal readonly struct IdTableId<T>(uint slot, uint generation) : IEquatable<I
 
     public uint Generation { get; } = generation;
 
-    public static bool operator ==(IdTableId<T> left, IdTableId<T> right)
+    public static bool operator ==(TableHandle<T> left, TableHandle<T> right)
     {
         return left.Equals(right);
     }
 
-    public static bool operator !=(IdTableId<T> left, IdTableId<T> right)
+    public static bool operator !=(TableHandle<T> left, TableHandle<T> right)
     {
         return !left.Equals(right);
     }
 
-    public bool Equals(IdTableId<T> other)
+    public bool Equals(TableHandle<T> other)
     {
         return Slot == other.Slot && Generation == other.Generation;
     }

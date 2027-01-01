@@ -7,16 +7,16 @@ namespace bottlenoselabs.Dna.Framework;
 [NotState]
 public readonly struct Sound
 {
-    private readonly Id<SoundState> _id;
+    private readonly Handle<SoundState> _handle;
 
-    internal Sound(Id<SoundState> id)
+    internal Sound(Handle<SoundState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => Audio.IsAlive(_id);
+    public bool IsAlive => Audio.IsAlive(_handle);
 
-    internal Id<SoundState> Id => _id;
+    internal Handle<SoundState> Handle => _handle;
 
     public static Result<Sound> ReadFromFile(StringSpan path)
     {
@@ -35,6 +35,6 @@ public readonly struct Sound
 
     public void Destroy()
     {
-        Audio.DestroySound(_id);
+        Audio.DestroySound(_handle);
     }
 }

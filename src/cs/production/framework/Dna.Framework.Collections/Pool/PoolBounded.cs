@@ -12,7 +12,7 @@ public static class PoolBounded
         MemoryCallSite callSite = default)
         where T : unmanaged
     {
-        if (capacity < 1 || IdTable<T>.GetSize((uint)capacity) > int.MaxValue)
+        if (capacity < 1 || HandleTable<T>.GetSize((uint)capacity) > int.MaxValue)
         {
             Checks.Fail("A PoolBounded was asked for a capacity of {0} items at {1}."u8, capacity, callSite);
             return default;
@@ -24,7 +24,7 @@ public static class PoolBounded
             return default;
         }
 
-        var data = allocator.Allocate((int)IdTable<T>.GetSize((uint)capacity), MemoryAllocator.DefaultAlignment, callSite);
+        var data = allocator.Allocate((int)HandleTable<T>.GetSize((uint)capacity), MemoryAllocator.DefaultAlignment, callSite);
         if (data.IsEmpty)
         {
             allocator.Free(header, callSite);

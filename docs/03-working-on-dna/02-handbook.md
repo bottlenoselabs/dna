@@ -92,9 +92,9 @@ How people and AI tools work on DNA.
 
 - **API-7. Parameters in order:** what the call works on, what it's given, options, helpers such as the allocator, then `out` results.
 
-- **API-8. Plain words.** Name things for what they are: job, not `Task`; an id, `Id<T>`, not a handle; `…Frozen`, `…Bounded`, `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
+- **API-8. Plain words.** Name things for what they are: job, not `Task`; a handle, `Handle<T>`, finds an object while it's alive, and an id is only a number or a name; `…Frozen`, `…Bounded`, `…Fixed` or `…Dynamic` for collections; no `Native` prefix; `Gpu`, not `GPU`. The operating system's functions too: `GetModuleFilePath`, not Windows' `GetModuleFileName`. A game has folders, `FileFolder`, and the operating system has directories.
 
-- **API-9. Safe to use.** Games get spans, `ref` returns and ids. Pointers stay inside DNA Framework.
+- **API-9. Safe to use.** Games get spans, `ref` returns and handles. Pointers stay inside DNA Framework.
 
 - **API-10. Text is UTF-8,** never a C# string in game code. A function takes text as a `StringSpan`, and returns one when the text is kept elsewhere. [Paths](../02-making-a-game/06-files.md) use `/`, relative to the game's folder.
 

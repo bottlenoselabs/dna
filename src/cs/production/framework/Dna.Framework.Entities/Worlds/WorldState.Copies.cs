@@ -15,7 +15,7 @@ internal partial struct WorldState
         copy.Clear();
         var header = new WorldCopyHeader
         {
-            World = _allocator.Id,
+            World = _allocator.Handle,
             ProgressCount = _progressCount,
             FirstFree = _firstFree,
             EntityCount = _count,
@@ -66,7 +66,7 @@ internal partial struct WorldState
 
         var reader = new BytesReader(copy);
         var header = reader.Read<WorldCopyHeader>();
-        if (header.World != _allocator.Id)
+        if (header.World != _allocator.Handle)
         {
             Checks.Fail("A world was restored from a copy of another world."u8);
             return;
@@ -92,7 +92,7 @@ internal partial struct WorldState
 
     internal readonly bool IsIn(ReadOnlySpan<byte> copy)
     {
-        return !copy.IsEmpty && new BytesReader(copy).Read<WorldCopyHeader>().World == _allocator.Id;
+        return !copy.IsEmpty && new BytesReader(copy).Read<WorldCopyHeader>().World == _allocator.Handle;
     }
 
     private bool CheckCanCopy()

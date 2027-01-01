@@ -209,18 +209,18 @@ internal static class Win32
         {
             Window = window
         };
-        var id = Display.Windows.Add(state);
+        var handle = Display.Windows.Add(state);
         _wakeWindow = window;
         _ = User32.ShowWindow(window, ShowDefault);
-        UpdateWindow(ref Display.Windows.Get(id));
-        return new Window(id);
+        UpdateWindow(ref Display.Windows.Get(handle));
+        return new Window(handle);
     }
 
-    public static void DestroyWindow(Id<WindowState> id)
+    public static void DestroyWindow(Handle<WindowState> handle)
     {
-        ref var state = ref Display.Windows.Get(id);
+        ref var state = ref Display.Windows.Get(handle);
         var window = state.Window;
-        _ = Display.Windows.Remove(id);
+        _ = Display.Windows.Remove(handle);
         if (_wakeWindow == window)
         {
             _wakeWindow = 0;
@@ -324,9 +324,9 @@ internal static class Win32
         _ = User32.PostMessage(_wakeWindow, NullMessage, 0, 0);
     }
 
-    private static bool FindWindow(nint window, out Id<WindowState> id)
+    private static bool FindWindow(nint window, out Handle<WindowState> handle)
     {
-        id = default;
+        handle = default;
         if (!Display.Windows.IsAlive)
         {
             return false;
@@ -336,7 +336,7 @@ internal static class Win32
         {
             if (entry.Value.Window == window)
             {
-                id = entry.Id;
+                handle = entry.Handle;
                 return true;
             }
         }
@@ -411,7 +411,7 @@ internal static class Win32
         nint wParam,
         nint lParam)
     {
-        if (!FindWindow(window, out var id))
+        if (!FindWindow(window, out var handle))
         {
             return User32.CallDefaultProcedure(window, message, wParam, lParam);
         }
@@ -424,14 +424,14 @@ internal static class Win32
         switch (message)
         {
             case CloseMessage:
-                Volatile.Write(ref Display.Windows.Get(id).IsCloseRequested, true);
+                Volatile.Write(ref Display.Windows.Get(handle).IsCloseRequested, true);
                 return 0;
             case SizeMessage:
-                KeepMonitorCovered(Display.Windows.Get(id));
-                UpdateWindow(ref Display.Windows.Get(id));
+                KeepMonitorCovered(Display.Windows.Get(handle));
+                UpdateWindow(ref Display.Windows.Get(handle));
                 return 0;
-            case DpiChangedMessage or DisplayChangedMessage when Display.Windows.Get(id).IsFullScreen:
-                KeepMonitorCovered(Display.Windows.Get(id));
+            case DpiChangedMessage or DisplayChangedMessage when Display.Windows.Get(handle).IsFullScreen:
+                KeepMonitorCovered(Display.Windows.Get(handle));
                 return 0;
             case SystemKeyDownMessage when WindowsInput.IsFullScreenShortcut(wParam, lParam):
                 if (!WindowsInput.IsRepeated(lParam) && !Display.Settings.IsReplaying)

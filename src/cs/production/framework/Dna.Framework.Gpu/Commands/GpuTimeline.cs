@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuTimeline
 {
-    private readonly Id<GpuTimelineState> _id;
+    private readonly Handle<GpuTimelineState> _handle;
 
-    internal GpuTimeline(Id<GpuTimelineState> id)
+    internal GpuTimeline(Handle<GpuTimelineState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => Gpu.Timelines.IsAlive && Gpu.Timelines.Contains(_id);
+    public bool IsAlive => Gpu.Timelines.IsAlive && Gpu.Timelines.Contains(_handle);
 
     public ulong CompletedValue => GpuBackend.GetCompletedValue(ref State);
 
@@ -27,7 +27,7 @@ public readonly struct GpuTimeline
                 return ref Unsafe.NullRef<GpuTimelineState>();
             }
 
-            return ref Gpu.Timelines.Get(_id);
+            return ref Gpu.Timelines.Get(_handle);
         }
     }
 
@@ -38,7 +38,7 @@ public readonly struct GpuTimeline
 
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.Timelines, _id, out var state))
+        if (Gpu.Remove(Gpu.Timelines, _handle, out var state))
         {
             GpuBackend.DestroyTimeline(state);
         }

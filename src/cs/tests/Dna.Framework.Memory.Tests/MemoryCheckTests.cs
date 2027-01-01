@@ -80,7 +80,7 @@ public sealed class MemoryCheckTests : IDisposable
         var owner = Memory.CreateAllocator(Memory.GeneralBudget, "Owner"u8);
         var other = Memory.CreateAllocator(Memory.GeneralBudget, "Other"u8);
         var block = owner.Allocate(100);
-        var old = new MemoryBlock(block.Address, 100, other.Id.Slot);
+        var old = new MemoryBlock(block.Address, 100, other.Handle.Slot);
 
         other.Free(old);
         owner.Free(block);
@@ -137,7 +137,7 @@ public sealed class MemoryCheckTests : IDisposable
         var source = Memory.CreateAllocator(Memory.GeneralBudget, "Source"u8);
         first.Destroy();
         _ = Memory.CreatePool(source, "Second"u8, 32, 8);
-        Assert.Equal(source.Id.Slot, MemoryRegistryFunctions.GetHighestAllocatorId());
+        Assert.Equal(source.Handle.Slot, MemoryRegistryFunctions.GetHighestAllocatorId());
 
         Memory.Shutdown();
 
@@ -279,7 +279,7 @@ public sealed class MemoryCheckTests : IDisposable
         Assert.True(block.IsEmpty);
         Assert.False(destroyed.IsAlive);
         Assert.True(other.IsAlive);
-        Assert.Equal(destroyed.Id.Slot, other.Id.Slot);
+        Assert.Equal(destroyed.Handle.Slot, other.Handle.Slot);
         Assert.Equal(0, other.LiveCount);
         Assert.Contains("'Heap' couldn't get 16 bytes", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         heap.Destroy();

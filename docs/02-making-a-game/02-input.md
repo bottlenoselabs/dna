@@ -225,8 +225,8 @@ frame.End();
 ```
 
 - A [world](12-entities.md) adds all of its entities, components, tags, singletons and systems' fields, private ones too.
-- What isn't the game's state is marked with `[NotState]`, on a struct or a field: what's only drawn, what's read from a file or never changes, and what a system calculates again each time. A field with a pointer or an `Id<T>` has to be marked ([`DnaEntities0003`](../03-working-on-dna/03-compiler-rules.md#entity-rules)).
-- What's outside of the world is added as a value, or a span of values, of any unmanaged type. Add whole numbers, floats and vectors, not an `Id<T>`, or structs with gaps between their fields, whose bytes can differ when their values don't.
+- What isn't the game's state is marked with `[NotState]`, on a struct or a field: what's only drawn, what's read from a file or never changes, and what a system calculates again each time. A field with a pointer or a `Handle<T>` has to be marked ([`DnaEntities0003`](../03-working-on-dna/03-compiler-rules.md#entity-rules)).
+- What's outside of the world is added as a value, or a span of values, of any unmanaged type. Add whole numbers, floats and vectors, not a `Handle<T>`, or structs with gaps between their fields, whose bytes can differ when their values don't.
 - While the game replays, its hash is compared with the recording's at the end of each frame. If they differ, or if the game added nothing, the [log](07-logging.md) says which frame, and `App.Run` returns 1, so that a test or a CI job fails.
 - A recording without `State` lines, such as a written one, isn't checked.
 - When the game isn't recording or replaying, `AddToStateHash` does nothing, so it costs almost nothing to leave in.

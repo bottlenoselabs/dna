@@ -126,7 +126,7 @@ public sealed unsafe class DisplayFullScreenTests : IDisposable
         };
         Assert.False(Display.Initialize(options).IsError);
         _ = Display.PumpEvents();
-        return Display.Window.Handle;
+        return Display.Window.SystemWindow;
     }
 
     private static void Press(nint window, nint flags)

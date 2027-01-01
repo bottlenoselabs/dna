@@ -15,9 +15,9 @@ public sealed class MultiplayerRollbackTests : IDisposable
     private static readonly TimeSpan FrameTime = TimeSpan.FromSeconds(1.0 / 60);
     private static readonly TimeSpan PollTime = TimeSpan.FromMilliseconds(1);
 
-    private readonly Sound _soundOfStep = new(new Id<SoundState>(1, default));
-    private readonly Sound _soundOfHost = new(new Id<SoundState>(3, default));
-    private readonly Sound _soundOfMenu = new(new Id<SoundState>(2, default));
+    private readonly Sound _soundOfStep = new(new Handle<SoundState>(1, default));
+    private readonly Sound _soundOfHost = new(new Handle<SoundState>(3, default));
+    private readonly Sound _soundOfMenu = new(new Handle<SoundState>(2, default));
     private readonly World _hostWorld;
     private readonly World _clientWorld;
     private StepClock _hostClock = new(60);
@@ -82,7 +82,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         _ = PlayHostsNextStep();
 
         Assert.Equal(newCount, _newCount);
-        Assert.Contains(_soundOfMenu.Id, TakeSounds());
+        Assert.Contains(_soundOfMenu.Handle, TakeSounds());
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
     {
         PlayUntilGuessing();
         _noisyStep = _clientWorld.Get<TestSpeed>().Value + 3;
-        var heard = new List<Id<SoundState>>();
+        var heard = new List<Handle<SoundState>>();
         for (var i = 0; i < MostGuessedSteps / 4; i++)
         {
             _ = PlayClient(FrameTime);
@@ -103,7 +103,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
             heard.AddRange(TakeSounds());
         }
 
-        Assert.Single(heard, sound => sound == _soundOfHost.Id);
+        Assert.Single(heard, sound => sound == _soundOfHost.Handle);
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         _ = PlayClient(FrameTime * 1.5);
 
         Assert.InRange(_newCount - newCount, 1, 2);
-        Assert.Equal([_soundOfStep.Id], TakeSounds());
+        Assert.Equal([_soundOfStep.Handle], TakeSounds());
     }
 
     [Fact]
@@ -127,9 +127,9 @@ public sealed class MultiplayerRollbackTests : IDisposable
         _jumpStep = _hostWorld.Get<TestSpeed>().Value + 1;
         PlayHost();
 
-        var heard = new List<Id<SoundState>>();
+        var heard = new List<Handle<SoundState>>();
         var start = Stopwatch.GetTimestamp();
-        while (!heard.Contains(_soundOfHost.Id) && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
+        while (!heard.Contains(_soundOfHost.Handle) && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _ = PlayClient(TimeSpan.Zero);
             heard.AddRange(TakeSounds());
@@ -142,7 +142,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
             heard.AddRange(TakeSounds());
         }
 
-        Assert.Single(heard, sound => sound == _soundOfHost.Id);
+        Assert.Single(heard, sound => sound == _soundOfHost.Handle);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         PlayHost(2 * MostGuessedSteps);
 
         var expected = _hostWorld.Get<TestSpeed>().Value;
-        var heard = new List<Id<SoundState>>();
+        var heard = new List<Handle<SoundState>>();
         var start = Stopwatch.GetTimestamp();
         while (_clientWorld.Get<TestSpeed>().Value < expected && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
@@ -163,7 +163,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         }
 
         Assert.True(_clientWorld.Get<TestSpeed>().Value >= expected);
-        Assert.DoesNotContain(_soundOfHost.Id, heard);
+        Assert.DoesNotContain(_soundOfHost.Handle, heard);
     }
 
     [Fact]
@@ -175,7 +175,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         var stepCount = PlayHostsNextStep();
 
         Assert.True(stepCount > 1);
-        Assert.DoesNotContain(_soundOfHost.Id, TakeSounds());
+        Assert.DoesNotContain(_soundOfHost.Handle, TakeSounds());
     }
 
     [Fact]
@@ -186,16 +186,16 @@ public sealed class MultiplayerRollbackTests : IDisposable
         _ = PlayClient(FrameTime);
         _clientWorld.Get<SoundQueue>().Play(_soundOfHost);
         _ = PlayClient(FrameTime * 1.5);
-        Assert.Contains(_soundOfHost.Id, TakeSounds());
+        Assert.Contains(_soundOfHost.Handle, TakeSounds());
         _jumpStep = _hostWorld.Get<TestSpeed>().Value + 1;
         PlayHost();
 
-        var heard = new List<Id<SoundState>>();
+        var heard = new List<Handle<SoundState>>();
         var start = Stopwatch.GetTimestamp();
         while (heard.Count == 0 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _ = PlayClient(TimeSpan.Zero);
-            heard.AddRange(TakeSounds().Where(sound => sound == _soundOfHost.Id));
+            heard.AddRange(TakeSounds().Where(sound => sound == _soundOfHost.Handle));
         }
 
         Assert.NotEmpty(heard);
@@ -215,7 +215,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         _jumpStep = 1001;
         _ = PlayHostsNextStep();
 
-        Assert.Contains(_soundOfHost.Id, TakeSounds());
+        Assert.Contains(_soundOfHost.Handle, TakeSounds());
     }
 
     private void PlayUntilGuessing()
@@ -344,12 +344,12 @@ public sealed class MultiplayerRollbackTests : IDisposable
         return stepCount;
     }
 
-    private List<Id<SoundState>> TakeSounds()
+    private List<Handle<SoundState>> TakeSounds()
     {
-        var sounds = new List<Id<SoundState>>();
+        var sounds = new List<Handle<SoundState>>();
         while (_clientWorld.Get<SoundQueue>().TryTake(out var play))
         {
-            sounds.Add(play.Sound.Id);
+            sounds.Add(play.Sound.Handle);
         }
 
         return sounds;

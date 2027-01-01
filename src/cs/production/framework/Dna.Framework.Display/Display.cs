@@ -80,7 +80,7 @@ public static partial class Display
 
         foreach (var entry in Windows)
         {
-            DestroyWindow(entry.Id);
+            DestroyWindow(entry.Handle);
         }
 
         Window = default;
@@ -148,19 +148,19 @@ public static partial class Display
         return new Error(ErrorCode.NotSupported, "DNA can't open windows on Linux yet."u8);
     }
 
-    private static void DestroyWindow(Id<WindowState> id)
+    private static void DestroyWindow(Handle<WindowState> handle)
     {
         if (TargetPlatform.IsWindows)
         {
-            Win32.DestroyWindow(id);
+            Win32.DestroyWindow(handle);
         }
         else if (TargetPlatform.IsMacOS)
         {
-            AppKit.DestroyWindow(id);
+            AppKit.DestroyWindow(handle);
         }
         else if (TargetPlatform.IsBrowser)
         {
-            BrowserPage.DestroyWindow(id);
+            BrowserPage.DestroyWindow(handle);
         }
     }
 

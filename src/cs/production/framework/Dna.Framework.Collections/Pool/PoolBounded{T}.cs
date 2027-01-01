@@ -57,25 +57,25 @@ public readonly struct PoolBounded<T>
         }
     }
 
-    public bool Contains(Id<T> id)
+    public bool Contains(Handle<T> handle)
     {
         ref var items = ref State.Items;
-        return id.Pool == _generation && items.IsAlive(id.Item);
+        return handle.Pool == _generation && items.IsAlive(handle.Item);
     }
 
-    public ref T Get(Id<T> id)
+    public ref T Get(Handle<T> handle)
     {
         ref var items = ref State.Items;
-        if (id.Pool != _generation || !items.IsAlive(id.Item))
+        if (handle.Pool != _generation || !items.IsAlive(handle.Item))
         {
             Checks.Fail("A PoolBounded was asked for an item that it doesn't have: it was removed, or it's from another PoolBounded."u8);
             return ref Unsafe.NullRef<T>();
         }
 
-        return ref items.GetState(id.Item.Slot);
+        return ref items.GetState(handle.Item.Slot);
     }
 
-    public Id<T> Add(in T item)
+    public Handle<T> Add(in T item)
     {
         ref var state = ref State;
         var added = state.Items.Add(item);
@@ -86,13 +86,13 @@ public readonly struct PoolBounded<T>
         }
 
         state.Count++;
-        return new Id<T>(_generation, added);
+        return new Handle<T>(_generation, added);
     }
 
-    public bool Remove(Id<T> id)
+    public bool Remove(Handle<T> handle)
     {
         ref var state = ref State;
-        if (id.Pool != _generation || !state.Items.Remove(id.Item))
+        if (handle.Pool != _generation || !state.Items.Remove(handle.Item))
         {
             return false;
         }
@@ -106,7 +106,7 @@ public readonly struct PoolBounded<T>
     {
         foreach (var entry in this)
         {
-            _ = Remove(entry.Id);
+            _ = Remove(entry.Handle);
         }
     }
 
