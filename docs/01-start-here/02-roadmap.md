@@ -6,8 +6,6 @@ The lowest [level](01-getting-started.md#framework-and-engine) comes first, beca
 
 ## Now
 
-**DNA Framework's audio,** on Windows too ([#405](https://github.com/bottlenoselabs/dna/issues/405)).
-
 **Gamepads,** on a Mac and on Windows ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
 
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then hot reload, performance and memory, entities ([#430](https://github.com/bottlenoselabs/dna/issues/430)), the map editor, the game's code and music.
