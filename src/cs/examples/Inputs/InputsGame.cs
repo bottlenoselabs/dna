@@ -14,7 +14,7 @@ internal struct InputsGame : IApp
 
     public static int Run()
     {
-        var ui = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var ui = Ui.Initialize(GpuPixelFormat.Bgra8Srgb);
         if (ui.IsError)
         {
             Log.Error("{0}"u8, ui.Error);

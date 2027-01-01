@@ -39,7 +39,7 @@ internal struct Image
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true,
             Cull = GpuCull.Back
@@ -57,7 +57,7 @@ internal struct Image
             Shader = shader,
             VertexEntryPoint = "cloudsVertexMain"u8,
             FragmentEntryPoint = "cloudsFragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -75,7 +75,7 @@ internal struct Image
             Shader = shader,
             VertexEntryPoint = "windVertexMain"u8,
             FragmentEntryPoint = "windFragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -94,7 +94,7 @@ internal struct Image
             Shader = shader,
             VertexEntryPoint = "grazersVertexMain"u8,
             FragmentEntryPoint = "grazersFragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -109,7 +109,7 @@ internal struct Image
             return grazersPipelineResult.Error;
         }
 
-        var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuPixelFormat.Bgra8Srgb);
         if (ui.IsError)
         {
             grazersPipelineResult.Value.Destroy();

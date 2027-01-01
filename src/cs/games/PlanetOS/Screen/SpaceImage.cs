@@ -21,7 +21,7 @@ internal struct SpaceImage
             Shader = shader,
             VertexEntryPoint = "bodiesVertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true,
             Cull = GpuCull.Back
@@ -35,7 +35,7 @@ internal struct SpaceImage
 
         var orbitsOptions = new ShapeBatchOptions
         {
-            ColorFormat = GpuFormat.Bgra8Srgb,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater
         };
         var orbits = ShapeBatch.Create(orbitsOptions);

@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 public struct GpuSharedTextures
 {
     public const int Count = 6;
-    internal const GpuFormat Format = GpuFormat.Bgra8Srgb;
+    internal const GpuPixelFormat Format = GpuPixelFormat.Bgra8Srgb;
 
     private ArrayBounded<GpuTexture> _textures;
     private uint _port;

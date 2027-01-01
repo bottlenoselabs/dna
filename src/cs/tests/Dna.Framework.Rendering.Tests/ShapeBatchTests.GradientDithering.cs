@@ -8,11 +8,11 @@ public sealed partial class ShapeBatchTests
     private const float LargestErrorWithRoundedOpacity = 0.2f;
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm, false)]
-    [InlineData(GpuFormat.Rgba8Unorm, true)]
-    [InlineData(GpuFormat.Rgba8Srgb, false)]
-    [InlineData(GpuFormat.Rgba8Srgb, true)]
-    public void GivenAFaintGradient_WhenItIsDrawn_ThenItHasNoBands(GpuFormat format, bool isPath)
+    [InlineData(GpuPixelFormat.Rgba8Unorm, false)]
+    [InlineData(GpuPixelFormat.Rgba8Unorm, true)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb, false)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb, true)]
+    public void GivenAFaintGradient_WhenItIsDrawn_ThenItHasNoBands(GpuPixelFormat format, bool isPath)
     {
         InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
         var gradient = CreateFaintGradient(Size);
@@ -63,13 +63,13 @@ public sealed partial class ShapeBatchTests
     }
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm, 180, 0, 0.05f)]
-    [InlineData(GpuFormat.Rgba8Unorm, 255, 0, 0.05f)]
-    [InlineData(GpuFormat.Rgba8Unorm, 0, 255, 0.05f)]
-    [InlineData(GpuFormat.Rgba8Srgb, 180, 0, 0.15f)]
-    [InlineData(GpuFormat.Rgba8Srgb, 255, 0, 0.15f)]
+    [InlineData(GpuPixelFormat.Rgba8Unorm, 180, 0, 0.05f)]
+    [InlineData(GpuPixelFormat.Rgba8Unorm, 255, 0, 0.05f)]
+    [InlineData(GpuPixelFormat.Rgba8Unorm, 0, 255, 0.05f)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb, 180, 0, 0.15f)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb, 255, 0, 0.15f)]
     public void GivenAFaintSeeThroughGradient_WhenItIsDrawnOnAPlainColor_ThenItHasNoBands(
-        GpuFormat format,
+        GpuPixelFormat format,
         byte brightness,
         byte brightnessBehind,
         float largestError)
@@ -94,7 +94,7 @@ public sealed partial class ShapeBatchTests
         float GetExpected(int x)
         {
             var opacity = 14 / 255f * (1 - ((x + 0.5f) / Size));
-            var isSrgb = format == GpuFormat.Rgba8Srgb;
+            var isSrgb = format == GpuPixelFormat.Rgba8Srgb;
             var color = isSrgb ? gradient.StartColor.ToLinear().X : brightness / 255f;
             var colorBehind = isSrgb ? behind.ToLinear().X : brightnessBehind / 255f;
             var blended = (color * opacity) + (colorBehind * (1 - opacity));

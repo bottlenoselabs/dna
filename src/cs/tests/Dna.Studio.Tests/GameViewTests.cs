@@ -161,7 +161,7 @@ public sealed class GameViewTests : IDisposable
     {
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
         var workspace = new Workspace { GameRun = GameRun.Create() };
         Ui.BeginFrame(
@@ -185,7 +185,7 @@ public sealed class GameViewTests : IDisposable
     public void GivenAShownGame_WhenTakeControlIsClicked_ThenTheGameHasControlOfItsPicturesPixels()
     {
         CreateViewOrSkip();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
         var workspace = new Workspace { GameRun = GameRun.Create() };
         ref var run = ref workspace.GameRun;

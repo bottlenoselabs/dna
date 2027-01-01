@@ -10,7 +10,7 @@ public readonly struct GpuTextureOptions
 
     public int Height { get; init; }
 
-    public GpuFormat Format { get; init; }
+    public GpuPixelFormat Format { get; init; }
 
     public bool HasMipmaps { get; init; }
 

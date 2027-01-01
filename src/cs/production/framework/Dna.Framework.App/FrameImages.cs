@@ -25,7 +25,7 @@ internal struct FrameImages
     {
         images = default;
         var format = renderTarget.Format;
-        if (format is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Unorm or GpuFormat.Rgba8Srgb))
+        if (format is not (GpuPixelFormat.Bgra8Srgb or GpuPixelFormat.Rgba8Unorm or GpuPixelFormat.Rgba8Srgb))
         {
             return Error.Create(ErrorCode.NotSupported, "Images can only be written of 8-bit colors, and the game's images are {0}."u8, (int)format);
         }
@@ -75,7 +75,7 @@ internal struct FrameImages
             pixels.AsSpan(),
             width,
             height,
-            renderTarget.Format == GpuFormat.Bgra8Srgb,
+            renderTarget.Format == GpuPixelFormat.Bgra8Srgb,
             png.AsSpan());
         var writer = created.Value;
         var written = writer.Write(png.AsSpan()[..pngLength]);

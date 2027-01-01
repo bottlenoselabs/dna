@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 public struct GlowRenderer
 {
     public const float MaximumStrength = 4;
-    public const GpuFormat WorldFormat = GpuFormat.Rgba16Float;
+    public const GpuPixelFormat WorldFormat = GpuPixelFormat.Rgba16Float;
 
     private const int BlurredRowCount = 180;
 
@@ -20,11 +20,11 @@ public struct GlowRenderer
     private GpuTexture _glowing;
     private GpuTexture _blurredAcross;
     private GpuTexture _blurred;
-    private GpuFormat _colorFormat;
+    private GpuPixelFormat _colorFormat;
 
     public readonly bool IsAlive => _sampler.IsAlive;
 
-    public static Result<GlowRenderer> Create(GpuFormat colorFormat)
+    public static Result<GlowRenderer> Create(GpuPixelFormat colorFormat)
     {
         var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
         if (sampler.IsError)
@@ -137,7 +137,7 @@ public struct GlowRenderer
     private static Result<GpuRenderPipeline> CreatePipeline(
         GpuShader shader,
         StringSpan fragmentEntryPoint,
-        GpuFormat colorFormat,
+        GpuPixelFormat colorFormat,
         GpuBlend blend)
     {
         var options = new GpuRenderPipelineOptions

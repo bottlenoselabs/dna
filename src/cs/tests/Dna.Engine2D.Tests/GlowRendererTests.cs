@@ -305,9 +305,9 @@ public sealed class GlowRendererTests : IDisposable
         _pixels = DnaGpu.CreateHeap(BytesPerPixel).Value;
         _completion = DnaGpu.CreateTimeline().Value;
         _commandPool = DnaGpu.CreateCommandPool().Value;
-        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         _renderer = Renderer.Create(GlowRenderer.WorldFormat).Value;
-        _glowRenderer = GlowRenderer.Create(GpuFormat.Rgba8Unorm).Value;
+        _glowRenderer = GlowRenderer.Create(GpuPixelFormat.Rgba8Unorm).Value;
     }
 
     private Entity CreateSquare(uint color)
@@ -317,7 +317,7 @@ public sealed class GlowRendererTests : IDisposable
         {
             Width = 1,
             Height = 1,
-            Format = GpuFormat.Rgba8Unorm
+            Format = GpuPixelFormat.Rgba8Unorm
         };
         var image = DnaGpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();

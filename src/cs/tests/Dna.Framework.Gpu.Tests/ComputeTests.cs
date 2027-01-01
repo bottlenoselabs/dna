@@ -109,14 +109,14 @@ public sealed class ComputeTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var moveCorners = CreatePipeline("makeTriangle"u8, 3);
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
         var drawTriangle = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
@@ -147,18 +147,18 @@ public sealed class ComputeTests : IDisposable
         {
             Width = Size,
             Height = Size,
-            Format = GpuFormat.Rgba8Unorm,
+            Format = GpuPixelFormat.Rgba8Unorm,
             IsWrittenByShaders = true
         };
         var texture = Gpu.CreateTexture(textureOptions).Value;
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var shader = Shaders.Image;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
         var drawImage = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
@@ -197,7 +197,7 @@ public sealed class ComputeTests : IDisposable
         var pipeline = CreatePipeline("add"u8);
         var values = WriteValues();
         var arguments = WriteArguments(0, ValueCount, 1);
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
 
         var commands = _commandPool.Begin();
         commands.Compute(pipeline, arguments, -1);
@@ -301,7 +301,7 @@ public sealed class ComputeTests : IDisposable
         {
             Width = Size,
             Height = Size,
-            Format = GpuFormat.Rgba8Srgb,
+            Format = GpuPixelFormat.Rgba8Srgb,
             IsWrittenByShaders = true
         };
 

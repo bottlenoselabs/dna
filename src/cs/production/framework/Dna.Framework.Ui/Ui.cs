@@ -56,12 +56,12 @@ public static partial class Ui
 
     public static ref readonly UiColorSettings Colors => ref State.FrameSettings.Colors;
 
-    public static Result Initialize(GpuFormat colorFormat)
+    public static Result Initialize(GpuPixelFormat colorFormat)
     {
         return Initialize(colorFormat, default);
     }
 
-    public static Result Initialize(GpuFormat colorFormat, in UiOptions options)
+    public static Result Initialize(GpuPixelFormat colorFormat, in UiOptions options)
     {
         var maximumQuadCount = options.MaximumQuadCount == 0 ? DefaultMaximumQuadCount : options.MaximumQuadCount;
         if (maximumQuadCount is < 1 or > ShapeBatch.LargestMaximumCount)
@@ -113,7 +113,7 @@ public static partial class Ui
 
         state.Shapes = shapes.Value;
         state.Sampler = sampler.Value;
-        state.ConvertsToLinear = GpuFormatFunctions.TakesLinearColors(colorFormat);
+        state.ConvertsToLinear = GpuPixelFormatFunctions.TakesLinearColors(colorFormat);
         state.FrameCount = 0;
         state.IsFullLogged = false;
         InitializeInput();

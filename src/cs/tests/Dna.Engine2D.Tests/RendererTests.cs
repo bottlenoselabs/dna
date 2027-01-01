@@ -451,8 +451,8 @@ public sealed partial class RendererTests : IDisposable
         InitializeOrSkip(default);
         var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size / 2, Size) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(sprite);
-        var secondTarget = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var secondRenderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
+        var secondTarget = DnaGpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        var secondRenderer = Renderer.Create(GpuPixelFormat.Rgba8Unorm).Value;
         var camera = new Camera { Size = new Vector2(Size) };
         var secondCamera = new Camera
         {
@@ -492,7 +492,7 @@ public sealed partial class RendererTests : IDisposable
         var commands = _commandPool.Begin();
         for (var view = 0; view < targets.Length; view++)
         {
-            targets[view] = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+            targets[view] = DnaGpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
             var camera = new Camera
             {
                 Position = new Vector2(view - 1, 0),
@@ -720,7 +720,7 @@ public sealed partial class RendererTests : IDisposable
     {
         InitializeGpuOrSkip();
 
-        var result = Renderer.Create(GpuFormat.Rgba8Unorm, new RendererOptions { MaximumSpriteCount = -1 });
+        var result = Renderer.Create(GpuPixelFormat.Rgba8Unorm, new RendererOptions { MaximumSpriteCount = -1 });
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
@@ -730,7 +730,7 @@ public sealed partial class RendererTests : IDisposable
     public void WhenARendererIsDestroyedTwice_ThenItIsNotAlive()
     {
         InitializeGpuOrSkip();
-        var renderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
+        var renderer = Renderer.Create(GpuPixelFormat.Rgba8Unorm).Value;
         Assert.True(renderer.IsAlive);
         Assert.Equal(Renderer.DefaultMaximumSpriteCount, renderer.MaximumSpriteCount);
 
@@ -797,8 +797,8 @@ public sealed partial class RendererTests : IDisposable
         _pixels = DnaGpu.CreateHeap(HeapSize).Value;
         _completion = DnaGpu.CreateTimeline().Value;
         _commandPool = DnaGpu.CreateCommandPool().Value;
-        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _renderer = Renderer.Create(GpuFormat.Rgba8Unorm, options).Value;
+        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        _renderer = Renderer.Create(GpuPixelFormat.Rgba8Unorm, options).Value;
     }
 
     private GpuTexture CreateImage(uint color)
@@ -837,7 +837,7 @@ public sealed partial class RendererTests : IDisposable
         {
             Width = width,
             Height = height,
-            Format = GpuFormat.Rgba8Unorm
+            Format = GpuPixelFormat.Rgba8Unorm
         };
         var image = DnaGpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();

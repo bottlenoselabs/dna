@@ -728,7 +728,7 @@ public sealed partial class ShapeBatchTests
     {
         InitializeOrSkip(default);
         var countBefore = Gpu.RenderPipelines.Count;
-        var options = new ShapeBatchOptions { ColorFormat = GpuFormat.Rgba8Unorm };
+        var options = new ShapeBatchOptions { ColorFormat = GpuPixelFormat.Rgba8Unorm };
         var batch = ShapeBatch.Create(options).Value;
         var countWithBatch = Gpu.RenderPipelines.Count;
 

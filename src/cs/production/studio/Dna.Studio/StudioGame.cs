@@ -11,7 +11,7 @@ internal struct StudioGame : IApp
 
     public static int Run()
     {
-        var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var uiResult = Ui.Initialize(GpuPixelFormat.Bgra8Srgb);
         var widgetsResult = StudioUi.Initialize();
         if (uiResult.IsError || widgetsResult.IsError)
         {

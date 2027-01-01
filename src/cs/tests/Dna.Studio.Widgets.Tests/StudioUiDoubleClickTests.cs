@@ -130,7 +130,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
         Click(OnTheTitle);
         StudioUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
 
         _ = ShowWindow(StudioUiTestFrame.Time);
@@ -262,7 +262,7 @@ public sealed class StudioUiDoubleClickTests : IDisposable
         _ = ShowWindow(StudioUiTestFrame.Time);
         StudioUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
         _ = ShowWindow(StudioUiTestFrame.Time);
 

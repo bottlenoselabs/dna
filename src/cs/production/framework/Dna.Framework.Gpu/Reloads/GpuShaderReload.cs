@@ -14,7 +14,7 @@ internal struct GpuShaderReload
     public int PathLength;
     public int FirstEntryPointLength;
     public ulong Hash;
-    public GpuFormat ColorFormat;
+    public GpuPixelFormat ColorFormat;
     public GpuCompare DepthCompare;
     public bool IsDepthWritten;
     public GpuBlend Blend;

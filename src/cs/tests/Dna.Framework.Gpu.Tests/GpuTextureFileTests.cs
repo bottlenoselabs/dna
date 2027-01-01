@@ -39,7 +39,7 @@ public sealed class GpuTextureFileTests : IDisposable
 
         Assert.Equal(Width, texture.Width);
         Assert.Equal(Height, texture.Height);
-        Assert.Equal(GpuFormat.Rgba8Srgb, texture.Format);
+        Assert.Equal(GpuPixelFormat.Rgba8Srgb, texture.Format);
         AssertPixels(texture, 10);
     }
 
@@ -59,7 +59,7 @@ public sealed class GpuTextureFileTests : IDisposable
         {
             Width = Width,
             Height = Height,
-            Format = GpuFormat.Bgra8Srgb,
+            Format = GpuPixelFormat.Bgra8Srgb,
             HasMipmaps = hasMipmaps
         };
 

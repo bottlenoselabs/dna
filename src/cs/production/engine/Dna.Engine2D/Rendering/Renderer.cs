@@ -24,12 +24,12 @@ public partial struct Renderer
 
     public readonly int MaximumSpriteCount => _maximumSpriteCount;
 
-    public static Result<Renderer> Create(GpuFormat colorFormat)
+    public static Result<Renderer> Create(GpuPixelFormat colorFormat)
     {
         return Create(colorFormat, default);
     }
 
-    public static Result<Renderer> Create(GpuFormat colorFormat, in RendererOptions options)
+    public static Result<Renderer> Create(GpuPixelFormat colorFormat, in RendererOptions options)
     {
         var maximumSpriteCount = options.MaximumSpriteCount == 0 ? DefaultMaximumSpriteCount : options.MaximumSpriteCount;
         if (maximumSpriteCount is < 1 or > LargestMaximumSpriteCount)
@@ -128,7 +128,7 @@ public partial struct Renderer
 
         Gpu.WaitIdle();
         _depthTarget.Destroy();
-        _depthTarget = Gpu.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuFormat.Depth32Float).Value;
+        _depthTarget = Gpu.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuPixelFormat.Depth32Float).Value;
         return _depthTarget;
     }
 
@@ -188,7 +188,7 @@ public partial struct Renderer
 
     private static Result<GpuRenderPipeline> CreateBlendedPipeline(
         GpuShader shader,
-        GpuFormat colorFormat,
+        GpuPixelFormat colorFormat,
         GpuBlend blend)
     {
         var options = new GpuRenderPipelineOptions

@@ -120,7 +120,7 @@ public sealed class GameControlTests : IDisposable
     public void GivenAKeyAndAButtonHeldInStudio_WhenTheyAreLetGoInTheGame_ThenStudioLetsGoToo()
     {
         TakeControlOrSkip();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Ui.State.IsLeftAltDown = true;
         Ui.State.IsMouseDown = true;
         var button = new InputEvent

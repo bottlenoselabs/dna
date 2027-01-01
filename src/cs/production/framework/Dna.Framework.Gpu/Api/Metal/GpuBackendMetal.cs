@@ -60,7 +60,7 @@ internal static partial class GpuBackendMetal
     private static int _wantedDrawableCount;
     private static int _drawableWidth;
     private static int _drawableHeight;
-    private static GpuFormat _swapchainFormat;
+    private static GpuPixelFormat _swapchainFormat;
     private static MemoryLock _lock;
 
     public static Result Initialize(in GpuOptions options)
@@ -142,7 +142,7 @@ internal static partial class GpuBackendMetal
         bool isRenderTarget,
         ref GpuTextureState state)
     {
-        var isDepth = options.Format == GpuFormat.Depth32Float;
+        var isDepth = options.Format == GpuPixelFormat.Depth32Float;
         var storage = isRenderTarget && !isDepth ? SharedStorage : PrivateStorage;
         var usage = ShaderReadUsage;
         if (isDepth || isRenderTarget || options.HasMipmaps)
@@ -264,7 +264,7 @@ internal static partial class GpuBackendMetal
         Objects.Release(state.Sampler);
     }
 
-    public static Result PrepareMipmaps(GpuFormat format)
+    public static Result PrepareMipmaps(GpuPixelFormat format)
     {
         return Mipmaps.Prepare(format);
     }
@@ -738,7 +738,7 @@ internal static partial class GpuBackendMetal
 
     private static void AttachSwapchain(
         GpuSurface surface,
-        GpuFormat format)
+        GpuPixelFormat format)
     {
         _layer = surface.Handle;
         _swapchainFormat = format;
@@ -931,16 +931,16 @@ internal static partial class GpuBackendMetal
         };
     }
 
-    private static nint ToPixelFormat(GpuFormat format)
+    private static nint ToPixelFormat(GpuPixelFormat format)
     {
         return format switch
         {
-            GpuFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
-            GpuFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
-            GpuFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
-            GpuFormat.Rgba16Float => PixelFormatRgba16Float,
-            GpuFormat.Depth32Float => PixelFormatDepth32Float,
-            GpuFormat.None => 0,
+            GpuPixelFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
+            GpuPixelFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
+            GpuPixelFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
+            GpuPixelFormat.Rgba16Float => PixelFormatRgba16Float,
+            GpuPixelFormat.Depth32Float => PixelFormatDepth32Float,
+            GpuPixelFormat.None => 0,
             _ => 0
         };
     }

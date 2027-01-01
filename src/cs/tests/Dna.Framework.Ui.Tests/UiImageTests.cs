@@ -26,14 +26,14 @@ public sealed class UiImageTests : IDisposable
     }
 
     [Theory]
-    [InlineData((int)GpuFormat.Rgba8Srgb)]
-    [InlineData((int)GpuFormat.Rgba8Unorm)]
+    [InlineData((int)GpuPixelFormat.Rgba8Srgb)]
+    [InlineData((int)GpuPixelFormat.Rgba8Unorm)]
     public void WhenAnImageIsDrawn_ThenItsColorsAreTheSameInItsRectangle(int format)
     {
         InitializeOrSkip();
         var image = CreateImage(8, 8, static (x, _) => x < 4 ? Orange : Blue);
 
-        var pixels = Draw((GpuFormat)format, image, new Vector2(16, 8));
+        var pixels = Draw((GpuPixelFormat)format, image, new Vector2(16, 8));
 
         AssertColor(Orange, pixels, 9, 5);
         AssertColor(Orange, pixels, 13, 11);
@@ -53,7 +53,7 @@ public sealed class UiImageTests : IDisposable
         var blue = CreateImage(8, 8, static (_, _) => Blue);
 
         var pixels = Draw(
-            GpuFormat.Rgba8Srgb,
+            GpuPixelFormat.Rgba8Srgb,
             2,
             () =>
             {
@@ -105,7 +105,7 @@ public sealed class UiImageTests : IDisposable
         {
             Width = width,
             Height = height,
-            Format = GpuFormat.Rgba8Srgb
+            Format = GpuPixelFormat.Rgba8Srgb
         };
         var image = Gpu.CreateTexture(options).Value;
         Assert.False(GpuTexturePixels.Copy(pixels, image).IsError);
@@ -113,7 +113,7 @@ public sealed class UiImageTests : IDisposable
     }
 
     private static byte[] Draw(
-        GpuFormat format,
+        GpuPixelFormat format,
         GpuTexture image,
         Vector2 size)
     {
@@ -129,7 +129,7 @@ public sealed class UiImageTests : IDisposable
     }
 
     private static byte[] Draw(
-        GpuFormat format,
+        GpuPixelFormat format,
         int scale,
         Action draw)
     {

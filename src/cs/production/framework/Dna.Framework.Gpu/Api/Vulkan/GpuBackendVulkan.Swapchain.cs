@@ -20,7 +20,7 @@ internal static partial class GpuBackendVulkan
     private const int SuboptimalResult = 1000001003;
     private const int OutOfDateResult = -1000001004;
 
-    private static GpuFormat _swapchainFormat;
+    private static GpuPixelFormat _swapchainFormat;
     private static ulong _swapchain;
     private static ulong _swapchainCommandPool;
     private static uint _swapchainWidth;
@@ -188,7 +188,7 @@ internal static partial class GpuBackendVulkan
         }
     }
 
-    private static bool InitializeSwapchain(GpuFormat format, out Error error)
+    private static bool InitializeSwapchain(GpuPixelFormat format, out Error error)
     {
         error = default;
         _swapchainFormat = format;

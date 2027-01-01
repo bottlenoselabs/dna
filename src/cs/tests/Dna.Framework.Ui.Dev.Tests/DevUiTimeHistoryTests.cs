@@ -218,7 +218,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
 
         DevUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         RunFrame();
         RunFrame();
 
@@ -284,9 +284,9 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm, 0.8f)]
-    [InlineData(GpuFormat.Rgba8Srgb, 0.96f)]
-    public void WhenTheTimeHistoryIsDrawn_ThenAFifthOfTheGameIsSeenThroughItInEachColorFormat(GpuFormat format, float opacity)
+    [InlineData(GpuPixelFormat.Rgba8Unorm, 0.8f)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb, 0.96f)]
+    public void WhenTheTimeHistoryIsDrawn_ThenAFifthOfTheGameIsSeenThroughItInEachColorFormat(GpuPixelFormat format, float opacity)
     {
         InitializeOrSkip();
         DevUi.Shutdown();
@@ -325,7 +325,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         InitializeOrSkip();
         DevUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, new UiOptions { MaximumQuadCount = 300 }).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm, new UiOptions { MaximumQuadCount = 300 }).IsError);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
         OpenTimeHistory();
         RunFrame();
@@ -351,7 +351,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
 
         DevUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         OpenTimeHistory();
         RunFrame();
         RunFrame();
@@ -1819,7 +1819,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
 
         DevUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         RunFrameWithClock();
 
         Assert.True(_clock.IsPaused);
@@ -2326,7 +2326,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Profiler.SetWorkerCount(WorkerCount);
     }
 

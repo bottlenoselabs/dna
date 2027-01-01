@@ -31,12 +31,12 @@ public sealed class UiTextBlendTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var coverage = Draw(
-            GpuFormat.Rgba8Unorm,
+            GpuPixelFormat.Rgba8Unorm,
             WhiteColor,
             BlackColor);
 
         var drawn = Draw(
-            GpuFormat.Rgba8Srgb,
+            GpuPixelFormat.Rgba8Srgb,
             BlackColor,
             WhiteColor);
 
@@ -52,13 +52,13 @@ public sealed class UiTextBlendTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var coverage = Draw(
-            GpuFormat.Rgba8Unorm,
+            GpuPixelFormat.Rgba8Unorm,
             WhiteColor,
             BlackColor);
 
         var fill = UiColors.ToggleOn;
         var drawn = Draw(
-            GpuFormat.Rgba8Srgb,
+            GpuPixelFormat.Rgba8Srgb,
             UiColors.OnToggle,
             fill);
 
@@ -74,14 +74,14 @@ public sealed class UiTextBlendTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var coverage = Draw(
-            GpuFormat.Rgba8Unorm,
+            GpuPixelFormat.Rgba8Unorm,
             WhiteColor,
             BlackColor);
 
         foreach (var color in (Color[])[UiColors.TextMuted, UiColors.Success])
         {
             var drawn = Draw(
-                GpuFormat.Rgba8Srgb,
+                GpuPixelFormat.Rgba8Srgb,
                 color,
                 BlackColor);
 
@@ -99,12 +99,12 @@ public sealed class UiTextBlendTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip();
         var coverage = Draw(
-            GpuFormat.Rgba8Unorm,
+            GpuPixelFormat.Rgba8Unorm,
             WhiteColor,
             BlackColor);
 
         var drawn = Draw(
-            GpuFormat.Rgba8Unorm,
+            GpuPixelFormat.Rgba8Unorm,
             BlackColor,
             WhiteColor);
 
@@ -145,7 +145,7 @@ public sealed class UiTextBlendTests : IDisposable
     }
 
     private static byte[] Draw(
-        GpuFormat format,
+        GpuPixelFormat format,
         Color color,
         Color fill)
     {

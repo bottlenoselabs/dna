@@ -174,7 +174,7 @@ public sealed class GpuShaderReloadTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm,
+            ColorFormat = GpuPixelFormat.Rgba8Unorm,
             Cull = cull
         };
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;

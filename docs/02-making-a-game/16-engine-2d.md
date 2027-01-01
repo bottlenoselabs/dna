@@ -314,7 +314,7 @@ A sound in view is at full volume, toward its side of the image. Outside, it's q
 A `Renderer` draws a world's sprites and tile maps. Make one when the game starts, for the format of what it draws to, and destroy it when the GPU is done with it:
 
 ```csharp
-var renderer = Renderer.Create(GpuFormat.Bgra8Srgb).Value;
+var renderer = Renderer.Create(GpuPixelFormat.Bgra8Srgb).Value;
 
 if (frame.TryGetRenderTarget(out var renderTarget))
 {
@@ -372,7 +372,7 @@ A `GlowRenderer` draws the glow. The game draws the world in the `WorldPass` of 
 
 ```csharp
 var renderer = Renderer.Create(GlowRenderer.WorldFormat).Value;
-var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
+var glowRenderer = GlowRenderer.Create(GpuPixelFormat.Bgra8Srgb).Value;
 
 var worldDrawer = renderer.CreateFrameDrawer(world, camera, stepFraction, frame.MemoryCpu, frame.MemoryGpu);
 var glowDrawer = glowRenderer.CreateFrameDrawer(ref renderer, gameArea, skyColor);

@@ -13,7 +13,7 @@ internal struct DevUiGame : IApp
     {
         Keys.Clear();
         PausedFrames.Clear();
-        if (Ui.Initialize(GpuFormat.Rgba8Unorm).IsError)
+        if (Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError)
         {
             return 1;
         }

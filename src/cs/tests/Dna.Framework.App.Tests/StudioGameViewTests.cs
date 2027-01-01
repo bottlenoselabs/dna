@@ -130,7 +130,7 @@ public sealed class StudioGameViewTests : IDisposable
     [Fact(Timeout = MostMilliseconds)]
     public async Task GivenAGameWithAnotherFormat_WhenItIsShownInStudio_ThenItEndsWithoutAFrame()
     {
-        StartGameOrSkip(GpuFormat.Rgba8Srgb);
+        StartGameOrSkip(GpuPixelFormat.Rgba8Srgb);
 
         var output = await _game!.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
         await _game.WaitForExitAsync(TestContext.Current.CancellationToken);
@@ -139,7 +139,7 @@ public sealed class StudioGameViewTests : IDisposable
         Assert.Equal(1, _game.ExitCode);
     }
 
-    private void StartGameOrSkip(GpuFormat format, params string[] arguments)
+    private void StartGameOrSkip(GpuPixelFormat format, params string[] arguments)
     {
         _textures = StudioTextures.CreateOrSkip();
         var start = new ProcessStartInfo(Environment.ProcessPath!, ["--studio", "--studio-view", .. arguments])

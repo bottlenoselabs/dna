@@ -15,10 +15,10 @@ public sealed class ClearTests : IDisposable
     }
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm)]
-    [InlineData(GpuFormat.Rgba8Srgb)]
-    [InlineData(GpuFormat.Bgra8Srgb)]
-    public void GivenAColorOfAnyBytes_WhenATextureIsCleared_ThenItsPixelsHaveTheSameBytes(GpuFormat format)
+    [InlineData(GpuPixelFormat.Rgba8Unorm)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb)]
+    [InlineData(GpuPixelFormat.Bgra8Srgb)]
+    public void GivenAColorOfAnyBytes_WhenATextureIsCleared_ThenItsPixelsHaveTheSameBytes(GpuPixelFormat format)
     {
         TestGpu.SkipUnlessItDraws();
         var initialized = Gpu.Initialize(default);
@@ -49,7 +49,7 @@ public sealed class ClearTests : IDisposable
             var pixel = new byte[BytesPerPixel];
             targets[i].ReadPixels(pixel);
             var color = GetColor(i);
-            byte[] expected = format == GpuFormat.Bgra8Srgb ? [color.B, color.G, color.R, color.A] : [color.R, color.G, color.B, color.A];
+            byte[] expected = format == GpuPixelFormat.Bgra8Srgb ? [color.B, color.G, color.R, color.A] : [color.R, color.G, color.B, color.A];
             Assert.Equal(expected, pixel);
         }
     }

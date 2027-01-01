@@ -945,7 +945,7 @@ public static class App
     private static Result CreateRenderTextures(
         int width,
         int height,
-        GpuFormat format)
+        GpuPixelFormat format)
     {
         foreach (ref var frame in _frames.AsSpan())
         {

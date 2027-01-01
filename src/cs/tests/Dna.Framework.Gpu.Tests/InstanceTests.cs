@@ -152,14 +152,14 @@ public sealed class InstanceTests : IDisposable
         _heap = Gpu.CreateHeap(HeapSize).Value;
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var shader = Shaders.Instances;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
         _pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();

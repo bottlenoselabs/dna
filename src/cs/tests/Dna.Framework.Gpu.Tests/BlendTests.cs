@@ -25,7 +25,7 @@ public sealed class BlendTests : IDisposable
     [Fact]
     public void GivenAPipelineThatBlends_WhenItDraws_ThenItsColorIsMixedWithTheRenderTargetsByItsAlpha()
     {
-        var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.Alpha, HalfRed, Blue);
+        var pixel = DrawOver(GpuPixelFormat.Rgba8Unorm, GpuBlend.Alpha, HalfRed, Blue);
 
         Assert.InRange(pixel[0], 127, 128);
         Assert.Equal(0, pixel[1]);
@@ -36,7 +36,7 @@ public sealed class BlendTests : IDisposable
     [Fact]
     public void GivenAPipelineThatAdds_WhenItDraws_ThenItsColorIsAddedToTheRenderTargetsByItsAlpha()
     {
-        var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.Add, HalfRed, ClearBlue);
+        var pixel = DrawOver(GpuPixelFormat.Rgba8Unorm, GpuBlend.Add, HalfRed, ClearBlue);
 
         Assert.InRange(pixel[0], 127, 128);
         Assert.Equal(0, pixel[1]);
@@ -47,7 +47,7 @@ public sealed class BlendTests : IDisposable
     [Fact]
     public void GivenAPipelineThatDoesNotBlend_WhenItDraws_ThenItsColorReplacesTheRenderTargets()
     {
-        var pixel = DrawOver(GpuFormat.Rgba8Unorm, GpuBlend.None, HalfRed, Blue);
+        var pixel = DrawOver(GpuPixelFormat.Rgba8Unorm, GpuBlend.None, HalfRed, Blue);
 
         Assert.Equal(255, pixel[0]);
         Assert.Equal(0, pixel[1]);
@@ -58,7 +58,7 @@ public sealed class BlendTests : IDisposable
     [Fact]
     public void GivenAnSrgbRenderTarget_WhenHalfOfWhiteIsDrawnOverBlack_ThenItIsBrighterThanHalfGray()
     {
-        var pixel = DrawOver(GpuFormat.Rgba8Srgb, GpuBlend.Alpha, HalfWhite, Black);
+        var pixel = DrawOver(GpuPixelFormat.Rgba8Srgb, GpuBlend.Alpha, HalfWhite, Black);
 
         Assert.InRange(pixel[0], 187, 188);
         Assert.InRange(pixel[1], 187, 188);
@@ -67,7 +67,7 @@ public sealed class BlendTests : IDisposable
     }
 
     private static byte[] DrawOver(
-        GpuFormat format,
+        GpuPixelFormat format,
         GpuBlend blend,
         Vector4 color,
         Color clearColor)

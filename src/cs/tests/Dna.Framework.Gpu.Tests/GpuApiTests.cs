@@ -52,7 +52,7 @@ public sealed class GpuApiTests : IDisposable
 
     private static byte[] DrawAndRead()
     {
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var pool = Gpu.CreateCommandPool().Value;
         var completion = Gpu.CreateTimeline().Value;
         var renderPass = new GpuRenderPass

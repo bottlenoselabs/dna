@@ -201,7 +201,7 @@ public sealed class TileMapTests : IDisposable
         {
             Width = 64,
             Height = 48,
-            Format = GpuFormat.Rgba8Unorm
+            Format = GpuPixelFormat.Rgba8Unorm
         };
         _tileSet = DnaGpu.CreateTexture(textureOptions).Value;
     }

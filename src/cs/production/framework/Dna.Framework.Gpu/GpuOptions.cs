@@ -8,7 +8,7 @@ public readonly struct GpuOptions
 {
     public GpuSurface Surface { get; init; }
 
-    public GpuFormat SwapchainFormat { get; init; }
+    public GpuPixelFormat SwapchainFormat { get; init; }
 
     public bool IsWithoutGpu { get; init; }
 }

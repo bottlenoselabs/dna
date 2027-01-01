@@ -503,7 +503,7 @@ public sealed partial class DevUiTimeHistoryTests
 
         DevUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         RunFrame();
 
         Assert.Equal([0], ReadSampleSeconds());

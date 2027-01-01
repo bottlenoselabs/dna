@@ -25,7 +25,7 @@ public sealed class MemorySnapshotPanelTests : IDisposable
     {
         TestMemory.InitializeShared();
         Assert.False(Gpu.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
         _list = MemorySnapshotList.Create();
         _ = _list.Snapshots.Add(new MemorySnapshot { Number = 4 });

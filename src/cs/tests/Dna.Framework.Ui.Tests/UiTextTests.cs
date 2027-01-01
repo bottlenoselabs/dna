@@ -495,8 +495,8 @@ public sealed class UiTextTests : IDisposable
         Assert.False(initialized.IsError);
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        var ui = Ui.Initialize(GpuFormat.Rgba8Unorm);
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        var ui = Ui.Initialize(GpuPixelFormat.Rgba8Unorm);
         Assert.False(ui.IsError);
     }
 

@@ -59,7 +59,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         StudioUiTestFrame.Initialize(isDrawn: false);
         StudioUiTestFrame.Begin(Width * scale, Height * scale, scale);
         var pixels = StudioUi.PictureFramePixels;
-        var picture = Gpu.CreateRenderTexture((int)pixels.X, (int)pixels.Y, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture((int)pixels.X, (int)pixels.Y, GpuPixelFormat.Rgba8Srgb).Value;
 
         _ = Show(picture, StudioUiPictureState.Live);
 
@@ -112,7 +112,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     public void GivenAPicture_WhenItsControlButtonIsClicked_ThenControlIsOnlyTaken(bool hasControl, StudioUiPictureAction expected)
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
-        var picture = Gpu.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture(160, 90, GpuPixelFormat.Rgba8Srgb).Value;
         StudioUiTestFrame.Begin(Width, Height, 1);
         var actionAtFirst = Show(
             picture,
@@ -146,7 +146,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
         StudioUiPictureAction expected)
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
-        var picture = Gpu.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture(160, 90, GpuPixelFormat.Rgba8Srgb).Value;
         StudioUiTestFrame.Begin(Width, Height, 1);
         _ = Show(
             picture,
@@ -169,7 +169,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     public void WhenTheGameTakesControl_ThenTheFrameIsOutlinedAndItsPictureDoesNotMove()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
-        var picture = Gpu.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture(160, 90, GpuPixelFormat.Rgba8Srgb).Value;
         StudioUiTestFrame.Begin(Width, Height, 1);
         _ = Show(
             picture,
@@ -199,7 +199,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     public void WhenTheTitleIsLongerThanTheHeader_ThenItEndsBeforeTheControlButton()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
-        var picture = Gpu.CreateRenderTexture(160, 90, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture(160, 90, GpuPixelFormat.Rgba8Srgb).Value;
         StudioUiTestFrame.Begin(Width, Height, 1);
         Assert.True(StudioUi.BeginWindow("Game"u8, FillingOptions));
 
@@ -221,7 +221,7 @@ public sealed class StudioUiPictureFrameTests : IDisposable
     public void WhenACapturedFrameIsShown_ThenItsPictureKeepsItsShapeUnderTheHeaderAndTheNextWidgetIsBelow()
     {
         StudioUiTestFrame.Initialize(isDrawn: false);
-        var picture = Gpu.CreateRenderTexture(160, 80, GpuFormat.Rgba8Srgb).Value;
+        var picture = Gpu.CreateRenderTexture(160, 80, GpuPixelFormat.Rgba8Srgb).Value;
         StudioUiTestFrame.Begin(Width, Height, 1);
         Assert.True(StudioUi.BeginWindow("Test"u8, new StudioUiWindowOptions { Size = new Vector2(300, 280) }));
         var options = new StudioUiPictureFrameOptions

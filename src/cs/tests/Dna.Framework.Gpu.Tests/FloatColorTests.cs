@@ -26,7 +26,7 @@ public sealed class FloatColorTests : IDisposable
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         _heap = Gpu.CreateHeap(HeapSize).Value;
-        _colors = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba16Float).Value;
+        _colors = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba16Float).Value;
     }
 
     public void Dispose()
@@ -41,7 +41,7 @@ public sealed class FloatColorTests : IDisposable
         var brightRed = new Vector4(2, 0, 0, 1);
         var threeQuartersBlack = new Vector4(0, 0, 0, 0.75f);
 
-        var pixel = DrawAndShow(GpuFormat.Rgba16Float, brightRed, threeQuartersBlack);
+        var pixel = DrawAndShow(GpuPixelFormat.Rgba16Float, brightRed, threeQuartersBlack);
 
         Assert.InRange(pixel[0], 127, 128);
         Assert.Equal(0, pixel[1]);
@@ -50,7 +50,7 @@ public sealed class FloatColorTests : IDisposable
     [Fact]
     public void WhenItIsCleared_ThenTheClearColorIsLinear()
     {
-        var pixel = DrawAndShow(GpuFormat.Rgba16Float);
+        var pixel = DrawAndShow(GpuPixelFormat.Rgba16Float);
 
         Assert.InRange(pixel[0], 127, 129);
     }
@@ -58,7 +58,7 @@ public sealed class FloatColorTests : IDisposable
     [Fact]
     public void GivenAPipelineOfAnotherFormat_WhenItIsBound_ThenItsDrawsAreSkippedWithAProblem()
     {
-        var pixel = DrawAndShow(GpuFormat.Rgba8Unorm, Vector4.One);
+        var pixel = DrawAndShow(GpuPixelFormat.Rgba8Unorm, Vector4.One);
 
         Assert.InRange(pixel[0], 127, 129);
         _ = Assert.Single(LogMessages.Messages);
@@ -83,7 +83,7 @@ public sealed class FloatColorTests : IDisposable
         _ = Assert.Single(LogMessages.Messages);
     }
 
-    private static GpuRenderPipeline CreatePipeline(GpuShader shader, GpuFormat format)
+    private static GpuRenderPipeline CreatePipeline(GpuShader shader, GpuPixelFormat format)
     {
         var options = new GpuRenderPipelineOptions
         {
@@ -98,11 +98,11 @@ public sealed class FloatColorTests : IDisposable
         return pipeline;
     }
 
-    private byte[] DrawAndShow(GpuFormat triangleFormat, params ReadOnlySpan<Vector4> triangleColors)
+    private byte[] DrawAndShow(GpuPixelFormat triangleFormat, params ReadOnlySpan<Vector4> triangleColors)
     {
         var commandPool = Gpu.CreateCommandPool().Value;
         var completion = Gpu.CreateTimeline().Value;
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var commands = commandPool.Begin();
         var colorsPass = new GpuRenderPass
         {
@@ -130,7 +130,7 @@ public sealed class FloatColorTests : IDisposable
             Pixelated = Gpu.CreateSampler(default).Value.GpuId
         };
         commands.BeginRenderPass(new GpuRenderPass { ColorTarget = target });
-        commands.BindPipeline(CreatePipeline(Shaders.Image, GpuFormat.Rgba8Unorm));
+        commands.BindPipeline(CreatePipeline(Shaders.Image, GpuPixelFormat.Rgba8Unorm));
         commands.Draw(_heap.GpuAddressAt(ImageOffset), 3);
         commands.EndRenderPass();
         commands.End();

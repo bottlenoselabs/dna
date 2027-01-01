@@ -31,7 +31,7 @@ internal sealed class SharedShapeBatch : IDisposable
     public ShapeBatch GetEmpty(in ShapeBatchOptions options)
     {
         ref var shared = ref _shapes;
-        if (options.ColorFormat == GpuFormat.Rgba8Srgb)
+        if (options.ColorFormat == GpuPixelFormat.Rgba8Srgb)
         {
             shared = ref _srgbShapes;
         }

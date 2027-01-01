@@ -25,15 +25,15 @@ public sealed partial class ShapeBatchTests
         return gradients;
     }
 
-    public static TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuFormat> GetGradients()
+    public static TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuPixelFormat> GetGradients()
     {
-        var data = new TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuFormat>();
+        var data = new TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuPixelFormat>();
         foreach (var kind in Enum.GetValues<ShapeGradientKind>())
         {
             foreach (var repeat in Enum.GetValues<ShapeGradientRepeat>())
             {
-                data.Add(kind, repeat, GpuFormat.Rgba8Unorm);
-                data.Add(kind, repeat, GpuFormat.Rgba8Srgb);
+                data.Add(kind, repeat, GpuPixelFormat.Rgba8Unorm);
+                data.Add(kind, repeat, GpuPixelFormat.Rgba8Srgb);
             }
         }
 
@@ -57,7 +57,7 @@ public sealed partial class ShapeBatchTests
     public void GivenAGradient_WhenItIsDrawnInEachFormat_ThenEachPixelHasTheMeanOfTheColorsInIt(
         ShapeGradientKind kind,
         ShapeGradientRepeat repeat,
-        GpuFormat format)
+        GpuPixelFormat format)
     {
         InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
         var gradient = new ShapeGradientOptions

@@ -6,5 +6,5 @@ namespace bottlenoselabs.Dna.Framework;
 [ArrayFixed<GpuRenderPipeline>(Length)]
 internal partial struct MipmapPipelines
 {
-    public const int Length = (int)GpuFormat.Rgba8Srgb + 1;
+    public const int Length = (int)GpuPixelFormat.Rgba8Srgb + 1;
 }
