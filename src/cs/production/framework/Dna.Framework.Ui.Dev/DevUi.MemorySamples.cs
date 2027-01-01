@@ -63,7 +63,8 @@ public static partial class DevUi
             var second = items[i].Second;
             var step = second / samples.SecondsBetweenOld;
             var stepBefore = items[i - 1].Second / samples.SecondsBetweenOld;
-            if (second < firstRecentSecond && step == stepBefore)
+            var isMarked = items[i].SnapshotNumber > 0;
+            if (second < firstRecentSecond && step == stepBefore && !isMarked)
             {
                 items.RemoveAt(i);
             }

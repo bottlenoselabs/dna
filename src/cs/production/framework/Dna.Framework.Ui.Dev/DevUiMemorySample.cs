@@ -6,5 +6,6 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct DevUiMemorySample
 {
     public int Second;
+    public int SnapshotNumber;
     public DevUiMemoryAreas StackedBytes;
 }
