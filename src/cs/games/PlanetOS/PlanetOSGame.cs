@@ -44,7 +44,13 @@ internal struct PlanetOSGame : IApp
                     continue;
                 }
 
-                if (inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                var isPausing = inputEvent.Type switch
+                {
+                    InputEventType.KeyDown => inputEvent.Key == Key.Escape,
+                    InputEventType.GamepadButtonDown => inputEvent.GamepadButton == GamepadButton.Menu,
+                    _ => false
+                };
+                if (isPausing)
                 {
                     menus.Pause();
                     camera.LetGo();

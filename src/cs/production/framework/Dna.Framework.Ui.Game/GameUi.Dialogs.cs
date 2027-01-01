@@ -119,17 +119,17 @@ public static partial class GameUi
         var keyPosition = new Vector2(topLeft.X, box.Position.Y + keysTop);
         AddKey(
             ref keyPosition,
-            ChangeKeys,
+            GameUiAction.Change,
             "Choose"u8,
             Ui.Colors.TextMuted);
         AddKey(
             ref keyPosition,
-            ConfirmKey,
+            GameUiAction.Confirm,
             "Select"u8,
             Ui.Colors.TextMuted);
         AddKey(
             ref keyPosition,
-            BackKey,
+            GameUiAction.Back,
             cancel,
             Ui.Colors.TextMuted);
         if (isCancelled || isConfirmed)

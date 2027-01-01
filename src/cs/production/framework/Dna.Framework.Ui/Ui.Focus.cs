@@ -19,6 +19,7 @@ public static partial class Ui
         state.Focusable = default;
         state.IsFocusMovedSoon = false;
         state.IsFocusMoved = false;
+        state.IsRepeatIgnored = false;
         state.FocusArrows = UiFocusArrows.None;
         state.TabChangeSoon = UiTabChange.None;
         state.TabChange = UiTabChange.None;
@@ -61,6 +62,12 @@ public static partial class Ui
             ref state,
             key,
             true);
+        if (isRepeat && state.IsRepeatIgnored)
+        {
+            return IsModalShown(ref state);
+        }
+
+        state.IsRepeatIgnored = false;
         if (!isRepeat && TryCancelLayer(ref state, key))
         {
             return true;

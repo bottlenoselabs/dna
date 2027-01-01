@@ -14,18 +14,6 @@ public static partial class GameUi
     private const float KeyTextScale = 20f / 24;
     private const float PlatePadding = 16;
 
-    private static StringSpan MoveKeys => "↑↓"u8;
-
-    private static StringSpan ChangeKeys => "←→"u8;
-
-    private static StringSpan ConfirmKey => "Enter"u8;
-
-    private static StringSpan BackKey => "Esc"u8;
-
-    private static StringSpan PreviousKey => "Q"u8;
-
-    private static StringSpan NextKey => "E"u8;
-
     public static void KeyPrompt(
         Vector2 center,
         StringSpan key,
@@ -46,6 +34,7 @@ public static partial class GameUi
         AddKey(
             ref topLeft,
             key,
+            false,
             verb,
             Ui.Colors.Text);
         state.Scale = uiScale;
@@ -68,14 +57,53 @@ public static partial class GameUi
         return Math.Max(KeySize, textWidth + ((KeyPaddingX + KeyBorderWidth) * 2));
     }
 
+    internal static StringSpan GetKeyText(GameUiAction action)
+    {
+        var isGamepad = Ui.IsGamepadUsed;
+        return action switch
+        {
+            GameUiAction.Move => isGamepad ? "D-pad"u8 : "↑↓"u8,
+            GameUiAction.Change => "←→"u8,
+            GameUiAction.Confirm => isGamepad ? "A"u8 : "Enter"u8,
+            GameUiAction.Back => isGamepad ? "B"u8 : "Esc"u8,
+            GameUiAction.Previous => isGamepad ? "LB"u8 : "Q"u8,
+            _ => isGamepad ? "RB"u8 : "E"u8
+        };
+    }
+
+    private static bool IsRound(GameUiAction action)
+    {
+        return Ui.IsGamepadUsed && action is (GameUiAction.Confirm or GameUiAction.Back);
+    }
+
+    private static void AddKey(
+        ref Vector2 position,
+        GameUiAction action,
+        StringSpan verb,
+        Color color)
+    {
+        AddKey(
+            ref position,
+            GetKeyText(action),
+            IsRound(action),
+            verb,
+            color);
+    }
+
     private static void AddKey(
         ref Vector2 position,
         StringSpan key,
+        bool isRound,
         StringSpan verb,
         Color color)
     {
         var verbSize = Ui.MeasureText(verb, UiTextStyle.GameLabel);
-        var verbLeft = AddKeyCap(position, key, color) + KeyGap;
+        var keyWidth = AddKeyCap(
+            position,
+            key,
+            isRound,
+            color);
+        var verbLeft = keyWidth + KeyGap;
         Ui.AddText(
             position + new Vector2(verbLeft, (KeySize - verbSize.Y) / 2),
             verb,
@@ -87,6 +115,7 @@ public static partial class GameUi
     private static float AddKeyCap(
         Vector2 position,
         StringSpan key,
+        bool isRound,
         Color color)
     {
         var keySize = Ui.MeasureText(key, UiTextStyle.GameValue) * KeyTextScale;
@@ -97,7 +126,7 @@ public static partial class GameUi
         };
         var options = new UiRectangleOptions
         {
-            Corners = UiCorners.CreateRound(KeyRadius),
+            Corners = UiCorners.CreateRound(isRound ? KeySize / 2 : KeyRadius),
             BorderWidth = KeyBorderWidth,
             BorderColor = color
         };

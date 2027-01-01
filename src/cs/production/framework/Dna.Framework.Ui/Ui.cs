@@ -154,6 +154,7 @@ public static partial class Ui
         state.Scale = Math.Max(1, scale);
         state.Time += elapsedTime;
         state.ElapsedTime = elapsedTime;
+        RepeatGamepadKey(ref state);
         state.FrameCount++;
         state.Shapes.Clear();
         state.ShapeRuns.Clear();

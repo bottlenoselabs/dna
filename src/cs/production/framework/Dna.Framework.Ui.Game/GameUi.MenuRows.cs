@@ -105,24 +105,24 @@ public static partial class GameUi
         var keyPosition = new Vector2(screen.Margin.X, screen.Size.Y - screen.Margin.Y - KeySize);
         AddKey(
             ref keyPosition,
-            MoveKeys,
+            GameUiAction.Move,
             "Move"u8,
             Ui.Colors.Text);
         AddKey(
             ref keyPosition,
-            screen.IsFocusedRowChangeable ? ChangeKeys : ConfirmKey,
+            screen.IsFocusedRowChangeable ? GameUiAction.Change : GameUiAction.Confirm,
             screen.IsFocusedRowChangeable ? "Change"u8 : "Select"u8,
             Ui.Colors.Text);
         if (screen.HasTabs)
         {
             AddKey(
                 ref keyPosition,
-                PreviousKey,
+                GameUiAction.Previous,
                 "Previous"u8,
                 Ui.Colors.Text);
             AddKey(
                 ref keyPosition,
-                NextKey,
+                GameUiAction.Next,
                 "Next"u8,
                 Ui.Colors.Text);
         }
@@ -160,7 +160,7 @@ public static partial class GameUi
             options,
             false,
             out var row,
-            out _,
+            out var id,
             out var isFocused,
             out var isPressed))
         {
@@ -169,6 +169,7 @@ public static partial class GameUi
 
         if (options.OpensScreen)
         {
+            isPressed |= GetArrows(ref Ui.State, id) > 0;
             AddChevron(
                 row.Position.X + row.Size.X - RowValueRight - ChevronSize,
                 row,
@@ -527,7 +528,7 @@ public static partial class GameUi
         var topLeft = keyPosition;
         AddKey(
             ref keyPosition,
-            BackKey,
+            GameUiAction.Back,
             label,
             Ui.Colors.Text);
         if (IsUnderDialog(ref state))
