@@ -34,6 +34,7 @@ internal static partial class GpuBackendMetal
     private const nint PixelFormatBgra8Srgb = 81;
     private const nint PixelFormatRgba8Unorm = 70;
     private const nint PixelFormatRgba8Srgb = 71;
+    private const nint PixelFormatRgba16Float = 115;
     private const nint PixelFormatDepth32Float = 252;
     private const nint LoadActionClear = 2;
     private const nint StoreActionDontCare = 0;
@@ -937,6 +938,7 @@ internal static partial class GpuBackendMetal
             GpuFormat.Bgra8Srgb => PixelFormatBgra8Srgb,
             GpuFormat.Rgba8Unorm => PixelFormatRgba8Unorm,
             GpuFormat.Rgba8Srgb => PixelFormatRgba8Srgb,
+            GpuFormat.Rgba16Float => PixelFormatRgba16Float,
             GpuFormat.Depth32Float => PixelFormatDepth32Float,
             GpuFormat.None => 0,
             _ => 0

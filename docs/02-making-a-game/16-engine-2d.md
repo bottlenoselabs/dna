@@ -371,6 +371,7 @@ var lamp = world.CreateEntity()
 A `GlowRenderer` draws the glow. The game draws the world in the `WorldPass` of its drawer, which then draws the world and the glow to the image:
 
 ```csharp
+var renderer = Renderer.Create(GlowRenderer.WorldFormat).Value;
 var glowRenderer = GlowRenderer.Create(GpuFormat.Bgra8Srgb).Value;
 
 var worldDrawer = renderer.CreateFrameDrawer(world, camera, stepFraction, frame.MemoryCpu, frame.MemoryGpu);
@@ -387,6 +388,7 @@ glowDrawer.Draw(commands, worldDrawer);
 commands.EndRenderPass();
 ```
 
+- **`GlowRenderer.WorldFormat`** is the `ColorFormat` of everything drawn in the `WorldPass`. It keeps light brighter than white.
 - **`Strength`** is from 0, for none, to `GlowRenderer.MaximumStrength`, 4.
 - **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
 - **The glow's `CreateFrameDrawer`** takes the part of the image that shows the world, such as `GpuViewport.Create(renderTarget)`.

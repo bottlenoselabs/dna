@@ -97,6 +97,12 @@ public readonly struct GpuTexture
     public void ReadPixels(Span<byte> destination)
     {
         ref var state = ref State;
+        if (state.Format == GpuFormat.Rgba16Float)
+        {
+            Checks.Fail("ReadPixels doesn't work with GpuFormat.Rgba16Float: draw the texture to one with 8 bits a color, and read that."u8);
+            return;
+        }
+
         var length = (long)state.Width * state.Height * BytesPerPixel;
         if (destination.Length < length)
         {

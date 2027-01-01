@@ -20,6 +20,7 @@ public sealed class GlowRendererTests : IDisposable
     private const uint Gray = 0xFF606060;
     private const uint Red = 0xFF0000FF;
     private const uint HalfWhite = 0x80FFFFFF;
+    private const uint HalfBlack = 0x7F000000;
 
     private readonly World _world;
     private readonly MemoryStack _stack;
@@ -224,6 +225,21 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
+    public void GivenTwoLightsUnderADarkGlass_WhenTheyAreDrawn_ThenTheirLightAboveWhiteIsKept()
+    {
+        InitializeOrSkip();
+        CreateSquare(White).Get<Sprite>().Blend = GpuBlend.Add;
+        CreateSquare(White).Get<Sprite>().Blend = GpuBlend.Add;
+        var glass = CreateSquare(HalfBlack);
+        glass.Get<Sprite>().Blend = GpuBlend.Alpha;
+        glass.Get<Transform>().Depth = 1;
+
+        var pixels = Draw();
+
+        Assert.Equal(byte.MaxValue, RedAt(pixels, Middle, Middle));
+    }
+
+    [Fact]
     public void WhenTheWorldPassIsAskedFor_ThenItsTargetIsAsLargeAsTheAreaAndKeptUntilTheAreaChanges()
     {
         InitializeOrSkip();
@@ -290,7 +306,7 @@ public sealed class GlowRendererTests : IDisposable
         _completion = DnaGpu.CreateTimeline().Value;
         _commandPool = DnaGpu.CreateCommandPool().Value;
         _target = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _renderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
+        _renderer = Renderer.Create(GlowRenderer.WorldFormat).Value;
         _glowRenderer = GlowRenderer.Create(GpuFormat.Rgba8Unorm).Value;
     }
 

@@ -65,9 +65,9 @@ internal static partial class GpuBackendWeb
 
     public static Result CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, ref GpuRenderPipelineState state)
     {
-        if (options.ColorFormat != GpuFormat.Bgra8Srgb)
+        if (options.ColorFormat is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba16Float))
         {
-            return new Error(ErrorCode.NotSupported, "With WebGPU, a pipeline can only draw to Bgra8Srgb yet."u8);
+            return new Error(ErrorCode.NotSupported, "With WebGPU, a pipeline can only draw to Bgra8Srgb or Rgba16Float yet."u8);
         }
 
         state.Pipeline = CreateRenderPipeline(options, false);
@@ -304,6 +304,7 @@ internal static partial class GpuBackendWeb
                     options.VertexEntryPoint.Length,
                     fragmentStart,
                     options.FragmentEntryPoint.Length,
+                    (int)options.ColorFormat,
                     (int)options.Blend,
                     (int)options.Cull,
                     hasDepthTarget ? 1 : 0,

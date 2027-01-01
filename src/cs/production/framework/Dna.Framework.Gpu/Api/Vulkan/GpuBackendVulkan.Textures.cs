@@ -13,6 +13,7 @@ internal static partial class GpuBackendVulkan
     private const uint FormatRgba8Unorm = 37;
     private const uint FormatRgba8Srgb = 43;
     private const uint FormatBgra8Srgb = 50;
+    private const uint FormatRgba16Float = 97;
     private const uint Image2D = 1;
     private const uint View2D = 1;
     private const uint DepthAspect = 2;
@@ -352,6 +353,7 @@ internal static partial class GpuBackendVulkan
             GpuFormat.Bgra8Srgb => FormatBgra8Srgb,
             GpuFormat.Rgba8Unorm => FormatRgba8Unorm,
             GpuFormat.Rgba8Srgb => FormatRgba8Srgb,
+            GpuFormat.Rgba16Float => FormatRgba16Float,
             GpuFormat.Depth32Float => FormatDepth32Float,
             GpuFormat.None => 0,
             _ => 0

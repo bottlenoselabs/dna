@@ -13,11 +13,11 @@ var appOptions = new AppOptions
     FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60),
     Memory = new MemoryOptions
     {
-        Size = 256 * MemoryOptions.Megabyte,
+        Size = 290 * MemoryOptions.Megabyte,
         GeneralBudget = 24 * MemoryOptions.Megabyte,
         EntitiesBudget = 8 * MemoryOptions.Megabyte,
         JobsBudget = 2 * MemoryOptions.Megabyte,
-        GpuBudget = 216 * MemoryOptions.Megabyte
+        GpuBudget = 250 * MemoryOptions.Megabyte
     }
 };
 return App.Run<ArenaOSGame>(appOptions);

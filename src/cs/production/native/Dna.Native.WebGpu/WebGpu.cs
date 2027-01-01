@@ -69,6 +69,7 @@ internal static partial class WebGpu
         int vertexEntryPointLength,
         byte* fragmentEntryPoint,
         int fragmentEntryPointLength,
+        int colorFormat,
         int blend,
         int cull,
         int hasDepthTarget,

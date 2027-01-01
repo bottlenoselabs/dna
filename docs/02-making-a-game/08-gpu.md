@@ -146,7 +146,7 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
   - `Wrap` is `Clamp`, `Repeat` or `Mirror`.
 - **A texture from a file:** `GpuTexture.ReadFromFile("characters/player.texture"u8)` makes one from an image that [Assetyard cooked](09-assets.md#raw-and-cooked), with its pixels and without mipmaps.
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
-- **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
+- **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask. A render texture can have `Rgba16Float`, which keeps colors brighter than white and takes twice the memory. It's only drawn to and sampled.
 - **Mipmaps** are smaller versions of an image, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
 - **Render textures,** from `Gpu.CreateRenderTexture`, have a `GpuId` too. Draw to one in a render pass, then sample it in a later one. A swapchain frame's `RenderTarget` is only for drawing to.
 - **Waiting:** the GPU finishes copies and mipmaps before later draws sample the texture, and finishes drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
@@ -221,7 +221,7 @@ var shadowPass = new GpuRenderPass
 };
 ```
 
-- **A pipeline without a `ColorFormat`** only draws depth, and doesn't need a `FragmentEntryPoint`. It can only be bound in a render pass without a `ColorTarget`, and a pipeline with a `ColorFormat` only in one with a `ColorTarget`. Otherwise its draws are skipped, and the log says why.
+- **A pipeline without a `ColorFormat`** only draws depth, and doesn't need a `FragmentEntryPoint`. It can only be bound in a render pass without a `ColorTarget`, and a pipeline with a `ColorFormat` only in one whose `ColorTarget` has that format. Otherwise its draws are skipped, and the log says why.
 - **A render pass without a `ColorTarget`** has to set `IsDepthKept`, or the log says that its depth is lost.
 - **A later render pass** finds where each pixel is in the light's view, and compares its depth with the shadow map's through a sampler with a `DepthCompare`. In the shader, the sampler is a `SamplerComparisonState.Handle`:
 
@@ -407,7 +407,7 @@ A game uses its platform's graphics API, or `None` when it's started with `--no-
 - **`Metal`** is for macOS. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
 - **`WebGpu`** is for a browser (`-p:ZeroTarget=wasm`). A shader's arguments have to start at a multiple of 256 bytes.
-  - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb` or `Depth32Float`.
+  - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb`, `Rgba16Float` or `Depth32Float`.
   - A shader can read one depth texture: the last one that was kept with `IsDepthKept`.
   - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
 - **`None`** is a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.

@@ -93,6 +93,18 @@ public sealed class GpuSurfaceTests : IDisposable
         Assert.Equal((width, height), size);
     }
 
+    [Fact]
+    public void WhenTheSwapchainsFormatIsRgba16Float_ThenItIsAnError()
+    {
+        var options = new GpuOptions
+        {
+            SwapchainFormat = GpuFormat.Rgba16Float,
+            IsWithoutGpu = true
+        };
+
+        Assert.Equal(ErrorCode.NotSupported, Gpu.Initialize(options).Error.Code);
+    }
+
     private static void InitializeWithoutAGpu(GpuSurface surface)
     {
         var options = new GpuOptions

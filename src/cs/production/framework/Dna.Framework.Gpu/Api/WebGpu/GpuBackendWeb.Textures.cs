@@ -35,9 +35,9 @@ internal static partial class GpuBackendWeb
             return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy and draw to textures yet, not compute to them."u8);
         }
 
-        if (isRenderTarget && options.Format != GpuFormat.Bgra8Srgb)
+        if (isRenderTarget && options.Format is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba16Float))
         {
-            return new Error(ErrorCode.NotSupported, "With WebGPU, a texture to draw to can only be Bgra8Srgb or Depth32Float yet."u8);
+            return new Error(ErrorCode.NotSupported, "With WebGPU, a texture to draw to can only be Bgra8Srgb, Rgba16Float or Depth32Float yet."u8);
         }
 
         if (_textureCount == MaximumTextureCount)

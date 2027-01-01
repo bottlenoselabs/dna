@@ -5,7 +5,7 @@ const argumentsBindingSize = 4096;
 const copyRowAlignment = 256;
 const textureCount = 15;
 const samplerCount = 4;
-const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb"];
+const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb", "rgba16float"];
 const depthFormat = "depth32float";
 const compares = ["always", "less", "less-equal", "equal", "greater", "greater-equal"];
 const alphaBlend = {
@@ -548,12 +548,12 @@ function createGpu(canvas) {
       samplers.remove(sampler);
       bindGroups.clear();
     },
-    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, blend, cull, hasDepthTarget, depthCompare, isDepthWritten) {
+    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, colorFormat, blend, cull, hasDepthTarget, depthCompare, isDepthWritten) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
       const options = {
         layout: pipelineLayout,
         vertex: { module, entryPoint: textAt(vertex, vertexLength) },
-        fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: "bgra8unorm-srgb", blend: blends[blend] }] },
+        fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: textureFormats[colorFormat], blend: blends[blend] }] },
         primitive: { cullMode: culls[cull], frontFace: "ccw" },
       };
       if (hasDepthTarget) {
@@ -590,7 +590,7 @@ function createGpu(canvas) {
       pool.colorTarget = colorTarget;
       pool.depthTarget = depthTarget;
       const colorAttachment = {
-        view: (textures.get(colorTarget) ?? context.getCurrentTexture()).createView({ format: "bgra8unorm-srgb" }),
+        view: textures.get(colorTarget)?.createView() ?? context.getCurrentTexture().createView({ format: "bgra8unorm-srgb" }),
         clearValue: { r, g, b, a },
         loadOp: "clear",
         storeOp: "store",
