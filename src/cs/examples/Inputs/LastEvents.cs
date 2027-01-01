@@ -12,11 +12,13 @@ internal struct LastEvents
     public void Add(in InputEvent inputEvent)
     {
         ref var events = ref _events;
-        var isMoving = inputEvent.Type is InputEventType.MouseMove or InputEventType.MouseWheel;
-        if (isMoving && !events.IsEmpty && events.PeekBack().Type == inputEvent.Type)
+        for (var i = events.Count - 1; i >= 0 && IsMove(events[i]); i--)
         {
-            events.PeekBack() = inputEvent;
-            return;
+            if (IsSameMove(events[i], inputEvent))
+            {
+                events[i] = inputEvent;
+                return;
+            }
         }
 
         if (events.IsFull)
@@ -39,5 +41,15 @@ internal struct LastEvents
                 UiTextStyle.Value,
                 isNewest ? Ui.Colors.Text : Ui.Colors.TextMuted);
         }
+    }
+
+    private static bool IsMove(in InputEvent inputEvent)
+    {
+        return inputEvent.Type is InputEventType.MouseMove or InputEventType.MouseWheel or InputEventType.GamepadStickMove;
+    }
+
+    private static bool IsSameMove(in InputEvent first, in InputEvent second)
+    {
+        return first.Type == second.Type && first.Gamepad == second.Gamepad && first.GamepadStick == second.GamepadStick;
     }
 }

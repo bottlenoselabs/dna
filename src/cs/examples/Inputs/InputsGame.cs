@@ -75,13 +75,26 @@ internal struct InputsGame : IApp
         var events = new UiRectangle
         {
             Position = new Vector2(24, 344),
-            Size = new Vector2(506, 352)
+            Size = new Vector2(284, 352)
         };
         input.LastEvents.Draw(Panel.Draw(events, "Last events"u8), memory);
+        var gamepad = new UiRectangle
+        {
+            Position = new Vector2(324, 344),
+            Size = new Vector2(460, 352)
+        };
+        var gamepadTitle = memory.CreateStringBounded(16);
+        _ = gamepadTitle.Append("Gamepad "u8);
+        if (input.ShownGamepadNumber > 0)
+        {
+            _ = gamepadTitle.Append(input.ShownGamepadNumber);
+        }
+
+        Gamepad.Draw(input, Panel.Draw(gamepad, gamepadTitle), memory);
         var text = new UiRectangle
         {
-            Position = new Vector2(546, 344),
-            Size = new Vector2(513, 352)
+            Position = new Vector2(800, 344),
+            Size = new Vector2(259, 352)
         };
         input.Text.Draw(Panel.Draw(text, "Text"u8), memory);
         var mouse = new UiRectangle

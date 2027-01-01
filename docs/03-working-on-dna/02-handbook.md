@@ -149,7 +149,7 @@ How people and AI tools work on DNA.
   - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
   - `src/cs/production/tools/`: programs that run on the computer that builds, such as Assetyard, the asset pipeline, Itch, which pushes a game to itch.io, and Recordings, which makes a recording text or binary. `Dna.Tools` is the library that starts programs from DNA Studio.
-  - `src/cs/examples/`: the Triangle, a hello world for computer graphics, Inputs, which shows what the keyboard and mouse do, Shapes, which draws every shape of a `ShapeBatch`, and Swarm, which draws beside the next frame's update.
+  - `src/cs/examples/`: the Triangle, a hello world for computer graphics, Inputs, which shows what the keyboard, mouse and gamepads do, Shapes, which draws every shape of a `ShapeBatch`, and Swarm, which draws beside the next frame's update.
   - `src/cs/games/`: the games that show what DNA needs next: planetOS, and arenaOS, which DNA Engine 2D is made for.
   - `src/cs/benchmarks/`: programs that time DNA's maths, against `System.Numerics`, its arrays and entities, and its jobs.
   - `src/cs/scripts/`: scripts that a person runs, such as the one to [test on a Mac](04-build-and-ci.md#on-a-mac).
