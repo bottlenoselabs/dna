@@ -8,22 +8,22 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(Checks))]
 public sealed class AssetsRawTests : IDisposable
 {
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
-
-    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("dna-raw-");
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new();
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-raw-" + Guid.NewGuid().ToString("N"));
 
     public AssetsRawTests()
     {
+        _ = Directory.CreateDirectory(_folder);
         LogMessages.Capture();
     }
 
-    private string RawFile => Path.Combine(_folder.FullName, "raw", "map.json");
+    private string RawFile => Path.Combine(_folder, "raw", "map.json");
 
     public void Dispose()
     {
         LogMessages.Release();
-        System.IO.File.Delete(CookedAssetsFile);
-        _folder.Delete(true);
+        _cookedAssetsFile.Dispose();
+        Directory.Delete(_folder, true);
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public sealed class AssetsRawTests : IDisposable
 
         Assert.False(Assets.ReplaceRaw("Map.json"u8, "New"u8).IsError);
 
-        Assert.Equal("New", System.IO.File.ReadAllText(RawFile));
+        Assert.Equal("New", DotNetFile.ReadAllText(RawFile));
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class AssetsRawTests : IDisposable
 
         Assert.Equal(ErrorCode.NotParsed, Assets.ReplaceRaw("../raw/map.json"u8, "New"u8).Error.Code);
 
-        Assert.Equal("Old", System.IO.File.ReadAllText(RawFile));
+        Assert.Equal("Old", DotNetFile.ReadAllText(RawFile));
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class AssetsRawTests : IDisposable
     {
         const int systemPathBytes = File.MaximumPathLength - 6;
         UseARawAsset("Old");
-        var rawFolderBytes = Encoding.UTF8.GetByteCount(Path.Combine(_folder.FullName, "raw")) + 1;
+        var rawFolderBytes = Encoding.UTF8.GetByteCount(Path.Combine(_folder, "raw")) + 1;
         var path = Encoding.UTF8.GetBytes(new string('a', systemPathBytes - rawFolderBytes));
 
         Assert.Equal(ErrorCode.OutOfRange, Assets.ReplaceRaw(path, "New"u8).Error.Code);
@@ -114,9 +114,10 @@ public sealed class AssetsRawTests : IDisposable
 
     private void UseARawAsset(string text)
     {
-        var cooked = _folder.CreateSubdirectory("cooked");
-        _ = _folder.CreateSubdirectory("raw");
-        System.IO.File.WriteAllText(RawFile, text);
-        System.IO.File.WriteAllText(CookedAssetsFile, cooked.FullName + Path.DirectorySeparatorChar);
+        var cookedFolder = Path.Combine(_folder, "cooked");
+        _ = Directory.CreateDirectory(cookedFolder);
+        _ = Directory.CreateDirectory(Path.Combine(_folder, "raw"));
+        DotNetFile.WriteAllText(RawFile, text);
+        _cookedAssetsFile.Write(cookedFolder);
     }
 }

@@ -6,12 +6,12 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 internal sealed class TestCookedAssets : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-cooked-" + Guid.NewGuid().ToString("N"));
-    private readonly TestCookedAssetsFile _file;
+    private readonly TestCookedAssetsFile _file = new();
 
     public TestCookedAssets()
     {
         _ = Directory.CreateDirectory(_folder);
-        _file = new TestCookedAssetsFile(_folder + Path.DirectorySeparatorChar);
+        _file.Write(_folder);
     }
 
     public void Dispose()

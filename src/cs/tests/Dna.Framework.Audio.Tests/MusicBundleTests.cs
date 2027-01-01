@@ -12,7 +12,7 @@ public sealed class MusicBundleTests : IDisposable
 
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
-    private readonly TestCookedAssetsFile _cookedAssetsFile = new(null);
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new();
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
     public void Dispose()
