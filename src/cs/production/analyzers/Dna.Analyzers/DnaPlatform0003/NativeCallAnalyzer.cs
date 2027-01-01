@@ -14,7 +14,6 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
     public const string DiagnosticId = "DnaPlatform0003";
 
     private const string Namespace = "bottlenoselabs.Dna.Native";
-    private const string TypeForEveryone = "TargetPlatform";
 
     private static readonly DiagnosticDescriptor Descriptor = new(
         DiagnosticId,
@@ -74,7 +73,7 @@ public sealed class NativeCallAnalyzer : DiagnosticAnalyzer
             ? invocation.TargetMethod
             : ((IMemberReferenceOperation)context.Operation).Member;
         var type = member.ContainingType;
-        if (type == null || !IsNative(type) || type.Name == TypeForEveryone)
+        if (type == null || !IsNative(type))
         {
             return;
         }
