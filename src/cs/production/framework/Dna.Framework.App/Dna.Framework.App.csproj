@@ -33,8 +33,8 @@
     <ProjectReference Include="../Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
-    <ProjectReference Include="../Dna.Framework.Multiplayer/Dna.Framework.Multiplayer.csproj" />
     <ProjectReference Include="../Dna.Framework.Network/Dna.Framework.Network.csproj" />
+    <ProjectReference Include="../Dna.Framework.Network.Multiplayer/Dna.Framework.Network.Multiplayer.csproj" />
     <ProjectReference Include="../Dna.Framework.Platform/Dna.Framework.Platform.csproj" />
     <ProjectReference Include="../Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
     <ProjectReference Include="../Dna.Framework.Process/Dna.Framework.Process.csproj" />

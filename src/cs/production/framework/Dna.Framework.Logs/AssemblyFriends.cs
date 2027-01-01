@@ -16,7 +16,7 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Inputs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Logs.Tests")]
-[assembly: InternalsVisibleTo("Dna.Framework.Multiplayer.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.Network.Multiplayer.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Plugins.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Profiler.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Rendering.Tests")]
