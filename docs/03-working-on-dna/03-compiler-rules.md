@@ -67,13 +67,14 @@ DNA Framework compiles with C# 15's [updated memory safety rules](https://github
 
 ## Entity rules
 
-These check the structs that a game uses with its [entities](../02-making-a-game/12-entities.md#components). They're errors, because the game would fail when it ran the code.
+These check the structs that a game uses with its [entities](../02-making-a-game/12-entities.md#components). They're errors, because the game would fail or go wrong when it ran the code.
 
 | Rule | What it finds |
 | --- | --- |
 | `DnaEntities0001` | A struct used as two of a component, a tag, a relationship, a system and a parallel system. For example, one that's given a value with `Set` in one place and added with `Add<T>()` in another |
 | `DnaEntities0002` | A tag or a relationship with fields, which would never be kept, as they have no value |
 | `DnaEntities0003` | A component or a system with a field that a [replay can't check](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), such as a pointer. Mark it with `[NotState]` |
+| `DnaEntities0004` | A function of a struct marked with `[UsesOnlyArguments]` that uses the world's entities, static state or code that can't be followed. The mark promises that any system can call it |
 
 A struct used through a type parameter, such as `Set(default(T))` in a generic method, isn't checked here: the world checks it when the game runs.
 
@@ -179,6 +180,6 @@ For `DnaZeroCSharp0002`, use the field in a small function that never waits for 
 A rule that a computer can check is an analyzer, as [CODE-13](02-handbook.md#code) says. Use the first of these that can check it:
 
 1. An analyzer that's built into .NET. Turn it on in `build/CodeAnalysis/CodeAnalysis.globalconfig`, as a `warning`.
-2. Our own, in `production/analyzers`: `Dna.Analyzers` has the `DnaReadability`, `DnaPlatform`, `DnaTesting` and `DnaZeroCSharp` rules for all C# code, and `Dna.Analyzers.Game` has the `DnaGame` rules for game code. Add it to the project's `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
+2. Our own, in `production/analyzers`: `Dna.Analyzers` has the `DnaReadability`, `DnaPlatform`, `DnaTesting` and `DnaZeroCSharp` rules for all C# code, and `Dna.Analyzers.Game` has the `DnaGame` rules for game code. Add it to the project's `AnalyzerReleases.Unshipped.md` and to this page. `DnaEntities` rules come from DNA Framework's source generator and its analyzer, in `production/framework/Dna.Framework.Generators`, which has its own `AnalyzerReleases.Unshipped.md`.
 
 Never change or reuse the number of a rule that was released, because it's in people's `.editorconfig`.

@@ -183,6 +183,7 @@ public sealed class SystemAccessTests
     [InlineData("var sum = new Sum(world); sum += 1;", "readonly struct Sum { private readonly World _world; public Sum(World world) { _world = world; } public static Sum operator +(Sum sum, int count) { sum._world.Get<Speed>().Value = count; return sum; } }", "Write<Speed>()")]
     [InlineData("Find(world).Value = 1;", "static ref Speed Find(World world) => ref (world.Get<Speed>());", "Write<Speed>()")]
     [InlineData("new Outer<Speed>.Inner<Wind>().Find(world);", "struct Outer<T> where T : unmanaged { public struct Inner<TOther> { public void Find(World world) { world.Get<T>() = default; } } }", "Write<Speed>()")]
+    [InlineData("new Outer<Speed>().Find(world);", "struct Outer<T> where T : unmanaged { public void Find(World world) { Inner.Find(world); } static class Inner { public static void Find(World world) { world.Get<T>() = default; } } }", "Write<Speed>()")]
     [InlineData("Local(); void Local() { world.Get<Speed>().Value = 1; }", "", "Write<Speed>()")]
     public void GivenFunctionsOfItsProject_WhenASystemCallsThem_ThenTheyAreFollowed(
         string run,
@@ -235,6 +236,9 @@ public sealed class SystemAccessTests
     [InlineData("var mood = _moods.AsSpan()[0];", "private ArrayBounded<Mood> _moods; enum Mood { Calm, Wild }")]
     [InlineData("var day = _days.AsSpan()[0];", "private ArrayBounded<DayOfWeek> _days;")]
     [InlineData("_entities.Add(world.Get<Herd>().Leader);", "private ArrayBounded<Entity> _entities;")]
+    [InlineData("var most = new Pool<Speed>().Use();", "struct Pool<T> { public int Use() { return Sizes.Most + Of<int>.Most; } static class Sizes { public static readonly int Most = 4; } static class Of<TOther> { public static readonly int Most = 4; } }")]
+    [InlineData("var size = Get<Size>();", "static ref readonly T Get<T>() { return ref Kept<T>.Value; } static class Kept<T> { public static readonly T Value; }")]
+    [InlineData("var found = Kept<Size>.Found;", "static class Kept<T> where T : unmanaged { public static int Found { get; } = Find(); static int Find() { Span<T> two = stackalloc T[2]; two.Clear(); return two.Length; } }")]
     [InlineData("_sizes.AsSpan().Sort(new BySize());", "private ArrayBounded<Size> _sizes; struct BySize : IComparer<Size> { public int Compare(Size left, Size right) { return left.Value.CompareTo(right.Value); } }")]
     public void GivenACollection_WhenASystemChangesIt_ThenTheSystemDoesNotRunAlone(string run, string members)
     {
@@ -295,11 +299,21 @@ public sealed class SystemAccessTests
     [InlineData("var value = Kept.Value;", "static class Kept { public static readonly int Value = Shared.Count++; }")]
     [InlineData("var value = Kept.Value;", "static class Kept { public static int Value { get; } = Shared.Count++; }")]
     [InlineData("var value = Kept.Value;", "static class Kept { public static readonly int Value; static Kept() { Shared.Count++; } }")]
+    [InlineData("Kept.Items[0] = 1;", "static class Kept { public static readonly ArrayBoundedInline<int, Four> Items; }")]
     [InlineData("Kept.Use();", "static class Kept { static Kept() { Shared.Count++; } public static void Use() { } }")]
     [InlineData("Log.MinimumLevel = LogLevel.Error;", "")]
     [InlineData("System.Runtime.CompilerServices.Unsafe.AsRef(in world.Get<Speed>()).Value = 1;", "")]
     [InlineData("Deep<Speed>(world, 3);", "struct Pair<T> where T : unmanaged { public T Left; } static void Deep<T>(World world, int left) where T : unmanaged { if (left > 0) { Deep<Pair<T>>(world, left - 1); } }")]
     [InlineData("var finder = new Finder(1);", "struct Finder { private int _count = Shared.Count++; public Finder(int count) { } }")]
+    [InlineData("var finder = new Finder(1);", "struct Finder { private float _count = new Most(); public Finder(int count) { } } struct Most { public static implicit operator float(Most most) { return Shared.Count++; } }")]
+    [InlineData("var finder = new Finder(1);", "partial struct Finder { public partial int Count { get; set; } public Finder(int count) { } } partial struct Finder { public partial int Count { get => field; set => field = value; } = Shared.Count++; }")]
+    [InlineData("var finder = new Finder<int>(1);", "partial struct Finder<T> { public partial int Count { get; set; } public Finder(int count) { } } partial struct Finder<T> { public partial int Count { get => field; set => field = value; } = Shared.Count++; }")]
+    [InlineData("var found = Kept<Finder>.Found;", "static class Kept<T> where T : unmanaged, IComparable<T> { public static int Found { get; } = Find(); static int Find() { Span<T> two = stackalloc T[2]; two.Sort(); return 1; } } struct Finder : IComparable<Finder> { public int CompareTo(Finder other) { return Shared.Count++; } }")]
+    [InlineData("Use<Finder>();", "static void Use<T>() where T : unmanaged, IComparable<T> { var found = Kept<T>.Found; } static class Kept<T> where T : unmanaged, IComparable<T> { public static readonly int Found = Find(); static int Find() { Span<T> two = stackalloc T[2]; two.Sort(); return 1; } } struct Finder : IComparable<Finder> { public int CompareTo(Finder other) { return Shared.Count++; } }")]
+    [InlineData("Get<Line>().Put();", "static ref readonly T Get<T>() { return ref Kept<T>.Value; } static class Kept<T> { public static readonly T Value; }")]
+    [InlineData("var deep = Kept<int>.Deep;", "struct Pair<T> { public T Left; } static class Kept<T> { public static readonly int Deep = Kept<Pair<T>>.Deep + Kept<(T, T)>.Deep; }")]
+    [InlineData("var deep = Kept<int>.Deep;", "struct Pair<T, TOther> where T : unmanaged where TOther : unmanaged { public T A; public TOther B; } static class Kept<T> where T : unmanaged { public static readonly int Deep = default(Span<T>).Length + Kept<Pair<T, T>>.Deep; }")]
+    [InlineData("var finder = new Finder(1);", "class Finder { public Finder(int count) { } ~Finder() { Shared.Count++; } }")]
     [InlineData("var finder = new Finder();", "class Finder : Base; class Base { public Base() { Shared.Count++; } }")]
     [InlineData("var (left, right) = new Finder();", "struct Finder { public void Deconstruct(out int left, out int right) { left = Shared.Count++; right = 0; } }")]
     [InlineData("var (one, (left, right)) = (1, new Finder());", "struct Finder { public void Deconstruct(out int left, out int right) { left = Shared.Count++; right = 0; } }")]
@@ -312,6 +326,17 @@ public sealed class SystemAccessTests
     public void WhenItIsNotSureWhatASystemTouches_ThenTheSystemRunsAlone(string run, string members)
     {
         var access = Read(run, members);
+
+        Assert.Equal(Alone, access);
+    }
+
+    [Fact]
+    public void GivenTooManyKindsOfAType_WhenASystemUsesThem_ThenTheSystemRunsAlone()
+    {
+        var kept = Enumerable.Range(0, 16).Select(static i => $"static class Kept{i}<T> where T : unmanaged {{ public static readonly int Value = Kept{i + 1}<One<T>>.Value + Kept{i + 1}<Two<T>>.Value; }}");
+        var members = string.Join(" ", kept) + " static class Kept16<T> { public static readonly int Value = 1; } struct One<T> where T : unmanaged { public T Item; } struct Two<T> where T : unmanaged { public T Item; }";
+
+        var access = Read("var value = Kept0<int>.Value;", members);
 
         Assert.Equal(Alone, access);
     }
