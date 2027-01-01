@@ -52,8 +52,8 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _commandPool.Destroy();
         _completion.Destroy();
 
-        var isWarningLogged = LogMessages.Messages.Count > 0;
-        if (isWarningLogged)
+        var isWarningOfDeviceLogged = LogMessages.Messages.Any(static message => message.Contains("FrameMemoryGpuBytes", StringComparison.Ordinal));
+        if (isWarningOfDeviceLogged)
         {
             SharedShapeBatch.Instance.Shutdown();
         }
@@ -589,15 +589,17 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     }
 
     [Theory]
-    [InlineData(32, 0, 0, 0)]
-    [InlineData(256, 0, 0, 0)]
-    [InlineData(512, 0, 0, 0)]
-    [InlineData(512, 20, 0, 0)]
-    [InlineData(512, 0, 20, 0)]
-    [InlineData(1024, 0, 1, 20)]
+    [InlineData(32, 0, 0, 0, 0)]
+    [InlineData(256, 0, 0, 0, 0)]
+    [InlineData(512, 0, 0, 0, 0)]
+    [InlineData(512, 20, 0, 0, 0)]
+    [InlineData(2048, 0, 60, 0, 0)]
+    [InlineData(2048, 0, 0, 60, 0)]
+    [InlineData(1024, 0, 0, 1, 20)]
     public void GivenFrameMemoryWithoutRoom_WhenAShapeIsDrawn_ThenItIsLeftOutAndForgotten(
         int frameMemoryBytes,
         int planeCount,
+        int clipCount,
         int gradientCount,
         int stopCount)
     {
@@ -607,6 +609,11 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         for (var plane = 0; plane < planeCount; plane++)
         {
             _ = _shapes.AddPlane(Matrix4x4.Identity);
+        }
+
+        for (var clip = 0; clip < clipCount; clip++)
+        {
+            _ = _shapes.AddClip(default, Middle, new Vector2(Size), default);
         }
 
         for (var gradient = 0; gradient < gradientCount; gradient++)
@@ -667,6 +674,16 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
 
         Assert.True(result.IsError);
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
+    }
+
+    [Fact]
+    public void WhenABatchIsMadeForAFormatWithoutColors_ThenItIsAnError()
+    {
+        InitializeOrSkip(default);
+
+        var result = ShapeBatch.Create(new ShapeBatchOptions { ColorFormat = GpuFormat.Depth32Float });
+
+        Assert.True(result.IsError);
     }
 
     [Fact]
@@ -783,10 +800,12 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             DepthCompare = options.DepthCompare,
             MaximumShapeCount = options.MaximumShapeCount,
             MaximumPlaneCount = options.MaximumPlaneCount,
+            MaximumClipCount = options.MaximumClipCount,
             MaximumGradientCount = options.MaximumGradientCount,
             MaximumGradientStopCount = options.MaximumGradientStopCount
         };
-        _isBatchShared = options.Equals(default(ShapeBatchOptions));
+        var optionsWithoutFormat = options with { ColorFormat = default };
+        _isBatchShared = optionsWithoutFormat.Equals(default(ShapeBatchOptions));
         _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Create(batchOptions);
     }
 

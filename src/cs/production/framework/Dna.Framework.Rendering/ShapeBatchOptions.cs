@@ -14,6 +14,8 @@ public readonly struct ShapeBatchOptions
 
     public int MaximumPlaneCount { get; init; }
 
+    public int MaximumClipCount { get; init; }
+
     public int MaximumGradientCount { get; init; }
 
     public int MaximumGradientStopCount { get; init; }
