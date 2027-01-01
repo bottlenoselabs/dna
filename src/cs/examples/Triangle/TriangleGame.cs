@@ -36,7 +36,7 @@ internal struct TriangleGame : IApp
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Bgra8Srgb
+            ColorFormat = GpuPixelFormat.Bgra8Srgb
         };
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();

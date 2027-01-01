@@ -255,7 +255,7 @@ public sealed class StudioUiDocksTests : IDisposable
         ShowFloating(FloatingPosition, true);
         StudioUi.Shutdown();
         Ui.Shutdown();
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
 
         ShowFloating(FloatingPosition, false);

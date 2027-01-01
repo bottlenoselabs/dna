@@ -22,7 +22,7 @@ internal struct StudioGame : IApp
     [ModuleInitializer]
     internal static void RunIfAsked()
     {
-        if (!Enum.TryParse<GpuFormat>(Environment.GetEnvironmentVariable(Variable), out var format))
+        if (!Enum.TryParse<GpuPixelFormat>(Environment.GetEnvironmentVariable(Variable), out var format))
         {
             return;
         }

@@ -152,7 +152,7 @@ public sealed class GpuTimesTests : IDisposable
         _otherPool = Gpu.CreateCommandPool().Value;
         _pool = Gpu.CreateCommandPool().Value;
         _finished = Gpu.CreateTimeline().Value;
-        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
     }
 
     private void Submit(ulong value, bool isTimed)

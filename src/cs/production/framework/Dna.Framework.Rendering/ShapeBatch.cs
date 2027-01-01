@@ -272,7 +272,7 @@ public partial struct ShapeBatch
             _clips = clips,
             _gradients = gradients,
             _gradientStops = gradientStops,
-            _convertsToLinear = GpuFormatFunctions.TakesLinearColors(options.ColorFormat)
+            _convertsToLinear = GpuPixelFormatFunctions.TakesLinearColors(options.ColorFormat)
         };
     }
 

@@ -3,10 +3,10 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal static class GpuFormatFunctions
+internal static class GpuPixelFormatFunctions
 {
-    public static bool TakesLinearColors(GpuFormat format)
+    public static bool TakesLinearColors(GpuPixelFormat format)
     {
-        return format is GpuFormat.Bgra8Srgb or GpuFormat.Rgba8Srgb or GpuFormat.Rgba16Float;
+        return format is GpuPixelFormat.Bgra8Srgb or GpuPixelFormat.Rgba8Srgb or GpuPixelFormat.Rgba16Float;
     }
 }

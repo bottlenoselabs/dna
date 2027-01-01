@@ -110,7 +110,7 @@ internal static partial class GpuBackendVulkan
             return 0;
         }
 
-        var hasColor = options.ColorFormat != GpuFormat.None;
+        var hasColor = options.ColorFormat != GpuPixelFormat.None;
         var stageCount = options.FragmentEntryPoint.IsEmpty ? 1 : 2;
         Span<VkPipelineShaderStageCreateInfo> stages = stackalloc VkPipelineShaderStageCreateInfo[2];
         Span<uint> dynamicStates = stackalloc uint[2];

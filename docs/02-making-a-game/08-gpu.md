@@ -110,7 +110,7 @@ var textureOptions = new GpuTextureOptions
 {
     Width = 256,
     Height = 256,
-    Format = GpuFormat.Rgba8Srgb,
+    Format = GpuPixelFormat.Rgba8Srgb,
     HasMipmaps = true
 };
 var image = Gpu.CreateTexture(textureOptions).Value;
@@ -157,14 +157,14 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
 With a depth texture, what's near hides what's behind it, in whatever order it's drawn:
 
 ```csharp
-var depth = Gpu.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
+var depth = Gpu.CreateRenderTexture(width, height, GpuPixelFormat.Depth32Float).Value;
 
 var pipelineOptions = new GpuRenderPipelineOptions
 {
     Shader = shader,
     VertexEntryPoint = "vertexMain"u8,
     FragmentEntryPoint = "fragmentMain"u8,
-    ColorFormat = GpuFormat.Bgra8Srgb,
+    ColorFormat = GpuPixelFormat.Bgra8Srgb,
     DepthCompare = GpuCompare.Greater,
     IsDepthWritten = true
 };
@@ -204,7 +204,7 @@ A pipeline draws a triangle from both sides. With `Cull = GpuCull.Back` in its o
 A shadow map is the depth of what the light sees. Draw it in a render pass with only a `DepthTarget`, which has its own size, and keep its depth:
 
 ```csharp
-var shadowMap = Gpu.CreateRenderTexture(2048, 2048, GpuFormat.Depth32Float).Value;
+var shadowMap = Gpu.CreateRenderTexture(2048, 2048, GpuPixelFormat.Depth32Float).Value;
 
 var casterOptions = new GpuRenderPipelineOptions
 {
@@ -349,7 +349,7 @@ A `ShapeBatch` draws rectangles, circles, ellipses, lines, paths, triangles, pol
 ```csharp
 var batchOptions = new ShapeBatchOptions
 {
-    ColorFormat = GpuFormat.Bgra8Srgb,
+    ColorFormat = GpuPixelFormat.Bgra8Srgb,
     DepthCompare = GpuCompare.Greater
 };
 var shapes = ShapeBatch.Create(batchOptions).Value;
@@ -429,7 +429,7 @@ var pipelineOptions = new GpuRenderPipelineOptions
     Shader = shader,
     VertexEntryPoint = "vertexMain"u8,
     FragmentEntryPoint = "fragmentMain"u8,
-    ColorFormat = GpuFormat.Bgra8Srgb
+    ColorFormat = GpuPixelFormat.Bgra8Srgb
 };
 var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
 shader.Destroy();

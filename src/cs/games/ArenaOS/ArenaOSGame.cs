@@ -11,7 +11,7 @@ internal struct ArenaOSGame : IApp
 
     public static int Run()
     {
-        var uiResult = Ui.Initialize(GpuFormat.Bgra8Srgb);
+        var uiResult = Ui.Initialize(GpuPixelFormat.Bgra8Srgb);
         var rendererResult = Renderer.Create(GlowRenderer.WorldFormat);
         if (uiResult.IsError || rendererResult.IsError)
         {
@@ -343,7 +343,7 @@ internal struct ArenaOSGame : IApp
     private static bool TryCreateGlowRenderer(out GlowRenderer glowRenderer)
     {
         glowRenderer = default;
-        var glowResult = GlowRenderer.Create(GpuFormat.Bgra8Srgb);
+        var glowResult = GlowRenderer.Create(GpuPixelFormat.Bgra8Srgb);
         if (glowResult.IsError)
         {
             Log.Error("The game couldn't glow: {0}"u8, glowResult.Error);

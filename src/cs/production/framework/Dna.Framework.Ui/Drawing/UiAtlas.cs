@@ -21,7 +21,7 @@ internal static class UiAtlas
         {
             Width = width,
             Height = height,
-            Format = GpuFormat.Rgba8Unorm
+            Format = GpuPixelFormat.Rgba8Unorm
         };
         var texture = Gpu.CreateTexture(textureOptions);
         if (texture.IsError)

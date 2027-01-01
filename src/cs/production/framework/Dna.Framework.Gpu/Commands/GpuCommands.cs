@@ -32,7 +32,7 @@ public readonly struct GpuCommands
     public void BeginRenderPass(in GpuRenderPass renderPass)
     {
         ref var state = ref State;
-        state.ColorFormat = renderPass.ColorTarget.IsNone ? GpuFormat.None : renderPass.ColorTarget.Format;
+        state.ColorFormat = renderPass.ColorTarget.IsNone ? GpuPixelFormat.None : renderPass.ColorTarget.Format;
         state.HasDepth = !renderPass.DepthTarget.IsNone;
         state.ClearDepth = renderPass.ClearDepth;
         state.IsSkippingDraws = false;
@@ -170,9 +170,9 @@ public readonly struct GpuCommands
         long offset,
         GpuTexture texture)
     {
-        if (texture.Format == GpuFormat.Rgba16Float)
+        if (texture.Format == GpuPixelFormat.Rgba16Float)
         {
-            Checks.Fail("CopyToTexture doesn't work with GpuFormat.Rgba16Float: only draw to its textures."u8);
+            Checks.Fail("CopyToTexture doesn't work with GpuPixelFormat.Rgba16Float: only draw to its textures."u8);
             return;
         }
 
@@ -244,9 +244,9 @@ public readonly struct GpuCommands
 
         var color = renderPass.ColorTarget;
         var depth = renderPass.DepthTarget;
-        if (depth.Format != GpuFormat.Depth32Float)
+        if (depth.Format != GpuPixelFormat.Depth32Float)
         {
-            Checks.Fail("A DepthTarget has to be a depth texture, from CreateRenderTexture with GpuFormat.Depth32Float."u8);
+            Checks.Fail("A DepthTarget has to be a depth texture, from CreateRenderTexture with GpuPixelFormat.Depth32Float."u8);
         }
         else if (color.IsNone)
         {
@@ -272,16 +272,16 @@ public readonly struct GpuCommands
         return false;
     }
 
-    private static bool CheckColor(GpuFormat pipelineFormat, GpuFormat renderPassFormat)
+    private static bool CheckColor(GpuPixelFormat pipelineFormat, GpuPixelFormat renderPassFormat)
     {
         if (pipelineFormat == renderPassFormat)
         {
             return true;
         }
 
-        Checks.Fail(renderPassFormat == GpuFormat.None
+        Checks.Fail(renderPassFormat == GpuPixelFormat.None
             ? "A pipeline with a ColorFormat was bound in a render pass without a ColorTarget, so its draws are skipped."u8
-            : pipelineFormat == GpuFormat.None
+            : pipelineFormat == GpuPixelFormat.None
                 ? "A pipeline without a ColorFormat was bound in a render pass with a ColorTarget, so its draws are skipped."u8
                 : "A pipeline was bound in a render pass whose ColorTarget has another format than its ColorFormat, so its draws are skipped."u8);
         return false;

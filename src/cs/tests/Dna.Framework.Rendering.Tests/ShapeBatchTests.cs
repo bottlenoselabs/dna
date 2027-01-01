@@ -513,9 +513,9 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     }
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm)]
-    [InlineData(GpuFormat.Rgba8Srgb)]
-    public void GivenAnImagesFormat_WhenAShapeIsDrawn_ThenThePixelsHaveItsColor(GpuFormat format)
+    [InlineData(GpuPixelFormat.Rgba8Unorm)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb)]
+    public void GivenAnImagesFormat_WhenAShapeIsDrawn_ThenThePixelsHaveItsColor(GpuPixelFormat format)
     {
         InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
         _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, new ShapeOptions { Color = new Color(127, 127, 127) });
@@ -681,7 +681,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     {
         InitializeOrSkip(default);
 
-        var result = ShapeBatch.Create(new ShapeBatchOptions { ColorFormat = GpuFormat.Depth32Float });
+        var result = ShapeBatch.Create(new ShapeBatchOptions { ColorFormat = GpuPixelFormat.Depth32Float });
 
         Assert.True(result.IsError);
     }
@@ -791,9 +791,9 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _stack = MemoryStack.Create(Memory.Allocator);
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
-        var format = options.ColorFormat == GpuFormat.Rgba8Srgb ? GpuFormat.Rgba8Srgb : GpuFormat.Rgba8Unorm;
+        var format = options.ColorFormat == GpuPixelFormat.Rgba8Srgb ? GpuPixelFormat.Rgba8Srgb : GpuPixelFormat.Rgba8Unorm;
         _color = Gpu.CreateRenderTexture(Size, Size, format).Value;
-        _depth = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
+        _depth = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Depth32Float).Value;
         var batchOptions = new ShapeBatchOptions
         {
             ColorFormat = format,

@@ -8,8 +8,8 @@ internal partial struct GpuRenderPipelineState
 {
     public GpuCompare DepthCompare;
     public bool UsesDepth;
-    public GpuFormat ColorFormat;
+    public GpuPixelFormat ColorFormat;
     public GpuCull Cull;
 
-    public readonly bool HasColor => ColorFormat != GpuFormat.None;
+    public readonly bool HasColor => ColorFormat != GpuPixelFormat.None;
 }

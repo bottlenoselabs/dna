@@ -26,7 +26,7 @@ public readonly ref struct AppOptions
 
     public int Height { get; init; } = 720;
 
-    public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
+    public GpuPixelFormat SwapchainFormat { get; init; } = GpuPixelFormat.Bgra8Srgb;
 
     public long FrameMemoryGpuBytes { get; init; } = MemoryAllocatorLinearGpu.DefaultBytes;
 

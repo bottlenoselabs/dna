@@ -80,7 +80,7 @@ public static class Gpu
             return new Error(ErrorCode.NotInitialized, "Initialize the memory before the GPU."u8);
         }
 
-        if (options.SwapchainFormat == GpuFormat.Rgba16Float)
+        if (options.SwapchainFormat == GpuPixelFormat.Rgba16Float)
         {
             return new Error(ErrorCode.NotSupported, "The swapchain's format can't be Rgba16Float: draw to a render texture with it first."u8);
         }
@@ -137,7 +137,7 @@ public static class Gpu
     public static Result<GpuTexture> CreateRenderTexture(
         int width,
         int height,
-        GpuFormat format)
+        GpuPixelFormat format)
     {
         var textureOptions = new GpuTextureOptions
         {
@@ -150,14 +150,14 @@ public static class Gpu
 
     public static Result<GpuTexture> CreateTexture(in GpuTextureOptions options)
     {
-        if (options.Format is GpuFormat.Depth32Float or GpuFormat.Rgba16Float)
+        if (options.Format is GpuPixelFormat.Depth32Float or GpuPixelFormat.Rgba16Float)
         {
-            return new Error(ErrorCode.NotSupported, "A texture with GpuFormat.Depth32Float or Rgba16Float can only be made by CreateRenderTexture."u8);
+            return new Error(ErrorCode.NotSupported, "A texture with GpuPixelFormat.Depth32Float or Rgba16Float can only be made by CreateRenderTexture."u8);
         }
 
-        if (options.IsWrittenByShaders && options.Format != GpuFormat.Rgba8Unorm)
+        if (options.IsWrittenByShaders && options.Format != GpuPixelFormat.Rgba8Unorm)
         {
-            return new Error(ErrorCode.NotSupported, "A texture that shaders write needs GpuFormat.Rgba8Unorm."u8);
+            return new Error(ErrorCode.NotSupported, "A texture that shaders write needs GpuPixelFormat.Rgba8Unorm."u8);
         }
 
         var texture = CreateTexture(options, false);
@@ -183,17 +183,17 @@ public static class Gpu
 
     public static Result<GpuRenderPipeline> CreateRenderPipeline(scoped in GpuRenderPipelineOptions options)
     {
-        if (options.ColorFormat == GpuFormat.Depth32Float)
+        if (options.ColorFormat == GpuPixelFormat.Depth32Float)
         {
             return new Error(ErrorCode.NotSupported, "A pipeline's ColorFormat can't be a depth format: a DepthTarget gets the depth."u8);
         }
 
-        if (options.ColorFormat != GpuFormat.None && options.FragmentEntryPoint.IsEmpty)
+        if (options.ColorFormat != GpuPixelFormat.None && options.FragmentEntryPoint.IsEmpty)
         {
             return new Error(ErrorCode.NotFound, "A pipeline with a ColorFormat needs a FragmentEntryPoint to choose the colors."u8);
         }
 
-        if (options.ColorFormat == GpuFormat.None && options.DepthCompare == GpuCompare.None && !options.IsDepthWritten)
+        if (options.ColorFormat == GpuPixelFormat.None && options.DepthCompare == GpuCompare.None && !options.IsDepthWritten)
         {
             return new Error(ErrorCode.NotSupported, "A pipeline without a ColorFormat only draws depth, so it needs DepthCompare or IsDepthWritten."u8);
         }
@@ -477,7 +477,7 @@ public static class Gpu
             return Error.Create(ErrorCode.OutOfRange, "A texture can be 1 to {0} pixels wide and high, not {1} by {2}."u8, MaximumTextureSize, options.Width, options.Height);
         }
 
-        if (options.Format is <= GpuFormat.None or > GpuFormat.Depth32Float)
+        if (options.Format is <= GpuPixelFormat.None or > GpuPixelFormat.Depth32Float)
         {
             return new Error(ErrorCode.NotSupported, "A texture needs a format."u8);
         }

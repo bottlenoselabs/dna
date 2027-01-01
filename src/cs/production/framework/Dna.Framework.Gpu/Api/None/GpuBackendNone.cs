@@ -11,7 +11,7 @@ internal static class GpuBackendNone
 
     private static MemoryAllocator _allocator;
     private static bool _hasSurface;
-    private static GpuFormat _swapchainFormat;
+    private static GpuPixelFormat _swapchainFormat;
     private static ulong _lastTextureId;
 
     public static Result Initialize(in GpuOptions options)
@@ -97,7 +97,7 @@ internal static class GpuBackendNone
     {
     }
 
-    public static Result PrepareMipmaps(GpuFormat format)
+    public static Result PrepareMipmaps(GpuPixelFormat format)
     {
         return Result.Success;
     }

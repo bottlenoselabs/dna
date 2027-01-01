@@ -38,7 +38,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
         InitializeWithoutGpu();
         Assert.Equal(0, Ui.MaximumStateCount);
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(StudioUi.Initialize().IsError);
 
         Assert.Equal(Ui.DefaultMaximumStateCount, Ui.MaximumStateCount);
@@ -64,7 +64,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
         InitializeWithoutGpu();
         var onlyShapes = new UiOptions { MaximumQuadCount = MoreThanTheDefault };
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyShapes).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm, onlyShapes).IsError);
 
         Assert.Equal(MoreThanTheDefault, Ui.MaximumQuadCount);
         Assert.Equal(Ui.DefaultMaximumStateCount, Ui.MaximumStateCount);
@@ -77,7 +77,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
         InitializeWithoutGpu();
         var onlyStates = new UiOptions { MaximumStateCount = MoreThanTheDefault };
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm, onlyStates).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm, onlyStates).IsError);
 
         Assert.Equal(Ui.DefaultMaximumQuadCount, Ui.MaximumQuadCount);
         Assert.Equal(MoreThanTheDefault, Ui.MaximumStateCount);
@@ -323,7 +323,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     private static Result InitializeUi(int maximumStateCount)
     {
         var options = new UiOptions { MaximumStateCount = maximumStateCount };
-        var initialized = Ui.Initialize(GpuFormat.Rgba8Unorm, options);
+        var initialized = Ui.Initialize(GpuPixelFormat.Rgba8Unorm, options);
         return initialized.IsError ? initialized.Error : StudioUi.Initialize();
     }
 

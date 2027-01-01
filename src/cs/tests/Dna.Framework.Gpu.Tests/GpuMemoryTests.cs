@@ -105,7 +105,7 @@ public sealed class GpuMemoryTests : IDisposable
     [Fact]
     public void GivenTooFewBytes_WhenPixelsAreReadIntoThem_ThenTheyAreNotRead()
     {
-        var target = Gpu.CreateRenderTexture(Side, Side, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Side, Side, GpuPixelFormat.Rgba8Unorm).Value;
         var bytes = new byte[PixelsSize];
         Array.Fill(bytes, Untouched);
 

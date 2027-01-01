@@ -474,7 +474,7 @@ public sealed class GameUiMenusTests : IDisposable
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
     }
 
     private static bool Down(Key key)

@@ -27,7 +27,7 @@ internal struct WidgetGame : IApp
     {
         Clicks.Clear();
         MousePositions.Clear();
-        if (Ui.Initialize(GpuFormat.Bgra8Srgb).IsError || StudioUi.Initialize().IsError)
+        if (Ui.Initialize(GpuPixelFormat.Bgra8Srgb).IsError || StudioUi.Initialize().IsError)
         {
             return 2;
         }

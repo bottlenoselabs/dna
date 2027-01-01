@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public enum GpuFormat
+public enum GpuPixelFormat
 {
     None,
     Bgra8Srgb,

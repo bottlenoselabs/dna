@@ -259,7 +259,7 @@ public sealed class DepthTests : IDisposable
     public void GivenADepthTargetOfAnotherSize_WhenARenderPassBegins_ThenItIsAProblem()
     {
         InitializeOrSkip();
-        var larger = Gpu.CreateRenderTexture(Size * 2, Size, GpuFormat.Depth32Float).Value;
+        var larger = Gpu.CreateRenderTexture(Size * 2, Size, GpuPixelFormat.Depth32Float).Value;
 
         var commands = _commandPool.Begin();
         BeginRenderPass(commands, larger, 0);
@@ -277,12 +277,12 @@ public sealed class DepthTests : IDisposable
         {
             Width = Size,
             Height = Size,
-            Format = GpuFormat.Depth32Float
+            Format = GpuPixelFormat.Depth32Float
         };
 
         var texture = Gpu.CreateTexture(textureOptions);
 
-        Assert.Equal(GpuFormat.Depth32Float, _depth.Format);
+        Assert.Equal(GpuPixelFormat.Depth32Float, _depth.Format);
         Assert.True(texture.IsError);
         Assert.Equal(ErrorCode.NotSupported, texture.Error.Code);
     }
@@ -295,7 +295,7 @@ public sealed class DepthTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm,
+            ColorFormat = GpuPixelFormat.Rgba8Unorm,
             DepthCompare = compare,
             IsDepthWritten = isDepthWritten
         };
@@ -312,7 +312,7 @@ public sealed class DepthTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
         var created = Gpu.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
@@ -343,8 +343,8 @@ public sealed class DepthTests : IDisposable
         _heap = Gpu.CreateHeap(HeapSize).Value;
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _depth = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        _depth = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Depth32Float).Value;
     }
 
     private void BeginRenderPass(

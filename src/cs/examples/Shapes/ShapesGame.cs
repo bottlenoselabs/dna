@@ -9,7 +9,7 @@ internal struct ShapesGame : IApp
 
     public static int Run()
     {
-        var batchOptions = new ShapeBatchOptions { ColorFormat = GpuFormat.Bgra8Srgb };
+        var batchOptions = new ShapeBatchOptions { ColorFormat = GpuPixelFormat.Bgra8Srgb };
         var created = ShapeBatch.Create(batchOptions);
         if (created.IsError)
         {

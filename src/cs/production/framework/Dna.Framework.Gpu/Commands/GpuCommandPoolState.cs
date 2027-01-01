@@ -8,7 +8,7 @@ internal partial struct GpuCommandPoolState
 {
     public bool IsTimed;
     public bool IsInRenderPass;
-    public GpuFormat ColorFormat;
+    public GpuPixelFormat ColorFormat;
     public bool HasDepth;
     public bool IsSkippingDraws;
     public float ClearDepth;
@@ -16,5 +16,5 @@ internal partial struct GpuCommandPoolState
     public long FrameMemoryBytes;
     public long FrameMemoryUsedBytes;
 
-    public readonly bool HasColor => ColorFormat != GpuFormat.None;
+    public readonly bool HasColor => ColorFormat != GpuPixelFormat.None;
 }

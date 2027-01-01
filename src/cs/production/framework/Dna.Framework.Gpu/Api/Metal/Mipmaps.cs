@@ -13,7 +13,7 @@ internal static class Mipmaps
     private static MipmapPipelines _pipelines;
     private static MemoryLock _lock;
 
-    public static Result Prepare(GpuFormat format)
+    public static Result Prepare(GpuPixelFormat format)
     {
         _lock.Enter();
         var isPrepared = _pipelines[(int)format].IsAlive;

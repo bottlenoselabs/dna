@@ -80,7 +80,7 @@ public sealed class GpuSurfaceTests : IDisposable
         var options = new GpuOptions
         {
             Surface = new GpuSurface(_layer),
-            SwapchainFormat = GpuFormat.Bgra8Srgb
+            SwapchainFormat = GpuPixelFormat.Bgra8Srgb
         };
         var initialized = Gpu.Initialize(options);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
@@ -98,7 +98,7 @@ public sealed class GpuSurfaceTests : IDisposable
     {
         var options = new GpuOptions
         {
-            SwapchainFormat = GpuFormat.Rgba16Float,
+            SwapchainFormat = GpuPixelFormat.Rgba16Float,
             IsWithoutGpu = true
         };
 

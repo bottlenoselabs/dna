@@ -35,7 +35,7 @@ public sealed class ModulesTests : IDisposable
         Memory.Shutdown();
         Assert.False(Modules.Initialize(new ModulesOptions()).IsError);
         Assert.SkipWhen(Gpu.Api == GpuApi.None, "The Ui needs a GPU.");
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
         DevUi.SetBlockKind("Cells"u8, "Ground"u8);
         UiTestFrame.Begin(1920, 1080, 1);
         GameUi.BeginScreen("Game"u8);

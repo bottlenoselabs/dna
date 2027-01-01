@@ -11,7 +11,7 @@ public sealed class UiGamepadTests : IDisposable
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
     }
 
     public void Dispose()
@@ -86,7 +86,7 @@ public sealed class UiGamepadTests : IDisposable
         Send(InputEventType.GamepadAdded, 1, 0);
         Ui.Shutdown();
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
 
         Assert.False(Ui.IsGamepadUsed);
     }

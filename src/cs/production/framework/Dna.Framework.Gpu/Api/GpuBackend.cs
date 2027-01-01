@@ -110,7 +110,7 @@ internal static class GpuBackend
         GpuBackendNative.DestroySampler(state);
     }
 
-    public static Result PrepareMipmaps(GpuFormat format)
+    public static Result PrepareMipmaps(GpuPixelFormat format)
     {
         return _isWithoutGpu ? GpuBackendNone.PrepareMipmaps(format) : GpuBackendNative.PrepareMipmaps(format);
     }

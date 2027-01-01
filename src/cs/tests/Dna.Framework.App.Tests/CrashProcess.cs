@@ -125,7 +125,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        _ = Gpu.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
+        _ = Gpu.CreateRenderTexture(1, 1, GpuPixelFormat.Rgba8Unorm);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

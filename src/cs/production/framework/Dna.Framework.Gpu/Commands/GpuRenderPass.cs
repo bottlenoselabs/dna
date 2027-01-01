@@ -19,7 +19,7 @@ public readonly struct GpuRenderPass
 
     internal Vector4 GetClearValues()
     {
-        var isLinear = !ColorTarget.IsNone && GpuFormatFunctions.TakesLinearColors(ColorTarget.Format);
+        var isLinear = !ColorTarget.IsNone && GpuPixelFormatFunctions.TakesLinearColors(ColorTarget.Format);
         return isLinear ? ClearColor.ToLinear() : ClearColor.ToVector4();
     }
 }

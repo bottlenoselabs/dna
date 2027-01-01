@@ -109,7 +109,7 @@ public sealed class ShadowTests : IDisposable
     {
         InitializeOrSkip();
 
-        var created = CreatePipeline("receiverMain"u8, "litMain"u8, GpuFormat.Depth32Float, GpuCompare.None);
+        var created = CreatePipeline("receiverMain"u8, "litMain"u8, GpuPixelFormat.Depth32Float, GpuCompare.None);
 
         Assert.True(created.IsError);
         Assert.Equal(ErrorCode.NotSupported, created.Error.Code);
@@ -120,7 +120,7 @@ public sealed class ShadowTests : IDisposable
     {
         InitializeOrSkip();
 
-        var created = CreatePipeline("receiverMain"u8, default, GpuFormat.Rgba8Unorm, GpuCompare.None);
+        var created = CreatePipeline("receiverMain"u8, default, GpuPixelFormat.Rgba8Unorm, GpuCompare.None);
 
         Assert.True(created.IsError);
         Assert.Equal(ErrorCode.NotFound, created.Error.Code);
@@ -131,7 +131,7 @@ public sealed class ShadowTests : IDisposable
     {
         InitializeOrSkip();
 
-        var created = CreatePipeline("casterMain"u8, default, GpuFormat.None, GpuCompare.None);
+        var created = CreatePipeline("casterMain"u8, default, GpuPixelFormat.None, GpuCompare.None);
 
         Assert.True(created.IsError);
         Assert.Equal(ErrorCode.NotSupported, created.Error.Code);
@@ -140,7 +140,7 @@ public sealed class ShadowTests : IDisposable
     private static Result<GpuRenderPipeline> CreatePipeline(
         ReadOnlySpan<byte> vertexEntryPoint,
         ReadOnlySpan<byte> fragmentEntryPoint,
-        GpuFormat colorFormat,
+        GpuPixelFormat colorFormat,
         GpuCompare depthCompare)
     {
         var shader = Shaders.Shadow;
@@ -180,12 +180,12 @@ public sealed class ShadowTests : IDisposable
         _heap = Gpu.CreateHeap(HeapSize).Value;
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _shadowMap = Gpu.CreateRenderTexture(ShadowMapSize, ShadowMapSize, GpuFormat.Depth32Float).Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        _shadowMap = Gpu.CreateRenderTexture(ShadowMapSize, ShadowMapSize, GpuPixelFormat.Depth32Float).Value;
         var samplerOptions = new GpuSamplerOptions { DepthCompare = GpuCompare.GreaterOrEqual };
         _comparison = Gpu.CreateSampler(samplerOptions).Value;
-        _caster = CreatePipeline("casterMain"u8, default, GpuFormat.None, GpuCompare.Greater).Value;
-        _receiver = CreatePipeline("receiverMain"u8, "litMain"u8, GpuFormat.Rgba8Unorm, GpuCompare.None).Value;
+        _caster = CreatePipeline("casterMain"u8, default, GpuPixelFormat.None, GpuCompare.Greater).Value;
+        _receiver = CreatePipeline("receiverMain"u8, "litMain"u8, GpuPixelFormat.Rgba8Unorm, GpuCompare.None).Value;
 
         Vector4[] corners =
         [

@@ -14,7 +14,7 @@ internal struct AppReplayView
 
     public readonly bool IsAlive => _pipeline.IsAlive;
 
-    public static Result Create(GpuFormat colorFormat, out AppReplayView view)
+    public static Result Create(GpuPixelFormat colorFormat, out AppReplayView view)
     {
         view = default;
         var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });

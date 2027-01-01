@@ -12,7 +12,7 @@ public readonly ref struct GpuRenderPipelineOptions
 
     public StringSpan FragmentEntryPoint { get; init; }
 
-    public GpuFormat ColorFormat { get; init; }
+    public GpuPixelFormat ColorFormat { get; init; }
 
     public GpuCompare DepthCompare { get; init; }
 

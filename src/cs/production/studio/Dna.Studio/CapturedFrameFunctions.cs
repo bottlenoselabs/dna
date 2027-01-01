@@ -103,7 +103,7 @@ internal static class CapturedFrameFunctions
             pixels.Bytes,
             options.Width,
             options.Height,
-            options.Format == GpuFormat.Bgra8Srgb,
+            options.Format == GpuPixelFormat.Bgra8Srgb,
             frame.Png.Bytes);
         frame.Png = Memory.Allocator.Reallocate(frame.Png, pngLength);
         Memory.Allocator.Free(pixels);

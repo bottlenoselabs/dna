@@ -43,7 +43,7 @@ public sealed class UiQuadCountTests : IDisposable
         InitializeGpuOrSkip();
         Assert.Equal(0, Ui.MaximumQuadCount);
 
-        Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);
+        Assert.False(Ui.Initialize(GpuPixelFormat.Rgba8Unorm).IsError);
 
         Assert.Equal(Ui.DefaultMaximumQuadCount, Ui.MaximumQuadCount);
     }
@@ -275,7 +275,7 @@ public sealed class UiQuadCountTests : IDisposable
     private static Result InitializeUi(int maximumQuadCount)
     {
         var options = new UiOptions { MaximumQuadCount = maximumQuadCount };
-        return Ui.Initialize(GpuFormat.Rgba8Unorm, options);
+        return Ui.Initialize(GpuPixelFormat.Rgba8Unorm, options);
     }
 
     private void InitializeGpuOrSkip()
@@ -291,8 +291,8 @@ public sealed class UiQuadCountTests : IDisposable
         _completion = Gpu.CreateTimeline().Value;
         _commandPool = Gpu.CreateCommandPool().Value;
         _nextCommandPool = Gpu.CreateCommandPool().Value;
-        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _nextColor = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
+        _nextColor = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         Assert.False(InitializeUi(maximumQuadCount).IsError);
     }
 

@@ -36,9 +36,9 @@ public sealed class TextureTests : IDisposable
     public void WhenPixelsAreCopiedToATexture_ThenAShaderSamplesThem()
     {
         TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(GpuFormat.Rgba8Unorm);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Unorm);
         var pixels = WritePixels();
-        var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Unorm, hasMipmaps: false);
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
@@ -51,10 +51,10 @@ public sealed class TextureTests : IDisposable
     public void GivenAnSrgbTextureAndTarget_WhenPixelsAreDrawn_ThenTheirColorsStayTheSame()
     {
         TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(GpuFormat.Rgba8Srgb);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Srgb);
         var pixels = WritePixels();
-        var texture = CreateTexture(GpuFormat.Rgba8Srgb, hasMipmaps: false);
-        Assert.Equal(GpuFormat.Rgba8Srgb, texture.Format);
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Srgb, hasMipmaps: false);
+        Assert.Equal(GpuPixelFormat.Rgba8Srgb, texture.Format);
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
@@ -67,7 +67,7 @@ public sealed class TextureTests : IDisposable
     public void WhenMipmapsAreGenerated_ThenTheSmallestIsTheAverage()
     {
         TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(GpuFormat.Rgba8Unorm);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Unorm);
         var pixels = _heap.GetSpan<uint>(PixelsOffset, PixelCount);
         for (var i = 0; i < PixelCount; i++)
         {
@@ -75,7 +75,7 @@ public sealed class TextureTests : IDisposable
             pixels[i] = isInTheMiddle ? 0xFFFFFFFF : 0xFF000000;
         }
 
-        var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: true);
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Unorm, hasMipmaps: true);
         Assert.Equal(3, texture.MipmapCount);
 
         var commands = _commandPool.Begin();
@@ -94,14 +94,14 @@ public sealed class TextureTests : IDisposable
     public void GivenAnSrgbTexture_WhenMipmapsAreGenerated_ThenTheyAverageTheLightOfItsColors()
     {
         TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(GpuFormat.Rgba8Srgb);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Srgb);
         var pixels = _heap.GetSpan<uint>(PixelsOffset, PixelCount);
         for (var i = 0; i < PixelCount; i++)
         {
             pixels[i] = (i & 1) == 0 ? 0xFFFFFFFF : 0xFF000000;
         }
 
-        var texture = CreateTexture(GpuFormat.Rgba8Srgb, hasMipmaps: true);
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Srgb, hasMipmaps: true);
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
@@ -115,10 +115,10 @@ public sealed class TextureTests : IDisposable
     public void GivenATextureThatWasDrawnTo_WhenAShaderSamplesIt_ThenItHasWhatWasDrawn()
     {
         TestGpu.SkipUnlessItDraws();
-        InitializeOrSkip(GpuFormat.Rgba8Unorm);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Unorm);
         var pixels = WritePixels();
-        var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);
-        var middle = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Unorm, hasMipmaps: false);
+        var middle = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, PixelsOffset, texture);
@@ -131,9 +131,9 @@ public sealed class TextureTests : IDisposable
     [Fact]
     public void WhenCopiesAndMipmapsThatCannotWorkAreMade_ThenEachIsAProblem()
     {
-        InitializeOrSkip(GpuFormat.Rgba8Unorm);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Unorm);
         _ = WritePixels();
-        var texture = CreateTexture(GpuFormat.Rgba8Unorm, hasMipmaps: false);
+        var texture = CreateTexture(GpuPixelFormat.Rgba8Unorm, hasMipmaps: false);
 
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_heap, HeapSize - BytesPerPixel, texture);
@@ -149,18 +149,18 @@ public sealed class TextureTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 4, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
-    [InlineData(4, -1, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
-    [InlineData(20000, 4, GpuFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
-    [InlineData(4, 4, GpuFormat.None, ErrorCode.NotSupported)]
-    [InlineData(4, 4, GpuFormat.Rgba16Float, ErrorCode.NotSupported)]
+    [InlineData(0, 4, GpuPixelFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
+    [InlineData(4, -1, GpuPixelFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
+    [InlineData(20000, 4, GpuPixelFormat.Rgba8Unorm, ErrorCode.OutOfRange)]
+    [InlineData(4, 4, GpuPixelFormat.None, ErrorCode.NotSupported)]
+    [InlineData(4, 4, GpuPixelFormat.Rgba16Float, ErrorCode.NotSupported)]
     public void WhenATextureIsMadeWithoutASizeOrAFormatThatWorks_ThenItIsAnError(
         int width,
         int height,
-        GpuFormat format,
+        GpuPixelFormat format,
         ErrorCode expected)
     {
-        InitializeOrSkip(GpuFormat.Rgba8Unorm);
+        InitializeOrSkip(GpuPixelFormat.Rgba8Unorm);
 
         var textureOptions = new GpuTextureOptions
         {
@@ -174,7 +174,7 @@ public sealed class TextureTests : IDisposable
         Assert.Equal(expected, texture.Error.Code);
     }
 
-    private static GpuTexture CreateTexture(GpuFormat format, bool hasMipmaps)
+    private static GpuTexture CreateTexture(GpuPixelFormat format, bool hasMipmaps)
     {
         var textureOptions = new GpuTextureOptions
         {
@@ -186,7 +186,7 @@ public sealed class TextureTests : IDisposable
         return Gpu.CreateTexture(textureOptions).Value;
     }
 
-    private void InitializeOrSkip(GpuFormat format)
+    private void InitializeOrSkip(GpuPixelFormat format)
     {
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

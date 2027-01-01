@@ -71,7 +71,7 @@ public sealed class GpuIdTests : IDisposable
     {
         InitializeOrSkip();
         var heap = Gpu.CreateHeap(Size).Value;
-        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var sampler = Gpu.CreateSampler(default).Value;
         var timeline = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool().Value;
@@ -119,7 +119,7 @@ public sealed class GpuIdTests : IDisposable
     {
         InitializeOrSkip();
         var heap = Gpu.CreateHeap(Size).Value;
-        var texture = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var texture = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var sampler = Gpu.CreateSampler(default).Value;
         var timeline = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool().Value;

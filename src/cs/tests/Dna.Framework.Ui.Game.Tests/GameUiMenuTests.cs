@@ -230,9 +230,9 @@ public sealed class GameUiMenuTests : IDisposable
     }
 
     [Theory]
-    [InlineData(GpuFormat.Rgba8Unorm, 0.6f)]
-    [InlineData(GpuFormat.Bgra8Srgb, 0.84f)]
-    public void WhenAGameScreenIsShown_ThenItDimsTheGameForHowTheFormatBlends(GpuFormat format, float opacity)
+    [InlineData(GpuPixelFormat.Rgba8Unorm, 0.6f)]
+    [InlineData(GpuPixelFormat.Bgra8Srgb, 0.84f)]
+    public void WhenAGameScreenIsShown_ThenItDimsTheGameForHowTheFormatBlends(GpuPixelFormat format, float opacity)
     {
         InitializeOrSkip(format);
 
@@ -905,7 +905,7 @@ public sealed class GameUiMenuTests : IDisposable
         Assert.True(isReleaseForUi);
     }
 
-    private static void InitializeOrSkip(GpuFormat format = GpuFormat.Rgba8Unorm)
+    private static void InitializeOrSkip(GpuPixelFormat format = GpuPixelFormat.Rgba8Unorm)
     {
         var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");

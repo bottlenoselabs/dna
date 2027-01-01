@@ -9,7 +9,7 @@ internal partial struct GpuTextureState
     public int Width;
     public int Height;
     public int MipmapCount;
-    public GpuFormat Format;
+    public GpuPixelFormat Format;
     public ulong GpuId;
     public bool IsSwapchain;
 }

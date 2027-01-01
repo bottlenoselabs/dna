@@ -46,7 +46,7 @@ public sealed class AppReplayViewTests : IDisposable
     public void GivenAnImageThatIsWiderThanTheWindow_WhenItIsDrawn_ThenItHasBarsAboveAndBelow()
     {
         InitializeOrSkip();
-        var image = Gpu.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
+        var image = Gpu.CreateRenderTexture(8, 4, GpuPixelFormat.Rgba8Srgb).Value;
 
         var pixels = Draw(image);
 
@@ -71,7 +71,7 @@ public sealed class AppReplayViewTests : IDisposable
     public void GivenFrameMemoryWithoutRoom_WhenAnImageIsDrawn_ThenTheWindowIsBlack()
     {
         InitializeOrSkip();
-        var image = Gpu.CreateRenderTexture(8, 4, GpuFormat.Rgba8Srgb).Value;
+        var image = Gpu.CreateRenderTexture(8, 4, GpuPixelFormat.Rgba8Srgb).Value;
 
         var pixels = Draw(image, 0);
 
@@ -89,8 +89,8 @@ public sealed class AppReplayViewTests : IDisposable
 
     private static byte[] Draw(GpuTexture image, long frameMemoryBytes = 256)
     {
-        var window = Gpu.CreateRenderTexture(WindowSize, WindowSize, GpuFormat.Rgba8Srgb).Value;
-        Assert.False(AppReplayView.Create(GpuFormat.Rgba8Srgb, out var view).IsError);
+        var window = Gpu.CreateRenderTexture(WindowSize, WindowSize, GpuPixelFormat.Rgba8Srgb).Value;
+        Assert.False(AppReplayView.Create(GpuPixelFormat.Rgba8Srgb, out var view).IsError);
         var completion = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
         var commands = commandPool.Begin();

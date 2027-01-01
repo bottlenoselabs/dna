@@ -26,7 +26,7 @@ public readonly struct GpuTexture
 
     public ulong GpuId => State.GpuId;
 
-    public GpuFormat Format => State.Format;
+    public GpuPixelFormat Format => State.Format;
 
     internal bool IsNone => _handle.IsNone;
 
@@ -97,9 +97,9 @@ public readonly struct GpuTexture
     public void ReadPixels(Span<byte> destination)
     {
         ref var state = ref State;
-        if (state.Format == GpuFormat.Rgba16Float)
+        if (state.Format == GpuPixelFormat.Rgba16Float)
         {
-            Checks.Fail("ReadPixels doesn't work with GpuFormat.Rgba16Float: draw the texture to one with 8 bits a color, and read that."u8);
+            Checks.Fail("ReadPixels doesn't work with GpuPixelFormat.Rgba16Float: draw the texture to one with 8 bits a color, and read that."u8);
             return;
         }
 
@@ -137,7 +137,7 @@ public readonly struct GpuTexture
         {
             Width = cooked.Width,
             Height = cooked.Height,
-            Format = GpuFormat.Rgba8Srgb
+            Format = GpuPixelFormat.Rgba8Srgb
         };
         return CreateFromPixels(cooked.Pixels, options);
     }

@@ -7,7 +7,7 @@ public partial struct Renderer
 {
     public const int MaximumTileMapCount = 64;
 
-    private static Result<GpuRenderPipeline> CreateTileMapPipeline(GpuShader shader, GpuFormat colorFormat)
+    private static Result<GpuRenderPipeline> CreateTileMapPipeline(GpuShader shader, GpuPixelFormat colorFormat)
     {
         var options = new GpuRenderPipelineOptions
         {

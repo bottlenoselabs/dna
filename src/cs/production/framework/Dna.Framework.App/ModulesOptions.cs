@@ -20,7 +20,7 @@ public readonly ref struct ModulesOptions
 
     public WindowOptions Window { get; init; }
 
-    public GpuFormat SwapchainFormat { get; init; } = GpuFormat.Bgra8Srgb;
+    public GpuPixelFormat SwapchainFormat { get; init; } = GpuPixelFormat.Bgra8Srgb;
 
     public bool IsWithoutGpu { get; init; }
 }

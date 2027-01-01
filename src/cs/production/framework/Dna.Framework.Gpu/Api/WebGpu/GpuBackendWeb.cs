@@ -17,7 +17,7 @@ internal static partial class GpuBackendWeb
 
     public static Result Initialize(in GpuOptions options)
     {
-        if (options.SwapchainFormat != GpuFormat.Bgra8Srgb)
+        if (options.SwapchainFormat != GpuPixelFormat.Bgra8Srgb)
         {
             return new Error(ErrorCode.NotSupported, "With WebGPU, the swapchain's format can only be Bgra8Srgb."u8);
         }
@@ -53,7 +53,7 @@ internal static partial class GpuBackendWeb
         WebGpu.WaitForGpu();
     }
 
-    public static Result PrepareMipmaps(GpuFormat format)
+    public static Result PrepareMipmaps(GpuPixelFormat format)
     {
         return new Error(ErrorCode.NotSupported, "DNA has no mipmaps with WebGPU yet."u8);
     }
@@ -65,7 +65,7 @@ internal static partial class GpuBackendWeb
 
     public static Result CreateRenderPipeline(scoped in GpuRenderPipelineOptions options, ref GpuRenderPipelineState state)
     {
-        if (options.ColorFormat is not (GpuFormat.Bgra8Srgb or GpuFormat.Rgba16Float))
+        if (options.ColorFormat is not (GpuPixelFormat.Bgra8Srgb or GpuPixelFormat.Rgba16Float))
         {
             return new Error(ErrorCode.NotSupported, "With WebGPU, a pipeline can only draw to Bgra8Srgb or Rgba16Float yet."u8);
         }
@@ -244,7 +244,7 @@ internal static partial class GpuBackendWeb
         state.Width = width;
         state.Height = height;
         state.MipmapCount = 1;
-        state.Format = GpuFormat.Bgra8Srgb;
+        state.Format = GpuPixelFormat.Bgra8Srgb;
         state.GpuId = ++_lastFrameId;
         state.IsSwapchain = true;
         return true;

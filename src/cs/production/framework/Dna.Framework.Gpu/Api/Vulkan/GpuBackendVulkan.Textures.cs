@@ -38,7 +38,7 @@ internal static partial class GpuBackendVulkan
         bool isRenderTarget,
         ref GpuTextureState state)
     {
-        var isDepth = options.Format == GpuFormat.Depth32Float;
+        var isDepth = options.Format == GpuPixelFormat.Depth32Float;
         var largestSide = (uint)Math.Max(options.Width, options.Height);
         var mipmapCount = options.HasMipmaps ? BitOperations.Log2(largestSide) + 1 : 1;
         var usage = isDepth ? DepthTargetUsage | SampledUsage : SampledUsage | TransferSourceUsage | TransferDestinationUsage;
@@ -156,7 +156,7 @@ internal static partial class GpuBackendVulkan
         _samplerSlots.Give((uint)state.GpuId);
     }
 
-    public static Result PrepareMipmaps(GpuFormat format)
+    public static Result PrepareMipmaps(GpuPixelFormat format)
     {
         return Result.Success;
     }
@@ -346,16 +346,16 @@ internal static partial class GpuBackendVulkan
         };
     }
 
-    private static uint ToFormat(GpuFormat format)
+    private static uint ToFormat(GpuPixelFormat format)
     {
         return format switch
         {
-            GpuFormat.Bgra8Srgb => FormatBgra8Srgb,
-            GpuFormat.Rgba8Unorm => FormatRgba8Unorm,
-            GpuFormat.Rgba8Srgb => FormatRgba8Srgb,
-            GpuFormat.Rgba16Float => FormatRgba16Float,
-            GpuFormat.Depth32Float => FormatDepth32Float,
-            GpuFormat.None => 0,
+            GpuPixelFormat.Bgra8Srgb => FormatBgra8Srgb,
+            GpuPixelFormat.Rgba8Unorm => FormatRgba8Unorm,
+            GpuPixelFormat.Rgba8Srgb => FormatRgba8Srgb,
+            GpuPixelFormat.Rgba16Float => FormatRgba16Float,
+            GpuPixelFormat.Depth32Float => FormatDepth32Float,
+            GpuPixelFormat.None => 0,
             _ => 0
         };
     }

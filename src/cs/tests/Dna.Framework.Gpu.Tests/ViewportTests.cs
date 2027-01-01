@@ -130,7 +130,7 @@ public sealed class ViewportTests : IDisposable
     public void GivenATexture_WhenAViewportIsCreatedFromIt_ThenItIsTheWholeTexture()
     {
         InitializeOrSkip();
-        var texture = Gpu.CreateRenderTexture(Size, 32, GpuFormat.Rgba8Unorm).Value;
+        var texture = Gpu.CreateRenderTexture(Size, 32, GpuPixelFormat.Rgba8Unorm).Value;
 
         var viewport = GpuViewport.Create(texture);
         texture.Destroy();
@@ -149,7 +149,7 @@ public sealed class ViewportTests : IDisposable
 
     private void Draw(Action<GpuCommands, ulong> draw, float scale = 1)
     {
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var heap = Gpu.CreateHeap(HeapSize).Value;
         var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -157,7 +157,7 @@ public sealed class ViewportTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();

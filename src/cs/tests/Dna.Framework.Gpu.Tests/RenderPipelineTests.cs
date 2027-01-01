@@ -29,7 +29,7 @@ public sealed class RenderPipelineTests : IDisposable
             Shader = shader,
             VertexEntryPoint = System.Text.Encoding.UTF8.GetBytes(vertexEntryPoint),
             FragmentEntryPoint = System.Text.Encoding.UTF8.GetBytes(fragmentEntryPoint),
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
 
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
@@ -49,7 +49,7 @@ public sealed class RenderPipelineTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
 
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
@@ -69,7 +69,7 @@ public sealed class RenderPipelineTests : IDisposable
             Shader = default,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuPixelFormat.Rgba8Unorm
         };
 
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);

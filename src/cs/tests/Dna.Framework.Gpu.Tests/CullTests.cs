@@ -56,7 +56,7 @@ public sealed class CullTests : IDisposable
 
     private static bool IsDrawn(ReadOnlySpan<Vector4> corners, params ReadOnlySpan<GpuCull> cullOfEachBound)
     {
-        var target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Rgba8Unorm).Value;
         var heap = Gpu.CreateHeap(HeapSize).Value;
         var completion = Gpu.CreateTimeline().Value;
         var commandPool = Gpu.CreateCommandPool().Value;
@@ -113,7 +113,7 @@ public sealed class CullTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm,
+            ColorFormat = GpuPixelFormat.Rgba8Unorm,
             Cull = cull
         };
         var pipeline = Gpu.CreateRenderPipeline(options).Value;
