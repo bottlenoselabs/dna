@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(GpuDevice))]
 [CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-public sealed partial class ShapeBatchTests : IDisposable
+public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, IDisposable
 {
     private const int Size = 64;
     private const int BytesPerPixel = 4;
@@ -25,6 +25,7 @@ public sealed partial class ShapeBatchTests : IDisposable
     private GpuTexture _color;
     private GpuTexture _depth;
     private ShapeBatch _shapes;
+    private bool _isBatchShared;
     private MemoryStack _stack;
     private ulong _completionValue;
 
@@ -40,9 +41,23 @@ public sealed partial class ShapeBatchTests : IDisposable
             GpuDevice.WaitIdle();
         }
 
-        _shapes.Destroy();
+        if (!_isBatchShared)
+        {
+            _shapes.Destroy();
+        }
+
         _stack.Destroy();
-        GpuDevice.Shutdown();
+        _depth.Destroy();
+        _color.Destroy();
+        _commandPool.Destroy();
+        _completion.Destroy();
+
+        var isWarningLogged = LogMessages.Messages.Count > 0;
+        if (isWarningLogged)
+        {
+            SharedShapeBatch.Instance.Shutdown();
+        }
+
         LogMessages.Release();
     }
 
@@ -755,10 +770,7 @@ public sealed partial class ShapeBatchTests : IDisposable
 
     private void InitializeOrSkip(ShapeBatchOptions options)
     {
-        TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
-        Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
-        Assert.False(initialized.IsError);
+        SharedShapeBatch.InitializeOrSkip();
         _stack = MemoryStack.Create(Memory.Allocator);
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
@@ -774,9 +786,8 @@ public sealed partial class ShapeBatchTests : IDisposable
             MaximumGradientCount = options.MaximumGradientCount,
             MaximumGradientStopCount = options.MaximumGradientStopCount
         };
-        var created = ShapeBatch.Create(batchOptions);
-        Assert.False(created.IsError, Utf8Strings.ToString(created.Error));
-        _shapes = created.Value;
+        _isBatchShared = options.Equals(default(ShapeBatchOptions));
+        _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Create(batchOptions);
     }
 
     private void AddOneForEachPipeline(float y)
