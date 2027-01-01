@@ -43,7 +43,7 @@ The **Performance**, **Memory** and **Snapshots** tabs sit next to **Diagnostics
 
 - **Performance:** Toggle **Record** to start or stop the profiler, filter blocks by budget or short duration, and inspect frame time, blocks, jobs, and workers.
 - **Memory:** Inspect total memory usage, budget limits and peaks, the memory history plot, and per-allocator statistics.
-- **Snapshots:** See each [memory snapshot](01-game.md#memory-budgets) that the game saves, and tick one to see what's in it. They stay until another run saves its first.
+- **Snapshots:** See each [memory snapshot](01-game.md#memory-budgets) that the game saves, and tick one to see what's in it, or two to see what changed between them. They stay until another run saves its first.
 
 ## Recording and replaying
 

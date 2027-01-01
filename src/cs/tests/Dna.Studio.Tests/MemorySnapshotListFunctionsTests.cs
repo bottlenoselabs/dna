@@ -103,6 +103,8 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
     [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nallocator\t9\t1\t0\t1\t100\t100\tImages\nallocator\t1\t1\t0\t1\t5\t-1\tMap\nend\n", "isn't whole")]
     [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nallocator\t9\t1\t0\t1\t100\t100\tImages\nbudget\t4\t-5\t9\t9\t1\tGPU\nend\n", "isn't whole")]
     [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nbudget\t4\t9223372036854775807\t9\t9\t1\tGPU\nallocator\t1\t1\t0\t1\t1\t1\tMap\nend\n", "isn't whole")]
+    [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nallocator\t1\t1\t0\t1\t9223372036854775807\t1\tMap\nallocator\t1\t1\t0\t1\t1\t1\tMap\nallocator\t1\t1\t0\t1\t9223372036854775807\t1\tX\nallocator\t1\t1\t0\t1\t1\t1\tY\nend\n", "isn't whole")]
+    [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nallocator\t1\t1\t0\t1\t1\t9223372036854775807\tMap\nallocator\t1\t1\t0\t1\t1\t1\tMap\nallocator\t1\t1\t0\t1\t1\t9223372036854775807\tX\nend\n", "isn't whole")]
     [InlineData("dna memory snapshot\t1\nnumber\t1\nseconds\t1.000\nnews\t1\nend\n", "isn't whole")]
     [InlineData("a file\nend\n", "isn't whole")]
     [InlineData("", "isn't whole")]
@@ -196,7 +198,8 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
     {
         Tell(1, Memory1);
         Tell(2, Memory1);
-        _list.Ticked = 2;
+        MemorySnapshotListFunctions.Tick(ref _list, 1, true);
+        MemorySnapshotListFunctions.Tick(ref _list, 2, true);
 
         MemorySnapshotListFunctions.StartRun(ref _list);
         var countAtStart = _list.Snapshots.Count;
@@ -205,7 +208,7 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
 
         Assert.Equal(2, countAtStart);
         Assert.Equal([1, 2], GetNumbers());
-        Assert.Equal(0, _list.Ticked);
+        Assert.Equal((0, 0), (_list.TickedFirst, _list.TickedLast));
     }
 
     [Fact]
@@ -220,18 +223,57 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
         Assert.Equal([2], GetNumbers());
     }
 
-    [Fact]
-    public void GivenATickedSnapshot_WhenItIsNoLongerListed_ThenNoneIsFound()
+    [Theory]
+    [InlineData("+1", 1, 0)]
+    [InlineData("+1 -1", 0, 0)]
+    [InlineData("+1 +2", 1, 2)]
+    [InlineData("+1 +2 -1", 2, 0)]
+    [InlineData("+1 +2 -2", 1, 0)]
+    [InlineData("+1 +2 -3", 1, 2)]
+    [InlineData("+1 +2 +3", 2, 3)]
+    [InlineData("+3 +1 +2", 1, 2)]
+    [InlineData("+1 +2 -1 +3", 2, 3)]
+    public void WhenSnapshotsAreTicked_ThenTheLastTwoStayTicked(
+        string ticks,
+        int first,
+        int last)
     {
         Tell(1, Memory1);
         Tell(2, Memory1);
-        _list.Ticked = 2;
-        var found = MemorySnapshotListFunctions.FindTicked(_list);
+        Tell(3, Memory1);
 
-        _list.Ticked = 3;
+        foreach (var tick in ticks.Split(' '))
+        {
+            MemorySnapshotListFunctions.Tick(ref _list, tick[1] - '0', tick[0] == '+');
+        }
 
-        Assert.Equal(1, found);
-        Assert.Equal(-1, MemorySnapshotListFunctions.FindTicked(_list));
+        Assert.Equal((first, last), (_list.TickedFirst, _list.TickedLast));
+    }
+
+    [Fact]
+    public void GivenTwoTickedSnapshots_WhenTheFirstMakesRoomForAnother_ThenOnlyTheOtherIsTicked()
+    {
+        for (var number = 1; number <= MemorySnapshotList.MaximumCount; number++)
+        {
+            Tell(number, Memory1);
+        }
+
+        MemorySnapshotListFunctions.Tick(ref _list, 1, true);
+        MemorySnapshotListFunctions.Tick(ref _list, 2, true);
+
+        Tell(MemorySnapshotList.MaximumCount + 1, Memory1);
+
+        Assert.Equal((2, 0), (_list.TickedFirst, _list.TickedLast));
+    }
+
+    [Fact]
+    public void WhenASnapshotIsLookedFor_ThenItIsFoundByItsNumber()
+    {
+        Tell(4, Memory1);
+        Tell(5, Memory1);
+
+        Assert.Equal(1, MemorySnapshotListFunctions.Find(_list, 5));
+        Assert.Equal(-1, MemorySnapshotListFunctions.Find(_list, 0));
     }
 
     [Theory]
@@ -260,6 +302,17 @@ public sealed class MemorySnapshotListFunctionsTests : IDisposable
         MemorySnapshotListFunctions.WriteDifference(_list, 0);
 
         Assert.Equal("The one before isn't listed", Utf8Strings.ToString(_list.Label));
+    }
+
+    [Theory]
+    [InlineData(0, "No change")]
+    [InlineData(2048, "+2.0 KB")]
+    [InlineData(-5, "-5 B")]
+    public void WhenAChangeIsWritten_ThenItHasItsSign(long bytes, string text)
+    {
+        MemorySnapshotListFunctions.AppendChange(_list.Label, bytes);
+
+        Assert.Equal(text, Utf8Strings.ToString(_list.Label));
     }
 
     [Theory]

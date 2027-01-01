@@ -12,17 +12,20 @@ internal struct MemorySnapshotList
     public ArrayBounded<MemorySnapshot> Snapshots;
     public StringBounded Label;
     public StringBounded Problem;
-    public long Ticked;
+    public MemorySnapshotComparison Comparison;
+    public long TickedFirst;
+    public long TickedLast;
     public float CardHeight;
     public bool IsOfEarlierRun;
 
-    public readonly bool IsAlive => Snapshots.IsAlive && Label.IsAlive && Problem.IsAlive;
+    public readonly bool IsAlive => Snapshots.IsAlive && Comparison.IsAlive && Label.IsAlive && Problem.IsAlive;
 
     public static MemorySnapshotList Create()
     {
         return new MemorySnapshotList
         {
             Snapshots = ArrayBounded.Create<MemorySnapshot>(Memory.Allocator, MaximumCount + 1),
+            Comparison = MemorySnapshotComparison.Create(),
             Label = StringBounded.Create(Memory.Allocator, MaximumTextBytes),
             Problem = StringBounded.Create(Memory.Allocator, MaximumTextBytes)
         };
@@ -32,6 +35,7 @@ internal struct MemorySnapshotList
     {
         Problem.Destroy();
         Label.Destroy();
+        Comparison.Destroy();
         Snapshots.Destroy();
         this = default;
     }
