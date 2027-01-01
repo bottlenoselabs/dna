@@ -19,6 +19,7 @@ internal static class SystemFunctions<T>
         {
             code.Run = &Run;
             code.Destroy = &Destroy;
+            code.AccessFunction = SystemDescriber<T>.AccessFunction;
         }
     }
 

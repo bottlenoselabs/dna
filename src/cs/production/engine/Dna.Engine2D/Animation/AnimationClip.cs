@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[UsesOnlyArguments]
 public readonly struct AnimationClip : IEquatable<AnimationClip>
 {
     public AnimationClip(int number)

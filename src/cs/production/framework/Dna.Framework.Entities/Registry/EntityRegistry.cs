@@ -82,7 +82,7 @@ public readonly struct EntityRegistry
 
     public void AddSystem<T, TDescriber>()
         where T : unmanaged, ISystem
-        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+        where TDescriber : unmanaged, ISystemDescriber<T>
     {
         SetSystemDescriber<T, TDescriber>();
         SystemFunctions<T>.CreateCode(out var code);
@@ -91,7 +91,7 @@ public readonly struct EntityRegistry
 
     public void AddParallelSystem<T, TDescriber>()
         where T : unmanaged, IParallelSystem
-        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+        where TDescriber : unmanaged, ISystemDescriber<T>
     {
         SetSystemDescriber<T, TDescriber>();
         ParallelSystemFunctions<T>.CreateCode(out var code);
@@ -100,10 +100,14 @@ public readonly struct EntityRegistry
 
     private static void SetSystemDescriber<T, TDescriber>()
         where T : unmanaged
-        where TDescriber : unmanaged, IEntityTypeDescriber<T>
+        where TDescriber : unmanaged, ISystemDescriber<T>
     {
         SystemDescriber<T>.Functions = EntityDescriberFunctions<T, TDescriber>.Create();
         SystemDescriber<T>.NameHash = default(TDescriber).NameHash;
+        unsafe
+        {
+            SystemDescriber<T>.AccessFunction = &SystemAccessFunctions<T, TDescriber>.AddAccess;
+        }
     }
 
     private void AddType<T, TDescriber>(int encodedSize)

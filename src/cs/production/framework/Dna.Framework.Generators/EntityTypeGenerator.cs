@@ -161,6 +161,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 GetInspect(type, compilation),
                 TypeLayout.Write(type, compilation, hasConstants: false),
                 StateLayoutBuilder.Create(type),
+                kind is EntityTypeKind.System or EntityTypeKind.ParallelSystem ? SystemAccessReader.Read(type, compilation, cancellationToken) : string.Empty,
                 SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly),
                 invocation.GetLocation()));
         }
@@ -499,9 +500,10 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             hasTypes = true;
             _ = registrations.Append("            registry.Add").Append(kind.ToString())
                 .Append('<').Append(first.Type).Append(", ").Append(describer).Append(">();\n");
+            var isSystem = kind is EntityTypeKind.System or EntityTypeKind.ParallelSystem;
             var name = first.Name.Replace("\\", "\\\\").Replace("\"", "\\\"");
             _ = describers.Append('\n')
-                .Append("    file readonly struct ").Append(describer).Append(" : ").Append(FrameworkPrefix).Append("IEntityTypeDescriber<").Append(first.Type).Append(">\n")
+                .Append("    file readonly struct ").Append(describer).Append(" : ").Append(FrameworkPrefix).Append(isSystem ? "ISystemDescriber<" : "IEntityTypeDescriber<").Append(first.Type).Append(">\n")
                 .Append("    {\n")
                 .Append("        public ").Append(StringSpanName).Append(" Name => \"").Append(name).Append("\"u8;\n\n")
                 .Append("        public ulong NameHash => ").Append(nameHash).Append(";\n\n")
@@ -516,8 +518,9 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 .Append("            ref ").Append(first.Type).Append(" value,\n")
                 .Append("            ").Append(FrameworkPrefix).Append("EntityFields fields)\n")
                 .Append("        {\n")
-                .Append(kind is EntityTypeKind.Component or EntityTypeKind.System or EntityTypeKind.ParallelSystem ? first.Inspect : string.Empty)
+                .Append(kind == EntityTypeKind.Component || isSystem ? first.Inspect : string.Empty)
                 .Append("        }\n")
+                .Append(isSystem ? GetAccessFunction(group.First(use => use.Kind == kind).Access) : string.Empty)
                 .Append("    }\n");
         }
 
@@ -549,6 +552,12 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
             .Append(describers)
             .Append("}\n");
         return true;
+    }
+
+    private static string GetAccessFunction(string access)
+    {
+        var lines = access.Length == 0 ? string.Empty : Indent + access.Replace("\n", "\n" + Indent) + "\n";
+        return "\n        public void AddAccess(ref " + FrameworkPrefix + "SystemAccess access)\n        {\n" + lines + "        }\n";
     }
 
     private static string GetHashLiteral(string text)

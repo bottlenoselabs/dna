@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 [AllowCopy]
 [NotState]
+[UsesOnlyArguments]
 public struct SoundQueue
 {
     public const int Capacity = AudioMixer.MaximumPlayingCount;

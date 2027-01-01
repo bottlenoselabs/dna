@@ -96,6 +96,8 @@ internal struct EntityRegistryState
         {
             system.Code = Systems[index].Code;
         }
+
+        system.Access = system.Code.GetAccess();
     }
 
     public Result Take(in EntityRegistryState build)

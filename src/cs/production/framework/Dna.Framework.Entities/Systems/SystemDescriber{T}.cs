@@ -8,4 +8,5 @@ internal static class SystemDescriber<T>
 {
     public static EntityTypeFunctions Functions;
     public static ulong NameHash;
+    public static delegate*<ref SystemAccess, void> AccessFunction;
 }

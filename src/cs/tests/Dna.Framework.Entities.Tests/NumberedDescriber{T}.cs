@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
+internal readonly struct NumberedDescriber<T> : ISystemDescriber<T>
     where T : unmanaged
 {
     public static ulong Number { get; set; }
@@ -30,5 +30,10 @@ internal readonly struct NumberedDescriber<T> : IEntityTypeDescriber<T>
         ref T value,
         EntityFields fields)
     {
+    }
+
+    public void AddAccess(ref SystemAccess access)
+    {
+        access.RunAlone();
     }
 }

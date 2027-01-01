@@ -8,4 +8,5 @@ internal struct SystemState
     public MemoryBlock Data;
     public SystemPhase Phase;
     public SystemCode Code;
+    public SystemAccess Access;
 }
