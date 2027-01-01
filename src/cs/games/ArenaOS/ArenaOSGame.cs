@@ -189,7 +189,13 @@ internal struct ArenaOSGame : IApp
                 session.ChangeWorld();
             }
 
+            var wasPaused = clock.IsPaused;
             App.UpdateClock(ref clock);
+            if (wasPaused && !clock.IsPaused)
+            {
+                playerInput.ForgetPresses();
+            }
+
             if (!menus.IsPaused || session.IsAlive || clock.StepCount == 0)
             {
                 clock.Advance(frame.ElapsedTime);

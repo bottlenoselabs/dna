@@ -60,6 +60,25 @@ check_same "$folder/held" "$folder/both" "letting go of Space stopped the jump t
 play "121 KeyDown W"$'\n'"131 KeyDown Space"$'\n'"141 KeyUp W" "$folder/both" "$@"
 check_same "$folder/held" "$folder/both" "letting go of W stopped the jump that Space still holds."
 
+press_key() {
+  printf '%s KeyDown %s\n%s KeyUp %s' "$1" "$2" "$(($1 + 1))" "$2"
+}
+
+paused=$(press_key 121 Grave; echo; press_key 131 Enter; echo; press_key 141 Enter; echo; press_key 151 P; echo; press_key 161 Escape)
+resumed=$(press_key 201 Grave)
+play "$paused"$'\n'"$resumed" "$folder/none" "$@"
+for button in "Key W" "Key Space" "Key A" "Key D" "MouseButton Left"; do
+  read -r kind which <<< "$button"
+  play "$paused"$'\n'"181 ${kind}Down $which"$'\n'"182 ${kind}Up $which"$'\n'"$resumed" "$folder/quick" "$@"
+  check_same "$folder/none" "$folder/quick" "a quick press of $which while the game was paused counted when it resumed."
+done
+
+play "$paused"$'\n'"181 KeyDown D"$'\n'"$resumed" "$folder/held" "$@"
+if cmp -s "$folder/none" "$folder/held"; then
+  echo "::error::$name: holding D since the pause did nothing when the game resumed."
+  status=1
+fi
+
 frame_seconds=$two_steps_seconds
 play "61 KeyDown D"$'\n'"61 KeyUp D" "$folder/quick" "$@"
 play "61 KeyDown D"$'\n'"62 KeyUp D" "$folder/two-steps" "$@"
@@ -69,7 +88,7 @@ if cmp -s "$folder/two-steps" "$folder/quick"; then
 fi
 
 if [[ "$status" == "0" ]]; then
-  echo "== $name: every quick press counted for one step."
+  echo "== $name: every quick press counted for one step, and for none while the game was paused."
 fi
 
 exit $status
