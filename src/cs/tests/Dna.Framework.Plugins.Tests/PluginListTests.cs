@@ -70,7 +70,7 @@ public sealed class PluginListTests : IDisposable
 
         var loaded = PluginList.Load(Encoding.UTF8.GetBytes(_host));
 
-        Assert.Equal(ErrorCode.NativeLibraryMissing, loaded.Error.Code);
+        Assert.Equal(ErrorCode.FileMissing, loaded.Error.Code);
         Assert.Equal(allocatedBefore, Memory.Allocator.AllocatedBytes);
     }
 

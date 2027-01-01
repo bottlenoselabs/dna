@@ -13,6 +13,11 @@ internal static partial class PluginLibrary
         entryPoint = 0;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
         filePath = filePath[..WriteFilePath(filePath, name, build, GetExtension())];
+        if (!File.Exists(FileFolder.Game, filePath))
+        {
+            return Error.Create(ErrorCode.FileMissing, "The plugin '{0}' couldn't be loaded: '{1}' isn't in the game's folder."u8, name, filePath);
+        }
+
         Span<byte> path = stackalloc byte[File.MaximumPathLength];
         var pathLength = File.WriteGamePath(filePath, path, out var pathError);
         if (pathLength < 0)
@@ -23,7 +28,7 @@ internal static partial class PluginLibrary
         var library = Open(path[..pathLength]);
         if (library == 0)
         {
-            return Error.Create(ErrorCode.NativeLibraryMissing, "The plugin '{0}' couldn't be loaded: '{1}' isn't in the game's folder, or isn't a library for this computer."u8, name, filePath);
+            return Error.Create(ErrorCode.NativeLibraryMissing, "The plugin '{0}' couldn't be loaded: '{1}' isn't a library for this computer."u8, name, filePath);
         }
 
         entryPoint = FindFunction(library, Plugin.EntryPointName);
