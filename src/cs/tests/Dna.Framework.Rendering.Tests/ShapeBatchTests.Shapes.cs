@@ -575,13 +575,14 @@ public sealed partial class ShapeBatchTests
 
         var border = DrawAndRead(CreatePerspective());
 
+        var outline = GetOutlineOutside(filled);
         var wrongCount = 0;
         var insideCount = 0;
         for (var y = 0; y < Size; y++)
         {
             for (var x = 0; x < Size; x++)
             {
-                var distance = GetDistanceToOutside(filled, x, y);
+                var distance = IsOutside(filled, x, y) ? 0 : GetDistance(outline, new Vector2(x, y));
                 var coverage = GetCoverage(GetPixel(border, x, y));
                 var isTooWide = distance > width + 1.5f && coverage > 0.1f;
                 var isTooThin = distance > 1 && distance < width - 0.5f && coverage < 0.9f;
@@ -605,21 +606,47 @@ public sealed partial class ShapeBatchTests
         return center + new Vector2(-fromCenter.Y, fromCenter.X);
     }
 
-    private static float GetDistanceToOutside(
+    private static List<Vector2> GetOutlineOutside(uint[] pixels)
+    {
+        var outline = new List<Vector2>();
+        for (var y = 0; y < Size; y++)
+        {
+            for (var x = 0; x < Size; x++)
+            {
+                var isBesideTheShape = IsInside(pixels, x - 1, y) || IsInside(pixels, x + 1, y) || IsInside(pixels, x, y - 1) || IsInside(pixels, x, y + 1);
+                if (isBesideTheShape && IsOutside(pixels, x, y))
+                {
+                    outline.Add(new Vector2(x, y));
+                }
+            }
+        }
+
+        return outline;
+    }
+
+    private static bool IsInside(
         uint[] pixels,
         int x,
         int y)
     {
+        var isInImage = x >= 0 && x < Size && y >= 0 && y < Size;
+        return isInImage && !IsOutside(pixels, x, y);
+    }
+
+    private static bool IsOutside(
+        uint[] pixels,
+        int x,
+        int y)
+    {
+        return GetCoverage(GetPixel(pixels, x, y)) < 0.5f;
+    }
+
+    private static float GetDistance(List<Vector2> positions, Vector2 position)
+    {
         var nearest = float.MaxValue;
-        for (var otherY = 0; otherY < Size; otherY++)
+        foreach (var other in positions)
         {
-            for (var otherX = 0; otherX < Size; otherX++)
-            {
-                if (GetCoverage(GetPixel(pixels, otherX, otherY)) < 0.5f)
-                {
-                    nearest = MathF.Min(nearest, Vector2.Distance(new Vector2(x, y), new Vector2(otherX, otherY)));
-                }
-            }
+            nearest = MathF.Min(nearest, Vector2.Distance(position, other));
         }
 
         return nearest;
