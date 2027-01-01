@@ -394,6 +394,8 @@ drawer.Draw(commands);
   - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
   - `Inside` is another clip. Only what's in both is drawn.
   - A clip on another plane is like a window that the shape is seen through.
+- **`ShapeBounds`** is the rectangle on its plane that a shape is in. `ShapeBounds.CreateCircle` takes what `AddCircle` does, without the plane, and the other shapes have one too. `Overlaps` says whether a shape is in another rectangle, such as the part of the plane that the camera sees.
+  - The smooth edge and a width in pixels aren't in it, because the plane's units don't say how large a pixel is.
 - **A see-through path** is darker where it crosses itself.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
