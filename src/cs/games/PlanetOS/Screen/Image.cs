@@ -41,7 +41,8 @@ internal struct Image
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
-            IsDepthWritten = true
+            IsDepthWritten = true,
+            Cull = GpuCull.Back
         };
         var pipelineResult = Gpu.CreateRenderPipeline(pipelineOptions);
         if (pipelineResult.IsError)

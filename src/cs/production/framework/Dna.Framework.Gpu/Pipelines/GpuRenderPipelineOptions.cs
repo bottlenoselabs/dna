@@ -19,4 +19,6 @@ public readonly ref struct GpuRenderPipelineOptions
     public bool IsDepthWritten { get; init; }
 
     public GpuBlend Blend { get; init; }
+
+    public GpuCull Cull { get; init; }
 }

@@ -23,7 +23,8 @@ internal struct SpaceImage
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Bgra8Srgb,
             DepthCompare = GpuCompare.Greater,
-            IsDepthWritten = true
+            IsDepthWritten = true,
+            Cull = GpuCull.Back
         };
         var bodiesPipeline = Gpu.CreateRenderPipeline(bodiesOptions);
         shader.Destroy();

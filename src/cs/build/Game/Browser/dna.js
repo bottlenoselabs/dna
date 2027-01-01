@@ -13,6 +13,7 @@ const alphaBlend = {
   alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
 };
 const blends = [undefined, alphaBlend];
+const culls = ["none", "back"];
 const filters = ["nearest", "linear"];
 const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];
 const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseAll: 8 };
@@ -543,12 +544,13 @@ function createGpu(canvas) {
       samplers.remove(sampler);
       bindGroups.clear();
     },
-    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, blend, hasDepthTarget, depthCompare, isDepthWritten) {
+    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, blend, cull, hasDepthTarget, depthCompare, isDepthWritten) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
       const options = {
         layout: pipelineLayout,
         vertex: { module, entryPoint: textAt(vertex, vertexLength) },
         fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: "bgra8unorm-srgb", blend: blends[blend] }] },
+        primitive: { cullMode: culls[cull], frontFace: "ccw" },
       };
       if (hasDepthTarget) {
         options.depthStencil = { format: depthFormat, depthCompare: compares[depthCompare], depthWriteEnabled: isDepthWritten !== 0 };

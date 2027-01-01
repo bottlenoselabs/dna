@@ -9,4 +9,5 @@ internal partial struct GpuRenderPipelineState
     public GpuCompare DepthCompare;
     public bool UsesDepth;
     public bool HasColor;
+    public GpuCull Cull;
 }

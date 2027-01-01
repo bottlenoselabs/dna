@@ -47,6 +47,21 @@ public sealed class GpuShaderReloadTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPipelineThatCullsBackFaces_WhenItsShaderChanges_ThenItStillCullsThem()
+    {
+        InitializeOrSkip();
+        var pipeline = CreatePipeline(Read("triangle"), GpuCull.Back);
+        var reloadedCount = GpuShaderReloads.ReloadedCount;
+        var image = Read("image");
+        System.IO.File.WriteAllBytes(CookedPath, image);
+
+        GpuShaderReloads.Reload();
+
+        Assert.Equal(reloadedCount + 1, GpuShaderReloads.ReloadedCount);
+        Assert.Equal(GpuCull.Back, pipeline.State.Cull);
+    }
+
+    [Fact]
     public void GivenAWatchedCookedFolder_WhenAShaderInItChanges_ThenTheShaderIsReloaded()
     {
         InitializeOrSkip();
@@ -150,7 +165,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         Assert.False(initialized.IsError);
     }
 
-    private GpuRenderPipeline CreatePipeline(byte[] bytes)
+    private GpuRenderPipeline CreatePipeline(byte[] bytes, GpuCull cull = GpuCull.None)
     {
         System.IO.File.WriteAllBytes(CookedPath, bytes);
         var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{_name}.shader"));
@@ -159,7 +174,8 @@ public sealed class GpuShaderReloadTests : IDisposable
             Shader = shader,
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
-            ColorFormat = GpuFormat.Rgba8Unorm
+            ColorFormat = GpuFormat.Rgba8Unorm,
+            Cull = cull
         };
         var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();

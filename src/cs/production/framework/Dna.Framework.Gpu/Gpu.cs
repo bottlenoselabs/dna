@@ -398,7 +398,8 @@ public static class Gpu
         {
             DepthCompare = options.DepthCompare,
             UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten,
-            HasColor = options.ColorFormat != GpuFormat.None
+            HasColor = options.ColorFormat != GpuFormat.None,
+            Cull = options.Cull
         };
     }
 
