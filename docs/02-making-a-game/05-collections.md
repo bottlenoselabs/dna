@@ -48,7 +48,7 @@ scores.Destroy();
 - Destroy every collection made with `Create` before the game ends. Otherwise a check fails for its memory, and the log lists where it came from.
 - Arrays, queues and pools give their items by `ref`, and a map gives its values by `ref`, so you can change them in place.
 - C# checks that a `ref` or a span, such as a string's text, doesn't outlive the variable that has the array or string. To return one from an array or string that a function is given, take it by `in`. To return one from an array or string in your own struct, mark the function `[UnscopedRef]`.
-- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in a [pool](#pools) and keep its id.
+- Adding to an array never moves its items, so a `ref` to one stays good until another is inserted or removed. Using it after that is a warning, [`DnaGame0020`](../03-working-on-dna/03-compiler-rules.md#game-code-rules). To keep track of one item, put it in a [pool](#pools) and keep its handle.
 - An array checks the index each time, as in `enemies[index]`, so take its `AsSpan()` once for a loop over many items.
 - How large an array can get is one of DNA's [limitations](../01-start-here/01-getting-started.md#limitations).
 - Collections have no locks. Don't change one on a thread while another thread uses it.
@@ -129,7 +129,7 @@ var oldest = temperatures.Peek();
 
 ## Pools
 
-A pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives an `Id<T>`, which finds that item until it's removed, and never the item that takes its place:
+A pool is for things that come and go while others refer to them, such as a missile that follows an enemy. Adding an item gives a `Handle<T>`, which finds that item until it's removed, and never the item that takes its place:
 
 ```csharp
 var enemies = PoolBounded.Create<Enemy>(Memory.Allocator, 256);
@@ -145,16 +145,16 @@ foreach (var entry in enemies)
 {
     if (entry.Value.Health <= 0)
     {
-        _ = enemies.Remove(entry.Id);
+        _ = enemies.Remove(entry.Handle);
     }
 }
 
 enemies.Destroy();
 ```
 
-- A `default` id is no item, and `IsNone` is `true` for it.
+- A `default` handle is no item, and `IsNone` is `true` for it.
 - Asking for an item that was removed, as in `enemies.Get(target)`, ends the game. Check with `Contains` first if the item may be gone.
-- An id from another pool is no item either, even if both pools have the same type.
+- A handle from another pool is no item either, even if both pools have the same type.
 
 ## Maps
 
@@ -172,7 +172,7 @@ ref var state = ref states.GetValueRefOrNullRef(new(id));
 
 ## Hash keys
 
-A map's key is a struct that implements `IHashKey<T>` for itself, as `StringInline`, `Id<T>` and `Entity` do:
+A map's key is a struct that implements `IHashKey<T>` for itself, as `StringInline`, `Handle<T>` and `Entity` do:
 
 ```csharp
 internal readonly struct TileKey(int x, int y) : IHashKey<TileKey>

@@ -215,9 +215,9 @@ public static partial class Audio
         }
     }
 
-    internal static bool IsAlive(Id<SoundState> id)
+    internal static bool IsAlive(Handle<SoundState> handle)
     {
-        return IsInitialized && State.Sounds.Contains(id);
+        return IsInitialized && State.Sounds.Contains(handle);
     }
 
     internal static Result<Sound> CreateSound(StringSpan path, ReadOnlySpan<byte> bytes)
@@ -260,12 +260,12 @@ public static partial class Audio
         return new Sound(state.Sounds.Add(sound));
     }
 
-    internal static void DestroySound(Id<SoundState> id)
+    internal static void DestroySound(Handle<SoundState> handle)
     {
-        if (IsAlive(id))
+        if (IsAlive(handle))
         {
-            Free(State.Sounds.Get(id));
-            _ = State.Sounds.Remove(id);
+            Free(State.Sounds.Get(handle));
+            _ = State.Sounds.Remove(handle);
         }
     }
 
@@ -305,7 +305,7 @@ public static partial class Audio
 
         unsafe
         {
-            Send(State.Sounds.Get(sound.Id).Samples, volume, false);
+            Send(State.Sounds.Get(sound.Handle).Samples, volume, false);
         }
     }
 

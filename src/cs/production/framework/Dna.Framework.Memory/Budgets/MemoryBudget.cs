@@ -8,14 +8,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct MemoryBudget : IStringFormattable
 {
-    private readonly IdTableId<MemoryBudgetState> _id;
+    private readonly TableHandle<MemoryBudgetState> _handle;
 
-    internal MemoryBudget(IdTableId<MemoryBudgetState> id)
+    internal MemoryBudget(TableHandle<MemoryBudgetState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringInline Name => IsAlive ? State.Name : default;
 
@@ -33,9 +33,9 @@ public readonly struct MemoryBudget : IStringFormattable
 
     internal long OverBytes => IsAlive ? Volatile.Read(ref State.OverBytes) : 0;
 
-    internal IdTableId<MemoryBudgetState> Id => _id;
+    internal TableHandle<MemoryBudgetState> Handle => _handle;
 
-    private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_id);
+    private ref MemoryBudgetState State => ref MemoryRegistryFunctions.GetBudget(_handle);
 
     [UnscopedRef]
     public StringFormatValue ToStringFormatValue()
@@ -62,22 +62,22 @@ public readonly struct MemoryBudget : IStringFormattable
         long limit,
         bool isMeasured)
     {
-        var id = MemoryRegistryFunctions.AddBudget();
-        if (id.IsNone)
+        var handle = MemoryRegistryFunctions.AddBudget();
+        if (handle.IsNone)
         {
             return default;
         }
 
-        ref var state = ref MemoryRegistryFunctions.GetBudget(id);
+        ref var state = ref MemoryRegistryFunctions.GetBudget(handle);
         state.Name = name;
         state.Limit = limit;
         state.IsMeasured = isMeasured ? 1 : 0;
-        return new MemoryBudget(id);
+        return new MemoryBudget(handle);
     }
 
     internal void Destroy()
     {
-        MemoryRegistryFunctions.RemoveBudget(_id);
+        MemoryRegistryFunctions.RemoveBudget(_handle);
     }
 
     internal bool TakeNewlyOver()

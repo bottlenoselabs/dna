@@ -419,7 +419,7 @@ public sealed partial class DevUiTimeHistoryTests
     public void GivenABudgetWithALongName_WhenItIsDrawn_ThenItsNameIsCutBeforeWhatIsNextToIt(int width)
     {
         InitializeOrSkip();
-        MemoryRegistryFunctions.GetBudget(Memory.JobsBudget.Id).Name = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"u8;
+        MemoryRegistryFunctions.GetBudget(Memory.JobsBudget.Handle).Name = "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"u8;
         ShowMemoryBudgets();
 
         ShowMemoryBudgetsIn(width, Height);
@@ -480,7 +480,7 @@ public sealed partial class DevUiTimeHistoryTests
         long limit,
         long peak)
     {
-        MemoryRegistryFunctions.GetBudget(Memory.JobsBudget.Id).Name = "Jobs"u8;
+        MemoryRegistryFunctions.GetBudget(Memory.JobsBudget.Handle).Name = "Jobs"u8;
         SetBudget(
             Memory.JobsBudget,
             used,
@@ -494,7 +494,7 @@ public sealed partial class DevUiTimeHistoryTests
         long limit,
         long peak)
     {
-        ref var state = ref MemoryRegistryFunctions.GetBudget(budget.Id);
+        ref var state = ref MemoryRegistryFunctions.GetBudget(budget.Handle);
         state.Allocated = used;
         state.Limit = limit;
         state.Peak = peak;

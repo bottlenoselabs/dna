@@ -14,7 +14,7 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 
 ## GPU objects
 
-Heaps, textures, samplers, pipelines, timelines and command pools are [ids](05-collections.md#pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
+Heaps, textures, samplers, pipelines, timelines and command pools are [handles](05-collections.md#pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
 
 - After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and the [log](07-logging.md) says why.
 - `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `Gpu.WaitIdle`.

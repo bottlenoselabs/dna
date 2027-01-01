@@ -6,16 +6,16 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuSwapchainFrame
 {
-    private readonly Id<GpuTextureState> _id;
+    private readonly Handle<GpuTextureState> _handle;
 
-    internal GpuSwapchainFrame(Id<GpuTextureState> id)
+    internal GpuSwapchainFrame(Handle<GpuTextureState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAcquired => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_id);
+    public bool IsAcquired => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_handle);
 
-    public GpuTexture RenderTarget => new(_id);
+    public GpuTexture RenderTarget => new(_handle);
 
     internal ref GpuTextureState State
     {
@@ -27,13 +27,13 @@ public readonly struct GpuSwapchainFrame
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref Gpu.Textures.Get(_id);
+            return ref Gpu.Textures.Get(_handle);
         }
     }
 
     internal void Release()
     {
-        if (Gpu.Remove(Gpu.Textures, _id, out var state))
+        if (Gpu.Remove(Gpu.Textures, _handle, out var state))
         {
             GpuBackend.ReleaseFrame(state);
         }

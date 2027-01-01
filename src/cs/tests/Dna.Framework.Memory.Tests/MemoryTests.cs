@@ -24,7 +24,7 @@ public sealed class MemoryTests
         using var memory = CreateMemory();
         var later = Memory.CreateAllocator(Memory.GeneralBudget, "Later"u8);
 
-        Assert.Equal(earlier.Id.Slot, later.Id.Slot);
+        Assert.Equal(earlier.Handle.Slot, later.Handle.Slot);
         Assert.False(earlier.IsAlive);
         Assert.True(later.IsAlive);
     }

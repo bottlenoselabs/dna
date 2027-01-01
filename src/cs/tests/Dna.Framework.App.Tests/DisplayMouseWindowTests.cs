@@ -90,7 +90,7 @@ public sealed unsafe partial class DisplayMouseWindowTests : IDisposable
             Height = 480
         };
         Assert.False(Display.Initialize(options).IsError);
-        var window = Display.Window.Handle;
+        var window = Display.Window.SystemWindow;
         _ = Display.PumpEvents();
         Assert.Equal(window, User32.GetWindowWithFocus());
         var (width, height) = GetClientSize(window);

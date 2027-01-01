@@ -7,12 +7,12 @@ namespace bottlenoselabs.Dna.Framework;
 public ref struct PoolIterator<T>
     where T : unmanaged
 {
-    private readonly ref IdTable<T> _items;
+    private readonly ref HandleTable<T> _items;
     private readonly uint _pool;
-    private IdTableId<T> _item;
+    private TableHandle<T> _item;
     private uint _slot;
 
-    internal PoolIterator(ref IdTable<T> items, uint pool)
+    internal PoolIterator(ref HandleTable<T> items, uint pool)
     {
         _items = ref items;
         _pool = pool;
@@ -20,14 +20,14 @@ public ref struct PoolIterator<T>
         _slot = 0;
     }
 
-    public readonly PoolEntry<T> Current => new(new Id<T>(_pool, _item), ref _items.GetState(_slot));
+    public readonly PoolEntry<T> Current => new(new Handle<T>(_pool, _item), ref _items.GetState(_slot));
 
     public bool MoveNext()
     {
         while (_slot < _items.HighestSlot)
         {
             _slot++;
-            if (_items.TryGetId(_slot, out _item))
+            if (_items.TryGetHandle(_slot, out _item))
             {
                 return true;
             }

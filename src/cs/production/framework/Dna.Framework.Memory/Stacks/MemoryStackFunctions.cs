@@ -31,7 +31,7 @@ internal static class MemoryStackFunctions
         stacks.MaximumBytes = maximumBytes;
     }
 
-    public static MemoryStackState* Create(IdTableId<MemoryAllocatorState> allocatorId, int callSite)
+    public static MemoryStackState* Create(TableHandle<MemoryAllocatorState> allocator, int callSite)
     {
         var address = TakeFree();
         if (address == null)
@@ -47,8 +47,8 @@ internal static class MemoryStackFunctions
         ref var stack = ref Get(address);
         stack.Generation = GetNextGeneration(ref stack);
         stack.CallSite = callSite;
-        stack.Allocator = allocatorId;
-        ref var state = ref MemoryRegistryFunctions.GetAllocator(allocatorId);
+        stack.Allocator = allocator;
+        ref var state = ref MemoryRegistryFunctions.GetAllocator(allocator);
         MemoryAllocatorFunctions.AddAllocated(ref state, stack.CapacityBytes);
         AddCapacity(ref state, stack.CapacityBytes);
         MemoryThreadFunctions.AddAllocation(stack.CapacityBytes);
@@ -96,11 +96,11 @@ internal static class MemoryStackFunctions
         AddFree(address);
     }
 
-    public static void DestroyAll(IdTableId<MemoryAllocatorState> allocatorId)
+    public static void DestroyAll(TableHandle<MemoryAllocatorState> allocator)
     {
         for (var address = GetFirst(); address != null; address = Get(address).Next)
         {
-            if (Get(address).Allocator == allocatorId)
+            if (Get(address).Allocator == allocator)
             {
                 Destroy(address);
             }

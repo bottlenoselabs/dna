@@ -9,7 +9,7 @@ internal struct PoolState<T>
     public MemoryBlock Header;
     public MemoryBlock Data;
     public uint Generation;
-    public IdTable<T> Items;
+    public HandleTable<T> Items;
     public int Count;
     public int Capacity;
 }

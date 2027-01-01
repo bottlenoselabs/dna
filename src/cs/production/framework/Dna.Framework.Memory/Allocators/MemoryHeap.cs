@@ -10,18 +10,18 @@ public readonly struct MemoryHeap
     public const int RegionSize = (int)MemoryHeapFunctions.RegionSize;
     public const int LargestRegionBlockSize = (int)MemoryHeapFunctions.LargestChunkSize;
 
-    private readonly IdTableId<MemoryAllocatorState> _id;
+    private readonly TableHandle<MemoryAllocatorState> _handle;
 
-    internal MemoryHeap(IdTableId<MemoryAllocatorState> id)
+    internal MemoryHeap(TableHandle<MemoryAllocatorState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_id);
+    public bool IsAlive => MemoryRegistryFunctions.IsAlive(_handle);
 
     public StringInline Name => IsAlive ? State.Name : default;
 
-    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_id);
+    private ref MemoryAllocatorState State => ref MemoryRegistryFunctions.GetAllocator(_handle);
 
     public MemoryBlock Allocate(
         int size,
@@ -66,7 +66,7 @@ public readonly struct MemoryHeap
         }
 
         ref var state = ref State;
-        if (block.AllocatorId == _id.Slot)
+        if (block.AllocatorId == _handle.Slot)
         {
             FreeFromRegion(block, callSite);
         }
@@ -87,15 +87,15 @@ public readonly struct MemoryHeap
             return;
         }
 
-        MemoryAllocatorFunctions.ReportLeaks(_id);
-        MemoryAllocatorFunctions.Destroy(_id);
+        MemoryAllocatorFunctions.ReportLeaks(_handle);
+        MemoryAllocatorFunctions.Destroy(_handle);
     }
 
     internal static MemoryHeap Create(
         MemoryAllocator source,
         StringInline name)
     {
-        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Id, name));
+        return new MemoryHeap(MemoryAllocatorFunctions.Create(source.Budget, source.Handle, name));
     }
 
     private MemoryBlock AllocateFromRegion(
@@ -115,10 +115,10 @@ public readonly struct MemoryHeap
         MemoryThreadFunctions.AddAllocation(size);
         if (Checks.IsEnabled)
         {
-            MemoryAllocatorFunctions.Track(_id.Slot, address, (nuint)size, callSite.Id);
+            MemoryAllocatorFunctions.Track(_handle.Slot, address, (nuint)size, callSite.Id);
         }
 
-        return new MemoryBlock(address, size, _id.Slot);
+        return new MemoryBlock(address, size, _handle.Slot);
     }
 
     private MemoryBlock AllocateFromSource(
@@ -144,7 +144,7 @@ public readonly struct MemoryHeap
         MemoryCallSite callSite)
     {
         ref var state = ref State;
-        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_id.Slot, block.Address, (nuint)block.Length))
+        if (Checks.IsEnabled && !MemoryAllocatorFunctions.Untrack(_handle.Slot, block.Address, (nuint)block.Length))
         {
             Checks.Fail("A block was given back to the heap '{0}' at {1} that it isn't lending: it was given back already, or it's from another allocator."u8, state.Name, callSite);
             return;

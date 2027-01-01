@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct IdSlot<T>
+internal struct HandleSlot<T>
     where T : unmanaged
 {
     public uint Generation;

@@ -6,14 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct GpuCommandPool
 {
-    private readonly Id<GpuCommandPoolState> _id;
+    private readonly Handle<GpuCommandPoolState> _handle;
 
-    internal GpuCommandPool(Id<GpuCommandPoolState> id)
+    internal GpuCommandPool(Handle<GpuCommandPoolState> handle)
     {
-        _id = id;
+        _handle = handle;
     }
 
-    public bool IsAlive => Gpu.CommandPools.IsAlive && Gpu.CommandPools.Contains(_id);
+    public bool IsAlive => Gpu.CommandPools.IsAlive && Gpu.CommandPools.Contains(_handle);
 
     private ref GpuCommandPoolState State
     {
@@ -25,7 +25,7 @@ public readonly struct GpuCommandPool
                 return ref Unsafe.NullRef<GpuCommandPoolState>();
             }
 
-            return ref Gpu.CommandPools.Get(_id);
+            return ref Gpu.CommandPools.Get(_handle);
         }
     }
 
@@ -47,13 +47,13 @@ public readonly struct GpuCommandPool
         ref var state = ref State;
         state.IsTimed = isTimed && GpuBackend.HasTimes;
         GpuBackend.BeginCommands(ref state);
-        return new GpuCommands(_id);
+        return new GpuCommands(_handle);
     }
 
     [EndsRef]
     public void Destroy()
     {
-        if (Gpu.Remove(Gpu.CommandPools, _id, out var state))
+        if (Gpu.Remove(Gpu.CommandPools, _handle, out var state))
         {
             GpuBackend.DestroyCommandPool(state);
             state.FrameMemory.Destroy();

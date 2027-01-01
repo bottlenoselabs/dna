@@ -78,7 +78,7 @@ public static partial class DevUi
         {
             _ = file.Text.AppendFormat(
                 "budget\t{0}\t{1}\t{2}"u8,
-                budget.Id.Slot,
+                budget.Handle.Slot,
                 budget.Allocated,
                 budget.Limit);
             _ = file.Text.AppendFormat(
@@ -94,12 +94,12 @@ public static partial class DevUi
     {
         for (var slot = 1u; slot <= MemoryRegistryFunctions.GetHighestAllocatorId(); slot++)
         {
-            if (!MemoryRegistryFunctions.TryGetAllocatorId(slot, out var id))
+            if (!MemoryRegistryFunctions.TryGetAllocatorHandle(slot, out var handle))
             {
                 continue;
             }
 
-            ref var allocator = ref MemoryRegistryFunctions.GetAllocator(id);
+            ref var allocator = ref MemoryRegistryFunctions.GetAllocator(handle);
             _ = file.Text.AppendFormat(
                 "allocator\t{0}\t{1}\t{2}"u8,
                 slot,
@@ -107,7 +107,7 @@ public static partial class DevUi
                 allocator.Source.Slot);
             _ = file.Text.AppendFormat(
                 "\t{0}\t{1}\t{2}\t{3}\n"u8,
-                id.Generation,
+                handle.Generation,
                 Volatile.Read(ref allocator.AllocatedBytes),
                 Volatile.Read(ref allocator.LiveCount),
                 allocator.Name);

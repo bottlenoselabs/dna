@@ -6,8 +6,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [Collection(nameof(Checks))]
 public sealed class MultiplayerHeardSoundsTests : IDisposable
 {
-    private readonly Sound _shot = new(new Id<SoundState>(1, default));
-    private readonly Sound _jump = new(new Id<SoundState>(2, default));
+    private readonly Sound _shot = new(new Handle<SoundState>(1, default));
+    private readonly Sound _jump = new(new Handle<SoundState>(2, default));
     private MultiplayerHeardSounds _sounds = MultiplayerHeardSounds.Create();
 
     public void Dispose()

@@ -108,14 +108,14 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnIdOfAnotherPool_WhenThePoolIsAskedForIt_ThenItIsAProblem()
+    public void GivenAHandleOfAnotherPool_WhenThePoolIsAskedForIt_ThenItIsAProblem()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 1);
         var other = PoolBounded.Create<int>(Memory.Allocator, 1);
         _ = pool.Add(1);
-        var otherId = other.Add(2);
+        var otherHandle = other.Add(2);
 
-        _ = Assert.Throws<NullReferenceException>(() => pool.Get(otherId));
+        _ = Assert.Throws<NullReferenceException>(() => pool.Get(otherHandle));
 
         Assert.Contains("from another PoolBounded", Assert.Single(FailedChecks.Messages), StringComparison.Ordinal);
         pool.Destroy();
@@ -349,11 +349,11 @@ public sealed class CollectionCheckTests : IDisposable
     public void GivenADestroyedPool_WhenItIsUsed_ThenItIsAProblem()
     {
         var pool = PoolBounded.Create<int>(Memory.Allocator, 3);
-        var id = pool.Add(1);
+        var handle = pool.Add(1);
         pool.Destroy();
 
         Assert.False(pool.IsAlive);
-        _ = Assert.Throws<NullReferenceException>(() => pool.Contains(id));
+        _ = Assert.Throws<NullReferenceException>(() => pool.Contains(handle));
         _ = Assert.Throws<NullReferenceException>(() => pool.Add(2));
         _ = Assert.Throws<NullReferenceException>(() => pool.Count);
         Assert.Equal(3, FailedChecks.Count("after it was destroyed"));

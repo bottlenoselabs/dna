@@ -48,7 +48,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor NotComparable = new(
         NotComparableId,
         "State that can't be compared",
-        "'{0}' counts as the game's state, but its field '{1}' has a pointer, a pool's id or a layout that isn't known, which can't be compared with a recording's: mark '{0}' with [NotState], or only the field or its type if it's a pointer or an id",
+        "'{0}' counts as the game's state, but its field '{1}' has a pointer, a pool's handle or a layout that isn't known, which can't be compared with a recording's: mark '{0}' with [NotState], or only the field or its type if it's a pointer or a handle",
         Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,

@@ -595,7 +595,7 @@ public sealed class EntityTypeGeneratorTests
     }
 
     [Fact]
-    public void GivenAMarkedIdOfAPool_WhenTheCodeIsGenerated_ThenItIsNotInTheState()
+    public void GivenAMarkedHandleOfAPool_WhenTheCodeIsGenerated_ThenItIsNotInTheState()
     {
         const string state = """
             using bottlenoselabs.Dna.Framework;
@@ -605,7 +605,7 @@ public sealed class EntityTypeGeneratorTests
             public struct Bag
             {
                 public int Count;
-                [NotState] public bottlenoselabs.Dna.Framework.Id<int> Item;
+                [NotState] public bottlenoselabs.Dna.Framework.Handle<int> Item;
 
                 public static void Add(World world)
                 {
@@ -678,7 +678,7 @@ public sealed class EntityTypeGeneratorTests
     [InlineData("public System.DateTime Field;", "Field")]
     [InlineData("public int? Field;", "Field")]
     [InlineData("public bottlenoselabs.Dna.Framework.ArrayBounded<int> Field;", "Field._array")]
-    [InlineData("public bottlenoselabs.Dna.Framework.Id<int> Field;", "Field")]
+    [InlineData("public bottlenoselabs.Dna.Framework.Handle<int> Field;", "Field")]
     [InlineData("public Slots Field; [bottlenoselabs.Dna.Framework.ArrayFixed<nint>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Slots Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] [bottlenoselabs.Dna.Framework.ArrayFixed<int>(2)] public partial struct Slots;", "Field")]
     [InlineData("public Packed Field; [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, Pack = 1)] public struct Packed { public byte Kind; public int Count; }", "Field")]

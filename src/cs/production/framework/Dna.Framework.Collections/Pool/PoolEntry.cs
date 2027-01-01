@@ -10,13 +10,13 @@ public readonly ref struct PoolEntry<T>
 {
     private readonly ref T _value;
 
-    internal PoolEntry(Id<T> id, ref T value)
+    internal PoolEntry(Handle<T> handle, ref T value)
     {
-        Id = id;
+        Handle = handle;
         _value = ref value;
     }
 
-    public Id<T> Id { get; }
+    public Handle<T> Handle { get; }
 
     public ref T Value => ref _value;
 }

@@ -2,7 +2,7 @@
 
 DNA's entity component system (ECS) makes a game out of many things that have data, and code that runs on all the things with the same data.
 
-- **An entity** is one thing in the game, such as an animal. It's only an id, an `Entity`: its data is in its components.
+- **An entity** is one thing in the game, such as an animal. It's only a handle, an `Entity`: its data is in its components.
 - **A component** is a piece of data that an entity can have, such as where it is: a struct with fields and no code. An entity can be given components, and have them taken away, while the game runs.
 - **A system** is the code that runs on every entity with a certain set of components. In DNA, a [system](#systems) is a struct that a world runs, with loops over [queries](#queries), or a parallel system that runs on the rows of one.
 

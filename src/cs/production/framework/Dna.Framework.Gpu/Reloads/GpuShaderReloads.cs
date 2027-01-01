@@ -30,11 +30,11 @@ internal static class GpuShaderReloads
         _isEnabled = false;
     }
 
-    public static void Add(scoped in GpuRenderPipelineOptions options, Id<GpuRenderPipelineState> id)
+    public static void Add(scoped in GpuRenderPipelineOptions options, Handle<GpuRenderPipelineState> handle)
     {
         var reload = new GpuShaderReload
         {
-            RenderPipeline = id,
+            RenderPipeline = handle,
             ColorFormat = options.ColorFormat,
             DepthCompare = options.DepthCompare,
             IsDepthWritten = options.IsDepthWritten,
@@ -43,11 +43,11 @@ internal static class GpuShaderReloads
         Add(ref reload, options.Shader, options.VertexEntryPoint, options.FragmentEntryPoint);
     }
 
-    public static void Add(scoped in GpuComputePipelineOptions options, Id<GpuComputePipelineState> id)
+    public static void Add(scoped in GpuComputePipelineOptions options, Handle<GpuComputePipelineState> handle)
     {
         var reload = new GpuShaderReload
         {
-            ComputePipeline = id,
+            ComputePipeline = handle,
             IsCompute = true,
             GroupWidth = options.GroupWidth,
             GroupHeight = options.GroupHeight

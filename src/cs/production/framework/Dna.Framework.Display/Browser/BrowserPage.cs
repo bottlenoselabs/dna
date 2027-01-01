@@ -10,8 +10,8 @@ internal static class BrowserPage
 {
     public static Result<Window> CreateWindow(scoped in WindowOptions options)
     {
-        var id = Display.Windows.Add(default);
-        if (id.IsNone)
+        var handle = Display.Windows.Add(default);
+        if (handle.IsNone)
         {
             return new Error(ErrorCode.OutOfRange, "There's no room for another window."u8);
         }
@@ -28,8 +28,8 @@ internal static class BrowserPage
             }
         }
 
-        Update(ref Display.Windows.Get(id));
-        return new Window(id);
+        Update(ref Display.Windows.Get(handle));
+        return new Window(handle);
     }
 
     public static void PumpEvents()
@@ -41,9 +41,9 @@ internal static class BrowserPage
         }
     }
 
-    public static void DestroyWindow(Id<WindowState> id)
+    public static void DestroyWindow(Handle<WindowState> handle)
     {
-        _ = Display.Windows.Remove(id);
+        _ = Display.Windows.Remove(handle);
         Browser.CloseWindow();
     }
 
