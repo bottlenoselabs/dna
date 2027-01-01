@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class DisplayMouseTests
+public sealed class MouseFunctionsTests
 {
     [Theory]
     [InlineData(640, 360, 640, 360)]
@@ -17,10 +17,11 @@ public sealed class DisplayMouseTests
         float keptX,
         float keptY)
     {
-        var kept = Display.KeepInside(
+        var kept = MouseFunctions.KeepInside(
             new Vector2(x, y),
             new Vector2(1280, 720),
-            default);
+            Vector2.Zero,
+            Vector2.Zero);
 
         Assert.Equal(new Vector2(keptX, keptY), kept);
     }
@@ -28,10 +29,11 @@ public sealed class DisplayMouseTests
     [Fact]
     public void GivenAWindowSmallerThanItsEdges_WhenThePointerIsKeptInside_ThenItIsInTheMiddle()
     {
-        var kept = Display.KeepInside(
+        var kept = MouseFunctions.KeepInside(
             new Vector2(100, 100),
             new Vector2(6, 2),
-            default);
+            Vector2.Zero,
+            Vector2.Zero);
 
         Assert.Equal(new Vector2(3, 1), kept);
     }
@@ -46,16 +48,11 @@ public sealed class DisplayMouseTests
         float keptX,
         float keptY)
     {
-        var area = new DisplayArea
-        {
-            Position = new Vector2(100, 50),
-            Size = new Vector2(1180, 400)
-        };
-
-        var kept = Display.KeepInside(
+        var kept = MouseFunctions.KeepInside(
             new Vector2(x, y),
             new Vector2(1280, 720),
-            area);
+            new Vector2(100, 50),
+            new Vector2(1180, 400));
 
         Assert.Equal(new Vector2(keptX, keptY), kept);
     }
@@ -64,12 +61,12 @@ public sealed class DisplayMouseTests
     public void GivenAnAreaAtTheWindowsEdge_WhenThePointerIsKeptInside_ThenItStaysOffTheEdge()
     {
         var window = new Vector2(1280, 720);
-        var area = new DisplayArea { Size = window };
 
-        var kept = Display.KeepInside(
+        var kept = MouseFunctions.KeepInside(
             Vector2.Zero,
             window,
-            area);
+            Vector2.Zero,
+            window);
 
         Assert.Equal(new Vector2(12, 12), kept);
     }
@@ -84,7 +81,7 @@ public sealed class DisplayMouseTests
         float lastPointer,
         float pointer)
     {
-        var movement = Display.GetMouseMovement(
+        var movement = MouseFunctions.GetMovement(
             new Vector2(pointerMovement, 0),
             new Vector2(lastPointer, 0),
             new Vector2(pointer, 0));

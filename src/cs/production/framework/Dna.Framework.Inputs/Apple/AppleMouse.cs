@@ -12,34 +12,41 @@ internal static class AppleMouse
 
     private static Vector2 _position;
     private static Vector2 _lastPointer;
+    private static Vector2 _areaPosition;
+    private static Vector2 _areaSize;
 
     public static nint Window { get; private set; }
 
     public static bool IsKept => Window != 0;
 
-    public static void Update(in WindowState state, bool isToKeep)
+    public static void Update(
+        nint window,
+        bool isToKeep,
+        Vector2 areaPosition,
+        Vector2 areaSize)
     {
-        var isInUse = !state.IsChangingFullScreen && ObjectiveC.SendByte(state.Window, Selectors.IsKeyWindow) != 0;
-        if (!isToKeep || !isInUse)
+        if (!isToKeep || ObjectiveC.SendByte(window, Selectors.IsKeyWindow) == 0)
         {
             Release();
             return;
         }
 
+        _areaPosition = areaPosition;
+        _areaSize = areaSize;
         if (IsKept)
         {
             return;
         }
 
-        var position = GetPointerPosition(state.Window, out var isInContent);
+        var position = GetPointerPosition(window, out var isInContent);
         if (!isInContent)
         {
             return;
         }
 
         _position = position;
-        _lastPointer = ConvertToScreen(state.Window, position);
-        Window = state.Window;
+        _lastPointer = ConvertToScreen(window, position);
+        Window = window;
         _ = CoreGraphics.SetPointerFollowingMouse(0);
     }
 
@@ -63,21 +70,16 @@ internal static class AppleMouse
 
         var eventPosition = CoreGraphics.GetPointerPosition(ObjectiveC.Send(mouseEvent, Selectors.CoreGraphicsEvent));
         var pointer = new Vector2((float)eventPosition.X, (float)eventPosition.Y);
-        var movement = Display.GetMouseMovement(pointerMovement, _lastPointer, pointer);
+        var movement = MouseFunctions.GetMovement(pointerMovement, _lastPointer, pointer);
         _lastPointer = pointer;
 
         var content = ObjectiveC.SendRectangle(ObjectiveC.Send(Window, Selectors.ContentView), Selectors.Frame);
-        var area = Display.MouseArea;
         var pixelsPerPoint = (float)ObjectiveC.SendDouble(Window, Selectors.BackingScaleFactor);
-        var areaInPoints = new DisplayArea
-        {
-            Position = area.Position / pixelsPerPoint,
-            Size = area.Size / pixelsPerPoint
-        };
-        _position = Display.KeepInside(
+        _position = MouseFunctions.KeepInside(
             _position + movement,
             new Vector2((float)content.Width, (float)content.Height),
-            areaInPoints);
+            _areaPosition / pixelsPerPoint,
+            _areaSize / pixelsPerPoint);
         var target = ConvertToScreen(Window, _position);
         var targetPosition = new CGPoint
         {
