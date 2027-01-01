@@ -142,6 +142,7 @@ internal static class MapWorld
             Tiles = world.CreateEntity().Set(Transform.Create(-half) with { Depth = Depths.Walls }).Set(wallTiles)
         };
         world.Set(walls);
+        world.KeepEntities<TileMap>();
         var behindTheMap = Transform.Create(bottomLeftOfBackdrop);
         _ = world.CreateEntity()
             .Set(behindTheMap with { Depth = Depths.Backdrop })
