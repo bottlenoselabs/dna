@@ -161,6 +161,7 @@ These check DNA's tests, which are methods with `[Fact]` or `[Theory]`.
 | --- | --- |
 | `DnaTesting0001` | A test whose name isn't `Given…_When…_Then…` or `When…_Then…`, as [TEST-11](02-handbook.md#testing) says |
 | `DnaTesting0002` | A `[Collection]` without a `[CollectionDefinition]` in the same project that sets `DisableParallelization = true`. Its tests would run at the same time as other collections |
+| `DnaTesting0003` | A test that isn't `public`. Zero C# never runs it. If a parameter's type is `internal`, such as an enum, take an `int` and cast it |
 
 ## Zero C# rules
 

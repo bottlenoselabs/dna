@@ -33,28 +33,10 @@ public sealed class TestNameAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeMethod(SymbolAnalysisContext context)
     {
         var method = context.Symbol;
-        if (IsTest(method) && !IsTestName(method.Name))
+        if (TestMethods.IsTest(method) && !IsTestName(method.Name))
         {
             context.ReportDiagnostic(Diagnostic.Create(Descriptor, method.Locations[0], method.Name));
         }
-    }
-
-    private static bool IsTest(ISymbol method)
-    {
-        return method.GetAttributes().Any(attribute => IsTestAttribute(attribute.AttributeClass));
-    }
-
-    private static bool IsTestAttribute(INamedTypeSymbol? type)
-    {
-        for (var current = type; current != null; current = current.BaseType)
-        {
-            if (current.ToDisplayString() is "Xunit.FactAttribute" or "bottlenoselabs.Dna.Testing.FactAttribute" or "bottlenoselabs.Dna.Testing.TheoryAttribute")
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static bool IsTestName(string name)
