@@ -27,7 +27,7 @@ public sealed class InputReplayTests : IDisposable
         }
 
         Input.Shutdown();
-        System.IO.File.Delete(_path);
+        DotNetFile.Delete(_path);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class InputReplayTests : IDisposable
 
     private void CreateReplay(string text)
     {
-        System.IO.File.WriteAllText(_path, text);
+        DotNetFile.WriteAllText(_path, text);
         Assert.False(InputReplay.Create(Encoding.UTF8.GetBytes(_path), out _replay).IsError);
     }
 

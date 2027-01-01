@@ -36,10 +36,11 @@ public sealed class InputRecordingFileTests : IDisposable
 
         """.ReplaceLineEndings("\n");
 
-    private readonly string _folder = Directory.CreateTempSubdirectory("dna-recordings-").FullName;
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "dna-recordings-" + Guid.NewGuid().ToString("N"));
 
     public InputRecordingFileTests()
     {
+        _ = Directory.CreateDirectory(_folder);
         LogMessages.Capture();
     }
 
@@ -59,13 +60,13 @@ public sealed class InputRecordingFileTests : IDisposable
     [Fact]
     public void WhenEachKindOfLineIsConvertedToBinaryAndBack_ThenItIsTheSame()
     {
-        System.IO.File.WriteAllText(TextPath, EveryLine);
+        DotNetFile.WriteAllText(TextPath, EveryLine);
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.True(InputRecordingFile.IsBinary(System.IO.File.ReadAllBytes(BinaryPath)));
-        Assert.Equal(EveryLine, System.IO.File.ReadAllText(NewTextPath));
+        Assert.True(InputRecordingFile.IsBinary(DotNetFile.ReadAllBytes(BinaryPath)));
+        Assert.Equal(EveryLine, DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Theory]
@@ -77,41 +78,41 @@ public sealed class InputRecordingFileTests : IDisposable
     [InlineData("1 GamepadAdded 4\n1 GamepadButtonDown 1 South\n1 GamepadStickMove 4 Right 0.25 -0.5 5 6\n2 GamepadButtonUp 1 South\n2 GamepadRemoved 4\n3 KeyDown W\n")]
     public void WhenTextIsConvertedToBinaryAndBack_ThenItIsTheSame(string text)
     {
-        System.IO.File.WriteAllText(TextPath, text);
+        DotNetFile.WriteAllText(TextPath, text);
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.Equal(text, System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal(text, DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
     public void WhenAWidgetsNamesAreAsLongAsTheyCanBe_ThenTheyAreConverted()
     {
         var text = $"1 MouseMoveTo \"{new string('a', InputRecording.MostNamesBytes - 2)}\"\n";
-        System.IO.File.WriteAllText(TextPath, text);
+        DotNetFile.WriteAllText(TextPath, text);
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.Equal(text, System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal(text, DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
     public void WhenOnlyTheFoldersNameEndsWithTxt_ThenTheRecordingIsBinary()
     {
         var path = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "a.txt")).FullName, "input.recording");
-        System.IO.File.WriteAllText(TextPath, EveryLine);
+        DotNetFile.WriteAllText(TextPath, EveryLine);
 
         Convert(TextPath, path);
 
-        Assert.True(InputRecordingFile.IsBinary(System.IO.File.ReadAllBytes(path)));
+        Assert.True(InputRecordingFile.IsBinary(DotNetFile.ReadAllBytes(path)));
     }
 
     [Fact]
     public void WhenTheNewFileCannotBeMade_ThenNoMemoryIsKept()
     {
-        System.IO.File.WriteAllText(TextPath, EveryLine);
+        DotNetFile.WriteAllText(TextPath, EveryLine);
         _ = Memory.LocalStack;
         var liveCount = Memory.Allocator.LiveCount;
 
@@ -126,7 +127,7 @@ public sealed class InputRecordingFileTests : IDisposable
     [Fact]
     public void GivenAFileThatEndsInItsHeader_WhenItIsRead_ThenItIsAnError()
     {
-        System.IO.File.WriteAllBytes(BinaryPath, "DNAINPUT"u8);
+        DotNetFile.WriteAllBytes(BinaryPath, "DNAINPUT"u8);
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(BinaryPath), Encoding.UTF8.GetBytes(NewTextPath));
 
@@ -140,7 +141,7 @@ public sealed class InputRecordingFileTests : IDisposable
         InputRecordingFile.WriteHeader(file);
         file[HeaderBytes + 1] = 1;
         file[HeaderBytes + 5] = 2;
-        System.IO.File.WriteAllBytes(BinaryPath, file);
+        DotNetFile.WriteAllBytes(BinaryPath, file);
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(BinaryPath), Encoding.UTF8.GetBytes(NewTextPath));
 
@@ -174,13 +175,13 @@ public sealed class InputRecordingFileTests : IDisposable
     public void WhenARecordingOfManyBlocksIsConvertedToBinaryAndBack_ThenItIsTheSameAndMuchSmaller()
     {
         var text = CreateLongText(20_000);
-        System.IO.File.WriteAllText(TextPath, text);
+        DotNetFile.WriteAllText(TextPath, text);
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.Equal(text, System.IO.File.ReadAllText(NewTextPath));
-        Assert.InRange(new System.IO.FileInfo(BinaryPath).Length, 1, text.Length / 4);
+        Assert.Equal(text, DotNetFile.ReadAllText(NewTextPath));
+        Assert.InRange(DotNetFile.ReadAllBytes(BinaryPath).Length, 1, text.Length / 4);
     }
 
     [Fact]
@@ -192,13 +193,18 @@ public sealed class InputRecordingFileTests : IDisposable
             _ = packet.Append(((i * i * 7) % 256).ToString("x2", null));
         }
 
-        var text = string.Concat(Enumerable.Range(0, 200).Select(i => $"1 Packet 10.0.0.1:{i + 1} {packet}\n"));
-        System.IO.File.WriteAllText(TextPath, text);
+        var text = new System.Text.StringBuilder();
+        for (var port = 1; port <= 200; port++)
+        {
+            _ = text.Append("1 Packet 10.0.0.1:").Append(port).Append(' ').Append(packet).Append('\n');
+        }
+
+        DotNetFile.WriteAllText(TextPath, text.ToString());
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.Equal(text, System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal(text.ToString(), DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
@@ -209,30 +215,30 @@ public sealed class InputRecordingFileTests : IDisposable
         for (var i = 0; i < 20_000; i++)
         {
             hash = (hash * 6364136223846793005) + 1442695040888963407;
-            _ = text.Append(null, $"1 State {hash ^ (hash >> 32):x16}\n");
+            _ = text.Append("1 State ").Append((hash ^ (hash >> 32)).ToString("x16", null)).Append('\n');
         }
 
-        System.IO.File.WriteAllText(TextPath, text.ToString());
+        DotNetFile.WriteAllText(TextPath, text.ToString());
 
         Convert(TextPath, BinaryPath);
         Convert(BinaryPath, NewTextPath);
 
-        Assert.Equal(text.ToString(), System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal(text.ToString(), DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
     public void GivenARecordingThatWasCut_WhenItIsRead_ThenItHasTheBlocksBeforeAndAWarning()
     {
         var longText = CreateLongText(6000);
-        System.IO.File.WriteAllText(TextPath, longText);
+        DotNetFile.WriteAllText(TextPath, longText);
         Convert(TextPath, BinaryPath);
-        var bytes = System.IO.File.ReadAllBytes(BinaryPath);
-        System.IO.File.WriteAllBytes(BinaryPath, bytes[..^3]);
+        var bytes = DotNetFile.ReadAllBytes(BinaryPath);
+        DotNetFile.WriteAllBytes(BinaryPath, bytes[..^3]);
 
         Convert(BinaryPath, NewTextPath);
 
-        var text = System.IO.File.ReadAllText(NewTextPath);
-        Assert.NotEmpty(text);
+        var text = DotNetFile.ReadAllText(NewTextPath);
+        Assert.NotEqual(string.Empty, text);
         Assert.StartsWith(text, longText, StringComparison.Ordinal);
         Assert.Contains("ends in the middle", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
     }
@@ -248,17 +254,17 @@ public sealed class InputRecordingFileTests : IDisposable
         byte value,
         ErrorCode error)
     {
-        System.IO.File.WriteAllText(TextPath, EveryLine);
+        DotNetFile.WriteAllText(TextPath, EveryLine);
         Convert(TextPath, BinaryPath);
-        var bytes = System.IO.File.ReadAllBytes(BinaryPath);
+        var bytes = DotNetFile.ReadAllBytes(BinaryPath);
         bytes[index] = value;
-        System.IO.File.WriteAllBytes(BinaryPath, bytes);
+        DotNetFile.WriteAllBytes(BinaryPath, bytes);
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(BinaryPath), Encoding.UTF8.GetBytes(NewTextPath));
 
         Assert.True(converted.IsError);
         Assert.Equal(error, converted.Error.Code);
-        Assert.False(System.IO.File.Exists(NewTextPath));
+        Assert.False(DotNetFile.Exists(NewTextPath));
     }
 
     [Fact]
@@ -268,12 +274,12 @@ public sealed class InputRecordingFileTests : IDisposable
         var file = new byte[HeaderBytes + InputRecordingFile.BlockHeaderBytes + entries.Length];
         InputRecordingFile.WriteHeader(file);
         _ = InputRecordingFile.WriteBlock(entries, file.AsSpan(HeaderBytes), entries.Length);
-        System.IO.File.WriteAllBytes(BinaryPath, file);
+        DotNetFile.WriteAllBytes(BinaryPath, file);
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(BinaryPath), Encoding.UTF8.GetBytes(NewTextPath));
 
         Assert.Equal(ErrorCode.FileDamaged, converted.Error.Code);
-        Assert.False(System.IO.File.Exists(NewTextPath));
+        Assert.False(DotNetFile.Exists(NewTextPath));
     }
 
     [Fact]
@@ -303,11 +309,11 @@ public sealed class InputRecordingFileTests : IDisposable
             recording.Flush();
         }
 
-        System.IO.File.Copy(BinaryPath, Path.Combine(_folder, "crashed.recording"));
+        DotNetFile.Copy(BinaryPath, Path.Combine(_folder, "crashed.recording"));
         Assert.True(recording.Destroy());
 
         Convert(Path.Combine(_folder, "crashed.recording"), NewTextPath);
-        Assert.Equal("1 Time 0.6\n2 Time 0.6\n3 Time 0.6\n", System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal("1 Time 0.6\n2 Time 0.6\n3 Time 0.6\n", DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
@@ -332,8 +338,14 @@ public sealed class InputRecordingFileTests : IDisposable
 
         Convert(BinaryPath, NewTextPath);
         var line = $"1 Packet 10.0.0.1:1 {System.Convert.ToHexStringLower(packet)}\n";
-        Assert.Equal(string.Concat(Enumerable.Repeat(line, PacketCount)), System.IO.File.ReadAllText(NewTextPath));
-        Assert.InRange(new System.IO.FileInfo(BinaryPath).Length, 1, PacketCount * packet.Length / 4);
+        var expected = new System.Text.StringBuilder();
+        for (var i = 0; i < PacketCount; i++)
+        {
+            _ = expected.Append(line);
+        }
+
+        Assert.Equal(expected.ToString(), DotNetFile.ReadAllText(NewTextPath));
+        Assert.InRange(DotNetFile.ReadAllBytes(BinaryPath).Length, 1, PacketCount * packet.Length / 4);
     }
 
     [Fact]
@@ -345,13 +357,13 @@ public sealed class InputRecordingFileTests : IDisposable
         {
             recording.SetFrame(frame);
             recording.WriteTime(TimeSpan.Zero);
-            _ = expected.Append(null, $"{frame} Time 0\n");
+            _ = expected.Append(frame).Append(" Time 0\n");
         }
 
         Assert.True(recording.Destroy());
 
         Assert.InRange(expected.Length, InputRecordingFile.MostBlockBytes + 1, int.MaxValue);
-        Assert.Equal(expected.ToString(), System.IO.File.ReadAllText(NewTextPath));
+        Assert.Equal(expected.ToString(), DotNetFile.ReadAllText(NewTextPath));
     }
 
     [Fact]
@@ -368,24 +380,24 @@ public sealed class InputRecordingFileTests : IDisposable
     [Fact]
     public void WhenAWidgetsNamesAreTooLong_ThenConvertingIsAnError()
     {
-        System.IO.File.WriteAllText(TextPath, $"1 MouseMoveTo \"{new string('a', InputRecording.MostNamesBytes)}\"\n");
+        DotNetFile.WriteAllText(TextPath, $"1 MouseMoveTo \"{new string('a', InputRecording.MostNamesBytes)}\"\n");
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(TextPath), Encoding.UTF8.GetBytes(BinaryPath));
 
         Assert.Equal(ErrorCode.OutOfRange, converted.Error.Code);
-        Assert.False(System.IO.File.Exists(BinaryPath));
+        Assert.False(DotNetFile.Exists(BinaryPath));
     }
 
     [Fact]
     public void WhenTheNewFileIsThereAlready_ThenItIsKeptAndConvertingIsAnError()
     {
-        System.IO.File.WriteAllText(TextPath, EveryLine);
+        DotNetFile.WriteAllText(TextPath, EveryLine);
         var path = Encoding.UTF8.GetBytes(TextPath);
 
         var converted = InputRecordings.Convert(path, path);
 
         Assert.Equal(ErrorCode.FileUnwritable, converted.Error.Code);
-        Assert.Equal(EveryLine, System.IO.File.ReadAllText(TextPath));
+        Assert.Equal(EveryLine, DotNetFile.ReadAllText(TextPath));
     }
 
     private static bool IsRead(ReadOnlySpan<byte> entries)
@@ -414,7 +426,8 @@ public sealed class InputRecordingFileTests : IDisposable
         for (var frame = 1; frame <= frameCount; frame++)
         {
             var hash = (ulong)(frame / 13) * 0x9E3779B97F4A7C15;
-            _ = text.Append(null, $"{frame} Time 0.0{1001 + (frame % 9)}\n{frame} State {hash:x16}\n");
+            _ = text.Append(frame).Append(" Time 0.0").Append(1001 + (frame % 9)).Append('\n');
+            _ = text.Append(frame).Append(" State ").Append(hash.ToString("x16", null)).Append('\n');
         }
 
         return text.ToString();
