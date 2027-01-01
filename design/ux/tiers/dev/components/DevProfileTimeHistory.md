@@ -1,10 +1,12 @@
-# DevProfileTimeline
+# DevProfileTimeHistory
 
-DevProfileTimeline shows one frame: a row for each of its four stages, a row for each thread with its work as blocks along time, and the frame's two targets as bands behind them. The frames around it are drawn in gray.
+DevProfileTimeHistory shows one frame: a row for each of its four stages, a row for each thread with its work as blocks along time, and the frame's two targets as bands behind them. The frames around it are drawn in gray.
 
 You provide the `frame` (its stages, rows and blocks), the `target` and `acceptable` frame rates, and the `categories` of work.
 
 - It answers "what ran when, and on which thread". For which scope costs the most use `DevProfileStatistics`; for memory use `DevProfileMemoryBudgets`; for frame time over many frames use `DevGraph`.
+- **It is called "Time history" on screen,** in its title and in its row under Profile.
+- **It shows the frames the game has kept,** one at a time with its neighbours in gray. The game keeps only a few, 16 today, because each takes memory. `position` says which one is showing: "3 of 16". To keep more, capture them.
 - It is one of the three profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time.
 - **It may fill the screen.** The profile views are the only Dev surfaces allowed the whole safe area, in `DevOverlay`'s `fill` slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.
 - **Four stage rows are first: Input, Update, Draw and GPU.** The GPU runs a frame's commands after the frame has ended on the game's thread, so a frame's stages are spread over more time than the frame.
@@ -22,8 +24,9 @@ You provide the `frame` (its stages, rows and blocks), the `target` and `accepta
 - **With more threads than fit,** the stage rows, the game's thread and the time axis stay in place. The other rows shrink to 10px, with their names at 9px, then scroll to keep the selected thread in view, and the top left of the plot says which are showing: "9 to 24 of 32". No thread is hidden for good.
 - Everything works with a d-pad, confirm, back, the two shoulder buttons, two face buttons and the Menu button. A mouse click selects a block or a stage.
 - A thread that is not measured says so in its row, with `note`.
-- `notice` is one line under the header, for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."
+- `notice` is one line under the header. With `noticeStatus` `error` it is for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."
 - `paused` shows "Paused" in the header whenever the game's clock is stopped.
+- **Capture.** `onCapture` saves the recorded frames to a file, to be read later in DNA Studio. The key is C, or View on a controller, in every profile view. Say that it was saved in `notice`.
 
 **Stage rows**
 
@@ -88,8 +91,9 @@ You provide the `frame` (its stages, rows and blocks), the `target` and `accepta
 | [ ] | Shoulder buttons | Frame |
 | Z | X | Zoom, with the step's name |
 | S | Y | Slowest frame |
+| C | View | Capture |
 | P | Menu | Pause, or Resume while paused. Hidden for a player who can't pause |
-| Esc | Back | Back to game: gives input back, the timeline stays |
+| Esc | Back | Back to game: gives input back, the view stays |
 | `` ` `` | The chord that opens the debug menu | Close |
 
 ## Props
@@ -98,7 +102,7 @@ You provide the `frame` (its stages, rows and blocks), the `target` and `accepta
 export type DevDevice = 'keyboard' | 'gamepad';
 export type DevAction = 'move' | 'change' | 'confirm' | 'back' | 'open' | 'next';
 
-export interface DevProfileTimelineRow {
+export interface DevProfileTimeHistoryRow {
   /** "Game", "Worker 3". */
   label: string;
   /** `game` is the game's own thread: its blocks nest, one lane for each level. Every other row has one lane. */
@@ -109,7 +113,7 @@ export interface DevProfileTimelineRow {
   note?: string;
 }
 
-export interface DevProfileTimelineBlock {
+export interface DevProfileTimeHistoryBlock {
   /** Index into `rows`. */
   row: number;
   /** Nesting level on the game's row, 0 for the outermost. */
@@ -123,7 +127,7 @@ export interface DevProfileTimelineBlock {
   length: number;
 }
 
-export interface DevProfileTimelineStage {
+export interface DevProfileTimeHistoryStage {
   stage: 'input' | 'update' | 'draw' | 'gpu';
   /** The number of the frame it belongs to. The shown frame's blocks are bright, others are gray. */
   frame: number;
@@ -135,20 +139,20 @@ export interface DevProfileTimelineStage {
   length: number;
 }
 
-export interface DevProfileTimelineFrame {
+export interface DevProfileTimeHistoryFrame {
   number: number;
   /** How long the frame took on the game's thread, in milliseconds, without the GPU's time after it. */
   ms: number;
-  rows: DevProfileTimelineRow[];
-  blocks: DevProfileTimelineBlock[];
+  rows: DevProfileTimeHistoryRow[];
+  blocks: DevProfileTimeHistoryBlock[];
   /** The stages of this frame and of the two before and after it. Give it to show the four stage rows. */
-  stages?: DevProfileTimelineStage[];
+  stages?: DevProfileTimeHistoryStage[];
   /** Blocks of the next two frames, drawn gray after the end of this one. */
-  nextBlocks?: DevProfileTimelineBlock[];
+  nextBlocks?: DevProfileTimeHistoryBlock[];
 }
 
-export interface DevProfileTimelineProps {
-  frame: DevProfileTimelineFrame;
+export interface DevProfileTimeHistoryProps {
+  frame: DevProfileTimeHistoryFrame;
   /** The frame rate the game aims for. Default 60. */
   target?: number;
   /** The slowest frame rate that is still acceptable. Default 30. */
@@ -157,11 +161,11 @@ export interface DevProfileTimelineProps {
   categories?: string[];
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
-  /** Index into `frame.blocks`, or null. Leave out to let the timeline keep it. */
+  /** Index into `frame.blocks`, or null. Leave out to let the view keep it. */
   selected?: number | null;
   defaultSelected?: number;
   onSelect?: (index: number | null) => void;
-  /** Index into `frame.stages`, or null. A stage is selected only while no block is. Leave out to let the timeline keep it. */
+  /** Index into `frame.stages`, or null. A stage is selected only while no block is. Leave out to let the view keep it. */
   selectedStage?: number | null;
   onSelectStage?: (index: number) => void;
   /** `frame`: from the frame's start until the GPU is done with it. `target`: from zero to just past the acceptable target, so frames compare; never narrower than `frame`. `step`: close up on the selection; never wider than `frame`. */
@@ -179,14 +183,18 @@ export interface DevProfileTimelineProps {
   onSlowest?: () => void;
   /** Where this frame is among those recorded: "3 of 6". */
   position?: string;
-  /** One line under the title, such as why the game paused. */
+  /** One line under the title, such as why the game paused, or that a capture was saved. */
   notice?: React.ReactNode;
-  /** Returns input to the game. The timeline stays open. */
+  /** `error` for the profile trap's line. Leave out for plain news, such as a saved capture. */
+  noticeStatus?: 'error';
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
+  /** Returns input to the game. The view stays open. */
   onBack?: () => void;
-  /** Closes the timeline. */
+  /** Closes the view. */
   onClose?: () => void;
   device?: DevDevice;
-  /** This timeline has input focus. */
+  /** This view has input focus. */
   focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. The workers' rows shrink to fit, then scroll. */
@@ -199,4 +207,4 @@ export interface DevProfileTimelineProps {
 }
 ```
 
-[See it working](../previews/DevProfileTimeline.html) (open the file in a browser).
+[See it working](../previews/DevProfileTimeHistory.html) (open the file in a browser).

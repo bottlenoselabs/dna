@@ -4,15 +4,16 @@ DevProfileStatistics is a table of scopes: how long each took, its share of the 
 
 You provide `scopes`, parents before their children, and a `note` saying what the numbers cover.
 
-- It answers "which scope costs the most". For when a scope ran, and on which thread, use `DevProfileTimeline`.
+- It answers "which scope costs the most". For when a scope ran, and on which thread, use `DevProfileTimeHistory`.
 - It is one of the three profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time. It may fill the screen, in `DevOverlay`'s `fill` slot.
 - A row is a scope, with its children indented under it. The columns are milliseconds, share of the frame, share of its parent, the slowest frame in the period ("Spike"), and calls in a frame.
 - Always say what the numbers cover in `note`: "Average of the last 30 frames."
 - Up and down move. The selected row is an `accent` fill, and a line under the table repeats it in words.
-- Confirm calls `onShowInTimeline`: open `DevProfileTimeline` on that scope's longest block.
-- A scope has the colour of its kind, with the same `categories` in the same order as the timeline. A legend names them.
+- Confirm calls `onShowInTimeHistory`: open `DevProfileTimeHistory` on that scope's longest block.
+- A scope has the colour of its kind, with the same `categories` in the same order as the time history. A legend names them.
 - Numbers are mono and right-aligned, with a fixed number of decimals.
 - `paused` shows "Paused" in the header whenever the game's clock is stopped.
+- `onCapture` saves these numbers to a file for DNA Studio, with C or the View button, as in every profile view.
 
 ## Props
 
@@ -39,14 +40,18 @@ export interface DevProfileStatisticsProps {
   scopes: DevProfileScope[];
   /** What the numbers cover: "Average of the last 30 frames." */
   note?: string;
-  /** The same kinds of work, in the same order, as the timeline's. */
+  /** The same kinds of work, in the same order, as the time history's. */
   categories?: string[];
   /** The row selected at first. */
   defaultSelected?: number;
-  /** Confirm on a scope. Open `DevProfileTimeline` on it. */
-  onShowInTimeline?: (scope: DevProfileScope) => void;
+  /** Confirm on a scope. Open `DevProfileTimeHistory` on it. */
+  onShowInTimeHistory?: (scope: DevProfileScope) => void;
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
+  /** One line under the title, such as that a capture was saved. */
+  notice?: React.ReactNode;
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
   onBack?: () => void;
   onClose?: () => void;
   device?: DevDevice;

@@ -2,7 +2,7 @@
 <!doctype html>
 <html data-theme="dark" lang="en">
 <head>
-<title>DevProfileTimeline</title>
+<title>DevProfileTimeHistory</title>
 <link rel="stylesheet" href="../../../../previews-shared/fonts.css">
 <link rel="stylesheet" href="../../../../foundations/tokens.css">
 <link rel="stylesheet" href="../../reference/bottlenose-dev.css">
@@ -76,9 +76,9 @@ function Demo() {
   var f = FRAMES[k[0]];
   function go(n) { var cur = f.blocks[sel[0]] || { row: 3, start: 1.2 }, nf = FRAMES[n], best = -1; nf.blocks.forEach(function (b, i) { if (b.row === cur.row && (best < 0 || Math.abs(b.start - cur.start) < Math.abs(nf.blocks[best].start - cur.start))) best = i; }); k[1](n); sel[1](Math.max(0, best)); }
   var slow = FRAMES.reduce(function (a, x, i) { return x.ms > FRAMES[a].ms ? i : a; }, 0);
-  return h(E.DevProfileTimeline, { frame: f, target: 60, acceptable: 30, categories: KINDS, selected: sel[0], onSelect: sel[1], position: (k[0] + 1) + ' of ' + FRAMES.length, device: dev[0], autoFocus: true,
-    onFrame: function (d) { go((k[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { go(slow); }, onBack: function () { dev[1](dev[0] === 'keyboard' ? 'gamepad' : 'keyboard'); }, paused: paused[0], onPause: function () { paused[1](!paused[0]); }, onClose: function () {},
-    notice: f.ms > 1000 / 30 ? 'Profile trap: frame ' + f.number + ' took ' + f.ms.toFixed(1) + ' ms, below 30 FPS. The game is paused.' : null });
+  return h(E.DevProfileTimeHistory, { frame: f, target: 60, acceptable: 30, categories: KINDS, selected: sel[0], onSelect: sel[1], position: (k[0] + 1) + ' of ' + FRAMES.length, device: dev[0], autoFocus: true,
+    onFrame: function (d) { go((k[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { go(slow); }, onBack: function () { dev[1](dev[0] === 'keyboard' ? 'gamepad' : 'keyboard'); }, paused: paused[0], onPause: function () { paused[1](!paused[0]); }, onClose: function () {}, onCapture: function () {},
+    noticeStatus: 'error', notice: f.ms > 1000 / 30 ? 'Profile trap: frame ' + f.number + ' took ' + f.ms.toFixed(1) + ' ms, below 30 FPS. The game is paused.' : null });
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 })();

@@ -4,10 +4,10 @@ What every tier shares. There is one copy, here; the tiers do not carry their ow
 
 | File | What it is |
 |---|---|
-| `tokens.json` | Every colour, spacing step, radius and shadow, and the type styles the engine tiers use (Game, Dev, Studio) |
+| `tokens.json` | Every colour, spacing step, radius and shadow, and the type styles the Game, Dev and Studio tiers use |
 | `BottlenoseTokens.cs` | The same as C# constants, for the engine |
-| `tokens.css` | Everything as CSS variables and type classes, including the web tier's `web-` type styles, which exist only here. For the web tier and the previews |
-| `fonts/` | IBM Plex Sans and IBM Plex Mono as `.ttf` (engine), `fonts/web/` as `.woff2` (web), and their licence |
+| `tokens.css` | The same as CSS variables and type classes, for the previews |
+| `fonts/` | IBM Plex Sans and IBM Plex Mono as `.ttf` for the engine, as `.woff2` in `fonts/web/` for the previews, and their licence |
 | `logo/` | The Bottlenose Labs dolphin |
 | `icons/` | The 63 interface icons as SVG |
 
@@ -35,7 +35,7 @@ What every tier shares. There is one copy, here; the tiers do not carry their ow
 
 Use the tokens by name. Never write a colour, size or radius as a raw value.
 
-Each tier uses its own type styles: Web uses the `web-` styles, Game the `game-` styles, Dev and Studio the Interface styles and `value`. The axis colours are for Studio only.
+Each tier uses its own type styles: Game the `game-` styles, Dev and Studio the Interface styles and `value`. The axis colours are for Studio only.
 
 ### Colour
 
@@ -93,11 +93,6 @@ Each tier uses its own type styles: Web uses the `web-` styles, Game the `game-`
 | `block-label` | IBM Plex Sans | 10px / 12px | 600 | Dev timeline only: the name inside a block. The one text size under 11px, used because a block is 11px tall. |
 | `value` | IBM Plex Mono | 12px / 16px | 400 | Numeric fields, vectors, timecodes, asset paths, log timestamps. Digits must align in columns. |
 | `game-value` | IBM Plex Mono | 24px / 32px | 400 | Game tier. HUD numbers: ammo, timers, distance, currency. Also the default face for diegetic screens. |
-| `web-display` | IBM Plex Sans | 40px / 48px | 600 | Web tier. One page title per page: landing hero, docs home. |
-| `web-title` | IBM Plex Sans | 24px / 32px | 600 | Web tier. Section titles and card titles on wide layouts. |
-| `web-subtitle` | IBM Plex Sans | 18px / 28px | 600 | Web tier. Sub-sections, dialog titles, app bar title. |
-| `web-body` | IBM Plex Sans | 16px / 24px | 400 | Web tier. Running text in docs, landing pages and forms. |
-| `web-small` | IBM Plex Sans | 14px / 20px | 400 | Web tier. Table cells, captions, helper text, navigation links. |
 | `game-display` | IBM Plex Sans | 64px / 72px | 600 | Game tier, at the 1080p reference. Title screen and results. |
 | `game-title` | IBM Plex Sans | 40px / 48px | 600 | Game tier. Menu screen titles. |
 | `game-body` | IBM Plex Sans | 24px / 32px | 400 | Game tier. The smallest running text a player is asked to read: menu rows, subtitles, objectives. |

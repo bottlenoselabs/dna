@@ -2,16 +2,18 @@
 <html data-theme="dark" lang="en">
 <head>
 <meta charset="utf-8">
-<title>DevProfileTimeline · Bottlenose Labs UI/UX</title>
+<title>DevProfileTimeHistory · Bottlenose Labs UI/UX</title>
 <link rel="stylesheet" href="../../../previews-shared/fonts.css">
 <link rel="stylesheet" href="../../../foundations/tokens.css">
 <link rel="stylesheet" href="../../../previews-shared/page.css">
 </head>
 <body>
-<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileTimeline</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileTimeline.html" title="DevProfileTimeline preview" height="540"></iframe></div><a class="open" href="raw/DevProfileTimeline.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileTimeline shows one frame: a row for each of its four stages, a row for each thread with its work as blocks along time, and the frame's two targets as bands behind them. The frames around it are drawn in gray.</p>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileTimeHistory</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileTimeHistory.html" title="DevProfileTimeHistory preview" height="540"></iframe></div><a class="open" href="raw/DevProfileTimeHistory.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileTimeHistory shows one frame: a row for each of its four stages, a row for each thread with its work as blocks along time, and the frame's two targets as bands behind them. The frames around it are drawn in gray.</p>
 <p>You provide the <code>frame</code> (its stages, rows and blocks), the <code>target</code> and <code>acceptable</code> frame rates, and the <code>categories</code> of work.</p>
 <ul>
 <li>It answers "what ran when, and on which thread". For which scope costs the most use <code>DevProfileStatistics</code>; for memory use <code>DevProfileMemoryBudgets</code>; for frame time over many frames use <code>DevGraph</code>.</li>
+<li><strong>It is called "Time history" on screen,</strong> in its title and in its row under Profile.</li>
+<li><strong>It shows the frames the game has kept,</strong> one at a time with its neighbours in gray. The game keeps only a few, 16 today, because each takes memory. <code>position</code> says which one is showing: "3 of 16". To keep more, capture them.</li>
 <li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time.</li>
 <li><strong>It may fill the screen.</strong> The profile views are the only Dev surfaces allowed the whole safe area, in <code>DevOverlay</code>'s <code>fill</code> slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.</li>
 <li><strong>Four stage rows are first: Input, Update, Draw and GPU.</strong> The GPU runs a frame's commands after the frame has ended on the game's thread, so a frame's stages are spread over more time than the frame.</li>
@@ -29,8 +31,9 @@
 <li><strong>With more threads than fit,</strong> the stage rows, the game's thread and the time axis stay in place. The other rows shrink to 10px, with their names at 9px, then scroll to keep the selected thread in view, and the top left of the plot says which are showing: "9 to 24 of 32". No thread is hidden for good.</li>
 <li>Everything works with a d-pad, confirm, back, the two shoulder buttons, two face buttons and the Menu button. A mouse click selects a block or a stage.</li>
 <li>A thread that is not measured says so in its row, with <code>note</code>.</li>
-<li><code>notice</code> is one line under the header, for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."</li>
+<li><code>notice</code> is one line under the header. With <code>noticeStatus</code> <code>error</code> it is for when the profile trap caught this frame: "Profile trap: frame 908 took 38.2 ms, below 30 FPS. The game is paused."</li>
 <li><code>paused</code> shows "Paused" in the header whenever the game's clock is stopped.</li>
+<li><strong>Capture.</strong> <code>onCapture</code> saves the recorded frames to a file, to be read later in DNA Studio. The key is C, or View on a controller, in every profile view. Say that it was saved in <code>notice</code>.</li>
 </ul>
 <p><strong>Stage rows</strong></p>
 <table>
@@ -188,6 +191,11 @@
 <td>Slowest frame</td>
 </tr>
 <tr>
+<td>C</td>
+<td>View</td>
+<td>Capture</td>
+</tr>
+<tr>
 <td>P</td>
 <td>Menu</td>
 <td>Pause, or Resume while paused. Hidden for a player who can't pause</td>
@@ -195,7 +203,7 @@
 <tr>
 <td>Esc</td>
 <td>Back</td>
-<td>Back to game: gives input back, the timeline stays</td>
+<td>Back to game: gives input back, the view stays</td>
 </tr>
 <tr>
 <td><code>`</code></td>

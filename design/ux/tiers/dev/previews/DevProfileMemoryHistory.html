@@ -1,0 +1,80 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>DevProfileMemoryHistory · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Dev previews</a></div><h1>DevProfileMemoryHistory</h1><div class="group">Surfaces</div><div class="frame"><iframe src="raw/DevProfileMemoryHistory.html" title="DevProfileMemoryHistory preview" height="420"></iframe></div><a class="open" href="raw/DevProfileMemoryHistory.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevProfileMemoryHistory shows the game's memory from its start until now: a stack of areas, one for each allocator, with a mark where each snapshot was taken.</p>
+<p>You provide <code>samples</code> over time, the <code>allocators</code> they are for, the <code>budget</code>, and the <code>snapshots</code> taken so far.</p>
+<ul>
+<li>It answers "is memory growing, and since when". For each allocator against its budget right now use <code>DevProfileMemoryBudgets</code>.</li>
+<li>It is one of the profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time. It may fill the screen, in <code>DevOverlay</code>'s <code>fill</code> slot.</li>
+<li><strong>It records and captures; it does not analyse.</strong> "Take snapshot" saves what is in memory at that moment to a file. Comparing snapshots is done later, in DNA Studio, with <code>StudioMemorySnapshots</code>.</li>
+<li><strong>An area is an allocator,</strong> in the game's own words, such as "Entities". The first is at the bottom. Allocators take the block colours in their fixed order, and the first six are the easiest to tell apart. Past sixteen, the rest share <code>block-other</code>.</li>
+<li><strong>Colour is never the only way to tell.</strong> The list on the right names each allocator in the stack's order, top first, with its bytes at the cursor.</li>
+<li>The dashed line is the budget. From 90% of it the header's number is <code>warning</code> and says "nearly full"; past it, <code>error</code> and "over budget".</li>
+<li><strong>The cursor is an <code>accent</code> line.</strong> Left and right move it in time, and the list and the line under the plot follow. At the right edge it is "Now" and stays there as time passes.</li>
+<li>The shoulder buttons jump to the previous and next snapshot.</li>
+<li><strong>Zoom has two steps,</strong> on one button: the whole run, and the last minute.</li>
+<li><strong>Start over clears the history and its marks,</strong> and records again from now, for a clean run of one thing, such as a level loading. It asks first, in red text: the button is pressed twice, and any other button keeps the history. Snapshots already saved are kept.</li>
+<li>After a snapshot, say so in <code>notice</code> in plain words: "Snapshot 3 saved. Open it in DNA Studio."</li>
+<li>Sample once a second. More adds nothing a person can see.</li>
+<li><code>paused</code> shows "Paused" in the header whenever the game's clock is stopped.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Keyboard</th>
+<th>Controller</th>
+<th>Hint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left, right</td>
+<td>D-pad</td>
+<td>Move in time</td>
+</tr>
+<tr>
+<td>[ ]</td>
+<td>Shoulder buttons</td>
+<td>Snapshot</td>
+</tr>
+<tr>
+<td>C</td>
+<td>View</td>
+<td>Take snapshot</td>
+</tr>
+<tr>
+<td>Z</td>
+<td>X</td>
+<td>Zoom, with the step's name</td>
+</tr>
+<tr>
+<td>R</td>
+<td>Y</td>
+<td>Start over; then "Press again to start over"</td>
+</tr>
+<tr>
+<td>P</td>
+<td>Menu</td>
+<td>Pause, or Resume while paused</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Back</td>
+<td>Back to game</td>
+</tr>
+<tr>
+<td><code>`</code></td>
+<td>The chord that opens the debug menu</td>
+<td>Close</td>
+</tr>
+</tbody>
+</table></div>
+</body>
+</html>

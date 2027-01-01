@@ -4,7 +4,7 @@ DevStat is one live number with its name: frames per second, frame time, draw ca
 
 You provide a `label`, a `value` and a `unit`. Put several in a `DevStat.Group`.
 
-- Use it for a number read at a glance while playing. For a number over time use `DevGraph`; for what a frame was spent on use `DevProfileTimeline`.
+- Use it for a number read at a glance while playing. For a number over time use `DevGraph`; for what a frame was spent on use `DevProfileTimeHistory`.
 - Values are mono and right-aligned so digits do not jump. Keep a fixed number of decimals.
 - Update the text a few times a second, not every frame, so it can be read.
 - Inside its budget a value is plain text. From 90% of the budget set `status` to `warning`, with the `note` "nearly full"; past the budget, `error` and "over budget". Frame time uses the tier's two frame-rate targets instead. Colour is never the only sign.

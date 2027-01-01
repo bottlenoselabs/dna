@@ -1,0 +1,45 @@
+<!-- @dsCard group="Studio: Data" height=560 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>StudioMemorySnapshots</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-studio.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-studio.js"></script>
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-panel); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.lab { color: var(--text-muted); }
+.shell { border: 1px solid var(--divider); border-radius: var(--radius-md); overflow: hidden; }
+.shell__body { height: 56px; background: var(--bg-viewport); }
+.cards { display: grid; grid-template-columns: 300px 300px 260px; gap: var(--space-6); align-items: start; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState;
+var MB = 1024 * 1024;
+function snap(id, name, at, parts, count) { var used = parts.reduce(function (n, x) { return n + x[1]; }, 0) * MB; return { id: id, name: name, at: at, used: used, reserved: 4096 * MB, count: count, allocators: parts.map(function (x) { return { label: x[0], used: x[1] * MB, count: x[2] }; }) }; }
+var SNAPS = [
+  snap('s1', 'Snapshot 1', 52, [['Entities', 412, 9800000], ['Assets', 1180, 4100], ['Gpu heap', 1990, 2300], ['Audio', 70, 610], ['Frame stack', 3.2, 1840]], 9808850),
+  snap('s2', 'Snapshot 2', 112, [['Entities', 450, 10700000], ['Assets', 1180, 4100], ['Gpu heap', 1990, 2300], ['Audio', 70, 610], ['Frame stack', 6.1, 3320]], 10710330),
+  snap('s3', 'Snapshot 3', 137, [['Entities', 472, 11200000], ['Assets', 1184, 4130], ['Gpu heap', 1990, 2300], ['Audio', 70, 610], ['Frame stack', 4.4, 2410]], 11209450)
+];
+function Demo() {
+  var sel = useState(['s1', 's3']);
+  var both = sel[0].length === 2;
+  return h(E.StudioMemorySnapshots, { snapshots: SNAPS, selected: sel[0], onSelect: sel[1], comparison: both ? { survived: 3640 * MB, added: 80.4 * MB, freed: 15.2 * MB } : undefined });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+})();
+</script>
+</body>
+</html>

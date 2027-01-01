@@ -1,6 +1,6 @@
 # Studio tier
 
-> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 57, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
+> **For:** Everyone making the game, technical or not, on the desktop. **Components:** 58, all named `Studio…`. **Shared rules and tokens:** [foundations](../../foundations/README.md).
 
 ## In this folder
 
@@ -19,7 +19,7 @@
 3. **Inputs:** [`StudioCheckbox`](components/StudioCheckbox.md), [`StudioRadioGroup`](components/StudioRadioGroup.md), [`StudioTextField`](components/StudioTextField.md), [`StudioNumberScrubber`](components/StudioNumberScrubber.md), [`StudioVectorField`](components/StudioVectorField.md), [`StudioSlider`](components/StudioSlider.md), [`StudioDropdown`](components/StudioDropdown.md), [`StudioAutocomplete`](components/StudioAutocomplete.md), [`StudioListBox`](components/StudioListBox.md), [`StudioColorField`](components/StudioColorField.md), [`StudioDateField`](components/StudioDateField.md), [`StudioDropZone`](components/StudioDropZone.md)
 4. **Layout:** [`StudioForm`](components/StudioForm.md), [`StudioField`](components/StudioField.md), [`StudioSeparator`](components/StudioSeparator.md), [`StudioToolbar`](components/StudioToolbar.md), [`StudioDockLayout`](components/StudioDockLayout.md), [`StudioPanel`](components/StudioPanel.md), [`StudioWindow`](components/StudioWindow.md), [`StudioTabBar`](components/StudioTabBar.md), [`StudioBreadcrumbs`](components/StudioBreadcrumbs.md), [`StudioStatusBar`](components/StudioStatusBar.md), [`StudioCard`](components/StudioCard.md), [`StudioFrame`](components/StudioFrame.md)
 5. **Menus:** [`StudioMenu`](components/StudioMenu.md), [`StudioMenuBar`](components/StudioMenuBar.md), [`StudioContextMenu`](components/StudioContextMenu.md), [`StudioPopover`](components/StudioPopover.md)
-6. **Data:** [`StudioTreeRow`](components/StudioTreeRow.md), [`StudioTable`](components/StudioTable.md), [`StudioTimeline`](components/StudioTimeline.md), [`StudioPlot`](components/StudioPlot.md), [`StudioChip`](components/StudioChip.md)
+6. **Data:** [`StudioTreeRow`](components/StudioTreeRow.md), [`StudioTable`](components/StudioTable.md), [`StudioTimeline`](components/StudioTimeline.md), [`StudioPlot`](components/StudioPlot.md), [`StudioChip`](components/StudioChip.md), [`StudioMemorySnapshots`](components/StudioMemorySnapshots.md)
 7. **Feedback:** [`StudioHotReload`](components/StudioHotReload.md), [`StudioProgressBar`](components/StudioProgressBar.md), [`StudioSpinner`](components/StudioSpinner.md), [`StudioBadge`](components/StudioBadge.md), [`StudioNotice`](components/StudioNotice.md), [`StudioTooltip`](components/StudioTooltip.md), [`StudioDialog`](components/StudioDialog.md)
 8. **Drag and drop:** [`StudioDragSource`](components/StudioDragSource.md), [`StudioDropTarget`](components/StudioDropTarget.md)
 9. **Panels:** [`StudioConsole`](components/StudioConsole.md), [`StudioDiagnostics`](components/StudioDiagnostics.md), [`StudioAssetBrowser`](components/StudioAssetBrowser.md)
@@ -281,6 +281,14 @@ Rules for every kind of asset:
 - **Say what it is used for and how many at once:** "Stacked on the pier, about 30 at once". That is what makes the detail choice answerable.
 
 The `StudioAssetMockup` page is this pipeline for sound effects, music and models, built on `StudioAssetWorkflow`. Its sounds and models are stand-ins made in the page; in Studio they come from the service.
+
+## Reading captures from the game
+
+The game's developer overlays capture; Studio analyses. A capture is a file saved from the running game, opened here later.
+
+- Memory snapshots are read with `StudioMemorySnapshots`: tick one to see what is in it, two to see what changed.
+- Say what a number means in plain words. A designer or producer should be able to tell that memory grew, and roughly where, without knowing what an allocator is.
+- Captured frames have no Studio component yet.
 
 ## Names in code that are not components
 

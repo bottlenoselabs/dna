@@ -2,7 +2,7 @@
 
 Bottlenose Labs UI/UX is the design system for everything Bottlenose Labs draws on a screen: websites and web apps, the interface players see in a game, the developer overlays drawn inside a running game, and Studio, the desktop app the whole team uses to build the game. It is dark and quiet, so the thing being made or played is always the brightest and most colourful thing on screen.
 
-> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798752570-2edd`, 2026-12-31). Do not edit it by hand: change the design system, then replace this folder whole.
+> This folder is generated from the Bottlenose Labs UI/UX design system (version `1798761801-ece2`, 2026-12-31). Do not edit it by hand: change the design system, then replace this folder whole.
 
 ## Map
 
@@ -13,14 +13,13 @@ design/ux/
   previews.html        open in a browser: every tier's working previews
   foundations/         shared by every tier: tokens, fonts, logo, icons, colour meanings, voice
   tiers/
-    web/               websites and web apps            (Web… components)
     game/              what players see                 (Game… components)
     dev/               developer overlays in the game   (Dev… components)
     studio/            the Studio desktop app           (Studio… components)
   previews-shared/     what the preview pages load; not design
 ```
 
-Every tier folder has the same shape: `README.md` (the rules), `components/` (one file each), `previews/` (working examples), and its code (`reference/`, or `react/` and `blazor/` for web).
+Every tier folder has the same shape: `README.md` (the rules), `components/` (one file each), `previews/` (working examples), and its code (`reference/`).
 
 ## Where to start
 
@@ -44,7 +43,9 @@ Every tier folder has the same shape: `README.md` (the rules), `components/` (on
 | Motion | MudBlazor's defaults | Short and skippable | None; only live data changes | None |
 | Ships to players | Yes | Yes | Only if the developer includes it. Off by default, and closed until a chord is pressed | No. A separate app |
 | Prefix | `Web…` | `Game…` | `Dev…` | `Studio…` |
-| Rules | [tiers/web](tiers/web/README.md) | [tiers/game](tiers/game/README.md) | [tiers/dev](tiers/dev/README.md) | [tiers/studio](tiers/studio/README.md) |
+| Rules | Web tier | [tiers/game](tiers/game/README.md) | [tiers/dev](tiers/dev/README.md) | [tiers/studio](tiers/studio/README.md) |
+
+This repository holds the Game, Dev and Studio tiers. The Web tier is in the website's repository.
 
 All four share the colours and what each colour means, IBM Plex Sans and IBM Plex Mono, and the voice.
 

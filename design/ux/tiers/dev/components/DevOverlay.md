@@ -39,7 +39,7 @@ export interface DevOverlayProps {
   opacity?: number;
   /** Button hints along the bottom edge. */
   hints?: DevHint[];
-  /** The game's clock is stopped. Shows "Paused" at the bottom edge, beside the hints. Not shown under `fill`; give `DevProfileTimeline` its own `paused`. */
+  /** The game's clock is stopped. Shows "Paused" at the bottom edge, beside the hints. Not shown under `fill`; give `DevProfileTimeHistory` its own `paused`. */
   paused?: boolean;
   device?: DevDevice;
   children?: React.ReactNode;
