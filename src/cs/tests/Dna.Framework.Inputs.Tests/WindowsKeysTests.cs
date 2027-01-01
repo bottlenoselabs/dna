@@ -38,8 +38,9 @@ public sealed class WindowsKeysTests
             keys.Add(WindowsKeys.ToKey(scanCode, true));
         }
 
-        var missing = Enum.GetValues<Key>().Where(key => key != Key.None && !keys.Contains(key));
-
-        Assert.Empty(missing);
+        foreach (var key in Enum.GetValues<Key>())
+        {
+            Assert.Contains(key, keys);
+        }
     }
 }
