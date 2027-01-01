@@ -125,6 +125,7 @@ jobs:
     timeout-minutes: 15
     env:
       VK_DRIVER_FILES: "/usr/share/vulkan/icd.d/lvp_icd.json"
+      GALLIVM_PERF: "nopt"
     defaults:
       run:
         shell: bash
