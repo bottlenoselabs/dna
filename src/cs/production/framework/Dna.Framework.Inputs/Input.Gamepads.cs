@@ -10,9 +10,18 @@ public static partial class Input
     internal const int MostGamepads = 4;
 
     private static ArrayFrozen<GamepadState> _gamepads;
+    private static bool _wasFocused;
 
     internal static void ReadGamepads(bool isFocused)
     {
+        if (_wasFocused && !isFocused)
+        {
+            _lock.Enter();
+            ReleaseEveryGamepad();
+            _lock.Exit();
+        }
+
+        _wasFocused = isFocused;
         if (TargetPlatform.IsWindows)
         {
             WindowsGamepads.Read(isFocused, Stopwatch.GetTimestamp());
