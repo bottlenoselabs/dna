@@ -11,6 +11,7 @@ public static partial class DevUi
         state.IsViewFocused = view != DevUiView.None;
         state.HasViewHadAKeyDown = false;
         state.MemoryBudgets = default;
+        state.MemoryHistory = default;
         state.TimeHistory = default;
         Profiler.SetShownFrame(0);
         HoldShownFrame(state.TimeHistory);
@@ -29,13 +30,17 @@ public static partial class DevUi
         }
 
         state.IsViewFocused = key != Key.Escape;
-        if (state.View == DevUiView.TimeHistory)
+        switch (state.View)
         {
-            HandleTimeHistoryKey(ref state.TimeHistory, key, isRepeated);
-        }
-        else
-        {
-            HandleMemoryBudgetsKey(ref state.MemoryBudgets, key);
+            case DevUiView.TimeHistory:
+                HandleTimeHistoryKey(ref state.TimeHistory, key, isRepeated);
+                break;
+            case DevUiView.MemoryBudgets:
+                HandleMemoryBudgetsKey(ref state.MemoryBudgets, key);
+                break;
+            case DevUiView.MemoryHistory:
+                HandleMemoryHistoryKey(ref state, key, isRepeated);
+                break;
         }
     }
 

@@ -62,7 +62,7 @@ public sealed partial class DevUiTimeHistoryTests
         _ = Down(key);
         RunFrame();
 
-        Assert.Equal("Debug/ProfileTimehistoryOffMemorybudgetsOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBackPPause", ReadText());
+        Assert.Equal("Debug/ProfileTimehistoryOffMemorybudgetsOffMemoryhistoryOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBackPPause", ReadText());
         Assert.Equal(0, DevUi.State.Menu.FocusedRow);
         Assert.False(Profiler.IsRecording);
     }
@@ -243,6 +243,7 @@ public sealed partial class DevUiTimeHistoryTests
     [InlineData(true, 0)]
     [InlineData(true, 1)]
     [InlineData(true, 2)]
+    [InlineData(true, 3)]
     public void GivenAnOpenMenu_WhenPIsPressed_ThenTheGamePausesOnceAndEachRowSaysSo(bool isProfileShown, int row)
     {
         InitializeOrSkip();
@@ -436,13 +437,13 @@ public sealed partial class DevUiTimeHistoryTests
     public void GivenTheProfilePage_WhenAnArrowIsPressed_ThenItGoesThroughTheRowsAndBackToTheFirst(
         Key key,
         string second,
-        string third)
+        string last)
     {
         InitializeOrSkip();
         ShowProfilePage();
         var first = Assert.Single(FindQuads(UiColors.Accent));
-        var hints = new string[3];
-        var tops = new float[3];
+        var hints = new string[4];
+        var tops = new float[4];
 
         for (var press = 0; press < hints.Length; press++)
         {
@@ -452,12 +453,13 @@ public sealed partial class DevUiTimeHistoryTests
             tops[press] = Assert.Single(FindQuads(UiColors.Accent)).TopLeft.Y;
         }
 
-        var rows = new[] { first.BottomRight.Y, first.BottomRight.Y + UiSizes.RowHeight };
+        var rows = new[] { first.BottomRight.Y, first.BottomRight.Y + UiSizes.RowHeight, first.BottomRight.Y + (UiSizes.RowHeight * 2) };
         Assert.Contains(second, hints[0], StringComparison.Ordinal);
-        Assert.Contains(third, hints[1], StringComparison.Ordinal);
-        Assert.Contains("Oneframe,threadbythread.", hints[2], StringComparison.Ordinal);
-        Assert.Equal(rows, tops[..2].Order());
-        Assert.Equal(first.TopLeft.Y, tops[2]);
+        Assert.Contains("Memorysincethegamestarted.", hints[1], StringComparison.Ordinal);
+        Assert.Contains(last, hints[2], StringComparison.Ordinal);
+        Assert.Contains("Oneframe,threadbythread.", hints[3], StringComparison.Ordinal);
+        Assert.Equal(rows, tops[..3].Order());
+        Assert.Equal(first.TopLeft.Y, tops[3]);
     }
 
     [Theory]
@@ -491,14 +493,14 @@ public sealed partial class DevUiTimeHistoryTests
     {
         InitializeOrSkip();
         ShowProfilePage();
-        var position = Assert.Single(FindQuads(UiColors.Accent)).BottomRight + new Vector2(-1, UiSizes.RowHeight);
+        var position = Assert.Single(FindQuads(UiColors.Accent)).BottomRight + new Vector2(-1, UiSizes.RowHeight * 2);
 
         _ = SendMouse(InputEventType.MouseMove, MouseButton.Left, position);
         var focusedRow = DevUi.State.Menu.FocusedRow;
         _ = Click(position);
         RunFrame();
 
-        Assert.Equal(2, focusedRow);
+        Assert.Equal(3, focusedRow);
         Assert.Contains("ProfiletrapBelow60FPS", ReadText(), StringComparison.Ordinal);
     }
 

@@ -15,6 +15,8 @@ internal struct DevUiState
     public bool IsViewFocused;
     public bool HasViewHadAKeyDown;
     public DevUiMemoryBudgets MemoryBudgets;
+    public DevUiMemoryHistory MemoryHistory;
+    public DevUiMemorySamples MemorySamples;
     public DevUiTimeHistory TimeHistory;
     public DevUiTimeHistoryLayout Layout;
     public DevUiKinds Kinds;
