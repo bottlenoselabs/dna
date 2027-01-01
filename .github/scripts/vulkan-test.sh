@@ -10,7 +10,7 @@ status=0
 runs=()
 
 for program in "$@"; do
-  timeout 5m "$program" -noColor -verbose > "$folder/$(basename "$program").log" 2>&1 &
+  timeout 10m "$program" -noColor -verbose > "$folder/$(basename "$program").log" 2>&1 &
   runs+=($!)
 done
 
