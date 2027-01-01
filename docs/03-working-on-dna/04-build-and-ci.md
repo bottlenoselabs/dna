@@ -30,7 +30,7 @@ A game builds with Zero C#, whose version is in the repository's `global.json`, 
 Only the `Dna.Native` projects declare a game's native functions, and each library is named once, in `NativeLibraries.cs`. When you call a new native function, Zero C# needs more, and `NativeLibraryTests` fails until it has it:
 
 - **macOS:** add the function to its library's stand-in, a `.tbd` file in `build/ZeroCSharp/Apple`. A function from `libc` goes in `libSystem.tbd` too.
-- **Windows:** add a new library to `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets`.
+- **Windows:** add a new library to `ZeroDllImports` in `build/ZeroCSharp/ZeroCSharp.targets`. If Zero C# can't link it, open it when the game starts, as `WindowsGamepads` does.
 
 ## Assets
 

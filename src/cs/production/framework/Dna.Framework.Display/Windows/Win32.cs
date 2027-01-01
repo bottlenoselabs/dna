@@ -34,6 +34,7 @@ internal static class Win32
 
     private const uint NullMessage = 0x0000;
     private const uint SizeMessage = 0x0005;
+    private const uint SetFocusMessage = 0x0007;
     private const uint KillFocusMessage = 0x0008;
     private const uint CloseMessage = 0x0010;
     private const uint PaintMessage = 0x000F;
@@ -94,12 +95,14 @@ internal static class Win32
 
         _threadId = Kernel32.GetCurrentThreadId();
         WindowsRefreshes.Initialize();
+        WindowsGamepads.Initialize();
         return Result.Success;
     }
 
     public static void Shutdown()
     {
         WindowsMouse.Release();
+        WindowsGamepads.Shutdown();
         SetPowerThrottling(true);
         unsafe
         {
@@ -443,7 +446,11 @@ internal static class Win32
             case DpiChangedMessage:
                 MoveToSuggestedRect(window, lParam);
                 return 0;
+            case SetFocusMessage:
+                Volatile.Write(ref Display.Windows.Get(handle).IsFocused, true);
+                return 0;
             case KillFocusMessage:
+                Volatile.Write(ref Display.Windows.Get(handle).IsFocused, false);
                 WindowsMouse.Release();
                 Input.ReleaseAll();
                 WindowsInput.ForgetMousePosition();
