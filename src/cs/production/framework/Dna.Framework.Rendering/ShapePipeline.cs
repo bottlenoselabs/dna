@@ -7,6 +7,7 @@ internal enum ShapePipeline
 {
     Plain,
     Gradient,
+    Dashed,
     Path,
     PathTapered,
     PathDashed

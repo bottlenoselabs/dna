@@ -18,6 +18,7 @@ public partial struct ShapeBatch
 
     private GpuRenderPipeline _pipeline;
     private GpuRenderPipeline _gradientPipeline;
+    private GpuRenderPipeline _dashedPipeline;
     private GpuRenderPipeline _pathPipeline;
     private GpuRenderPipeline _taperedPathPipeline;
     private GpuRenderPipeline _dashedPathPipeline;
@@ -53,6 +54,7 @@ public partial struct ShapeBatch
         _dashedPathPipeline.Destroy();
         _taperedPathPipeline.Destroy();
         _pathPipeline.Destroy();
+        _dashedPipeline.Destroy();
         _gradientPipeline.Destroy();
         _pipeline.Destroy();
         this = default;
@@ -111,6 +113,7 @@ public partial struct ShapeBatch
             center,
             radius,
             Vector2.Zero,
+            false,
             options);
     }
 
@@ -258,6 +261,7 @@ public partial struct ShapeBatch
         {
             _pipeline = pipelines._pipeline,
             _gradientPipeline = pipelines._gradientPipeline,
+            _dashedPipeline = pipelines._dashedPipeline,
             _pathPipeline = pipelines._pathPipeline,
             _taperedPathPipeline = pipelines._taperedPathPipeline,
             _dashedPathPipeline = pipelines._dashedPathPipeline,
@@ -367,6 +371,17 @@ public partial struct ShapeBatch
         if (createdGradient.IsError)
         {
             return createdGradient.Error;
+        }
+
+        var createdDashed = CreatePipeline(
+            shader,
+            "vertexMain"u8,
+            "dashedFragmentMain"u8,
+            options,
+            out _dashedPipeline);
+        if (createdDashed.IsError)
+        {
+            return createdDashed.Error;
         }
 
         var createdPath = CreatePipeline(
@@ -496,6 +511,7 @@ public partial struct ShapeBatch
         pipeline = shapePipeline switch
         {
             ShapePipeline.Gradient => _gradientPipeline,
+            ShapePipeline.Dashed => _dashedPipeline,
             ShapePipeline.Path => _pathPipeline,
             ShapePipeline.PathTapered => _taperedPathPipeline,
             ShapePipeline.PathDashed => _dashedPathPipeline,
@@ -514,12 +530,14 @@ public partial struct ShapeBatch
     {
         ref readonly var shape = ref _shapes[index];
         var hasGradient = (shape.Variant & (HasGradient | HasBorderGradient)) != 0;
+        var hasDashes = (shape.Variant & HasDashes) != 0;
+        var pipeline = hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain;
         return shape.Kind switch
         {
             ShapeKind.PathSegment => ShapePipeline.Path,
             ShapeKind.PathSegmentTapered => ShapePipeline.PathTapered,
             ShapeKind.PathSegmentDashed => ShapePipeline.PathDashed,
-            _ => hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain
+            _ => hasDashes ? ShapePipeline.Dashed : pipeline
         };
     }
 
@@ -528,8 +546,10 @@ public partial struct ShapeBatch
         Vector2 center,
         float radius,
         Vector2 gradientOriginToCenter,
+        bool isReversed,
         in ShapeOptions options)
     {
+        var length = MathF.Tau * radius;
         var isFilled = options.Color.A > 0 || options.Gradient.Index > 0;
         var firstSlice = isFilled ? 0 : 1;
         var lastSlice = isFilled ? 0 : SlicesPerRing;
@@ -545,6 +565,12 @@ public partial struct ShapeBatch
                 DistanceRange = gradientOriginToCenter.X,
                 Deviation = gradientOriginToCenter.Y
             };
+            SetBorderDash(
+                ref shape,
+                options,
+                length,
+                length * ShareOfCircleBeforeItsRight,
+                isReversed);
             Add(plane, ref shape, options);
         }
     }
@@ -563,6 +589,7 @@ public partial struct ShapeBatch
             Right = Vector2.UnitX,
             CornerRadii = cornerRadii
         };
+        SetBorderDash(ref shape, options, GetRectangleLength(shape.HalfSize, cornerRadii));
         Add(plane, ref shape, options);
     }
 
@@ -594,7 +621,7 @@ public partial struct ShapeBatch
         in ShapeOptions options,
         int count)
     {
-        if (plane.Index < 0)
+        if (plane.Index < 0 || !CanDraw(options.Dash))
         {
             return false;
         }

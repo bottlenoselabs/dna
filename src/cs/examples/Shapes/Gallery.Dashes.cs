@@ -11,9 +11,11 @@ internal static partial class Gallery
     private const float FlatGapLength = 0.08f;
     private const float RoundGapLength = 0.22f;
 
-    private static ReadOnlySpan<int> DashedShapes => [6, 6, 17, 18, 19, 20, 22, 23, 14, 15, 6, 19];
+    private static ReadOnlySpan<int> DashedPaths => [6, 6, 17, 18, 19, 20, 22, 23, 14, 15, 6, 19];
 
-    private static void AddDashedRow(
+    private static ReadOnlySpan<int> DashedShapes => [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13];
+
+    private static void AddDashedRows(
         ref ShapeBatch shapes,
         ShapeGradient gradient,
         ShapeGradient borderGradient,
@@ -21,15 +23,24 @@ internal static partial class Gallery
     {
         for (var column = 0; column < ColumnCount; column++)
         {
-            var look = column % LooksPerShape;
-            var options = look == GradientLook
+            var pathLook = column % LooksPerShape;
+            var pathOptions = pathLook == GradientLook
                 ? CreateGradientLook(gradient, borderGradient, rotation)
-                : CreateLook(look, rotation);
+                : CreateLook(pathLook, rotation);
+            AddShape(
+                ref shapes,
+                DashedPaths[column],
+                GetCenter(column, RowCount - 2),
+                pathOptions with { Dash = CreateDash(column, rotation) });
+            var borderLook = 1 + (column % (LooksPerShape - 1));
+            var borderOptions = borderLook == GradientLook
+                ? CreateGradientLook(gradient, borderGradient, rotation)
+                : CreateLook(borderLook, rotation);
             AddShape(
                 ref shapes,
                 DashedShapes[column],
                 GetCenter(column, RowCount - 1),
-                options with { Dash = CreateDash(column, rotation) });
+                borderOptions with { Dash = CreateDash(column, rotation) });
         }
     }
 

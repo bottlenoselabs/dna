@@ -232,6 +232,56 @@ struct PathDash
     bool hasEnds;
 };
 
+struct DashPlace
+{
+    float along;
+    float start;
+    float end;
+    float nextStart;
+    bool isInDash;
+    bool hasStart;
+    bool hasEnd;
+    bool hasNext;
+};
+
+struct OutlineCorner
+{
+    float2 position;
+    float radius;
+};
+
+struct OutlineSide
+{
+    float2 start;
+    float2 direction;
+    float2 alongStartCorner;
+    float2 alongEndCorner;
+    float2 straight;
+    float2 radii;
+    float2 tangentsOfHalfTurns;
+    float2 halfTurns;
+    float sideLength;
+    float length;
+};
+
+struct OutlinePlace
+{
+    float along;
+    float scale;
+    float distance;
+    float2 pastSide;
+    float2 pastNotch;
+    float2 direction;
+};
+
+struct Outline
+{
+    OutlinePlace nearest;
+    OutlinePlace other;
+    float pixelsPastNearest;
+    float length;
+};
+
 struct PathPart
 {
     float2 start;
@@ -301,6 +351,7 @@ static const uint previousStartsStraight = 1 << 8;
 static const uint nextEndsStraight = 1 << 9;
 static const uint hasFlatDashes = 1 << 10;
 static const uint hasDashesWithEnds = 1 << 11;
+static const int hasDashesOnBorder = 1 << 13;
 static const float stepsPerPeriod = 1 << 16;
 static const uint mostSegmentsToCut = 32;
 static const uint linearGradient = 0;
@@ -330,6 +381,9 @@ static const float pi = 3.14159265358979323846;
 static const float slicesPerRing = 16;
 static const float ringFadePixels = 2;
 static const uint ellipseSteps = 4;
+static const float4 quadraturePositions = float4(0.18343464, 0.52553241, 0.79666648, 0.96028986);
+static const float4 quadratureWeights = float4(0.36268378, 0.31370665, 0.22238103, 0.10122854);
+static const float smallestCutShare = 1e-3;
 static const int mostPathNeighbors = 8;
 static const float mostStretchAtCut = 0.05;
 static const float smallestDepthShare = 0.01;
@@ -990,10 +1044,8 @@ PathPixel getPathPixel(ShapeAxes axes, float2 fromCenter)
     return pixel;
 }
 
-PathSpace getPixelSpace(PathPixel pixel)
+PathSpace createPixelSpace(float2 acrossX, float2 acrossY)
 {
-    float2 acrossX = pixel.acrossPixelX;
-    float2 acrossY = pixel.acrossPixelY;
     float area = acrossX.x * acrossY.y - acrossX.y * acrossY.x;
     float unitsPerArea = (area < 0 ? -1 : 1) / max(abs(area), smallest);
     PathSpace space;
@@ -1228,17 +1280,55 @@ Edge getPathSegmentEdge(PathSegment segment, float2 position, PathSpace space, b
     return edge;
 }
 
-PathDash getPathDash(ShapeDash values, uint variant, PathSegment segment)
+PathDash getPathDash(ShapeDash values, uint variant, float pathLength)
 {
     PathDash dash;
     dash.period = values.period;
     dash.length = (values.steps & 0xFFFF) / stepsPerPeriod * dash.period;
     dash.offset = (values.steps >> 16) / stepsPerPeriod * dash.period;
-    dash.pathLength = segment.lengthBefore + distance(segment.start, segment.end) + segment.lengthAfter;
+    dash.pathLength = pathLength;
     dash.tolerance = (min(dash.period, dash.pathLength) + dash.pathLength) / stepsPerPeriod;
     dash.isFlat = (variant & hasFlatDashes) != 0;
     dash.hasEnds = (variant & hasDashesWithEnds) != 0;
     return dash;
+}
+
+DashPlace getDashPlace(PathDash dash, float along)
+{
+    float pastPathEnd = dash.length > 0 ? -dash.tolerance : dash.tolerance;
+    if (dash.hasEnds && dash.length > 0)
+    {
+        along = clamp(along, 2 * dash.tolerance, dash.pathLength - 2 * dash.tolerance);
+    }
+
+    DashPlace place;
+    place.along = along;
+    place.start = dash.offset + floor((along - dash.offset) / dash.period) * dash.period;
+    place.end = place.start + dash.length;
+    place.nextStart = place.start + dash.period;
+    place.isInDash = along <= place.end;
+    place.hasStart = !dash.hasEnds || place.start > dash.tolerance;
+    place.hasEnd = !dash.hasEnds || (place.isInDash ? place.end < dash.pathLength - dash.tolerance : place.end > -pastPathEnd);
+    place.hasNext = !dash.hasEnds || place.nextStart < dash.pathLength + pastPathEnd;
+    return place;
+}
+
+float getSharpness(float periodPixels)
+{
+    return saturate(periodPixels - 1);
+}
+
+float getDashCoverage(float coverage, float solidCoverage, float dashPixels, float gapPixels, float periodPixels)
+{
+    float meanOfDashes = saturate(dashPixels / periodPixels);
+    float leastCoverage = solidCoverage * saturate(1 - gapPixels);
+    float dashCoverage = max(min(coverage, dashPixels), leastCoverage);
+    return lerp(solidCoverage * meanOfDashes, dashCoverage, getSharpness(periodPixels));
+}
+
+float getPathLength(PathSegment segment)
+{
+    return segment.lengthBefore + distance(segment.start, segment.end) + segment.lengthAfter;
 }
 
 float3 fromPixel(PathView view, float2 position)
@@ -1329,30 +1419,18 @@ DashedEdge getDashedPartEdge(PathDash dash, PathPart part, int index, float leng
     float pastSide = abs(beside) - lerp(part.startHalfWidth, part.endHalfWidth, saturate(share));
     float shareOnPlane = saturate(share) * start.z / lerp(end.z, start.z, saturate(share));
     float along = part.lengthBefore + shareOnPlane * partLength;
-    float pastPathEnd = dash.length > 0 ? -dash.tolerance : dash.tolerance;
-    if (dash.hasEnds && dash.length > 0)
-    {
-        along = clamp(along, 2 * dash.tolerance, dash.pathLength - 2 * dash.tolerance);
-    }
-
-    float dashStart = dash.offset + floor((along - dash.offset) / dash.period) * dash.period;
-    float dashEnd = dashStart + dash.length;
-    float nextStart = dashStart + dash.period;
-    bool isInDash = along <= dashEnd;
-    bool hasStart = !dash.hasEnds || dashStart > dash.tolerance;
-    bool hasEnd = !dash.hasEnds || (isInDash ? dashEnd < dash.pathLength - dash.tolerance : dashEnd > -pastPathEnd);
-    bool hasNext = !dash.hasEnds || nextStart < dash.pathLength + pastPathEnd;
-
+    DashPlace place = getDashPlace(dash, along);
+    along = place.along;
     DashedEdge dashed;
     dashed.direction = direction;
     dashed.lengthScale = lengthScale;
     dashed.edge = createEdge(farAway, direction);
-    if (isNeighbor && (!isInDash || share < 0 || share > 1))
+    if (isNeighbor && (!place.isInDash || share < 0 || share > 1))
     {
         return dashed;
     }
 
-    if (isInDash)
+    if (place.isInDash)
     {
         dashed.edge = createEdge(-farAway, direction);
         if (isNeighbor)
@@ -1360,27 +1438,27 @@ DashedEdge getDashedPartEdge(PathDash dash, PathPart part, int index, float leng
             dashed.edge = createEdge(pastSide, across * (beside < 0 ? -1 : 1));
         }
 
-        if (hasStart && (dash.isFlat || along - dashStart <= dash.tolerance))
+        if (place.hasStart && (dash.isFlat || along - place.start <= dash.tolerance))
         {
-            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashStart, (dashStart - along) * lengthScale, true, -1));
+            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.start, (place.start - along) * lengthScale, true, -1));
         }
 
-        if (hasEnd && (dash.isFlat || dashEnd - along <= dash.tolerance))
+        if (place.hasEnd && (dash.isFlat || place.end - along <= dash.tolerance))
         {
-            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashEnd, (along - dashEnd) * lengthScale, true, 1));
+            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.end, (along - place.end) * lengthScale, true, 1));
         }
 
         return dashed;
     }
 
-    if (hasEnd)
+    if (place.hasEnd)
     {
-        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, dashEnd, (along - dashEnd) * lengthScale, false, 1));
+        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.end, (along - place.end) * lengthScale, false, 1));
     }
 
-    if (hasNext)
+    if (place.hasNext)
     {
-        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, nextStart, (nextStart - along) * lengthScale, false, -1));
+        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.nextStart, (place.nextStart - along) * lengthScale, false, -1));
     }
 
     return dashed;
@@ -1425,6 +1503,24 @@ float getUnitsAcrossPixel(float2 outward, float2 acrossPixelX, float2 acrossPixe
     return max(length(float2(dot(outward, acrossPixelX), dot(outward, acrossPixelY))), smallest);
 }
 
+float getPixelsPastCircle(float2 fromMiddle, float radius, bool isInPixels, PathSpace pixelSpace, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float2 displacement = fromMiddle;
+    float unitsPerPixel = 1;
+    if (isInPixels)
+    {
+        displacement = toSpace(pixelSpace, fromMiddle);
+    }
+
+    float distance = length(displacement);
+    if (!isInPixels && distance > 0)
+    {
+        unitsPerPixel = getUnitsAcrossPixel(displacement / distance, acrossPixelX, acrossPixelY);
+    }
+
+    return (distance - radius) / unitsPerPixel;
+}
+
 Edge getEdgeOfKind(Rasterized rasterized, float2 acrossPixelX, float2 acrossPixelY)
 {
     float2 fromCenter = rasterized.fromCenter;
@@ -1464,7 +1560,7 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
     PathSpace space = getPlaneSpace();
     if (isInPixels)
     {
-        space = getPixelSpace(pixel);
+        space = createPixelSpace(pixel.acrossPixelX, pixel.acrossPixelY);
     }
 
     PathCoverage coverage;
@@ -1508,7 +1604,7 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
         float periodPixels = 1;
         if (isDashed && distance < 1)
         {
-            PathDash dash = getPathDash(drawing.dashes[index], uint(neighborShape.variant), segmentOnPlane);
+            PathDash dash = getPathDash(drawing.dashes[index], uint(neighborShape.variant), getPathLength(segmentOnPlane));
             PathView view;
             view.axes = axes;
             view.pixel = pixel;
@@ -1940,13 +2036,686 @@ void setGradientColors(inout Rasterized rasterized, bool isPath, float2 acrossPi
     }
 }
 
-float4 getBorderedColor(Rasterized rasterized, float distance, float unitsPerPixel, float coverage)
+float getBorderPixels(Rasterized rasterized, float unitsPerPixel)
 {
-    float borderPixels = rasterized.widthUnit == pixelsUnit ? rasterized.borderWidth : rasterized.borderWidth / unitsPerPixel;
-    float border = rasterized.borderWidth > 0 ? saturate(0.5 + distance + borderPixels) : 0;
+    return rasterized.widthUnit == pixelsUnit ? rasterized.borderWidth : rasterized.borderWidth / unitsPerPixel;
+}
+
+float getBorderShare(Rasterized rasterized, float distance, float unitsPerPixel)
+{
+    return rasterized.borderWidth > 0 ? saturate(0.5 + distance + getBorderPixels(rasterized, unitsPerPixel)) : 0;
+}
+
+float4 getBorderedColor(Rasterized rasterized, float border, float coverage)
+{
     float opacity = lerp(rasterized.color.a, rasterized.borderColor.a, border);
     float3 blended = lerp(rasterized.color.rgb * rasterized.color.a, rasterized.borderColor.rgb * rasterized.borderColor.a, border);
     return float4(blended / max(opacity, smallest), opacity * coverage);
+}
+
+OutlineCorner getOutlineCorner(Rasterized rasterized, Shape shape, int index)
+{
+    float4 values = rasterized.kindValues;
+    float cornerRadius = rasterized.cornerRadii.x;
+    OutlineCorner corner;
+    corner.radius = cornerRadius;
+    if (rasterized.kind == rectangleKind)
+    {
+        corner.position = rectangleCorners[index & 3] * rasterized.halfSize;
+        corner.radius = rasterized.cornerRadii[index & 3];
+        return corner;
+    }
+
+    if (rasterized.kind == rectangleChamferedKind)
+    {
+        int cornerIndex = (index >> 1) & 3;
+        bool isCutEnd = (index & 1) != 0;
+        float2 position = rectangleCorners[cornerIndex];
+        float2 along = (rectangleCorners[(cornerIndex + (isCutEnd ? 1 : 3)) & 3] - position) / 2;
+        float cut = clamp(values[cornerIndex], shape.halfThickness * smallestCutShare, shape.halfThickness * (1 - smallestCutShare));
+        corner.position = position * rasterized.halfSize + along * cut;
+        corner.radius = 0;
+        return corner;
+    }
+
+    if (rasterized.kind == triangleKind)
+    {
+        int cornerIndex = (index + 3) % 3;
+        float scale = 1 - cornerRadius / max(shape.halfThickness, smallest);
+        float2 inset = cornerIndex == 0 ? values.xy : cornerIndex == 1 ? values.zw : -(values.xy + values.zw);
+        corner.position = inset / scale - float2(shape.distanceRange, shape.deviation);
+        return corner;
+    }
+
+    float angle = index * values.w;
+    float centerToCorner = (index & 1) == 0 ? shape.cornerRadii.z : shape.cornerRadii.w;
+    corner.position = float2(cos(angle), sin(angle)) * centerToCorner;
+    return corner;
+}
+
+float getTangentOfHalfTurn(float2 before, float2 after)
+{
+    float turn = before.x * after.y - before.y * after.x;
+    return turn / max(1 + dot(before, after), smallest);
+}
+
+OutlineSide getOutlineSide(Rasterized rasterized, Shape shape, int index)
+{
+    OutlineCorner start = getOutlineCorner(rasterized, shape, index);
+    OutlineCorner end = getOutlineCorner(rasterized, shape, index + 1);
+    float2 before = normalize(start.position - getOutlineCorner(rasterized, shape, index - 1).position);
+    float2 after = normalize(getOutlineCorner(rasterized, shape, index + 2).position - end.position);
+
+    OutlineSide side;
+    side.start = start.position;
+    side.sideLength = distance(start.position, end.position);
+    side.direction = (end.position - start.position) / side.sideLength;
+    side.alongStartCorner = normalize(before + side.direction);
+    side.alongEndCorner = normalize(side.direction + after);
+    side.tangentsOfHalfTurns = float2(getTangentOfHalfTurn(before, side.direction), getTangentOfHalfTurn(side.direction, after));
+    side.halfTurns = atan(side.tangentsOfHalfTurns);
+    side.radii = select(side.tangentsOfHalfTurns > 0, float2(start.radius, end.radius), 0);
+    float2 cutByCorners = side.radii * side.tangentsOfHalfTurns;
+    side.straight = float2(cutByCorners.x, max(side.sideLength - cutByCorners.y, cutByCorners.x));
+    side.length = dot(side.radii, side.halfTurns) + side.straight.y - side.straight.x;
+    return side;
+}
+
+OutlinePlace getPlaceOnSide(OutlineSide side, float2 position)
+{
+    float2 inward = float2(-side.direction.y, side.direction.x);
+    float2 fromStart = float2(dot(position - side.start, side.direction), dot(position - side.start, inward));
+    float2 lengthsOfCorners = side.radii * side.halfTurns;
+    float straight = clamp(fromStart.x, side.straight.x, side.straight.y);
+    float pastStraight = fromStart.x - straight;
+    bool isAtEnd = pastStraight > 0;
+    float radius = isAtEnd ? side.radii.y : side.radii.x;
+    OutlinePlace place;
+    place.along = lengthsOfCorners.x + straight - side.straight.x;
+    place.pastSide = float2(-fromStart.x, fromStart.x - side.sideLength);
+    place.pastNotch = 0;
+    place.scale = 1;
+    place.direction = side.direction;
+    place.distance = length(float2(pastStraight, fromStart.y));
+    if (pastStraight != 0 && radius > 0)
+    {
+        float direction = isAtEnd ? 1 : -1;
+        float2 fromCornerCenter = float2(abs(pastStraight), radius - fromStart.y);
+        float angle = min(atan2(fromCornerCenter.x, fromCornerCenter.y), isAtEnd ? side.halfTurns.y : side.halfTurns.x);
+        float2 outward = float2(sin(angle), cos(angle));
+        place.along += direction * angle * radius;
+        place.scale = length(fromCornerCenter) / radius;
+        place.direction = side.direction * outward.y + inward * outward.x * direction;
+        place.distance = distance(fromCornerCenter, outward * radius);
+    }
+
+    return place;
+}
+
+int getOutlineSideCount(Rasterized rasterized)
+{
+    switch (rasterized.kind)
+    {
+        case rectangleKind:
+            return 4;
+        case rectangleChamferedKind:
+            return 8;
+        case triangleKind:
+            return 3;
+        default:
+            return 2 * int(round(pi / rasterized.kindValues.w));
+    }
+}
+
+void measureFromNotch(inout OutlinePlace place, Rasterized rasterized, Shape shape, OutlineSide side, int index)
+{
+    bool isAtEnd = place.pastSide.y > place.pastSide.x;
+    float pastSide = isAtEnd ? place.pastSide.y : place.pastSide.x;
+    float tangentOfHalfTurn = isAtEnd ? side.tangentsOfHalfTurns.y : side.tangentsOfHalfTurns.x;
+    if (tangentOfHalfTurn > 0 || pastSide < 0)
+    {
+        return;
+    }
+
+    int count = getOutlineSideCount(rasterized);
+    int notch = (index + (isAtEnd ? 1 : 0) + count) % count;
+    OutlineSide neighbor = getOutlineSide(rasterized, shape, index + (isAtEnd ? 1 : -1));
+    float2 pastNeighbor = getPlaceOnSide(neighbor, rasterized.fromCenter).pastSide;
+    place.along = notch * getOutlineSide(rasterized, shape, 0).length;
+    place.pastNotch = isAtEnd ? float2(pastSide, pastNeighbor.x) : float2(pastNeighbor.y, pastSide);
+}
+
+Outline getOutlineOfSides(Rasterized rasterized, Shape shape, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float2 position = rasterized.fromCenter;
+    int count = getOutlineSideCount(rasterized);
+    int nearest = 0;
+    float lengthBefore = 0;
+    Outline outline;
+    OutlineSide side;
+    if (rasterized.kind == starKind)
+    {
+        float angle = any(position != 0) ? atan2(position.y, position.x) : 0;
+        nearest = clamp(int(floor((angle < 0 ? angle + 2 * pi : angle) / rasterized.kindValues.w)), 0, count - 1);
+        side = getOutlineSide(rasterized, shape, nearest);
+        outline.nearest = getPlaceOnSide(side, position);
+        outline.length = side.length * count;
+        lengthBefore = side.length * nearest;
+    }
+    else
+    {
+        side = getOutlineSide(rasterized, shape, 0);
+        outline.nearest = getPlaceOnSide(side, position);
+        outline.length = side.length;
+        for (int index = 1; index < count; index++)
+        {
+            OutlineSide next = getOutlineSide(rasterized, shape, index);
+            OutlinePlace place = getPlaceOnSide(next, position);
+            if (place.distance < outline.nearest.distance)
+            {
+                nearest = index;
+                side = next;
+                outline.nearest = place;
+                lengthBefore = outline.length;
+            }
+
+            outline.length += next.length;
+        }
+    }
+
+    float2 fromStart = position - side.start;
+    float pastStart = -dot(fromStart, side.alongStartCorner) / getUnitsAcrossPixel(side.alongStartCorner, acrossPixelX, acrossPixelY);
+    float pastEnd = dot(fromStart - side.direction * side.sideLength, side.alongEndCorner) / getUnitsAcrossPixel(side.alongEndCorner, acrossPixelX, acrossPixelY);
+    bool2 hasCorners = side.tangentsOfHalfTurns > 0;
+    pastStart = hasCorners.x ? pastStart : -farAway;
+    pastEnd = hasCorners.y ? pastEnd : -farAway;
+    bool isNearEnd = pastEnd > pastStart;
+    int other = nearest + (isNearEnd ? 1 : -1);
+    OutlineSide otherSide = getOutlineSide(rasterized, shape, other);
+    outline.other = getPlaceOnSide(otherSide, position);
+    outline.pixelsPastNearest = max(pastStart, pastEnd);
+    outline.nearest.along += lengthBefore;
+    lengthBefore += isNearEnd ? side.length : -otherSide.length;
+    outline.other.along += lengthBefore;
+    if (rasterized.kind == rectangleChamferedKind)
+    {
+        OutlineSide next = getOutlineSide(rasterized, shape, other + (isNearEnd ? 1 : -1));
+        lengthBefore += isNearEnd ? otherSide.length : -next.length;
+        OutlinePlace nextPlace = getPlaceOnSide(next, position);
+        nextPlace.along += lengthBefore;
+        float2 inward = float2(-side.direction.y, side.direction.x);
+        float2 inwardOfNext = float2(-next.direction.y, next.direction.x);
+        float pastNearest = dot(fromStart, inward) - dot(position - next.start, inwardOfNext);
+        float pixelsPastNearest = pastNearest / getUnitsAcrossPixel(inward - inwardOfNext, acrossPixelX, acrossPixelY);
+        if (pixelsPastNearest > outline.pixelsPastNearest)
+        {
+            outline.pixelsPastNearest = pixelsPastNearest;
+            outline.other = nextPlace;
+        }
+    }
+
+    measureFromNotch(outline.nearest, rasterized, shape, side, nearest);
+    return outline;
+}
+
+float getEllipseLengthPerRadian(float2 radii, float angle)
+{
+    return length(radii * float2(sin(angle), cos(angle)));
+}
+
+float getEllipseLength(float2 radii, float angle)
+{
+    float length = 0;
+    for (uint step = 0; step < 4; step++)
+    {
+        float before = getEllipseLengthPerRadian(radii, angle / 2 * (1 - quadraturePositions[step]));
+        float after = getEllipseLengthPerRadian(radii, angle / 2 * (1 + quadraturePositions[step]));
+        length += quadratureWeights[step] * (before + after);
+    }
+
+    return length * angle / 2;
+}
+
+float getEllipseAngle(float2 radii, float length, float quarterLength)
+{
+    float angle = length / quarterLength * pi / 2;
+    for (uint step = 0; step < ellipseSteps; step++)
+    {
+        angle = clamp(angle - (getEllipseLength(radii, angle) - length) / max(getEllipseLengthPerRadian(radii, angle), smallest), 0, pi / 2);
+    }
+
+    return angle;
+}
+
+Outline getOutlineOfEllipse(Rasterized rasterized, Edge edge, float2 acrossPixelX, float2 acrossPixelY)
+{
+    bool isTall = rasterized.halfSize.y > rasterized.halfSize.x;
+    float2 radii = isTall ? rasterized.halfSize.yx : rasterized.halfSize;
+    float2 outward = abs(isTall ? edge.outward.yx : edge.outward);
+    float2 onCircle = outward * radii;
+    float angle = atan2(onCircle.y, onCircle.x);
+    float quarterLength = getEllipseLength(radii, pi / 2);
+    float fromLongEnd = getEllipseLength(radii, angle);
+    float lengthPerRadian = getEllipseLengthPerRadian(radii, angle);
+    float curveRadius = lengthPerRadian * lengthPerRadian * lengthPerRadian / (radii.x * radii.y);
+    float fromRight = isTall ? quarterLength - fromLongEnd : fromLongEnd;
+    float2 quadrant = select(rasterized.fromCenter < 0, -1, 1);
+    float side = quadrant.x * quadrant.y;
+    float firstLength = quadrant.x < 0 ? 2 * quarterLength : quadrant.y < 0 ? 4 * quarterLength : 0;
+    float2 pixelsToAxes = abs(rasterized.fromCenter.yx) / float2(getUnitsAcrossPixel(float2(0, 1), acrossPixelX, acrossPixelY), getUnitsAcrossPixel(float2(1, 0), acrossPixelX, acrossPixelY));
+    bool isNearRight = pixelsToAxes.x < pixelsToAxes.y;
+
+    Outline outline;
+    outline.length = 4 * quarterLength;
+    outline.pixelsPastNearest = -min(pixelsToAxes.x, pixelsToAxes.y);
+    outline.nearest.direction = float2(-edge.outward.y, edge.outward.x);
+    outline.nearest.scale = max(1 + edge.distance / curveRadius, 0);
+    outline.nearest.distance = abs(edge.distance);
+    outline.nearest.along = fromRight;
+    outline.nearest.pastSide = 0;
+    outline.nearest.pastNotch = 0;
+    outline.other = outline.nearest;
+    outline.nearest.along = firstLength + side * outline.nearest.along;
+    outline.other.along = firstLength + side * (isNearRight ? -outline.other.along : 2 * quarterLength - outline.other.along);
+    outline.other.direction *= isNearRight ? float2(-1, 1) : float2(1, -1);
+    return outline;
+}
+
+Outline getOutlineOfPie(Rasterized rasterized, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float radius = rasterized.halfSize.x;
+    float2 towardEnd = rasterized.kindValues.zw;
+    float halfAngle = atan2(towardEnd.y, towardEnd.x);
+    float side = rasterized.fromCenter.y < 0 ? -1 : 1;
+    float2 position = rasterized.fromCenter * float2(1, side);
+    float centerToPosition = length(position);
+    float angle = min(atan2(position.y, position.x), halfAngle);
+    float alongSide = dot(position, towardEnd);
+    float rimLength = halfAngle * radius;
+    float halfLength = rimLength + radius;
+    float2 outward = float2(cos(angle), sin(angle));
+    float2 outwardFromSide = float2(-towardEnd.y, towardEnd.x);
+    float2 mirror = float2(1, side);
+
+    OutlinePlace rim;
+    rim.along = angle * radius;
+    rim.scale = centerToPosition / radius;
+    rim.distance = radius - centerToPosition;
+    rim.pastSide = 0;
+    rim.pastNotch = 0;
+    rim.direction = float2(-outward.y, outward.x) * mirror.yx;
+    OutlinePlace straight;
+    straight.along = rimLength + radius - clamp(alongSide, 0, radius);
+    straight.scale = 1;
+    straight.distance = alongSide > 0 ? -dot(position, outwardFromSide) : centerToPosition;
+    straight.pastSide = 0;
+    straight.pastNotch = 0;
+    straight.direction = -towardEnd * mirror.yx;
+
+    bool isOnRim = rim.distance < straight.distance;
+    float2 towardSeam = (outward - outwardFromSide) * mirror;
+    float pixelsToSeam = abs(rim.distance - straight.distance) / getUnitsAcrossPixel(towardSeam, acrossPixelX, acrossPixelY);
+    float pixelsToOtherHalf = position.y / getUnitsAcrossPixel(float2(0, 1), acrossPixelX, acrossPixelY);
+    bool hasNotch = towardEnd.x < 0;
+    bool isAtNotch = hasNotch && !isOnRim && -alongSide > -getUnitsAcrossPixel(towardEnd * mirror, acrossPixelX, acrossPixelY);
+    if (hasNotch && !isOnRim)
+    {
+        pixelsToOtherHalf = farAway;
+    }
+
+    Outline outline;
+    outline.length = 2 * halfLength;
+    outline.pixelsPastNearest = -min(pixelsToSeam, pixelsToOtherHalf);
+    outline.nearest = straight;
+    outline.other = rim;
+    if (isOnRim)
+    {
+        outline.nearest = rim;
+        outline.other = straight;
+    }
+
+    float otherSide = side;
+    if (pixelsToOtherHalf < pixelsToSeam)
+    {
+        outline.other = outline.nearest;
+        outline.other.direction.x = -outline.other.direction.x;
+        otherSide = -side;
+    }
+
+    outline.nearest.along = halfLength + side * outline.nearest.along;
+    if (isAtNotch)
+    {
+        float pastOtherSide = -dot(position * float2(1, -1), towardEnd);
+        outline.nearest.along = 0;
+        outline.nearest.pastNotch = side > 0 ? float2(-alongSide, pastOtherSide) : float2(pastOtherSide, -alongSide);
+    }
+
+    outline.other.along = halfLength + otherSide * outline.other.along;
+    return outline;
+}
+
+Outline getOutline(Rasterized rasterized, Shape shape, Edge edge, float2 acrossPixelX, float2 acrossPixelY)
+{
+    switch (rasterized.kind)
+    {
+        case ellipseKind:
+            return getOutlineOfEllipse(rasterized, edge, acrossPixelX, acrossPixelY);
+        case flatArcKind:
+            return getOutlineOfPie(rasterized, acrossPixelX, acrossPixelY);
+        default:
+            return getOutlineOfSides(rasterized, shape, acrossPixelX, acrossPixelY);
+    }
+}
+
+float getDepthInBorder(Rasterized rasterized, float2 outward, float2 acrossPixelX, float2 acrossPixelY)
+{
+    return rasterized.borderWidth / 2 * (rasterized.widthUnit == pixelsUnit ? getUnitsAcrossPixel(outward, acrossPixelX, acrossPixelY) : 1);
+}
+
+float getLengthCutByCorner(Rasterized rasterized, float2 direction, float2 alongCorner, float tangentOfHalfTurn, float depth, float2 acrossPixelX, float2 acrossPixelY)
+{
+    if (tangentOfHalfTurn <= 0)
+    {
+        return 0;
+    }
+
+    float2 otherDirection = 2 * dot(direction, alongCorner) * alongCorner - direction;
+    float otherDepth = getDepthInBorder(rasterized, float2(otherDirection.y, -otherDirection.x), acrossPixelX, acrossPixelY);
+    float sine = abs(direction.x * otherDirection.y - direction.y * otherDirection.x);
+    return max(depth * tangentOfHalfTurn + (otherDepth - depth) / max(sine, smallestSlant), 0);
+}
+
+float2 getInwardNearNotch(float2 inward, float2 inwardAtNotch, float fromNotch, float depth, bool isDot, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float reach = isDot ? depth : getUnitsAcrossPixel(float2(inward.y, -inward.x), acrossPixelX, acrossPixelY);
+    return normalize(lerp(inwardAtNotch, inward, saturate(fromNotch / reach)));
+}
+
+float2 getMiddleInsideCuts(Rasterized rasterized, Shape shape, float2 middle, float2 acrossPixelX, float2 acrossPixelY)
+{
+    for (int index = 0; index < 8; index++)
+    {
+        int corner = (index * 2 + (index < 4 ? 0 : 1)) & 7;
+        float2 start = getOutlineCorner(rasterized, shape, corner).position;
+        float2 direction = normalize(getOutlineCorner(rasterized, shape, corner + 1).position - start);
+        float2 inward = float2(-direction.y, direction.x);
+        float depth = getDepthInBorder(rasterized, inward, acrossPixelX, acrossPixelY);
+        middle += inward * max(depth - dot(middle - start, inward), 0);
+    }
+
+    return middle;
+}
+
+float2 getMiddleOfSidesBorder(Rasterized rasterized, Shape shape, float along, bool isDot, float2 acrossPixelX, float2 acrossPixelY)
+{
+    int count = getOutlineSideCount(rasterized);
+    int index = 0;
+    OutlineSide side = getOutlineSide(rasterized, shape, 0);
+    if (rasterized.kind == starKind)
+    {
+        index = clamp(int(floor(along / side.length)), 0, count - 1);
+        along -= index * side.length;
+        side = getOutlineSide(rasterized, shape, index);
+    }
+
+    while (along > side.length && index < count - 1)
+    {
+        along -= side.length;
+        index++;
+        side = getOutlineSide(rasterized, shape, index);
+    }
+
+    float2 lengthsOfCorners = side.radii * side.halfTurns;
+    float2 inward = float2(-side.direction.y, side.direction.x);
+    float fromStraightStart = along - lengthsOfCorners.x;
+    float pastStraightEnd = fromStraightStart - (side.straight.y - side.straight.x);
+    bool isAtEnd = pastStraightEnd > 0;
+    float radius = isAtEnd ? side.radii.y : side.radii.x;
+    bool isOnCorner = radius > 0 && (isAtEnd || fromStraightStart < 0);
+    float angle = isOnCorner ? (isAtEnd ? pastStraightEnd : fromStraightStart) / radius : 0;
+    float2 outward = side.direction * sin(angle) - inward * cos(angle);
+    float depth = getDepthInBorder(rasterized, outward, acrossPixelX, acrossPixelY);
+    float2 onOutline;
+    if (isOnCorner && radius > depth)
+    {
+        onOutline = side.start + side.direction * (isAtEnd ? side.straight.y : side.straight.x) + inward * radius + outward * radius;
+        inward = -outward;
+    }
+    else
+    {
+        float2 cutByCorners;
+        cutByCorners.x = getLengthCutByCorner(rasterized, side.direction, side.alongStartCorner, side.tangentsOfHalfTurns.x, depth, acrossPixelX, acrossPixelY);
+        cutByCorners.y = getLengthCutByCorner(rasterized, side.direction, side.alongEndCorner, side.tangentsOfHalfTurns.y, depth, acrossPixelX, acrossPixelY);
+        float alongSide = side.straight.x + fromStraightStart;
+        alongSide = min(max(alongSide, cutByCorners.x), max(side.sideLength - cutByCorners.y, cutByCorners.x));
+        onOutline = side.start + side.direction * alongSide;
+    }
+
+    if (any(side.tangentsOfHalfTurns <= 0))
+    {
+        bool isNotchAtEnd = side.tangentsOfHalfTurns.y <= 0;
+        float2 alongNotch = isNotchAtEnd ? side.alongEndCorner : side.alongStartCorner;
+        float fromNotch = isNotchAtEnd ? side.length - along : along;
+        inward = getInwardNearNotch(inward, float2(-alongNotch.y, alongNotch.x), fromNotch, depth, isDot, acrossPixelX, acrossPixelY);
+    }
+
+    float2 middle = onOutline + inward * depth;
+    return rasterized.kind == rectangleChamferedKind ? getMiddleInsideCuts(rasterized, shape, middle, acrossPixelX, acrossPixelY) : middle;
+}
+
+float2 getMiddleOfEllipseBorder(Rasterized rasterized, float along, float2 acrossPixelX, float2 acrossPixelY)
+{
+    bool isTall = rasterized.halfSize.y > rasterized.halfSize.x;
+    float2 radii = isTall ? rasterized.halfSize.yx : rasterized.halfSize;
+    float quarterLength = getEllipseLength(radii, pi / 2);
+    int quarter = clamp(int(floor(along / quarterLength)), 0, 3);
+    along -= quarter * quarterLength;
+    float fromRight = (quarter & 1) != 0 ? quarterLength - along : along;
+    float angle = getEllipseAngle(radii, isTall ? quarterLength - fromRight : fromRight, quarterLength);
+    float2 direction = float2(cos(angle), sin(angle));
+    float2 outward = normalize(direction / radii);
+    float2 onOutline = direction * radii;
+    onOutline = isTall ? onOutline.yx : onOutline;
+    outward = isTall ? outward.yx : outward;
+    float2 quadrant = float2(quarter == 1 || quarter == 2 ? -1 : 1, quarter >= 2 ? -1 : 1);
+    float depth = getDepthInBorder(rasterized, outward * quadrant, acrossPixelX, acrossPixelY);
+    return max(onOutline - outward * depth, 0) * quadrant;
+}
+
+float2 getMiddleOfPieBorder(Rasterized rasterized, float along, bool isDot, float2 acrossPixelX, float2 acrossPixelY)
+{
+    float radius = rasterized.halfSize.x;
+    float2 towardEnd = rasterized.kindValues.zw;
+    float halfAngle = atan2(towardEnd.y, towardEnd.x);
+    float rimLength = halfAngle * radius;
+    float fromMiddle = along - rimLength - radius;
+    float2 side = float2(1, fromMiddle < 0 ? -1 : 1);
+    fromMiddle = abs(fromMiddle);
+    if (fromMiddle < rimLength)
+    {
+        float angle = fromMiddle / radius;
+        float depth = getDepthInBorder(rasterized, float2(cos(angle), sin(angle)) * side, acrossPixelX, acrossPixelY);
+        float rimRadius = max(radius - depth, 0);
+        float largestAngle = halfAngle - asin(min(depth / max(rimRadius, smallest), 1));
+        angle = max(min(angle, largestAngle), 0);
+        return float2(cos(angle), sin(angle)) * rimRadius * side;
+    }
+
+    float2 outward = float2(-towardEnd.y, towardEnd.x);
+    float depth = getDepthInBorder(rasterized, outward * side, acrossPixelX, acrossPixelY);
+    float rimRadius = max(radius - depth, depth);
+    float nearest = towardEnd.x > 0 ? depth * towardEnd.x / max(towardEnd.y, smallest) : 0;
+    float farthest = sqrt(rimRadius * rimRadius - depth * depth);
+    float alongSide = min(max(radius + rimLength - fromMiddle, nearest), farthest);
+    float2 inward = -outward;
+    if (towardEnd.x < 0)
+    {
+        inward = getInwardNearNotch(inward, float2(1, 0), alongSide, depth, isDot, acrossPixelX, acrossPixelY);
+    }
+
+    return (towardEnd * alongSide + inward * depth) * side;
+}
+
+float getPixelsPastRoundEnd(Rasterized rasterized, Shape shape, PathDash dash, float along, PathSpace pixelSpace, float2 acrossPixelX, float2 acrossPixelY)
+{
+    along -= floor(along / dash.pathLength) * dash.pathLength;
+    bool isDot = dash.length == 0;
+    float2 middle;
+    switch (rasterized.kind)
+    {
+        case ellipseKind:
+            middle = getMiddleOfEllipseBorder(rasterized, along, acrossPixelX, acrossPixelY);
+            break;
+        case flatArcKind:
+            middle = getMiddleOfPieBorder(rasterized, along, isDot, acrossPixelX, acrossPixelY);
+            break;
+        default:
+            middle = getMiddleOfSidesBorder(rasterized, shape, along, isDot, acrossPixelX, acrossPixelY);
+            break;
+    }
+
+    return getPixelsPastCircle(rasterized.fromCenter - middle, rasterized.borderWidth / 2, rasterized.widthUnit == pixelsUnit, pixelSpace, acrossPixelX, acrossPixelY);
+}
+
+float getPixelsPastRoundEnds(Rasterized rasterized, Shape shape, PathDash dash, float along, PathSpace pixelSpace, float2 acrossPixelX, float2 acrossPixelY)
+{
+    DashPlace place = getDashPlace(dash, along);
+    bool isNearStart = place.isInDash && along - place.start < place.end - along;
+    float distance = getPixelsPastRoundEnd(rasterized, shape, dash, isNearStart ? place.start : place.end, pixelSpace, acrossPixelX, acrossPixelY);
+    if (!place.isInDash)
+    {
+        distance = min(distance, getPixelsPastRoundEnd(rasterized, shape, dash, place.nextStart, pixelSpace, acrossPixelX, acrossPixelY));
+    }
+
+    return distance;
+}
+
+float getBorderDashCoverageAt(Rasterized rasterized, PathDash dash, OutlinePlace outlinePlace, float pastRoundEnds, float solidCoverage, float2 acrossPixelX, float2 acrossPixelY)
+{
+    DashPlace place = getDashPlace(dash, outlinePlace.along);
+    float pixelsPerLength = max(outlinePlace.scale, smallest) / getUnitsAcrossPixel(outlinePlace.direction, acrossPixelX, acrossPixelY);
+    float2 pastNotch = outlinePlace.pastNotch;
+    float pastDash = min(place.along - place.end + pastNotch.x, place.nextStart - place.along + pastNotch.y);
+    if (place.isInDash)
+    {
+        bool isRoundAtNotch = !dash.isFlat && any(pastNotch != 0);
+        bool startsAtNotch = isRoundAtNotch && (place.along - place.start) * pixelsPerLength < 1;
+        bool endsAtNotch = isRoundAtNotch && (place.end - place.along) * pixelsPerLength < 1;
+        float pastStart = place.start - place.along + (startsAtNotch ? pastNotch.y : -pastNotch.x);
+        float pastEnd = place.along - place.end + (endsAtNotch ? pastNotch.x : -pastNotch.y);
+        pastDash = max(pastStart, pastEnd);
+    }
+
+    float distance = min(dash.length > 0 ? pastDash * pixelsPerLength : farAway, pastRoundEnds);
+    float2 outward = float2(outlinePlace.direction.y, -outlinePlace.direction.x);
+    float roundLength = dash.isFlat ? 0 : getDepthInBorder(rasterized, outward, acrossPixelX, acrossPixelY) * pi / 2;
+    return getDashCoverage(clamp(0.5 - distance, 0, solidCoverage), solidCoverage, (dash.length + roundLength) * pixelsPerLength, (dash.period - dash.length) * pixelsPerLength, dash.period * pixelsPerLength);
+}
+
+float getBorderDashCoverage(Rasterized rasterized, Edge edge, float borderPixels, float solidCoverage, float2 acrossPixelX, float2 acrossPixelY)
+{
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    PathSpace pixelSpace = createPixelSpace(acrossPixelX, acrossPixelY);
+    Outline outline = getOutline(rasterized, shape, edge, acrossPixelX, acrossPixelY);
+    PathDash dash = getPathDash(drawing.dashes[rasterized.shapeIndex], uint(shape.variant), outline.length);
+    float pastRoundEnds = farAway;
+    if (!dash.isFlat)
+    {
+        pastRoundEnds = getPixelsPastRoundEnds(rasterized, shape, dash, outline.nearest.along, pixelSpace, acrossPixelX, acrossPixelY);
+        if (outline.pixelsPastNearest > -borderPixels)
+        {
+            pastRoundEnds = min(pastRoundEnds, getPixelsPastRoundEnds(rasterized, shape, dash, outline.other.along, pixelSpace, acrossPixelX, acrossPixelY));
+        }
+    }
+
+    float shareOfNearest = saturate(0.5 - outline.pixelsPastNearest);
+    float coverage = shareOfNearest * getBorderDashCoverageAt(rasterized, dash, outline.nearest, pastRoundEnds, solidCoverage, acrossPixelX, acrossPixelY);
+    if (shareOfNearest < 1)
+    {
+        coverage += (1 - shareOfNearest) * getBorderDashCoverageAt(rasterized, dash, outline.other, pastRoundEnds, solidCoverage, acrossPixelX, acrossPixelY);
+    }
+
+    return coverage;
+}
+
+float4 getDashedArcColor(Rasterized rasterized, float solidDistance, float unitsPerPixel, float mostCoverage, float2 acrossPixelX, float2 acrossPixelY)
+{
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    float radius = rasterized.kindValues.x;
+    float halfAngle = atan2(rasterized.kindValues.w, rasterized.kindValues.z);
+    float centerToPosition = length(rasterized.fromCenter);
+    float2 outward = centerToPosition > 0 ? rasterized.fromCenter / centerToPosition : float2(1, 0);
+    float pathLength = 2 * halfAngle * radius;
+    float along = (atan2(outward.y, outward.x) + halfAngle) * radius;
+    PathDash dash = getPathDash(drawing.dashes[rasterized.shapeIndex], uint(shape.variant), pathLength);
+    DashPlace place = getDashPlace(dash, clamp(along, 0, pathLength));
+    float2 direction = float2(-outward.y, outward.x);
+    float unitsAlongPixel = getUnitsAcrossPixel(direction, acrossPixelX, acrossPixelY);
+    float pixelsPerLength = max(centerToPosition / radius, smallest) / unitsAlongPixel;
+    bool isInPixels = rasterized.widthUnit == pixelsUnit;
+    float halfWidth = isInPixels ? rasterized.outsetPixels : rasterized.kindValues.y;
+    float dashDistance = place.isInDash ? -farAway : farAway;
+    float dashUnitsPerPixel = unitsAlongPixel;
+    if (dash.isFlat)
+    {
+        float pastStart = place.hasStart ? place.start - along : -farAway;
+        float pastEnd = place.hasEnd ? along - place.end : -farAway;
+        float beforeNext = place.hasNext ? place.nextStart - along : farAway;
+        float pastDash = place.isInDash ? max(pastStart, pastEnd) : min(place.hasEnd ? pastEnd : farAway, beforeNext);
+        dashDistance = pastDash * pixelsPerLength;
+    }
+
+    bool isOppositeTheStart = along > pathLength / 2;
+    float oppositeEnd = isOppositeTheStart ? 0 : pathLength;
+    DashPlace opposite = getDashPlace(dash, isOppositeTheStart ? 0 : pathLength + dash.tolerance);
+    float oppositeDash = opposite.isInDash ? oppositeEnd : isOppositeTheStart ? opposite.nextStart : opposite.end;
+    bool hasOpposite = dash.hasEnds && rasterized.kind == roundArcKind && (opposite.isInDash || !dash.isFlat);
+    bool isInRoundGap = !dash.isFlat && !place.isInDash;
+    float3 roundEnds = float3(place.end, place.nextStart, oppositeDash) / radius - halfAngle;
+    bool3 hasRoundEnds = bool3(isInRoundGap && place.hasEnd, isInRoundGap && place.hasNext, hasOpposite);
+    PathSpace pixelSpace = createPixelSpace(acrossPixelX, acrossPixelY);
+    for (uint index = 0; index < 3; index++)
+    {
+        if (!hasRoundEnds[index])
+        {
+            continue;
+        }
+
+        float2 toPosition = rasterized.fromCenter - float2(cos(roundEnds[index]), sin(roundEnds[index])) * radius;
+        float distance = getPixelsPastCircle(toPosition, halfWidth, isInPixels, pixelSpace, acrossPixelX, acrossPixelY);
+        if (distance < dashDistance)
+        {
+            dashDistance = distance;
+            dashUnitsPerPixel = any(toPosition != 0) ? getUnitsAcrossPixel(normalize(toPosition), acrossPixelX, acrossPixelY) : unitsAlongPixel;
+        }
+    }
+
+    float roundLength = dash.isFlat ? 0 : halfWidth * (isInPixels ? unitsPerPixel : 1) * pi / 2;
+    float solidCoverage = clamp(0.5 - solidDistance, 0, mostCoverage);
+    float periodPixels = dash.period * pixelsPerLength;
+    float sharpness = getSharpness(periodPixels);
+    float coverage = getDashCoverage(clamp(0.5 - max(solidDistance, dashDistance), 0, mostCoverage), solidCoverage, (dash.length + roundLength) * pixelsPerLength, (dash.period - dash.length) * pixelsPerLength, periodPixels);
+    bool isBorderOnDash = !isInPixels ? dashDistance + rasterized.borderWidth / dashUnitsPerPixel > solidDistance + rasterized.borderWidth / unitsPerPixel : dashDistance > solidDistance;
+    float borderDistance = lerp(solidDistance, isBorderOnDash ? dashDistance : solidDistance, sharpness);
+    float borderUnitsPerPixel = lerp(unitsPerPixel, isBorderOnDash ? dashUnitsPerPixel : unitsPerPixel, sharpness);
+    return getBorderedColor(rasterized, getBorderShare(rasterized, borderDistance, borderUnitsPerPixel), coverage);
+}
+
+float4 getDashedColor(Rasterized rasterized, Edge edge, float distance, float unitsPerPixel, float mostCoverage, float2 acrossPixelX, float2 acrossPixelY)
+{
+    if ((drawing.shapes[rasterized.shapeIndex].variant & hasDashesOnBorder) == 0)
+    {
+        return getDashedArcColor(rasterized, distance, unitsPerPixel, mostCoverage, acrossPixelX, acrossPixelY);
+    }
+
+    float coverage = clamp(0.5 - distance, 0, mostCoverage);
+    float border = getBorderShare(rasterized, distance, unitsPerPixel);
+    if (coverage > 0 && border > 0)
+    {
+        border = getBorderDashCoverage(rasterized, edge, getBorderPixels(rasterized, unitsPerPixel), border * coverage, acrossPixelX, acrossPixelY) / coverage;
+    }
+
+    return getBorderedColor(rasterized, border, coverage);
 }
 
 float4 dither(float4 color, float2 pixel)
@@ -1960,7 +2729,7 @@ float4 dither(float4 color, float2 pixel)
     return float4(saturate(dithered / max(opacity, smallest)), opacity);
 }
 
-float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients)
+float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients, bool isDashed)
 {
     float2 acrossPixelX = ddx(rasterized.fromCenter);
     float2 acrossPixelY = ddy(rasterized.fromCenter);
@@ -2012,32 +2781,45 @@ float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients)
         halfThicknessPixels = min(halfWidthPixels, halfThickness / unitsPerPixel);
     }
 
-    float coverage = clamp(0.5 - distance, 0, saturate(2 * halfThicknessPixels));
+    float mostCoverage = saturate(2 * halfThicknessPixels);
+    if (isDashed)
+    {
+        return getDashedColor(rasterized, edge, distance, unitsPerPixel, mostCoverage, acrossPixelX, acrossPixelY);
+    }
+
+    float coverage = clamp(0.5 - distance, 0, mostCoverage);
 
     if (rasterized.kind == colorSquareKind || rasterized.kind == hueStripKind)
     {
         return float4(getGradientColor(rasterized), coverage);
     }
 
-    return getBorderedColor(rasterized, distance, unitsPerPixel, coverage);
+    return getBorderedColor(rasterized, getBorderShare(rasterized, distance, unitsPerPixel), coverage);
 }
 
 [shader("fragment")]
 float4 fragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getColor(rasterized, false, false);
+    return getColor(rasterized, false, false, false);
 }
 
 [shader("fragment")]
 float4 gradientFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return dither(getColor(rasterized, false, true), rasterized.position.xy);
+    return dither(getColor(rasterized, false, true, false), rasterized.position.xy);
+}
+
+[shader("fragment")]
+float4 dashedFragmentMain(Rasterized rasterized) : SV_Target
+{
+    float4 color = getColor(rasterized, false, true, true);
+    return any(rasterized.gradientIndices != 0) ? dither(color, rasterized.position.xy) : color;
 }
 
 [shader("fragment")]
 float4 uiFragmentMain(Rasterized rasterized) : SV_Target
 {
-    return getColor(rasterized, true, false);
+    return getColor(rasterized, true, false, false);
 }
 
 Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)
@@ -2088,17 +2870,14 @@ float4 getPathColor(Rasterized rasterized, bool isTapered, bool isDashed)
     float coverage = clamp(0.5 - distance, 0, mostCoverage);
     if (isDashed)
     {
-        float meanOfDashes = saturate(path.dashPixels / path.periodPixels);
         float solidCoverage = clamp(0.5 - path.solidDistance, 0, mostCoverage);
-        float sharpness = saturate(path.periodPixels - 1);
-        float leastCoverage = solidCoverage * saturate(1 - path.gapPixels);
-        float dashCoverage = max(min(coverage, path.dashPixels), leastCoverage);
-        coverage = lerp(solidCoverage * meanOfDashes, dashCoverage, sharpness);
+        float sharpness = getSharpness(path.periodPixels);
+        coverage = getDashCoverage(coverage, solidCoverage, path.dashPixels, path.gapPixels, path.periodPixels);
         distance = lerp(path.solidDistance, path.borderDistance, sharpness);
         borderUnitsPerPixel = lerp(path.unitsPerPixel, path.borderUnitsPerPixel, sharpness);
     }
 
-    float4 color = getBorderedColor(rasterized, distance, borderUnitsPerPixel, coverage);
+    float4 color = getBorderedColor(rasterized, getBorderShare(rasterized, distance, borderUnitsPerPixel), coverage);
     return any(rasterized.gradientIndices != 0) ? dither(color, rasterized.position.xy) : color;
 }
 
