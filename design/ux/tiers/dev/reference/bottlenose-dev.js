@@ -198,8 +198,8 @@
               onKeyDown: function (e) { if (e.key === 'Escape' && p.onBack) { e.preventDefault(); p.onBack(); } e.stopPropagation(); } })));
   }
   /* ---- Dev: one frame, thread by thread ---- */
-  var TL_MODE_NAME = { timeline: 'Timeline', totals: 'Statistics', memory: 'Memory budgets' };
-  function tlBytes(n) { var u = ['B', 'KB', 'MB', 'GB'], i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return (i === 0 ? String(Math.round(n)) : n.toFixed(n >= 100 ? 0 : 1)) + ' ' + u[i]; }
+  var TL_MODE_NAME = { timeline: 'Time history', totals: 'Statistics', memory: 'Memory budgets' };
+  function tlBytes(n) { var u = ['B', 'KB', 'MB', 'GB'], i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return (i === 0 ? String(Math.round(n)) : n.toFixed(i === 3 ? 2 : n >= 100 ? 0 : 1)) + ' ' + u[i]; }
   var TL_ZOOMS = ['frame', 'target', 'step'], TL_ZOOM_NAME = { frame: 'Whole frame', target: 'Against the targets', step: 'Close up' };
   function tlMs(v) { return v >= 10 ? v.toFixed(1) + ' ms' : v >= 0.1 ? v.toFixed(2) + ' ms' : (v * 1000).toFixed(0) + ' \u00B5s'; }
   function devProfileSurface(p) {
@@ -258,8 +258,10 @@
     function firstRow(t) { for (var n = 0; n < rows.length; n++) { var hit = nearest(n, t); if (hit != null) return hit; } return null; }
     function onKey(e) {
       var k = e.key, c = cur;
-      if (mode !== 'timeline' && (k === 'ArrowUp' || k === 'ArrowDown')) rowS[1](Math.min(tableRows.length - 1, Math.max(0, trow + (k === 'ArrowUp' ? -1 : 1))));
-      else if (mode !== 'timeline' && (k === 'Enter' || k === ' ' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'z' || k === 'Z')) { if (mode === 'totals' && (k === 'Enter' || k === ' ') && tableRows[trow] && p.onShowInTimeline) p.onShowInTimeline(tableRows[trow]); }
+      if (mode !== 'timeline' && (k === 'c' || k === 'C') && p.onCapture) p.onCapture();
+      else if (mode !== 'timeline' && k === '`' && p.onClose) p.onClose();
+      else if (mode !== 'timeline' && (k === 'ArrowUp' || k === 'ArrowDown')) rowS[1](Math.min(tableRows.length - 1, Math.max(0, trow + (k === 'ArrowUp' ? -1 : 1))));
+      else if (mode !== 'timeline' && (k === 'Enter' || k === ' ' || k === 'ArrowLeft' || k === 'ArrowRight' || k === 'z' || k === 'Z')) { if (mode === 'totals' && (k === 'Enter' || k === ' ') && tableRows[trow] && p.onShowInTimeHistory) p.onShowInTimeHistory(tableRows[trow]); }
       else if (k === 'ArrowLeft' || k === 'ArrowRight') {
         if (curStage) { var sl = stageItems(curStage.stage), si = sl.indexOf(stSel); setStage(sl[Math.min(sl.length - 1, Math.max(0, si + (k === 'ArrowLeft' ? -1 : 1)))]); }
         else if (!c) { setSel(firstRow(0)); } else { var l = leaves(c.row), i = l.indexOf(sel); if (i < 0) i = l.indexOf(nearest(c.row, c.start)); setSel(l[Math.min(l.length - 1, Math.max(0, i + (k === 'ArrowLeft' ? -1 : 1)))]); }
@@ -279,6 +281,7 @@
       else if (k === 'z' || k === 'Z') setZoom(TL_ZOOMS[(TL_ZOOMS.indexOf(zoom) + 1) % 3]);
       else if (k === 's' || k === 'S') { if (p.onSlowest) p.onSlowest(); }
       else if (k === 'p' || k === 'P') { if (p.onPause) p.onPause(); else return; }
+      else if (k === 'c' || k === 'C') { if (p.onCapture) p.onCapture(); else return; }
       else if (k === '`') { if (p.onClose) p.onClose(); else return; }
       else if (k === 'Escape' || k === 'Backspace') { if (p.onBack) p.onBack(); else return; }
       else return;
@@ -410,8 +413,8 @@
     var reach = sIn != null && sUp != null && sGpu != null ? [stages[sGpu].start + stages[sGpu].length - stages[sUp].start, stages[sGpu].start + stages[sGpu].length - stages[sIn].start] : null;
     var frameHint = p.onFrame ? { key: pad ? 'LB RB' : '[ ]', label: 'Frame' } : null;
     var hints = p.hints || (mode === 'timeline'
-      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Move' }, cur ? { action: 'confirm', label: same ? 'Show all names' : 'Show this name' } : null, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]
-      : [{ action: 'move', label: mode === 'totals' ? 'Scope' : 'Allocator' }, mode === 'totals' && p.onShowInTimeline ? { action: 'confirm', label: 'Show in timeline' } : null, frameHint, p.onBack ? { action: 'back', label: 'Back to game' } : null]).filter(Boolean);
+      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Move' }, cur ? { action: 'confirm', label: same ? 'Show all names' : 'Show this name' } : null, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]
+      : [{ action: 'move', label: mode === 'totals' ? 'Scope' : 'Allocator' }, mode === 'totals' && p.onShowInTimeHistory ? { action: 'confirm', label: 'Show in time history' } : null, frameHint, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]).filter(Boolean);
     var plotH = 'calc(' + (p.height || (18 + 20 + (hasStages ? 62 : 0) + rows.reduce(function (n, r, i) { return n + (r.kind === 'game' ? 66 : 24); }, 0))) + 'px * var(--ds, 1))';
     function swatch(cat) { return h('i', { className: 'dv-profile__swatch', style: { background: 'var(--block-' + (cat || 'other') + ')' } }); }
     function totalsView() {
@@ -450,14 +453,14 @@
           h('div', { className: 'dv-profile__line' }, t ? h('strong', null, t.label) : null, t ? h('span', null, tlBytes(t.used) + (t.budget ? ' of ' + tlBytes(t.budget) + ' used, ' + Math.round(t.used / t.budget * 100) + '%' : ' used')) : null, t && t.peak != null ? h('span', null, 'peak ' + tlBytes(t.peak)) : null),
           h('div', { className: 'dv-profile__line is-muted' }, t ? (t.count ? Number(t.count).toLocaleString('en-US') + (t.count === 1 ? ' allocation' : ' allocations') + ' in this frame, ' + tlBytes(t.frame || 0) + '.' : 'Nothing allocated in this frame.') + (t.note ? ' ' + t.note : '') : '\u00A0')));
     }
-    return h('section', { ref: wrap, className: cx('dv-profile', p.focused && 'is-focused', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': mode === 'timeline' ? 'Timeline of frame ' + f.number + '. Arrow keys move between blocks and threads.' : TL_MODE_NAME[mode], onKeyDown: onKey },
+    return h('section', { ref: wrap, className: cx('dv-profile', p.focused && 'is-focused', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': mode === 'timeline' ? 'Time history, frame ' + f.number + '. Arrow keys move between blocks and threads.' : TL_MODE_NAME[mode], onKeyDown: onKey },
       h('header', { className: 'dv-profile__head' },
         h('span', { className: 'dv-profile__title' }, p.title || TL_MODE_NAME[mode]),
         p.frame ? h('span', { className: 'dv-profile__frame' }, 'Frame ' + Number(f.number).toLocaleString('en-US') + (p.position ? ' (' + p.position + ')' : '')) : null,
         mode === 'timeline' ? h('span', { className: cx('dv-profile__time', 'is-zone' + zone) }, tlMs(f.ms) + (zone === 0 ? ', within ' + (p.target || 60) + ' FPS' : zone === 1 ? ', below ' + (p.target || 60) + ' FPS' : ', below ' + (p.acceptable || 30) + ' FPS')) : h('span', { className: 'dv-profile__time' }),
         p.paused ? h('span', { className: 'dv-profile__paused' }, 'Paused') : null,
-        p.onClose ? h('button', { type: 'button', className: 'dv-window__close', 'aria-label': 'Close the timeline', onClick: p.onClose }, '\u00D7') : null),
-      p.notice ? h('div', { className: 'dv-profile__notice', role: 'status' }, p.notice) : null,
+        p.onClose ? h('button', { type: 'button', className: 'dv-window__close', 'aria-label': 'Close', onClick: p.onClose }, '\u00D7') : null),
+      p.notice ? h('div', { className: cx('dv-profile__notice', p.noticeStatus === 'error' && 'is-error'), role: 'status' }, p.notice) : null,
       mode === 'timeline' ? h('canvas', { ref: cv, className: 'dv-profile__plot', onClick: click, style: p.fill ? undefined : { height: plotH } }) : null,
       mode === 'totals' ? totalsView() : mode === 'memory' ? memoryView() : null,
       mode !== 'timeline' ? null : h('div', { className: 'dv-profile__info', 'aria-live': 'polite' },
@@ -470,10 +473,80 @@
       mode !== 'memory' && p.categories && p.categories.length ? h('div', { className: 'dv-profile__legend', 'aria-label': 'Kinds of work' }, p.categories.map(function (n, i) { return h('span', { key: n }, h('i', { style: { background: 'var(--block-' + (i + 1) + ')' } }), n); }), h('span', null, h('i', { style: { background: 'var(--block-other)' } }), 'Other')) : null,
       p.hints === false ? null : h(DevHints, { device: p.device, hints: hints }));
   }
-  function DevProfileTimeline(p) { return devProfileSurface(Object.assign({}, p, { view: 'timeline' })); }
+  function DevProfileTimeHistory(p) { return devProfileSurface(Object.assign({}, p, { view: 'timeline' })); }
   function DevProfileStatistics(p) { return devProfileSurface(Object.assign({}, p, { view: 'totals', totals: p.scopes || [], totalsNote: p.note })); }
   function DevProfileMemoryBudgets(p) { return devProfileSurface(Object.assign({}, p, { view: 'memory', memory: p.allocators || [] })); }
+  function devClock(t) { t = Math.max(0, Math.round(t)); var m = Math.floor(t / 60), s = t % 60; return m ? m + ' m ' + (s < 10 ? '0' : '') + s + ' s' : s + ' s'; }
+  function DevProfileMemoryHistory(p) {
+    var samples = p.samples || [], names = p.allocators || [], snaps = p.snapshots || [], pad = p.device === 'gamepad';
+    var wrap = React.useRef(null); devFocusOnMount(wrap, p.autoFocus);
+    var zoomS = React.useState('all'), zoom = zoomS[0], curS = React.useState(null), armS = React.useState(false), armed = armS[0] && !!p.onClear;
+    var last = samples.length - 1, first = samples.length ? samples[0].t : 0, end = last >= 0 ? samples[last].t : 0;
+    var start = zoom === 'recent' ? Math.max(first, end - (p.recentSeconds || 60)) : first, from = 0;
+    while (from < last && samples[from].t < start) from++;
+    var cur = curS[0] == null ? last : Math.max(from, Math.min(last, curS[0])), c = samples[cur];
+    function total(x) { return x ? x.values.reduce(function (n, v) { return n + v; }, 0) : 0; }
+    var shown = samples.slice(from), peak = shown.reduce(function (m, x) { return Math.max(m, total(x)); }, 0), top = Math.max(p.budget || 0, peak) * 1.05 || 1;
+    var X = function (t) { return (t - start) / Math.max(end - start, 0.001) * 1000; }, Y = function (v) { return 100 - v / top * 100; };
+    function setCur(i) { curS[1](i >= last ? null : i); }
+    function nearestSample(t) { var best = from; for (var i = from; i <= last; i++) if (Math.abs(samples[i].t - t) < Math.abs(samples[best].t - t)) best = i; return best; }
+    function onKey(e) {
+      var k = e.key;
+      if ((k === 'r' || k === 'R') && p.onClear) { if (armed) { armS[1](false); curS[1](null); p.onClear(); } else armS[1](true); e.preventDefault(); e.stopPropagation(); return; }
+      if (armed) armS[1](false);
+      if (k === 'ArrowLeft' || k === 'ArrowRight') setCur(Math.max(from, Math.min(last, cur + (k === 'ArrowLeft' ? -1 : 1))));
+      else if (k === '[' || k === 'PageUp' || k === ']' || k === 'PageDown') {
+        var back = k === '[' || k === 'PageUp', t = c ? c.t : 0, pick = null;
+        snaps.forEach(function (s) { if (s.t < start) return; if (back ? s.t < t - 0.001 && (pick == null || s.t > pick.t) : s.t > t + 0.001 && (pick == null || s.t < pick.t)) pick = s; });
+        if (pick) setCur(nearestSample(pick.t)); else if (!back) setCur(last);
+      }
+      else if (k === 'c' || k === 'C') { if (p.onSnapshot) p.onSnapshot(); else return; }
+      else if (k === 'z' || k === 'Z') zoomS[1](zoom === 'all' ? 'recent' : 'all');
+      else if (k === 'p' || k === 'P') { if (p.onPause) p.onPause(); else return; }
+      else if (k === '`') { if (p.onClose) p.onClose(); else return; }
+      else if (k === 'Escape' || k === 'Backspace') { if (p.onBack) p.onBack(); else return; }
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }
+    var areas = names.map(function (n, i) {
+      var up = [], down = [];
+      shown.forEach(function (x) { var lo = 0, j; for (j = 0; j < i; j++) lo += x.values[j] || 0; var hi = lo + (x.values[i] || 0); up.push(X(x.t).toFixed(1) + ',' + Y(hi).toFixed(2)); down.unshift(X(x.t).toFixed(1) + ',' + Y(lo).toFixed(2)); });
+      return h('polygon', { key: i, points: up.concat(down).join(' '), fill: 'var(--block-' + (i < 16 ? i + 1 : 'other') + ')', stroke: 'var(--bg-viewport)', strokeWidth: 1, vectorEffect: 'non-scaling-stroke' });
+    });
+    var now = total(samples[last]), state = p.budget ? (now > p.budget ? 2 : now >= p.budget * 0.9 ? 1 : 0) : 0, before = null;
+    snaps.forEach(function (s) { if (c && s.t <= c.t + 0.001 && (!before || s.t > before.t)) before = s; });
+    var ticks = [0, 0.25, 0.5, 0.75, 1].map(function (q) { return start + (end - start) * q; });
+    var hints = p.hints || [{ key: pad ? 'D-pad' : '\u2190\u2192', label: 'Move in time' }, snaps.length ? { key: pad ? 'LB RB' : '[ ]', label: 'Snapshot' } : null,
+      p.onSnapshot ? { key: pad ? 'View' : 'C', label: 'Take snapshot' } : null, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + (zoom === 'all' ? 'Whole run' : 'Last minute') },
+      p.onClear ? { key: pad ? 'Y' : 'R', label: armed ? 'Press again to start over' : 'Start over' } : null,
+      p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null].filter(Boolean);
+    return h('section', { ref: wrap, className: cx('dv-profile', 'dv-memory', p.focused && 'is-focused', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': 'Memory history. Left and right move in time.', onKeyDown: onKey },
+      h('header', { className: 'dv-profile__head' },
+        h('span', { className: 'dv-profile__title' }, p.title || 'Memory history'),
+        h('span', { className: 'dv-profile__frame' }, 'Running ' + devClock(end)),
+        h('span', { className: cx('dv-profile__time', 'is-zone' + state) }, tlBytes(now) + (p.budget ? ' of ' + tlBytes(p.budget) : '') + (state === 2 ? ', over budget' : state === 1 ? ', nearly full' : '')),
+        p.paused ? h('span', { className: 'dv-profile__paused' }, 'Paused') : null,
+        p.onClose ? h('button', { type: 'button', className: 'dv-window__close', 'aria-label': 'Close the memory history', onClick: p.onClose }, '\u00D7') : null),
+      armed ? h('div', { className: 'dv-profile__notice is-error', role: 'alert' }, 'Start over? This clears the history' + (snaps.length ? ' and its ' + snaps.length + (snaps.length === 1 ? ' mark' : ' marks') : '') + '. Snapshots already saved are kept. Press ' + (pad ? 'Y' : 'R') + ' again to clear, or anything else to keep it.')
+        : p.notice ? h('div', { className: 'dv-profile__notice', role: 'status' }, p.notice) : null,
+      h('div', { className: 'dv-memory__body', style: p.fill ? undefined : { height: 'calc(' + (p.height || 220) + 'px * var(--ds, 1))' } },
+        h('div', { className: 'dv-memory__plot', onClick: function (e) { var q = e.currentTarget.getBoundingClientRect(); setCur(nearestSample(start + (e.clientX - q.left) / q.width * (end - start))); if (wrap.current) wrap.current.focus({ preventScroll: true }); } },
+          h('svg', { viewBox: '0 0 1000 100', preserveAspectRatio: 'none', 'aria-hidden': true }, areas,
+            p.budget ? h('line', { x1: 0, x2: 1000, y1: Y(p.budget), y2: Y(p.budget), className: 'dv-memory__budget', vectorEffect: 'non-scaling-stroke' }) : null,
+            snaps.filter(function (s) { return s.t >= start; }).map(function (s) { return h('line', { key: s.number, x1: X(s.t), x2: X(s.t), y1: 0, y2: 100, className: 'dv-memory__snapline', vectorEffect: 'non-scaling-stroke' }); }),
+            c ? h('line', { x1: X(c.t), x2: X(c.t), y1: 0, y2: 100, className: 'dv-memory__cursor', vectorEffect: 'non-scaling-stroke' }) : null),
+          p.budget ? h('span', { className: 'dv-memory__budgetlabel', style: { top: Y(p.budget) + '%' } }, 'Budget ' + tlBytes(p.budget)) : null,
+          snaps.filter(function (s) { return s.t >= start; }).map(function (s) { return h('span', { key: s.number, className: 'dv-memory__snap', style: { left: 'min(max(' + X(s.t) / 10 + '%, calc(44px * var(--ds, 1))), calc(100% - 44px * var(--ds, 1)))' } }, 'Snapshot ' + s.number); })),
+        h('div', { className: 'dv-memory__legend', 'aria-label': 'Allocators' },
+          names.map(function (n, i) { return h('span', { key: n }, h('i', { style: { background: 'var(--block-' + (i < 16 ? i + 1 : 'other') + ')' } }), h('em', null, n), c ? tlBytes(c.values[i] || 0) : '\u2013'); }).reverse(),
+          h('span', { className: 'dv-memory__total' }, h('i', null), h('em', null, 'In use'), tlBytes(total(c))))),
+      h('div', { className: 'dv-memory__axis', 'aria-hidden': true }, ticks.map(function (t, i) { return h('span', { key: i }, devClock(t)); })),
+      h('div', { className: 'dv-profile__info', 'aria-live': 'polite' },
+        h('div', { className: 'dv-profile__line' }, h('strong', null, (cur === last ? 'Now, ' : 'At ') + devClock(c ? c.t : 0)), h('span', null, tlBytes(total(c)) + ' in use'), cur !== last ? h('span', null, devClock(end - c.t) + ' ago') : null),
+        h('div', { className: 'dv-profile__line is-muted' }, before ? 'Snapshot ' + before.number + ' was taken at ' + devClock(before.t) + (before.label ? ': ' + before.label : '') + '.' : 'No snapshot before this moment. Take one to look at it later in Studio.')),
+      p.hints === false ? null : h(DevHints, { device: p.device, hints: hints }));
+  }
   /* ==== DEV:END ==== */
 
-  window.Bottlenose = { DevOverlay: DevOverlay, DevWindow: DevWindow, DevMenu: DevMenu, DevStat: DevStat, DevGraph: DevGraph, DevConsole: DevConsole, DevProfileTimeline: DevProfileTimeline, DevProfileStatistics: DevProfileStatistics, DevProfileMemoryBudgets: DevProfileMemoryBudgets, DevKey: DevKey, DevHints: DevHints };
+  window.Bottlenose = { DevOverlay: DevOverlay, DevWindow: DevWindow, DevMenu: DevMenu, DevStat: DevStat, DevGraph: DevGraph, DevConsole: DevConsole, DevProfileTimeHistory: DevProfileTimeHistory, DevProfileStatistics: DevProfileStatistics, DevProfileMemoryBudgets: DevProfileMemoryBudgets, DevProfileMemoryHistory: DevProfileMemoryHistory, DevKey: DevKey, DevHints: DevHints };
 })();

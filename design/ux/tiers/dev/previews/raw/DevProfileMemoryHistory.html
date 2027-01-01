@@ -1,0 +1,48 @@
+<!-- @dsCard group="Dev: Surfaces" height=420 -->
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<title>DevProfileMemoryHistory</title>
+<link rel="stylesheet" href="../../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../reference/bottlenose-dev.css">
+<script src="../../../../previews-shared/react.production.min.js"></script>
+<script src="../../../../previews-shared/react-dom.production.min.js"></script>
+<script src="../../reference/bottlenose-dev.js"></script>
+
+
+<meta charset="utf-8">
+<style>
+html, body { margin: 0; }
+body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px var(--font-sans); padding: var(--space-4); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.col { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.lab { color: var(--text-muted); }
+.game { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-md); }
+.game > .world, .game > .world > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+(function () {
+var E = window.Bottlenose, h = React.createElement, useState = React.useState, useEffect = React.useEffect;
+var MB = 1024 * 1024, ALLOC = ['Entities', 'Assets', 'Gpu heap', 'Audio', 'Frame stack', 'Dev overlay'];
+function memAt(t) {
+  var load = Math.min(1, t / 40), leak = Math.max(0, t - 70) * 0.9;
+  return [60 + 352 * load + leak, 200 + 980 * load, 400 + 1590 * load, 20 + 50 * load, 3 + 5 * Math.abs(Math.sin(t / 3)), 6].map(function (v) { return v * MB; });
+}
+function memRun(seconds) { var out = []; for (var t = 0; t <= seconds; t++) out.push({ t: t, values: memAt(t) }); return out; }
+function Demo() {
+  var now = useState(137), snaps = useState([{ number: 1, t: 52 }, { number: 2, t: 112 }]), note = useState(null), paused = useState(false), origin = useState(0);
+  useEffect(function () { if (paused[0]) return; var id = setInterval(function () { now[1](function (n) { return n + 1; }); }, 1000); return function () { clearInterval(id); }; }, [paused[0]]);
+  return h(E.DevProfileMemoryHistory, { samples: memRun(now[0]).filter(function (x) { return x.t >= origin[0]; }), onClear: function () { origin[1](now[0]); snaps[1]([]); note[1]('Started over. Recording from now.'); }, allocators: ALLOC, budget: 4096 * MB, snapshots: snaps[0], notice: note[0], autoFocus: true, device: 'keyboard', paused: paused[0],
+    onSnapshot: function () { var n = snaps[0].length + 1; snaps[1](snaps[0].concat([{ number: n, t: now[0] }])); note[1]('Snapshot ' + n + ' saved. Open it in DNA Studio.'); },
+    onPause: function () { paused[1](!paused[0]); }, onBack: function () {}, onClose: function () {} });
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+})();
+</script>
+</body>
+</html>

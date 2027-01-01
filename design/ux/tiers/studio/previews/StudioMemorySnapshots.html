@@ -1,0 +1,25 @@
+<!doctype html>
+<html data-theme="dark" lang="en">
+<head>
+<meta charset="utf-8">
+<title>StudioMemorySnapshots · Bottlenose Labs UI/UX</title>
+<link rel="stylesheet" href="../../../previews-shared/fonts.css">
+<link rel="stylesheet" href="../../../foundations/tokens.css">
+<link rel="stylesheet" href="../../../previews-shared/page.css">
+</head>
+<body>
+<div class="top"><a href="index.html">Studio previews</a></div><h1>StudioMemorySnapshots</h1><div class="group">Data</div><div class="frame"><iframe src="raw/StudioMemorySnapshots.html" title="StudioMemorySnapshots preview" height="560"></iframe></div><a class="open" href="raw/StudioMemorySnapshots.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>StudioMemorySnapshots shows the memory snapshots taken in a running game, and what changed between two of them.</p>
+<p>You provide the <code>snapshots</code>, and the <code>comparison</code> for the two that are ticked.</p>
+<ul>
+<li>Use it to find memory that keeps growing. The snapshots are taken in the game, from the debug menu or <code>DevProfileMemoryHistory</code>; this is where they are read.</li>
+<li><strong>A card is a snapshot,</strong> in the order they were taken: its name, when it was taken, how much memory was in use, and how that differs from the one before, in words: "70.0 MB more than Snapshot 2".</li>
+<li><strong>Tick one to see what is in it,</strong> by allocator, biggest first. <strong>Tick two to compare them.</strong> Ticking a third unticks the one ticked first. A ticked card has a neutral <code>toggle-on</code> border; the check box stays <code>accent</code>.</li>
+<li><strong>The comparison has three parts,</strong> each named in words: in both snapshots, freed after the first, new since the first. They are told apart by shape as well as shade: a solid gray, a dashed outline, a solid white. No status colour is used, because more memory is not always wrong.</li>
+<li>The table lists each allocator in both snapshots and the change, biggest growth first, with the total last.</li>
+<li>Write for people who are not programmers: "in use", "freed", "new", never "retained" or "survived".</li>
+<li>Sizes are in B, KB, MB or GB, by 1024. Counts are shortened: "16.2 M allocations".</li>
+<li>With no snapshots it says how to take one.</li>
+<li>For captured frames there is no Studio component yet.</li>
+</ul></div>
+</body>
+</html>

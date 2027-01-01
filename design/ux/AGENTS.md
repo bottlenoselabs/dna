@@ -9,14 +9,14 @@ This page covers UI only. Where the project's own rules for contributors say oth
 1. Decide the tier. `design/ux/README.md` has "Which tier". A component belongs to exactly one tier and is never used in another.
 2. Read that tier's rules: `design/ux/tiers/<tier>/README.md`.
 3. Read the file for each component you will build or use: `design/ux/tiers/<tier>/components/<Name>.md`. It says when to use it, the rules, and its props.
-4. For behaviour and measurements, read the tier's code: `design/ux/tiers/<tier>/reference/` (or `react/` for web). For how it looks and moves, open `design/ux/tiers/<tier>/previews/<Name>.html`.
+4. For behaviour and measurements, read the tier's code: `design/ux/tiers/<tier>/reference/`. For how it looks and moves, open `design/ux/tiers/<tier>/previews/<Name>.html`.
 
 Load only the tier you are working in. The tiers are separate on purpose.
 
 ## Rules for every tier
 
-- Use only the tokens in `design/ux/foundations/` (`BottlenoseTokens.cs` in the engine, `tokens.css` on the web). Never write a raw colour, size or radius.
-- Keep component names, with their tier prefix (`Web`, `Game`, `Dev`, `Studio`), as the type names in code.
+- Use only the tokens in `design/ux/foundations/` (`BottlenoseTokens.cs`). Never write a raw colour, size or radius.
+- Keep component names, with their tier prefix (`Game`, `Dev`, `Studio`), as the type names in code.
 - Blue (`accent`) is focus and the one primary action. Anything selected or on is neutral `toggle-on`.
 - A status colour always comes with a word or an icon.
 - Dark only. The logo is the only gradient, and it is used as drawn.
@@ -27,7 +27,6 @@ Load only the tier you are working in. The tiers are separate on purpose.
 
 | Tier | Drawn by | The rule most often broken |
 |---|---|---|
-| `web` | React, or Blazor with MudBlazor in C# only | Do not write JavaScript or TypeScript on the Blazor path. One primary button per view |
 | `game` | The engine | Controller first. Sizes are at 1080p and scale. The player's safe-area and HUD settings are obeyed everywhere |
 | `dev` | The engine, over the game | A controller alone must be enough: no hover, drag or typing. Every size is multiplied by the dev scale. Off in a published game unless the developer includes it |
 | `studio` | The engine | Its users include people who are not technical: plain words first, no task requires code. Dense, flat, no motion |

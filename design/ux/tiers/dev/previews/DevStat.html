@@ -11,7 +11,7 @@
 <div class="top"><a href="index.html">Dev previews</a></div><h1>DevStat</h1><div class="group">Readouts</div><div class="frame"><iframe src="raw/DevStat.html" title="DevStat preview" height="150"></iframe></div><a class="open" href="raw/DevStat.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>DevStat is one live number with its name: frames per second, frame time, draw calls, memory.</p>
 <p>You provide a <code>label</code>, a <code>value</code> and a <code>unit</code>. Put several in a <code>DevStat.Group</code>.</p>
 <ul>
-<li>Use it for a number read at a glance while playing. For a number over time use <code>DevGraph</code>; for what a frame was spent on use <code>DevProfileTimeline</code>.</li>
+<li>Use it for a number read at a glance while playing. For a number over time use <code>DevGraph</code>; for what a frame was spent on use <code>DevProfileTimeHistory</code>.</li>
 <li>Values are mono and right-aligned so digits do not jump. Keep a fixed number of decimals.</li>
 <li>Update the text a few times a second, not every frame, so it can be read.</li>
 <li>Inside its budget a value is plain text. From 90% of the budget set <code>status</code> to <code>warning</code>, with the <code>note</code> "nearly full"; past the budget, <code>error</code> and "over budget". Frame time uses the tier's two frame-rate targets instead. Colour is never the only sign.</li>

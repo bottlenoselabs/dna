@@ -40,7 +40,7 @@ export interface DevOverlayProps {
   opacity?: number;
   /** Button hints along the bottom edge. */
   hints?: DevHint[];
-  /** The game's clock is stopped. Shows "Paused" at the bottom edge, beside the hints. Not shown under `fill`; give `DevProfileTimeline` its own `paused`. */
+  /** The game's clock is stopped. Shows "Paused" at the bottom edge, beside the hints. Not shown under `fill`; give `DevProfileTimeHistory` its own `paused`. */
   paused?: boolean;
   device?: DevDevice;
   children?: React.ReactNode;
@@ -184,7 +184,7 @@ export interface DevConsoleProps {
   className?: string;
 }
 export const DevConsole: React.FC<DevConsoleProps>;
-export interface DevProfileTimelineRow {
+export interface DevProfileTimeHistoryRow {
   /** "Game", "Worker 3". */
   label: string;
   /** `game` is the game's own thread: its blocks nest, one lane for each level. Every other row has one lane. */
@@ -194,7 +194,7 @@ export interface DevProfileTimelineRow {
   /** Shown in place of blocks, when a thread is not measured. */
   note?: string;
 }
-export interface DevProfileTimelineBlock {
+export interface DevProfileTimeHistoryBlock {
   /** Index into `rows`. */
   row: number;
   /** Nesting level on the game's row, 0 for the outermost. */
@@ -207,7 +207,7 @@ export interface DevProfileTimelineBlock {
   /** Milliseconds. */
   length: number;
 }
-export interface DevProfileTimelineStage {
+export interface DevProfileTimeHistoryStage {
   stage: 'input' | 'update' | 'draw' | 'gpu';
   /** The number of the frame it belongs to. The shown frame's blocks are bright, others are gray. */
   frame: number;
@@ -218,19 +218,19 @@ export interface DevProfileTimelineStage {
   /** Milliseconds. */
   length: number;
 }
-export interface DevProfileTimelineFrame {
+export interface DevProfileTimeHistoryFrame {
   number: number;
   /** How long the frame took on the game's thread, in milliseconds, without the GPU's time after it. */
   ms: number;
-  rows: DevProfileTimelineRow[];
-  blocks: DevProfileTimelineBlock[];
+  rows: DevProfileTimeHistoryRow[];
+  blocks: DevProfileTimeHistoryBlock[];
   /** The stages of this frame and of the two before and after it. Give it to show the four stage rows. */
-  stages?: DevProfileTimelineStage[];
+  stages?: DevProfileTimeHistoryStage[];
   /** Blocks of the next two frames, drawn gray after the end of this one. */
-  nextBlocks?: DevProfileTimelineBlock[];
+  nextBlocks?: DevProfileTimeHistoryBlock[];
 }
-export interface DevProfileTimelineProps {
-  frame: DevProfileTimelineFrame;
+export interface DevProfileTimeHistoryProps {
+  frame: DevProfileTimeHistoryFrame;
   /** The frame rate the game aims for. Default 60. */
   target?: number;
   /** The slowest frame rate that is still acceptable. Default 30. */
@@ -239,11 +239,11 @@ export interface DevProfileTimelineProps {
   categories?: string[];
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
-  /** Index into `frame.blocks`, or null. Leave out to let the timeline keep it. */
+  /** Index into `frame.blocks`, or null. Leave out to let the view keep it. */
   selected?: number | null;
   defaultSelected?: number;
   onSelect?: (index: number | null) => void;
-  /** Index into `frame.stages`, or null. A stage is selected only while no block is. Leave out to let the timeline keep it. */
+  /** Index into `frame.stages`, or null. A stage is selected only while no block is. Leave out to let the view keep it. */
   selectedStage?: number | null;
   onSelectStage?: (index: number) => void;
   /** `frame`: from the frame's start until the GPU is done with it. `target`: from zero to just past the acceptable target, so frames compare; never narrower than `frame`. `step`: close up on the selection; never wider than `frame`. */
@@ -261,14 +261,18 @@ export interface DevProfileTimelineProps {
   onSlowest?: () => void;
   /** Where this frame is among those recorded: "3 of 6". */
   position?: string;
-  /** One line under the title, such as why the game paused. */
+  /** One line under the title, such as why the game paused, or that a capture was saved. */
   notice?: React.ReactNode;
-  /** Returns input to the game. The timeline stays open. */
+  /** `error` for the profile trap's line. Leave out for plain news, such as a saved capture. */
+  noticeStatus?: 'error';
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
+  /** Returns input to the game. The view stays open. */
   onBack?: () => void;
-  /** Closes the timeline. */
+  /** Closes the view. */
   onClose?: () => void;
   device?: DevDevice;
-  /** This timeline has input focus. */
+  /** This view has input focus. */
   focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. The workers' rows shrink to fit, then scroll. */
@@ -279,7 +283,7 @@ export interface DevProfileTimelineProps {
   hints?: DevHint[] | false;
   className?: string;
 }
-export const DevProfileTimeline: React.FC<DevProfileTimelineProps>;
+export const DevProfileTimeHistory: React.FC<DevProfileTimeHistoryProps>;
 
 export interface DevProfileScope {
   name: string;
@@ -314,14 +318,18 @@ export interface DevProfileStatisticsProps {
   scopes: DevProfileScope[];
   /** What the numbers cover: "Average of the last 30 frames." */
   note?: string;
-  /** The same kinds of work, in the same order, as the timeline's. */
+  /** The same kinds of work, in the same order, as the time history's. */
   categories?: string[];
   /** The row selected at first. */
   defaultSelected?: number;
-  /** Confirm on a scope. Open `DevProfileTimeline` on it. */
-  onShowInTimeline?: (scope: DevProfileScope) => void;
+  /** Confirm on a scope. Open `DevProfileTimeHistory` on it. */
+  onShowInTimeHistory?: (scope: DevProfileScope) => void;
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
+  /** One line under the title, such as that a capture was saved. */
+  notice?: React.ReactNode;
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
   onBack?: () => void;
   onClose?: () => void;
   device?: DevDevice;
@@ -349,6 +357,10 @@ export interface DevProfileMemoryBudgetsProps {
   onFrame?: (delta: number) => void;
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
+  /** One line under the title, such as that a capture was saved. */
+  notice?: React.ReactNode;
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
   onBack?: () => void;
   onClose?: () => void;
   device?: DevDevice;
@@ -363,4 +375,50 @@ export interface DevProfileMemoryBudgetsProps {
   className?: string;
 }
 export const DevProfileMemoryBudgets: React.FC<DevProfileMemoryBudgetsProps>;
+export interface DevProfileMemorySample {
+  /** Seconds since the game started. */
+  t: number;
+  /** Bytes in use for each allocator, in the order of `allocators`. */
+  values: number[];
+}
+export interface DevProfileMemorySnapshotMark {
+  number: number;
+  /** Seconds since the game started. */
+  t: number;
+  label?: string;
+}
+export interface DevProfileMemoryHistoryProps {
+  /** One sample a second is enough. The last one is now. */
+  samples: DevProfileMemorySample[];
+  /** Up to sixteen allocators, in a fixed order, in the game's own words. Each keeps one block colour. The first is at the bottom of the stack. */
+  allocators: string[];
+  /** Bytes the game may use in all. Drawn as a dashed line. */
+  budget?: number;
+  /** The snapshots taken so far. */
+  snapshots?: DevProfileMemorySnapshotMark[];
+  /** Saves a snapshot for DNA Studio. Leave out where snapshots can't be saved: the hint is then hidden. */
+  onSnapshot?: () => void;
+  /** Clears the samples and the marks, and starts recording again from now. The view asks first: the button is pressed twice. Snapshots already saved are kept. Leave out to hide the hint. */
+  onClear?: () => void;
+  /** One line under the title, such as "Snapshot 3 saved. Open it in DNA Studio." */
+  notice?: React.ReactNode;
+  /** How much the "Last minute" zoom shows, in seconds. Default 60. */
+  recentSeconds?: number;
+  paused?: boolean;
+  onPause?: () => void;
+  /** Returns input to the game. The view stays open. */
+  onBack?: () => void;
+  onClose?: () => void;
+  device?: DevDevice;
+  focused?: boolean;
+  autoFocus?: boolean;
+  /** Fill the space the parent gives, as in the overlay's `fill` slot. */
+  fill?: boolean;
+  /** Height of the plot in pixels at dev scale 1, when not filling. Default 220. */
+  height?: number;
+  title?: string;
+  hints?: DevHint[] | false;
+  className?: string;
+}
+export const DevProfileMemoryHistory: React.FC<DevProfileMemoryHistoryProps>;
 /* ==== DEV:END ==== */

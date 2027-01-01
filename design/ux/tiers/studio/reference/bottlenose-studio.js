@@ -2302,6 +2302,55 @@
           ] : h('p', { className: 'ee-flow__note' }, K.none))));
   }
 
+  function memBytes(n) { var u = ['B', 'KB', 'MB', 'GB'], i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return (i === 0 ? String(Math.round(n)) : n.toFixed(n >= 100 ? 0 : n >= 10 ? 1 : 2)) + ' ' + u[i]; }
+  function memCount(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : n >= 1e4 ? (n / 1e3).toFixed(1) + ' K' : Number(n).toLocaleString('en-US'); }
+  function memClock(t) { t = Math.max(0, Math.round(t)); var m = Math.floor(t / 60), s = t % 60; return m ? m + ' m ' + (s < 10 ? '0' : '') + s + ' s' : s + ' s'; }
+  function MemorySnapshots(p) {
+    var snaps = p.snapshots || [], selS = React.useState(p.defaultSelected || []), sel = p.selected || selS[0];
+    function setSel(v) { if (!p.selected) selS[1](v); if (p.onSelect) p.onSelect(v); }
+    function toggle(id, on) { var v = sel.filter(function (x) { return x !== id; }); if (on) { v.push(id); if (v.length > 2) v.shift(); } setSel(v); }
+    if (!snaps.length) return h('div', { className: cx('ee-memsnap', 'ee-memsnap--empty', p.className) }, h('strong', null, 'No snapshots yet'),
+      h('span', null, p.emptyHint || 'Take one in the running game: open the debug menu, then Profile, then Take memory snapshot.'));
+    var picked = snaps.filter(function (s) { return sel.indexOf(s.id) >= 0; }), a = picked[0], b = picked[1], cmp = a && b ? p.comparison : null;
+    function row(cells, cls, key) { return h('tr', { key: key, className: cls }, cells.map(function (x, i) { return h(i === 0 ? 'th' : 'td', { key: i, scope: i === 0 ? 'row' : undefined }, x); })); }
+    function change(d) { return d === 0 ? 'No change' : (d > 0 ? '+' : '\u2212') + memBytes(Math.abs(d)); }
+    var detail;
+    if (!a) detail = h('p', { className: 'ee-memsnap__hint' }, 'Tick one snapshot to see what is in it, or two to see what changed between them.');
+    else if (!b) detail = h('div', { className: 'ee-memsnap__detail' }, h('h3', null, a.name + ': what is in memory'),
+      h('table', { className: 'ee-memsnap__table' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Allocator'), h('th', { scope: 'col' }, 'In use'), h('th', { scope: 'col' }, 'Allocations'), h('th', { scope: 'col' }, 'Share'))),
+        h('tbody', null, (a.allocators || []).slice().sort(function (x, y) { return y.used - x.used; }).map(function (x) { return row([x.label, memBytes(x.used), x.count != null ? memCount(x.count) : '\u2013', Math.round(x.used / (a.used || 1) * 100) + '%'], null, x.label); }),
+          row(['Total', memBytes(a.used), a.count != null ? memCount(a.count) : '\u2013', '100%'], 'ee-memsnap__sum', 'total'))));
+    else {
+      var labels = [], seen = {};
+      (a.allocators || []).concat(b.allocators || []).forEach(function (x) { if (!seen[x.label]) { seen[x.label] = 1; labels.push(x.label); } });
+      function of(s, l) { var hit = (s.allocators || []).filter(function (x) { return x.label === l; })[0]; return hit ? hit.used : 0; }
+      var rows = labels.map(function (l) { return { label: l, a: of(a, l), b: of(b, l) }; }).sort(function (x, y) { return (y.b - y.a) - (x.b - x.a); }), scale = Math.max(a.used, b.used) || 1;
+      function bar(name, parts) { return h('div', { className: 'ee-memsnap__bar' }, h('span', { className: 'ee-memsnap__barname' }, name),
+        h('span', { className: 'ee-memsnap__track' }, parts.map(function (q, i) { return q[1] > 0 ? h('span', { key: i, className: 'ee-memsnap__seg ee-memsnap__seg--' + q[0], style: { width: q[1] / scale * 100 + '%' } }) : null; })),
+        h('span', { className: 'ee-memsnap__barsum' }, parts.map(function (q) { return memBytes(q[1]) + ' ' + q[2]; }).join(', '))); }
+      detail = h('div', { className: 'ee-memsnap__detail' }, h('h3', null, 'What changed from ' + a.name + ' to ' + b.name),
+        cmp ? h('div', { className: 'ee-memsnap__bars' },
+          bar(a.name, [['kept', cmp.survived, 'still in memory'], ['freed', cmp.freed, 'freed since']]),
+          bar(b.name, [['kept', cmp.survived, 'still in memory'], ['new', cmp.added, 'new']]),
+          h('div', { className: 'ee-memsnap__key' }, h('span', null, h('i', { className: 'ee-memsnap__seg--kept' }), 'In both snapshots'), h('span', null, h('i', { className: 'ee-memsnap__seg--freed' }), 'Freed after ' + a.name), h('span', null, h('i', { className: 'ee-memsnap__seg--new' }), 'New since ' + a.name))) : null,
+        h('table', { className: 'ee-memsnap__table' }, h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Allocator'), h('th', { scope: 'col' }, a.name), h('th', { scope: 'col' }, b.name), h('th', { scope: 'col' }, 'Change'))),
+          h('tbody', null, rows.map(function (x) { return row([x.label, memBytes(x.a), memBytes(x.b), change(x.b - x.a)], null, x.label); }),
+            row(['Total', memBytes(a.used), memBytes(b.used), change(b.used - a.used)], 'ee-memsnap__sum', 'total'))),
+        h('p', { className: 'ee-memsnap__hint' }, 'Biggest growth first. Memory that grows between two snapshots of the same moment in the game, such as two visits to the same menu, is worth a look.'));
+    }
+    return h('div', { className: cx('ee-memsnap', p.className) },
+      h('div', { className: 'ee-memsnap__cards', role: 'list' }, snaps.map(function (s, i) {
+        var prev = snaps[i - 1], d = prev ? s.used - prev.used : 0, on = sel.indexOf(s.id) >= 0;
+        return h('div', { key: s.id, role: 'listitem', className: cx('ee-memsnap__card', on && 'is-on') },
+          h('div', { className: 'ee-memsnap__head' }, h('strong', null, s.name), s.at != null ? h('span', null, 'at ' + memClock(s.at)) : null),
+          h('div', { className: 'ee-memsnap__big' }, memBytes(s.used), h('span', null, ' in use')),
+          s.reserved ? h('div', { className: 'ee-memsnap__meter', 'aria-hidden': true }, h('i', { style: { width: Math.min(100, s.used / s.reserved * 100) + '%' } })) : null,
+          h('div', { className: 'ee-memsnap__facts' }, s.reserved ? h('span', null, 'of ' + memBytes(s.reserved) + ' reserved') : null, s.count != null ? h('span', null, memCount(s.count) + ' allocations') : null,
+            prev ? h('span', null, d === 0 ? 'Same as ' + prev.name : memBytes(Math.abs(d)) + (d > 0 ? ' more than ' : ' less than ') + prev.name) : h('span', null, 'First snapshot')),
+          h(Checkbox, { checked: on, onChange: function (v) { toggle(s.id, v); } }, 'Compare'));
+      })),
+      detail);
+  }
 
-  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator, StudioSteps: Steps, StudioPrompt: Prompt, StudioWaveform: Waveform, StudioTakes: Takes, StudioProvenance: Provenance, StudioStatusBar: StatusBar, StudioCard: Card, StudioFrame: Frame, StudioModelView: ModelView, StudioAssetWorkflow: AssetWorkflow };
+  window.Bottlenose = { StudioIcon: Icon, StudioButton: Button, StudioSegmentedControl: SegmentedControl, StudioCheckbox: Checkbox, StudioRadioGroup: RadioGroup, StudioTextField: TextField, StudioNumberScrubber: NumberScrubber, StudioVectorField: VectorField, StudioSlider: Slider, StudioDropdown: Dropdown, StudioAutocomplete: Autocomplete, StudioListBox: ListBox, StudioColorField: ColorField, StudioDateField: DateField, StudioForm: Form, StudioField: Field, StudioSeparator: Separator, StudioMenu: Menu, StudioMenuBar: MenuBar, StudioContextMenu: ContextMenu, StudioPopover: Popover, StudioToolbar: Toolbar, StudioDockLayout: DockLayout, StudioPanel: Panel, StudioWindow: Window, StudioTabBar: TabBar, StudioTreeRow: TreeRow, StudioBreadcrumbs: Breadcrumbs, StudioTable: Table, StudioConsole: Console, StudioDiagnostics: Diagnostics, StudioAssetBrowser: AssetBrowser, StudioHotReload: HotReload, StudioTimeline: Timeline, StudioProgressBar: ProgressBar, StudioPlot: Plot, StudioSpinner: Spinner, StudioBadge: Badge, StudioChip: Chip, StudioNotice: Notice, StudioDropZone: DropZone, StudioDragSource: DragSource, StudioDropTarget: DropTarget, StudioTooltip: Tooltip, StudioDialog: Dialog, StudioAssistant: Assistant, StudioAnnotator: Annotator, StudioSteps: Steps, StudioPrompt: Prompt, StudioWaveform: Waveform, StudioTakes: Takes, StudioProvenance: Provenance, StudioStatusBar: StatusBar, StudioCard: Card, StudioMemorySnapshots: MemorySnapshots, StudioFrame: Frame, StudioModelView: ModelView, StudioAssetWorkflow: AssetWorkflow };
 })();

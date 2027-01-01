@@ -34,7 +34,7 @@ function Demo(p) {
   var items = [
     { id: 'stats', label: 'Stats', kind: 'toggle', value: v.stats },
     { id: 'graph', label: 'Frame graph', kind: 'toggle', value: v.graph },
-    { id: 'timeline', label: 'Timeline', kind: 'toggle', value: v.timeline, hint: 'One frame, thread by thread. It fills the screen.' },
+    { id: 'timeline', label: 'Time history', kind: 'toggle', value: v.timeline, hint: 'The recent frames, thread by thread. It fills the screen.' },
     { id: 'wire', label: 'Wireframe', kind: 'toggle', value: v.wire },
     { id: 'scale', label: 'Dev scale', kind: 'option', value: v.scale, options: ['1x', '1.5x', '2x'], hint: 'Size of every Dev surface. 2x for a television.' },
     { id: 'time', label: 'Time scale', kind: 'slider', value: v.time, min: 0, max: 2, step: 0.25, format: function (x) { return x.toFixed(2) + 'x'; } },

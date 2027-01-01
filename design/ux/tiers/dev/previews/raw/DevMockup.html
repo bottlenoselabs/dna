@@ -93,6 +93,12 @@ var MEMORY = [
   { label: 'Audio', used: 70 * MB, budget: 64 * MB, peak: 71 * MB, frame: 2048, count: 2 },
   { label: 'Dev overlay', used: 6 * MB, budget: 32 * MB, peak: 6 * MB }
 ];
+var ALLOC = ['Entities', 'Assets', 'Gpu heap', 'Audio', 'Frame stack', 'Dev overlay'];
+function memAt(t) {
+  var load = Math.min(1, t / 40), leak = Math.max(0, t - 70) * 0.9;
+  return [60 + 352 * load + leak, 200 + 980 * load, 400 + 1590 * load, 20 + 50 * load, 3 + 5 * Math.abs(Math.sin(t / 3)), 6].map(function (v) { return v * MB; });
+}
+function memRun(seconds) { var out = []; for (var t = 0; t <= seconds; t++) out.push({ t: t, values: memAt(t) }); return out; }
 var SCALES = { '1x': 1, '1.5x': 1.5, '2x': 2 };
 function App() {
   var s = useState({ stats: true, graph: true, bar: true, log: false, view: null, scale: '1x', device: 'Keyboard', pause: false, time: 1, opacity: 80, target: '60', acceptable: '30', trap: 'Off' });
@@ -103,6 +109,10 @@ function App() {
   var txt = useState({ fps: 60, ms: 16.4 });
   var lines = useState([{ time: '12:04:11', text: 'Loaded scene Harbor in 412 ms' }, { time: '12:04:19', level: 'warning', text: 'Lightmaps are stale' }]);
   var vr = React.useRef(v); vr.current = v; var stepRef = useRef(null);
+  var clock = useState(137), snaps = useState([{ number: 1, t: 52 }, { number: 2, t: 112 }]), saved = useState(null), origin = useState(0);
+  useEffect(function () { var id = setInterval(function () { if (!vr.current.pause) clock[1](function (n) { return n + 1; }); }, 1000); return function () { clearInterval(id); }; }, []);
+  function takeSnapshot() { var n = snaps[0].length + 1; snaps[1](snaps[0].concat([{ number: n, t: clock[0] }])); saved[1]('Snapshot ' + n + ' saved. Open it in DNA Studio.'); }
+  function captureFrames() { saved[1]('Frames 903 to 908 saved. Open the capture in DNA Studio.'); }
   useEffect(function () {
     var t = 60;
     var acc = 0;
@@ -139,12 +149,15 @@ function App() {
   ];
   var trapOptions = ['Off', 'Below ' + v.target + ' FPS', 'Below ' + v.acceptable + ' FPS'], trapValue = trapOptions[['Off', 'target', 'acceptable'].indexOf(v.trap)];
   var prof = [
-    { id: 'timeline', label: 'Timeline', kind: 'toggle', value: v.view === 'timeline', hint: 'One frame, thread by thread. It fills the screen and hides the other overlays.' },
+    { id: 'timeline', label: 'Time history', kind: 'toggle', value: v.view === 'timeline', hint: 'The recent frames, one at a time, thread by thread. It fills the screen and hides the other overlays.' },
     { id: 'statistics', label: 'Statistics', kind: 'toggle', value: v.view === 'statistics', hint: 'How long each scope takes, and how often it runs. It fills the screen.' },
     { id: 'memory', label: 'Memory budgets', kind: 'toggle', value: v.view === 'memory', hint: 'Each allocator against its budget. It fills the screen.' },
+    { id: 'history', label: 'Memory history', kind: 'toggle', value: v.view === 'history', hint: 'Memory since the game started, with a mark for each snapshot. It fills the screen.' },
+    { id: 'capture', label: 'Capture frames', kind: 'action', hint: saved[0] && saved[0].indexOf('Frames') === 0 ? saved[0] : 'Saves the recorded frames to a file, to look at later in DNA Studio.' },
+    { id: 'snapshot', label: 'Take memory snapshot', kind: 'action', hint: saved[0] && saved[0].indexOf('Snapshot') === 0 ? saved[0] : 'Saves what is in memory now to a file, to compare later in DNA Studio.' },
     { id: 'target', label: 'Target frame rate', kind: 'option', value: v.target, options: ['30', '60', '120'], hint: 'What the game aims for. Frames inside it are in the first band.' },
     { id: 'acceptable', label: 'Acceptable frame rate', kind: 'option', value: v.acceptable, options: ['15', '30', '60'], hint: 'The slowest that is still all right. Anything slower is too slow.' },
-    { id: 'trap', label: 'Profile trap', kind: 'option', value: trapValue, options: trapOptions, hint: 'Catches the first frame slower than the frame rate chosen here: the game pauses and the timeline opens on that frame.' }
+    { id: 'trap', label: 'Profile trap', kind: 'option', value: trapValue, options: trapOptions, hint: 'Catches the first frame slower than the frame rate chosen here: the game pauses and the time history opens on that frame.' }
   ];
   var tfr = FRAMES[tf[0]], targetMs = 1000 / +v.target, okMs = 1000 / +v.acceptable;
   var slow = FRAMES.reduce(function (a, x, i) { return x.ms > FRAMES[a].ms ? i : a; }, 0);
@@ -157,7 +170,7 @@ function App() {
       if (hit < 0) { set('trap', kind); return; }
       s[1](Object.assign({}, vr.current, { trap: kind, view: 'timeline', pause: true })); tgo(hit); focusWin[1]('profile'); open[1](false); menu[1]('main'); return;
     }
-    if (id === 'timeline' || id === 'statistics' || id === 'memory') { set('view', val ? id : null); if (val) { if (id === 'timeline') tgo(tf[0]); focusWin[1]('profile'); open[1](false); menu[1]('main'); } return; }
+    if (id === 'timeline' || id === 'statistics' || id === 'memory' || id === 'history') { set('view', val ? id : null); if (val) { if (id === 'timeline') tgo(tf[0]); focusWin[1]('profile'); open[1](false); menu[1]('main'); } return; }
     set(id, val);
   }
   var ms = txt[0].ms, tone = ms > okMs ? 'error' : ms > targetMs ? 'warning' : null;
@@ -165,21 +178,22 @@ function App() {
   var hints = open[0] || fw === 'profile' ? null : fw ? [{ action: 'move', label: 'Move' }, { action: 'confirm', label: 'Run' }, { action: 'next', label: 'Next window' }, { action: 'back', label: 'Back to game' }]
     : (v.bar ? [] : [{ action: 'open', label: 'Debug menu' }]).concat(wins.length ? [{ action: 'next', label: 'Focus a window' }] : []);
   function back() { focusWin[1](null); }
-  var shared = { fill: true, device: device, focused: fw === 'profile', autoFocus: fw === 'profile', paused: v.pause, onBack: back, onClose: function () { set('view', null); } };
+  var shared = { notice: saved[0], onCapture: v.view === 'memory' ? takeSnapshot : captureFrames, fill: true, device: device, focused: fw === 'profile', autoFocus: fw === 'profile', paused: v.pause, onBack: back, onClose: function () { set('view', null); } };
   return h('div', { className: 'game', id: 'game' }, h(World),
     h(E.DevOverlay, { scale: SCALES[v.scale], device: device, hints: hints && hints.length ? hints : null,
       opacity: v.opacity / 100, paused: v.pause,
-      fill: v.view === 'timeline' ? h(E.DevProfileTimeline, Object.assign({ key: 't' + (fw === 'profile'), frame: tfr, target: +v.target, acceptable: +v.acceptable, categories: KINDS, selected: tsel[0], onSelect: tsel[1], position: (tf[0] + 1) + ' of ' + FRAMES.length,
+      fill: v.view === 'timeline' ? h(E.DevProfileTimeHistory, Object.assign({ key: 't' + (fw === 'profile'), frame: tfr, target: +v.target, acceptable: +v.acceptable, categories: KINDS, selected: tsel[0], onSelect: tsel[1], position: (tf[0] + 1) + ' of ' + FRAMES.length,
           onFrame: function (d) { tgo((tf[0] + d + FRAMES.length) % FRAMES.length); }, onSlowest: function () { tgo(slow); }, onPause: function () { set('pause', !vr.current.pause); },
-          notice: tfr.ms > trapMs ? 'Profile trap: frame ' + tfr.number + ' took ' + tfr.ms.toFixed(1) + ' ms, below ' + trapRate + ' FPS. Turn off "Pause game" in the debug menu to go on.' : null }, shared))
+          noticeStatus: tfr.ms > trapMs ? 'error' : undefined, notice: tfr.ms > trapMs ? 'Profile trap: frame ' + tfr.number + ' took ' + tfr.ms.toFixed(1) + ' ms, below ' + trapRate + ' FPS. Turn off "Pause game" in the debug menu to go on.' : saved[0] }, shared))
         : v.view === 'statistics' ? h(E.DevProfileStatistics, Object.assign({ key: 's' + (fw === 'profile'), scopes: TOTALS, note: 'Average of the last 30 frames. Spike is the slowest of them.', categories: KINDS,
-          onShowInTimeline: function (scope) { var best = -1; tfr.blocks.forEach(function (x, i) { if (x.name === scope.name && (best < 0 || x.length > tfr.blocks[best].length)) best = i; }); if (best >= 0) { tsel[1](best); set('view', 'timeline'); } } }, shared))
+          onShowInTimeHistory: function (scope) { var best = -1; tfr.blocks.forEach(function (x, i) { if (x.name === scope.name && (best < 0 || x.length > tfr.blocks[best].length)) best = i; }); if (best >= 0) { tsel[1](best); set('view', 'timeline'); } } }, shared))
+        : v.view === 'history' ? h(E.DevProfileMemoryHistory, Object.assign({ key: 'h' + (fw === 'profile'), samples: memRun(clock[0]).filter(function (x) { return x.t >= origin[0]; }), onClear: function () { origin[1](clock[0]); snaps[1]([]); saved[1](null); }, allocators: ALLOC, budget: 4096 * MB, snapshots: snaps[0], notice: saved[0], onSnapshot: takeSnapshot, onPause: function () { set('pause', !vr.current.pause); } }, shared))
         : v.view === 'memory' ? h(E.DevProfileMemoryBudgets, Object.assign({ key: 'm' + (fw === 'profile'), allocators: MEMORY, frame: tfr, position: (tf[0] + 1) + ' of ' + FRAMES.length, onFrame: function (d) { tf[1]((tf[0] + d + FRAMES.length) % FRAMES.length); } }, shared)) : null,
       topLeft: v.stats && !v.view ? h(E.DevStat.Group, { label: 'Scene' },
         h(E.DevStat, { label: 'Entities', value: '18,204' }), h(E.DevStat, { label: 'Draw calls', value: '1,284' }), h(E.DevStat, { label: 'Memory', value: '2.1', of: '4', unit: 'GB' })) : null,
       topRight: v.view ? null : h(React.Fragment, null,
         open[0] ? (menu[0] === 'prof'
-        ? h(E.DevMenu, { key: 'prof', title: 'Profile', path: 'Debug', items: prof, device: device, autoFocus: true, onChange: change, backLabel: 'Back', onBack: function () { menu[1]('main'); } })
+        ? h(E.DevMenu, { key: 'prof', title: 'Profile', path: 'Debug', items: prof, device: device, autoFocus: true, onChange: change, onSelect: function (id) { if (id === 'capture') captureFrames(); else if (id === 'snapshot') takeSnapshot(); }, backLabel: 'Back', onBack: function () { menu[1]('main'); } })
         : h(E.DevMenu, { key: 'main', title: 'Debug', status: status, items: items, device: device, autoFocus: true, defaultFocus: mlast.current, onChange: change,
             onSelect: function (id) { if (id === 'prof') { mlast.current = 'prof'; menu[1]('prof'); } else if (id === 'step') { if (stepRef.current) stepRef.current(); tf[1]((tf[0] + 1) % FRAMES.length); } },
             onBack: function () { open[1](false); } })) : v.bar ? h(E.DevMenu, { title: 'Debug', collapsed: true, items: [], device: device, status: status }) : null,

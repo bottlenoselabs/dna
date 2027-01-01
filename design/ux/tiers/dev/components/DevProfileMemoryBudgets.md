@@ -12,6 +12,7 @@ You provide `allocators`, each with a `label`, `used` and a `budget`, in bytes.
 - Give `frame`, `position` and `onFrame` to step through recorded frames, so a frame that allocated can be found.
 - Sizes are in B, KB, MB or GB, by 1024.
 - `paused` shows "Paused" in the header whenever the game's clock is stopped.
+- `onCapture` saves a memory snapshot for DNA Studio, with C or the View button, as in every profile view. For memory over time use `DevProfileMemoryHistory`.
 
 ## Props
 
@@ -47,6 +48,10 @@ export interface DevProfileMemoryBudgetsProps {
   onFrame?: (delta: number) => void;
   /** The game's clock is stopped. Shows "Paused" in the header. */
   paused?: boolean;
+  /** One line under the title, such as that a capture was saved. */
+  notice?: React.ReactNode;
+  /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
+  onCapture?: () => void;
   onBack?: () => void;
   onClose?: () => void;
   device?: DevDevice;
