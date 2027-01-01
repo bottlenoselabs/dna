@@ -88,6 +88,66 @@ public sealed unsafe class EntityRegistryTests : IDisposable
     }
 
     [Fact]
+    public void WhenAParallelSystemIsUsed_ThenItHasWhatItReadsAndWrites()
+    {
+        var system = default(SystemState);
+        system.Code.NameHash = Game.Systems[FindSystem<MovingSystem>(Game)].Code.NameHash;
+
+        Game.UseSystem(ref system);
+
+        Assert.False(system.Access.IsAlone);
+        Assert.False(system.Access.UsesMemory);
+        Assert.True(system.Access.Reads<TestSpeed>());
+        Assert.False(system.Access.Writes<TestSpeed>());
+        Assert.True(system.Access.Writes<TestPosition>());
+        Assert.False(system.Access.Reads<TestWind>());
+    }
+
+    [Fact]
+    public void WhenASystemIsUsed_ThenItHasWhatItWrites()
+    {
+        var system = default(SystemState);
+        system.Code.NameHash = Game.Systems[FindSystem<ThirdProgressSystem>(Game)].Code.NameHash;
+
+        Game.UseSystem(ref system);
+
+        Assert.False(system.Access.IsAlone);
+        Assert.True(system.Access.Writes<TestRecord>());
+    }
+
+    [Fact]
+    public void GivenASystemThatIsNotRegistered_WhenItIsUsed_ThenItRunsAlone()
+    {
+        var system = default(SystemState);
+        system.Code.NameHash = ulong.MaxValue / 3;
+
+        Game.UseSystem(ref system);
+
+        Assert.True(system.Access.IsAlone);
+    }
+
+    [Fact]
+    public void GivenABuildWithAnotherAccess_WhenItIsTaken_ThenTheSystemHasTheNewOne()
+    {
+        var build = TestEntityRegistry.CreateBuild<TestGameLibrary>();
+        build.State.Systems[FindSystem<MovingSystem>(build.State)].Code.AccessFunction = &AddWind;
+        var system = default(SystemState);
+        system.Code.NameHash = Game.Systems[FindSystem<MovingSystem>(Game)].Code.NameHash;
+        Game.UseSystem(ref system);
+        system.Access.RunAlone();
+
+        var result = Game.Take(build.State);
+        Game.UseSystem(ref system);
+
+        Assert.False(result.IsError);
+        Assert.False(system.Access.IsAlone);
+        Assert.True(system.Access.UsesMemory);
+        Assert.True(system.Access.Writes<TestWind>());
+        Assert.False(system.Access.Writes<TestPosition>());
+        build.Destroy();
+    }
+
+    [Fact]
     public void GivenABuild_WhenItIsTaken_ThenTheGameHasItsSystems()
     {
         SetNumberedLibrary(2, 0);
@@ -526,6 +586,12 @@ public sealed unsafe class EntityRegistryTests : IDisposable
     private static string GetName(in EntityTypeFunctions functions)
     {
         return Encoding.UTF8.GetString(functions.GetName().AsUtf8());
+    }
+
+    private static void AddWind(ref SystemAccess access)
+    {
+        access.Write<TestWind>();
+        access.UseMemory();
     }
 
     private static void SetNumberedLibrary(int systemCount, int tagCount)

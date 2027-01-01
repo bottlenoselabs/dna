@@ -13,5 +13,6 @@ internal sealed record EntityTypeUse(
     string Inspect,
     string Layout,
     StateLayout State,
+    string Access,
     bool IsOwn,
     Location Location);

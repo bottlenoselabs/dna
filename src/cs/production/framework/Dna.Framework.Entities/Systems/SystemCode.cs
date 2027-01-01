@@ -11,5 +11,24 @@ internal struct SystemCode
     public int ProgressesPerRun;
     public delegate*<nint, World, void> Run;
     public delegate*<nint, void> Destroy;
+    public delegate*<ref SystemAccess, void> AccessFunction;
     public EntityTypeFunctions Describer;
+
+    public readonly SystemAccess GetAccess()
+    {
+        var access = default(SystemAccess);
+        unsafe
+        {
+            if (AccessFunction == null)
+            {
+                access.RunAlone();
+            }
+            else
+            {
+                AccessFunction(ref access);
+            }
+        }
+
+        return access;
+    }
 }

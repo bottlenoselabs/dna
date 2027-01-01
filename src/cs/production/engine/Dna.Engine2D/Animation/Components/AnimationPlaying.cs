@@ -4,6 +4,7 @@
 namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
+[UsesOnlyArguments]
 public struct AnimationPlaying
 {
     public AnimationClip Clip;

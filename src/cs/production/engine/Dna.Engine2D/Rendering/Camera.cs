@@ -5,6 +5,7 @@ namespace bottlenoselabs.Dna.Engine2D;
 
 [PublicAPI]
 [NotState]
+[UsesOnlyArguments]
 public struct Camera
 {
     private const float FarthestToASide = 0.75f;
