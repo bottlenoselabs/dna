@@ -144,7 +144,7 @@ How people and AI tools work on DNA.
   - `src/cs/build/`: the build settings, imported by every project.
   - `src/cs/production/analyzers/`: DNA's analyzers.
   - `src/cs/production/framework/`: DNA Framework and its source generators. What an app can use alone, such as memory and files, is in small projects.
-  - `src/cs/production/native/`: `Dna.Native`, which calls the operating system, and a project next to it for each graphics API.
+  - `src/cs/production/native/`: `Dna.Native`, which calls the operating system, and a project next to it for each graphics API. Only a project that calls native functions references them, and is in their `AssemblyFriends.cs`.
   - `src/cs/production/engine/`: DNA Engine's parts, such as DNA Engine 2D, on top of DNA Framework.
   - `src/cs/production/plugins/`: what a game can go without.
   - `src/cs/production/studio/`: [DNA Studio](../02-making-a-game/18-studio.md), the app next to a game, and `Dna.Studio.Widgets`, its widgets.
