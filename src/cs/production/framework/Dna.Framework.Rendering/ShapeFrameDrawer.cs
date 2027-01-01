@@ -3,24 +3,21 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal readonly struct ShapeFrameDrawer
+[PublicAPI]
+public readonly struct ShapeFrameDrawer
 {
-    private const int VerticesPerShape = 6;
-
-    public GpuRenderPipeline Pipeline { get; init; }
-
-    public ulong Arguments { get; init; }
-
-    public int ShapeCount { get; init; }
+    internal ArrayFrozen<ShapeDraw> Draws { get; init; }
 
     public void Draw(GpuCommands commands)
     {
-        if (ShapeCount == 0)
+        if (!Draws.IsAlive)
         {
             return;
         }
 
-        commands.BindPipeline(Pipeline);
-        commands.Draw(Arguments, VerticesPerShape, ShapeCount);
+        foreach (ref readonly var draw in Draws.AsSpan())
+        {
+            draw.Draw(commands);
+        }
     }
 }

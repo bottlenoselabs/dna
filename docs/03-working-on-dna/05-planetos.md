@@ -32,7 +32,8 @@ Each budget is a [share of the frame](../02-making-a-game/15-profiler.md#budgets
 | `AirFlowStep` | 1% | How much air the wind moves between the cells |
 | `State hash` | 6% | The world is added to the frame's [state hash](../02-making-a-game/02-input.md#checking-that-a-replay-plays-the-same), while input is recorded or replayed |
 | `Ui` | 6% | The windows |
-| `Image` | 6% | The planet and its solar system are drawn |
+| `Image` | 6% | What's drawn of the planet, its solar system and the Ui is copied into the GPU's memory |
+| `Draw job` | 1% | The planet, its solar system and the Ui are drawn, beside the next frame's update |
 
 - `CellsStep`, `Turning` and `Orbiting` run on every step, and the other systems once a day. `CellsStep`, `GrazingStep`, `GrazersStep`, `WindStep` and `AirFlowStep` run on all of the CPU's cores.
 - The systems' budgets add up to 72%, inside `Steps`.
@@ -81,7 +82,6 @@ With Zero C#, on a MacBook Air with an Apple M4, [without a window](../02-making
 | `AirFlowStep` | 1% | 0.3% |
 | `State hash` | 6% | 2.8% |
 | `Ui` | 6% | 0.5% |
-| `Image` | 6% | 0.3% |
 
 The other systems took at most 0.2% of the frame. Every replay was within its budgets, at thermal level 0, with a load average of 2.9 to 4.2.
 

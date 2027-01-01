@@ -25,6 +25,7 @@ public sealed partial class ShapeBatchTests : IDisposable
     private GpuTexture _color;
     private GpuTexture _depth;
     private ShapeBatch _shapes;
+    private MemoryStack _stack;
     private ulong _completionValue;
 
     public ShapeBatchTests()
@@ -40,6 +41,7 @@ public sealed partial class ShapeBatchTests : IDisposable
         }
 
         _shapes.Destroy();
+        _stack.Destroy();
         GpuDevice.Shutdown();
         LogMessages.Release();
     }
@@ -413,15 +415,86 @@ public sealed partial class ShapeBatchTests : IDisposable
         var commands = _commandPool.Begin();
         BeginRenderPass(commands);
         _shapes.AddRectangle(default, new Vector2(8, 8), new Vector2(4), 0, Filled);
-        _shapes.Draw(commands, PixelsToClip, new Vector2(Size));
+        Draw(commands, PixelsToClip);
 
         _shapes.AddRectangle(default, new Vector2(40, 40), new Vector2(4), 0, Filled);
-        _shapes.Draw(commands, PixelsToClip, new Vector2(Size));
+        Draw(commands, PixelsToClip);
         Submit(commands);
 
         var pixels = ReadPixels();
         Assert.Equal(Black, GetPixel(pixels, 8, 8));
         Assert.Equal(Black, GetPixel(pixels, 40, 40));
+    }
+
+    [Fact]
+    public void GivenADrawer_WhenTheNextFramesShapesAreAddedBeforeItDraws_ThenItDrawsOnlyItsOwn()
+    {
+        InitializeOrSkip(default);
+        var commands = _commandPool.Begin();
+        AddOneForEachPipeline(20);
+        var drawer = CreateFrameDrawer(commands, PixelsToClip);
+        AddOneForEachPipeline(44);
+
+        BeginRenderPass(commands);
+        drawer.Draw(commands);
+        Submit(commands);
+
+        var pixels = ReadPixels();
+        for (var x = 8; x < Size; x += 16)
+        {
+            Assert.Equal(Black, GetPixel(pixels, x, 20));
+            Assert.Equal(White, GetPixel(pixels, x, 44));
+        }
+
+        Assert.Equal(4, _shapes.Count);
+    }
+
+    [Fact]
+    public void GivenADrawerThatWasDrawn_WhenItIsDrawnAgain_ThenItsShapesAreOnTopAgain()
+    {
+        InitializeOrSkip(default);
+        var commands = _commandPool.Begin();
+        AddOneForEachPipeline(20);
+        var drawer = CreateFrameDrawer(commands, PixelsToClip);
+        _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, new ShapeOptions { Color = WhiteColor });
+        var cover = CreateFrameDrawer(commands, PixelsToClip);
+
+        BeginRenderPass(commands);
+        drawer.Draw(commands);
+        cover.Draw(commands);
+        drawer.Draw(commands);
+        Submit(commands);
+
+        var pixels = ReadPixels();
+        for (var x = 8; x < Size; x += 16)
+        {
+            Assert.Equal(Black, GetPixel(pixels, x, 20));
+        }
+    }
+
+    [Fact]
+    public void WhenADrawerWithoutShapesIsDrawn_ThenNothingIs()
+    {
+        InitializeOrSkip(default);
+
+        var pixels = DrawAndRead();
+
+        Assert.All(pixels, static pixel => Assert.Equal(White, pixel));
+        Assert.Empty(LogMessages.Messages);
+    }
+
+    [Fact]
+    public void WhenADefaultDrawerIsDrawn_ThenNothingIs()
+    {
+        InitializeOrSkip(default);
+        var commands = _commandPool.Begin();
+        BeginRenderPass(commands);
+
+        default(ShapeFrameDrawer).Draw(commands);
+        Submit(commands);
+
+        Assert.All(ReadPixels(), static pixel => Assert.Equal(White, pixel));
+        Assert.Empty(LogMessages.Messages);
     }
 
     [Theory]
@@ -489,7 +562,7 @@ public sealed partial class ShapeBatchTests : IDisposable
         for (var x = 10; x < Size; x += 20)
         {
             _shapes.AddCircle(default, new Vector2(x, 32), 5, Filled);
-            _shapes.Draw(commands, PixelsToClip, new Vector2(Size));
+            Draw(commands, PixelsToClip);
         }
 
         Submit(commands);
@@ -533,6 +606,25 @@ public sealed partial class ShapeBatchTests : IDisposable
         Assert.All(pixels, static pixel => Assert.Equal(White, pixel));
         Assert.Equal(0, _shapes.Count);
         Assert.Contains("FrameMemoryGpuBytes", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GivenFrameMemoryWithRoomForSomeDraws_WhenShapesWithManyPipelinesAreDrawn_ThenOnlyTheLastAreLeftOut()
+    {
+        const int LargestFrameMemoryBytes = 4096;
+        InitializeOrSkip(default);
+        var drawnCounts = new List<int>();
+
+        for (var frameMemoryBytes = 512; frameMemoryBytes <= LargestFrameMemoryBytes; frameMemoryBytes += 128)
+        {
+            _commandPool.Destroy();
+            _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+            AddOneForEachPipeline(Size / 2f);
+            drawnCounts.Add(CountDrawnFromTheLeft(DrawAndRead()));
+        }
+
+        Assert.Equal(drawnCounts.Order(), drawnCounts);
+        Assert.Equal([0, 1, 2, 3, 4], drawnCounts.Distinct());
     }
 
     [Theory]
@@ -647,12 +739,27 @@ public sealed partial class ShapeBatchTests : IDisposable
         return coverages.Sum();
     }
 
+    private static int CountDrawnFromTheLeft(uint[] pixels)
+    {
+        ReadOnlySpan<int> columns = [8, 24, 40, 56];
+        var count = 0;
+        foreach (var x in columns)
+        {
+            var isDrawn = GetPixel(pixels, x, Size / 2) != White;
+            Assert.False(isDrawn && count != columns.IndexOf(x), "A shape is drawn, but not one before it.");
+            count += isDrawn ? 1 : 0;
+        }
+
+        return count;
+    }
+
     private void InitializeOrSkip(ShapeBatchOptions options)
     {
         TestGpu.SkipUnlessItDraws();
         var initialized = GpuDevice.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
+        _stack = MemoryStack.Create(Memory.Allocator);
         _completion = GpuDevice.CreateTimeline().Value;
         _commandPool = GpuDevice.CreateCommandPool().Value;
         var format = options.ColorFormat == GpuFormat.Rgba8Srgb ? GpuFormat.Rgba8Srgb : GpuFormat.Rgba8Unorm;
@@ -672,10 +779,57 @@ public sealed partial class ShapeBatchTests : IDisposable
         _shapes = created.Value;
     }
 
+    private void AddOneForEachPipeline(float y)
+    {
+        var gradientOptions = new ShapeGradientOptions
+        {
+            End = Vector2.UnitX,
+            StartColor = BlackColor,
+            EndColor = BlackColor
+        };
+        var gradient = _shapes.AddGradient(gradientOptions);
+        _shapes.AddRectangle(default, new Vector2(8, y), new Vector2(8), 0, Filled);
+        _shapes.AddRectangle(default, new Vector2(24, y), new Vector2(8), 0, new ShapeOptions { Gradient = gradient });
+        AddLinePath(36, 4, y);
+        AddLinePath(52, 8, y);
+    }
+
+    private void AddLinePath(
+        float x,
+        float endWidth,
+        float y)
+    {
+        var start = new ShapePathPoint
+        {
+            Position = new Vector2(x, y),
+            Width = 4
+        };
+        var end = new ShapePathPoint
+        {
+            Position = new Vector2(x + 8, y),
+            Width = endWidth
+        };
+        _shapes.AddPath(default, [start, end], default, Filled);
+    }
+
     private void AddCircleAndDraw(GpuCommands commands)
     {
         _shapes.AddCircle(default, Middle, 10, Filled);
-        _shapes.Draw(commands, PixelsToClip, new Vector2(Size));
+        Draw(commands, PixelsToClip);
+    }
+
+    private void Draw(GpuCommands commands, in Matrix4x4 worldToClip)
+    {
+        CreateFrameDrawer(commands, worldToClip).Draw(commands);
+    }
+
+    private ShapeFrameDrawer CreateFrameDrawer(GpuCommands commands, in Matrix4x4 worldToClip)
+    {
+        return _shapes.CreateFrameDrawer(
+            worldToClip,
+            new Vector2(Size),
+            new MemoryAllocatorLinearCpu(_stack),
+            commands.MemoryGpu);
     }
 
     private void BeginRenderPass(GpuCommands commands)
@@ -698,6 +852,7 @@ public sealed partial class ShapeBatchTests : IDisposable
         GpuDevice.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
         _commandPool.Reset();
+        _stack.Clear();
     }
 
     private uint[] DrawAndRead()
@@ -709,7 +864,7 @@ public sealed partial class ShapeBatchTests : IDisposable
     {
         var commands = _commandPool.Begin();
         BeginRenderPass(commands);
-        _shapes.Draw(commands, worldToClip, new Vector2(Size));
+        Draw(commands, worldToClip);
         Submit(commands);
         return ReadPixels();
     }

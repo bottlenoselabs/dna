@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct UiFrameDrawer
 {
-    internal ShapeFrameDrawer Shapes { get; init; }
+    internal ShapeDraw Shapes { get; init; }
 
     public void Draw(GpuCommands commands)
     {

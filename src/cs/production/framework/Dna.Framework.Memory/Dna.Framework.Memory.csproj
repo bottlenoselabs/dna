@@ -28,6 +28,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Dna.Engine2D.Tests" />
     <InternalsVisibleTo Include="Dna.Framework.App.Tests" />
+    <InternalsVisibleTo Include="Dna.Framework.Rendering.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Tests" />
     <InternalsVisibleTo Include="Dna.Studio.Widgets.Tests" />
   </ItemGroup>

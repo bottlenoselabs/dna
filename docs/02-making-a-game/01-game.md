@@ -78,7 +78,7 @@ var drawBees = new DrawBees { Bees = CopyBees(frame.MemoryCpu) };
 frame.Draw(drawBees);
 ```
 
-- **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World` or a `ShapeBatch`. For the `Ui`, give it a [`UiFrameDrawer`](10-ui.md#a-frame), and for DNA Engine 2D a [`WorldFrameDrawer`](16-engine-2d.md#drawing).
+- **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World`. For the `Ui`, give it a [`UiFrameDrawer`](10-ui.md#a-frame), for a `ShapeBatch` a [`ShapeFrameDrawer`](08-gpu.md#shapes), and for DNA Engine 2D a [`WorldFrameDrawer`](16-engine-2d.md#drawing).
 - **The frames are drawn one at a time, in order.** `Draw` waits for the last frame's.
 - **It helps when both take long.** A frame then takes about as long as the longer of the two, not as both together. `src/cs/examples/Swarm` does it both ways, and shows how long a frame takes. Space switches between them.
 - **Call `GpuDevice.WaitIdle` before you destroy what it draws with.** It waits for the draw job too.
