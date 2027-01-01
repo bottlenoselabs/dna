@@ -1,0 +1,131 @@
+// Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
+
+namespace bottlenoselabs.Dna.Framework;
+
+public partial struct ShapeBatch
+{
+    private const int PipelineCount = (int)ShapePipeline.PathDashed + 1;
+
+    private static StringSpan GetVertexEntryPoint(ShapePipeline pipeline)
+    {
+        return pipeline switch
+        {
+            ShapePipeline.Blurred => "blurredVertexMain"u8,
+            ShapePipeline.Path => "pathVertexMain"u8,
+            ShapePipeline.PathTapered or ShapePipeline.PathDashed => "taperedPathVertexMain"u8,
+            _ => "vertexMain"u8
+        };
+    }
+
+    private static StringSpan GetFragmentEntryPoint(ShapePipeline pipeline)
+    {
+        return pipeline switch
+        {
+            ShapePipeline.Gradient => "gradientFragmentMain"u8,
+            ShapePipeline.Dashed => "dashedFragmentMain"u8,
+            ShapePipeline.Blurred => "blurredFragmentMain"u8,
+            ShapePipeline.Path => "pathFragmentMain"u8,
+            ShapePipeline.PathTapered => "taperedPathFragmentMain"u8,
+            ShapePipeline.PathDashed => "dashedPathFragmentMain"u8,
+            _ => "fragmentMain"u8
+        };
+    }
+
+    private static StringSpan GetClippedFragmentEntryPoint(ShapePipeline pipeline)
+    {
+        return pipeline switch
+        {
+            ShapePipeline.Gradient => "clippedGradientFragmentMain"u8,
+            ShapePipeline.Dashed => "clippedDashedFragmentMain"u8,
+            ShapePipeline.Blurred => "clippedBlurredFragmentMain"u8,
+            ShapePipeline.Path => "clippedPathFragmentMain"u8,
+            ShapePipeline.PathTapered => "clippedTaperedPathFragmentMain"u8,
+            ShapePipeline.PathDashed => "clippedDashedPathFragmentMain"u8,
+            _ => "clippedFragmentMain"u8
+        };
+    }
+
+    private static Result<GpuRenderPipeline> CreatePipeline(
+        GpuShader shader,
+        StringSpan vertexEntryPoint,
+        StringSpan fragmentEntryPoint,
+        in ShapeBatchOptions options)
+    {
+        var pipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = vertexEntryPoint,
+            FragmentEntryPoint = fragmentEntryPoint,
+            ColorFormat = options.ColorFormat,
+            DepthCompare = options.DepthCompare,
+            Blend = GpuBlend.Alpha
+        };
+        return Gpu.CreateRenderPipeline(pipelineOptions);
+    }
+
+    private Result CreatePipelines(
+        GpuShader shader,
+        bool isForUi,
+        in ShapeBatchOptions options)
+    {
+        var count = isForUi ? 1 : 2 * PipelineCount;
+        _pipelines = ArrayBounded.Create<GpuRenderPipeline>(Memory.Allocator, count);
+        for (var index = 0; index < count; index++)
+        {
+            var pipeline = (ShapePipeline)(index % PipelineCount);
+            var fragmentEntryPoint = index < PipelineCount ? GetFragmentEntryPoint(pipeline) : GetClippedFragmentEntryPoint(pipeline);
+            var created = CreatePipeline(
+                shader,
+                GetVertexEntryPoint(pipeline),
+                isForUi ? "uiFragmentMain"u8 : fragmentEntryPoint,
+                options);
+            if (created.IsError)
+            {
+                return created.Error;
+            }
+
+            _ = _pipelines.Add(created.Value);
+        }
+
+        return Result.Success;
+    }
+
+    private readonly int GetEndOfSamePipeline(int first, int count)
+    {
+        var pipeline = GetPipelineIndex(first);
+        var end = first + 1;
+        while (end < count && GetPipelineIndex(end) == pipeline)
+        {
+            end++;
+        }
+
+        return end;
+    }
+
+    private readonly int GetPipelineIndex(int shapeIndex)
+    {
+        ref readonly var shape = ref _shapes[shapeIndex];
+        var isClipped = (shape.Variant >>> ClipIndexShift) != 0;
+        return (int)GetPipeline(shape) + (isClipped ? PipelineCount : 0);
+    }
+
+    private static ShapePipeline GetPipeline(in Shape shape)
+    {
+        if ((shape.Variant & IsBlurred) != 0)
+        {
+            return ShapePipeline.Blurred;
+        }
+
+        var hasGradient = (shape.Variant & (HasGradient | HasBorderGradient)) != 0;
+        var hasDashes = (shape.Variant & HasDashes) != 0;
+        var pipeline = hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain;
+        return shape.Kind switch
+        {
+            ShapeKind.PathSegment => ShapePipeline.Path,
+            ShapeKind.PathSegmentTapered => ShapePipeline.PathTapered,
+            ShapeKind.PathSegmentDashed => ShapePipeline.PathDashed,
+            _ => hasDashes ? ShapePipeline.Dashed : pipeline
+        };
+    }
+}

@@ -45,6 +45,17 @@ struct ShapePlaneAxes
     float4 origin;
 };
 
+struct ShapeClip
+{
+    float4 toRight;
+    float4 toUp;
+    float4 toDepth;
+    float4 cornerRadii;
+    float2 halfSize;
+    uint outerIndex;
+    uint unused;
+};
+
 struct ShapeGradient
 {
     float4 startColor;
@@ -82,6 +93,7 @@ struct ShapeArguments
     GpuSpan<Shape> shapes;
     GpuSpan<ShapeDash> dashes;
     GpuSpan<ShapePlaneAxes> planes;
+    GpuSpan<ShapeClip> clips;
     GpuSpan<ShapeGradient> gradients;
     GpuSpan<ShapeGradientStop> gradientStops;
     float4 worldToClipRow1;
@@ -378,6 +390,7 @@ static const uint smoothlyMirroredGradient = 3;
 static const int sliceMask = 0xFF;
 static const int hasGradient = 1 << 16;
 static const int hasBorderGradient = 1 << 17;
+static const uint clipIndexShift = 18;
 static const uint pixelsUnit = 0;
 static const float brightestDarkText = 0.5;
 static const float deviationsInShadow = 3;
@@ -2824,11 +2837,16 @@ float4 gradientFragmentMain(Rasterized rasterized) : SV_Target
     return dither(getColor(rasterized, false, true, false), rasterized.position.xy);
 }
 
-[shader("fragment")]
-float4 dashedFragmentMain(Rasterized rasterized) : SV_Target
+float4 getDitheredDashedColor(Rasterized rasterized)
 {
     float4 color = getColor(rasterized, false, true, true);
     return any(rasterized.gradientIndices != 0) ? dither(color, rasterized.position.xy) : color;
+}
+
+[shader("fragment")]
+float4 dashedFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return getDitheredDashedColor(rasterized);
 }
 
 [shader("fragment")]
@@ -3078,4 +3096,79 @@ float4 taperedPathFragmentMain(Rasterized rasterized) : SV_Target
 float4 dashedPathFragmentMain(Rasterized rasterized) : SV_Target
 {
     return getPathColor(rasterized, true, true);
+}
+
+float getClipCoverage(ShapeClip clip, float3 position, float3 acrossPixelX, float3 acrossPixelY)
+{
+    float depth = dot(clip.toDepth.xyz, position);
+    if (depth <= 0)
+    {
+        return 0;
+    }
+
+    float2 fromCenter = float2(dot(clip.toRight.xyz, position), dot(clip.toUp.xyz, position)) / depth;
+    float2 clipAcrossPixelX = (float2(dot(clip.toRight.xyz, acrossPixelX), dot(clip.toUp.xyz, acrossPixelX)) - fromCenter * dot(clip.toDepth.xyz, acrossPixelX)) / depth;
+    float2 clipAcrossPixelY = (float2(dot(clip.toRight.xyz, acrossPixelY), dot(clip.toUp.xyz, acrossPixelY)) - fromCenter * dot(clip.toDepth.xyz, acrossPixelY)) / depth;
+    Edge edge = getEdge(fromCenter, clip.halfSize, clip.cornerRadii);
+    float unitsPerPixel = getUnitsAcrossPixel(edge.outward, clipAcrossPixelX, clipAcrossPixelY);
+    float mostCoverage = saturate(2 * min(clip.halfSize.x, clip.halfSize.y) / unitsPerPixel);
+    return clamp(0.5 - edge.distance / unitsPerPixel, 0, mostCoverage);
+}
+
+float4 applyClips(float4 color, Rasterized rasterized)
+{
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    float3 position = getPositionOnPlane(getShapeAxes(shape), rasterized.fromCenter).xyw;
+    position /= position.z;
+    float3 positionAcrossPixelX = float3(2 / drawing.imageSize.x, 0, 0);
+    float3 positionAcrossPixelY = float3(0, 2 / drawing.imageSize.y, 0);
+    float coverage = 1;
+    for (uint index = uint(shape.variant) >> clipIndexShift; index != 0 && coverage > 0; index = drawing.clips[index].outerIndex)
+    {
+        coverage = min(coverage, getClipCoverage(drawing.clips[index], position, positionAcrossPixelX, positionAcrossPixelY));
+    }
+
+    return float4(color.rgb, color.a * coverage);
+}
+
+[shader("fragment")]
+float4 clippedFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(getColor(rasterized, false, false, false), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedGradientFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(dither(getColor(rasterized, false, true, false), rasterized.position.xy), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedDashedFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(getDitheredDashedColor(rasterized), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedBlurredFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(dither(getBlurredColor(rasterized), rasterized.position.xy), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedPathFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(getPathColor(rasterized, false, false), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedTaperedPathFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(getPathColor(rasterized, true, false), rasterized);
+}
+
+[shader("fragment")]
+float4 clippedDashedPathFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return applyClips(getPathColor(rasterized, true, true), rasterized);
 }

@@ -22,5 +22,7 @@ public readonly struct ShapeOptions
 
     public float Blur { get; init; }
 
+    public ShapeClip Clip { get; init; }
+
     public float Rotation { get; init; }
 }

@@ -14,7 +14,9 @@ internal static partial class Gallery
     private const int BlurredRowCount = 1;
     private const int FirstDashedRow = ShapeCount / ColumnCount * LooksPerShape;
     private const int BlurredRow = FirstDashedRow + DashedRowCount;
-    private const int RowCount = BlurredRow + BlurredRowCount;
+    private const int ClippedRowCount = 1;
+    private const int ClippedRow = BlurredRow + BlurredRowCount;
+    private const int RowCount = ClippedRow + ClippedRowCount;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -65,6 +67,11 @@ internal static partial class Gallery
             borderGradient,
             rotation);
         AddBlurredRow(
+            ref shapes,
+            gradients[0],
+            borderGradient,
+            rotation);
+        AddClippedRow(
             ref shapes,
             gradients[0],
             borderGradient,

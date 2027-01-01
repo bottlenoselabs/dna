@@ -6,6 +6,14 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct ShapeCorners
 {
+    public ShapeCorners(float size)
+    {
+        TopLeft = size;
+        TopRight = size;
+        BottomRight = size;
+        BottomLeft = size;
+    }
+
     public float TopLeft { get; init; }
 
     public float TopRight { get; init; }

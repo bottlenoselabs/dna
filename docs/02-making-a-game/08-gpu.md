@@ -370,7 +370,7 @@ var drawer = shapes.CreateFrameDrawer(
 drawer.Draw(commands);
 ```
 
-- **Add the planes, gradients and shapes again for each drawer,** because `CreateFrameDrawer` forgets them.
+- **Add the planes, gradients, clips and shapes again for each drawer,** because `CreateFrameDrawer` forgets them.
 - **A drawer is for its own frame only.** A [draw job](01-game.md#drawing-beside-the-next-update) can draw with it while the next frame adds its shapes.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, as a `ClearColor` is.
@@ -390,6 +390,10 @@ drawer.Draw(commands);
   - The lengths change to fit, so that without an `Offset` the line starts and ends with a whole dash. `ShapeDashFit.Exact` keeps them as they are, except on a closed path, a whole circle or a border.
 - **`Blur`** makes a rectangle, circle, ellipse or line soft, with its border. It's the blur's standard deviation in the plane's units, and reaches about three times as far past the shape's edge. It can't have a `Dash` too.
   - For a shadow or a glow, add a blurred copy of the shape before the shape itself.
+- **`Clip`** leaves out what's outside a rectangle. `AddClip` takes its center, its size and a `ShapeClipOptions`, and returns what a shape's `Clip` takes. Many shapes can have the same one.
+  - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
+  - `Inside` is another clip. Only what's in both is drawn.
+  - A clip on another plane is like a window that the shape is seen through.
 - **A see-through path** is darker where it crosses itself.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
