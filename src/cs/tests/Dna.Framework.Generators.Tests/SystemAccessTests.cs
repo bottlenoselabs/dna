@@ -239,6 +239,7 @@ public sealed class SystemAccessTests
     [InlineData("var most = new Pool<Speed>().Use();", "struct Pool<T> { public int Use() { return Sizes.Most + Of<int>.Most; } static class Sizes { public static readonly int Most = 4; } static class Of<TOther> { public static readonly int Most = 4; } }")]
     [InlineData("var size = Get<Size>();", "static ref readonly T Get<T>() { return ref Kept<T>.Value; } static class Kept<T> { public static readonly T Value; }")]
     [InlineData("var found = Kept<Size>.Found;", "static class Kept<T> where T : unmanaged { public static int Found { get; } = Find(); static int Find() { Span<T> two = stackalloc T[2]; two.Clear(); return two.Length; } }")]
+    [InlineData("Span<byte> text = stackalloc byte[4]; var length = Utf8.Write(\"Wind\"u8, text, out var isWhole);", "")]
     [InlineData("_sizes.AsSpan().Sort(new BySize());", "private ArrayBounded<Size> _sizes; struct BySize : IComparer<Size> { public int Compare(Size left, Size right) { return left.Value.CompareTo(right.Value); } }")]
     public void GivenACollection_WhenASystemChangesIt_ThenTheSystemDoesNotRunAlone(string run, string members)
     {
