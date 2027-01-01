@@ -8,6 +8,9 @@ namespace bottlenoselabs.Dna.Framework;
 public partial struct CpuMemoryInfo
 {
     private const int LinuxMemoryInfoMaximumSize = 8192;
+    private const int LinuxPathLength = 128;
+    private const int LinuxNumberLength = 16;
+    private const int LinuxMaximumCacheCount = 16;
 
     private static int _linuxMemoryInfo = -1;
 
@@ -63,5 +66,35 @@ public partial struct CpuMemoryInfo
     private static int ReadLinuxMemoryInfo(Span<byte> text)
     {
         return Math.Max(Unix.ReadFileAt(_linuxMemoryInfo, text, 0), 0);
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static int ReadCacheLineSizeOnLinux()
+    {
+        var largest = 0;
+        for (var cache = 0; cache < LinuxMaximumCacheCount; cache++)
+        {
+            largest = Math.Max(largest, ReadLinuxCacheLineSize(cache));
+        }
+
+        return largest;
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static int ReadLinuxCacheLineSize(int cache)
+    {
+        Span<byte> path = stackalloc byte[LinuxPathLength];
+        var length = Strings.Format(
+            path,
+            "/sys/devices/system/cpu/cpu0/cache/index{0}/coherency_line_size"u8,
+            1,
+            cache,
+            default,
+            default,
+            default,
+            out _);
+        Span<byte> number = stackalloc byte[LinuxNumberLength];
+        number = number[..Math.Max(Unix.ReadFile(path[..length], number), 0)];
+        return Utf8.ReadInteger(number, out int size) > 0 ? size : 0;
     }
 }

@@ -11,12 +11,9 @@ public partial struct CpuMemoryInfo : IStringFormattable
     private const int DefaultCacheLineSize = 64;
     private const long Megabyte = 1024 * 1024;
 
-    private CpuMemoryInfo(in CpuCacheInfo caches)
+    private CpuMemoryInfo(int cacheLineSize)
     {
-        CacheLineSize = caches.LineSize > 0 ? caches.LineSize : DefaultCacheLineSize;
-        L1DataCacheSize = caches.L1DataSize;
-        L2CacheSize = caches.L2Size;
-        L3CacheSize = caches.L3Size;
+        CacheLineSize = cacheLineSize > 0 ? cacheLineSize : DefaultCacheLineSize;
         if (TargetPlatform.IsWindows)
         {
             PageSize = GetPageSizeOnWindows();
@@ -33,7 +30,7 @@ public partial struct CpuMemoryInfo : IStringFormattable
         IsSharedWithGpu = TargetPlatform.IsMacOS && RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
         if (TargetPlatform.IsMacOS)
         {
-            TotalRam = CpuCacheInfo.GetSysctlNumber("hw.memsize\0"u8);
+            TotalRam = GetSysctlNumber("hw.memsize\0"u8);
         }
         else if (TargetPlatform.IsWindows)
         {
@@ -49,15 +46,9 @@ public partial struct CpuMemoryInfo : IStringFormattable
         }
     }
 
-    public static CpuMemoryInfo Current { get; } = new(new CpuCacheInfo());
+    public static CpuMemoryInfo Current { get; } = new(ReadCacheLineSize());
 
     public int CacheLineSize { get; }
-
-    public long L1DataCacheSize { get; }
-
-    public long L2CacheSize { get; }
-
-    public long L3CacheSize { get; }
 
     public int PageSize { get; }
 
@@ -116,5 +107,23 @@ public partial struct CpuMemoryInfo : IStringFormattable
             LargePageSize / 1024,
             default,
             out isWhole);
+    }
+
+    internal static int ReadCacheLineSize()
+    {
+        if (TargetPlatform.IsMacOS)
+        {
+            return (int)GetSysctlNumber("hw.cachelinesize\0"u8);
+        }
+        else if (TargetPlatform.IsWindows)
+        {
+            return ReadCacheLineSizeOnWindows();
+        }
+        else if (TargetPlatform.IsLinux)
+        {
+            return ReadCacheLineSizeOnLinux();
+        }
+
+        return 0;
     }
 }

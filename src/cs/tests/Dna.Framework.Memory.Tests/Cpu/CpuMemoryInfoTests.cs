@@ -21,17 +21,16 @@ public sealed class CpuMemoryInfoTests
     }
 
     [Fact]
-    public void WhenTheCpusCachesAreRead_ThenTheyAreKnown()
+    public void WhenTheCpusCacheLinesAreRead_ThenTheirSizeIsKnown()
     {
-        if (TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/size"))
+        if (TargetPlatform.IsLinux && !File.Exists("/sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size"))
         {
             Assert.Skip("Linux doesn't know this computer's caches");
         }
 
-        var caches = new CpuCacheInfo();
+        var size = CpuMemoryInfo.ReadCacheLineSize();
 
-        Assert.True(BitOperations.IsPow2(caches.LineSize));
-        Assert.InRange(caches.L1DataSize, 1, caches.L2Size);
+        Assert.True(BitOperations.IsPow2(size));
     }
 
     [Theory]
