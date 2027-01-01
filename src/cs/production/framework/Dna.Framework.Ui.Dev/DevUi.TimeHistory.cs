@@ -50,17 +50,6 @@ public static partial class DevUi
 
     private static readonly TimeSpan TimePerFrameShown = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 4);
 
-    private static void SwitchTimeHistory(ref DevUiState state, bool isShown)
-    {
-        ref var timeHistory = ref state.TimeHistory;
-        timeHistory = default;
-        timeHistory.IsShown = isShown;
-        timeHistory.IsFocused = isShown;
-        Profiler.SetShownFrame(0);
-        HoldShownFrame(timeHistory);
-        RecordIfWanted(state);
-    }
-
     private static void ShowTimeHistory(ref UiState state, in GpuViewport gameArea)
     {
         ref var timeHistory = ref State.TimeHistory;
@@ -84,7 +73,7 @@ public static partial class DevUi
         AddInfo(ref state, layout);
         AddLegend(layout);
         AddHints(layout, timeHistory);
-        AddOutline(layout.Window, timeHistory.IsFocused);
+        AddOutline(layout.Window, State.IsViewFocused);
         AddThreads(ref state, layout);
     }
 
@@ -113,8 +102,8 @@ public static partial class DevUi
         var smallestHeight = HeaderHeight + BandNamesHeight + StageRowsHeight + GameRowHeight + SmallestThreadRowHeight + TimesHeight;
         var room = layout.Window.Size.Y - smallestHeight;
         layout.NoticeHeight = TakeRoom(ref room, IsCaughtFrameShown(timeHistory) ? NoticeHeight : 0);
-        layout.HintsHeight = TakeRoom(ref room, timeHistory.IsFocused ? HintsHeight : 0);
-        layout.InfoHeight = TakeRoom(ref room, timeHistory.IsFocused ? InfoHeight : 0);
+        layout.HintsHeight = TakeRoom(ref room, State.IsViewFocused ? HintsHeight : 0);
+        layout.InfoHeight = TakeRoom(ref room, State.IsViewFocused ? InfoHeight : 0);
         layout.LegendHeight = TakeRoom(ref room, GetLegendHeight(layout.Window.Size.X));
         var heightAboveTracks = HeaderHeight + layout.NoticeHeight + BandNamesHeight;
         var heightOutsideTracks = heightAboveTracks + TimesHeight + GetFooterHeight(layout);
@@ -301,11 +290,7 @@ public static partial class DevUi
         }
 
         AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
-        if (State.Pause.IsGamePaused)
-        {
-            AddHeaderText(ref position, "Paused"u8, UiTextStyle.LabelStrong, Ui.Colors.Text);
-        }
-
+        AddPaused(ref position);
         AddWhatIsLeftOut(ref state, ref position, layout);
 
         var frameTicks = Math.Max(layout.EndTicks - layout.StartTicks, 1);

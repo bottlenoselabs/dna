@@ -16,7 +16,7 @@ public static partial class DevUi
 
     private static void RecordIfWanted(in DevUiState state)
     {
-        Profiler.RecordForTimeHistory(state.TimeHistory.IsShown || state.Trap.Rate != DevUiTrapRate.Off);
+        Profiler.RecordForTimeHistory(state.View == DevUiView.TimeHistory || state.Trap.Rate != DevUiTrapRate.Off);
     }
 
     private static void CatchSlowFrame(ref DevUiState state, ref StepClock clock)
@@ -30,9 +30,9 @@ public static partial class DevUi
             return;
         }
 
-        if (!timeHistory.IsShown)
+        if (state.View != DevUiView.TimeHistory)
         {
-            SwitchTimeHistory(ref state, true);
+            SwitchView(ref state, DevUiView.TimeHistory);
         }
 
         var isPausedByTrap = !clock.IsPaused && !Multiplayer.IsClient;
@@ -40,8 +40,8 @@ public static partial class DevUi
         state.Pause.IsPausedByDevUi |= isPausedByTrap;
         state.Pause.IsSwitched = false;
         timeHistory.IsFrameChosen = Multiplayer.IsClient;
-        timeHistory.IsFocused = true;
-        timeHistory.HasHadAKeyDown = false;
+        state.IsViewFocused = true;
+        state.HasViewHadAKeyDown = false;
         timeHistory.FrameNumber = number;
         timeHistory.CaughtFrame = number;
     }
@@ -97,7 +97,7 @@ public static partial class DevUi
         }
 
         AddRowLine(layout.Window, top + layout.NoticeHeight);
-        PushRowClip(layout, top, layout.NoticeHeight);
+        PushRowClip(layout.Window, top, layout.NoticeHeight);
         var textTop = top + ((layout.NoticeHeight - UiTextStyles.LabelHeight) / 2);
         Ui.AddText(new Vector2(layout.Window.Position.X + UiSizes.Space2, textTop), state.Text, Ui.Colors.Error);
         Ui.PopClip();

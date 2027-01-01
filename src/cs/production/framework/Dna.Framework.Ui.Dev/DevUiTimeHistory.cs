@@ -5,13 +5,10 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct DevUiTimeHistory
 {
-    public bool IsShown;
     public long FrameNumber;
     public TimeSpan FrameShownAt;
     public bool IsFrameChosen;
     public long CaughtFrame;
-    public bool IsFocused;
-    public bool HasHadAKeyDown;
     public DevUiTimeHistoryZoom Zoom;
     public int FirstShownWorker;
     public bool IsBlockSelected;

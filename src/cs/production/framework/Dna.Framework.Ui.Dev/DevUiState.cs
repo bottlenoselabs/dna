@@ -11,6 +11,10 @@ internal struct DevUiState
     public DevUiMenu Menu;
     public DevUiPause Pause;
     public DevUiTrap Trap;
+    public DevUiView View;
+    public bool IsViewFocused;
+    public bool HasViewHadAKeyDown;
+    public DevUiMemoryBudgets MemoryBudgets;
     public DevUiTimeHistory TimeHistory;
     public DevUiTimeHistoryLayout Layout;
     public DevUiKinds Kinds;

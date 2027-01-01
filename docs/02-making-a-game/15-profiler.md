@@ -138,9 +138,9 @@ DevUi.Show(Ui.FreeArea);
 
 `DevUi.Show` goes with the game's [Ui](10-ui.md), outside any window or menu. It's drawn over all of it, the game's own menus too.
 
-- **The `` ` `` key opens the debug menu.** Choose Profile, then Time history. The same key closes the menu or the time history. It doesn't open while the player types in a text field.
+- **The `` ` `` key opens the debug menu.** Choose Profile, then Time history. The same key closes what's open. It doesn't open while the player types in a text field.
 - **The profiler records while the time history is open or the profile trap is on.** The open time history has the keyboard and the mouse until you press Esc.
-- **P pauses the game's [clock](03-time.md),** in the menu and in the time history, and P again resumes it. When both are closed, a game that they paused resumes.
+- **P pauses the game's [clock](03-time.md),** in the menu and in what it opens, and P again resumes it. When they're closed, a game that they paused resumes.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
 - **Next is the game's thread:** its blocks, each under the block it's in, and the batches it ran.

@@ -42,7 +42,6 @@ public static partial class DevUi
                 break;
             case Key.Escape:
                 LetGo(ref timeHistory);
-                timeHistory.IsFocused = false;
                 break;
         }
     }

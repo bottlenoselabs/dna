@@ -8,7 +8,7 @@ public static partial class DevUi
     private static void UpdatePause(ref DevUiState state, ref StepClock clock)
     {
         ref var pause = ref state.Pause;
-        var isOpen = state.Menu.IsShown || state.TimeHistory.IsShown;
+        var isOpen = state.Menu.IsShown || state.View != DevUiView.None;
         pause.IsPausedByDevUi &= clock.IsPaused;
         var isSwitched = isOpen && pause.IsSwitched && !Multiplayer.IsClient;
         var isLeftPaused = !isOpen && pause.IsPausedByDevUi;
@@ -20,7 +20,7 @@ public static partial class DevUi
 
         pause.IsSwitched = false;
         pause.IsGamePaused = clock.IsPaused;
-        if (!state.TimeHistory.IsShown)
+        if (state.View != DevUiView.TimeHistory)
         {
             return;
         }
