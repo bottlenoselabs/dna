@@ -18,7 +18,7 @@ internal sealed class FakeClaude : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         ProgramPath = Encoding.UTF8.GetBytes(Path.Combine(_folder.FullName, "claude"));
-        var start = $"#!/bin/sh\ncd '{_folder.FullName}'\ncat > question\nprintf '%s\\n' \"$@\" > arguments\n";
+        var start = $"#!/bin/sh\ncd '{_folder.FullName}' || exit\ncat > question\nprintf '%s\\n' \"$@\" > arguments\n";
         System.IO.File.WriteAllText(Path.Combine(_folder.FullName, "claude"), start + script);
         if (!OperatingSystem.IsWindows())
         {
@@ -27,6 +27,8 @@ internal sealed class FakeClaude : IDisposable
     }
 
     public byte[] ProgramPath { get; }
+
+    public bool HasFolder => Directory.Exists(_folder.FullName);
 
     public string Question => System.IO.File.ReadAllText(Path.Combine(_folder.FullName, "question"));
 
@@ -77,7 +79,18 @@ internal sealed class FakeClaude : IDisposable
 
     public void Dispose()
     {
-        _folder.Delete(true);
+        var start = Stopwatch.GetTimestamp();
+        while (HasFolder)
+        {
+            try
+            {
+                _folder.Delete(true);
+            }
+            catch (IOException) when (Stopwatch.GetElapsedTime(start) < MostTime)
+            {
+                System.Threading.Thread.Sleep(1);
+            }
+        }
     }
 
     private JsonElement[] ReadChatContent()
