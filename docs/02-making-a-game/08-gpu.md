@@ -381,10 +381,12 @@ drawer.Draw(commands);
   - A dash's ends are round, and reach into the gaps, or flat. The line's own ends don't change. A `Length` of 0 with round ends makes dots.
   - An `Offset` of 1 moves the dashes by a dash and a gap, so a growing one makes them run along the path.
   - The lengths change to fit, so that without an `Offset` the line starts and ends with a whole dash. `ShapeDashFit.Exact` keeps them as they are, except on a closed path, a whole circle or a border.
+- **`Blur`** makes a rectangle, circle, ellipse or line soft, with its border. It's the blur's standard deviation in the plane's units, and reaches about three times as far past the shape's edge. It can't have a `Dash` too.
+  - For a shadow or a glow, add a blurred copy of the shape before the shape itself.
 - **A see-through path** is darker where it crosses itself.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
-- **A ring,** which is a circle without a `Color`, counts as 16 shapes in `MaximumShapeCount`.
+- **A ring,** which is a circle without a `Color` or a `Blur`, counts as 16 shapes in `MaximumShapeCount`.
 - **A plane that's seen exactly from its side** shows nothing.
 
 ## Where it runs

@@ -178,7 +178,7 @@ public partial struct ShapeBatch
     {
         var center = GetCenter(points);
         var segmentCount = CountSegments(points, center, path.IsClosed);
-        if (segmentCount == 0 || !HasRoom(plane, options, segmentCount))
+        if (segmentCount == 0 || !HasRoom(plane, options, segmentCount) || !IsSharp(options))
         {
             return;
         }

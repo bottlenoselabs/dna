@@ -30,7 +30,7 @@ internal static partial class Gallery
             AddShape(
                 ref shapes,
                 DashedPaths[column],
-                GetCenter(column, RowCount - 2),
+                GetCenter(column, FirstDashedRow),
                 pathOptions with { Dash = CreateDash(column, rotation) });
             var borderLook = 1 + (column % (LooksPerShape - 1));
             var borderOptions = borderLook == GradientLook
@@ -39,7 +39,7 @@ internal static partial class Gallery
             AddShape(
                 ref shapes,
                 DashedShapes[column],
-                GetCenter(column, RowCount - 1),
+                GetCenter(column, FirstDashedRow + 1),
                 borderOptions with { Dash = CreateDash(column, rotation) });
         }
     }
