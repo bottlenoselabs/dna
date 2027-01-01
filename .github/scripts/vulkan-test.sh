@@ -10,7 +10,8 @@ status=0
 runs=()
 
 for program in "$@"; do
-  timeout 10m "$program" -noColor -verbose > "$folder/$(basename "$program").log" 2>&1 &
+  name=$(basename "$program")
+  timeout 10m "$program" -noColor -verbose -xml "$folder/$name.xml" > "$folder/$name.log" 2>&1 &
   runs+=($!)
 done
 
@@ -22,6 +23,14 @@ for program in "$@"; do
   runs=("${runs[@]:1}")
   echo "== $name: exit code $exit_code"
   tail -n 1 "$log"
+  if [[ -f "$folder/$name.xml" ]]; then
+    echo "   The slowest, with their seconds and how many tests they are:"
+    grep -o '<test [^>]*>' "$folder/$name.xml" \
+      | sed -E 's/.* time="([^"]*)".* method="([^"]*)".*/\2 \1/' \
+      | awk '{ seconds[$1] += $2; count[$1]++ } END { for (test in seconds) printf "%8.1f %5d  %s\n", seconds[test], count[test], test }' \
+      | sort -rn \
+      | head -n 10
+  fi
 
   if [[ "$exit_code" != "0" ]]; then
     echo "::error::$name ended with exit code $exit_code, not 0."
