@@ -1,7 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using System.Buffers.Binary;
 using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
@@ -64,7 +63,12 @@ public sealed class MusicTests : IDisposable
     [Fact]
     public void GivenMusicLongerThanWhatIsReadAhead_WhenItPlays_ThenEverySampleIsHeardInOrder()
     {
-        var samples = Enumerable.Range(0, 5 * Second / 2).Select(static index => (short)(index % 32_749)).ToArray();
+        var samples = new short[5 * Second / 2];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            samples[i] = (short)(i % 32_749);
+        }
+
         Play("a", 1, samples);
         _ = Mix(Second);
 
@@ -128,7 +132,7 @@ public sealed class MusicTests : IDisposable
     [Fact]
     public void GivenAFileThatIsReadLate_WhenMusicPlays_ThenItIsSilentAndGoesOnWhereItWas()
     {
-        Play("a", 1, [.. Enumerable.Repeat(Quarter, Second), .. Enumerable.Repeat((short)-Quarter, Second)]);
+        Play("a", 1, [.. TestSound.Repeat(Quarter, Second), .. TestSound.Repeat(-Quarter, Second)]);
         _ = Mix(Second);
 
         var late = MixWithoutReading(2);
@@ -200,7 +204,7 @@ public sealed class MusicTests : IDisposable
     {
         Play("a", 1, Quarter);
         Play("b", 1, Quarter);
-        Write("c", Cook(1, [Quarter]));
+        Write("c", TestSound.Cook(1, [Quarter]));
         var before = OpenFiles.Count();
 
         for (var i = 0; i < ManyTimes; i++)
@@ -278,14 +282,6 @@ public sealed class MusicTests : IDisposable
         return [.. first, .. Mix(sampleCount - Second)];
     }
 
-    private static byte[] Cook(int channelCount, short[] samples)
-    {
-        var header = new byte[CookedSound.HeaderSize];
-        BinaryPrimitives.WriteInt32LittleEndian(header, channelCount);
-        BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(sizeof(int)), samples.Length / channelCount);
-        return [.. header, .. samples.SelectMany(BitConverter.GetBytes)];
-    }
-
     private static float[] MixWithoutReading(int sampleCount)
     {
         var mix = new float[sampleCount * AudioMixer.ChannelCount];
@@ -295,7 +291,7 @@ public sealed class MusicTests : IDisposable
 
     private void PlayEffect(short[] leftAndRight)
     {
-        Write("effect", Cook(2, leftAndRight));
+        Write("effect", TestSound.Cook(2, leftAndRight));
         var world = World.Create("Effect"u8);
         world.Set(default(SoundQueue));
         world.Get<SoundQueue>().Play(Sound.ReadFromFile(GetPath("effect")).Value);
@@ -308,7 +304,7 @@ public sealed class MusicTests : IDisposable
         int channelCount,
         params short[] samples)
     {
-        Write(name, Cook(channelCount, samples));
+        Write(name, TestSound.Cook(channelCount, samples));
         Assert.False(Audio.PlayMusic(GetPath(name)).IsError);
     }
 

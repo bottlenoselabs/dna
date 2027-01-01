@@ -32,7 +32,7 @@ public sealed class AudioCommandsTests
     {
         const int Count = 100_000;
         var isInOrder = true;
-        var taker = new System.Threading.Thread(() =>
+        var threads = TestThreads.Start(1, _ =>
         {
             var next = 0;
             while (next < Count)
@@ -44,7 +44,6 @@ public sealed class AudioCommandsTests
                 }
             }
         });
-        taker.Start();
 
         var added = 0;
         while (added < Count)
@@ -52,7 +51,7 @@ public sealed class AudioCommandsTests
             added += TryAdd(added) ? 1 : 0;
         }
 
-        taker.Join();
+        TestThreads.Join(threads);
         Assert.True(isInOrder);
     }
 

@@ -12,12 +12,14 @@ public sealed class MusicBundleTests : IDisposable
 
     private static readonly string BundlesFolder = Path.Combine(AppContext.BaseDirectory, "assets");
 
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new(null);
     private readonly string _path = Path.Combine(Path.GetTempPath(), "dna-bundle-" + Guid.NewGuid().ToString("N") + ".bundle");
 
     public void Dispose()
     {
         Assets.CloseMainBundle();
-        System.IO.File.Delete(_path);
+        _cookedAssetsFile.Dispose();
+        DotNetFile.Delete(_path);
         if (Directory.Exists(BundlesFolder))
         {
             Directory.Delete(BundlesFolder, true);
@@ -27,7 +29,7 @@ public sealed class MusicBundleTests : IDisposable
     [Fact]
     public void GivenMusicInTheMainBundle_WhenItIsRead_ThenItsSamplesAreItsOwn()
     {
-        System.IO.File.WriteAllBytes(_path, TestBundle.Create(("a.txt", "Before"), ("cave.music", CookedMusic), ("z.txt", "After")));
+        DotNetFile.WriteAllBytes(_path, TestBundle.Create(("a.txt", "Before"), ("cave.music", CookedMusic), ("z.txt", "After")));
         Assert.False(Assets.OpenMainBundle(FileFolder.System, Encoding.UTF8.GetBytes(_path)).IsError);
 
         var music = MusicFile.Open("cave.music"u8).Value;
@@ -44,7 +46,7 @@ public sealed class MusicBundleTests : IDisposable
     public void GivenMusicInALoadedBundle_WhenItIsOpened_ThenItIsNotSupported()
     {
         _ = Directory.CreateDirectory(BundlesFolder);
-        System.IO.File.WriteAllBytes(Path.Combine(BundlesFolder, "cave.bundle"), TestBundle.Create(("cave.bundle/cave.music", CookedMusic)));
+        DotNetFile.WriteAllBytes(Path.Combine(BundlesFolder, "cave.bundle"), TestBundle.Create(("cave.bundle/cave.music", CookedMusic)));
         var bundle = Assets.LoadBundle("cave.bundle"u8).Value;
 
         var opened = MusicFile.Open("cave.bundle/cave.music"u8);

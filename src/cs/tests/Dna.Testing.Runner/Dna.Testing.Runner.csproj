@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Bytes.Tests/Dna.Framework.Bytes.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Collections.Tests/Dna.Framework.Collections.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Colors.Tests/Dna.Framework.Colors.Tests.csproj" />
