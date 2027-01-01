@@ -56,7 +56,9 @@ On a console devkit there may be no mouse and no keyboard. So:
 - **Opening is a deliberate chord.** The debug menu opens with `` ` `` on a keyboard, or a controller chord a player would not press by accident (both sticks pressed, for now). The same chord closes it.
 - **The menu switches, a window shows.** There is one `DevMenu`. A `DevWindow` holds one tool's output and is opened by a row in the menu. A menu never goes in a window: rows that toggle, such as cheats, are a submenu.
 - **Everything is reached from the debug menu.** Each overlay is a row in `DevMenu`, and each profile view is its own row under Profile. Nothing else has its own key, and no surface has a button that switches it to another.
-- **The same keys everywhere.** In a profile view, `` ` `` closes the view and back only gives input back to the game. On a controller the Menu button pauses and resumes, the View button captures, and the chord closes.
+- **The same keys everywhere.** In a profile view, back closes the view and opens the debug menu on Profile, with that view's row focused. `` ` ``, or the chord on a controller, closes the view and gives input back to the game. Neither changes whether the game is paused. On a controller the Menu button pauses and resumes, and the View button captures.
+- **An open profile view always has the focus.** A view and the debug menu are never open together, so there is no view waiting for its focus back.
+- **In `DevConsole` and `DevWindow`, back gives input back to the game** and the window stays open.
 - **A closed menu collapses to its title bar.** The bar sits in the top right corner, where the menu opens, with the frame time, the frame rate and the key that opens the menu, so the essentials stay in view while playing. A row in the menu hides the bar too.
 - **The game keeps its input.** While nothing in the Dev tier has focus, every button goes to the game. While the debug menu is open, input goes to it and the game either pauses or ignores input; say which in the menu.
 - **Show the buttons.** `DevHints` lists what the buttons do, with glyphs for the device in the hand. Switch glyphs when the device changes.

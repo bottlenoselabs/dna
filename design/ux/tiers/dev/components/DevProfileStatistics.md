@@ -6,6 +6,7 @@ You provide `scopes`, parents before their children, and a `note` saying what th
 
 - It answers "which scope costs the most". For when a scope ran, and on which thread, use `DevProfileTimeHistory`.
 - It is one of the three profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time. It may fill the screen, in `DevOverlay`'s `fill` slot.
+- Back closes the view and opens the debug menu on Profile, with this view's row focused. `` ` ``, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.
 - A row is a scope, with its children indented under it. The columns are milliseconds, share of the frame, share of its parent, the slowest frame in the period ("Spike"), and calls in a frame.
 - Always say what the numbers cover in `note`: "Average of the last 30 frames."
 - Up and down move. The selected row is an `accent` fill, and a line under the table repeats it in words.
@@ -52,10 +53,11 @@ export interface DevProfileStatisticsProps {
   notice?: React.ReactNode;
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;

@@ -6,6 +6,7 @@ You provide `allocators`, each with a `label`, `used` and a `budget`, in bytes.
 
 - It answers "which allocator is close to its budget". For one number at a glance use a `DevStat` with `of`.
 - It is one of the three profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time. It may fill the screen, in `DevOverlay`'s `fill` slot.
+- Back closes the view and opens the debug menu on Profile, with this view's row focused. `` ` ``, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.
 - A row is an allocator, in the game's own words: "Frame stack", "Entities". The columns are bytes used, the budget, the peak, and the count and size of what was allocated in this frame.
 - The bar is used against budget, and the tick is the peak. At 90% of its budget a row is `warning` and says "nearly full"; past it, `error` and "over budget". Colour is never the only sign.
 - Up and down move. The selected row is an `accent` fill, and a line under the table repeats it in words.
@@ -52,10 +53,11 @@ export interface DevProfileMemoryBudgetsProps {
   notice?: React.ReactNode;
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;

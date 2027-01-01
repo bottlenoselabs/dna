@@ -13,6 +13,7 @@
 <ul>
 <li>It answers "which allocator is close to its budget". For one number at a glance use a <code>DevStat</code> with <code>of</code>.</li>
 <li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time. It may fill the screen, in <code>DevOverlay</code>'s <code>fill</code> slot.</li>
+<li>Back closes the view and opens the debug menu on Profile, with this view's row focused. <code>`</code>, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.</li>
 <li>A row is an allocator, in the game's own words: "Frame stack", "Entities". The columns are bytes used, the budget, the peak, and the count and size of what was allocated in this frame.</li>
 <li>The bar is used against budget, and the tick is the peak. At 90% of its budget a row is <code>warning</code> and says "nearly full"; past it, <code>error</code> and "over budget". Colour is never the only sign.</li>
 <li>Up and down move. The selected row is an <code>accent</code> fill, and a line under the table repeats it in words.</li>

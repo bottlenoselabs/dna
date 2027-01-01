@@ -6,6 +6,7 @@ You provide `samples` over time, the `allocators` they are for, the `budget`, an
 
 - It answers "is memory growing, and since when". For each allocator against its budget right now use `DevProfileMemoryBudgets`.
 - It is one of the profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time. It may fill the screen, in `DevOverlay`'s `fill` slot.
+- Back closes the view and opens the debug menu on Profile, with this view's row focused. `` ` ``, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.
 - **It records and captures; it does not analyse.** "Take snapshot" saves what is in memory at that moment to a file. Comparing snapshots is done later, in DNA Studio, with `StudioMemorySnapshots`.
 - **An area is an allocator,** in the game's own words, such as "Entities". The first is at the bottom. Allocators take the block colours in their fixed order, and the first six are the easiest to tell apart. Past sixteen, the rest share `block-other`.
 - **Colour is never the only way to tell.** The list on the right names each allocator in the stack's order, top first, with its bytes at the cursor.
@@ -26,8 +27,8 @@ You provide `samples` over time, the `allocators` they are for, the `budget`, an
 | Z | X | Zoom, with the step's name |
 | R | Y | Start over; then "Press again to start over" |
 | P | Menu | Pause, or Resume while paused |
-| Esc | Back | Back to game |
-| `` ` `` | The chord that opens the debug menu | Close |
+| Esc | Back | Back: closes the view and opens the debug menu on Profile, on this view's row |
+| `` ` `` | The chord that opens the debug menu | Close: closes the view and gives input back to the game |
 
 ## Props
 
@@ -68,11 +69,11 @@ export interface DevProfileMemoryHistoryProps {
   recentSeconds?: number;
   paused?: boolean;
   onPause?: () => void;
-  /** Returns input to the game. The view stays open. */
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;
