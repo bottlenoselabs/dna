@@ -71,6 +71,11 @@ public partial struct ShapeBatch
         float cornerRadius,
         in ShapeOptions options)
     {
+        if (!IsSharp(options))
+        {
+            return;
+        }
+
         var firstToSecond = second - first;
         var firstToThird = third - first;
         var signedDoubleArea = (firstToSecond.X * firstToThird.Y) - (firstToSecond.Y * firstToThird.X);
@@ -187,6 +192,11 @@ public partial struct ShapeBatch
         ShapeCap cap,
         in ShapeOptions options)
     {
+        if (!IsSharp(options))
+        {
+            return;
+        }
+
         if (cap == ShapeCap.Square)
         {
             Checks.Fail("ShapeBatch.AddArc takes round or flat ends: only a path has square ones."u8);
@@ -233,6 +243,11 @@ public partial struct ShapeBatch
         float endAngle,
         in ShapeOptions options)
     {
+        if (!IsSharp(options))
+        {
+            return;
+        }
+
         var halfAngle = Math.Abs(endAngle - startAngle) / 2;
         if (halfAngle >= HalfAngleOfAWholeTurn)
         {
@@ -308,6 +323,11 @@ public partial struct ShapeBatch
         float cornerRadius,
         in ShapeOptions options)
     {
+        if (!IsSharp(options))
+        {
+            return;
+        }
+
         var pointToNotchAngle = MathF.PI / pointCount;
         var (sin, cos) = Maths.SinCos(pointToNotchAngle);
         var point = new Vector2(radius, 0);

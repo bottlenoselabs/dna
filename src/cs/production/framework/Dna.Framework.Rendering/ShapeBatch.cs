@@ -19,6 +19,7 @@ public partial struct ShapeBatch
     private GpuRenderPipeline _pipeline;
     private GpuRenderPipeline _gradientPipeline;
     private GpuRenderPipeline _dashedPipeline;
+    private GpuRenderPipeline _blurredPipeline;
     private GpuRenderPipeline _pathPipeline;
     private GpuRenderPipeline _taperedPathPipeline;
     private GpuRenderPipeline _dashedPathPipeline;
@@ -54,6 +55,7 @@ public partial struct ShapeBatch
         _dashedPathPipeline.Destroy();
         _taperedPathPipeline.Destroy();
         _pathPipeline.Destroy();
+        _blurredPipeline.Destroy();
         _dashedPipeline.Destroy();
         _gradientPipeline.Destroy();
         _pipeline.Destroy();
@@ -262,6 +264,7 @@ public partial struct ShapeBatch
             _pipeline = pipelines._pipeline,
             _gradientPipeline = pipelines._gradientPipeline,
             _dashedPipeline = pipelines._dashedPipeline,
+            _blurredPipeline = pipelines._blurredPipeline,
             _pathPipeline = pipelines._pathPipeline,
             _taperedPathPipeline = pipelines._taperedPathPipeline,
             _dashedPathPipeline = pipelines._dashedPathPipeline,
@@ -382,6 +385,17 @@ public partial struct ShapeBatch
         if (createdDashed.IsError)
         {
             return createdDashed.Error;
+        }
+
+        var createdBlurred = CreatePipeline(
+            shader,
+            "blurredVertexMain"u8,
+            "blurredFragmentMain"u8,
+            options,
+            out _blurredPipeline);
+        if (createdBlurred.IsError)
+        {
+            return createdBlurred.Error;
         }
 
         var createdPath = CreatePipeline(
@@ -512,6 +526,7 @@ public partial struct ShapeBatch
         {
             ShapePipeline.Gradient => _gradientPipeline,
             ShapePipeline.Dashed => _dashedPipeline,
+            ShapePipeline.Blurred => _blurredPipeline,
             ShapePipeline.Path => _pathPipeline,
             ShapePipeline.PathTapered => _taperedPathPipeline,
             ShapePipeline.PathDashed => _dashedPathPipeline,
@@ -529,6 +544,11 @@ public partial struct ShapeBatch
     private readonly ShapePipeline GetPipeline(int index)
     {
         ref readonly var shape = ref _shapes[index];
+        if ((shape.Variant & IsBlurred) != 0)
+        {
+            return ShapePipeline.Blurred;
+        }
+
         var hasGradient = (shape.Variant & (HasGradient | HasBorderGradient)) != 0;
         var hasDashes = (shape.Variant & HasDashes) != 0;
         var pipeline = hasGradient ? ShapePipeline.Gradient : ShapePipeline.Plain;
@@ -549,6 +569,16 @@ public partial struct ShapeBatch
         bool isReversed,
         in ShapeOptions options)
     {
+        if (options.Blur > 0)
+        {
+            AddEllipse(
+                plane,
+                center,
+                new Vector2(radius),
+                options);
+            return;
+        }
+
         var length = MathF.Tau * radius;
         var isFilled = options.Color.A > 0 || options.Gradient.Index > 0;
         var firstSlice = isFilled ? 0 : 1;
@@ -613,6 +643,7 @@ public partial struct ShapeBatch
         shape.PlaneIndex = plane.Index;
         shape.Hue = options.Rotation;
         SetGradients(ref shape, options);
+        SetBlur(ref shape, options);
         _ = _shapes.Add(shape);
     }
 
@@ -621,7 +652,7 @@ public partial struct ShapeBatch
         in ShapeOptions options,
         int count)
     {
-        if (plane.Index < 0 || !CanDraw(options.Dash))
+        if (plane.Index < 0 || !CanDraw(options.Dash) || !CanBlur(options))
         {
             return false;
         }

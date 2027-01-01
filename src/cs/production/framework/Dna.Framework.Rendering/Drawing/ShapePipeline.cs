@@ -8,6 +8,7 @@ internal enum ShapePipeline
     Plain,
     Gradient,
     Dashed,
+    Blurred,
     Path,
     PathTapered,
     PathDashed

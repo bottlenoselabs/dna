@@ -20,5 +20,7 @@ public readonly struct ShapeOptions
 
     public ShapeDash Dash { get; init; }
 
+    public float Blur { get; init; }
+
     public float Rotation { get; init; }
 }

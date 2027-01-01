@@ -114,6 +114,16 @@ struct Rasterized
     nointerpolation uint2 gradientIndices;
 };
 
+struct BlurredOutline
+{
+    float2 halfSize;
+    float2 radii;
+    float ellipseInset;
+    float4 cornerSizes;
+    float2 cornerInset;
+    uint kind;
+};
+
 struct Edge
 {
     float distance;
@@ -352,6 +362,7 @@ static const uint nextEndsStraight = 1 << 9;
 static const uint hasFlatDashes = 1 << 10;
 static const uint hasDashesWithEnds = 1 << 11;
 static const int hasDashesOnBorder = 1 << 13;
+static const int isBlurred = 1 << 14;
 static const float stepsPerPeriod = 1 << 16;
 static const uint mostSegmentsToCut = 32;
 static const uint linearGradient = 0;
@@ -370,6 +381,8 @@ static const int hasBorderGradient = 1 << 17;
 static const uint pixelsUnit = 0;
 static const float brightestDarkText = 0.5;
 static const float deviationsInShadow = 3;
+static const float deviationsInBlur = 3.5;
+static const float pixelDeviation = 0.28867513;
 static const float fadePixels = 1;
 static const float smallest = 1e-20;
 static const float farAway = 1e20;
@@ -381,6 +394,7 @@ static const float pi = 3.14159265358979323846;
 static const float slicesPerRing = 16;
 static const float ringFadePixels = 2;
 static const uint ellipseSteps = 4;
+static const uint insetEllipseSteps = 4;
 static const float4 quadraturePositions = float4(0.18343464, 0.52553241, 0.79666648, 0.96028986);
 static const float4 quadratureWeights = float4(0.36268378, 0.31370665, 0.22238103, 0.10122854);
 static const float smallestCutShare = 1e-3;
@@ -1717,13 +1731,13 @@ float4 getImageColor(uint shapeIndex, float2 share)
     return float4(drawing.convertsToLinear != 0 ? linearColor : toSrgb(linearColor), 1);
 }
 
-bool isAwayFromEdges(Rasterized rasterized, float mostUnitsPerPixel)
+bool isAwayFromEdges(Rasterized rasterized, float mostUnitsPerPixel, float reach)
 {
     float4 radii = rasterized.cornerRadii;
     float largestRadius = max(max(radii.x, radii.y), max(radii.z, radii.w));
     float borderUnits = rasterized.widthUnit == pixelsUnit ? rasterized.borderWidth * mostUnitsPerPixel : rasterized.borderWidth;
     float2 toSides = rasterized.halfSize - abs(rasterized.fromCenter);
-    return min(toSides.x, toSides.y) > max(largestRadius, borderUnits) + mostUnitsPerPixel;
+    return min(toSides.x, toSides.y) > max(largestRadius, borderUnits) + mostUnitsPerPixel + reach;
 }
 
 Rasterized rasterize(Shape shape, uint shapeIndex, ShapeAxes axes, float2 fromCenter)
@@ -1802,7 +1816,8 @@ GradientPosition getGradientPosition(Shape shape, ShapeGradient gradient, Raster
         float rotation = isPath ? 0 : shape.hue;
         float2 rotated = float2(cos(rotation), sin(rotation));
         right = isPath ? float2(1, 0) : float2(dot(right, rotated), rotated.x * right.y - rotated.y * right.x);
-        center = isPath ? 0 : float2(shape.distanceRange, shape.deviation);
+        bool isAroundCenter = isPath || (shape.variant & isBlurred) != 0;
+        center = isAroundCenter ? 0 : float2(shape.distanceRange, shape.deviation);
     }
 
     float2 up = float2(-right.y, right.x);
@@ -2739,7 +2754,7 @@ float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients, bool isD
         setGradientColors(rasterized, false, acrossPixelX, acrossPixelY);
     }
 
-    if (rasterized.kind == rectangleKind && isAwayFromEdges(rasterized, mostUnitsPerPixel))
+    if (rasterized.kind == rectangleKind && isAwayFromEdges(rasterized, mostUnitsPerPixel, 0))
     {
         return rasterized.color;
     }
@@ -2820,6 +2835,160 @@ float4 dashedFragmentMain(Rasterized rasterized) : SV_Target
 float4 uiFragmentMain(Rasterized rasterized) : SV_Target
 {
     return getColor(rasterized, true, false, false);
+}
+
+[shader("vertex")]
+Rasterized blurredVertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID)
+{
+    uint shapeIndex = drawing.firstShape + instanceIndex;
+    Shape shape = drawing.shapes[shapeIndex];
+    ShapeAxes axes = getShapeAxes(shape);
+    float2 corner = corners[vertexIndex];
+    float2 fromCenter = corner * (shape.halfSize + shape.deviation * deviationsInBlur);
+    float4 shapeCorner = axes.center + axes.right * fromCenter.x + axes.up * fromCenter.y;
+    fromCenter += corner * getUnitsPerPixel(shapeCorner, axes.right, axes.up, smallestSlant) * (shape.outsetPixels + fadePixels);
+    return rasterize(shape, shapeIndex, axes, fromCenter);
+}
+
+float getHalfWidthOfEllipse(float2 radii, float inset, float y)
+{
+    float2 squares = radii * radii;
+    float2 insets = inset * radii.yx;
+    float sine = min(abs(y) / radii.y, 1);
+    for (uint step = 0; inset > 0 && step < insetEllipseSteps; step++)
+    {
+        float normalLength = sqrt(lerp(squares.y, squares.x, sine * sine));
+        float height = sine * (radii.y - insets.y / normalLength);
+        float heightPerSine = radii.y - insets.y * squares.y / (normalLength * normalLength * normalLength);
+        sine = clamp(sine + (abs(y) - height) / max(heightPerSine, smallest), 0, 1);
+    }
+
+    return sqrt(1 - sine * sine) * max(radii.x - insets.x / sqrt(lerp(squares.y, squares.x, sine * sine)), 0);
+}
+
+float2 getInsetsOfRow(BlurredOutline outline, float y)
+{
+    float4 sizes = outline.cornerSizes;
+    float halfHeight = outline.halfSize.y;
+    if (outline.kind == ellipseKind)
+    {
+        return outline.halfSize.x - getHalfWidthOfEllipse(outline.radii, outline.ellipseInset, y);
+    }
+
+    if (outline.kind == rectangleChamferedKind)
+    {
+        float2 pastBottomCuts = sizes.xy - halfHeight - y;
+        float2 pastTopCuts = sizes.wz - halfHeight + y;
+        return max(max(pastBottomCuts, pastTopCuts), 0);
+    }
+
+    float2 radii = y < 0 ? sizes.xy : sizes.wz;
+    float2 widths = max(radii - outline.cornerInset.x, 0);
+    float2 heights = max(radii - outline.cornerInset.y, 0);
+    float2 shares = saturate((abs(y) - halfHeight + heights) / max(heights, smallest));
+    return widths * (1 - sqrt(1 - shares * shares));
+}
+
+float getBlurredShareOfRow(BlurredOutline outline, float2 fromCenter, float y, float deviation)
+{
+    float2 insets = getInsetsOfRow(outline, y);
+    float left = insets.x - outline.halfSize.x;
+    float right = max(outline.halfSize.x - insets.y, left);
+    float2 shareBelow = getBellCurveShareBelow((fromCenter.x - float2(left, right)) / deviation);
+    return shareBelow.x - shareBelow.y;
+}
+
+float getBlurredCoverage(BlurredOutline outline, float2 fromCenter, float2 deviations)
+{
+    float2 toSides = abs(fromCenter) - outline.halfSize;
+    if (outline.kind == ellipseKind)
+    {
+        toSides = abs(fromCenter) * outline.radii.yx * outline.radii.yx;
+    }
+
+    if (toSides.y > toSides.x)
+    {
+        outline.halfSize = outline.halfSize.yx;
+        outline.radii = outline.radii.yx;
+        outline.cornerSizes = outline.cornerSizes.xwzy;
+        outline.cornerInset = outline.cornerInset.yx;
+        fromCenter = fromCenter.yx;
+        deviations = deviations.yx;
+    }
+
+    float reach = deviations.y * deviationsInBlur;
+    float bottom = max(fromCenter.y - reach, -outline.halfSize.y);
+    float top = min(fromCenter.y + reach, outline.halfSize.y);
+    if (bottom >= top)
+    {
+        return 0;
+    }
+
+    float middle = (bottom + top) / 2;
+    float halfHeight = (top - bottom) / 2;
+    float sum = 0;
+    for (uint index = 0; index < 8; index++)
+    {
+        float side = index < 4 ? -1 : 1;
+        float y = middle + side * halfHeight * quadraturePositions[index & 3];
+        float fromPixel = (y - fromCenter.y) / deviations.y;
+        sum += quadratureWeights[index & 3] * exp(-fromPixel * fromPixel / 2) * getBlurredShareOfRow(outline, fromCenter, y, deviations.x);
+    }
+
+    return sum * halfHeight / (deviations.y * sqrt(2 * pi));
+}
+
+float4 getBlurredColor(Rasterized rasterized)
+{
+    float2 acrossPixelX = ddx(rasterized.fromCenter);
+    float2 acrossPixelY = ddy(rasterized.fromCenter);
+    setGradientColors(rasterized, false, acrossPixelX, acrossPixelY);
+    float mostUnitsPerPixel = length(float4(acrossPixelX, acrossPixelY));
+    if (rasterized.kind == rectangleKind && isAwayFromEdges(rasterized, mostUnitsPerPixel, rasterized.deviation * deviationsInBlur))
+    {
+        return rasterized.color;
+    }
+
+    float2 unitsPerPixel = float2(getUnitsAcrossPixel(float2(1, 0), acrossPixelX, acrossPixelY), getUnitsAcrossPixel(float2(0, 1), acrossPixelX, acrossPixelY));
+    float2 pixelDeviations = unitsPerPixel * pixelDeviation;
+    float2 deviations = sqrt(rasterized.deviation * rasterized.deviation + pixelDeviations * pixelDeviations);
+    float2 fromCenter = rasterized.fromCenter;
+    float2 outset = rasterized.outsetPixels * unitsPerPixel;
+    float2 border = rasterized.widthUnit == pixelsUnit ? rasterized.borderWidth * unitsPerPixel : rasterized.borderWidth;
+    bool isChamfered = rasterized.kind == rectangleChamferedKind;
+    BlurredOutline outline;
+    outline.kind = rasterized.kind;
+    outline.halfSize = rasterized.halfSize + outset;
+    outline.cornerSizes = isChamfered ? rasterized.kindValues : rasterized.cornerRadii;
+    outline.cornerInset = -outset;
+    outline.ellipseInset = 0;
+    if (rasterized.kind == ellipseKind && rasterized.widthUnit == pixelsUnit)
+    {
+        fromCenter /= unitsPerPixel;
+        deviations /= unitsPerPixel;
+        outline.halfSize /= unitsPerPixel;
+        border = rasterized.borderWidth;
+    }
+
+    outline.radii = outline.halfSize;
+    float coverage = getBlurredCoverage(outline, fromCenter, deviations);
+    float borderShare = 0;
+    if (rasterized.borderWidth > 0 && coverage > 0)
+    {
+        outline.halfSize = max(outline.halfSize - border, 0);
+        outline.cornerSizes = isChamfered ? max(outline.cornerSizes - (border.x + border.y - length(border)), 0) : outline.cornerSizes;
+        outline.cornerInset = border;
+        outline.ellipseInset = border.x;
+        borderShare = saturate(1 - getBlurredCoverage(outline, fromCenter, deviations) / coverage);
+    }
+
+    return getBorderedColor(rasterized, borderShare, saturate(coverage));
+}
+
+[shader("fragment")]
+float4 blurredFragmentMain(Rasterized rasterized) : SV_Target
+{
+    return dither(getBlurredColor(rasterized), rasterized.position.xy);
 }
 
 Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)

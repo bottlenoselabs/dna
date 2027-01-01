@@ -461,7 +461,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             Assert.Equal(White, GetPixel(pixels, x, 44));
         }
 
-        Assert.Equal(6, _shapes.Count);
+        Assert.Equal(7, _shapes.Count);
     }
 
     [Fact]
@@ -639,7 +639,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         }
 
         Assert.Equal(drawnCounts.Order(), drawnCounts);
-        Assert.Equal([0, 1, 2, 3, 4, 5, 6], drawnCounts.Distinct());
+        Assert.Equal([0, 1, 2, 3, 4, 5, 6, 7], drawnCounts.Distinct());
     }
 
     [Theory]
@@ -756,7 +756,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
 
     private static int CountDrawnFromTheLeft(uint[] pixels)
     {
-        ReadOnlySpan<int> columns = [5, 15, 25, 35, 45, 55];
+        ReadOnlySpan<int> columns = [5, 15, 25, 35, 45, 55, 61];
         var count = 0;
         foreach (var x in columns)
         {
@@ -806,6 +806,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _shapes.AddLine(default, new Vector2(43, y), new Vector2(47, y), 4, CreateDashed(9, 1, ShapeCap.Flat));
         var border = CreateBorder(BlackColor, 8, ShapeWidthUnit.Plane);
         _shapes.AddRectangle(default, new Vector2(55, y), new Vector2(8), 0, border with { Dash = CreateDashed(9, 0.01f, ShapeCap.Flat).Dash });
+        _shapes.AddRectangle(default, new Vector2(61.5f, y), new Vector2(4, 8), 0, Filled with { Blur = 0.01f });
     }
 
     private void AddLinePath(
