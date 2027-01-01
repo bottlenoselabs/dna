@@ -47,7 +47,8 @@ internal static class SystemAccessTypes
         }
 
         var isOfDotNet = assembly.Identity.IsStrongName && (assembly.Name == "System" || assembly.Name.StartsWith("System.", StringComparison.Ordinal));
-        return isOfDotNet || AssembliesBelowEntities.Contains(assembly.Name);
+        var isCoreLibrary = assembly.GetTypeByMetadataName("System.Object") != null;
+        return isOfDotNet || isCoreLibrary || AssembliesBelowEntities.Contains(assembly.Name);
     }
 
     public static bool UsesOnlyArguments(INamedTypeSymbol type)
