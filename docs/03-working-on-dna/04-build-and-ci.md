@@ -16,6 +16,7 @@ A game builds with Zero C#, whose version is in the repository's `global.json`, 
 
 - **.NET builds a game** with `-p:IsZeroCSharp=false`, and when it's built as part of the solution, as an editor can do. That build goes to `artifacts/bin`.
 - **`build/ZeroCSharp` has what Zero C# needs on top,** compiled only for it, such as stand-ins for what it lacks of .NET. See [CODE-10](02-handbook.md#code).
+- **A file that ends in `.ZeroCSharp.cs` is compiled only with Zero C#,** in any project, and one that ends in `.DotNet.cs` only with .NET.
 - **x64 builds are for CPUs with AVX2,** so that the math is the same as .NET's.
 - **A game built in Debug lists the memory it left behind** when it ends, if it was left more than once from the same place. A plugin's library lists none.
 - **Zero C# runs the tests that `Dna.Testing.Runner` references,** which .NET runs too. The others run with .NET only. From `src/cs`, with a part of a test's name to run only some:

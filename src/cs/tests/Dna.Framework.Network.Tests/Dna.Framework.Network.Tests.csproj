@@ -16,10 +16,6 @@
     <Compile Include="../Dna.Framework.Strings.Tests/FailedChecks.cs" Link="FailedChecks.cs" />
   </ItemGroup>
 
-  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
-    <Compile Remove="UdpSocketTests.DotNet.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="../../production/framework/Dna.Framework.Network/Dna.Framework.Network.csproj" />
   </ItemGroup>

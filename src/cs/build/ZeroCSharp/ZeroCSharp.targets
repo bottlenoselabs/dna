@@ -17,6 +17,16 @@
     <Compile Include="$(MSBuildThisFileDirectory)Windows/*.cs" Visible="false" Condition=" ('$(_DnaIsGame)' == 'true' OR '$(NativeLib)' == 'Shared' OR '$(MSBuildProjectName)' == 'Dna.Testing.Runner') AND '$(ZeroTarget)' == 'win-x64' " />
   </ItemGroup>
 
+  <PropertyGroup>
+    <_DnaKeepsZeroLibrary Condition=" '$(_IsTests)' == 'true' OR $(MSBuildProjectName.StartsWith('Dna.Testing')) ">true</_DnaKeepsZeroLibrary>
+  </PropertyGroup>
+
+  <Target Name="_DnaLeaveOutZeroLibrary" BeforeTargets="ResolveAssemblyReferences" Condition=" '$(_DnaKeepsZeroLibrary)' != 'true' ">
+    <ItemGroup>
+      <Reference Remove="$(ZeroRefDir)BflatLib.dll" />
+    </ItemGroup>
+  </Target>
+
   <ItemDefinitionGroup>
     <ProjectReference>
       <UndefineProperties>IsPluginLibrary;IsEnabledProfiler</UndefineProperties>

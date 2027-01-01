@@ -371,6 +371,19 @@ public sealed class SystemAccessTests
     }
 
     [Fact]
+    public void GivenDnasSpanFunctions_WhenASystemCallsThem_ThenTheSystemDoesNotRunAlone()
+    {
+        const string functions = "namespace Dna; public static class SpanFunctions { public static int Find<T>(System.ReadOnlySpan<T> span, T value) { return span.Length; } }";
+        var reference = GetImage(CreateCompilation("bottlenoselabs.Dna.Framework.Spans", functions));
+        var emptyWithDotNet = References.Where(static x => x.Display!.EndsWith("bottlenoselabs.Dna.Framework.Spans.dll", StringComparison.Ordinal));
+        var system = CreateSystem("var place = Dna.SpanFunctions.Find(_numbers.AsSpan(), 1);", "private ArrayBounded<int> _numbers;");
+
+        var access = Read(CreateCompilation("Snippet", Types, system).RemoveReferences(emptyWithDotNet).AddReferences(reference));
+
+        Assert.Equal("UseMemory()", access);
+    }
+
+    [Fact]
     public void GivenASystemUsedAsSomethingElseFirst_WhenItIsAdded_ThenItsAccessIsKept()
     {
         const string first = "using bottlenoselabs.Dna.Framework; static class First { static bool Has(Entity entity) { return entity.Has<Game.Testing>(); } }";

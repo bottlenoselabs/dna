@@ -18,7 +18,7 @@ public static partial class Profiler
     private const int FrameNode = 0;
     private const int GameThread = 0;
 
-    private static readonly bool IsEnabledValue = !AppContext.TryGetSwitch(IsEnabledSwitch, out var isEnabled) || isEnabled;
+    private static readonly bool IsEnabledValue = FeatureSwitches.IsEnabledProfiler;
 
     private static ProfilerState* _state;
 

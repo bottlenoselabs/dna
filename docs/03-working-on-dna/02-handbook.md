@@ -159,7 +159,7 @@ How people and AI tools work on DNA.
 
 - **BUILD-3. Only tests, analyzers and generators use packages.** Projects reference each other by path and get their settings from `src/cs/build`. See [Build and CI](04-build-and-ci.md#projects-and-settings).
 
-- **BUILD-4. Games are built with Zero C#,** and the tests with .NET, from the same project files. `-p:IsZeroCSharp=false` builds a game with .NET. What Zero C# needs on top is in `build/ZeroCSharp`. See [Build and CI](04-build-and-ci.md#zero-c).
+- **BUILD-4. Games are built with Zero C#,** and the tests with .NET, from the same project files. `-p:IsZeroCSharp=false` builds a game with .NET. See [Build and CI](04-build-and-ci.md#zero-c).
 
 - **BUILD-5. Assets are cooked by Assetyard.** Building doesn't cook; publishing does, for the platform's graphics API. See [Build and CI](04-build-and-ci.md#assets).
 

@@ -39,6 +39,7 @@
     <ProjectReference Include="../../framework/Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Plugins/Dna.Framework.Plugins.csproj" />
+    <ProjectReference Include="../../framework/Dna.Framework.Spans/Dna.Framework.Spans.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Strings/Dna.Framework.Strings.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Text/Dna.Framework.Text.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Ui/Dna.Framework.Ui.csproj" />

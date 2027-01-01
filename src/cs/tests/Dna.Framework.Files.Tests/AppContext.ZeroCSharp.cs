@@ -3,10 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal static class AppContextExtensions
+internal static class AppContext
 {
-    extension(AppContext)
-    {
-        public static string BaseDirectory => Path.GetDirectoryName(Environment.ProcessPath)!;
-    }
+    public static string BaseDirectory => Path.GetDirectoryName(Environment.ProcessPath)!;
 }

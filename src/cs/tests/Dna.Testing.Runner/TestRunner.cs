@@ -6,7 +6,7 @@ namespace bottlenoselabs.Dna.Testing;
 internal sealed class TestRunner(string[] arguments)
 {
     private readonly string _filter = arguments.Length == 0 ? string.Empty : arguments[0];
-    private readonly bool _isCatching = !arguments.Contains("--no-catch");
+    private readonly bool _isCatching = !SpanExtensions.Contains<string>(arguments, "--no-catch");
     private int _passedCount;
     private int _failedCount;
     private int _skippedCount;

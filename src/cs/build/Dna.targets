@@ -1,6 +1,11 @@
 <Project>
 
     <ItemGroup>
+        <Compile Remove="**/*.DotNet.cs" Condition=" '$(IsZeroCSharp)' == 'true' " />
+        <Compile Remove="**/*.ZeroCSharp.cs" Condition=" '$(IsZeroCSharp)' != 'true' " />
+    </ItemGroup>
+
+    <ItemGroup>
         <CoreCompileCache Include="TreatWarningsAsErrors=$(TreatWarningsAsErrors)" />
     </ItemGroup>
 

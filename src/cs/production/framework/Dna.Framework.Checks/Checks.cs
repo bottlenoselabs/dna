@@ -10,7 +10,7 @@ public static class Checks
 {
     public const string IsEnabledSwitch = "bottlenoselabs.Dna.Framework.IsEnabledChecks";
 
-    private static readonly bool IsEnabledValue = !AppContext.TryGetSwitch(IsEnabledSwitch, out var isEnabled) || isEnabled;
+    private static readonly bool IsEnabledValue = FeatureSwitches.IsEnabledChecks;
 
     [FeatureSwitchDefinition(IsEnabledSwitch)]
     public static bool IsEnabled => IsEnabledValue;

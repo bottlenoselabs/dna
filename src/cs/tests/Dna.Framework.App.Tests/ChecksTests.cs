@@ -14,6 +14,7 @@ public sealed class ChecksTests
         Assert.True(isInTheGamesSettings);
         Assert.True(isEnabled);
         Assert.True(Checks.IsEnabled);
+        Assert.Equal(Checks.IsEnabledSwitch, FeatureSwitches.IsEnabledChecksName);
         Assert.Contains($"_DnaZeroFeature Include=\"{Checks.IsEnabledSwitch}=$(IsEnabledChecks)\"", targets, StringComparison.Ordinal);
     }
 }
