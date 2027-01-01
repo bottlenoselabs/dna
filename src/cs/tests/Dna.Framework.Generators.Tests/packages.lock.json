@@ -235,7 +235,8 @@
       "bottlenoselabs.Dna.Framework.Bytes": {
         "type": "Project",
         "dependencies": {
-          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Attributes": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Spans": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Checks": {
@@ -674,6 +675,7 @@
           "bottlenoselabs.Dna.Framework.Colors": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Display": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Files": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Network": "[1.0.0, )",

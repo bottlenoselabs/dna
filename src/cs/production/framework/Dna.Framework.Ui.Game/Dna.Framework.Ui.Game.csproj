@@ -21,6 +21,7 @@
     <ProjectReference Include="../Dna.Framework.Colors/Dna.Framework.Colors.csproj" />
     <ProjectReference Include="../Dna.Framework.Display/Dna.Framework.Display.csproj" />
     <ProjectReference Include="../Dna.Framework.Files/Dna.Framework.Files.csproj" />
+    <ProjectReference Include="../Dna.Framework.Logs/Dna.Framework.Logs.csproj" />
     <ProjectReference Include="../Dna.Framework.Maths/Dna.Framework.Maths.csproj" />
     <ProjectReference Include="../Dna.Framework.Memory/Dna.Framework.Memory.csproj" />
     <ProjectReference Include="../Dna.Framework.Network/Dna.Framework.Network.csproj" />
