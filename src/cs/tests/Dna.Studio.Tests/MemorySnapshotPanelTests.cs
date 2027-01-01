@@ -35,14 +35,16 @@ public sealed class MemorySnapshotPanelTests : IDisposable
     }
 
     [Fact]
-    public void GivenTwoSnapshots_WhenTheyAreTickedInTurn_ThenOnlyTheLastIsTicked()
+    public void GivenTwoSnapshots_WhenTheyAreTickedInTurn_ThenBothAreTicked()
     {
         Click(FirstCheckbox);
-        var first = _list.Ticked;
+        var first = (_list.TickedFirst, _list.TickedLast);
 
         Click(SecondCheckbox);
 
-        Assert.Equal((4, 5), (first, _list.Ticked));
+        Assert.Equal((4, 0), first);
+        Assert.Equal((4, 5), (_list.TickedFirst, _list.TickedLast));
+        Assert.Equal(MemorySnapshotComparisonState.Unreadable, _list.Comparison.State);
     }
 
     [Fact]
@@ -52,7 +54,18 @@ public sealed class MemorySnapshotPanelTests : IDisposable
 
         Click(FirstCheckbox);
 
-        Assert.Equal(0, _list.Ticked);
+        Assert.Equal(0, _list.TickedFirst);
+    }
+
+    [Fact]
+    public void GivenTwoTickedSnapshots_WhenTheSecondIsClickedAgain_ThenOnlyTheFirstIsTicked()
+    {
+        Click(FirstCheckbox);
+        Click(SecondCheckbox);
+
+        Click(SecondCheckbox);
+
+        Assert.Equal((4, 0), (_list.TickedFirst, _list.TickedLast));
     }
 
     private void ShowPanel()

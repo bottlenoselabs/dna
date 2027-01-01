@@ -29,7 +29,8 @@ internal static class MemorySnapshotListFunctions
         if (list.IsOfEarlierRun)
         {
             list.Snapshots.Clear();
-            list.Ticked = 0;
+            list.TickedFirst = 0;
+            list.TickedLast = 0;
             list.IsOfEarlierRun = false;
         }
 
@@ -37,17 +38,44 @@ internal static class MemorySnapshotListFunctions
         return true;
     }
 
-    public static int FindTicked(in MemorySnapshotList list)
+    public static int Find(in MemorySnapshotList list, long number)
     {
         for (var i = 0; i < list.Snapshots.Count; i++)
         {
-            if (list.Snapshots[i].Number == list.Ticked)
+            if (list.Snapshots[i].Number == number)
             {
                 return i;
             }
         }
 
         return -1;
+    }
+
+    public static void Tick(
+        ref MemorySnapshotList list,
+        long number,
+        bool isTicked)
+    {
+        if (!isTicked)
+        {
+            Untick(ref list, number);
+            return;
+        }
+
+        if (list.TickedFirst == 0)
+        {
+            list.TickedFirst = number;
+            return;
+        }
+
+        list.TickedFirst = list.TickedLast == 0 ? list.TickedFirst : list.TickedLast;
+        list.TickedLast = number;
+        var before = Find(list, Math.Min(list.TickedFirst, list.TickedLast));
+        var after = Find(list, Math.Max(list.TickedFirst, list.TickedLast));
+        MemorySnapshotComparisonFunctions.Compare(
+            ref list.Comparison,
+            list.Snapshots[before],
+            list.Snapshots[after]);
     }
 
     public static void WriteDifference(in MemorySnapshotList list, int index)
@@ -88,6 +116,18 @@ internal static class MemorySnapshotListFunctions
         }
     }
 
+    public static void AppendChange(StringBounded text, long bytes)
+    {
+        if (bytes == 0)
+        {
+            _ = text.Append("No change"u8);
+            return;
+        }
+
+        _ = text.Append(bytes > 0 ? "+"u8 : "-"u8);
+        GameMetricsFunctions.AppendBytes(text, Math.Abs(bytes));
+    }
+
     public static void AppendTime(StringBounded text, float seconds)
     {
         var whole = (long)seconds;
@@ -101,6 +141,17 @@ internal static class MemorySnapshotListFunctions
         }
     }
 
+    private static void Untick(ref MemorySnapshotList list, long number)
+    {
+        if (number != list.TickedFirst && number != list.TickedLast)
+        {
+            return;
+        }
+
+        list.TickedFirst = number == list.TickedFirst ? list.TickedLast : list.TickedFirst;
+        list.TickedLast = 0;
+    }
+
     private static void Add(ref MemorySnapshotList list, StringSpan path)
     {
         list.Problem.Clear();
@@ -111,6 +162,7 @@ internal static class MemorySnapshotListFunctions
         {
             if (list.Snapshots.Count > MemorySnapshotList.MaximumCount)
             {
+                Untick(ref list, list.Snapshots[0].Number);
                 list.Snapshots.RemoveAt(0);
             }
 

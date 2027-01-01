@@ -7,11 +7,11 @@ internal static class MemorySnapshotFileFunctions
 {
     private const int LinesCapacity = 4 * 1024;
 
+    public static ReadOnlySpan<byte> NoSource => "0"u8;
+
     private static ReadOnlySpan<byte> Kind => "dna memory snapshot"u8;
 
     private static ReadOnlySpan<byte> Version => "1"u8;
-
-    private static ReadOnlySpan<byte> NoSource => "0"u8;
 
     private static ReadOnlySpan<byte> End => "\nend\n"u8;
 
@@ -37,11 +37,16 @@ internal static class MemorySnapshotFileFunctions
             state = ReadLines(ref lines, ref snapshot, state);
         }
 
-        AddUp(ref snapshot);
-        var isInRange = snapshot is { Number: > 0, Used: >= 0, AllocationCount: >= 0 };
-        if (state == MemorySnapshotFileState.Read && (!isInRange || !HasEnd(file)))
+        Sort(snapshot.Rows.AsSpan());
+        if (state == MemorySnapshotFileState.Read && (snapshot.Number <= 0 || !HasEnd(file)))
         {
             state = MemorySnapshotFileState.NotWhole;
+        }
+
+        if (state == MemorySnapshotFileState.Read)
+        {
+            path.AsUtf8().CopyTo(snapshot.PathBytes);
+            snapshot.PathLength = path.Length;
         }
 
         lines.Destroy();
@@ -123,7 +128,7 @@ internal static class MemorySnapshotFileFunctions
                 IsMeasured = true
             };
             GameMetricsFunctions.SetInline(ref row.Name, fields);
-            AddRow(ref snapshot, row);
+            return TryAddRow(ref snapshot, row);
         }
 
         return true;
@@ -151,7 +156,25 @@ internal static class MemorySnapshotFileFunctions
                 AllocationCount = allocationCount
             };
             GameMetricsFunctions.SetInline(ref row.Name, fields);
-            AddRow(ref snapshot, row);
+            return TryAddRow(ref snapshot, row);
+        }
+
+        return true;
+    }
+
+    private static bool TryAddRow(ref MemorySnapshot snapshot, in MemorySnapshotRow added)
+    {
+        if (added.Used > long.MaxValue - snapshot.Used || added.AllocationCount > long.MaxValue - snapshot.AllocationCount)
+        {
+            return false;
+        }
+
+        if (added.Used > 0)
+        {
+            snapshot.Used += added.Used;
+            snapshot.MeasuredUsed += added.IsMeasured ? added.Used : 0;
+            snapshot.AllocationCount += added.AllocationCount;
+            AddRow(ref snapshot, added);
         }
 
         return true;
@@ -159,11 +182,6 @@ internal static class MemorySnapshotFileFunctions
 
     private static void AddRow(ref MemorySnapshot snapshot, in MemorySnapshotRow added)
     {
-        if (added.Used == 0)
-        {
-            return;
-        }
-
         foreach (ref var row in snapshot.Rows.AsSpan())
         {
             if (row.IsMeasured == added.IsMeasured && row.Name == added.Name)
@@ -214,13 +232,10 @@ internal static class MemorySnapshotFileFunctions
         row.AllocationCount += added.AllocationCount;
     }
 
-    private static void AddUp(ref MemorySnapshot snapshot)
+    private static void Sort(Span<MemorySnapshotRow> rows)
     {
-        var rows = snapshot.Rows.AsSpan();
         for (var i = 0; i < rows.Length; i++)
         {
-            snapshot.Used += rows[i].Used;
-            snapshot.AllocationCount += rows[i].AllocationCount;
             for (var n = i; n > 0 && rows[n].Used > rows[n - 1].Used; n--)
             {
                 (rows[n], rows[n - 1]) = (rows[n - 1], rows[n]);
