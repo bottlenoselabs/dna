@@ -16,7 +16,7 @@ internal static class WindowsGamepads
 
     private static readonly TimeSpan TimePerCheck = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / 2);
 
-    private static WindowsGamepadSlots _connected;
+    private static GamepadSlots _connected;
     private static int _nextSlotToCheck;
     private static long _checkedAt;
 
@@ -59,7 +59,7 @@ internal static class WindowsGamepads
         }
 
         var isTimeToCheck = TryChooseSlotToCheck(timestamp, out var slotToCheck);
-        for (var slot = 0; slot < WindowsGamepadSlots.Length; slot++)
+        for (var slot = 0; slot < GamepadSlots.Length; slot++)
         {
             var isToCheck = isTimeToCheck && slot == slotToCheck;
             if (!_connected[slot] && !isToCheck)
@@ -94,9 +94,9 @@ internal static class WindowsGamepads
         }
 
         _checkedAt = timestamp;
-        for (var i = 0; i < WindowsGamepadSlots.Length; i++)
+        for (var i = 0; i < GamepadSlots.Length; i++)
         {
-            slot = (_nextSlotToCheck + i) % WindowsGamepadSlots.Length;
+            slot = (_nextSlotToCheck + i) % GamepadSlots.Length;
             if (!_connected[slot])
             {
                 _nextSlotToCheck = slot + 1;

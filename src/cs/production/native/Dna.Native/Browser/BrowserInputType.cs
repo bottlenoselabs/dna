@@ -13,5 +13,5 @@ internal enum BrowserInputType
     MouseUp,
     MouseMove,
     MouseWheel,
-    ReleaseAll
+    ReleaseKeysAndMouseButtons
 }

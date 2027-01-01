@@ -151,6 +151,14 @@ internal static partial class Browser
     public static safe partial int IsWindowVisible();
 
     [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "isWindowFocused")]
+    public static safe partial int IsWindowFocused();
+
+    [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "readGamepads")]
+    public static unsafe partial void ReadGamepads(BrowserGamepad* gamepads, int count);
+
+    [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "takeInputEvent")]
     public static unsafe partial int TakeInputEvent(
         BrowserInputEvent* result,

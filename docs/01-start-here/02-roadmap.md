@@ -6,7 +6,7 @@ The lowest [level](01-getting-started.md#framework-and-engine) comes first, beca
 
 ## Now
 
-**Gamepads,** on a Mac and on Windows ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
+**Gamepads,** on a Mac, on Windows and in a browser ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
 
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then hot reload, performance and memory, entities ([#430](https://github.com/bottlenoselabs/dna/issues/430)), the map editor, the game's code and music.
 

@@ -448,7 +448,7 @@ jobs:
           CHROME_OPTIONS: "--enable-unsafe-webgpu --use-webgpu-adapter=swiftshader --enable-features=Vulkan --use-vulkan=swiftshader --use-angle=swiftshader"
         run: |
           dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/wasm/publish/Examples.Triangle/release triangle.png $CHROME_OPTIONS
-          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/wasm/publish/Games.ArenaOS/release arenaos.png --hold Enter,Digit2 $CHROME_OPTIONS
+          dotnet ./src/cs/production/tools/BrowserPlay/BrowserPlay.cs google-chrome artifacts/zero-cs/wasm/publish/Games.ArenaOS/release arenaos.png --hold Gamepad0,Digit2 $CHROME_OPTIONS
 
   ci-job:
     name: "CI"

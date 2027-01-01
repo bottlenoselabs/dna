@@ -30,6 +30,10 @@ public static partial class Input
         {
             AppleGamepads.Read(isFocused);
         }
+        else if (TargetPlatform.IsBrowser)
+        {
+            BrowserGamepads.Read(isFocused);
+        }
     }
 
     internal static void UpdateGamepad(int gamepad, in GamepadReading reading)

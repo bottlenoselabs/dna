@@ -4,6 +4,7 @@
 
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -17,6 +18,7 @@ const int FewestColors = 3;
 const int MostSecondsHeld = 10;
 const int MillisecondsBetweenImages = 500;
 const string HoldOption = "--hold";
+const string GamepadStart = "Gamepad";
 const string SafariEnter = "\uE007";
 const string SafariDriver = "safaridriver";
 const int MostSecondsForAnAnswer = 40;
@@ -28,7 +30,7 @@ const string StartedSafari = "Safari.app/Contents/MacOS/Safari .*--automation";
 
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable, or safaridriver> <published game's folder> <image.png> [--hold <keys, one after the other, such as Enter,KeyD>] [Chrome's options]");
+    Console.Error.WriteLine("Usage: dotnet BrowserPlay.cs <Chrome's executable, or safaridriver> <published game's folder> <image.png> [--hold <keys, one after the other, such as Enter,KeyD, or a gamepad's button by its number in a browser, such as Gamepad0>] [Chrome's options]");
     return 1;
 }
 
@@ -258,6 +260,12 @@ string Hold(string key, string imageBefore)
 
 void SendKey(bool isDown, string code)
 {
+    if (code.StartsWith(GamepadStart, StringComparison.Ordinal))
+    {
+        SendGamepadButton(isDown, code);
+        return;
+    }
+
     if (isSafari)
     {
         SendKeyToSafari(isDown, code);
@@ -271,6 +279,23 @@ void SendKey(bool isDown, string code)
         ["key"] = code
     };
     Call("Input.dispatchKeyEvent", parameters);
+}
+
+void SendGamepadButton(bool isDown, string code)
+{
+    if (!int.TryParse(code[GamepadStart.Length..], CultureInfo.InvariantCulture, out var button))
+    {
+        throw new InvalidOperationException($"BrowserPlay needs a gamepad button's number, such as Gamepad0, not {code}.");
+    }
+
+    Evaluate($$"""
+        (() => {
+          const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+          buttons[{{button}}] = { pressed: {{(isDown ? "true" : "false")}}, value: {{(isDown ? 1 : 0)}} }
+          navigator.getGamepads = () => [{ connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons }]
+          return true
+        })()
+        """);
 }
 
 void SendKeyToSafari(bool isDown, string code)

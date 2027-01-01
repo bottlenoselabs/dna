@@ -44,6 +44,7 @@ internal static class BrowserPage
     public static void DestroyWindow(Handle<WindowState> handle)
     {
         _ = Display.Windows.Remove(handle);
+        BrowserGamepads.Shutdown();
         Browser.CloseWindow();
     }
 
@@ -56,5 +57,6 @@ internal static class BrowserPage
         }
 
         state.IsVisible = Browser.IsWindowVisible() != 0;
+        state.IsFocused = Browser.IsWindowFocused() != 0;
     }
 }
