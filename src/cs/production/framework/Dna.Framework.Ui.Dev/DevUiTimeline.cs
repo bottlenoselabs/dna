@@ -12,9 +12,6 @@ internal struct DevUiTimeline
     public long CaughtFrame;
     public bool IsFocused;
     public bool HasHadAKeyDown;
-    public bool IsPauseSwitched;
-    public bool IsGamePaused;
-    public bool IsPausedByTimeline;
     public DevUiTimelineZoom Zoom;
     public int FirstShownWorker;
     public bool IsBlockSelected;

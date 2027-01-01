@@ -36,6 +36,7 @@ public static partial class DevUi
         state.ShownUiFrame = 0;
         state.IsLastKeyTaken = false;
         state.Menu = default;
+        state.Pause = default;
         state.Trap = default;
         SwitchTimeline(ref state, false);
         state.Timeline = default;
@@ -195,6 +196,11 @@ public static partial class DevUi
         Key key,
         bool isRepeated)
     {
+        if (key == Key.P && !isRepeated)
+        {
+            state.Pause.IsSwitched = !state.Pause.IsSwitched;
+        }
+
         if (state.Menu.IsShown)
         {
             if (!isRepeated)

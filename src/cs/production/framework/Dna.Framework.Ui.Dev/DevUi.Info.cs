@@ -164,7 +164,7 @@ public static partial class DevUi
         AddHint(ref position, "S"u8, "Slowest frame"u8);
         if (!Multiplayer.IsClient)
         {
-            AddHint(ref position, "P"u8, timeline.IsGamePaused ? "Resume"u8 : "Pause"u8);
+            AddPauseHint(ref position);
         }
 
         AddHint(ref position, "Esc"u8, "Back to game"u8);
@@ -183,6 +183,11 @@ public static partial class DevUi
             Size = new Vector2(layout.Window.Size.X - UiSizes.Space2, height)
         };
         Ui.PushClip(room);
+    }
+
+    private static void AddPauseHint(ref Vector2 position)
+    {
+        AddHint(ref position, "P"u8, State.Pause.IsGamePaused ? "Resume"u8 : "Pause"u8);
     }
 
     private static void AddHint(

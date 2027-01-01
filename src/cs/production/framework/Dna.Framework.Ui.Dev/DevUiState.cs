@@ -9,6 +9,7 @@ internal struct DevUiState
     public bool IsLastKeyTaken;
     public DevUiBar Bar;
     public DevUiMenu Menu;
+    public DevUiPause Pause;
     public DevUiTrap Trap;
     public DevUiTimeline Timeline;
     public DevUiTimelineLayout Layout;

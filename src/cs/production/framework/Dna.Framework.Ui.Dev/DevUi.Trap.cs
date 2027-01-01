@@ -37,8 +37,8 @@ public static partial class DevUi
 
         var isPausedByTrap = !clock.IsPaused && !Multiplayer.IsClient;
         clock.IsPaused |= isPausedByTrap;
-        timeline.IsPausedByTimeline |= isPausedByTrap;
-        timeline.IsPauseSwitched = false;
+        state.Pause.IsPausedByDevUi |= isPausedByTrap;
+        state.Pause.IsSwitched = false;
         timeline.IsFrameChosen = Multiplayer.IsClient;
         timeline.IsFocused = true;
         timeline.HasHadAKeyDown = false;
@@ -49,7 +49,7 @@ public static partial class DevUi
     private static bool IsTrapWaiting(in DevUiState state)
     {
         var isWanted = state.Trap.Rate != DevUiTrapRate.Off && !Multiplayer.IsRecordingOrReplaying;
-        return isWanted && !state.Menu.IsShown && !IsShownFrameHeld(state.Timeline);
+        return isWanted && !state.Menu.IsShown && !state.Pause.IsPausedByDevUi && !IsShownFrameHeld(state.Timeline);
     }
 
     private static bool IsSlow(long frameNumber, int frameRate)
@@ -91,7 +91,7 @@ public static partial class DevUi
         _ = state.Text.AppendFormat("Profile trap: frame {0} took "u8, layout.FrameNumber);
         AppendLength(ref state, layout.EndTicks - layout.StartTicks);
         _ = state.Text.AppendFormat(", below {0} FPS."u8, GetTrapFrameRate(State.Trap.Rate));
-        if (State.Timeline.IsGamePaused)
+        if (State.Pause.IsGamePaused)
         {
             _ = state.Text.Append(" The game is paused."u8);
         }

@@ -140,7 +140,7 @@ DevUi.Show(Ui.FreeArea);
 
 - **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline. It doesn't open while the player types in a text field.
 - **The profiler records while the timeline is open or the profile trap is on.** The open timeline has the keyboard and the mouse until you press Esc.
-- **P pauses the game's [clock](03-time.md),** and P again resumes it. Closing the timeline resumes a game that it paused.
+- **P pauses the game's [clock](03-time.md),** in the menu and in the timeline, and P again resumes it. When both are closed, a game that they paused resumes.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
 - **Next is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
