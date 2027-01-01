@@ -246,4 +246,17 @@ public static class Assert
     {
         throw new SkipException(reason);
     }
+
+    public static void SkipUnless(bool condition, string reason)
+    {
+        SkipWhen(!condition, reason);
+    }
+
+    public static void SkipWhen(bool condition, string reason)
+    {
+        if (condition)
+        {
+            Skip(reason);
+        }
+    }
 }

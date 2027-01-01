@@ -227,8 +227,9 @@ public sealed class AnimationTests : IDisposable
     [Fact]
     public void GivenALoopingClipJustAfterItsStart_WhenItPlaysBackwardPastIt_ThenItsPartKeepsAPose()
     {
+        const float justBeforeAStep = 0.24999999f;
         var character = CreateCharacter(AddClipWithKeysAtBothEnds());
-        character.Get<AnimationPlaying>().Seconds = MathF.BitDecrement(StepSeconds);
+        character.Get<AnimationPlaying>().Seconds = justBeforeAStep;
         character.Get<AnimationPlaying>().Speed = -1;
         var part = CreatePart(character, default(AnimationPart));
 
@@ -448,7 +449,11 @@ public sealed class AnimationTests : IDisposable
     {
         const int partCount = 40;
         var character = CreateCharacter(AddStillClip(0, new Vector2(8, 4)));
-        var parts = Enumerable.Range(0, partCount).Select(_ => CreatePart(character, default)).ToArray();
+        var parts = new Entity[partCount];
+        for (var i = 0; i < parts.Length; i++)
+        {
+            parts[i] = CreatePart(character, default);
+        }
 
         Animation.Pose(_world);
 

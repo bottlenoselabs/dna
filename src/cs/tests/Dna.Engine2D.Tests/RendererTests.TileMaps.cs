@@ -41,7 +41,7 @@ public sealed partial class RendererTests
         _ = _world.CreateEntity().Set(Transform.Create(BottomLeftOfTheImage)).Set(tileMap);
         Assert.All(Draw(), pixel => Assert.Equal(Red, pixel));
         _commandPool.Destroy();
-        _commandPool = Gpu.CreateCommandPool(64).Value;
+        _commandPool = DnaGpu.CreateCommandPool(64).Value;
 
         Assert.All(Draw(), pixel => Assert.Equal(Black, pixel));
     }

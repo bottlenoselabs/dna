@@ -15,10 +15,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Dna.Engine2D.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="../../framework/Dna.Framework.Assets/Dna.Framework.Assets.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Attributes/Dna.Framework.Attributes.csproj" />
     <ProjectReference Include="../../framework/Dna.Framework.Checks/Dna.Framework.Checks.csproj" />

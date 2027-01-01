@@ -574,7 +574,7 @@ public sealed class CollisionEntitiesTests : IDisposable
             if (isHit && isSame)
             {
                 hitCount++;
-                var entityIndex = Array.IndexOf(entities, hit.Entity);
+                var entityIndex = entities.AsSpan().IndexOf(hit.Entity);
                 var isOwnHit = entityIndex >= 0 && boxes[entityIndex].TryHitSegment(start, displacement, out var ownHit) && ownHit.Position == hit.Position && ownHit.Normal == hit.Normal;
                 isSame = isOwnHit;
             }

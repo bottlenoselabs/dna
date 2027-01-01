@@ -15,7 +15,7 @@ public sealed class TileMapTests : IDisposable
 
     public void Dispose()
     {
-        Gpu.Shutdown();
+        DnaGpu.Shutdown();
         Memory.Shutdown();
     }
 
@@ -194,7 +194,7 @@ public sealed class TileMapTests : IDisposable
 
     private void InitializeOrSkip()
     {
-        var initialized = Gpu.Initialize(default);
+        var initialized = DnaGpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
         var textureOptions = new GpuTextureOptions
@@ -203,6 +203,6 @@ public sealed class TileMapTests : IDisposable
             Height = 48,
             Format = GpuFormat.Rgba8Unorm
         };
-        _tileSet = Gpu.CreateTexture(textureOptions).Value;
+        _tileSet = DnaGpu.CreateTexture(textureOptions).Value;
     }
 }

@@ -24,15 +24,15 @@ public sealed class MapTests : IDisposable
     public MapTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var cookedFolder = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var cookedFolder = DotNetFile.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _damagedPath = Path.Combine(cookedFolder, "maps", _name);
-        _hills = System.IO.File.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
+        _hills = DotNetFile.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
     }
 
     public void Dispose()
     {
         Memory.Shutdown();
-        System.IO.File.Delete(_damagedPath);
+        DotNetFile.Delete(_damagedPath);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenACookedMapWithoutTilesOrEntitiesIsRead_ThenItIsEmpty()
     {
-        System.IO.File.WriteAllBytes(_damagedPath, CreateCooked(1, [], [0, 0]));
+        DotNetFile.WriteAllBytes(_damagedPath, CreateCooked(1, [], [0, 0]));
 
         var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
 
@@ -117,7 +117,7 @@ public sealed class MapTests : IDisposable
     [InlineData(EntitiesOffset + (2 * sizeof(int)))]
     public void WhenAMapHasAnotherTileOrEntity_ThenItsHashIsDifferent(int offset)
     {
-        var changed = _hills.ToArray();
+        var changed = _hills.AsSpan().ToArray();
         changed[offset] ^= 1;
 
         Assert.NotEqual(GetHash(_hills), GetHash(changed));
@@ -127,9 +127,9 @@ public sealed class MapTests : IDisposable
     public void WhenAMapHasAnotherShapeOrSize_ThenItsHashIsDifferent()
     {
         var hash = GetHash(_hills);
-        var withAnotherShape = _hills.ToArray();
+        var withAnotherShape = _hills.AsSpan().ToArray();
         withAnotherShape[HeaderBytes] = (byte)TileShape.GentleRisingRightLow;
-        var withAnotherSize = _hills.ToArray();
+        var withAnotherSize = _hills.AsSpan().ToArray();
         _hills.AsSpan(4, sizeof(int)).CopyTo(withAnotherSize.AsSpan(8));
         _hills.AsSpan(8, sizeof(int)).CopyTo(withAnotherSize.AsSpan(4));
 
@@ -266,12 +266,18 @@ public sealed class MapTests : IDisposable
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(8), rowCount);
         BinaryPrimitives.WriteInt32LittleEndian(header.AsSpan(12), shapes.Length);
         header.AsSpan(16).Clear();
-        return [.. header, .. shapes, .. tiles.SelectMany(BitConverter.GetBytes)];
+        var cells = new byte[tiles.Length * sizeof(ushort)];
+        for (var i = 0; i < tiles.Length; i++)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(cells.AsSpan(i * sizeof(ushort)), tiles[i]);
+        }
+
+        return [.. header, .. shapes, .. cells];
     }
 
     private ulong GetHash(byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(_damagedPath, bytes);
+        DotNetFile.WriteAllBytes(_damagedPath, bytes);
         var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
         var hash = map.GetHash();
         map.Destroy();
@@ -280,7 +286,7 @@ public sealed class MapTests : IDisposable
 
     private void AssertDamaged(byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(_damagedPath, bytes);
+        DotNetFile.WriteAllBytes(_damagedPath, bytes);
 
         var result = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}"));
 
