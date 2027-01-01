@@ -33,6 +33,12 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         Multiplayer.IsRecordingOrReplaying = false;
         DevUi.Shutdown();
         Ui.Shutdown();
+        SetJobsBudget(0, JobsLimit, 0);
+        SetBudget(
+            Memory.GpuBudget,
+            0,
+            1024 * Megabyte,
+            0);
         ProfiledFrames.Stop();
         Profiler.SetWorkerCount(Jobs.WorkerThreadCount);
         GpuDevice.Shutdown();

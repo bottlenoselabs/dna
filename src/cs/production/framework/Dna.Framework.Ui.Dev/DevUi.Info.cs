@@ -22,7 +22,7 @@ public static partial class DevUi
         AddRowLine(layout.Window, top);
         var textTop = UiSizes.Space1 + ((UiTextStyles.LabelLineHeight - UiTextStyles.LabelHeight) / 2);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + textTop);
-        PushRowClip(layout, top, layout.InfoHeight);
+        PushRowClip(layout.Window, top, layout.InfoHeight);
         if (State.TimeHistory.IsBlockSelected)
         {
             AddSelectedBlock(ref state, layout, position);
@@ -145,7 +145,7 @@ public static partial class DevUi
 
         var top = layout.Window.Position.Y + layout.Window.Size.Y - layout.HintsHeight;
         AddRowLine(layout.Window, top);
-        PushRowClip(layout, top, layout.HintsHeight);
+        PushRowClip(layout.Window, top, layout.HintsHeight);
         var position = new Vector2(layout.Window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
         AddHint(ref position, "Arrows"u8, "Move"u8);
         if (timeHistory.IsBlockSelected)
@@ -162,25 +162,19 @@ public static partial class DevUi
         };
         AddHint(ref position, "Z"u8, zoomText);
         AddHint(ref position, "S"u8, "Slowest frame"u8);
-        if (!Multiplayer.IsClient)
-        {
-            AddPauseHint(ref position);
-        }
-
-        AddHint(ref position, "Esc"u8, "Back to game"u8);
-        AddHint(ref position, "`"u8, "Close"u8);
+        AddViewHints(ref position);
         Ui.PopClip();
     }
 
     private static void PushRowClip(
-        in DevUiTimeHistoryLayout layout,
+        in UiRectangle window,
         float top,
         float height)
     {
         var room = new UiRectangle
         {
-            Position = new Vector2(layout.Window.Position.X, top),
-            Size = new Vector2(layout.Window.Size.X - UiSizes.Space2, height)
+            Position = new Vector2(window.Position.X, top),
+            Size = new Vector2(window.Size.X - UiSizes.Space2, height)
         };
         Ui.PushClip(room);
     }

@@ -38,8 +38,7 @@ public static partial class DevUi
         state.Menu = default;
         state.Pause = default;
         state.Trap = default;
-        SwitchTimeHistory(ref state, false);
-        state.TimeHistory = default;
+        SwitchView(ref state, DevUiView.None);
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
     }
@@ -67,9 +66,13 @@ public static partial class DevUi
         {
             ShowMenu(gameArea);
         }
-        else if (state.TimeHistory.IsShown)
+        else if (state.View == DevUiView.TimeHistory)
         {
             ShowTimeHistory(ref Ui.State, gameArea);
+        }
+        else if (state.View == DevUiView.MemoryBudgets)
+        {
+            ShowMemoryBudgets(ref Ui.State, gameArea);
         }
         else if (!state.Bar.IsHidden)
         {
@@ -153,7 +156,7 @@ public static partial class DevUi
         var isOpenOrClose = inputEvent.Key == Key.Grave && !isRepeated;
         if (isOpenOrClose && (hasInput || !Ui.IsTyping(ref Ui.State)))
         {
-            SwitchMenuOrTimeHistory(ref state);
+            SwitchMenuOrView(ref state);
             return true;
         }
 
@@ -172,15 +175,16 @@ public static partial class DevUi
 
     private static bool HasInput(in DevUiState state)
     {
-        return state.Menu.IsShown || state.TimeHistory.IsFocused;
+        return state.Menu.IsShown || state.IsViewFocused;
     }
 
-    private static void SwitchMenuOrTimeHistory(ref DevUiState state)
+    private static void SwitchMenuOrView(ref DevUiState state)
     {
-        if (state.TimeHistory.IsShown)
+        if (state.View != DevUiView.None)
         {
-            SwitchTimeHistory(ref state, false);
-            if (state.Trap.Rate != DevUiTrapRate.Off)
+            var isTrapRowWanted = state.View == DevUiView.TimeHistory && state.Trap.Rate != DevUiTrapRate.Off;
+            SwitchView(ref state, DevUiView.None);
+            if (isTrapRowWanted)
             {
                 ShowProfileInMenu(ref state.Menu, TrapRow);
             }
@@ -211,11 +215,7 @@ public static partial class DevUi
             return;
         }
 
-        state.TimeHistory.HasHadAKeyDown |= !isRepeated;
-        if (state.TimeHistory.HasHadAKeyDown)
-        {
-            HandleTimeHistoryKey(ref state.TimeHistory, key, isRepeated);
-        }
+        HandleViewKey(ref state, key, isRepeated);
     }
 
     private static void HandlePress(ref DevUiState state, in InputEvent inputEvent)
@@ -224,9 +224,13 @@ public static partial class DevUi
         {
             HandleMenuPress(ref state, inputEvent);
         }
-        else
+        else if (state.View == DevUiView.TimeHistory)
         {
             HandleTimeHistoryPress(ref state.TimeHistory, inputEvent);
+        }
+        else
+        {
+            HandleMemoryBudgetsPress(ref state.MemoryBudgets, inputEvent);
         }
     }
 }

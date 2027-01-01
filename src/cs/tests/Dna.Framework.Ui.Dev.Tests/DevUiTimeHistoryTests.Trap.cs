@@ -27,7 +27,7 @@ public sealed partial class DevUiTimeHistoryTests
         RunFrameWithTrap(milliseconds);
 
         Assert.Equal(isCaught, _clock.IsPaused);
-        Assert.Equal(isCaught, DevUi.State.TimeHistory.IsShown);
+        Assert.Equal(isCaught, DevUi.State.View == DevUiView.TimeHistory);
         Assert.Equal(isCaught, HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
     }
 
@@ -127,7 +127,7 @@ public sealed partial class DevUiTimeHistoryTests
         RunFrameWithTrap(Slow);
 
         Assert.True(_clock.IsPaused);
-        Assert.False(DevUi.State.TimeHistory.IsShown);
+        Assert.False(DevUi.State.View == DevUiView.TimeHistory);
         Assert.Contains("ProfiletrapBelow30FPSThegameispaused.", ReadText(), StringComparison.Ordinal);
     }
 
@@ -142,12 +142,12 @@ public sealed partial class DevUiTimeHistoryTests
 
         _ = Down(Key.Grave);
         RunFrameWithTrap(Slow);
-        var isRunning = !_clock.IsPaused && !DevUi.State.TimeHistory.IsShown;
+        var isRunning = !_clock.IsPaused && DevUi.State.View != DevUiView.TimeHistory;
         RunFrameWithTrap(Slow);
 
         Assert.True(isRunning);
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.TimeHistory.IsShown);
+        Assert.True(DevUi.State.View == DevUiView.TimeHistory);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed partial class DevUiTimeHistoryTests
         DevUi.Update(ref _clock);
 
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.TimeHistory.IsFocused);
+        Assert.True(DevUi.State.IsViewFocused);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed partial class DevUiTimeHistoryTests
         RunFrameWithTrap(Slow);
 
         Assert.False(_clock.IsPaused);
-        Assert.False(DevUi.State.TimeHistory.IsShown);
+        Assert.False(DevUi.State.View == DevUiView.TimeHistory);
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed partial class DevUiTimeHistoryTests
         DevUi.Update(ref _clock);
 
         Assert.Equal(caught, DevUi.State.TimeHistory.CaughtFrame);
-        Assert.False(DevUi.State.TimeHistory.IsFocused);
+        Assert.False(DevUi.State.IsViewFocused);
     }
 
     [Fact]
@@ -401,7 +401,7 @@ public sealed partial class DevUiTimeHistoryTests
 
         RunFrameWithTrap(Slow);
 
-        Assert.True(DevUi.State.TimeHistory.IsFocused);
+        Assert.True(DevUi.State.IsViewFocused);
         Assert.Equal(DevUiTimeHistoryZoom.Targets, DevUi.State.TimeHistory.Zoom);
         Assert.Contains("Profiletrap", ReadText(), StringComparison.Ordinal);
     }
@@ -488,7 +488,7 @@ public sealed partial class DevUiTimeHistoryTests
     {
         _ = Down(Key.Grave);
         _ = Down(Key.Enter);
-        _ = Down(Key.DownArrow);
+        _ = Down(Key.UpArrow);
         for (var change = 0; change < changes; change++)
         {
             _ = Down(Key.RightArrow);
