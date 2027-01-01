@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
+
 namespace bottlenoselabs.Dna.Framework;
 
 public static partial class Input
@@ -8,6 +10,18 @@ public static partial class Input
     internal const int MostGamepads = 4;
 
     private static ArrayFrozen<GamepadState> _gamepads;
+
+    internal static void ReadGamepads(bool isFocused)
+    {
+        if (TargetPlatform.IsWindows)
+        {
+            WindowsGamepads.Read(isFocused, Stopwatch.GetTimestamp());
+        }
+        else if (TargetPlatform.IsMacOS)
+        {
+            AppleGamepads.Read(isFocused);
+        }
+    }
 
     internal static void UpdateGamepad(int gamepad, in GamepadReading reading)
     {

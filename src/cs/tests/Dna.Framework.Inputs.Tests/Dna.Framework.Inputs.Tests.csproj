@@ -23,6 +23,11 @@
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' AND !$(ZeroTarget.StartsWith('osx-')) ">
+    <Compile Remove="AppleGamepadSlotsTests.cs" />
+    <Compile Remove="AppleGamepadsTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../production/framework/Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
   </ItemGroup>

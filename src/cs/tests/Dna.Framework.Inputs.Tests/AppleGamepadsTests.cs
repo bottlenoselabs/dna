@@ -15,7 +15,7 @@ public sealed partial class AppleGamepadsTests
 
     public AppleGamepadsTests()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "GameController is only on a Mac.");
+        Assert.SkipUnless(TargetPlatform.IsMacOS, "GameController is only on a Mac.");
         Assert.True(ObjectiveC.LoadFramework("/System/Library/Frameworks/GameController.framework/GameController"u8));
         _controller = ObjectiveC.Send(ObjectiveC.Class("GCController"u8), ObjectiveC.Selector("controllerWithExtendedGamepad"u8));
         _gamepad = ObjectiveC.Send(_controller, GamepadSelectors.ExtendedGamepad);
@@ -47,7 +47,7 @@ public sealed partial class AppleGamepadsTests
 
         AppleGamepads.ReadController(_controller, out var reading);
 
-        Assert.Equal([button], GetHeld(reading));
+        Assert.Equal([button], HeldButtons.Get(reading));
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed partial class AppleGamepadsTests
 
         AppleGamepads.ReadController(_controller, out var reading);
 
-        Assert.Equal([arrow], GetHeld(reading));
+        Assert.Equal([arrow], HeldButtons.Get(reading));
     }
 
     [Fact]
@@ -92,12 +92,6 @@ public sealed partial class AppleGamepadsTests
         return System.Text.Encoding.UTF8.GetBytes(name + '\0');
     }
 
-    private static GamepadButton[] GetHeld(in GamepadReading reading)
-    {
-        var buttons = reading.Buttons;
-        return [.. Enum.GetValues<GamepadButton>().Where(button => buttons.IsHeld((int)button))];
-    }
-
     private void SetPosition(
         nint selector,
         float x,
@@ -107,13 +101,13 @@ public sealed partial class AppleGamepadsTests
     }
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
-    private static partial void SetFloat(
+    private static safe partial void SetFloat(
         nint receiver,
         nint selector,
         float argument0);
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
-    private static partial void SetFloats(
+    private static safe partial void SetFloats(
         nint receiver,
         nint selector,
         float argument0,

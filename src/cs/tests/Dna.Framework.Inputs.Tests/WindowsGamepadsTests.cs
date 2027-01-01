@@ -8,8 +8,8 @@ using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Display))]
-public sealed unsafe class WindowsGamepadsTests : IDisposable
+[Collection(nameof(Checks))]
+public sealed class WindowsGamepadsTests : IDisposable
 {
     private static readonly XInputGamepad SouthPressed = new() { Buttons = XInputButtons.A };
 
@@ -54,8 +54,7 @@ public sealed unsafe class WindowsGamepadsTests : IDisposable
 
         WindowsGamepads.ReadGamepad(gamepad, out var reading);
 
-        var buttons = reading.Buttons;
-        Assert.Equal([button], Enum.GetValues<GamepadButton>().Where(other => buttons.IsHeld((int)other)));
+        Assert.Equal([button], HeldButtons.Get(reading));
     }
 
     [Fact]
@@ -196,7 +195,11 @@ public sealed unsafe class WindowsGamepadsTests : IDisposable
     [SupportedOSPlatform("windows")]
     public void GivenWindows_WhenGamepadsAreInitialized_ThenTheyCanBeRead()
     {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "XInput is only on Windows.");
+        if (!TargetPlatform.IsWindows)
+        {
+            Assert.Skip("XInput is only on Windows.");
+            return;
+        }
 
         WindowsGamepads.Initialize();
         WindowsGamepads.Read(true, Stopwatch.Frequency);
@@ -214,7 +217,11 @@ public sealed unsafe class WindowsGamepadsTests : IDisposable
             return NotConnected;
         }
 
-        *state = new XInputState { Gamepad = SouthPressed };
+        unsafe
+        {
+            *state = new XInputState { Gamepad = SouthPressed };
+        }
+
         return 0;
     }
 

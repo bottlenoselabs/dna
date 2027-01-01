@@ -487,7 +487,7 @@ public static class App
         PumpBrowserEvents();
         if (_hasWindow)
         {
-            Display.ReadGamepads();
+            Input.ReadGamepads(Display.Window.IsFocused);
         }
 
         record.InputEvents = Input.TakeEvents(GetStack(ref record));
