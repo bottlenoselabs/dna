@@ -135,6 +135,22 @@ public sealed class MultiplayerPacketTests : IDisposable
         Assert.Equal(firstMissingPiece, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(FirstMissingPieceStart)));
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData((MultiplayerTestGame.WorldBytes / MultiplayerRules.WorldPieceBytes) + 1)]
+    [InlineData(int.MaxValue)]
+    public void WhenAWorldHasNoSuchPiece_ThenItIsNotTaken(int piece)
+    {
+        var client = JoinAndPlay();
+        var world = CreateNextWorldPacket();
+        BinaryPrimitives.WriteInt32LittleEndian(world.Bytes.AsSpan(WorldPieceStart), piece);
+
+        client.Receive([world], _match.Now);
+        client.Send(_match.Network, _match.Now);
+
+        Assert.Equal(0, BinaryPrimitives.ReadInt32LittleEndian(GetLastInputs(client).Bytes.AsSpan(FirstMissingPieceStart)));
+    }
+
     [Fact]
     public void GivenAWorldThatIsLoading_WhenAPieceSaysThatItHasAnotherSize_ThenThePieceIsStillMissing()
     {
