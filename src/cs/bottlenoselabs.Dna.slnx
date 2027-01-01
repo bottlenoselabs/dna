@@ -5,6 +5,7 @@
     <Project Path="benchmarks/Storage/Benchmarks.Storage.csproj" />
   </Folder>
   <Folder Name="/examples/">
+    <Project Path="examples/Inputs/Examples.Inputs.csproj" />
     <Project Path="examples/Shapes/Examples.Shapes.csproj" />
     <Project Path="examples/Swarm/Examples.Swarm.csproj" />
     <Project Path="examples/Triangle/Examples.Triangle.csproj" />
