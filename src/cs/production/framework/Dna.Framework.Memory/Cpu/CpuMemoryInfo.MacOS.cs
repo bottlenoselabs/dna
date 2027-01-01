@@ -10,6 +10,20 @@ public partial struct CpuMemoryInfo
     private const int HostVmInfo64 = 4;
 
     [SupportedOSPlatform("macos")]
+    private static long GetSysctlNumber(ReadOnlySpan<byte> name)
+    {
+        long value = 0;
+        var size = (nuint)sizeof(long);
+        fixed (byte* nameBytes = name)
+        {
+            unsafe
+            {
+                return MacOS.ReadSystemValue(nameBytes, &value, &size, null, 0) == 0 ? value : 0;
+            }
+        }
+    }
+
+    [SupportedOSPlatform("macos")]
     private readonly long GetAvailableRamOnMacOS()
     {
         VmStatistics64 statistics;
