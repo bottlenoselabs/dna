@@ -14,9 +14,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Metal/**" Condition=" '$(_DnaGpuApi)' != 'Metal' " />
-    <Compile Remove="Vulkan/**" Condition=" '$(_DnaGpuApi)' != 'Vulkan' " />
-    <Compile Remove="WebGpu/**" Condition=" '$(_DnaGpuApi)' != 'WebGpu' " />
+    <Compile Remove="Api/Metal/**" Condition=" '$(_DnaGpuApi)' != 'Metal' " />
+    <Compile Remove="Api/Vulkan/**" Condition=" '$(_DnaGpuApi)' != 'Vulkan' " />
+    <Compile Remove="Api/WebGpu/**" Condition=" '$(_DnaGpuApi)' != 'WebGpu' " />
   </ItemGroup>
 
   <ItemGroup>
