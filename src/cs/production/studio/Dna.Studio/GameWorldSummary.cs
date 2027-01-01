@@ -12,5 +12,4 @@ internal struct GameWorldSummary
     public int EntityCount;
     public int NameOffset;
     public int NameLength;
-    public bool IsClient;
 }

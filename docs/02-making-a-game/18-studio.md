@@ -47,7 +47,9 @@ The **Performance**, **Memory** and **Snapshots** tabs sit next to **Diagnostics
 
 ## Entities
 
-The **Entities** tab sits next to **Recordings** at the left of DNA Studio. While it is visible and a game started with **Play** is running, DNA Studio inspects the game's worlds, systems, singletons, tables, and paged entities, and can destroy entities when the game isn't a multiplayer client.
+The **Entities** tab sits next to **Recordings** at the left of DNA Studio. While it is visible and a game started with **Play** is running, DNA Studio inspects the game's worlds, systems, singletons, tables, and paged entities, and can destroy an entity.
+
+It can't destroy one that [the game keeps](12-entities.md#making-and-changing-entities), or any in a multiplayer client or while the game records or replays.
 
 ## Recording and replaying
 

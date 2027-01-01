@@ -118,6 +118,7 @@
     <Project Path="tests/Dna.Framework.Ui.Game.Tests/Dna.Framework.Ui.Game.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Ui.Tests/Dna.Framework.Ui.Tests.csproj" />
     <Project Path="tests/Dna.Native.Tests/Dna.Native.Tests.csproj" />
+    <Project Path="tests/Dna.Studio.Plugin.Tests/Dna.Studio.Plugin.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Tests/Dna.Studio.Tests.csproj" />
     <Project Path="tests/Dna.Studio.Widgets.Tests/Dna.Studio.Widgets.Tests.csproj" />
     <Project Path="tests/Dna.Testing.Generators/Dna.Testing.Generators.csproj" />

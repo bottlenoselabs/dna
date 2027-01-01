@@ -28,7 +28,7 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
         string[] lines =
         [
             "ent worlds begin",
-            "ent world\t0\t1\t1\t1\t2\t0\tGame",
+            "ent world\t0\t1\t1\t1\t2\tGame",
             "ent sys\t0\t0\tMoveSystem",
             "ent sing\t0\t3\tGameClock",
             "ent table\t0\t0\t2\tPosition, Velocity",
@@ -60,10 +60,10 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
         string[] lines =
         [
             "ent page begin\t0\t0\t2",
-            "ent row\t4\t1\t1\t3",
-            "ent row\t5\t2\t0\t1",
+            "ent row\t4\t1\t1\t3\t1",
+            "ent row\t5\t2\t0\t1\t0",
             "ent page end",
-            "ent inspect begin\t0\tentity\t4\t1",
+            "ent inspect begin\t0\tentity\t4\t1\t1",
             "ent comp\t1\t0\t0\t-1\tPosition",
             "ent field\tX\t12.50",
             "ent field\tY\t-4.00",
@@ -82,6 +82,9 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
         Assert.Equal(4, _entities.PageEntities[0].Slot);
         Assert.True(_entities.PageEntities[0].IsAlive);
         Assert.False(_entities.PageEntities[1].IsAlive);
+        Assert.True(_entities.PageEntities[0].CanDestroy);
+        Assert.False(_entities.PageEntities[1].CanDestroy);
+        Assert.True(_entities.CanDestroySelection);
 
         Assert.Equal(3, _entities.InspectedComponents.Count);
         Assert.Equal(2, _entities.InspectedComponents[0].FieldCount);
@@ -91,6 +94,20 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
 
         Assert.Equal("X", Encoding.UTF8.GetString(GameEntitiesFunctions.GetInspectText(_entities, _entities.InspectedFields[0].NameOffset, _entities.InspectedFields[0].NameLength).AsUtf8()));
         Assert.Equal("12.50", Encoding.UTF8.GetString(GameEntitiesFunctions.GetInspectText(_entities, _entities.InspectedFields[0].ValueOffset, _entities.InspectedFields[0].ValueLength).AsUtf8()));
+    }
+
+    [Fact]
+    public void GivenAnEntityThatCanBeDestroyed_WhenAnotherIsSelected_ThenItCannotUntilTheGameSaysSo()
+    {
+        Assert.True(GameEntitiesFunctions.TryReadLine(ref _entities, "ent inspect begin\t0\tentity\t4\t1\t1"u8));
+
+        GameEntitiesFunctions.SelectEntity(
+            ref _entities,
+            0,
+            5,
+            1);
+
+        Assert.False(_entities.CanDestroySelection);
     }
 
     [Fact]

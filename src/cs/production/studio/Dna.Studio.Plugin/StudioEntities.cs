@@ -87,11 +87,10 @@ internal static class StudioEntities
             world.SystemCount,
             singletonCount);
         _ = line.AppendFormat(
-            "\t{0}\t{1}\t{2}"u8,
+            "\t{0}\t{1}\t{2}\n"u8,
             tableCount,
             entityCount,
-            Multiplayer.IsClient ? 1 : 0);
-        _ = line.AppendFormat("\t{0}\n"u8, world.Name);
+            world.Name);
         WriteLine(line.AsUtf8());
         line.Destroy();
 
@@ -207,11 +206,15 @@ internal static class StudioEntities
             }
 
             var componentCount = CountComponents(table);
+            var canDestroy = CanDestroy(table);
             var start = Math.Max(0, clampedFirst - skipped);
             for (var i = start; i < entities.Length && sent < maxCount; i++)
             {
                 var entity = entities[i];
-                SendEntityRow(entity, componentCount);
+                SendEntityRow(
+                    entity,
+                    componentCount,
+                    canDestroy);
                 sent++;
             }
 
@@ -221,7 +224,10 @@ internal static class StudioEntities
         WriteLine("ent page end\n"u8);
     }
 
-    private static void SendEntityRow(Entity entity, int componentCount)
+    private static void SendEntityRow(
+        Entity entity,
+        int componentCount,
+        bool canDestroy)
     {
         var line = Memory.LocalStack.CreateStringBounded(LineCapacity);
         _ = line.AppendFormat(
@@ -229,7 +235,7 @@ internal static class StudioEntities
             entity.Slot,
             entity.Generation,
             entity.IsAlive ? 1 : 0);
-        _ = line.AppendFormat("\t{0}\n"u8, componentCount);
+        _ = line.AppendFormat("\t{0}\t{1}\n"u8, componentCount, canDestroy ? 1 : 0);
         WriteLine(line.AsUtf8());
         line.Destroy();
     }
@@ -253,10 +259,11 @@ internal static class StudioEntities
 
         var line = Memory.LocalStack.CreateStringBounded(LineCapacity);
         _ = line.AppendFormat(
-            "\nent inspect begin\t{0}\tentity\t{1}\t{2}\n"u8,
+            "\nent inspect begin\t{0}\tentity\t{1}\t{2}"u8,
             worldIndex,
             slot,
             generation);
+        _ = line.AppendFormat("\t{0}\n"u8, CanDestroy(table) ? 1 : 0);
         WriteLine(line.AsUtf8());
         line.Destroy();
 
@@ -323,8 +330,7 @@ internal static class StudioEntities
 
     private static void HandleDestroy(ReadOnlySpan<byte> fields)
     {
-        if (Multiplayer.IsClient
-            || !TryReadInt(TakeField(ref fields), out var worldIndex)
+        if (!TryReadInt(TakeField(ref fields), out var worldIndex)
             || !TryReadInt(TakeField(ref fields), out var slot)
             || !TryReadUInt(TakeField(ref fields), out var generation)
             || !TryGetWorld(worldIndex, out var world))
@@ -333,10 +339,15 @@ internal static class StudioEntities
         }
 
         var entity = FindEntity(world, slot, generation);
-        if (!entity.IsNone)
+        if (world.TryGetRow(entity, out var table, out _) && CanDestroy(table))
         {
             entity.Destroy();
         }
+    }
+
+    private static bool CanDestroy(in EntityTable table)
+    {
+        return !Multiplayer.IsClient && !App.IsRecordingOrReplaying && !table.IsKept;
     }
 
     private static void SendEmptyInspect(

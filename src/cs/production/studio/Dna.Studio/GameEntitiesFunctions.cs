@@ -53,6 +53,7 @@ internal static class GameEntitiesFunctions
         entities.SelectedSingleton = -1;
         entities.SelectionKind = GameEntitiesSelectionKind.None;
         entities.IsMissingSelection = false;
+        entities.CanDestroySelection = false;
         entities.HasWorlds = false;
         entities.IsWaiting = false;
         entities.NextPollTime = default;
@@ -145,6 +146,7 @@ internal static class GameEntitiesFunctions
         entities.SelectedSingleton = -1;
         entities.SelectionKind = GameEntitiesSelectionKind.Entity;
         entities.IsMissingSelection = false;
+        entities.CanDestroySelection = false;
         entities.NextPollTime = default;
     }
 
@@ -159,6 +161,7 @@ internal static class GameEntitiesFunctions
         entities.SelectedGeneration = 0;
         entities.SelectionKind = GameEntitiesSelectionKind.Singleton;
         entities.IsMissingSelection = false;
+        entities.CanDestroySelection = false;
         entities.NextPollTime = default;
     }
 
@@ -170,6 +173,7 @@ internal static class GameEntitiesFunctions
         entities.SelectedSingleton = -1;
         entities.SelectionKind = GameEntitiesSelectionKind.None;
         entities.IsMissingSelection = false;
+        entities.CanDestroySelection = false;
         entities.InspectedComponents.Clear();
         entities.InspectedFields.Clear();
         entities.InspectText.Clear();
@@ -306,11 +310,6 @@ internal static class GameEntitiesFunctions
         _ = TryReadInt(TakeField(ref fields), out world.SingletonCount);
         _ = TryReadInt(TakeField(ref fields), out world.TableCount);
         _ = TryReadInt(TakeField(ref fields), out world.EntityCount);
-        if (TryReadInt(TakeField(ref fields), out var isClient))
-        {
-            world.IsClient = isClient != 0;
-        }
-
         AppendText(
             entities.WorldText,
             fields,
@@ -374,6 +373,7 @@ internal static class GameEntitiesFunctions
         }
 
         _ = TryReadInt(TakeField(ref fields), out row.ComponentCount);
+        row.CanDestroy = TakeField(ref fields).SequenceEqual("1"u8);
     }
 
     private static void ReadInspectBegin(ref GameEntities entities, ReadOnlySpan<byte> fields)
@@ -384,6 +384,9 @@ internal static class GameEntitiesFunctions
         _ = TakeField(ref fields);
         var kind = TakeField(ref fields);
         entities.IsMissingSelection = kind.SequenceEqual("missing"u8);
+        _ = TakeField(ref fields);
+        _ = TakeField(ref fields);
+        entities.CanDestroySelection = TakeField(ref fields).SequenceEqual("1"u8);
     }
 
     private static void ReadComponent(ref GameEntities entities, ReadOnlySpan<byte> fields)

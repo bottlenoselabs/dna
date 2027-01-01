@@ -9,4 +9,5 @@ internal struct GameEntityRow
     public uint Generation;
     public int ComponentCount;
     public bool IsAlive;
+    public bool CanDestroy;
 }

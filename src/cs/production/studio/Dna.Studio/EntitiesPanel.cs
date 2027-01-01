@@ -47,10 +47,7 @@ internal static class EntitiesPanel
             Ui.PopId();
         }
 
-        ShowSelection(
-            ref entities,
-            run.Program,
-            worlds);
+        ShowSelection(ref entities, run.Program);
     }
 
     private static void ShowWorld(
@@ -273,7 +270,7 @@ internal static class EntitiesPanel
 
         if (StudioUi.BeginContextMenu())
         {
-            var destroyOptions = new StudioUiMenuItemOptions { IsDisabled = world.IsClient };
+            var destroyOptions = new StudioUiMenuItemOptions { IsDisabled = !row.CanDestroy };
             if (StudioUi.MenuItem("Destroy Entity"u8, destroyOptions))
             {
                 GameEntitiesFunctions.RequestDestroy(
@@ -291,10 +288,7 @@ internal static class EntitiesPanel
         label.Destroy();
     }
 
-    private static void ShowSelection(
-        ref GameEntities entities,
-        in ChildProgram program,
-        ReadOnlySpan<GameWorldSummary> worlds)
+    private static void ShowSelection(ref GameEntities entities, in ChildProgram program)
     {
         if (entities.SelectionKind == GameEntitiesSelectionKind.None)
         {
@@ -305,16 +299,6 @@ internal static class EntitiesPanel
         {
             GameEntitiesFunctions.ClearSelection(ref entities);
             return;
-        }
-
-        var isClient = false;
-        for (var i = 0; i < worlds.Length; i++)
-        {
-            if (worlds[i].WorldIndex == entities.SelectedWorldIndex)
-            {
-                isClient = worlds[i].IsClient;
-                break;
-            }
         }
 
         entities.Label.Clear();
@@ -334,7 +318,7 @@ internal static class EntitiesPanel
 
         if (entities.SelectionKind == GameEntitiesSelectionKind.Entity)
         {
-            var destroyOptions = new StudioUiButtonOptions { IsDisabled = isClient };
+            var destroyOptions = new StudioUiButtonOptions { IsDisabled = !entities.CanDestroySelection };
             if (StudioUi.Button(
                 "Destroy Entity"u8,
                 UiIcon.Delete,
