@@ -195,12 +195,19 @@ jobs:
         with:
           global-json-file: "global.json"
 
+      - name: "Cook the assets"
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs/tests/Dna.Engine2D.Tests --gpu-api None
+
       - name: "Test in Debug"
         timeout-minutes: 5
+        env:
+          DNA_TESTS_NO_GPU: "1"
         run: dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Debug -p:IsZeroCSharp=true
 
       - name: "Test in Release"
         timeout-minutes: 5
+        env:
+          DNA_TESTS_NO_GPU: "1"
         run: dotnet run --project ./src/cs/tests/Dna.Testing.Runner --configuration Release -p:IsZeroCSharp=true
 
       - name: "Crash on a fiber"

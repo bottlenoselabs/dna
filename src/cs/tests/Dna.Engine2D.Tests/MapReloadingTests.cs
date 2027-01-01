@@ -25,10 +25,10 @@ public sealed class MapReloadingTests : IDisposable
     public MapReloadingTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var cookedFolder = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var cookedFolder = DotNetFile.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "maps", _name);
-        _hills = System.IO.File.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
-        System.IO.File.WriteAllBytes(_cookedPath, _hills);
+        _hills = DotNetFile.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
+        DotNetFile.WriteAllBytes(_cookedPath, _hills);
         _world = World.Create("Maps"u8);
         Maps.Add(_world, Map.ReadFromFile(Encoding.UTF8.GetBytes($"maps/{_name}")).Value);
     }
@@ -38,7 +38,7 @@ public sealed class MapReloadingTests : IDisposable
         Maps.Destroy(_world);
         _world.Destroy();
         Memory.Shutdown();
-        System.IO.File.Delete(_cookedPath);
+        DotNetFile.Delete(_cookedPath);
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public sealed class MapReloadingTests : IDisposable
     {
         CookWithChange(CellsOffset);
         Assert.True(Maps.Reload(_world));
-        System.IO.File.WriteAllBytes(_cookedPath, _hills);
+        DotNetFile.WriteAllBytes(_cookedPath, _hills);
 
         Assert.False(Maps.Reload(_world));
     }
@@ -108,7 +108,7 @@ public sealed class MapReloadingTests : IDisposable
 
     private void CookWithChange(int offset)
     {
-        var changed = _hills.ToArray();
+        var changed = _hills.AsSpan().ToArray();
         changed[offset] ^= 1;
         Cook(changed);
     }
@@ -127,7 +127,7 @@ public sealed class MapReloadingTests : IDisposable
 
     private void Cook(byte[] map)
     {
-        System.IO.File.WriteAllBytes(_cookedPath, map);
+        DotNetFile.WriteAllBytes(_cookedPath, map);
         _world.Get<MapWatch>().AssetChangeCount = HotReload.AssetChangeCount - 1;
     }
 }

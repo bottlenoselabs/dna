@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 [Collection(nameof(Memory))]
@@ -41,14 +43,14 @@ public sealed class GlowRendererTests : IDisposable
     {
         _world.Destroy();
         _stack.Destroy();
-        if (Gpu.IsInitialized)
+        if (DnaGpu.IsInitialized)
         {
-            Gpu.WaitIdle();
+            DnaGpu.WaitIdle();
         }
 
         _glowRenderer.Destroy();
         _renderer.Destroy();
-        Gpu.Shutdown();
+        DnaGpu.Shutdown();
         Memory.Shutdown();
     }
 
@@ -127,7 +129,7 @@ public sealed class GlowRendererTests : IDisposable
 
         var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
         _commandPool.Destroy();
-        _commandPool = Gpu.CreateCommandPool(spriteBytes + RoomForAllButTheOrder).Value;
+        _commandPool = DnaGpu.CreateCommandPool(spriteBytes + RoomForAllButTheOrder).Value;
 
         Assert.All(Draw(), static pixel => Assert.Equal(Black, pixel));
     }
@@ -147,7 +149,7 @@ public sealed class GlowRendererTests : IDisposable
         var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
         var orderBytes = ManySprites * sizeof(uint);
         _commandPool.Destroy();
-        _commandPool = Gpu.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
+        _commandPool = DnaGpu.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
 
         AssertOnlyASquare(White, Draw());
     }
@@ -280,14 +282,14 @@ public sealed class GlowRendererTests : IDisposable
 
     private void InitializeOrSkip()
     {
-        Assert.SkipUnless(Gpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
-        var initialized = Gpu.Initialize(default);
+        Assert.SkipUnless(DnaGpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
+        var initialized = DnaGpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
-        _pixels = Gpu.CreateHeap(BytesPerPixel).Value;
-        _completion = Gpu.CreateTimeline().Value;
-        _commandPool = Gpu.CreateCommandPool().Value;
-        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _pixels = DnaGpu.CreateHeap(BytesPerPixel).Value;
+        _completion = DnaGpu.CreateTimeline().Value;
+        _commandPool = DnaGpu.CreateCommandPool().Value;
+        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         _renderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
         _glowRenderer = GlowRenderer.Create(GpuFormat.Rgba8Unorm).Value;
     }
@@ -301,7 +303,7 @@ public sealed class GlowRendererTests : IDisposable
             Height = 1,
             Format = GpuFormat.Rgba8Unorm
         };
-        var image = Gpu.CreateTexture(textureOptions).Value;
+        var image = DnaGpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_pixels, 0, image);
         Submit(commands);
@@ -358,7 +360,11 @@ public sealed class GlowRendererTests : IDisposable
         var bytes = new byte[Size * Size * BytesPerPixel];
         _target.ReadPixels(bytes);
         var pixels = new uint[Size * Size];
-        Buffer.BlockCopy(bytes, 0, pixels, 0, bytes.Length);
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(i * BytesPerPixel));
+        }
+
         return pixels;
     }
 
@@ -366,7 +372,7 @@ public sealed class GlowRendererTests : IDisposable
     {
         commands.End();
         _submitCount++;
-        Gpu.Submit(commands, _completion, _submitCount);
+        DnaGpu.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
         _stack.Clear();

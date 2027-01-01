@@ -243,7 +243,7 @@ public sealed class CollisionLevelTests : IDisposable
     [Fact]
     public void GivenABoxBesideACellsEdge_WhenAnotherBarelyPushesIntoIt_ThenItIsStillHit()
     {
-        var rightSide = MathF.BitDecrement(4);
+        const float rightSide = 3.9999998f;
         var halfSize = new Vector2(35.3f, 1);
         var touchingItsRightSide = new Vector2(rightSide + halfSize.X, 5);
         var boxes = CollisionLevel.Create([CreateBox(0, 0, rightSide, 10), CreateBox(100, 0, 101, 10)], 1).Value;

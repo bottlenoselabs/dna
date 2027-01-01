@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Platform' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Tools') " />
+    <Compile Include="$(MSBuildThisFileDirectory)*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Platform' OR ('$(_IsFrameworkPart)' != 'true' AND '$(MSBuildProjectName)' != 'Dna.Tools' AND '$(MSBuildProjectName)' != 'Dna.Engine2D.Tests') " />
     <Compile Remove="AssemblyAttributes.cs" Condition=" '$(_IsFrameworkPart)' == 'true' OR '$(_IsTests)' == 'true' " />
     <Compile Include="$(MSBuildThisFileDirectory)Native/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Native' " />
     <Compile Include="$(MSBuildThisFileDirectory)Platform/*.cs" Visible="false" Condition=" '$(MSBuildProjectName)' == 'Dna.Framework.Platform' " />

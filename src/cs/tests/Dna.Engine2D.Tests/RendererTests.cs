@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Engine2D.Tests;
 
 [Collection(nameof(Memory))]
@@ -42,13 +44,13 @@ public sealed partial class RendererTests : IDisposable
     {
         _world.Destroy();
         _stack.Destroy();
-        if (Gpu.IsInitialized)
+        if (DnaGpu.IsInitialized)
         {
-            Gpu.WaitIdle();
+            DnaGpu.WaitIdle();
         }
 
         _renderer.Destroy();
-        Gpu.Shutdown();
+        DnaGpu.Shutdown();
         Memory.Shutdown();
     }
 
@@ -410,7 +412,7 @@ public sealed partial class RendererTests : IDisposable
         InitializeOrSkip(default);
         var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size / 2, Size) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(sprite);
-        var secondTarget = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var secondTarget = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var secondRenderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
         var camera = new Camera { Size = new Vector2(Size) };
         var secondCamera = new Camera
@@ -451,7 +453,7 @@ public sealed partial class RendererTests : IDisposable
         var commands = _commandPool.Begin();
         for (var view = 0; view < targets.Length; view++)
         {
-            targets[view] = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+            targets[view] = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
             var camera = new Camera
             {
                 Position = new Vector2(view - 1, 0),
@@ -536,7 +538,7 @@ public sealed partial class RendererTests : IDisposable
         var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero)).Set(sprite);
         _commandPool.Destroy();
-        _commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
+        _commandPool = DnaGpu.CreateCommandPool(frameMemoryBytes).Value;
 
         Assert.All(Draw(), pixel => Assert.Equal(color, pixel));
     }
@@ -552,7 +554,7 @@ public sealed partial class RendererTests : IDisposable
         }
 
         _commandPool.Destroy();
-        _commandPool = Gpu.CreateCommandPool(1024).Value;
+        _commandPool = DnaGpu.CreateCommandPool(1024).Value;
 
         Assert.All(Draw(), pixel => Assert.Equal(Black, pixel));
     }
@@ -744,19 +746,19 @@ public sealed partial class RendererTests : IDisposable
 
     private static void InitializeGpuOrSkip()
     {
-        var initialized = Gpu.Initialize(default);
+        var initialized = DnaGpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
     }
 
     private void InitializeOrSkip(RendererOptions options)
     {
-        Assert.SkipUnless(Gpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
+        Assert.SkipUnless(DnaGpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
         InitializeGpuOrSkip();
-        _pixels = Gpu.CreateHeap(HeapSize).Value;
-        _completion = Gpu.CreateTimeline().Value;
-        _commandPool = Gpu.CreateCommandPool().Value;
-        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _pixels = DnaGpu.CreateHeap(HeapSize).Value;
+        _completion = DnaGpu.CreateTimeline().Value;
+        _commandPool = DnaGpu.CreateCommandPool().Value;
+        _target = DnaGpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         _renderer = Renderer.Create(GpuFormat.Rgba8Unorm, options).Value;
     }
 
@@ -791,14 +793,14 @@ public sealed partial class RendererTests : IDisposable
         int height,
         uint[] colors)
     {
-        colors.CopyTo(_pixels.GetSpan<uint>(_pixelsOffset, colors.Length));
+        colors.AsSpan().CopyTo(_pixels.GetSpan<uint>(_pixelsOffset, colors.Length));
         var textureOptions = new GpuTextureOptions
         {
             Width = width,
             Height = height,
             Format = GpuFormat.Rgba8Unorm
         };
-        var image = Gpu.CreateTexture(textureOptions).Value;
+        var image = DnaGpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_pixels, _pixelsOffset, image);
         Submit(commands);
@@ -817,7 +819,11 @@ public sealed partial class RendererTests : IDisposable
         var bytes = new byte[Size * Size * BytesPerPixel];
         target.ReadPixels(bytes);
         var pixels = new uint[Size * Size];
-        Buffer.BlockCopy(bytes, 0, pixels, 0, bytes.Length);
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            pixels[i] = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(i * BytesPerPixel));
+        }
+
         return pixels;
     }
 
@@ -886,7 +892,7 @@ public sealed partial class RendererTests : IDisposable
     {
         commands.End();
         _submitCount++;
-        Gpu.Submit(commands, _completion, _submitCount);
+        DnaGpu.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
         _stack.Clear();

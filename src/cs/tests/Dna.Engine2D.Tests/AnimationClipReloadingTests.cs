@@ -24,17 +24,17 @@ public sealed class AnimationClipReloadingTests : IDisposable
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
         Assert.True(Memory.LocalStack.IsAlive);
         _clips = AnimationClips.Create(MaximumClipCount);
-        var cookedFolder = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var cookedFolder = DotNetFile.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _cookedPath = Path.Combine(cookedFolder, "animation", _name);
-        _wave = System.IO.File.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
-        System.IO.File.WriteAllBytes(_cookedPath, _wave);
+        _wave = DotNetFile.ReadAllBytes(Path.Combine(cookedFolder, "animation", "wave.clip2d"));
+        DotNetFile.WriteAllBytes(_cookedPath, _wave);
     }
 
     public void Dispose()
     {
         _clips.Destroy();
         Memory.Shutdown();
-        System.IO.File.Delete(_cookedPath);
+        DotNetFile.Delete(_cookedPath);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public void GivenAClipThatCouldNotBeReloaded_WhenItIsReloadedAgain_ThenItsFileIsNotReadAgain()
     {
         var clip = AddClip();
-        System.IO.File.WriteAllText(_cookedPath, "Not a clip.");
+        DotNetFile.WriteAllText(_cookedPath, "Not a clip.");
         Assert.True(_clips.Reload(clip).IsError);
 
         var reloaded = _clips.Reload(clip);
@@ -128,7 +128,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public void GivenAClipWhoseFileIsDamaged_WhenItIsReloaded_ThenItStaysAsItWasUntilItIsCookedAgain()
     {
         var clip = AddClip();
-        System.IO.File.WriteAllText(_cookedPath, "Not a clip.");
+        DotNetFile.WriteAllText(_cookedPath, "Not a clip.");
 
         Assert.Equal(ErrorCode.FileDamaged, _clips.Reload(clip).Error.Code);
         AssertOffsetHalfway(clip, 2);
@@ -154,7 +154,7 @@ public sealed class AnimationClipReloadingTests : IDisposable
     public void GivenAClipOfAnotherVersion_WhenItIsAdded_ThenItsFileIsDamaged()
     {
         _wave[0]--;
-        System.IO.File.WriteAllBytes(_cookedPath, _wave);
+        DotNetFile.WriteAllBytes(_cookedPath, _wave);
 
         var added = _clips.AddFromFile(Encoding.UTF8.GetBytes("animation/" + _name));
 
@@ -211,6 +211,6 @@ public sealed class AnimationClipReloadingTests : IDisposable
     private void CookWithOffset(float offsetX)
     {
         BinaryPrimitives.WriteSingleLittleEndian(_wave.AsSpan(SecondKeysOffsetX), offsetX);
-        System.IO.File.WriteAllBytes(_cookedPath, _wave);
+        DotNetFile.WriteAllBytes(_cookedPath, _wave);
     }
 }
