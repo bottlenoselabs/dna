@@ -356,6 +356,20 @@ public sealed class ChatFunctionsTests
     }
 
     [Fact]
+    public void GivenAProgramThatStillWrites_WhenItsFolderIsDeleted_ThenTheFolderIsGone()
+    {
+        var claude = new FakeClaude("trap '' INT\n: > ready\ni=0\nwhile [ $i -lt 2000 ]; do i=$((i+1)); : > \"late $i\"; done\n");
+        var chat = CreateWithDraft("Hello");
+        ChatFunctions.Send(ref chat, claude.ProgramPath);
+        claude.WaitForFile("ready");
+        chat.Destroy();
+
+        claude.Dispose();
+
+        Assert.False(claude.HasFolder);
+    }
+
+    [Fact]
     public void GivenAProblem_WhenTheChatIsCleared_ThenThereIsNone()
     {
         var chat = CreateWithDraft("Hello");
