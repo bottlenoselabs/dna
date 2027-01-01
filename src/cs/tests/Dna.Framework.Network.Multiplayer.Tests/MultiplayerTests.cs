@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -38,7 +40,8 @@ public sealed class MultiplayerTests : IDisposable
         Assert.Equal(2, second.Client.Player);
         Assert.Equal(2, _match.Host.Host.ClientCount);
         var last = _match.Host.Steps[^1];
-        Assert.Equal([true, true, true, false], Enumerable.Range(0, 4).Select(last.IsPlaying));
+        bool[] arePlaying = [last.IsPlaying(0), last.IsPlaying(1), last.IsPlaying(2), last.IsPlaying(3)];
+        Assert.Equal<bool>([true, true, true, false], arePlaying);
         AssertSameStates(first);
         AssertSameStates(second);
         Assert.InRange(_match.Host.StepCount - first.StepCount, 0, 3);
@@ -127,8 +130,8 @@ public sealed class MultiplayerTests : IDisposable
         var before = _match.Host.Steps[^1];
         _match.Run(0.2);
 
-        Assert.Equal([Jump, 55], before.GetInput(1)[..2].ToArray());
-        Assert.Equal([0, 55], _match.Host.Steps[^1].GetInput(1)[..2].ToArray());
+        Assert.Equal<byte>([Jump, 55], before.GetInput(1)[..2].ToArray());
+        Assert.Equal<byte>([0, 55], _match.Host.Steps[^1].GetInput(1)[..2].ToArray());
     }
 
     [Fact]
@@ -150,7 +153,7 @@ public sealed class MultiplayerTests : IDisposable
     {
         var client = _match.Join(2);
         _match.Run(1);
-        var packet = _match.Network.Sent.Last(sent => sent.From == client.Address);
+        var packet = _match.Network.GetLastSent(sent => sent.From == client.Address);
 
         _match.Host.Receive([packet], TimeSpan.FromSeconds(7));
 
@@ -235,7 +238,7 @@ public sealed class MultiplayerTests : IDisposable
     {
         var client = _match.Join(2);
         client.Send(_match.Network, TimeSpan.Zero);
-        var join = _match.Network.Sent.Single();
+        var join = Assert.Single(_match.Network.Sent);
         _match.Network.Sent.Clear();
 
         _match.Host.Receive([join], TimeSpan.Zero);
@@ -389,12 +392,16 @@ public sealed class MultiplayerTests : IDisposable
         var first = _match.Join(2);
         _match.Run(1);
         var second = _match.Join(3);
-        var strangers = Enumerable.Range(10, strangerCount).Select(MultiplayerTestMatch.GetAddress).ToArray();
-        var join = _match.Network.Sent.First(sent => sent.From == first.Address);
+        var join = _match.Network.GetFirstSent(sent => sent.From == first.Address);
+        var flood = new MultiplayerTestPacket[strangerCount];
+        for (var i = 0; i < flood.Length; i++)
+        {
+            flood[i] = join with { From = MultiplayerTestMatch.GetAddress(10 + i) };
+        }
 
         for (var i = 0; i < 360; i++)
         {
-            _match.Host.Receive(strangers.Select(stranger => join with { From = stranger }), _match.Now);
+            _match.Host.Receive(flood, _match.Now);
             _match.RunFrame();
         }
 
@@ -443,10 +450,10 @@ public sealed class MultiplayerTests : IDisposable
         var client = _match.Join(2);
         client.WorldLength = smallWorldBytes;
         _match.Run(1);
-        var packet = _match.Network.Sent.First(static sent => sent.Bytes[4] == (byte)MultiplayerPacketType.World);
-        var bytes = packet.Bytes.ToArray();
+        var packet = _match.Network.GetFirstSent(static sent => sent.Bytes[4] == (byte)MultiplayerPacketType.World);
+        var bytes = packet.Bytes.AsSpan().ToArray();
         bytes[13]++;
-        _ = BitConverter.TryWriteBytes(bytes.AsSpan(stepStart), long.MaxValue);
+        BinaryPrimitives.WriteInt64LittleEndian(bytes.AsSpan(stepStart), long.MaxValue);
 
         client.Receive([packet with { Bytes = bytes }], _match.Now);
         client.Send(_match.Network, _match.Now);
@@ -519,7 +526,7 @@ public sealed class MultiplayerTests : IDisposable
         Assert.Equal(ErrorCode.OutOfRange, result.Error.Code);
     }
 
-    private static int CountPresses(List<MultiplayerStep> steps)
+    private static int CountPresses(List<MultiplayerTestStep> steps)
     {
         var count = 0;
         for (var i = 1; i < steps.Count; i++)
@@ -542,7 +549,7 @@ public sealed class MultiplayerTests : IDisposable
 
     private void AssertSameStates(MultiplayerTestGame client)
     {
-        Assert.NotEmpty(client.States);
-        Assert.All(client.States, state => Assert.Equal(_match.Host.States[state.Key], state.Value));
+        Assert.InRange(client.States.Count, 1, int.MaxValue);
+        _match.AssertHostHadStates(client.States);
     }
 }

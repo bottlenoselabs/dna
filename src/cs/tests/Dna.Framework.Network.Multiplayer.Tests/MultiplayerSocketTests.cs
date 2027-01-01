@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -53,7 +55,9 @@ public sealed class MultiplayerSocketTests : IDisposable
     private void Send(int number)
     {
         Assert.True(NetworkAddress.TryParse("127.0.0.1"u8, _socket.Port, out var address));
-        byte[] packet = [.. BitConverter.GetBytes(MultiplayerPacket.Format), .. BitConverter.GetBytes(number)];
+        var packet = new byte[sizeof(uint) + sizeof(int)];
+        BinaryPrimitives.WriteUInt32LittleEndian(packet, MultiplayerPacket.Format);
+        BinaryPrimitives.WriteInt32LittleEndian(packet.AsSpan(sizeof(uint)), number);
         Assert.False(_sender.Send(address, packet).IsError);
     }
 
@@ -61,7 +65,7 @@ public sealed class MultiplayerSocketTests : IDisposable
     {
         var packet = new byte[UdpSocket.MostPacketBytes];
         var isReceived = _socket.TryReceive(packet, out _, out _);
-        number = BitConverter.ToInt32(packet, sizeof(uint));
+        number = BinaryPrimitives.ReadInt32LittleEndian(packet.AsSpan(sizeof(uint)));
         return isReceived;
     }
 }

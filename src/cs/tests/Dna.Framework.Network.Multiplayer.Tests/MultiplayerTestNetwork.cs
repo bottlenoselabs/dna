@@ -34,9 +34,28 @@ internal sealed class MultiplayerTestNetwork
 
     public List<MultiplayerTestPacket> TakeArrived(NetworkAddress to, TimeSpan now)
     {
-        var arrived = _packets.Where(packet => packet.To == to && packet.ArrivesAt <= now).OrderBy(packet => packet.ArrivesAt).ToList();
-        _ = _packets.RemoveAll(arrived.Contains);
+        var arrived = new List<MultiplayerTestPacket>();
+        foreach (var packet in _packets)
+        {
+            if (packet.To == to && packet.ArrivesAt <= now)
+            {
+                var index = arrived.FindLastIndex(earlier => earlier.ArrivesAt <= packet.ArrivesAt) + 1;
+                arrived.Insert(index, packet);
+            }
+        }
+
+        _ = _packets.RemoveAll(packet => packet.To == to && packet.ArrivesAt <= now);
         return arrived;
+    }
+
+    public MultiplayerTestPacket GetFirstSent(Predicate<MultiplayerTestPacket> isMatch)
+    {
+        return Sent[Sent.FindIndex(isMatch)];
+    }
+
+    public MultiplayerTestPacket GetLastSent(Predicate<MultiplayerTestPacket> isMatch)
+    {
+        return Sent[Sent.FindLastIndex(isMatch)];
     }
 
     private void Send(

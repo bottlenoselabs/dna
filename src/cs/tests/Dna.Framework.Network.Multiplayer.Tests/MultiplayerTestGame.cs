@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal sealed class MultiplayerTestGame : IDisposable
@@ -68,9 +70,9 @@ internal sealed class MultiplayerTestGame : IDisposable
 
     public Dictionary<long, ulong> States { get; } = [];
 
-    public List<MultiplayerStep> Steps { get; } = [];
+    public List<MultiplayerTestStep> Steps { get; } = [];
 
-    public List<MultiplayerStep> NewSteps { get; } = [];
+    public List<MultiplayerTestStep> NewSteps { get; } = [];
 
     public int GuessedCount { get; private set; }
 
@@ -116,7 +118,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         }
         else if (!_isHost && _client.TryTakeWorld(out var world))
         {
-            State = BitConverter.ToUInt64(world);
+            State = BinaryPrimitives.ReadUInt64LittleEndian(world);
             Assert.True(world[sizeof(ulong)..].SequenceEqual(CreateWorld().AsSpan(sizeof(ulong))));
             WorldCount++;
         }
@@ -205,7 +207,7 @@ internal sealed class MultiplayerTestGame : IDisposable
         if (_isHost || _client.StepKind == MultiplayerStepKind.Confirmed)
         {
             GuessedCount = 0;
-            Steps.Add(step);
+            Steps.Add(new MultiplayerTestStep(step));
             States[StepCount] = State;
             return;
         }
@@ -213,14 +215,14 @@ internal sealed class MultiplayerTestGame : IDisposable
         GuessedCount++;
         if (_client.StepKind == MultiplayerStepKind.New)
         {
-            NewSteps.Add(step);
+            NewSteps.Add(new MultiplayerTestStep(step));
         }
     }
 
     private void SendWorld()
     {
         var world = CreateWorld();
-        _ = BitConverter.TryWriteBytes(world, State);
+        BinaryPrimitives.WriteUInt64LittleEndian(world, State);
         _host.SendWorld(world, State);
         WorldCount++;
     }

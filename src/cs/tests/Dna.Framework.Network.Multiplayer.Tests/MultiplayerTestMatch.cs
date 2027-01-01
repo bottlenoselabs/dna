@@ -54,11 +54,18 @@ internal sealed class MultiplayerTestMatch : IDisposable
     public void RunFrame()
     {
         Now += FrameTime;
-        foreach (var game in Clients.Prepend(Host))
+        RunFrame(Host);
+        foreach (var client in Clients)
         {
-            game.Receive(Network.TakeArrived(game.Address, Now), Now);
-            game.Play(FrameTime);
-            game.Send(Network, Now);
+            RunFrame(client);
+        }
+    }
+
+    public void AssertHostHadStates(Dictionary<long, ulong> states)
+    {
+        foreach (var state in states)
+        {
+            Assert.Equal(Host.States[state.Key], state.Value);
         }
     }
 
@@ -82,5 +89,12 @@ internal sealed class MultiplayerTestMatch : IDisposable
         };
         Assert.False(MultiplayerRules.Create(options, out var rules).IsError);
         return rules;
+    }
+
+    private void RunFrame(MultiplayerTestGame game)
+    {
+        game.Receive(Network.TakeArrived(game.Address, Now), Now);
+        game.Play(FrameTime);
+        game.Send(Network, Now);
     }
 }
