@@ -101,7 +101,7 @@ The mouse can't be hidden.
 
 ## Gamepads
 
-Up to four gamepads can be used on a Mac. On Windows and in a browser, they can't be yet ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
+Up to four gamepads can be used on a Mac and on Windows. Windows has only the ones that work with XInput, such as an Xbox controller. In a browser, they can't be used yet ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
 
 ```csharp
 case InputEventType.GamepadButtonDown when inputEvent.GamepadButton == GamepadButton.South:
