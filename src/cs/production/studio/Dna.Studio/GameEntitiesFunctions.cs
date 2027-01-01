@@ -33,6 +33,10 @@ internal static class GameEntitiesFunctions
 
     private static ReadOnlySpan<byte> FieldPrefix => "ent field\t"u8;
 
+    private static ReadOnlySpan<byte> SelectedNone => "ent selected"u8;
+
+    private static ReadOnlySpan<byte> SelectedPrefix => "ent selected\t"u8;
+
     public static void Reset(ref GameEntities entities)
     {
         entities.Worlds.Clear();
@@ -60,6 +64,8 @@ internal static class GameEntitiesFunctions
         entities.WasPageShown = false;
         entities.HasWorlds = false;
         entities.IsWaiting = false;
+        entities.IsSelectionUntold = false;
+        entities.IsSelectedInGame = false;
         entities.NextPollTime = default;
     }
 
@@ -70,6 +76,11 @@ internal static class GameEntitiesFunctions
         bool isPanelVisible,
         DateTime now)
     {
+        if (isRunning && entities.IsSelectionUntold)
+        {
+            TellSelection(ref entities, program);
+        }
+
         if (!isRunning || !isPanelVisible || entities.IsWaiting || now < entities.NextPollTime)
         {
             return;
@@ -110,6 +121,13 @@ internal static class GameEntitiesFunctions
         }
 
         request.Destroy();
+    }
+
+    public static bool TryTakeSelectedInGame(ref GameEntities entities)
+    {
+        var isSelected = entities.IsSelectedInGame;
+        entities.IsSelectedInGame = false;
+        return isSelected;
     }
 
     public static void RequestDestroy(
@@ -209,6 +227,7 @@ internal static class GameEntitiesFunctions
         entities.InspectedComponents.Clear();
         entities.InspectedFields.Clear();
         entities.InspectText.Clear();
+        entities.IsSelectionUntold = true;
     }
 
     public static bool TryReadLine(ref GameEntities entities, StringSpan line)
@@ -306,6 +325,18 @@ internal static class GameEntitiesFunctions
         if (utf8.StartsWith(FieldPrefix))
         {
             ReadField(ref entities, utf8[FieldPrefix.Length..]);
+            return true;
+        }
+
+        if (utf8.SequenceEqual(SelectedNone))
+        {
+            ReadSelectedNone(ref entities);
+            return true;
+        }
+
+        if (utf8.StartsWith(SelectedPrefix))
+        {
+            ReadSelected(ref entities, utf8[SelectedPrefix.Length..]);
             return true;
         }
 
@@ -495,6 +526,64 @@ internal static class GameEntitiesFunctions
             out field.ValueLength);
         ref var owner = ref entities.InspectedComponents[entities.InspectedComponents.Count - 1];
         owner.FieldCount++;
+    }
+
+    private static void ReadSelectedNone(ref GameEntities entities)
+    {
+        if (entities.IsSelectionUntold || entities.SelectionKind != GameEntitiesSelectionKind.Entity)
+        {
+            return;
+        }
+
+        ClearSelection(ref entities);
+        entities.IsSelectionUntold = false;
+    }
+
+    private static void ReadSelected(ref GameEntities entities, ReadOnlySpan<byte> fields)
+    {
+        if (entities.IsSelectionUntold
+            || !TryReadInt(TakeField(ref fields), out var worldIndex)
+            || !TryReadInt(TakeField(ref fields), out var slot)
+            || !TryReadLong(TakeField(ref fields), out var generation))
+        {
+            return;
+        }
+
+        var isShown = entities.SelectionKind == GameEntitiesSelectionKind.Entity
+            && entities.SelectedWorldIndex == worldIndex
+            && entities.SelectedSlot == slot
+            && entities.SelectedGeneration == generation;
+        if (!isShown)
+        {
+            SelectEntity(
+                ref entities,
+                worldIndex,
+                slot,
+                (uint)generation);
+        }
+
+        entities.IsSelectionUntold = false;
+        entities.IsSelectedInGame = true;
+    }
+
+    private static void TellSelection(ref GameEntities entities, in ChildProgram program)
+    {
+        var request = Memory.LocalStack.CreateStringBounded(RequestCapacity);
+        if (entities.SelectionKind == GameEntitiesSelectionKind.Entity)
+        {
+            _ = request.AppendFormat(
+                "select\t{0}\t{1}\t{2}\n"u8,
+                entities.SelectedWorldIndex,
+                entities.SelectedSlot,
+                entities.SelectedGeneration);
+        }
+        else
+        {
+            _ = request.Append("select\n"u8);
+        }
+
+        entities.IsSelectionUntold = program.WriteInput(request.AsUtf8()).IsError;
+        request.Destroy();
     }
 
     private static void AppendText(

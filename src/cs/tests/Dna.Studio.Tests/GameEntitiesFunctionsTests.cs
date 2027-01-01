@@ -1,8 +1,10 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Diagnostics;
 using System.Text;
 using bottlenoselabs.Dna.Framework.Tests;
+using bottlenoselabs.Dna.Tools;
 
 namespace bottlenoselabs.Dna.Studio.Tests;
 
@@ -206,6 +208,145 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
         GameEntitiesFunctions.ClearSelection(ref _entities);
         Assert.Equal(GameEntitiesSelectionKind.None, _entities.SelectionKind);
         Assert.False(_entities.IsMissingSelection);
+    }
+
+    [Fact]
+    public void WhenTheGameSelectsAnEntity_ThenItIsSelectedAndShownOnce()
+    {
+        Read("ent selected\t1\t7\t3");
+
+        Assert.Equal(GameEntitiesSelectionKind.Entity, _entities.SelectionKind);
+        Assert.Equal((1, 7, 3u), (_entities.SelectedWorldIndex, _entities.SelectedSlot, _entities.SelectedGeneration));
+        Assert.False(_entities.IsSelectionUntold);
+        Assert.True(GameEntitiesFunctions.TryTakeSelectedInGame(ref _entities));
+        Assert.False(GameEntitiesFunctions.TryTakeSelectedInGame(ref _entities));
+    }
+
+    [Fact]
+    public void GivenAnInspectedEntity_WhenTheGameSelectsItAgain_ThenWhatIsShownOfItStays()
+    {
+        Read("ent selected\t0\t4\t1", "ent inspect begin\t0\tentity\t4\t1\t1", "ent comp\t1\t0\t0\t-1\tPosition");
+
+        Read("ent selected\t0\t4\t1");
+
+        Assert.Equal(1, _entities.InspectedComponents.Count);
+    }
+
+    [Theory]
+    [InlineData(0, 4, 2)]
+    [InlineData(0, 5, 1)]
+    [InlineData(1, 4, 1)]
+    public void GivenASelectedEntity_WhenTheGameSelectsAnotherLikeIt_ThenThatOneIsSelected(
+        int worldIndex,
+        int slot,
+        uint generation)
+    {
+        Read("ent selected\t0\t4\t1");
+
+        Read($"ent selected\t{worldIndex}\t{slot}\t{generation}");
+
+        Assert.Equal((worldIndex, slot, generation), (_entities.SelectedWorldIndex, _entities.SelectedSlot, _entities.SelectedGeneration));
+    }
+
+    [Fact]
+    public void GivenASelection_WhenAnotherGameStarts_ThenItHasNothingToTell()
+    {
+        Read("ent selected\t0\t4\t1");
+        GameEntitiesFunctions.ClearSelection(ref _entities);
+
+        GameEntitiesFunctions.Reset(ref _entities);
+
+        Assert.False(_entities.IsSelectionUntold);
+        Assert.False(GameEntitiesFunctions.TryTakeSelectedInGame(ref _entities));
+    }
+
+    [Fact]
+    public void GivenASelectedEntity_WhenTheGameSelectsNone_ThenNoneIsSelected()
+    {
+        Read("ent selected\t0\t4\t1");
+
+        Read("ent selected");
+
+        Assert.Equal(GameEntitiesSelectionKind.None, _entities.SelectionKind);
+        Assert.False(_entities.IsSelectionUntold);
+    }
+
+    [Fact]
+    public void GivenASelectedSingleton_WhenTheGameSelectsNone_ThenTheSingletonStays()
+    {
+        GameEntitiesFunctions.SelectSingleton(ref _entities, 0, 3);
+        _entities.IsSelectionUntold = false;
+
+        Read("ent selected");
+
+        Assert.Equal(GameEntitiesSelectionKind.Singleton, _entities.SelectionKind);
+    }
+
+    [Fact]
+    public void GivenAHiddenPanel_WhenTheSelectionChanges_ThenTheGameIsToldEachOnce()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nread a; read b; echo \"$a,$b\""u8, options).Value;
+
+        GameEntitiesFunctions.SelectEntity(ref _entities, 1, 7, 3);
+        Update(program);
+        Update(program);
+        GameEntitiesFunctions.ClearSelection(ref _entities);
+        Update(program);
+
+        var output = ReadAll(program);
+        program.Destroy();
+        Assert.Equal("select\t1\t7\t3,select\n", output);
+    }
+
+    [Theory]
+    [InlineData("ent selected\t0\t4\t1")]
+    [InlineData("ent selected")]
+    public void GivenAChoiceTheGameWasNotToldOf_WhenAnOlderAnswerIsRead_ThenTheChoiceStays(string answer)
+    {
+        GameEntitiesFunctions.SelectEntity(ref _entities, 1, 7, 3);
+
+        Read(answer);
+
+        Assert.Equal((GameEntitiesSelectionKind.Entity, 7), (_entities.SelectionKind, _entities.SelectedSlot));
+        Assert.True(_entities.IsSelectionUntold);
+    }
+
+    [Fact]
+    public void GivenAGameThatCannotBeTold_WhenTheSelectionChanges_ThenItIsToldLater()
+    {
+        GameEntitiesFunctions.SelectEntity(ref _entities, 1, 7, 3);
+
+        Update(default);
+
+        Assert.True(_entities.IsSelectionUntold);
+    }
+
+    private static string ReadAll(ChildProgram program)
+    {
+        var start = Stopwatch.GetTimestamp();
+        var text = string.Empty;
+        var bytes = new byte[256];
+        while (!text.Contains('\n', StringComparison.Ordinal))
+        {
+            Assert.True(Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(30));
+            var length = program.ReadOutput(bytes, out _);
+            text += Encoding.UTF8.GetString(bytes, 0, length);
+            System.Threading.Thread.Sleep(1);
+        }
+
+        return text;
+    }
+
+    private void Update(in ChildProgram program)
+    {
+        GameEntitiesFunctions.Update(
+            ref _entities,
+            program,
+            true,
+            false,
+            default);
     }
 
     private void Read(params string[] lines)

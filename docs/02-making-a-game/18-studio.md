@@ -59,6 +59,21 @@ The **Entities** tab sits next to **Recordings** at the left of DNA Studio. Whil
 
 It can't destroy one that [the game keeps](12-entities.md#making-and-changing-entities), or any in a multiplayer client or while the game records or replays.
 
+Click something in the game's picture to select its entity, playing or paused, but not after **Take control**. The game outlines the one that's selected, there or in the tab. arenaOS can do this, and your game can too:
+
+```csharp
+if (StudioSelection.TryTakeClick(out var click))
+{
+    var position = camera.GetWorldPosition(click, imageSize);
+    StudioSelection.Select(world, Sprites.FindAt(world, position, camera, stepFraction));
+}
+
+if (Sprites.TryGetBounds(world, StudioSelection.Entity, camera, stepFraction, out var bounds))
+{
+    AddOutline(bounds);
+}
+```
+
 ## Recording and replaying
 
 Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:

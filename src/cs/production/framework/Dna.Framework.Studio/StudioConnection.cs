@@ -58,6 +58,7 @@ public static class StudioConnection
             _isAnswerDue |= TryObey(request, ref clock);
         }
 
+        _ = StudioSelection.ClearIfGone();
         StudioView.SendFinished();
         if (_isAnswerDue)
         {
@@ -124,6 +125,7 @@ public static class StudioConnection
         if (_requests.IsAlive)
         {
             DevUi.IsStartedByStudio = false;
+            StudioSelection.Clear();
         }
 
         _requests.Destroy();
@@ -145,6 +147,12 @@ public static class StudioConnection
         if (request.AsUtf8().StartsWith("free "u8))
         {
             StudioView.GiveBack(request.AsUtf8()["free "u8.Length..]);
+            return true;
+        }
+
+        if (request.AsUtf8().StartsWith("click "u8))
+        {
+            StudioSelection.ReadClick(request.AsUtf8()["click "u8.Length..]);
             return true;
         }
 

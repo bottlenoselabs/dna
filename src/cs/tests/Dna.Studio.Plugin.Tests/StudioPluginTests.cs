@@ -68,6 +68,49 @@ public sealed class StudioPluginTests : IDisposable
     }
 
     [Fact]
+    public void WhenAnEntityIsAskedToBeSelected_ThenTheGameHasItSelected()
+    {
+        _ = _world.CreateEntity().Set(default(TestPlace));
+        var entity = _world.CreateEntity().Set(default(TestPlace));
+
+        Assert.True(AskToSelect(entity));
+
+        Assert.Equal(entity, StudioSelection.Entity);
+    }
+
+    [Fact]
+    public void GivenASelectedEntity_WhenNoneIsAskedToBeSelected_ThenNoneIs()
+    {
+        Assert.True(AskToSelect(_world.CreateEntity().Set(default(TestPlace))));
+
+        Assert.True(StudioPlugin.Command("select"u8, default, out _));
+
+        Assert.True(StudioSelection.Entity.IsNone);
+    }
+
+    [Fact]
+    public void GivenASelectedEntity_WhenOneThatIsGoneIsAskedToBeSelected_ThenNoneIs()
+    {
+        var gone = _world.CreateEntity().Set(default(TestPlace));
+        Assert.True(AskToSelect(_world.CreateEntity().Set(default(TestPlace))));
+        gone.Destroy();
+
+        Assert.True(AskToSelect(gone));
+
+        Assert.True(StudioSelection.Entity.IsNone);
+    }
+
+    [Fact]
+    public void GivenASelectedEntity_WhenOneInAWorldThatIsGoneIsAskedToBeSelected_ThenNoneIs()
+    {
+        Assert.True(AskToSelect(_world.CreateEntity().Set(default(TestPlace))));
+
+        Assert.True(StudioPlugin.Command("select\t15\t1\t0"u8, default, out _));
+
+        Assert.True(StudioSelection.Entity.IsNone);
+    }
+
+    [Fact]
     public void WhenARequestIsNotForThePlugin_ThenItIsNotHandled()
     {
         Assert.False(StudioPlugin.Command("unknown"u8, default, out _));
@@ -76,6 +119,12 @@ public sealed class StudioPluginTests : IDisposable
     private static bool AskToDestroy(Entity entity)
     {
         var request = Encoding.UTF8.GetBytes($"destroy\t0\t{entity.Slot}\t{entity.Generation}");
+        return StudioPlugin.Command(request, default, out _);
+    }
+
+    private static bool AskToSelect(Entity entity)
+    {
+        var request = Encoding.UTF8.GetBytes($"select\t0\t{entity.Slot}\t{entity.Generation}");
         return StudioPlugin.Command(request, default, out _);
     }
 }

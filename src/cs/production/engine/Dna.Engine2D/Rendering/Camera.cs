@@ -55,6 +55,21 @@ public struct Camera
         var fractionFromMiddle = new Vector2(fractionFromTopLeft.X - middle, middle - fractionFromTopLeft.Y);
         return Position + (fractionFromMiddle * Size);
     }
+
+    public readonly Vector2 GetPositionInImage(Vector2 worldPosition, Vector2 imageSize)
+    {
+        if (Size.X <= 0 || Size.Y <= 0)
+        {
+            Checks.Fail("A Camera needs a Size above zero to find where something in the world is in its image."u8);
+            return imageSize / 2;
+        }
+
+        const float middle = 0.5f;
+        var fractionFromMiddle = (worldPosition - Position) / Size;
+        var fractionFromTopLeft = new Vector2(middle + fractionFromMiddle.X, middle - fractionFromMiddle.Y);
+        return fractionFromTopLeft * imageSize;
+    }
+
     public readonly Vector2 GetSoundVolume(Vector2 position)
     {
         if (Size.X <= 0 || Size.Y <= 0)

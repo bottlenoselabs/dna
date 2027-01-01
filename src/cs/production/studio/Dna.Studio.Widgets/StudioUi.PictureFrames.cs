@@ -55,6 +55,10 @@ public static partial class StudioUi
             pictureArea = FitPicture(area, picture.Width, picture.Height);
             Ui.AddImage(pictureArea, picture);
             action = ShowControlButton(frame.Position + new Vector2(controlLeft, 0), options.HasControl);
+            if (!options.HasControl && Ui.State.IsPressed && Ui.IsHovered(pictureArea))
+            {
+                action = StudioUiPictureAction.Click;
+            }
         }
         else if (ShowEmptyPicture(area, options))
         {

@@ -1185,6 +1185,22 @@ public sealed class WorldTests : IDisposable
         Assert.DoesNotContain("Listed second", GetListedNames());
     }
 
+    [Fact]
+    public void GivenTwoWorlds_WhenAnEntitysWorldIsLookedForInTheList_ThenItsIndexIsItsPlace()
+    {
+        var other = World.Create("Listed after"u8);
+        var entity = other.CreateEntity();
+        var index = GetListedNames().IndexOf("Listed after");
+
+        var isFound = WorldList.TryGetIndex(entity, out var foundIndex);
+        var isNoneFound = WorldList.TryGetIndex(default, out _);
+
+        other.Destroy();
+        Assert.Equal((true, index), (isFound, foundIndex));
+        Assert.False(isNoneFound);
+        Assert.False(WorldList.TryGetIndex(entity, out _));
+    }
+
     private static void AssertLoopFailed()
     {
         Assert.Contains("gained or lost entities while the loop went through it", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
