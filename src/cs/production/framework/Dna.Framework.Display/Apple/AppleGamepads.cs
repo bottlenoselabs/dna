@@ -126,6 +126,7 @@ internal static class AppleGamepads
             if (isGamepad && freeSlot >= 0 && FindSlot(controller) < 0)
             {
                 _slots[freeSlot] = Objects.Retain(controller);
+                Input.AddGamepad(freeSlot + 1);
             }
         }
     }

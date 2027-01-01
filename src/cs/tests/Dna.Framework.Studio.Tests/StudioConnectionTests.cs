@@ -32,6 +32,7 @@ public sealed class StudioConnectionTests : IDisposable
     [InlineData(InputEventType.GamepadButtonDown)]
     [InlineData(InputEventType.GamepadStickMove)]
     [InlineData(InputEventType.GamepadRemoved)]
+    [InlineData(InputEventType.GamepadAdded)]
     public void WhenStudioSendsAnEvent_ThenTheGameGetsTheSameOne(InputEventType type)
     {
         Assert.False(Input.Initialize().IsError);

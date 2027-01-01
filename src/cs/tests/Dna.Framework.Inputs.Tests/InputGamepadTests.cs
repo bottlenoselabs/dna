@@ -78,6 +78,20 @@ public sealed class InputGamepadTests : IDisposable
     }
 
     [Fact]
+    public void WhenAGamepadIsAdded_ThenTheGameGetsItsNumber()
+    {
+        var added = new InputEvent
+        {
+            Type = InputEventType.GamepadAdded,
+            Gamepad = 3
+        };
+
+        Push(added);
+
+        Assert.Equal([added], TakeEvents());
+    }
+
+    [Fact]
     public void GivenTwoGamepads_WhenOneIsRemoved_ThenOnlyItsButtonsAndSticksAreReleasedFirst()
     {
         Push(CreateButton(InputEventType.GamepadButtonDown, 1, GamepadButton.East));
@@ -172,6 +186,7 @@ public sealed class InputGamepadTests : IDisposable
 
     [Theory]
     [InlineData(InputEventType.GamepadButtonDown, 0, GamepadButton.South, GamepadStick.None, 0, "without its Gamepad,")]
+    [InlineData(InputEventType.GamepadAdded, 0, GamepadButton.None, GamepadStick.None, 0, "without its Gamepad,")]
     [InlineData(InputEventType.GamepadRemoved, 5, GamepadButton.None, GamepadStick.None, 0, "without its Gamepad,")]
     [InlineData(InputEventType.GamepadButtonUp, 1, GamepadButton.None, GamepadStick.None, 0, "without its GamepadButton")]
     [InlineData(InputEventType.GamepadButtonDown, 1, (GamepadButton)17, GamepadStick.None, 0, "without its GamepadButton")]
@@ -222,6 +237,7 @@ public sealed class InputGamepadTests : IDisposable
             RightTrigger = 1
         };
 
+        Input.AddGamepad(1);
         Input.UpdateGamepad(1, reading);
         Input.RemoveGamepad(1);
 

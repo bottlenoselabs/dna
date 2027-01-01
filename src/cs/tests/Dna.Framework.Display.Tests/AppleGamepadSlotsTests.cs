@@ -40,7 +40,8 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
         Read(controllers, true);
 
-        Assert.Equal([CreatePress(1), CreatePress(2), CreatePress(3), CreatePress(4)], TakeEvents());
+        InputEvent[] added = [CreateAdded(1), CreateAdded(2), CreateAdded(3), CreateAdded(4)];
+        Assert.Equal([.. added, CreatePress(1), CreatePress(2), CreatePress(3), CreatePress(4)], TakeEvents());
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
         Read([remote, CreatePressed()], true);
 
-        Assert.Equal([CreatePress(1)], TakeEvents());
+        Assert.Equal([CreateAdded(1), CreatePress(1)], TakeEvents());
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
         Read([second, CreatePressed()], true);
 
-        Assert.Equal([CreatePress(1)], TakeEvents());
+        Assert.Equal([CreateAdded(1), CreatePress(1)], TakeEvents());
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
         Read([CreatePressed()], false);
 
-        Assert.Equal([CreatePress(2)], TakeEvents());
+        Assert.Equal([CreatePress(2), CreateAdded(1)], TakeEvents());
     }
 
     private static void Read(nint[] controllers, bool isFocused)
@@ -141,11 +142,21 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
         };
     }
 
+    private static InputEvent CreateAdded(int gamepad)
+    {
+        return CreateChange(InputEventType.GamepadAdded, gamepad);
+    }
+
     private static InputEvent CreateRemoved(int gamepad)
+    {
+        return CreateChange(InputEventType.GamepadRemoved, gamepad);
+    }
+
+    private static InputEvent CreateChange(InputEventType type, int gamepad)
     {
         return new InputEvent
         {
-            Type = InputEventType.GamepadRemoved,
+            Type = type,
             Gamepad = gamepad
         };
     }

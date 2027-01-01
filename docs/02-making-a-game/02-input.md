@@ -48,6 +48,7 @@ Events come in the order they happened. Each one has the `MousePosition` at that
 | `TextCommand` | The player selects all, copies or cuts, while a text field has focus | `TextCommand`: `SelectAll`, `Copy` or `Cut` |
 | `GamepadButtonDown`, `GamepadButtonUp` | The player presses or releases a gamepad's button | `Gamepad`, `GamepadButton` |
 | `GamepadStickMove` | A gamepad's stick moves | `Gamepad`, `GamepadStick`, `StickPosition` |
+| `GamepadAdded` | A gamepad connects, or was already connected when the game started | `Gamepad` |
 | `GamepadRemoved` | A gamepad is unplugged or turned off | `Gamepad` |
 
 - `App.BeginFrame` gives the frame the events that came in since the last one, up to the moment that the game can start on it.

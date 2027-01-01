@@ -108,7 +108,7 @@ internal struct InputRecordingText
             InputEventType.MouseMove => inputEvent with { MouseMovement = reader.Read<Vector2>() },
             InputEventType.Text => inputEvent with { Character = (int)reader.ReadNumber() },
             InputEventType.TextCommand => inputEvent with { TextCommand = (InputTextCommand)reader.Read<byte>() },
-            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved => ReadGamepadEvent(ref reader, inputEvent),
+            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved or InputEventType.GamepadAdded => ReadGamepadEvent(ref reader, inputEvent),
             _ => inputEvent with { MouseWheel = reader.Read<Vector2>() }
         };
     }
@@ -118,7 +118,7 @@ internal struct InputRecordingText
         var gamepadEvent = inputEvent with { Gamepad = reader.Read<byte>() };
         switch (inputEvent.Type)
         {
-            case InputEventType.GamepadRemoved:
+            case InputEventType.GamepadRemoved or InputEventType.GamepadAdded:
                 return gamepadEvent;
             case InputEventType.GamepadStickMove:
                 var stick = (GamepadStick)reader.Read<byte>();

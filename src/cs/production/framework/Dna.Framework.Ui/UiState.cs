@@ -68,6 +68,7 @@ public struct UiState
     internal UiTabChange TabChangeSoon;
     internal uint ContextMenuKeyIdSoon;
     internal StringBounded TypedSoon;
+    internal int LastGamepad;
     internal bool IsLeftControlDown;
     internal bool IsRightControlDown;
     internal bool IsLeftSuperDown;
