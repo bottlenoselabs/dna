@@ -195,7 +195,7 @@ public sealed class MultiplayerRollbackTests : IDisposable
         while (heard.Count == 0 && Stopwatch.GetElapsedTime(start).TotalSeconds < MostSecondsToArrive)
         {
             _ = PlayClient(TimeSpan.Zero);
-            heard.AddRange(TakeSounds().Where(sound => sound == _soundOfHost.Handle));
+            heard.AddRange(TakeSounds().FindAll(sound => sound == _soundOfHost.Handle));
         }
 
         Assert.NotEmpty(heard);

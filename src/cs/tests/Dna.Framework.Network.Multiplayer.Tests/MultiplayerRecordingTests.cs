@@ -43,7 +43,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Assert.DoesNotContain(LogMessages.Messages, static message => message.Contains("never given back", StringComparison.Ordinal));
         Jobs.Shutdown();
         LogMessages.Release();
-        System.IO.File.Delete(_path);
+        DotNetFile.Delete(_path);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     {
         _ = RecordHost();
 
-        var text = System.IO.File.ReadAllText(_path);
+        var text = DotNetFile.ReadAllText(_path);
         Assert.Contains(" Packet 10.0.0.1:", text, StringComparison.Ordinal);
         Assert.DoesNotContain("127.0.0.1", text, StringComparison.Ordinal);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("joined from 10.0.0.1:", StringComparison.Ordinal));
@@ -109,7 +109,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         _client = MultiplayerSession.CreateClient(CreateOptions("1.0"u8), Multiplayer.HostToJoin).Value;
         Assert.True(Multiplayer.Recording.Destroy());
 
-        var text = System.IO.File.ReadAllText(_path);
+        var text = DotNetFile.ReadAllText(_path);
         Assert.Contains("1 Join 10.0.0.1:4000\n", text, StringComparison.Ordinal);
         Assert.DoesNotContain("127.0.0.1", text, StringComparison.Ordinal);
         Assert.Contains(LogMessages.Messages, static message => message.Contains("10.0.0.1:4000", StringComparison.Ordinal));
@@ -129,7 +129,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         Assert.False(Multiplayer.ChooseMatch(matchOptions).IsError);
         Assert.True(Multiplayer.Recording.Destroy());
 
-        Assert.Equal("1 Host 4000\n", System.IO.File.ReadAllText(_path));
+        Assert.Equal("1 Host 4000\n", DotNetFile.ReadAllText(_path));
     }
 
     [Theory]
@@ -137,7 +137,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     [InlineData(false, 4000)]
     public void GivenAReplay_WhenTheCommandLineAlsoHostsOrJoins_ThenItIsAnError(bool isHosting, ushort portToJoin)
     {
-        System.IO.File.WriteAllText(_path, "1 Host 4000\n");
+        DotNetFile.WriteAllText(_path, "1 Host 4000\n");
         BeginReplay();
         var matchOptions = new MultiplayerMatchOptions
         {
@@ -180,7 +180,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     public void GivenTwoMatchesInOneFrame_WhenTheyAreReplayed_ThenEachGetsItsOwnPackets()
     {
         var match = new string('0', 2 * InputRecording.MatchBytes);
-        System.IO.File.WriteAllText(_path, $"1 Match {match}\n1 Packet 10.0.0.1:1 01\n1 Match {match}\n1 Packet 10.0.0.1:1 02\n");
+        DotNetFile.WriteAllText(_path, $"1 Match {match}\n1 Packet 10.0.0.1:1 01\n1 Match {match}\n1 Packet 10.0.0.1:1 02\n");
         BeginReplay();
         var bytes = new byte[UdpSocket.MostPacketBytes];
 
@@ -231,7 +231,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
         sender.Destroy();
         Assert.True(Multiplayer.Recording.Destroy());
         Assert.Equal(ofMatch, received);
-        Assert.EndsWith(" 444e413105\n", Assert.Single(System.IO.File.ReadAllLines(_path)) + "\n", StringComparison.Ordinal);
+        Assert.EndsWith(" 444e413105\n", Assert.Single(DotNetFile.ReadAllLines(_path)) + "\n", StringComparison.Ordinal);
     }
 
     [Fact]
@@ -263,7 +263,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
     [Fact]
     public void GivenARecordingWithoutAMatch_WhenAHostReplaysIt_ThenItIsAnError()
     {
-        System.IO.File.WriteAllText(_path, "1 Time 0.01\n");
+        DotNetFile.WriteAllText(_path, "1 Time 0.01\n");
         BeginReplay();
 
         var created = MultiplayerSession.CreateHost(CreateOptions("1.0"u8), 0);
@@ -309,9 +309,9 @@ public sealed class MultiplayerRecordingTests : IDisposable
     private string ReadWhileRecording()
     {
         var copyPath = _path + ".copy";
-        System.IO.File.Copy(_path, copyPath);
-        var text = System.IO.File.ReadAllText(copyPath);
-        System.IO.File.Delete(copyPath);
+        DotNetFile.Copy(_path, copyPath);
+        var text = DotNetFile.ReadAllText(copyPath);
+        DotNetFile.Delete(copyPath);
         return text;
     }
 
@@ -370,7 +370,7 @@ public sealed class MultiplayerRecordingTests : IDisposable
             Assert.True(Multiplayer.Recording.BeginFrame(_frameCount, FrameTime));
             Play(recorded, ref clock, recordedWorld, steps);
             Play(other, ref otherClock, otherWorld, otherSteps);
-            bothPlayedCount = steps.Count(static step => step.EndsWith("client 7", StringComparison.Ordinal));
+            bothPlayedCount = steps.FindAll(static step => step.EndsWith("client 7", StringComparison.Ordinal)).Count;
         }
 
         return steps;

@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Buffers.Binary;
+
 namespace bottlenoselabs.Dna.Framework.Tests;
 
 [Collection(nameof(Checks))]
@@ -42,11 +44,13 @@ public sealed class MultiplayerDelayedPacketsTests : IDisposable
     [Fact]
     public void GivenMorePacketsThanFitAtOnce_WhenEachIsTakenInTime_ThenTheyComeInTheirOrder()
     {
+        var number = new byte[sizeof(int)];
         for (var i = 0; i < MultiplayerDelayedPackets.Capacity + 10; i++)
         {
-            _packets.Add(TimeSpan.Zero, GetAddress(4000), BitConverter.GetBytes(i));
+            BinaryPrimitives.WriteInt32LittleEndian(number, i);
+            _packets.Add(TimeSpan.Zero, GetAddress(4000), number);
             Assert.True(TryTake(Delay, out _, out var packet));
-            Assert.Equal(i, BitConverter.ToInt32(packet));
+            Assert.Equal(i, BinaryPrimitives.ReadInt32LittleEndian(packet));
         }
 
         Assert.False(TryTake(Delay, out _, out _));

@@ -63,7 +63,7 @@ public sealed class MultiplayerPacketTests : IDisposable
         var client = JoinAndPlay();
         client.Client.Leave(MultiplayerEndReason.Left);
         _match.Run(0.1);
-        var leave = _match.Network.Sent.Last(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Leave));
+        var leave = _match.Network.GetLastSent(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Leave));
         _ = _match.Clients.Remove(client);
         client.Dispose();
         _ = JoinAndPlay();
@@ -79,7 +79,7 @@ public sealed class MultiplayerPacketTests : IDisposable
         var client = JoinAndPlay();
         _match.Host.Host.RemoveAll(MultiplayerEndReason.Left);
         _match.Host.Send(_match.Network, _match.Now);
-        var leave = _match.Network.Sent.Last(static sent => IsType(sent, MultiplayerPacketType.Leave));
+        var leave = _match.Network.GetLastSent(static sent => IsType(sent, MultiplayerPacketType.Leave));
         leave.Bytes[NumberStart]++;
 
         client.Receive([leave], _match.Now);
@@ -92,7 +92,7 @@ public sealed class MultiplayerPacketTests : IDisposable
     {
         var other = _match.Join(3, "2.0"u8);
         _match.Run(0.1);
-        var refusal = _match.Network.Sent.Last(static sent => IsType(sent, MultiplayerPacketType.Refusal));
+        var refusal = _match.Network.GetLastSent(static sent => IsType(sent, MultiplayerPacketType.Refusal));
         var client = _match.Join(2);
 
         client.Receive([refusal with { From = other.Address }], _match.Now);
@@ -155,10 +155,15 @@ public sealed class MultiplayerPacketTests : IDisposable
     public void WhenAWorldsPiecesArrive_ThenItIsOnlyTakenWithItsLastOne(int missingCount, bool isTaken)
     {
         var client = JoinAndPlay();
-        var pieces = _match.Network.Sent
-            .Where(static sent => IsType(sent, MultiplayerPacketType.World))
-            .DistinctBy(static sent => BinaryPrimitives.ReadInt32LittleEndian(sent.Bytes.AsSpan(WorldPieceStart)))
-            .ToArray();
+        var pieces = new List<MultiplayerTestPacket>();
+        foreach (var sent in _match.Network.Sent)
+        {
+            if (IsType(sent, MultiplayerPacketType.World) && !pieces.Exists(piece => GetWorldPiece(piece) == GetWorldPiece(sent)))
+            {
+                pieces.Add(sent);
+            }
+        }
+
         foreach (var piece in pieces)
         {
             piece.Bytes[WorldIdStart]++;
@@ -217,6 +222,11 @@ public sealed class MultiplayerPacketTests : IDisposable
         return packet.Bytes[TypeStart] == (byte)type;
     }
 
+    private static int GetWorldPiece(MultiplayerTestPacket packet)
+    {
+        return BinaryPrimitives.ReadInt32LittleEndian(packet.Bytes.AsSpan(WorldPieceStart));
+    }
+
     private MultiplayerTestGame JoinAndPlay()
     {
         var client = _match.Join(2);
@@ -226,12 +236,12 @@ public sealed class MultiplayerPacketTests : IDisposable
 
     private MultiplayerTestPacket GetLastInputs(MultiplayerTestGame client)
     {
-        return _match.Network.Sent.Last(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Inputs));
+        return _match.Network.GetLastSent(sent => sent.From == client.Address && IsType(sent, MultiplayerPacketType.Inputs));
     }
 
     private MultiplayerTestPacket CreateNextWorldPacket()
     {
-        var world = _match.Network.Sent.First(static sent => IsType(sent, MultiplayerPacketType.World));
+        var world = _match.Network.GetFirstSent(static sent => IsType(sent, MultiplayerPacketType.World));
         world.Bytes[WorldIdStart]++;
         return world;
     }

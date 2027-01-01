@@ -32,8 +32,8 @@ public sealed class MultiplayerGuessTests : IDisposable
         client.Input = [Jump, 7];
         _match.RunFrame();
 
-        Assert.Equal([Jump, 7], client.NewSteps[^1].GetInput(1)[..2].ToArray());
-        Assert.Equal([0, 0], _match.Host.Steps[^1].GetInput(1)[..2].ToArray());
+        Assert.Equal<byte>([Jump, 7], client.NewSteps[^1].GetInput(1)[..2].ToArray());
+        Assert.Equal<byte>([0, 0], _match.Host.Steps[^1].GetInput(1)[..2].ToArray());
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class MultiplayerGuessTests : IDisposable
 
         Assert.InRange(client.GuessedCount, 10, 16);
         Assert.InRange(guesses.Count, 290, 300);
-        Assert.All(guesses, guess => Assert.Equal(_match.Host.States[guess.Key], guess.Value));
+        _match.AssertHostHadStates(guesses);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class MultiplayerGuessTests : IDisposable
         _match.Run(0.5);
 
         Assert.InRange(waitingCount, 3, 10);
-        Assert.All(guesses, guess => Assert.Equal(_match.Host.States[guess.Key], guess.Value));
+        _match.AssertHostHadStates(guesses);
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public sealed class MultiplayerGuessTests : IDisposable
         var before = client.NewSteps[^1];
         _match.Run(0.2);
 
-        Assert.Equal([0, 5], before.GetInput(0)[..2].ToArray());
-        Assert.Equal([Jump, 6], client.NewSteps[^1].GetInput(0)[..2].ToArray());
+        Assert.Equal<byte>([0, 5], before.GetInput(0)[..2].ToArray());
+        Assert.Equal<byte>([Jump, 6], client.NewSteps[^1].GetInput(0)[..2].ToArray());
     }
 
     [Fact]
@@ -131,7 +131,7 @@ public sealed class MultiplayerGuessTests : IDisposable
         Assert.Equal(MultiplayerRules.MostConfirmedStepsAtOnce, mostAtOnce);
         Assert.InRange(_match.Host.StepCount - client.StepCount, 0, 8);
         Assert.InRange(client.GuessedCount, 10, 18);
-        Assert.All(client.States, state => Assert.Equal(_match.Host.States[state.Key], state.Value));
+        _match.AssertHostHadStates(client.States);
     }
 
     [Fact]
@@ -169,13 +169,13 @@ public sealed class MultiplayerGuessTests : IDisposable
         _match.Network.CutOff = client.Address;
         var sentCount = _match.Network.Sent.Count;
         _match.Run(0.1);
-        var packets = _match.Network.Sent.Skip(sentCount).Where(packet => packet.To == client.Address).ToArray();
+        var packets = _match.Network.Sent[sentCount..].FindAll(packet => packet.To == client.Address);
         var before = client.GuessedCount;
 
         client.Receive([packets[^1], packets[0]], _match.Now);
         client.Play(TimeSpan.Zero);
 
-        var usedCount = packets.Length;
+        var usedCount = packets.Count;
         Assert.InRange(before - client.GuessedCount, usedCount, usedCount + 13);
     }
 
@@ -206,9 +206,9 @@ public sealed class MultiplayerGuessTests : IDisposable
         client.Input = [0, 0];
         _match.Run(1);
 
-        var pressCount = client.NewSteps.Count(static step => step.GetInput(1)[0] == Jump);
+        var pressCount = client.NewSteps.FindAll(static step => step.GetInput(1)[0] == Jump).Count;
         Assert.InRange(pressCount, 8, 10);
-        Assert.Equal(pressCount, _match.Host.Steps.Count(static step => step.GetInput(1)[0] == Jump));
+        Assert.Equal(pressCount, _match.Host.Steps.FindAll(static step => step.GetInput(1)[0] == Jump).Count);
     }
 
     private void SetTrip(int milliseconds)

@@ -229,6 +229,35 @@ public static class Assert
         return items[0];
     }
 
+    public static T Single<T>(
+        IReadOnlyList<T> items,
+        Predicate<T> isMatch,
+        [CallerLineNumber] int line = 0)
+    {
+        var found = -1;
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (!isMatch(items[i]))
+            {
+                continue;
+            }
+
+            if (found >= 0)
+            {
+                throw new AssertException($"Line {line}: expected one item that matches, but both {found} and {i} do.");
+            }
+
+            found = i;
+        }
+
+        if (found < 0)
+        {
+            throw new AssertException($"Line {line}: expected one item that matches, but none of the {items.Count} does.");
+        }
+
+        return items[found];
+    }
+
     public static void NotEmpty<T>(IReadOnlyList<T> items, [CallerLineNumber] int line = 0)
     {
         NotEqual(0, items.Count, line);
