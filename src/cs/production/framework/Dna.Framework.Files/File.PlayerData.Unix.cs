@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     [SupportedOSPlatform("macos")]
     private static int WritePlayerDataDirectoryOnMacOS(ReadOnlySpan<byte> id, Span<byte> destination)

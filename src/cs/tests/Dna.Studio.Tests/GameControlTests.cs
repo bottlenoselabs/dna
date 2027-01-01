@@ -334,12 +334,12 @@ public sealed class GameControlTests : IDisposable
     {
         var path = Path.Combine(_folder.FullName, "requests");
         var start = Stopwatch.GetTimestamp();
-        while (!File.Exists(path) || File.ReadAllLines(path).Length < count)
+        while (!System.IO.File.Exists(path) || System.IO.File.ReadAllLines(path).Length < count)
         {
             Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
             System.Threading.Thread.Sleep(1);
         }
 
-        return File.ReadAllLines(path);
+        return System.IO.File.ReadAllLines(path);
     }
 }

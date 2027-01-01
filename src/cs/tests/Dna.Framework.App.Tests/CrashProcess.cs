@@ -69,7 +69,7 @@ internal static class CrashProcess
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static void FailACheckWithALog()
     {
-        _ = Files.SetGameId(Encoding.UTF8.GetBytes(GetGameId(Environment.ProcessId)));
+        _ = File.SetGameId(Encoding.UTF8.GetBytes(GetGameId(Environment.ProcessId)));
         LogFiles.Start("0.1.0"u8);
         Log.Error("The last line."u8);
         Checks.Fail("This check fails with a log."u8);

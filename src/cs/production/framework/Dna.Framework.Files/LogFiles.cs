@@ -25,7 +25,7 @@ internal static class LogFiles
         var time = DateTime.Now;
         Span<byte> path = stackalloc byte[MaximumPathLength];
         var pathLength = WritePath(path, time, version);
-        var created = Files.CreateWithoutLog(FileFolder.PlayerData, path[..pathLength]);
+        var created = File.CreateWithoutLog(FileFolder.PlayerData, path[..pathLength]);
         if (created.IsError)
         {
             Log.Write(LogLevel.Warning, "The game's log isn't kept in a file: {0}"u8, created.Error);
@@ -70,8 +70,8 @@ internal static class LogFiles
 
     public static int WriteFolder(Span<byte> destination)
     {
-        var length = Files.WritePlayerDataPath("logs"u8, destination, out _);
-        return length >= 0 && Files.IsDirectory(destination[..length]) ? RemoveLongPathPrefix(destination[..length]) : 0;
+        var length = File.WritePlayerDataPath("logs"u8, destination, out _);
+        return length >= 0 && File.IsDirectory(destination[..length]) ? RemoveLongPathPrefix(destination[..length]) : 0;
     }
 
     public static int RemoveLongPathPrefix(Span<byte> path)

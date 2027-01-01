@@ -13,7 +13,7 @@ public sealed class AssetsPathsTests
     [InlineData("É/名前.TXT", "É/名前.txt")]
     public void WhenAnAssetsNameIsWritten_ThenItsLettersFromAToZAreInLowerCase(string path, string expected)
     {
-        var destination = new byte[Files.MaximumPathLength];
+        var destination = new byte[File.MaximumPathLength];
 
         var length = Assets.WriteAssetName(Encoding.UTF8.GetBytes(path), destination, out _);
 
@@ -23,7 +23,7 @@ public sealed class AssetsPathsTests
     [Fact]
     public void GivenAPathOutsideTheAssets_WhenItsNameIsWritten_ThenItHasNone()
     {
-        Assert.Equal(-1, Assets.WriteAssetName("../Secret.txt"u8, new byte[Files.MaximumPathLength], out var error));
+        Assert.Equal(-1, Assets.WriteAssetName("../Secret.txt"u8, new byte[File.MaximumPathLength], out var error));
         Assert.Equal(ErrorCode.NotParsed, error.Code);
     }
 }

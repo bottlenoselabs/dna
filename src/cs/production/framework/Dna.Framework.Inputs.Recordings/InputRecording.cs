@@ -35,7 +35,7 @@ internal struct InputRecording
     public static Result Create(StringSpan path, out InputRecording recording)
     {
         recording = default;
-        var created = Files.CreateWithoutLog(FileFolder.System, path);
+        var created = File.CreateWithoutLog(FileFolder.System, path);
         if (created.IsError)
         {
             return created.Error;

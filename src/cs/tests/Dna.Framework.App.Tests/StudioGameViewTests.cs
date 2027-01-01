@@ -56,12 +56,12 @@ public sealed class StudioGameViewTests : IDisposable
     public async Task WhenAGameIsShownInStudio_ThenThePlayersDataIsKeptUnlessItIsReplayed(bool isReplayed, string expected)
     {
         var replay = Path.GetTempFileName();
-        await File.WriteAllTextAsync(replay, "1 KeyDown Space\n", TestContext.Current.CancellationToken);
+        await System.IO.File.WriteAllTextAsync(replay, "1 KeyDown Space\n", TestContext.Current.CancellationToken);
         StartGameOrSkip(GpuSharedTextures.Format, isReplayed ? ["--replay-input", replay] : []);
 
         var line = await ReadLineAsync("player data ", TestContext.Current.CancellationToken);
 
-        File.Delete(replay);
+        System.IO.File.Delete(replay);
         Assert.Equal(expected, line);
     }
 

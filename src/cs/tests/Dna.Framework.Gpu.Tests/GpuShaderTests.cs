@@ -143,7 +143,7 @@ public sealed class GpuShaderTests : IDisposable
     public void WhenAShaderWithATooLongPathIsRead_ThenItIsLoggedAndHasNoBytes()
     {
         Gpu.AreTestsWithoutGpu = false;
-        var path = new byte[Files.MaximumPathLength];
+        var path = new byte[File.MaximumPathLength];
         path.AsSpan().Fill((byte)'a');
 
         var shader = GpuShader.ReadFromFile(path);

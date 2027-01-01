@@ -33,7 +33,7 @@ public sealed class ProcessCrashTests
         var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
         var folder = Path.Combine(data, CrashProcess.GetGameId(processId));
         var day = Assert.Single(Directory.GetDirectories(Path.Combine(folder, "logs")));
-        var lines = await File.ReadAllLinesAsync(Assert.Single(Directory.GetFiles(day)), TestContext.Current.CancellationToken);
+        var lines = await System.IO.File.ReadAllLinesAsync(Assert.Single(Directory.GetFiles(day)), TestContext.Current.CancellationToken);
         Directory.Delete(folder, true);
         Assert.Equal(3, lines.Length);
         Assert.EndsWith(" fail: The last line.", lines[1], StringComparison.Ordinal);
@@ -57,7 +57,7 @@ public sealed class ProcessCrashTests
 
         var converted = InputRecordings.Convert(Encoding.UTF8.GetBytes(path), Encoding.UTF8.GetBytes(textPath));
         Assert.False(converted.IsError);
-        var lines = await File.ReadAllLinesAsync(textPath, TestContext.Current.CancellationToken);
+        var lines = await System.IO.File.ReadAllLinesAsync(textPath, TestContext.Current.CancellationToken);
         Directory.Delete(folder, true);
         Assert.Contains("crit: This game fails a check on purpose.", errors.Split('\n'));
         Assert.Equal(["3 Time 0.01", "3 MouseWheel 0 1"], lines.Where(static line => line.StartsWith("3 ", StringComparison.Ordinal)));

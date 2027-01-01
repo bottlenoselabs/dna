@@ -24,15 +24,15 @@ public sealed class MapTests : IDisposable
     public MapTests()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var cookedFolder = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+        var cookedFolder = System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
         _damagedPath = Path.Combine(cookedFolder, "maps", _name);
-        _hills = File.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
+        _hills = System.IO.File.ReadAllBytes(Path.Combine(cookedFolder, "maps", "hills.map2d"));
     }
 
     public void Dispose()
     {
         Memory.Shutdown();
-        File.Delete(_damagedPath);
+        System.IO.File.Delete(_damagedPath);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class MapTests : IDisposable
     [Fact]
     public void WhenACookedMapWithoutTilesOrEntitiesIsRead_ThenItIsEmpty()
     {
-        File.WriteAllBytes(_damagedPath, CreateCooked(1, [], [0, 0]));
+        System.IO.File.WriteAllBytes(_damagedPath, CreateCooked(1, [], [0, 0]));
 
         var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
 
@@ -271,7 +271,7 @@ public sealed class MapTests : IDisposable
 
     private ulong GetHash(byte[] bytes)
     {
-        File.WriteAllBytes(_damagedPath, bytes);
+        System.IO.File.WriteAllBytes(_damagedPath, bytes);
         var map = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}")).Value;
         var hash = map.GetHash();
         map.Destroy();
@@ -280,7 +280,7 @@ public sealed class MapTests : IDisposable
 
     private void AssertDamaged(byte[] bytes)
     {
-        File.WriteAllBytes(_damagedPath, bytes);
+        System.IO.File.WriteAllBytes(_damagedPath, bytes);
 
         var result = Map.ReadFromFile(System.Text.Encoding.UTF8.GetBytes($"maps/{_name}"));
 

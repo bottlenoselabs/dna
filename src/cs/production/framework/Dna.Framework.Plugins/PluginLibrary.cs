@@ -36,7 +36,7 @@ internal static partial class PluginLibrary
         length = 0;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
         var filePathLength = WriteFilePath(filePath, hostName, default, ListExtension);
-        var opened = Files.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
+        var opened = File.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
         if (opened.IsError)
         {
             return false;
@@ -138,7 +138,7 @@ internal static partial class PluginLibrary
         build = default;
         Span<byte> filePath = stackalloc byte[MaximumFilePathLength];
         var filePathLength = WriteFilePath(filePath, name, default, BuildExtension);
-        var opened = Files.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
+        var opened = File.OpenWithoutLog(FileFolder.Game, filePath[..filePathLength]);
         if (opened.IsError)
         {
             return false;

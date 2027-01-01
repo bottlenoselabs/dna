@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     private const int FoundFileBytes = 592;
     private const int FoundFileNameOffset = 44;

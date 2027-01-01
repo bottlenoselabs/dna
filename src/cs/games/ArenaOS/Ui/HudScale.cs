@@ -16,13 +16,13 @@ internal static class HudScale
 
     public static float Read()
     {
-        if (!App.IsPlayerDataKept || App.IsSafeMode || !Files.Exists(FileFolder.PlayerData, Path))
+        if (!App.IsPlayerDataKept || App.IsSafeMode || !File.Exists(FileFolder.PlayerData, Path))
         {
             return Default;
         }
 
         Span<byte> text = stackalloc byte[MaximumLength];
-        var file = Files.Open(FileFolder.PlayerData, Path);
+        var file = File.Open(FileFolder.PlayerData, Path);
         var read = file.Read(text, 0);
         file.Close();
         if (!read.TryGetValue(out var length) || length == 0)
@@ -53,7 +53,7 @@ internal static class HudScale
 
         var text = Memory.LocalStack.CreateStringBounded(MaximumLength);
         _ = text.AppendFormat("{0}"u8, (int)percent);
-        var replaced = Files.Replace(FileFolder.PlayerData, Path, text.AsUtf8());
+        var replaced = File.Replace(FileFolder.PlayerData, Path, text.AsUtf8());
         text.Destroy();
         if (replaced.IsError)
         {

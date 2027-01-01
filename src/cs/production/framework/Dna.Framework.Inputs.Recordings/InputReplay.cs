@@ -205,7 +205,7 @@ internal struct InputReplay
     private static Result ReadFile(StringSpan path, out MemoryBlock bytes)
     {
         bytes = default;
-        var opened = Files.OpenWithoutLog(FileFolder.System, path);
+        var opened = File.OpenWithoutLog(FileFolder.System, path);
         if (opened.IsError)
         {
             return opened.Error;

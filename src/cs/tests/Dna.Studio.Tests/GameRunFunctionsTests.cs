@@ -22,7 +22,7 @@ public sealed class GameRunFunctionsTests : IDisposable
     public GameRunFunctionsTests()
     {
         TestMemory.InitializeShared();
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -450,7 +450,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             string.Empty,
             string.Empty);
-        File.WriteAllText(Path.Combine(game.FolderPath, "recordings"), string.Empty);
+        System.IO.File.WriteAllText(Path.Combine(game.FolderPath, "recordings"), string.Empty);
         var run = Create(game);
 
         GameRunFunctions.Record(ref run, game.Project);
@@ -662,7 +662,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         GameRunFunctions.Stop(ref run);
         UpdateUntilItEnds(ref run);
 
-        Assert.DoesNotContain("pause", File.ReadAllLines(Path.Combine(game.FolderPath, "requests")));
+        Assert.DoesNotContain("pause", System.IO.File.ReadAllLines(Path.Combine(game.FolderPath, "requests")));
         run.Destroy();
     }
 
@@ -757,7 +757,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             "echo hello >&2");
         var run = Create(game);
-        Assert.False(Files.CreateFolder(FileFolder.PlayerData, "run-1.txt"u8).IsError);
+        Assert.False(File.CreateFolder(FileFolder.PlayerData, "run-1.txt"u8).IsError);
 
         GameRunFunctions.Start(
             ref run,
@@ -806,7 +806,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         var run = Create(game);
         for (var i = 1; i < 10; i++)
         {
-            Assert.False(Files.CreateFolder(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"run-{i}.txt")).IsError);
+            Assert.False(File.CreateFolder(FileFolder.PlayerData, Encoding.UTF8.GetBytes($"run-{i}.txt")).IsError);
         }
 
         GameRunFunctions.Start(

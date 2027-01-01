@@ -32,19 +32,19 @@ public readonly struct FileWriter
             return _createError == ErrorCode.None ? new Error(ErrorCode.Destroyed, "A file was written to, but it isn't open."u8) : new Error(_createError, "A file was written to, but it couldn't be created."u8);
         }
 
-        return Files.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
+        return File.WriteOpened(_value, bytes) ? Result.Success : new Error(ErrorCode.FileUnwritable, "A file couldn't be written to."u8);
     }
 
     internal bool Flush()
     {
-        return _isOpen && Files.FlushOpened(_value);
+        return _isOpen && File.FlushOpened(_value);
     }
 
     public void Close()
     {
         if (_isOpen)
         {
-            Files.CloseOpened(_value);
+            File.CloseOpened(_value);
         }
     }
 }

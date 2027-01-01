@@ -23,7 +23,7 @@ public sealed class GameUiMenusTests : IDisposable
     public void Dispose()
     {
         var messages = LogMessages.Messages.ToArray();
-        Files.IsPlayerDataKept = false;
+        File.IsPlayerDataKept = false;
         Multiplayer.IsInMatch = false;
         Multiplayer.IsRecordingOrReplaying = false;
         GameUi.Shutdown();
@@ -322,7 +322,7 @@ public sealed class GameUiMenusTests : IDisposable
         bool isInMatch,
         bool isMainMenuShown)
     {
-        Files.IsPlayerDataKept = isPlayerDataKept;
+        File.IsPlayerDataKept = isPlayerDataKept;
         Multiplayer.IsInMatch = isInMatch;
 
         var menus = GameUiMenus.Create();

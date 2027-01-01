@@ -48,7 +48,7 @@ public sealed partial class DevUiTimeHistoryTests
     {
         InitializeOrSkip();
         _ = Directory.CreateDirectory(PlayerDataFolder.FolderPath);
-        File.WriteAllText(SnapshotsFolder, string.Empty);
+        System.IO.File.WriteAllText(SnapshotsFolder, string.Empty);
         ShowMemoryHistory();
 
         _ = Down(Key.C);

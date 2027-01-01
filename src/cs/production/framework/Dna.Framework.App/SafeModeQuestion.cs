@@ -49,8 +49,8 @@ internal static class SafeModeQuestion
             return;
         }
 
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength];
-        var length = Files.ReadExecutablePath(path);
+        Span<byte> path = stackalloc byte[File.MaximumPathLength];
+        var length = File.ReadExecutablePath(path);
         var arguments = _isSafeMode ? "--dna-crashed\0--safe-mode\0"u8 : "--dna-crashed\0"u8;
         if (length <= 0 || !Process.StartProgram(path[..length], arguments, false))
         {
@@ -72,7 +72,7 @@ internal static class SafeModeQuestion
             return false;
         }
 
-        _ = Files.SetGameId(options.Id);
+        _ = File.SetGameId(options.Id);
         Ask(options.Title, commandLine.IsSafeMode);
         return true;
     }
@@ -145,7 +145,7 @@ internal static class SafeModeQuestion
             default,
             default,
             out _);
-        Span<byte> folder = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> folder = stackalloc byte[File.MaximumPathLength];
         var folderLength = LogFiles.WriteFolder(folder);
         Span<byte> text = stackalloc byte[MaximumTextLength];
         var textLength = WriteText(
@@ -161,8 +161,8 @@ internal static class SafeModeQuestion
 
     private static void StartInSafeMode()
     {
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength];
-        var length = Files.ReadExecutablePath(path);
+        Span<byte> path = stackalloc byte[File.MaximumPathLength];
+        var length = File.ReadExecutablePath(path);
         if (length <= 0 || !Process.StartProgram(path[..length], "--safe-mode\0"u8, true))
         {
             Log.Error("The game couldn't be started again in safe mode."u8);

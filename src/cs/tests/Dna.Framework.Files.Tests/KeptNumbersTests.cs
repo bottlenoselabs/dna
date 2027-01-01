@@ -11,7 +11,7 @@ public sealed class KeptNumbersTests : IDisposable
     public KeptNumbersTests()
     {
         LogMessages.Capture();
-        Assert.False(Files.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
+        Assert.False(File.SetGameId(Encoding.UTF8.GetBytes("dna-" + Guid.NewGuid().ToString("N")[..16])).IsError);
     }
 
     public void Dispose()
@@ -27,7 +27,7 @@ public sealed class KeptNumbersTests : IDisposable
     [InlineData("8x", 90)]
     public void GivenAFile_WhenItsNumberIsRead_ThenAFileWithoutOneGivesTheDefault(string text, int expected)
     {
-        Assert.False(Files.Replace(FileFolder.PlayerData, "number.txt"u8, Encoding.UTF8.GetBytes(text)).IsError);
+        Assert.False(File.Replace(FileFolder.PlayerData, "number.txt"u8, Encoding.UTF8.GetBytes(text)).IsError);
 
         var number = KeptNumbers.Read("number.txt"u8, 90);
 
@@ -59,6 +59,6 @@ public sealed class KeptNumbersTests : IDisposable
         KeptNumbers.Write("number.txt"u8, 1000);
 
         Assert.Contains("at most 3 digits", Assert.Single(LogMessages.Messages), StringComparison.Ordinal);
-        Assert.False(Files.Exists(FileFolder.PlayerData, "number.txt"u8));
+        Assert.False(File.Exists(FileFolder.PlayerData, "number.txt"u8));
     }
 }

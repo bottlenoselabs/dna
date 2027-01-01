@@ -3,9 +3,9 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
-    private static FilesSharedState* _sharedState;
+    private static FileSharedState* _sharedState;
 
     internal static bool IsPlayerDataKept
     {
@@ -19,7 +19,7 @@ public static partial class Files
         set => SharedState.IsSafeMode = value;
     }
 
-    private static ref FilesSharedState SharedState
+    private static ref FileSharedState SharedState
     {
         get
         {
@@ -27,7 +27,7 @@ public static partial class Files
             {
                 if (_sharedState == null)
                 {
-                    _sharedState = Memory.GetSharedState<FilesSharedState>("Files"u8, out _);
+                    _sharedState = Memory.GetSharedState<FileSharedState>("File"u8, out _);
                 }
 
                 return ref *_sharedState;

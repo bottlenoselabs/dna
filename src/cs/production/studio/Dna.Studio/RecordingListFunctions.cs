@@ -71,7 +71,7 @@ internal static class RecordingListFunctions
         _ = textName.Append(RecordingFiles.TextExtension);
         var path = CreatePath(list, name);
         var textPath = CreatePath(list, textName);
-        if (Files.Exists(FileFolder.System, textPath))
+        if (File.Exists(FileFolder.System, textPath))
         {
             _ = result.AppendFormat("{0} is there already."u8, textName);
         }
@@ -144,7 +144,7 @@ internal static class RecordingListFunctions
 
         var folder = Memory.LocalStack.CreateStringBounded(list.Project.Length + RecordingFiles.MaximumAddedBytes);
         RecordingFiles.AppendFolder(folder, list.Project);
-        var listed = Files.ListFiles(
+        var listed = File.ListFiles(
             FileFolder.System,
             folder,
             names);
@@ -186,7 +186,7 @@ internal static class RecordingListFunctions
     private static long GetSize(in RecordingList list, StringSpan name)
     {
         var path = CreatePath(list, name);
-        var file = Files.Open(FileFolder.System, path);
+        var file = File.Open(FileFolder.System, path);
         path.Destroy();
         var size = file.GetSize();
         file.Close();

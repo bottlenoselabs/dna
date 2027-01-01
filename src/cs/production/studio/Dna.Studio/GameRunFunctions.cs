@@ -42,7 +42,7 @@ internal static class GameRunFunctions
 
         run.RecordingPath.Clear();
         RecordingFiles.AppendFolder(run.RecordingPath, project);
-        var created = Files.CreateFolder(FileFolder.System, run.RecordingPath);
+        var created = File.CreateFolder(FileFolder.System, run.RecordingPath);
         if (created.IsError)
         {
             _ = run.Result.Append(created.Error);

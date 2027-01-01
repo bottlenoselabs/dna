@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     [SupportedOSPlatform("browser")]
     private static int WritePlayerDataDirectoryInBrowser(ReadOnlySpan<byte> id, Span<byte> destination)

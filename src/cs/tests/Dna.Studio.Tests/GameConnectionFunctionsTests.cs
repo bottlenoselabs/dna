@@ -157,6 +157,6 @@ public sealed class GameConnectionFunctionsTests : IDisposable
 
     private string[] ReadRequests()
     {
-        return File.ReadAllLines(Path.Combine(_folder.FullName, "requests"));
+        return System.IO.File.ReadAllLines(Path.Combine(_folder.FullName, "requests"));
     }
 }

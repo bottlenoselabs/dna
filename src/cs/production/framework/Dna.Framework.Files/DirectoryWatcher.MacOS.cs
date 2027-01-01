@@ -18,7 +18,7 @@ internal static partial class DirectoryWatcher
     [SupportedOSPlatform("macos")]
     private static Result StartOnMacOS(ReadOnlySpan<byte> directory)
     {
-        Span<byte> path = stackalloc byte[Files.MaximumPathLength + 1];
+        Span<byte> path = stackalloc byte[File.MaximumPathLength + 1];
         if (WriteTerminated(directory, path) < 0)
         {
             return new Error(ErrorCode.OutOfRange, "The folder to watch for changes has no path, or one that's too long."u8);

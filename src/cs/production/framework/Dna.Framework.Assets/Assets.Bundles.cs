@@ -35,7 +35,7 @@ public static partial class Assets
             return Result.Success;
         }
 
-        var file = Files.OpenWithoutLog(folder, path);
+        var file = File.OpenWithoutLog(folder, path);
         if (file.IsError)
         {
             return file.Error.Code == ErrorCode.FileMissing ? Result.Success : file.Error;
@@ -58,7 +58,7 @@ public static partial class Assets
 
     public static Result<AssetBundle> LoadBundle(StringSpan path)
     {
-        Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> nameBytes = stackalloc byte[File.MaximumPathLength];
         var nameLength = WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {
@@ -142,8 +142,8 @@ public static partial class Assets
         StringSpan name,
         ref LoadedAssetBundle bundle)
     {
-        Span<byte> systemPath = stackalloc byte[Files.MaximumPathLength];
-        Span<byte> cookedDirectory = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> systemPath = stackalloc byte[File.MaximumPathLength];
+        Span<byte> cookedDirectory = stackalloc byte[File.MaximumPathLength];
         var cookedDirectoryLength = ReadCookedAssetsDirectory(cookedDirectory);
         if (cookedDirectoryLength > 0)
         {
@@ -157,18 +157,18 @@ public static partial class Assets
                 return Result.FromError(error);
             }
 
-            return Files.IsDirectory(systemPath[..length])
+            return File.IsDirectory(systemPath[..length])
                 ? Result.Success
                 : Error.Create(ErrorCode.FileMissing, "The bundle '{0}' isn't there. It's a folder in assets/raw, which Assetyard cooks."u8, path);
         }
 
-        var pathLength = Files.Join(BundlesDirectoryName.AsUtf8(), name.AsUtf8(), isWindows: false, systemPath);
+        var pathLength = File.Join(BundlesDirectoryName.AsUtf8(), name.AsUtf8(), isWindows: false, systemPath);
         if (pathLength < 0)
         {
-            return Error.Create(ErrorCode.OutOfRange, "The path of the bundle '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
+            return Error.Create(ErrorCode.OutOfRange, "The path of the bundle '{0}' is longer than {1} bytes."u8, path, File.MaximumPathLength);
         }
 
-        var file = Files.OpenWithoutLog(FileFolder.Game, systemPath[..pathLength]);
+        var file = File.OpenWithoutLog(FileFolder.Game, systemPath[..pathLength]);
         if (file.IsError)
         {
             return file.Error;
@@ -181,7 +181,7 @@ public static partial class Assets
 
     private static bool TryOpenFromBundle(StringSpan path, out Result<AssetReader> opened)
     {
-        Span<byte> nameBytes = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> nameBytes = stackalloc byte[File.MaximumPathLength];
         var nameLength = WriteAssetName(path, nameBytes, out var error);
         if (nameLength < 0)
         {

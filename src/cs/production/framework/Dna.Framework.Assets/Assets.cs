@@ -8,7 +8,7 @@ public static partial class Assets
 {
     public static bool HasRaw()
     {
-        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> directory = stackalloc byte[File.MaximumPathLength];
         return ReadCookedAssetsDirectory(directory) > 0;
     }
 }

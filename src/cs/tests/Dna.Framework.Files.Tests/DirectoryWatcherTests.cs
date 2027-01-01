@@ -30,8 +30,8 @@ public sealed class DirectoryWatcherTests : IDisposable
         Assert.False(started.IsError, Utf8Strings.ToString(started.Error));
         Assert.False(DirectoryWatcher.TakeIsChanged());
 
-        File.WriteAllText(Path.Combine(_directory, ".assets.writing"), "1");
-        File.Move(Path.Combine(_directory, ".assets.writing"), Path.Combine(_directory, ".assets"), true);
+        DotNetFile.WriteAllText(Path.Combine(_directory, ".assets.writing"), "1");
+        DotNetFile.Move(Path.Combine(_directory, ".assets.writing"), Path.Combine(_directory, ".assets"), true);
 
         Assert.True(WaitForChange());
         var changeCount = 1;

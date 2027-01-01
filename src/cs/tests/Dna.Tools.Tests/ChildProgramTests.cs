@@ -48,7 +48,7 @@ public sealed class ChildProgramTests
     {
         var folder = Directory.CreateTempSubdirectory("child program-");
         var path = Path.Combine(folder.FullName, "to sort.txt");
-        File.WriteAllText(path, "1\n");
+        System.IO.File.WriteAllText(path, "1\n");
         var found = ChildProgram.Create(Encoding.UTF8.GetBytes($"sort\r\n{path}\r\n")).Value;
         var missing = ChildProgram.Create(Encoding.UTF8.GetBytes($"sort\n{path}.missing\n")).Value;
 
@@ -71,7 +71,7 @@ public sealed class ChildProgramTests
         program.Destroy();
 
         var start = Stopwatch.GetTimestamp();
-        while (!File.Exists(path))
+        while (!System.IO.File.Exists(path))
         {
             Assert.True(Stopwatch.GetElapsedTime(start) < MostTime);
             System.Threading.Thread.Sleep(1);
@@ -85,9 +85,9 @@ public sealed class ChildProgramTests
     {
         var folder = Directory.CreateTempSubdirectory("child program-");
         var path = Path.Combine(folder.FullName, "to sort.txt");
-        File.WriteAllText(path, "second\nfirst\n");
+        System.IO.File.WriteAllText(path, "second\nfirst\n");
         var errorPath = Path.Combine(folder.FullName, "errors.txt");
-        var file = Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
+        var file = File.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
         Assert.False(file.Write("start\n"u8).IsError);
         var options = new ChildProgramOptions { ErrorFile = file };
 
@@ -97,7 +97,7 @@ public sealed class ChildProgramTests
         Assert.Equal(0, WaitForExitCode(ref found));
         file.Close();
 
-        var text = File.ReadAllText(errorPath).ReplaceLineEndings("\n");
+        var text = System.IO.File.ReadAllText(errorPath).ReplaceLineEndings("\n");
         Assert.StartsWith("start\n", text, StringComparison.Ordinal);
         Assert.EndsWith("first\nsecond\n", text, StringComparison.Ordinal);
         Assert.True(text.Length > "start\nfirst\nsecond\n".Length);
@@ -112,7 +112,7 @@ public sealed class ChildProgramTests
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
         var folder = Directory.CreateTempSubdirectory("child program-");
         var errorPath = Path.Combine(folder.FullName, "errors.txt");
-        var file = Files.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
+        var file = File.Create(FileFolder.System, Encoding.UTF8.GetBytes(errorPath));
         var options = new ChildProgramOptions
         {
             IsOutputRead = true,
@@ -125,7 +125,7 @@ public sealed class ChildProgramTests
         file.Close();
 
         Assert.Equal("output\n", output);
-        Assert.Equal("error\n", File.ReadAllText(errorPath));
+        Assert.Equal("error\n", System.IO.File.ReadAllText(errorPath));
         program.Destroy();
         folder.Delete(true);
     }

@@ -11,17 +11,17 @@ internal sealed class TestCookedAssets : IDisposable
 
     public TestCookedAssets()
     {
-        File.WriteAllText(CookedAssetsFile, _folder.FullName + Path.DirectorySeparatorChar);
+        System.IO.File.WriteAllText(CookedAssetsFile, _folder.FullName + Path.DirectorySeparatorChar);
     }
 
     public void Dispose()
     {
-        File.Delete(CookedAssetsFile);
+        System.IO.File.Delete(CookedAssetsFile);
         _folder.Delete(true);
     }
 
     public void Write(string name, ReadOnlySpan<byte> bytes)
     {
-        File.WriteAllBytes(Path.Combine(_folder.FullName, name), bytes);
+        System.IO.File.WriteAllBytes(Path.Combine(_folder.FullName, name), bytes);
     }
 }

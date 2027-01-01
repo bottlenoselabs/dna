@@ -115,10 +115,10 @@ internal static class RunLogFunctions
 
     private static bool TryOpenFile(ref RunLog log, StringSpan path)
     {
-        if (!Files.Replace(FileFolder.PlayerData, path, default).IsError)
+        if (!File.Replace(FileFolder.PlayerData, path, default).IsError)
         {
-            log.Writer = Files.Create(FileFolder.PlayerData, path);
-            log.Reader = Files.Open(FileFolder.PlayerData, path);
+            log.Writer = File.Create(FileFolder.PlayerData, path);
+            log.Reader = File.Open(FileFolder.PlayerData, path);
         }
 
         if (log.Writer.IsOpen && log.Reader.IsOpen)

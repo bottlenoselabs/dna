@@ -31,7 +31,7 @@ public readonly struct FileReader
             return NotOpen("A file's size was asked for, but it isn't open."u8);
         }
 
-        var size = Files.GetOpenedSize(_value);
+        var size = File.GetOpenedSize(_value);
         if (size < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file's size couldn't be read."u8);
@@ -57,7 +57,7 @@ public readonly struct FileReader
             return new Result<int>(0);
         }
 
-        var length = Files.ReadOpened(_value, destination, offset);
+        var length = File.ReadOpened(_value, destination, offset);
         if (length < 0)
         {
             return new Error(ErrorCode.FileUnreadable, "A file couldn't be read."u8);
@@ -106,7 +106,7 @@ public readonly struct FileReader
     {
         if (_isOpen)
         {
-            Files.CloseOpened(_value);
+            File.CloseOpened(_value);
         }
     }
 

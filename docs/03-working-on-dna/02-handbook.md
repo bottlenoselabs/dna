@@ -116,7 +116,7 @@ How people and AI tools work on DNA.
 
 - **CODE-6. Shaders are in Slang,** compiled for each graphics API when the game is cooked.
 
-- **CODE-7. The platform and the graphics API are chosen when the game is built.** Code for one platform goes in its own file, such as `Files.Windows.cs`, not `#if`. Ask `TargetPlatform`, never `OperatingSystem`. Name each platform: `else if (TargetPlatform.IsMacOS)`, not `else`. A platform's file marks its code with `[SupportedOSPlatform]`, so `CA1416` checks each call.
+- **CODE-7. The platform and the graphics API are chosen when the game is built.** Code for one platform goes in its own file, such as `File.Windows.cs`, not `#if`. Ask `TargetPlatform`, never `OperatingSystem`. Name each platform: `else if (TargetPlatform.IsMacOS)`, not `else`. A platform's file marks its code with `[SupportedOSPlatform]`, so `CA1416` checks each call.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. A static field is at most 64 bytes, because Zero C# once miscompiled a large one. A project with a plugin or a system has none that can change, because the game and each build of a library have their own ([`DnaGame0018` and `DnaGame0019`](03-compiler-rules.md#game-code-rules)).
 

@@ -17,7 +17,7 @@ internal static class BuildFiles
 
     public static MemoryBlock Read(StringSpan path)
     {
-        var file = Files.Open(FileFolder.Game, path);
+        var file = File.Open(FileFolder.Game, path);
         var read = file.ReadAll(Memory.Allocator, out var block);
         file.Close();
         if (read.IsError)

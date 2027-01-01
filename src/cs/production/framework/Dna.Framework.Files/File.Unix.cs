@@ -5,7 +5,7 @@ using System.Runtime.Versioning;
 
 namespace bottlenoselabs.Dna.Framework;
 
-public static partial class Files
+public static partial class File
 {
     private const int OwnerReadWriteOthersReadMode = 420;
     private const int SeekEnd = 2;

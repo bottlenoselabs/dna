@@ -43,7 +43,7 @@ public static partial class DevUi
         _ = path.AppendFormat("snapshots/{0:yyyy-MM-dd_HH-mm-ss-fff}_{1}.txt"u8, startTime, number);
         var file = new DevUiMemorySnapshotFile
         {
-            Writer = Files.Create(FileFolder.PlayerData, path),
+            Writer = File.Create(FileFolder.PlayerData, path),
             Text = Memory.LocalStack.CreateStringBounded(SnapshotBytesAtOnce + LongestSnapshotLineBytes)
         };
         file.HasFailed = !file.Writer.IsOpen;

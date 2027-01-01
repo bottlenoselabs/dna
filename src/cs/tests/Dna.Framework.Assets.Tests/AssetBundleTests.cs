@@ -28,7 +28,7 @@ public sealed class AssetBundleTests : IDisposable
         _bundle.Destroy();
         Assets.CloseMainBundle();
         LogMessages.Release();
-        File.Delete(CookedAssetsFile);
+        System.IO.File.Delete(CookedAssetsFile);
         DeleteFolder(BundlesFolder);
         DeleteFolder(_cookedFolder);
     }
@@ -265,7 +265,7 @@ public sealed class AssetBundleTests : IDisposable
     {
         WriteAssets(true, ("a.bundle/a.txt", "First"));
         var path = Path.Combine(BundlesFolder, "a.bundle");
-        File.WriteAllBytes(path, File.ReadAllBytes(path)[..^1]);
+        System.IO.File.WriteAllBytes(path, System.IO.File.ReadAllBytes(path)[..^1]);
 
         Assert.Equal(ErrorCode.FileDamaged, Assets.LoadBundle("a.bundle"u8).Error.Code);
         Assert.False(Assets.Exists("a.bundle/a.txt"u8));
@@ -338,7 +338,7 @@ public sealed class AssetBundleTests : IDisposable
 
                 var path = Path.Combine(BundlesFolder, bundlePath);
                 _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllBytes(path, TestBundle.Create(assets[start..end]));
+                System.IO.File.WriteAllBytes(path, TestBundle.Create(assets[start..end]));
                 start = end;
             }
 
@@ -349,9 +349,9 @@ public sealed class AssetBundleTests : IDisposable
         {
             var path = Path.Combine(_cookedFolder, assetPath);
             _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, text);
+            System.IO.File.WriteAllText(path, text);
         }
 
-        File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
+        System.IO.File.WriteAllText(CookedAssetsFile, _cookedFolder + Path.DirectorySeparatorChar);
     }
 }

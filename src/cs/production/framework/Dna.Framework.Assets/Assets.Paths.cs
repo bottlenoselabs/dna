@@ -14,14 +14,14 @@ public static partial class Assets
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> name = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> name = stackalloc byte[File.MaximumPathLength];
         var nameLength = WriteAssetName(path, name, out error);
         if (nameLength < 0)
         {
             return -1;
         }
 
-        Span<byte> directory = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> directory = stackalloc byte[File.MaximumPathLength];
         var directoryLength = ReadCookedAssetsDirectory(directory);
         if (directoryLength <= 0)
         {
@@ -60,22 +60,22 @@ public static partial class Assets
         Span<byte> destination,
         out Error error)
     {
-        Span<byte> name = stackalloc byte[Files.MaximumPathLength];
+        Span<byte> name = stackalloc byte[File.MaximumPathLength];
         var nameLength = WriteAssetName(path, name, out error);
         if (nameLength < 0)
         {
             return -1;
         }
 
-        Span<byte> directory = stackalloc byte[Files.MaximumPathLength + RawDirectoryName.Length];
-        var directoryLength = ReadCookedAssetsDirectory(directory[..Files.MaximumPathLength]);
+        Span<byte> directory = stackalloc byte[File.MaximumPathLength + RawDirectoryName.Length];
+        var directoryLength = ReadCookedAssetsDirectory(directory[..File.MaximumPathLength]);
         if (directoryLength <= 0)
         {
             error = Error.Create(ErrorCode.FileMissing, "The raw asset '{0}' isn't there: only a game that's built has its raw assets, not a published one."u8, path);
             return -1;
         }
 
-        var assetsDirectory = Files.GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
+        var assetsDirectory = File.GetDirectory(directory[..directoryLength].TrimEnd("/\\"u8));
         RawDirectoryName.AsUtf8().CopyTo(directory[assetsDirectory.Length..]);
         return JoinAssetPath(
             directory[..(assetsDirectory.Length + RawDirectoryName.Length)],
@@ -87,7 +87,7 @@ public static partial class Assets
     private static bool CheckAssetPath(StringSpan path, out Error error)
     {
         error = default;
-        if (Files.IsGamePathValid(path))
+        if (File.IsGamePathValid(path))
         {
             return true;
         }
@@ -103,10 +103,10 @@ public static partial class Assets
         out Error error)
     {
         error = default;
-        var length = Files.Join(directory.AsUtf8(), path.AsUtf8(), TargetPlatform.IsWindows, destination);
+        var length = File.Join(directory.AsUtf8(), path.AsUtf8(), TargetPlatform.IsWindows, destination);
         if (length < 0)
         {
-            error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, Files.MaximumPathLength);
+            error = Error.Create(ErrorCode.OutOfRange, "The path of the asset '{0}' is longer than {1} bytes."u8, path, File.MaximumPathLength);
         }
 
         return length;
@@ -119,7 +119,7 @@ public static partial class Assets
             return -1;
         }
 
-        var opened = Files.OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
+        var opened = File.OpenWithoutLog(FileFolder.Game, CookedAssetsFileName);
         if (opened.IsError)
         {
             return -1;

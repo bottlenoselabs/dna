@@ -8,7 +8,7 @@ public static class InputRecordings
 {
     public static Result Convert(StringSpan path, StringSpan newPath)
     {
-        if (Files.Exists(FileFolder.System, newPath))
+        if (File.Exists(FileFolder.System, newPath))
         {
             return Error.Create(ErrorCode.FileUnwritable, "The file '{0}' is there already. Give the converted recording a new name."u8, newPath);
         }
@@ -31,7 +31,7 @@ public static class InputRecordings
         Memory.Allocator.Free(text);
         if (!isCopied || !isWritten)
         {
-            Files.Delete(newPath.AsUtf8());
+            File.Delete(newPath.AsUtf8());
         }
 
         if (!isCopied)
