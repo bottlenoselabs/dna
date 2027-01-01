@@ -377,6 +377,10 @@ drawer.Draw(commands);
 - **`AddPolygon`** draws a triangle, hexagon or other shape with equal sides. Its `radius` is from its center to a corner, and one corner points along the plane's Y, as a star's point does.
 - **A `cornerRadius`** makes corners round, until the shape is a circle. `ShapeCorners` gives a rectangle a radius, or a cut, for each corner. Its top is where Y is largest.
 - **`AddPath`** draws a line through many points. A `ShapePathPoint` has a width and a join of its own, and the line narrows or widens evenly to the next one. `ShapePathOptions` says how its corners and ends look, and whether it's closed. Each of its segments counts as a shape in `MaximumShapeCount`, and a path that doesn't fit is left out whole.
+- **`Dash`** draws a line or a path as dashes. A `ShapeDash` has a `Length` and a `GapLength`, along the line's middle and in the plane's units.
+  - A dash's ends are round, and reach into the gaps, or flat. The line's own ends don't change. A `Length` of 0 with round ends makes dots.
+  - An `Offset` of 1 moves the dashes by a dash and a gap, so a growing one makes them run along the path.
+  - The lengths change to fit, so that without an `Offset` the line starts and ends with a whole dash. `ShapeDashFit.Exact` keeps them as they are, except on a closed path.
 - **A see-through path** is darker where it crosses itself.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.

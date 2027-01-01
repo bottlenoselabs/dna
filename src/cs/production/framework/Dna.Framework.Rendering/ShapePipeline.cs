@@ -8,5 +8,6 @@ internal enum ShapePipeline
     Plain,
     Gradient,
     Path,
-    PathTapered
+    PathTapered,
+    PathDashed
 }

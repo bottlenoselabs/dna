@@ -97,7 +97,10 @@ public partial struct ShapeBatch
         return joinOrPaths == ShapeJoin.Default ? ShapeJoin.Round : joinOrPaths;
     }
 
-    private static void ConnectSegments(Span<Shape> segments, in ShapePathOptions path)
+    private static void ConnectSegments(
+        Span<Shape> segments,
+        in ShapePathOptions path,
+        in ShapeDash dash)
     {
         var last = segments.Length - 1;
         var firstHalfWidth = segments[0].ClipMinimum.Y;
@@ -128,6 +131,15 @@ public partial struct ShapeBatch
         {
             segments[1].Variant |= path.StartCap == ShapeCap.Round ? 0 : PreviousStartsStraight;
             segments[last - 1].Variant |= path.EndCap == ShapeCap.Round ? 0 : NextEndsStraight;
+        }
+
+        if (!dash.IsSolid)
+        {
+            SetDash(
+                segments,
+                dash,
+                lengthBefore,
+                path.IsClosed);
         }
 
         var lengthAfter = 0f;
@@ -166,7 +178,7 @@ public partial struct ShapeBatch
     {
         var center = GetCenter(points);
         var segmentCount = CountSegments(points, center, path.IsClosed);
-        if (segmentCount == 0 || !HasRoom(plane, options, segmentCount))
+        if (segmentCount == 0 || !CanDraw(options.Dash) || !HasRoom(plane, options, segmentCount))
         {
             return;
         }
@@ -200,7 +212,7 @@ public partial struct ShapeBatch
                 options);
         }
 
-        ConnectSegments(_shapes.AsSpan()[^segmentCount..], path);
+        ConnectSegments(_shapes.AsSpan()[^segmentCount..], path, options.Dash);
     }
 
     private void AddSegment(

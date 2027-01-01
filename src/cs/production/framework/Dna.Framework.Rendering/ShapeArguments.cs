@@ -7,6 +7,7 @@ namespace bottlenoselabs.Dna.Framework;
 internal struct ShapeArguments
 {
     public GpuSpan<Shape> Shapes;
+    public GpuSpan<Shape> Dashes;
     public GpuSpan<ShapePlaneAxes> Planes;
     public GpuSpan<ShapeGradientValues> Gradients;
     public GpuSpan<ShapeGradientStopValues> GradientStops;

@@ -9,8 +9,8 @@ internal static partial class Gallery
     private const int LooksPerShape = 4;
     private const int GradientLook = 3;
     private const int GradientKindCount = 7;
-    private const int RowCount = 2 * LooksPerShape;
-    private const int ShapeCount = ColumnCount * RowCount / LooksPerShape;
+    private const int ShapeCount = 2 * ColumnCount;
+    private const int RowCount = (ShapeCount / ColumnCount * LooksPerShape) + 1;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -44,17 +44,27 @@ internal static partial class Gallery
             {
                 var column = index % ColumnCount;
                 var row = (index / ColumnCount * LooksPerShape) + look;
-                var center = new Vector2(column - ((ColumnCount - 1) / 2f), ((RowCount - 1) / 2f) - row);
                 var options = look == GradientLook
                     ? CreateGradientLook(shapeGradient, shapeBorderGradient, rotation)
                     : CreateLook(look, rotation);
                 AddShape(
                     ref shapes,
                     index,
-                    center,
+                    GetCenter(column, row),
                     options);
             }
         }
+
+        AddDashedRow(
+            ref shapes,
+            gradients[0],
+            borderGradient,
+            rotation);
+    }
+
+    private static Vector2 GetCenter(int column, int row)
+    {
+        return new Vector2(column - ((ColumnCount - 1) / 2f), ((RowCount - 1) / 2f) - row);
     }
 
     private static ShapeOptions CreateLook(int look, float rotation)
