@@ -368,9 +368,9 @@ drawer.Draw(commands);
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, as a `ClearColor` is.
 - **A gradient** goes from one color to another. `AddGradient` takes a `ShapeGradientOptions` and returns what a shape's `Gradient` or `BorderGradient` takes in place of its color. Many shapes can have the same one.
-  - `Kind` is linear, radial or conical. A conical one turns once around its `Start`, and starts towards its `End`.
+  - `Kind` is its shape: linear, radial, conical, a square, a cross or a spiral. A conical one turns once around its `Start`, and starts towards its `End`. A spiral always repeats, and its `End` says how far apart its windings are.
   - `Start` and `End` are on the plane. With `IsOnShape`, they're from the shape's middle, and turn with its `Rotation`.
-  - `Repeat` says what's past the `End`: the last color, the gradient again, or the gradient back and forth.
+  - `Repeat` says what's past the `End`: the last color, the gradient again, or the gradient back and forth. With `MirrorSmooth`, there's no crease where it turns back.
   - `AddGradient` also takes `ShapeGradientStop`s: the colors between the first and the last. Their `Position` is from 0 to 1, in order. Two at the same `Position` make a hard edge.
 - **A `default` plane** is the world's X and Y.
 - **Angles** are in radians, from the plane's X towards its Y. `Rotation` turns any shape around its center.

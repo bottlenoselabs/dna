@@ -7,7 +7,7 @@ public partial struct ShapeBatch
 {
     private const int HasGradient = 1 << 16;
     private const int HasBorderGradient = 1 << 17;
-    private const float SmallestSquaredLength = 1e-30f;
+    private const float SmallestSquaredLength = 1e-20f;
 
     public ShapeGradient AddGradient(in ShapeGradientOptions options)
     {
@@ -32,15 +32,16 @@ public partial struct ShapeBatch
             return default;
         }
 
+        var repeat = GetRepeat(options);
         var endColor = GetOklab(options.EndColor);
         var gradient = new ShapeGradientValues
         {
             StartColor = isPastEnd ? endColor : GetOklab(options.StartColor),
             EndColor = endColor,
             Start = options.Start,
-            TowardEnd = isPoint ? Vector2.UnitX : GetTowardEnd(options.Kind, startToEnd),
+            TowardEnd = isPoint ? Vector2.UnitX : startToEnd / startToEnd.LengthSquared(),
             Kind = options.Kind,
-            Repeat = options.Repeat,
+            Repeat = repeat,
             IsOnShape = options.IsOnShape ? 1 : 0,
             FirstStop = _gradientStops.Count,
             StopCount = drawnStops.Length
@@ -51,7 +52,8 @@ public partial struct ShapeBatch
             var values = new ShapeGradientStopValues
             {
                 Color = GetOklab(stop.Color),
-                Position = stop.Position
+                Position = GetPosition(stop.Position, repeat),
+                ColorShare = stop.Position
             };
             _ = _gradientStops.Add(values);
         }
@@ -75,14 +77,16 @@ public partial struct ShapeBatch
         return true;
     }
 
-    private static Vector2 GetTowardEnd(ShapeGradientKind kind, Vector2 startToEnd)
+    private static ShapeGradientRepeat GetRepeat(in ShapeGradientOptions options)
     {
-        return kind switch
-        {
-            ShapeGradientKind.Radial => new Vector2(1 / startToEnd.Length(), 0),
-            ShapeGradientKind.Conical => Vector2.Normalize(startToEnd),
-            _ => startToEnd / startToEnd.LengthSquared()
-        };
+        var isSpiral = options.Kind is ShapeGradientKind.SpiralClockwise or ShapeGradientKind.SpiralCounterclockwise;
+        var alwaysRestarts = options.Kind == ShapeGradientKind.Conical || (isSpiral && options.Repeat == ShapeGradientRepeat.None);
+        return alwaysRestarts ? ShapeGradientRepeat.Restart : options.Repeat;
+    }
+
+    private static float GetPosition(float colorShare, ShapeGradientRepeat repeat)
+    {
+        return repeat == ShapeGradientRepeat.MirrorSmooth ? Maths.Acos(1 - (2 * colorShare)) / MathF.PI : colorShare;
     }
 
     private static Vector4 GetOklab(Color color)

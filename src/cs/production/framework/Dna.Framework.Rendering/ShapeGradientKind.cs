@@ -8,5 +8,9 @@ public enum ShapeGradientKind
 {
     Linear,
     Radial,
-    Conical
+    Conical,
+    Square,
+    Cross,
+    SpiralClockwise,
+    SpiralCounterclockwise
 }

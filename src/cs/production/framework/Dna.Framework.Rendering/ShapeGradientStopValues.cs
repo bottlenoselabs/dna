@@ -8,7 +8,7 @@ internal struct ShapeGradientStopValues
 {
     public Vector4 Color;
     public float Position;
+    public float ColorShare;
     public int Unused1;
     public int Unused2;
-    public int Unused3;
 }

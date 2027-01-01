@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed partial class ShapeBatchTests
 {
-    private const int StepsPerPixel = 4000;
+    private const int StepsPerPixel = 1000;
     private const int StepsPerPixelOfTwoColors = 40;
     private const int PixelsBetweenChecks = 7;
 
@@ -450,12 +450,12 @@ public sealed partial class ShapeBatchTests
         int stepCount)
     {
         var turns = GetGradientTurns(gradient, position);
-        var unitsPerTurn = gradient.Kind == ShapeGradientKind.Conical
-            ? MathF.Tau * Vector2.Distance(position, gradient.Start)
-            : Vector2.Distance(gradient.Start, gradient.End);
-        var turnsPerPixel = 1 / (unitsPerTurn * pixelsPerUnit);
-        var isMirrored = gradient.Kind != ShapeGradientKind.Conical && gradient.Repeat == ShapeGradientRepeat.Mirror;
-        var restarts = gradient.Kind == ShapeGradientKind.Conical || gradient.Repeat == ShapeGradientRepeat.Restart;
+        var turnsPerPixel = GetTurnsPerUnit(gradient, position) / pixelsPerUnit;
+        var isSpiral = gradient.Kind is ShapeGradientKind.SpiralClockwise or ShapeGradientKind.SpiralCounterclockwise;
+        var isMirrored = gradient.Kind != ShapeGradientKind.Conical && GetSharesPerWinding(gradient) == 2;
+        var restarts = gradient.Kind == ShapeGradientKind.Conical || gradient.Repeat == ShapeGradientRepeat.Restart || (isSpiral && !isMirrored);
+        var isWhole = restarts && turnsPerPixel >= 1;
+        var startsAtCenter = gradient.Kind is ShapeGradientKind.Radial or ShapeGradientKind.Square or ShapeGradientKind.Cross;
         if (restarts || isMirrored)
         {
             turnsPerPixel = Math.Min(turnsPerPixel, isMirrored ? 2 : 1);
@@ -473,12 +473,25 @@ public sealed partial class ShapeBatchTests
         for (var step = 0; step < stepCount; step++)
         {
             var stepTurns = turns + ((((step + 0.5f) / stepCount) - 0.5f) * turnsPerPixel);
-            var fromStart = gradient.Kind == ShapeGradientKind.Radial ? MathF.Abs(stepTurns) : stepTurns;
+            var fromStart = startsAtCenter && !isWhole ? MathF.Abs(stepTurns) : stepTurns;
             var share = GetShare(fromStart, restarts, isMirrored);
-            sum += GetMixAt(colors, share);
+            var isSmooth = isMirrored && gradient.Repeat == ShapeGradientRepeat.MirrorSmooth;
+            sum += GetMixAt(colors, isSmooth ? (1 - MathF.Cos(share * MathF.PI)) / 2 : share);
         }
 
         return FromOklab(new Vector3(sum.X, sum.Y, sum.Z) / stepCount);
+    }
+
+    private static float GetTurnsPerUnit(in ShapeGradientOptions gradient, Vector2 position)
+    {
+        var outward = 1 / Vector2.Distance(gradient.Start, gradient.End);
+        var around = 1 / (MathF.Tau * Vector2.Distance(position, gradient.Start));
+        return gradient.Kind switch
+        {
+            ShapeGradientKind.Conical => around,
+            ShapeGradientKind.SpiralClockwise or ShapeGradientKind.SpiralCounterclockwise => new Vector2(outward, around).Length() * GetSharesPerWinding(gradient),
+            _ => outward
+        };
     }
 
     private static float GetShare(

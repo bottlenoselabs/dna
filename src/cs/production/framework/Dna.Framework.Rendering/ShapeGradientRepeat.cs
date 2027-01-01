@@ -8,5 +8,6 @@ public enum ShapeGradientRepeat
 {
     None,
     Restart,
-    Mirror
+    Mirror,
+    MirrorSmooth
 }
