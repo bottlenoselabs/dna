@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [ArrayFixed<bool>(Length)]
-internal partial struct WindowsGamepadSlots
+internal partial struct GamepadSlots
 {
     public const int Length = Input.MostGamepads;
 }

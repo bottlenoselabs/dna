@@ -45,8 +45,8 @@ internal static class BrowserInput
                 Input.SetMousePosition(position);
                 Input.TurnMouseWheel(delta);
                 break;
-            case BrowserInputType.ReleaseAll:
-                Input.ReleaseAll();
+            case BrowserInputType.ReleaseKeysAndMouseButtons:
+                Input.ReleaseKeysAndMouseButtons();
                 break;
             default:
                 break;

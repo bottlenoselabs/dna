@@ -20,8 +20,11 @@ const blends = [undefined, alphaBlend, addBlend];
 const culls = ["none", "back"];
 const filters = ["nearest", "linear"];
 const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];
-const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseAll: 8 };
+const inputTypes = { keyDown: 1, keyRepeat: 2, keyUp: 3, mouseDown: 4, mouseUp: 5, mouseMove: 6, mouseWheel: 7, releaseKeysAndMouseButtons: 8 };
 const wheelUnitsPerNotch = [100, 3, 1];
+const gamepadSize = 32;
+const leftTrigger = 6;
+const rightTrigger = 7;
 const createOption = 1;
 const success = 0;
 const badDescriptor = 8;
@@ -280,6 +283,30 @@ function createSystem(commandLine) {
   return new Proxy(system, { get: (functions, name) => functions[name] ?? (() => notSupported) });
 }
 
+function canReadGamepads() {
+  try {
+    navigator.getGamepads();
+    return true;
+  } catch (error) {
+    console.warn(`Gamepads can't be used: ${error.message}`);
+    return false;
+  }
+}
+
+function writeGamepad(address, gamepad) {
+  const fields = view();
+  const isUsable = gamepad?.connected && gamepad.mapping === "standard";
+  fields.setInt32(address, isUsable ? 1 : 0, true);
+  if (!isUsable) {
+    return;
+  }
+  const { axes, buttons } = gamepad;
+  const held = buttons.reduce((bits, button, index) => button.pressed ? bits | 1 << index : bits, 0);
+  fields.setInt32(address + 4, held, true);
+  const positions = [axes[0], axes[1], axes[2], axes[3], buttons[leftTrigger]?.value, buttons[rightTrigger]?.value];
+  positions.forEach((position, index) => fields.setFloat32(address + 8 + index * 4, position ?? 0, true));
+}
+
 function createWindow(canvas) {
   const inputEvents = [];
   let observer;
@@ -287,6 +314,7 @@ function createWindow(canvas) {
   let width = 0;
   let height = 0;
   let isSizeChanged = false;
+  let hasGamepads = false;
 
   const setSize = (newWidth, newHeight) => {
     width = newWidth;
@@ -320,12 +348,12 @@ function createWindow(canvas) {
     canvas.addEventListener("keyup", event => {
       event.preventDefault();
       if (event.key === "Meta") {
-        inputEvents.push({ type: inputTypes.releaseAll });
+        inputEvents.push({ type: inputTypes.releaseKeysAndMouseButtons });
       } else {
         addKey(inputTypes.keyUp, event);
       }
     }, options);
-    canvas.addEventListener("blur", () => inputEvents.push({ type: inputTypes.releaseAll }), options);
+    canvas.addEventListener("blur", () => inputEvents.push({ type: inputTypes.releaseKeysAndMouseButtons }), options);
     canvas.addEventListener("mousedown", event => {
       event.preventDefault();
       canvas.focus();
@@ -363,6 +391,7 @@ function createWindow(canvas) {
       });
       observer.observe(canvas, { box: hasDevicePixels ? "device-pixel-content-box" : "content-box" });
       listen();
+      hasGamepads = canReadGamepads();
       canvas.focus();
     },
     closeWindow() {
@@ -395,7 +424,14 @@ function createWindow(canvas) {
       fields.setFloat32(result + 24, event.deltaY ?? 0, true);
       return 1;
     },
+    readGamepads(address, count) {
+      const gamepads = hasGamepads ? navigator.getGamepads() : [];
+      for (let i = 0; i < count; i++) {
+        writeGamepad(address + i * gamepadSize, gamepads[i]);
+      }
+    },
     isWindowVisible: () => document.hidden ? 0 : 1,
+    isWindowFocused: () => document.hasFocus() && document.activeElement === canvas ? 1 : 0,
   };
 }
 
