@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Studio.Plugin;
 
 public partial struct StudioPlugin : IPlugin
 {
-    public static PluginStateType StateType => PluginStateType.Create<StudioPluginState>();
+    public static PluginStateType StateType => default;
 
     public static bool HasInput => false;
 
@@ -19,15 +19,11 @@ public partial struct StudioPlugin : IPlugin
 
     public static Result Initialize()
     {
-        ref var state = ref Dna.Framework.Plugin.GetState<StudioPluginState>();
-        state.IsReady = true;
         return Result.Success;
     }
 
     public static void Shutdown()
     {
-        ref var state = ref Dna.Framework.Plugin.GetState<StudioPluginState>();
-        state.IsReady = false;
     }
 
     public static bool HandleEvent(in InputEvent inputEvent, bool isUsed)

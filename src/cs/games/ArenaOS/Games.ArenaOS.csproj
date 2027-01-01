@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Plugin Include="../../production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" />
+    <Plugin Include="../../production/studio/Dna.Studio.Plugin/Dna.Studio.Plugin.csproj" Host="" />
   </ItemGroup>
 
   <Import Project="../../build/Game/Sdk.targets" />
