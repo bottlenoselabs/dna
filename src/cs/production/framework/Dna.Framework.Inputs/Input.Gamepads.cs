@@ -29,6 +29,19 @@ public static partial class Input
         _lock.Exit();
     }
 
+    internal static void AddGamepad(int gamepad)
+    {
+        _lock.Enter();
+        var inputEvent = new InputEvent
+        {
+            Type = InputEventType.GamepadAdded,
+            Gamepad = gamepad,
+            MousePosition = _state.MousePosition
+        };
+        AddEvent(inputEvent);
+        _lock.Exit();
+    }
+
     internal static void RemoveGamepad(int gamepad)
     {
         _lock.Enter();
@@ -59,6 +72,9 @@ public static partial class Input
 
         switch (inputEvent.Type)
         {
+            case InputEventType.GamepadAdded:
+                AddGamepad(inputEvent.Gamepad);
+                break;
             case InputEventType.GamepadRemoved:
                 RemoveGamepad(inputEvent.Gamepad);
                 break;

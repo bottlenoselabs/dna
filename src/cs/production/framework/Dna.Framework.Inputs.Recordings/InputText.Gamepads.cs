@@ -24,7 +24,7 @@ internal static partial class InputText
         var length = Strings.Format(destination, " {0}"u8, 1, inputEvent.Gamepad, default, default, default, out _);
         switch (inputEvent.Type)
         {
-            case InputEventType.GamepadRemoved:
+            case InputEventType.GamepadRemoved or InputEventType.GamepadAdded:
                 return length;
             case InputEventType.GamepadStickMove:
                 length += WriteWord(GetName(inputEvent.GamepadStick), destination[length..]);
@@ -72,12 +72,15 @@ internal static partial class InputText
         return isRead && stick != GamepadStick.None && GamepadFunctions.IsStickPosition(position);
     }
 
-    private static bool ReadGamepadRemoved(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
+    private static bool ReadGamepadChange(
+        InputEventType type,
+        ref ReadOnlySpan<byte> text,
+        out InputEvent inputEvent)
     {
         var isRead = ReadGamepad(ref text, out var gamepad);
         inputEvent = new InputEvent
         {
-            Type = InputEventType.GamepadRemoved,
+            Type = type,
             Gamepad = gamepad
         };
         return isRead;

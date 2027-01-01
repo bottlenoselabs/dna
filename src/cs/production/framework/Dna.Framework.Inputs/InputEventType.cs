@@ -19,5 +19,6 @@ public enum InputEventType
     GamepadButtonDown,
     GamepadButtonUp,
     GamepadStickMove,
-    GamepadRemoved
+    GamepadRemoved,
+    GamepadAdded
 }

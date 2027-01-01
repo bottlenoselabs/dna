@@ -9,6 +9,8 @@ public static partial class Ui
     private const float DoubleClickDistance = 4;
     private const int MaximumPressesPerFrame = 32;
 
+    public static bool IsGamepadUsed => State.LastGamepad != 0;
+
     public static bool HandleEvent(in InputEvent inputEvent)
     {
         ref var state = ref State;
@@ -18,6 +20,7 @@ public static partial class Ui
         }
 
         state.MousePixels = inputEvent.MousePosition;
+        state.LastGamepad = GetLastGamepad(state.LastGamepad, inputEvent);
         var isOverUi = IsOverLayer(state.MousePixels / state.Scale) || IsModalShown(ref state);
         switch (inputEvent.Type)
         {
@@ -76,6 +79,21 @@ public static partial class Ui
         }
     }
 
+    private static int GetLastGamepad(int lastGamepad, in InputEvent inputEvent)
+    {
+        return inputEvent.Type switch
+        {
+            InputEventType.GamepadAdded when lastGamepad != 0 => lastGamepad,
+            InputEventType.GamepadAdded or InputEventType.GamepadButtonDown => inputEvent.Gamepad,
+            InputEventType.GamepadStickMove when inputEvent.StickPosition != Vector2.Zero => inputEvent.Gamepad,
+            InputEventType.GamepadRemoved when inputEvent.Gamepad == lastGamepad => 0,
+            InputEventType.KeyDown or InputEventType.MouseButtonDown => 0,
+            InputEventType.MouseMove when inputEvent.MouseMovement != Vector2.Zero => 0,
+            InputEventType.MouseWheel when inputEvent.MouseWheel != Vector2.Zero => 0,
+            _ => lastGamepad
+        };
+    }
+
     private static void InitializeInput()
     {
         ref var state = ref State;
@@ -97,6 +115,7 @@ public static partial class Ui
         state.WheelSoon = 0;
         state.Wheel = 0;
         state.HeldId = 0;
+        state.LastGamepad = 0;
         InitializeFocus();
     }
 

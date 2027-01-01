@@ -74,7 +74,8 @@ internal static class Hud
     {
         var safeArea = Ui.GetSafeArea(gameArea);
         var center = safeArea.Position + (safeArea.Size * new Vector2(0.5f, PauseKeyTop));
-        GameUi.KeyPrompt(center / GetScale(renderTarget), "Esc"u8, App.IsMultiplayer ? "Menu"u8 : "Pause"u8);
+        var key = Ui.IsGamepadUsed ? "Menu"u8 : "Esc"u8;
+        GameUi.KeyPrompt(center / GetScale(renderTarget), key, App.IsMultiplayer ? "Menu"u8 : "Pause"u8);
     }
 
     private static int GetScale(GpuTexture renderTarget)

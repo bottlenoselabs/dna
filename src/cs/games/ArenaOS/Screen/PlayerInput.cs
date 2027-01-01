@@ -40,7 +40,7 @@ internal struct PlayerInput
             case InputEventType.MouseButtonUp when inputEvent.MouseButton == MouseButton.Left:
                 _leftMouse.Set(false);
                 break;
-            case InputEventType.MouseMove:
+            case InputEventType.MouseMove when inputEvent.MouseMovement != Vector2.Zero:
                 _isAimingWithStick = false;
                 break;
             case InputEventType.GamepadButtonDown when !isForUi:
@@ -55,7 +55,7 @@ internal struct PlayerInput
         }
 
         _mousePosition = inputEvent.MousePosition;
-        if (inputEvent.Gamepad != 0)
+        if (inputEvent.Type is InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove)
         {
             _lastGamepad = inputEvent.Gamepad;
         }

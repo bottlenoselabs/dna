@@ -170,7 +170,7 @@ internal struct InputRecording
                 writer.Write((byte)inputEvent.GamepadStick);
                 writer.Write(inputEvent.StickPosition);
                 break;
-            case InputEventType.GamepadRemoved:
+            case InputEventType.GamepadRemoved or InputEventType.GamepadAdded:
                 writer.Write((byte)inputEvent.Gamepad);
                 break;
             default:

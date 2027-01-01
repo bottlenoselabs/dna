@@ -74,7 +74,7 @@ public sealed class InputRecordingFileTests : IDisposable
     [InlineData("1 Size 1280 720\n2 Size 1280 800\n")]
     [InlineData("1 MouseMove 5 6 5 6\n1 KeyDown W 0 0\n")]
     [InlineData("1 MouseMove 7 8 0 0\n2 MouseMoveTo \"A\"\n2 KeyDown W\n3 MouseButtonDown Left 7 8\n3 MouseButtonUp Left\n")]
-    [InlineData("1 GamepadButtonDown 1 South\n1 GamepadStickMove 4 Right 0.25 -0.5 5 6\n2 GamepadButtonUp 1 South\n2 GamepadRemoved 4\n3 KeyDown W\n")]
+    [InlineData("1 GamepadAdded 4\n1 GamepadButtonDown 1 South\n1 GamepadStickMove 4 Right 0.25 -0.5 5 6\n2 GamepadButtonUp 1 South\n2 GamepadRemoved 4\n3 KeyDown W\n")]
     public void WhenTextIsConvertedToBinaryAndBack_ThenItIsTheSame(string text)
     {
         System.IO.File.WriteAllText(TextPath, text);

@@ -56,7 +56,7 @@ public static partial class Input
             case InputEventType.TextCommand:
                 CommandText(inputEvent.TextCommand);
                 break;
-            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved:
+            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove or InputEventType.GamepadRemoved or InputEventType.GamepadAdded:
                 PushGamepadEvent(inputEvent);
                 break;
             default:

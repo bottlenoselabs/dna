@@ -82,6 +82,7 @@ public sealed class InputTextTests
     [InlineData("4 GamepadButtonUp 4 RightArrow 3 4", "4 GamepadButtonUp 4 RightArrow 3 4\n")]
     [InlineData("4 GamepadStickMove 2 Left 0.5 -0.25", "4 GamepadStickMove 2 Left 0.5 -0.25\n")]
     [InlineData("4 GamepadRemoved 1", "4 GamepadRemoved 1\n")]
+    [InlineData("4 GamepadAdded 4", "4 GamepadAdded 4\n")]
     public void WhenAnEventIsWritten_ThenItsPositionIsOnlyWrittenIfTheMouseJumped(string text, string written)
     {
         var position = Vector2.Zero;
@@ -230,6 +231,7 @@ public sealed class InputTextTests
     [InlineData("4 GamepadStickMove 1 Left 0")]
     [InlineData("4 GamepadStickMove 1 Left 1 1")]
     [InlineData("4 GamepadRemoved")]
+    [InlineData("4 GamepadAdded 5")]
     public void WhenALineThatIsNotATimeAStateAnEventOrAWidgetIsRead_ThenItIsDamaged(string text)
     {
         var position = Vector2.Zero;
