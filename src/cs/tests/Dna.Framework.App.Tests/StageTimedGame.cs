@@ -19,7 +19,7 @@ internal struct StageTimedGame : IApp
     {
         Times.Clear();
         TicksAfterTheEnd.Clear();
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         var number = 0L;
         while (App.BeginFrame(out var frame))
         {
@@ -40,7 +40,7 @@ internal struct StageTimedGame : IApp
             TicksAfterTheEnd[number] = Stopwatch.GetTimestamp();
         }
 
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         return 0;
     }
 

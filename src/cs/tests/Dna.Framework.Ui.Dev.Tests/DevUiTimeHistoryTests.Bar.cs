@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed partial class DevUiTimelineTests
+public sealed partial class DevUiTimeHistoryTests
 {
     private const float BarHeight = 28;
 
@@ -95,11 +95,11 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenFastFramesUnderTheTimeline_WhenItCloses_ThenTheBarHasTheTimeOfTheLastOnes()
+    public void GivenFastFramesUnderTheTimeHistory_WhenItCloses_ThenTheBarHasTheTimeOfTheLastOnes()
     {
         InitializeOrSkip();
         ShowForASecond(40);
-        OpenTimeline();
+        OpenTimeHistory();
         ShowForASecond(10);
 
         _ = Down(Key.Grave);
@@ -307,7 +307,7 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Enter);
         ShowFrameOf(40);
 
-        Assert.StartsWith("Debug/ProfileTimeline", ReadText(), StringComparison.Ordinal);
+        Assert.StartsWith("Debug/ProfileTimehistory", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]

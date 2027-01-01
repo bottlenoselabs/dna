@@ -179,7 +179,7 @@ public sealed class ProfilerStagesTests : IDisposable
 
     private static void Start()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.MarkNext();
     }
 }

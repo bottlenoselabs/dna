@@ -135,7 +135,7 @@ public sealed class ProfilerGpuTests : IDisposable
 
     private static void Start()
     {
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         ProfiledFrames.MarkNext();
     }
 

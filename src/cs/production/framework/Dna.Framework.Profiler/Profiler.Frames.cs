@@ -16,7 +16,7 @@ public static partial class Profiler
 
     internal static int ThreadCount => IsEnabled ? State.WorkerCount + 1 : 0;
 
-    internal static void RecordForTimeline(bool isRecorded)
+    internal static void RecordForTimeHistory(bool isRecorded)
     {
         if (!IsEnabled)
         {
@@ -24,7 +24,7 @@ public static partial class Profiler
         }
 
         ref var state = ref State;
-        state.IsWantedByTimeline = isRecorded;
+        state.IsWantedByTimeHistory = isRecorded;
         if (!isRecorded)
         {
             ForgetFrames(ref state);
@@ -241,7 +241,7 @@ public static partial class Profiler
         ref MemoryStack memory,
         MemoryAllocator allocator)
     {
-        var isKept = state.IsWantedByTimeline && !state.AreFramesHeld;
+        var isKept = state.IsWantedByTimeHistory && !state.AreFramesHeld;
         if (isKept && !memory.IsAlive && allocator.IsAlive)
         {
             memory = MemoryStack.Create(allocator);
@@ -382,7 +382,7 @@ public static partial class Profiler
                     MemoryPages.Release(events, sizeBytes);
                 }
 
-                Log.Warning("There's no memory for the profiler to keep what ran in the last frames, so a timeline of them is empty."u8);
+                Log.Warning("There's no memory for the profiler to keep what ran in the last frames, so the time history is empty."u8);
                 return;
             }
 

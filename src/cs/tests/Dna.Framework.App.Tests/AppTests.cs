@@ -479,7 +479,7 @@ public sealed class AppTests : IDisposable
     }
 
     [Fact]
-    public void GivenATimeline_WhenAGameRuns_ThenEachFrameHasTheTimesOfItsStagesInOrder()
+    public void GivenATimeHistory_WhenAGameRuns_ThenEachFrameHasTheTimesOfItsStagesInOrder()
     {
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();

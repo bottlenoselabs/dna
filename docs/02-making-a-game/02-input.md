@@ -1,6 +1,6 @@
 # Input
 
-The keyboard and the mouse come in as events. Each frame has its own, in `InputEvents`, without the ones that the [debug menu](15-profiler.md#timeline) used:
+The keyboard and the mouse come in as events. Each frame has its own, in `InputEvents`, without the ones that the [debug menu](15-profiler.md#time-history) used:
 
 ```csharp
 while (App.BeginFrame(out var frame))

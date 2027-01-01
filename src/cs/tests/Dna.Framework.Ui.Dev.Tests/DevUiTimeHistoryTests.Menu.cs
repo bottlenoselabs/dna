@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed partial class DevUiTimelineTests
+public sealed partial class DevUiTimeHistoryTests
 {
     private const float MenuWidth = 320;
     private const float WholeMenuHeight = 152;
@@ -62,7 +62,7 @@ public sealed partial class DevUiTimelineTests
         _ = Down(key);
         RunFrame();
 
-        Assert.Equal("Debug/ProfileTimelineOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBackPPause", ReadText());
+        Assert.Equal("Debug/ProfileTimehistoryOffProfiletrapOffOneframe,threadbythread.Itfillsthescreen.↑↓Move←→ChangeEnterSelectEscBackPPause", ReadText());
         Assert.Equal(0, DevUi.State.Menu.FocusedRow);
         Assert.False(Profiler.IsRecording);
     }
@@ -72,7 +72,7 @@ public sealed partial class DevUiTimelineTests
     [InlineData(Key.Space)]
     [InlineData(Key.RightArrow)]
     [InlineData(Key.LeftArrow)]
-    public void GivenTheProfilePage_WhenItsRowIsChosen_ThenTheTimelineIsShownInsteadOfTheMenu(Key key)
+    public void GivenTheProfilePage_WhenItsRowIsChosen_ThenTheTimeHistoryIsShownInsteadOfTheMenu(Key key)
     {
         InitializeOrSkip();
         ShowProfilePage();
@@ -130,7 +130,7 @@ public sealed partial class DevUiTimelineTests
     [Theory]
     [InlineData(Key.RightArrow)]
     [InlineData(Key.LeftArrow)]
-    public void GivenAHeldKeyThatChoseTheTimeline_WhenItRepeats_ThenNoBlockIsSelected(Key key)
+    public void GivenAHeldKeyThatChoseTheTimeHistory_WhenItRepeats_ThenNoBlockIsSelected(Key key)
     {
         InitializeOrSkip();
         ShowProfilePage();
@@ -141,11 +141,11 @@ public sealed partial class DevUiTimelineTests
         var isUsed = Send(InputEventType.KeyRepeat, key);
 
         Assert.True(isUsed);
-        Assert.False(DevUi.State.Timeline.IsAnythingSelected);
+        Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
     }
 
     [Fact]
-    public void GivenATimelineWithoutFocus_WhenTheMenusKeyIsPressed_ThenItClosesAndNoMenuOpens()
+    public void GivenATimeHistoryWithoutFocus_WhenTheMenusKeyIsPressed_ThenItClosesAndNoMenuOpens()
     {
         InitializeOrSkip();
         ShowBlocks();
@@ -295,7 +295,7 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenAGamePausedInTheMenu_WhenTheTimelineOpensAndCloses_ThenOnlyTheClosingResumesIt()
+    public void GivenAGamePausedInTheMenu_WhenTheTimeHistoryOpensAndCloses_ThenOnlyTheClosingResumesIt()
     {
         InitializeOrSkip();
         ShowProfilePage();
@@ -305,11 +305,11 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Enter);
         RunFrameWithClock();
         RunFrameWithClock();
-        var isPausedInTheTimeline = _clock.IsPaused;
+        var isPausedInTheTimeHistory = _clock.IsPaused;
         _ = Down(Key.Grave);
         RunFrameWithClock();
 
-        Assert.True(isPausedInTheTimeline);
+        Assert.True(isPausedInTheTimeHistory);
         Assert.False(_clock.IsPaused);
     }
 
@@ -446,7 +446,7 @@ public sealed partial class DevUiTimelineTests
         RunFrame();
 
         Assert.Equal(first.BottomRight.Y, other.TopLeft.Y);
-        Assert.Contains("Pausesonaslowframeandshowsitstimeline.", hint, StringComparison.Ordinal);
+        Assert.Contains("Pausesthegameonaslowframeandshowsit.", hint, StringComparison.Ordinal);
         Assert.Equal(first.TopLeft, Assert.Single(FindQuads(UiColors.Accent)).TopLeft);
     }
 

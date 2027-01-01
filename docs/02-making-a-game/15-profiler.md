@@ -125,7 +125,7 @@ A block's field that ends with `PerFrame` is an average over the frames it ran i
 
 - **A parallel system's batches run at the same time on many threads, and their times are added up.** So its job can take longer than the frame it ran in: 8 milliseconds of batches on 8 threads take about 1 millisecond of the frame.
 
-## Timeline
+## Time history
 
 `DevUi` shows one of the last frames over the running game, with what each thread did in it:
 
@@ -138,9 +138,9 @@ DevUi.Show(Ui.FreeArea);
 
 `DevUi.Show` goes with the game's [Ui](10-ui.md), outside any window or menu. It's drawn over all of it, the game's own menus too.
 
-- **The `` ` `` key opens the debug menu.** Choose Profile, then Timeline. The same key closes the menu or the timeline. It doesn't open while the player types in a text field.
-- **The profiler records while the timeline is open or the profile trap is on.** The open timeline has the keyboard and the mouse until you press Esc.
-- **P pauses the game's [clock](03-time.md),** in the menu and in the timeline, and P again resumes it. When both are closed, a game that they paused resumes.
+- **The `` ` `` key opens the debug menu.** Choose Profile, then Time history. The same key closes the menu or the time history. It doesn't open while the player types in a text field.
+- **The profiler records while the time history is open or the profile trap is on.** The open time history has the keyboard and the mouse until you press Esc.
+- **P pauses the game's [clock](03-time.md),** in the menu and in the time history, and P again resumes it. When both are closed, a game that they paused resumes.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
 - **Next is the game's thread:** its blocks, each under the block it's in, and the batches it ran.
@@ -149,15 +149,15 @@ DevUi.Show(Ui.FreeArea);
 - **Faded blocks are of the frames around it.**
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
 - **It changes to the newest frame that the GPU is done with about four times a second,** until you select a block, choose a frame or pause the game.
-- **`[` and `]` show the previous and the next frame,** and S the slowest one. The timeline keeps that frame until you press Esc.
-- **A click or the arrow keys select a block or a stage:** left and right in its row, up and down in another one. The timeline keeps its frame, and says what the block is, how long it took and which blocks it's in.
+- **`[` and `]` show the previous and the next frame,** and S the slowest one. The time history keeps that frame until you press Esc.
+- **A click or the arrow keys select a block or a stage:** left and right in its row, up and down in another one. The time history keeps its frame, and says what the block is, how long it took and which blocks it's in.
 - **Enter grays out the blocks with other names** than the selected one, on all threads. Enter again shows them all.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
 - **A batch is in the frame that it ends in.** One that waited and went on on another worker isn't shown.
 - **The profile trap finds a slow frame for you.** Set it under Profile to below 60 or 30 frames a second, and close the menu.
-  - The first frame that's slower pauses the game and opens the timeline on it. P resumes the game until the next one.
+  - The first frame that's slower pauses the game and opens the time history on it. P resumes the game until the next one.
   - Waiting for the screen doesn't count.
-  - While the trap is on, the `` ` `` key closes the timeline and shows the trap's row, where you can switch it off.
+  - While the trap is on, the `` ` `` key closes the time history and shows the trap's row, where you can switch it off.
   - It catches nothing while the game records or replays its input.
 
 A block's color is its kind of work. The game says which blocks are of which kind, each time after `Ui.Initialize`:
@@ -192,7 +192,7 @@ A game for Windows, macOS or Linux is built with the profiler, and one for a bro
 <IsEnabledProfiler>false</IsEnabledProfiler>
 ```
 
-- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the [timeline](#timeline) doesn't open.
+- **`Profiler.IsEnabled` is then `false`,** nothing is timed, and the [time history](#time-history) doesn't open.
 - **A game built with Zero C#,** as every published game is, then has nothing of the profiler in it.
 - **What the game makes to give to the profiler stays,** such as a budget's share, unless it asks `Profiler.IsEnabled` first.
 

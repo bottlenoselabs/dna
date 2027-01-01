@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed partial class DevUiTimelineTests
+public sealed partial class DevUiTimeHistoryTests
 {
     private const int BelowTarget = 1;
     private const int BelowAcceptable = 2;
@@ -27,12 +27,12 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(milliseconds);
 
         Assert.Equal(isCaught, _clock.IsPaused);
-        Assert.Equal(isCaught, DevUi.State.Timeline.IsShown);
+        Assert.Equal(isCaught, DevUi.State.TimeHistory.IsShown);
         Assert.Equal(isCaught, HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
     }
 
     [Fact]
-    public void WhenASlowFrameIsCaught_ThenTheTimelineShowsItWithANotice()
+    public void WhenASlowFrameIsCaught_ThenTheTimeHistoryShowsItWithANotice()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
@@ -41,7 +41,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
 
         var caught = Profiler.NewestFrameNumber;
-        Assert.Equal(caught, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(caught, DevUi.State.TimeHistory.FrameNumber);
         Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
         Assert.Contains($"Profiletrap:frame{caught}took40.0ms,below30FPS.Thegameispaused.", ReadText(), StringComparison.Ordinal);
         Assert.Empty(LogMessages.Messages);
@@ -80,7 +80,7 @@ public sealed partial class DevUiTimelineTests
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.Timeline.FrameNumber;
+        var caught = DevUi.State.TimeHistory.FrameNumber;
 
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
@@ -89,7 +89,7 @@ public sealed partial class DevUiTimelineTests
 
         AddGpuTimeOfAKeptFrame(caught, 41, 50);
 
-        Assert.Equal(caught, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(caught, DevUi.State.TimeHistory.FrameNumber);
         Assert.Equal(caught + 2, Profiler.NewestFrameNumber);
         Assert.True(Profiler.GetStageTime(caught, ProfilerStage.Gpu).IsTimed);
     }
@@ -102,7 +102,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Quick);
         RunFrameWithTrap(Quick);
-        var caught = DevUi.State.Timeline.FrameNumber;
+        var caught = DevUi.State.TimeHistory.FrameNumber;
 
         _ = Down(Key.P);
         RunFrameWithTrap(Quick);
@@ -112,12 +112,12 @@ public sealed partial class DevUiTimelineTests
 
         Assert.True(isRunning);
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.FrameNumber > caught);
+        Assert.True(DevUi.State.TimeHistory.FrameNumber > caught);
         Assert.Contains("Profiletrap:", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void GivenACaughtFrame_WhenTheTimelineCloses_ThenTheTrapsRowIsShownAndTheGameStaysPaused()
+    public void GivenACaughtFrame_WhenTheTimeHistoryCloses_ThenTheTrapsRowIsShownAndTheGameStaysPaused()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
@@ -127,7 +127,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
 
         Assert.True(_clock.IsPaused);
-        Assert.False(DevUi.State.Timeline.IsShown);
+        Assert.False(DevUi.State.TimeHistory.IsShown);
         Assert.Contains("ProfiletrapBelow30FPSThegameispaused.", ReadText(), StringComparison.Ordinal);
     }
 
@@ -142,12 +142,12 @@ public sealed partial class DevUiTimelineTests
 
         _ = Down(Key.Grave);
         RunFrameWithTrap(Slow);
-        var isRunning = !_clock.IsPaused && !DevUi.State.Timeline.IsShown;
+        var isRunning = !_clock.IsPaused && !DevUi.State.TimeHistory.IsShown;
         RunFrameWithTrap(Slow);
 
         Assert.True(isRunning);
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.IsShown);
+        Assert.True(DevUi.State.TimeHistory.IsShown);
     }
 
     [Fact]
@@ -176,9 +176,9 @@ public sealed partial class DevUiTimelineTests
         MarkFrame(16);
         AddBlock("Step"u8, 0, 7, 0);
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.Timeline.FrameNumber;
+        var caught = DevUi.State.TimeHistory.FrameNumber;
         _ = Down(Key.RightArrow);
-        var wasSelected = DevUi.State.Timeline.IsAnythingSelected;
+        var wasSelected = DevUi.State.TimeHistory.IsAnythingSelected;
 
         _ = Down(Key.P);
         RunFrameWithTrap(Quick);
@@ -188,7 +188,7 @@ public sealed partial class DevUiTimelineTests
         Assert.True(wasSelected);
         Assert.True(isRunning);
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.FrameNumber > caught);
+        Assert.True(DevUi.State.TimeHistory.FrameNumber > caught);
     }
 
     [Fact]
@@ -196,19 +196,19 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeline();
+        OpenTimeHistory();
         MarkFrame(16);
         AddBlock("Step"u8, 0, 7, 0);
         RunFrameWithTrap(Quick);
         _ = Down(Key.RightArrow);
-        var wasSelected = DevUi.State.Timeline.IsAnythingSelected;
+        var wasSelected = DevUi.State.TimeHistory.IsAnythingSelected;
 
         _ = Down(Key.P);
         RunFrameWithTrap(Quick);
 
         Assert.True(wasSelected);
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.IsAnythingSelected);
+        Assert.True(DevUi.State.TimeHistory.IsAnythingSelected);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public sealed partial class DevUiTimelineTests
         DevUi.Update(ref _clock);
 
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.IsFocused);
+        Assert.True(DevUi.State.TimeHistory.IsFocused);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
 
         Assert.False(_clock.IsPaused);
-        Assert.False(DevUi.State.Timeline.IsShown);
+        Assert.False(DevUi.State.TimeHistory.IsShown);
     }
 
     [Fact]
@@ -259,14 +259,14 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrameWithTrap(Quick);
         _ = Down(Key.Escape);
         RunFrameWithTrap(Slow);
 
         _ = Send(InputEventType.KeyRepeat, Key.RightArrow);
 
-        Assert.False(DevUi.State.Timeline.IsAnythingSelected);
+        Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
     }
 
     [Fact]
@@ -291,14 +291,14 @@ public sealed partial class DevUiTimelineTests
         Multiplayer.IsClient = true;
 
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.Timeline.FrameNumber;
+        var caught = DevUi.State.TimeHistory.FrameNumber;
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
             RunFrameWithTrap(Quick);
         }
 
         Assert.False(_clock.IsPaused);
-        Assert.Equal(caught, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(caught, DevUi.State.TimeHistory.FrameNumber);
         Assert.Contains("below30FPS.", ReadText(), StringComparison.Ordinal);
         Assert.DoesNotContain("Thegameispaused", ReadText(), StringComparison.Ordinal);
     }
@@ -310,7 +310,7 @@ public sealed partial class DevUiTimelineTests
         SetTrap(BelowAcceptable);
         Multiplayer.IsClient = true;
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.Timeline.CaughtFrame;
+        var caught = DevUi.State.TimeHistory.CaughtFrame;
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Quick);
@@ -318,17 +318,17 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Escape);
         DevUi.Update(ref _clock);
 
-        Assert.Equal(caught, DevUi.State.Timeline.CaughtFrame);
-        Assert.False(DevUi.State.Timeline.IsFocused);
+        Assert.Equal(caught, DevUi.State.TimeHistory.CaughtFrame);
+        Assert.False(DevUi.State.TimeHistory.IsFocused);
     }
 
     [Fact]
-    public void GivenACaughtFrame_WhenTheGameIsResumedWithoutTheTimeline_ThenTheNextSlowFrameIsCaught()
+    public void GivenACaughtFrame_WhenTheGameIsResumedWithoutTheTimeHistory_ThenTheNextSlowFrameIsCaught()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
         RunFrameWithTrap(Slow);
-        var caught = DevUi.State.Timeline.CaughtFrame;
+        var caught = DevUi.State.TimeHistory.CaughtFrame;
 
         _clock.IsPaused = false;
         RunFrameWithTrap(Quick);
@@ -336,7 +336,7 @@ public sealed partial class DevUiTimelineTests
         RunFrameWithTrap(Slow);
 
         Assert.True(_clock.IsPaused);
-        Assert.True(DevUi.State.Timeline.CaughtFrame > caught);
+        Assert.True(DevUi.State.TimeHistory.CaughtFrame > caught);
     }
 
     [Fact]
@@ -344,7 +344,7 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrameWithTrap(Quick);
         var topWithoutNotice = DevUi.State.Layout.Tracks.Position.Y;
 
@@ -356,7 +356,7 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenAGameThatPausedItself_WhenACaughtFramesTimelineCloses_ThenTheGameStaysPaused()
+    public void GivenAGameThatPausedItself_WhenACaughtFramesTimeHistoryCloses_ThenTheGameStaysPaused()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
@@ -390,19 +390,19 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenAnOpenTimelineWithoutFocus_WhenASlowFrameIsCaught_ThenItGetsTheKeysAndKeepsItsZoom()
+    public void GivenAnOpenTimeHistoryWithoutFocus_WhenASlowFrameIsCaught_ThenItGetsTheKeysAndKeepsItsZoom()
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrameWithTrap(Quick);
         _ = Down(Key.Z);
         _ = Down(Key.Escape);
 
         RunFrameWithTrap(Slow);
 
-        Assert.True(DevUi.State.Timeline.IsFocused);
-        Assert.Equal(DevUiTimelineZoom.Targets, DevUi.State.Timeline.Zoom);
+        Assert.True(DevUi.State.TimeHistory.IsFocused);
+        Assert.Equal(DevUiTimeHistoryZoom.Targets, DevUi.State.TimeHistory.Zoom);
         Assert.Contains("Profiletrap", ReadText(), StringComparison.Ordinal);
     }
 
@@ -413,13 +413,13 @@ public sealed partial class DevUiTimelineTests
         ShowBlocks();
         _ = Down(Key.RightArrow);
         DevUi.State.Trap.Rate = DevUiTrapRate.BelowAcceptable;
-        var shown = DevUi.State.Timeline.FrameNumber;
+        var shown = DevUi.State.TimeHistory.FrameNumber;
 
         RunFrameWithTrap(Slow);
         RunFrameWithTrap(Slow);
 
-        Assert.True(DevUi.State.Timeline.IsBlockSelected);
-        Assert.Equal(shown, DevUi.State.Timeline.FrameNumber);
+        Assert.True(DevUi.State.TimeHistory.IsBlockSelected);
+        Assert.Equal(shown, DevUi.State.TimeHistory.FrameNumber);
         Assert.False(_clock.IsPaused);
     }
 
@@ -428,7 +428,7 @@ public sealed partial class DevUiTimelineTests
     {
         InitializeOrSkip();
         SetTrap(BelowAcceptable);
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrameWithTrap(Quick);
         _ = Down(Key.P);
 

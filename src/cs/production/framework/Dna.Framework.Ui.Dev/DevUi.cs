@@ -38,8 +38,8 @@ public static partial class DevUi
         state.Menu = default;
         state.Pause = default;
         state.Trap = default;
-        SwitchTimeline(ref state, false);
-        state.Timeline = default;
+        SwitchTimeHistory(ref state, false);
+        state.TimeHistory = default;
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
     }
@@ -67,9 +67,9 @@ public static partial class DevUi
         {
             ShowMenu(gameArea);
         }
-        else if (state.Timeline.IsShown)
+        else if (state.TimeHistory.IsShown)
         {
-            ShowTimeline(ref Ui.State, gameArea);
+            ShowTimeHistory(ref Ui.State, gameArea);
         }
         else if (!state.Bar.IsHidden)
         {
@@ -153,7 +153,7 @@ public static partial class DevUi
         var isOpenOrClose = inputEvent.Key == Key.Grave && !isRepeated;
         if (isOpenOrClose && (hasInput || !Ui.IsTyping(ref Ui.State)))
         {
-            SwitchMenuOrTimeline(ref state);
+            SwitchMenuOrTimeHistory(ref state);
             return true;
         }
 
@@ -172,14 +172,14 @@ public static partial class DevUi
 
     private static bool HasInput(in DevUiState state)
     {
-        return state.Menu.IsShown || state.Timeline.IsFocused;
+        return state.Menu.IsShown || state.TimeHistory.IsFocused;
     }
 
-    private static void SwitchMenuOrTimeline(ref DevUiState state)
+    private static void SwitchMenuOrTimeHistory(ref DevUiState state)
     {
-        if (state.Timeline.IsShown)
+        if (state.TimeHistory.IsShown)
         {
-            SwitchTimeline(ref state, false);
+            SwitchTimeHistory(ref state, false);
             if (state.Trap.Rate != DevUiTrapRate.Off)
             {
                 ShowProfileInMenu(ref state.Menu, TrapRow);
@@ -211,10 +211,10 @@ public static partial class DevUi
             return;
         }
 
-        state.Timeline.HasHadAKeyDown |= !isRepeated;
-        if (state.Timeline.HasHadAKeyDown)
+        state.TimeHistory.HasHadAKeyDown |= !isRepeated;
+        if (state.TimeHistory.HasHadAKeyDown)
         {
-            HandleTimelineKey(ref state.Timeline, key, isRepeated);
+            HandleTimeHistoryKey(ref state.TimeHistory, key, isRepeated);
         }
     }
 
@@ -226,7 +226,7 @@ public static partial class DevUi
         }
         else
         {
-            HandleTimelinePress(ref state.Timeline, inputEvent);
+            HandleTimeHistoryPress(ref state.TimeHistory, inputEvent);
         }
     }
 }

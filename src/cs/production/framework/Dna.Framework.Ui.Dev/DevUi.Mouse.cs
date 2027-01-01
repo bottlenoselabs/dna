@@ -8,29 +8,29 @@ public static partial class DevUi
     private const float LargestClickDistance = 4;
     private const float HalfAPixel = 0.5f;
 
-    private static void HandleTimelinePress(ref DevUiTimeline timeline, in InputEvent inputEvent)
+    private static void HandleTimeHistoryPress(ref DevUiTimeHistory timeHistory, in InputEvent inputEvent)
     {
         Ui.NotePress(ref Ui.State, inputEvent.MouseButton, true);
         ref readonly var layout = ref State.Layout;
-        if (inputEvent.MouseButton != MouseButton.Left || layout.FrameNumber != timeline.FrameNumber)
+        if (inputEvent.MouseButton != MouseButton.Left || layout.FrameNumber != timeHistory.FrameNumber)
         {
             return;
         }
 
         var position = (inputEvent.MousePosition + new Vector2(HalfAPixel)) / Ui.Scale;
-        if (!Ui.Contains(layout.Tracks, position) || TryPressStage(ref timeline, layout, position))
+        if (!Ui.Contains(layout.Tracks, position) || TryPressStage(ref timeHistory, layout, position))
         {
             return;
         }
 
         if (TryFindBlock(layout, position, out var thread, out var index))
         {
-            Select(ref timeline, thread, index);
+            Select(ref timeHistory, thread, index);
         }
     }
 
     private static bool TryFindBlock(
-        in DevUiTimelineLayout layout,
+        in DevUiTimeHistoryLayout layout,
         Vector2 position,
         out int thread,
         out int index)

@@ -11,7 +11,7 @@ internal struct DevUiState
     public DevUiMenu Menu;
     public DevUiPause Pause;
     public DevUiTrap Trap;
-    public DevUiTimeline Timeline;
-    public DevUiTimelineLayout Layout;
+    public DevUiTimeHistory TimeHistory;
+    public DevUiTimeHistoryLayout Layout;
     public DevUiKinds Kinds;
 }

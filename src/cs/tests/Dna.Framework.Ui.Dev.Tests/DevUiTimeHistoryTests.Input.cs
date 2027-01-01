@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed partial class DevUiTimelineTests
+public sealed partial class DevUiTimeHistoryTests
 {
     private const uint GameScreenId = 7;
     private const uint GameRowId = 8;
@@ -194,11 +194,11 @@ public sealed partial class DevUiTimelineTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GivenAGameScreen_WhenTheDevUiIsDrawn_ThenItIsInTheTopLayer(bool isTimeline)
+    public void GivenAGameScreen_WhenTheDevUiIsDrawn_ThenItIsInTheTopLayer(bool isTimeHistory)
     {
         InitializeOrSkip();
         _ = Down(Key.Grave);
-        if (isTimeline)
+        if (isTimeHistory)
         {
             _ = Down(Key.Enter);
             _ = Down(Key.Enter);
@@ -221,10 +221,10 @@ public sealed partial class DevUiTimelineTests
     }
 
     [Fact]
-    public void GivenATimelineWithoutFocus_WhenTheGameIsClicked_ThenNoUiTakesTheClick()
+    public void GivenATimeHistoryWithoutFocus_WhenTheGameIsClicked_ThenNoUiTakesTheClick()
     {
         InitializeOrSkip();
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrame();
         _ = Down(Key.Escape);
         ShowAgain();

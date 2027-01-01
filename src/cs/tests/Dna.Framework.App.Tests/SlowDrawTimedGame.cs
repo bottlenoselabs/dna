@@ -15,7 +15,7 @@ internal struct SlowDrawTimedGame : IApp
     {
         var number = 0L;
         var stageTicks = 0L;
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         while (App.BeginFrame(out var frame))
         {
             number++;
@@ -30,7 +30,7 @@ internal struct SlowDrawTimedGame : IApp
         var drawJob = ProfilerBlocks.Find("Draw job"u8);
         StageSeconds = stageTicks / (double)Stopwatch.Frequency;
         JobSeconds = drawJob.SecondsPerFrame * (double)drawJob.RanFrameCount;
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         return 0;
     }
 }

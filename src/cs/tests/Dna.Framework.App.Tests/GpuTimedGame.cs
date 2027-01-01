@@ -16,7 +16,7 @@ internal struct GpuTimedGame : IApp
         var firstKeptFrame = 1L;
         StartTicks = 0;
         EndTicks = 0;
-        Profiler.RecordForTimeline(true);
+        Profiler.RecordForTimeHistory(true);
         while (EndTicks == 0 && App.BeginFrame(out var frame))
         {
             _ = frame.TryGetRenderTarget(out var renderTarget);
@@ -35,7 +35,7 @@ internal struct GpuTimedGame : IApp
             firstKeptFrame = Math.Max(1, Profiler.NewestFrameNumber - Profiler.KeptFrameCount);
         }
 
-        Profiler.RecordForTimeline(false);
+        Profiler.RecordForTimeHistory(false);
         return 0;
     }
 }

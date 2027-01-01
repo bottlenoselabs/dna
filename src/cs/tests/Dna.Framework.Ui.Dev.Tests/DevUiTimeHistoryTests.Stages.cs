@@ -5,7 +5,7 @@ using System.Diagnostics;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed partial class DevUiTimelineTests
+public sealed partial class DevUiTimeHistoryTests
 {
     private const float StageBlockHeight = 13;
 
@@ -52,7 +52,7 @@ public sealed partial class DevUiTimelineTests
     public void WhenAFrameWaited_ThenOnlyAWaitThatIsNotShortIsAnOutlineBeforeItsUpdate(double milliseconds, bool isShown)
     {
         InitializeOrSkip();
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrame();
         MarkFrame(16);
         SetStage(ProfilerStage.GpuWait, 0, milliseconds);
@@ -70,21 +70,21 @@ public sealed partial class DevUiTimelineTests
     public void GivenNoGpuTime_WhenAFrameIsDrawn_ThenItsRowSaysSoAndTheNewestFrameIsShown()
     {
         InitializeOrSkip();
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrame();
 
         RunFrame();
 
         Assert.Contains("nottimed", ReadText(), StringComparison.Ordinal);
         Assert.DoesNotContain("Frominput", ReadText(), StringComparison.Ordinal);
-        Assert.Equal(1, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(1, DevUi.State.TimeHistory.FrameNumber);
     }
 
     [Fact]
     public void WhenTheGpuIsDoneWithSomeFrames_ThenTheNewestOfThemIsShown()
     {
         InitializeOrSkip();
-        OpenTimeline();
+        OpenTimeHistory();
         for (var frame = 0; frame < 5; frame++)
         {
             MarkFrame(16);
@@ -94,7 +94,7 @@ public sealed partial class DevUiTimelineTests
         Profiler.AddGpuTime(2, 1500, 1900);
         ShowAgain();
 
-        Assert.Equal(2, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(2, DevUi.State.TimeHistory.FrameNumber);
     }
 
     [Fact]
@@ -146,14 +146,14 @@ public sealed partial class DevUiTimelineTests
         for (var press = 0; press < 5; press++)
         {
             _ = Down(Key.UpArrow);
-            Assert.False(DevUi.State.Timeline.IsBlockSelected);
-            selected.Add(DevUi.State.Timeline.SelectedStage);
+            Assert.False(DevUi.State.TimeHistory.IsBlockSelected);
+            selected.Add(DevUi.State.TimeHistory.SelectedStage);
         }
 
         for (var press = 0; press < 4; press++)
         {
             _ = Down(Key.DownArrow);
-            selected.Add(DevUi.State.Timeline.SelectedStage);
+            selected.Add(DevUi.State.TimeHistory.SelectedStage);
         }
 
         ProfilerStage[] expected =
@@ -170,7 +170,7 @@ public sealed partial class DevUiTimelineTests
         ];
         Assert.Equal(expected, selected);
         Assert.Equal("Steps", GetSelectedName());
-        Assert.Equal(ProfilerStage.None, DevUi.State.Timeline.SelectedStage);
+        Assert.Equal(ProfilerStage.None, DevUi.State.TimeHistory.SelectedStage);
     }
 
     [Fact]
@@ -184,7 +184,7 @@ public sealed partial class DevUiTimelineTests
         foreach (var key in new[] { Key.LeftArrow, Key.LeftArrow, Key.LeftArrow, Key.RightArrow, Key.RightArrow, Key.RightArrow })
         {
             _ = Down(key);
-            selected.Add(DevUi.State.Timeline.SelectedStage);
+            selected.Add(DevUi.State.TimeHistory.SelectedStage);
         }
 
         ProfilerStage[] expected =
@@ -234,8 +234,8 @@ public sealed partial class DevUiTimelineTests
 
         _ = Click(new Vector2(GetTracksLeft() + (float)(milliseconds * GetTracksWidth() / (20 * 1.02f)), DevUi.State.Layout.Tracks.Position.Y + top));
 
-        Assert.Equal(stage, DevUi.State.Timeline.SelectedStage);
-        Assert.False(DevUi.State.Timeline.IsBlockSelected);
+        Assert.Equal(stage, DevUi.State.TimeHistory.SelectedStage);
+        Assert.False(DevUi.State.TimeHistory.IsBlockSelected);
     }
 
     [Fact]
@@ -250,13 +250,13 @@ public sealed partial class DevUiTimelineTests
             RunFrame();
         }
 
-        var whileHeld = DevUi.State.Timeline.FrameNumber;
+        var whileHeld = DevUi.State.TimeHistory.FrameNumber;
         _ = Down(Key.Escape);
         RunFrame();
 
         Assert.Equal(2, whileHeld);
-        Assert.Equal(ProfilerStage.None, DevUi.State.Timeline.SelectedStage);
-        Assert.False(DevUi.State.Timeline.IsAnythingSelected);
+        Assert.Equal(ProfilerStage.None, DevUi.State.TimeHistory.SelectedStage);
+        Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -268,12 +268,12 @@ public sealed partial class DevUiTimelineTests
         SelectStage(ProfilerStage.Draw);
 
         _ = Down(Key.RightBracket);
-        var inTheNext = (DevUi.State.Timeline.FrameNumber, DevUi.State.Timeline.SelectedStage);
+        var inTheNext = (DevUi.State.TimeHistory.FrameNumber, DevUi.State.TimeHistory.SelectedStage);
         _ = Down(Key.LeftBracket);
         _ = Down(Key.LeftBracket);
 
         Assert.Equal((3, ProfilerStage.Draw), inTheNext);
-        Assert.Equal((1, ProfilerStage.None), (DevUi.State.Timeline.FrameNumber, DevUi.State.Timeline.SelectedStage));
+        Assert.Equal((1, ProfilerStage.None), (DevUi.State.TimeHistory.FrameNumber, DevUi.State.TimeHistory.SelectedStage));
     }
 
     [Fact]
@@ -285,11 +285,11 @@ public sealed partial class DevUiTimelineTests
         _ = Down(Key.Enter);
 
         _ = Down(Key.UpArrow);
-        var isOneNameShown = DevUi.State.Timeline.IsOnlyThisNameShown;
+        var isOneNameShown = DevUi.State.TimeHistory.IsOnlyThisNameShown;
         _ = Down(Key.Enter);
 
         Assert.False(isOneNameShown);
-        Assert.False(DevUi.State.Timeline.IsOnlyThisNameShown);
+        Assert.False(DevUi.State.TimeHistory.IsOnlyThisNameShown);
     }
 
     [Fact]
@@ -305,7 +305,7 @@ public sealed partial class DevUiTimelineTests
         ShowAgain();
 
         var outline = Assert.Single(FindSelectionOutlines());
-        Assert.Equal(DevUiTimelineZoom.CloseUp, DevUi.State.Timeline.Zoom);
+        Assert.Equal(DevUiTimeHistoryZoom.CloseUp, DevUi.State.TimeHistory.Zoom);
         Assert.Equal(GetTracksWidth() / 12, outline.BottomRight.X - outline.TopLeft.X - 4, 2f);
     }
 
@@ -346,7 +346,7 @@ public sealed partial class DevUiTimelineTests
 
     private static void ShowStages()
     {
-        OpenTimeline();
+        OpenTimeHistory();
         RunFrame();
         MarkFrame(16);
         SetStage(ProfilerStage.Input, 0, 3);
@@ -357,9 +357,9 @@ public sealed partial class DevUiTimelineTests
         AddBlock("Steps"u8, 3, 11, 0);
         MarkFrame(16);
         AddGpuTimeOfAKeptFrame(2, 15, 20);
-        DevUi.State.Timeline.FrameNumber = 0;
+        DevUi.State.TimeHistory.FrameNumber = 0;
         ShowAgain();
-        Assert.Equal(2, DevUi.State.Timeline.FrameNumber);
+        Assert.Equal(2, DevUi.State.TimeHistory.FrameNumber);
     }
 
     private static void ShowStagesOfThreeFrames()
@@ -377,12 +377,12 @@ public sealed partial class DevUiTimelineTests
     private static void SelectStage(ProfilerStage stage)
     {
         _ = Down(Key.DownArrow);
-        for (var press = 0; press < 4 && DevUi.State.Timeline.SelectedStage != stage; press++)
+        for (var press = 0; press < 4 && DevUi.State.TimeHistory.SelectedStage != stage; press++)
         {
             _ = Down(Key.UpArrow);
         }
 
-        Assert.Equal(stage, DevUi.State.Timeline.SelectedStage);
+        Assert.Equal(stage, DevUi.State.TimeHistory.SelectedStage);
     }
 
     private static unsafe void SetStage(

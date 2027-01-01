@@ -2,7 +2,7 @@
 
 planetOS is the game in `src/cs/games/PlanetOS`: a miniature planet whose air, climate, plants and animals keep each other going. It shows what DNA needs next, and it's where DNA is measured in a game. Players get it from [itch.io](https://bottlenoselabs.itch.io/planetos).
 
-It has a main menu, a pause menu and settings, as [arenaOS](06-arenaos.md#what-it-has-today) does. While playing, T shows the temperature, C hides the clouds, W shows the wind, G hides the animals, and `` ` `` opens the debug menu, which has the profiler's [timeline](../02-making-a-game/15-profiler.md#timeline).
+It has a main menu, a pause menu and settings, as [arenaOS](06-arenaos.md#what-it-has-today) does. While playing, T shows the temperature, C hides the clouds, W shows the wind, G hides the animals, and `` ` `` opens the debug menu, which has the profiler's [time history](../02-making-a-game/15-profiler.md#time-history).
 
 The planet is saved when the game closes, and goes on the next time, except in a browser. "Start over" in the settings starts it again from its first day.
 
