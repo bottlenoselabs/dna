@@ -3,7 +3,7 @@
 
 using System.Runtime.Versioning;
 
-namespace bottlenoselabs.Dna.Framework;
+namespace bottlenoselabs.Dna.Native;
 
 [SupportedOSPlatform("windows")]
 internal static class WindowsLibraries

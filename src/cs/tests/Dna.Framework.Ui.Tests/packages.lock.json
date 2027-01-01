@@ -257,8 +257,10 @@
           "bottlenoselabs.Dna.Framework.Logs": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Maths": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Memory": "[1.0.0, )",
+          "bottlenoselabs.Dna.Framework.Platform": "[1.0.0, )",
           "bottlenoselabs.Dna.Framework.Strings": "[1.0.0, )",
-          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )"
+          "bottlenoselabs.Dna.Framework.Text": "[1.0.0, )",
+          "bottlenoselabs.Dna.Native": "[1.0.0, )"
         }
       },
       "bottlenoselabs.Dna.Framework.Jobs": {

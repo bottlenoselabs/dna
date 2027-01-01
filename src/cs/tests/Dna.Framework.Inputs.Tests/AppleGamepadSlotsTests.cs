@@ -7,7 +7,7 @@ using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(Display))]
+[Collection(nameof(Checks))]
 [SupportedOSPlatform("macos")]
 public sealed partial class AppleGamepadSlotsTests : IDisposable
 {
@@ -15,7 +15,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
     public AppleGamepadSlotsTests()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "GameController is only on a Mac.");
+        Assert.SkipUnless(TargetPlatform.IsMacOS, "GameController is only on a Mac.");
         Assert.True(ObjectiveC.LoadFramework("/System/Library/Frameworks/GameController.framework/GameController"u8));
         Assert.False(Input.Initialize().IsError);
         _stack = MemoryStack.Create(Memory.Allocator);
@@ -23,7 +23,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
 
     public void Dispose()
     {
-        if (!OperatingSystem.IsMacOS())
+        if (!TargetPlatform.IsMacOS)
         {
             return;
         }
@@ -162,7 +162,7 @@ public sealed partial class AppleGamepadSlotsTests : IDisposable
     }
 
     [LibraryImport(NativeLibraries.ObjectiveC, EntryPoint = "objc_msgSend")]
-    private static partial void SetFloat(
+    private static safe partial void SetFloat(
         nint receiver,
         nint selector,
         float argument0);
