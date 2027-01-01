@@ -8,15 +8,15 @@ arenaOS is the game in `src/cs/games/ArenaOS`: a 2D arena shooter. It's the game
 
 Up to four players' characters and six enemies, in one of two maps with walls, platforms and hills, and bullets that hit them:
 
-| The player | What happens |
-|---|---|
-| A and D | The character runs left and right |
-| W or Space | It jumps, when it's on the ground |
-| The mouse | It aims at where the mouse points, and faces that way |
-| The left mouse button, held | It shoots 10 bullets a second toward where it aims |
-| 1 and 2 | The map changes, to Hills or Towers. The game starts in it next time |
-| Escape | The game pauses, unless it's a multiplayer match |
-| `` ` `` | The debug menu opens, which has the profiler's [time history](../02-making-a-game/15-profiler.md#time-history) |
+| The player | With a gamepad | What happens |
+|---|---|---|
+| A and D | The left stick | The character runs left and right |
+| W or Space | The lowest of the four buttons on the right | It jumps, when it's on the ground |
+| The mouse | The right stick | It aims there, and faces that way |
+| The left mouse button, held | The right trigger, held | It shoots 10 bullets a second toward where it aims |
+| 1 and 2 | | The map changes, to Hills or Towers. The game starts in it next time |
+| Escape | Menu | The game pauses, unless it's a multiplayer match |
+| `` ` `` | | The debug menu opens, which has the profiler's [time history](../02-making-a-game/15-profiler.md#time-history) |
 
 - **Its walls, platforms and hills are a [tile map](../02-making-a-game/16-engine-2d.md#tile-maps),** in front of pillars and a backdrop that are two more. The walls, platforms and hills, and where the player and the enemies start, are in a [map](../02-making-a-game/16-engine-2d.md#maps), such as `hills.map2d.json`.
 - **Each map is in a [bundle](../02-making-a-game/09-assets.md#bundles)** in `assets/raw/maps`, with its tiles' image. Only the one that's played is loaded.

@@ -110,7 +110,7 @@ internal struct ArenaOSGame : IApp
             foreach (ref readonly var inputEvent in frame.InputEvents)
             {
                 var isForUi = Ui.HandleEvent(inputEvent) || menus.IsShown;
-                if (!isForUi && inputEvent.Type == InputEventType.KeyDown && inputEvent.Key == Key.Escape)
+                if (!isForUi && playerInput.IsPausing(inputEvent))
                 {
                     menus.Pause();
                     playerInput.LetGo();
@@ -210,7 +210,7 @@ internal struct ArenaOSGame : IApp
 
             while (session.TryStep(world, ref clock))
             {
-                var controls = session.IsInputWanted ? playerInput.TakeControlsForStep(world.Get<Camera>(), gameArea) : default;
+                var controls = session.IsInputWanted ? playerInput.TakeControlsForStep(world, gameArea, menus.IsShown) : default;
                 if (session.IsAlive)
                 {
                     MultiplayerFunctions.PlayStep(session, world, controls);

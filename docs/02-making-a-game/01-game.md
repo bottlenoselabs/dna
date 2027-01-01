@@ -146,7 +146,7 @@ frame.End();
 App.WaitForInput(TimeSpan.MaxValue);
 ```
 
-- **It returns** when there's input or the window changes, and at least once a second. An app that has to look at something sooner gives a shorter time.
+- **It returns** when there's input or the window changes, and at least once a second. A gamepad doesn't end the wait. An app that has to look at something sooner gives a shorter time.
 - **It doesn't wait** without a window, in a [run that repeats](#runs-that-repeat), on Windows or in a browser.
 
 ## Without a window

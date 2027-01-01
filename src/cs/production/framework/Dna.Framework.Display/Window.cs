@@ -19,6 +19,8 @@ public readonly struct Window
 
     public bool IsVisible => Volatile.Read(ref State.IsVisible);
 
+    internal bool IsFocused => Volatile.Read(ref State.IsFocused);
+
     internal bool IsFullScreenToChange
     {
         get
