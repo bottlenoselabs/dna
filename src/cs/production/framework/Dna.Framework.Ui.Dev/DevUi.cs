@@ -35,6 +35,7 @@ public static partial class DevUi
         state.Bar = default;
         state.ShownUiFrame = 0;
         state.IsLastKeyTaken = false;
+        state.Gamepad = default;
         state.Menu = default;
         state.Pause = default;
         state.Trap = default;
@@ -61,6 +62,7 @@ public static partial class DevUi
 
         ref var state = ref State;
         state.ShownUiFrame = Ui.State.FrameCount;
+        RepeatGamepadKey(ref state);
         Profiler.Begin("DevUi"u8);
         MeasureFrames(ref state.Bar, ref Ui.State);
         SampleMemory(ref state.MemorySamples, Ui.State.Time);
@@ -102,6 +104,7 @@ public static partial class DevUi
         var shownUiFrame = State.ShownUiFrame;
         if (shownUiFrame == 0 || shownUiFrame != Ui.State.FrameCount)
         {
+            State.Gamepad = default;
             return events.Length;
         }
 
@@ -121,16 +124,36 @@ public static partial class DevUi
     internal static bool HandleEvent(in InputEvent inputEvent)
     {
         ref var state = ref State;
-        var hasInput = HasInput(state);
+        Ui.NoteDevice(ref Ui.State, inputEvent);
+        var hadInput = HasInput(state);
+        var isTaken = TryTakeEvent(ref state, inputEvent, hadInput);
+        if (hadInput && !HasInput(state))
+        {
+            Ui.HideLayer(GetLayerId(), UiLayerLevel.Developer);
+        }
+
+        return isTaken;
+    }
+
+    internal static void Update(ref StepClock clock)
+    {
+        if (Profiler.IsEnabled && Ui.IsInitialized)
+        {
+            ref var state = ref State;
+            CatchSlowFrame(ref state, ref clock);
+            UpdatePause(ref state, ref clock);
+        }
+    }
+
+    private static bool TryTakeEvent(
+        ref DevUiState state,
+        in InputEvent inputEvent,
+        bool hasInput)
+    {
         switch (inputEvent.Type)
         {
             case InputEventType.KeyDown or InputEventType.KeyRepeat:
                 state.IsLastKeyTaken = TryTakeKey(ref state, inputEvent, hasInput);
-                if (hasInput && !HasInput(state))
-                {
-                    Ui.HideLayer(GetLayerId(), UiLayerLevel.Developer);
-                }
-
                 return state.IsLastKeyTaken;
             case InputEventType.Text or InputEventType.TextCommand:
                 return state.IsLastKeyTaken;
@@ -146,18 +169,15 @@ public static partial class DevUi
                 }
 
                 return false;
+            case InputEventType.GamepadButtonDown:
+                return PressGamepadButton(ref state, inputEvent, hasInput);
+            case InputEventType.GamepadButtonUp:
+                LetGoOfGamepadButton(ref state, inputEvent);
+                return false;
+            case InputEventType.GamepadStickMove:
+                return MoveStick(ref state, inputEvent, hasInput);
             default:
                 return false;
-        }
-    }
-
-    internal static void Update(ref StepClock clock)
-    {
-        if (Profiler.IsEnabled && Ui.IsInitialized)
-        {
-            ref var state = ref State;
-            CatchSlowFrame(ref state, ref clock);
-            UpdatePause(ref state, ref clock);
         }
     }
 
@@ -189,20 +209,14 @@ public static partial class DevUi
 
     private static bool HasInput(in DevUiState state)
     {
-        return state.Menu.IsShown || state.IsViewFocused;
+        return state.Menu.IsShown || state.View != DevUiView.None;
     }
 
     private static void SwitchMenuOrView(ref DevUiState state)
     {
         if (state.View != DevUiView.None)
         {
-            var isTrapRowWanted = state.View == DevUiView.TimeHistory && state.Trap.Rate != DevUiTrapRate.Off;
             SwitchView(ref state, DevUiView.None);
-            if (isTrapRowWanted)
-            {
-                ShowProfileInMenu(ref state.Menu, TrapRow);
-            }
-
             return;
         }
 

@@ -413,8 +413,8 @@
     var reach = sIn != null && sUp != null && sGpu != null ? [stages[sGpu].start + stages[sGpu].length - stages[sUp].start, stages[sGpu].start + stages[sGpu].length - stages[sIn].start] : null;
     var frameHint = p.onFrame ? { key: pad ? 'LB RB' : '[ ]', label: 'Frame' } : null;
     var hints = p.hints || (mode === 'timeline'
-      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Move' }, cur ? { action: 'confirm', label: same ? 'Show all names' : 'Show this name' } : null, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]
-      : [{ action: 'move', label: mode === 'totals' ? 'Scope' : 'Allocator' }, mode === 'totals' && p.onShowInTimeHistory ? { action: 'confirm', label: 'Show in time history' } : null, frameHint, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]).filter(Boolean);
+      ? [{ key: pad ? 'D-pad' : '\u2190\u2192\u2191\u2193', label: 'Move' }, cur ? { action: 'confirm', label: same ? 'Show all names' : 'Show this name' } : null, frameHint, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + TL_ZOOM_NAME[zoom] }, p.onSlowest ? { key: pad ? 'Y' : 'S', label: 'Slowest frame' } : null, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]
+      : [{ action: 'move', label: mode === 'totals' ? 'Scope' : 'Allocator' }, mode === 'totals' && p.onShowInTimeHistory ? { action: 'confirm', label: 'Show in time history' } : null, frameHint, p.onCapture ? { key: pad ? 'View' : 'C', label: 'Capture' } : null, p.onBack ? { action: 'back', label: 'Back' } : null, p.onClose ? { action: 'open', label: 'Close' } : null]).filter(Boolean);
     var plotH = 'calc(' + (p.height || (18 + 20 + (hasStages ? 62 : 0) + rows.reduce(function (n, r, i) { return n + (r.kind === 'game' ? 66 : 24); }, 0))) + 'px * var(--ds, 1))';
     function swatch(cat) { return h('i', { className: 'dv-profile__swatch', style: { background: 'var(--block-' + (cat || 'other') + ')' } }); }
     function totalsView() {
@@ -453,7 +453,7 @@
           h('div', { className: 'dv-profile__line' }, t ? h('strong', null, t.label) : null, t ? h('span', null, tlBytes(t.used) + (t.budget ? ' of ' + tlBytes(t.budget) + ' used, ' + Math.round(t.used / t.budget * 100) + '%' : ' used')) : null, t && t.peak != null ? h('span', null, 'peak ' + tlBytes(t.peak)) : null),
           h('div', { className: 'dv-profile__line is-muted' }, t ? (t.count ? Number(t.count).toLocaleString('en-US') + (t.count === 1 ? ' allocation' : ' allocations') + ' in this frame, ' + tlBytes(t.frame || 0) + '.' : 'Nothing allocated in this frame.') + (t.note ? ' ' + t.note : '') : '\u00A0')));
     }
-    return h('section', { ref: wrap, className: cx('dv-profile', p.focused && 'is-focused', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': mode === 'timeline' ? 'Time history, frame ' + f.number + '. Arrow keys move between blocks and threads.' : TL_MODE_NAME[mode], onKeyDown: onKey },
+    return h('section', { ref: wrap, className: cx('dv-profile', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': mode === 'timeline' ? 'Time history, frame ' + f.number + '. Arrow keys move between blocks and threads.' : TL_MODE_NAME[mode], onKeyDown: onKey },
       h('header', { className: 'dv-profile__head' },
         h('span', { className: 'dv-profile__title' }, p.title || TL_MODE_NAME[mode]),
         p.frame ? h('span', { className: 'dv-profile__frame' }, 'Frame ' + Number(f.number).toLocaleString('en-US') + (p.position ? ' (' + p.position + ')' : '')) : null,
@@ -519,8 +519,8 @@
     var hints = p.hints || [{ key: pad ? 'D-pad' : '\u2190\u2192', label: 'Move in time' }, snaps.length ? { key: pad ? 'LB RB' : '[ ]', label: 'Snapshot' } : null,
       p.onSnapshot ? { key: pad ? 'View' : 'C', label: 'Take snapshot' } : null, { key: pad ? 'X' : 'Z', label: 'Zoom: ' + (zoom === 'all' ? 'Whole run' : 'Last minute') },
       p.onClear ? { key: pad ? 'Y' : 'R', label: armed ? 'Press again to start over' : 'Start over' } : null,
-      p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back to game' } : null, p.onClose ? { action: 'open', label: 'Close' } : null].filter(Boolean);
-    return h('section', { ref: wrap, className: cx('dv-profile', 'dv-memory', p.focused && 'is-focused', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': 'Memory history. Left and right move in time.', onKeyDown: onKey },
+      p.onPause ? { key: pad ? 'Menu' : 'P', label: p.paused ? 'Resume' : 'Pause' } : null, p.onBack ? { action: 'back', label: 'Back' } : null, p.onClose ? { action: 'open', label: 'Close' } : null].filter(Boolean);
+    return h('section', { ref: wrap, className: cx('dv-profile', 'dv-memory', p.fill && 'dv-profile--fill', p.className), tabIndex: 0, 'aria-label': 'Memory history. Left and right move in time.', onKeyDown: onKey },
       h('header', { className: 'dv-profile__head' },
         h('span', { className: 'dv-profile__title' }, p.title || 'Memory history'),
         h('span', { className: 'dv-profile__frame' }, 'Running ' + devClock(end)),

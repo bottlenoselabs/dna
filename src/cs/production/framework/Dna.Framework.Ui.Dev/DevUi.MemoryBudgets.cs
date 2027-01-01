@@ -50,13 +50,12 @@ public static partial class DevUi
         ref var view = ref State.MemoryBudgets;
         ReadMemoryBudgets(ref view, state.Time);
 
-        var isFocused = State.IsViewFocused;
         var window = GetSafeWindow(gameArea);
         var room = window.Size.Y - HeaderHeight - (UiSizes.RowHeight * 2);
-        var hintsHeight = TakeRoom(ref room, isFocused ? HintsHeight : 0);
+        var hintsHeight = TakeRoom(ref room, HintsHeight);
         var hasNotice = State.MemorySnapshots.Notice != DevUiMemorySnapshotNotice.None;
         view.NoticeHeight = TakeRoom(ref room, hasNotice ? NoticeHeight : 0);
-        var infoHeight = TakeRoom(ref room, isFocused ? BudgetInfoHeight : 0);
+        var infoHeight = TakeRoom(ref room, BudgetInfoHeight);
         var tableTop = HeaderHeight + view.NoticeHeight + UiSizes.RowHeight;
         view.Table = new UiRectangle
         {
@@ -81,14 +80,18 @@ public static partial class DevUi
             var position = new Vector2(window.Position.X + UiSizes.Space2, hintsTop + UiSizes.Space1);
             AddRowLine(window, hintsTop);
             PushRowClip(window, hintsTop, hintsHeight);
-            AddHint(ref position, "↑↓"u8, "Budget"u8);
+            AddHint(
+                ref position,
+                "↑↓"u8,
+                "D-pad"u8,
+                "Budget"u8);
             AddSnapshotHint(ref position);
             AddViewHints(ref position);
             Ui.PopClip();
         }
 
         Ui.PopClip();
-        AddOutline(window, isFocused);
+        AddOutline(window, true);
     }
 
     private static void ReadMemoryBudgets(ref DevUiMemoryBudgets view, TimeSpan time)
@@ -197,7 +200,7 @@ public static partial class DevUi
                 Position = view.Table.Position + new Vector2(0, (row - view.FirstShownRow) * UiSizes.RowHeight),
                 Size = new Vector2(view.Table.Size.X, UiSizes.RowHeight)
             };
-            var isSelected = State.IsViewFocused && row == view.SelectedRow;
+            var isSelected = row == view.SelectedRow;
             AddMemoryBudgetsRow(
                 ref state,
                 rectangle,

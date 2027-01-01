@@ -66,20 +66,16 @@ check_same "$folder/held" "$folder/both" "letting go of West stopped the jump th
 play "121 KeyDown W"$'\n'"131 GamepadButtonDown 1 West"$'\n'"141 KeyUp W" "$folder/both" "$@"
 check_same "$folder/held" "$folder/both" "letting go of W stopped the jump that West still holds."
 
-press_key() {
-  printf '%s KeyDown %s\n%s KeyUp %s' "$1" "$2" "$(($1 + 1))" "$2"
-}
-
-paused=$(press_key 121 Grave; echo; press_key 131 Enter; echo; press_key 141 Enter; echo; press_key 151 P; echo; press_key 161 Escape)
-resumed=$(press_key 201 Grave)
+paused=$'121 KeyDown Grave\n121 KeyDown P\n122 KeyUp Grave\n122 KeyUp P'
+resumed=$'201 KeyDown Grave\n202 KeyUp Grave'
 play "$paused"$'\n'"$resumed" "$folder/none" "$@"
 for button in "Key W" "GamepadButton 1 West" "GamepadButton 1 North" "Key A" "Key D" "MouseButton Left"; do
   read -r kind which <<< "$button"
-  play "$paused"$'\n'"181 ${kind}Down $which"$'\n'"182 ${kind}Up $which"$'\n'"$resumed" "$folder/quick" "$@"
-  check_same "$folder/none" "$folder/quick" "a quick press of $which while the game was paused counted when it resumed."
+  play "121 ${kind}Down $which"$'\n'"121 ${kind}Up $which"$'\n'"$paused"$'\n'"$resumed" "$folder/quick" "$@"
+  check_same "$folder/none" "$folder/quick" "a quick press of $which right before the game was paused counted when it resumed."
 done
 
-play "$paused"$'\n'"181 KeyDown D"$'\n'"$resumed" "$folder/held" "$@"
+play "121 KeyDown D"$'\n'"$paused"$'\n'"$resumed" "$folder/held" "$@"
 if cmp -s "$folder/none" "$folder/held"; then
   echo "::error::$name: holding D since the pause did nothing when the game resumed."
   status=1

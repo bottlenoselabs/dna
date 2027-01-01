@@ -7,12 +7,12 @@ internal struct DevUiState
 {
     public long ShownUiFrame;
     public bool IsLastKeyTaken;
+    public DevUiGamepad Gamepad;
     public DevUiBar Bar;
     public DevUiMenu Menu;
     public DevUiPause Pause;
     public DevUiTrap Trap;
     public DevUiView View;
-    public bool IsViewFocused;
     public bool HasViewHadAKeyDown;
     public DevUiMemoryBudgets MemoryBudgets;
     public DevUiMemoryHistory MemoryHistory;

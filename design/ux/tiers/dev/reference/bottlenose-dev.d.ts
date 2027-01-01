@@ -267,13 +267,11 @@ export interface DevProfileTimeHistoryProps {
   noticeStatus?: 'error';
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
-  /** Returns input to the game. The view stays open. */
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
-  /** Closes the view. */
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  /** This view has input focus. */
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. The workers' rows shrink to fit, then scroll. */
   fill?: boolean;
@@ -330,10 +328,11 @@ export interface DevProfileStatisticsProps {
   notice?: React.ReactNode;
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;
@@ -361,10 +360,11 @@ export interface DevProfileMemoryBudgetsProps {
   notice?: React.ReactNode;
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;
@@ -406,11 +406,11 @@ export interface DevProfileMemoryHistoryProps {
   recentSeconds?: number;
   paused?: boolean;
   onPause?: () => void;
-  /** Returns input to the game. The view stays open. */
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. */
   fill?: boolean;

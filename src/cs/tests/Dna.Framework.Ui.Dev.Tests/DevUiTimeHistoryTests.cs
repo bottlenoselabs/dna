@@ -479,8 +479,8 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
 
     [Theory]
     [InlineData(WorkerCount, 24, WorkerCount)]
-    [InlineData(40, 11, 40)]
-    [InlineData(Jobs.MaximumWorkerThreadCount, 10, 45)]
+    [InlineData(35, 11, 35)]
+    [InlineData(Jobs.MaximumWorkerThreadCount, 10, 39)]
     public void WhenTheThreadsAreDrawn_ThenTheStagesAreFirstAndRowsShrinkUntilNoMoreFit(
         int workerCount,
         float rowHeight,
@@ -489,7 +489,6 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         InitializeOrSkip();
         Profiler.SetWorkerCount(workerCount);
         OpenTimeHistory();
-        _ = Down(Key.Escape);
         RunFrame();
 
         RunFrame();
@@ -555,27 +554,17 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Fact]
-    public void GivenAnOpenTimeHistory_WhenKeysArePressed_ThenTheyAreItsUntilEscape()
+    public void GivenAnOpenTimeHistory_WhenAKeyItDoesNotUseIsPressed_ThenTheGameDoesNotGetIt()
     {
         InitializeOrSkip();
         OpenTimeHistory();
         RunFrame();
         RunFrame();
-        var size = Ui.GetSafeArea(GameArea).Size;
-        var hadFocus = HasOutline(size, UiColors.Accent);
+
         var isUsed = Down(Key.W);
 
-        var isEscapeUsed = Down(Key.Escape);
-        RunFrame();
-
-        Assert.True(hadFocus);
         Assert.True(isUsed);
-        Assert.True(isEscapeUsed);
-        Assert.False(Down(Key.W));
-        Assert.False(Down(Key.LeftArrow));
-        Assert.False(Down(Key.Escape));
-        Assert.True(HasOutline(size, UiColors.BorderStrong));
-        Assert.False(DevUi.State.TimeHistory.IsBlockSelected);
+        Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
     }
 
     [Theory]
@@ -653,7 +642,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Fact]
-    public void GivenASelectedBlock_WhenManyFramesRun_ThenItsFrameStaysUntilEscapeAndThenTheNewestIsShown()
+    public void GivenASelectedBlock_WhenManyFramesRun_ThenItsFrameStays()
     {
         InitializeOrSkip();
         ShowBlocks();
@@ -665,20 +654,8 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
             RunFrame();
         }
 
-        var whileHeld = DevUi.State.TimeHistory.FrameNumber;
-        var name = GetSelectedName();
-        _ = Down(Key.Escape);
-        RunFrame();
-        var isDrawnAtOnce = !Ui.State.Shapes.Items.IsEmpty;
-        for (var frame = 0; frame < 20; frame++)
-        {
-            RunFrame();
-        }
-
-        Assert.Equal(held, whileHeld);
-        Assert.Equal("Wind", name);
-        Assert.True(isDrawnAtOnce);
-        Assert.True(DevUi.State.TimeHistory.FrameNumber > held + Profiler.KeptFrameCount);
+        Assert.Equal(held, DevUi.State.TimeHistory.FrameNumber);
+        Assert.Equal("Wind", GetSelectedName());
     }
 
     [Fact]
@@ -1079,9 +1056,9 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, "WholeframeSSlowestframePPauseEscBacktogame`Close")]
-    [InlineData(true, "AgainstthetargetsSSlowestframePPauseEscBacktogame`Close")]
-    public void WhenTheTimeHistoryHasFocus_ThenItsKeysAreWritten(bool isZoomed, string hints)
+    [InlineData(false, "WholeframeSSlowestframePPauseEscBack`Close")]
+    [InlineData(true, "AgainstthetargetsSSlowestframePPauseEscBack`Close")]
+    public void WhenTheTimeHistoryIsDrawn_ThenItsKeysAreWritten(bool isZoomed, string hints)
     {
         InitializeOrSkip();
         ShowBlocks();
@@ -1091,12 +1068,8 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         }
 
         RunFrame();
-        var focused = ReadText();
-        _ = Down(Key.Escape);
-        RunFrame();
 
-        Assert.Contains("ArrowsMove[]FrameZZoom:" + hints, focused, StringComparison.Ordinal);
-        Assert.DoesNotContain("Backtogame", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("ArrowsMove[]FrameZZoom:" + hints, ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1182,21 +1155,6 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         Assert.Equal("Wind", GetSelectedName());
         _ = Assert.Single(FindBlocks(DevUiColors.Block1));
         Assert.Empty(FindBlocks(DevUiColors.BlockOther));
-    }
-
-    [Fact]
-    public void GivenOnlyOneName_WhenEscapeIsPressed_ThenEveryBlockHasItsColor()
-    {
-        InitializeOrSkip();
-        ShowBlocks();
-        SelectCells();
-        _ = Down(Key.Enter);
-
-        _ = Down(Key.Escape);
-        ShowAgain();
-
-        Assert.Empty(FindGrayBlocks());
-        Assert.NotEmpty(FindBlocks(DevUiColors.BlockOther));
     }
 
     [Fact]
@@ -1537,14 +1495,14 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     [InlineData(InputEventType.MouseButtonDown)]
     [InlineData(InputEventType.MouseMove)]
     [InlineData(InputEventType.MouseWheel)]
-    public void WhenTheMouseIsUsed_ThenTheTimeHistoryHasItUntilEscape(InputEventType type)
+    public void WhenTheMouseIsUsed_ThenTheTimeHistoryHasItUntilItCloses(InputEventType type)
     {
         InitializeOrSkip();
         ShowBlocks();
         var position = new Vector2(Width, Height) / 2;
 
         var isUsed = SendMouse(type, MouseButton.Left, position);
-        _ = Down(Key.Escape);
+        _ = Down(Key.Grave);
         var isUsedAfterwards = SendMouse(type, MouseButton.Left, position);
 
         Assert.True(isUsed);
@@ -1552,12 +1510,12 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Fact]
-    public void GivenAPressOnTheTimeHistory_WhenItIsReleasedAfterEscape_ThenTheGameDoesNotGetIt()
+    public void GivenAPressOnTheTimeHistory_WhenItIsReleasedAfterTheTimeHistoryClosed_ThenTheGameDoesNotGetIt()
     {
         InitializeOrSkip();
         ShowBlocks();
         _ = Click(Vector2.Zero);
-        _ = Down(Key.Escape);
+        _ = Down(Key.Grave);
 
         var isUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
         var isAnotherUsed = SendMouse(InputEventType.MouseButtonUp, MouseButton.Left, Vector2.Zero);
@@ -1647,22 +1605,6 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         Assert.Equal((1.6f - shownStart) / (0.1f * 12) * tracksWidth, firstMark.TopLeft.X - GetTracksLeft(), 1f);
         Assert.DoesNotContain(FindQuads(UiColors.Text), line => line.BottomRight.Y - line.TopLeft.Y == bandHeight);
         Assert.Empty(LogMessages.Messages);
-    }
-
-    [Fact]
-    public void GivenACloseUp_WhenEscapeIsPressed_ThenTheWholeFrameIsShown()
-    {
-        InitializeOrSkip();
-        ShowBlocks();
-        _ = Down(Key.RightArrow);
-        _ = Down(Key.Z);
-        _ = Down(Key.Z);
-
-        _ = Down(Key.Escape);
-        RunFrame();
-
-        Assert.Equal(DevUiTimeHistoryZoom.WholeFrame, DevUi.State.TimeHistory.Zoom);
-        Assert.False(Ui.State.Shapes.Items.IsEmpty);
     }
 
     [Fact]
@@ -1797,24 +1739,18 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Fact]
-    public void GivenAPausedGameAndASelectedBlock_WhenEscapeIsPressed_ThenTheGameAndTheFrameStay()
+    public void GivenAGamePausedInTheTimeHistory_WhenEscapeIsPressed_ThenItStaysPaused()
     {
         InitializeOrSkip();
         ShowBlocks();
-        var shown = DevUi.State.TimeHistory.FrameNumber;
         _ = Down(Key.P);
-        _ = Down(Key.RightArrow);
         RunFrameWithClock();
 
         _ = Down(Key.Escape);
-        for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
-        {
-            RunFrameWithClock();
-        }
+        RunFrameWithClock();
 
         Assert.True(_clock.IsPaused);
-        Assert.Equal(shown, DevUi.State.TimeHistory.FrameNumber);
-        Assert.False(Down(Key.P));
+        Assert.Contains("Thegameispaused.", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1870,7 +1806,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         RunFrameWithClock();
 
         Assert.False(_clock.IsPaused);
-        Assert.Contains("WholeframeSSlowestframeEscBacktogame", ReadText(), StringComparison.Ordinal);
+        Assert.Contains("WholeframeSSlowestframeEscBack`", ReadText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1999,7 +1935,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
     }
 
     [Fact]
-    public void GivenAChosenFrame_WhenEscapeIsPressed_ThenTheNewestIsShownAgain()
+    public void GivenAChosenFrame_WhenTheTimeHistoryClosesAndOpens_ThenTheNewestIsShown()
     {
         InitializeOrSkip();
         ShowFrames(10, 40, 12, 13);
@@ -2008,6 +1944,7 @@ public sealed partial class DevUiTimeHistoryTests : IDisposable
         var chosen = DevUi.State.TimeHistory.FrameNumber;
 
         _ = Down(Key.Escape);
+        _ = Down(Key.Enter);
         for (var frame = 0; frame < Profiler.KeptFrameCount * 2; frame++)
         {
             RunFrame();

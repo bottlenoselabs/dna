@@ -388,9 +388,25 @@ public static partial class DevUi
     {
         AddRowLine(window, top);
         var position = new Vector2(window.Position.X + UiSizes.Space2, top + UiSizes.Space1);
-        AddHint(ref position, "↑↓"u8, "Move"u8);
-        AddHint(ref position, "←→"u8, "Change"u8);
-        AddHint(ref position, "Enter"u8, "Select"u8);
-        AddHint(ref position, "Esc"u8, isProfileShown ? "Back"u8 : "Close"u8);
+        AddHint(
+            ref position,
+            "↑↓"u8,
+            "D-pad"u8,
+            "Move"u8);
+        AddHint(
+            ref position,
+            "←→"u8,
+            "←→"u8,
+            "Change"u8);
+        AddHint(
+            ref position,
+            "Enter"u8,
+            "A"u8,
+            "Select"u8);
+        AddHint(
+            ref position,
+            "Esc"u8,
+            "B"u8,
+            isProfileShown ? "Back"u8 : "Close"u8);
     }
 }

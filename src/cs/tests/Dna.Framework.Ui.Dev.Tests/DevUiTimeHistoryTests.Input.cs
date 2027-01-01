@@ -221,13 +221,12 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenATimeHistoryWithoutFocus_WhenTheGameIsClicked_ThenNoUiTakesTheClick()
+    public void GivenATimeHistoryThatJustClosed_WhenTheGameIsClicked_ThenNoUiTakesTheClick()
     {
         InitializeOrSkip();
         OpenTimeHistory();
         RunFrame();
-        _ = Down(Key.Escape);
-        ShowAgain();
+        _ = Down(Key.Grave);
 
         var isTaken = Click(new Vector2(Width / 2f, Height / 2f));
 

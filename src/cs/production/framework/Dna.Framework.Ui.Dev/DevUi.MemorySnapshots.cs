@@ -242,7 +242,11 @@ public static partial class DevUi
     {
         if (CanTakeSnapshots)
         {
-            AddHint(ref position, "C"u8, "Take snapshot"u8);
+            AddHint(
+                ref position,
+                "C"u8,
+                "View"u8,
+                "Take snapshot"u8);
         }
     }
 }

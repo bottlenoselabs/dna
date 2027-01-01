@@ -40,9 +40,6 @@ public static partial class DevUi
             case Key.Z when !isRepeated:
                 timeHistory.Zoom = GetNextZoom(timeHistory);
                 break;
-            case Key.Escape:
-                LetGo(ref timeHistory);
-                break;
         }
     }
 

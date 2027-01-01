@@ -8,6 +8,7 @@ You provide the `frame` (its stages, rows and blocks), the `target` and `accepta
 - **It is called "Time history" on screen,** in its title and in its row under Profile.
 - **It shows the frames the game has kept,** one at a time with its neighbours in gray. The game keeps only a few, 16 today, because each takes memory. `position` says which one is showing: "3 of 16". To keep more, capture them.
 - It is one of the three profile views. Each is its own row under Profile in `DevMenu`, and only one is open at a time.
+- Back closes the view and opens the debug menu on Profile, with this view's row focused. `` ` ``, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.
 - **It may fill the screen.** The profile views are the only Dev surfaces allowed the whole safe area, in `DevOverlay`'s `fill` slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.
 - **Four stage rows are first: Input, Update, Draw and GPU.** The GPU runs a frame's commands after the frame has ended on the game's thread, so a frame's stages are spread over more time than the frame.
 - **Then a row for each thread.** The game's own thread is first, with the blocks a piece of work is inside stacked above it, outermost on top. Every other thread has one lane. The number at the right is how much of the frame that thread was running a block.
@@ -93,8 +94,8 @@ You provide the `frame` (its stages, rows and blocks), the `target` and `accepta
 | S | Y | Slowest frame |
 | C | View | Capture |
 | P | Menu | Pause, or Resume while paused. Hidden for a player who can't pause |
-| Esc | Back | Back to game: gives input back, the view stays |
-| `` ` `` | The chord that opens the debug menu | Close |
+| Esc | Back | Back: closes the view and opens the debug menu on Profile, on this view's row |
+| `` ` `` | The chord that opens the debug menu | Close: closes the view and gives input back to the game |
 
 ## Props
 
@@ -189,13 +190,11 @@ export interface DevProfileTimeHistoryProps {
   noticeStatus?: 'error';
   /** Saves what this view shows to a file for DNA Studio. Leave out where a capture can't be saved: the hint is then hidden. */
   onCapture?: () => void;
-  /** Returns input to the game. The view stays open. */
+  /** Closes the view and opens the debug menu on Profile, with this view's row focused. The game stays paused if it was. */
   onBack?: () => void;
-  /** Closes the view. */
+  /** Closes the view and gives input back to the game. */
   onClose?: () => void;
   device?: DevDevice;
-  /** This view has input focus. */
-  focused?: boolean;
   autoFocus?: boolean;
   /** Fill the space the parent gives, as in the overlay's `fill` slot. The workers' rows shrink to fit, then scroll. */
   fill?: boolean;

@@ -13,6 +13,7 @@
 <ul>
 <li>It answers "which scope costs the most". For when a scope ran, and on which thread, use <code>DevProfileTimeHistory</code>.</li>
 <li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time. It may fill the screen, in <code>DevOverlay</code>'s <code>fill</code> slot.</li>
+<li>Back closes the view and opens the debug menu on Profile, with this view's row focused. <code>`</code>, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.</li>
 <li>A row is a scope, with its children indented under it. The columns are milliseconds, share of the frame, share of its parent, the slowest frame in the period ("Spike"), and calls in a frame.</li>
 <li>Always say what the numbers cover in <code>note</code>: "Average of the last 30 frames."</li>
 <li>Up and down move. The selected row is an <code>accent</code> fill, and a line under the table repeats it in words.</li>

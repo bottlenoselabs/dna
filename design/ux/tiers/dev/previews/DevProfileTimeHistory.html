@@ -15,6 +15,7 @@
 <li><strong>It is called "Time history" on screen,</strong> in its title and in its row under Profile.</li>
 <li><strong>It shows the frames the game has kept,</strong> one at a time with its neighbours in gray. The game keeps only a few, 16 today, because each takes memory. <code>position</code> says which one is showing: "3 of 16". To keep more, capture them.</li>
 <li>It is one of the three profile views. Each is its own row under Profile in <code>DevMenu</code>, and only one is open at a time.</li>
+<li>Back closes the view and opens the debug menu on Profile, with this view's row focused. <code>`</code>, or the chord on a controller, closes it and gives input back to the game. While it is open it always has the focus.</li>
 <li><strong>It may fill the screen.</strong> The profile views are the only Dev surfaces allowed the whole safe area, in <code>DevOverlay</code>'s <code>fill</code> slot, because a frame across many threads needs the width. The game stays visible through it; see the tier's rules on opacity.</li>
 <li><strong>Four stage rows are first: Input, Update, Draw and GPU.</strong> The GPU runs a frame's commands after the frame has ended on the game's thread, so a frame's stages are spread over more time than the frame.</li>
 <li><strong>Then a row for each thread.</strong> The game's own thread is first, with the blocks a piece of work is inside stacked above it, outermost on top. Every other thread has one lane. The number at the right is how much of the frame that thread was running a block.</li>
@@ -203,12 +204,12 @@
 <tr>
 <td>Esc</td>
 <td>Back</td>
-<td>Back to game: gives input back, the view stays</td>
+<td>Back: closes the view and opens the debug menu on Profile, on this view's row</td>
 </tr>
 <tr>
 <td><code>`</code></td>
 <td>The chord that opens the debug menu</td>
-<td>Close</td>
+<td>Close: closes the view and gives input back to the game</td>
 </tr>
 </tbody>
 </table></div>

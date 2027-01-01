@@ -138,8 +138,9 @@ DevUi.Show(Ui.FreeArea);
 
 `DevUi.Show` goes with the game's [Ui](10-ui.md), outside any window or menu. It's drawn over all of it, the game's own menus too.
 
-- **The `` ` `` key opens the debug menu.** Choose Profile, then Time history. The same key closes what's open. It doesn't open while the player types in a text field.
-- **The profiler records while the time history is open or the profile trap is on.** The open time history has the keyboard and the mouse until you press Esc.
+- **The `` ` `` key opens the debug menu,** and so do a gamepad's two sticks when they're pressed together. Choose Profile, then Time history. The same key or sticks close what's open. The key doesn't open it while the player types in a text field.
+- **All of it works with a gamepad too.** The hints at the bottom name its buttons while it's used.
+- **The profiler records while the time history is open or the profile trap is on.** The open time history has the keyboard, the mouse and the gamepads. Esc goes back to Profile.
 - **P pauses the game's [clock](03-time.md),** in the menu and in what it opens, and P again resumes it. When they're closed, a game that they paused resumes.
 - **The first rows are the frame's stages:** Input, Update, Draw and GPU. An outline is a wait, for the GPU or for the screen.
 - **What a player presses while Input is open is in this frame.** It's open from one update's start to the next one's.
@@ -149,7 +150,7 @@ DevUi.Show(Ui.FreeArea);
 - **Faded blocks are of the frames around it.**
 - **The colors behind them are the frame rate:** green is within 60 frames a second, blue is within 30, and red is too slow. A white line is where the frame ended.
 - **It changes to the newest frame that the GPU is done with about four times a second,** until you select a block, choose a frame or pause the game.
-- **`[` and `]` show the previous and the next frame,** and S the slowest one. The time history keeps that frame until you press Esc.
+- **`[` and `]` show the previous and the next frame,** and S the slowest one. The time history keeps that frame until it closes.
 - **A click or the arrow keys select a block or a stage:** left and right in its row, up and down in another one. The time history keeps its frame, and says what the block is, how long it took and which blocks it's in.
 - **Enter grays out the blocks with other names** than the selected one, on all threads. Enter again shows them all.
 - **Z zooms:** the whole frame, the frame against 30 frames a second, and the selected block close up.
@@ -157,7 +158,7 @@ DevUi.Show(Ui.FreeArea);
 - **The profile trap finds a slow frame for you.** Set it under Profile to below 60 or 30 frames a second, and close the menu.
   - The first frame that's slower pauses the game and opens the time history on it. P resumes the game until the next one.
   - Waiting for the screen doesn't count.
-  - While the trap is on, the `` ` `` key closes the time history and shows the trap's row, where you can switch it off.
+  - To switch the trap off, press Esc in the time history, and change the trap's row to Off.
   - It catches nothing while the game records or replays its input.
 
 A block's color is its kind of work. The game says which blocks are of which kind, each time after `Ui.Initialize`:

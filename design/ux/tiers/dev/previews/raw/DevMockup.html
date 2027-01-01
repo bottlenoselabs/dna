@@ -125,12 +125,12 @@ function App() {
   useEffect(function () { var id = setInterval(function () { var m = frr.current.slice(-5).reduce(function (x, y) { return x + y; }, 0) / 5; txt[1]({ fps: Math.round(1000 / Math.max(m, 16.67)), ms: m }); }, 500); return function () { clearInterval(id); }; }, []);
   var device = v.device === 'Controller' ? 'gamepad' : 'keyboard';
   var wins = v.view ? ['profile'] : [v.log && 'log'].filter(Boolean);
-  var fw = wins.indexOf(focusWin[0]) >= 0 ? focusWin[0] : null;
+  var fw = v.view ? 'profile' : wins.indexOf(focusWin[0]) >= 0 ? focusWin[0] : null, profFocus = useRef(undefined);
   var or = React.useRef(open[0]); or.current = open[0];
   useEffect(function () {
     function key(e) {
       if (e.key === '`') { e.preventDefault(); open[1](!or.current); focusWin[1](null); }
-      else if (e.key === 'Tab' && !or.current) { e.preventDefault(); var ws = vr.current.view ? ['profile'] : [vr.current.log && 'log'].filter(Boolean); focusWin[1](function (c) { var i = ws.indexOf(c); return ws[i + 1] || (i < 0 ? ws[0] : null) || null; }); }
+      else if (e.key === 'Tab' && !or.current) { e.preventDefault(); var ws = vr.current.view ? [] : [vr.current.log && 'log'].filter(Boolean); if (vr.current.view) return; focusWin[1](function (c) { var i = ws.indexOf(c); return ws[i + 1] || (i < 0 ? ws[0] : null) || null; }); }
     }
     window.addEventListener('keydown', key); return function () { window.removeEventListener('keydown', key); };
   }, []);
@@ -178,7 +178,8 @@ function App() {
   var hints = open[0] || fw === 'profile' ? null : fw ? [{ action: 'move', label: 'Move' }, { action: 'confirm', label: 'Run' }, { action: 'next', label: 'Next window' }, { action: 'back', label: 'Back to game' }]
     : (v.bar ? [] : [{ action: 'open', label: 'Debug menu' }]).concat(wins.length ? [{ action: 'next', label: 'Focus a window' }] : []);
   function back() { focusWin[1](null); }
-  var shared = { notice: saved[0], onCapture: v.view === 'memory' ? takeSnapshot : captureFrames, fill: true, device: device, focused: fw === 'profile', autoFocus: fw === 'profile', paused: v.pause, onBack: back, onClose: function () { set('view', null); } };
+  function backToMenu() { profFocus.current = vr.current.view; set('view', null); menu[1]('prof'); open[1](true); }
+  var shared = { notice: saved[0], onCapture: v.view === 'memory' ? takeSnapshot : captureFrames, fill: true, device: device, autoFocus: true, paused: v.pause, onBack: backToMenu, onClose: function () { set('view', null); } };
   return h('div', { className: 'game', id: 'game' }, h(World),
     h(E.DevOverlay, { scale: SCALES[v.scale], device: device, hints: hints && hints.length ? hints : null,
       opacity: v.opacity / 100, paused: v.pause,
@@ -193,7 +194,7 @@ function App() {
         h(E.DevStat, { label: 'Entities', value: '18,204' }), h(E.DevStat, { label: 'Draw calls', value: '1,284' }), h(E.DevStat, { label: 'Memory', value: '2.1', of: '4', unit: 'GB' })) : null,
       topRight: v.view ? null : h(React.Fragment, null,
         open[0] ? (menu[0] === 'prof'
-        ? h(E.DevMenu, { key: 'prof', title: 'Profile', path: 'Debug', items: prof, device: device, autoFocus: true, onChange: change, onSelect: function (id) { if (id === 'capture') captureFrames(); else if (id === 'snapshot') takeSnapshot(); }, backLabel: 'Back', onBack: function () { menu[1]('main'); } })
+        ? h(E.DevMenu, { key: 'prof', title: 'Profile', path: 'Debug', items: prof, device: device, autoFocus: true, defaultFocus: profFocus.current, onChange: change, onSelect: function (id) { if (id === 'capture') captureFrames(); else if (id === 'snapshot') takeSnapshot(); }, backLabel: 'Back', onBack: function () { menu[1]('main'); } })
         : h(E.DevMenu, { key: 'main', title: 'Debug', status: status, items: items, device: device, autoFocus: true, defaultFocus: mlast.current, onChange: change,
             onSelect: function (id) { if (id === 'prof') { mlast.current = 'prof'; menu[1]('prof'); } else if (id === 'step') { if (stepRef.current) stepRef.current(); tf[1]((tf[0] + 1) % FRAMES.length); } },
             onBack: function () { open[1](false); } })) : v.bar ? h(E.DevMenu, { title: 'Debug', collapsed: true, items: [], device: device, status: status }) : null,

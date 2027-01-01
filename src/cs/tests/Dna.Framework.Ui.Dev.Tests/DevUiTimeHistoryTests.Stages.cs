@@ -239,7 +239,7 @@ public sealed partial class DevUiTimeHistoryTests
     }
 
     [Fact]
-    public void GivenASelectedStage_WhenManyFramesRun_ThenItsFrameStaysUntilEscape()
+    public void GivenASelectedStage_WhenManyFramesRun_ThenItsFrameStays()
     {
         InitializeOrSkip();
         ShowStages();
@@ -250,13 +250,8 @@ public sealed partial class DevUiTimeHistoryTests
             RunFrame();
         }
 
-        var whileHeld = DevUi.State.TimeHistory.FrameNumber;
-        _ = Down(Key.Escape);
-        RunFrame();
-
-        Assert.Equal(2, whileHeld);
-        Assert.Equal(ProfilerStage.None, DevUi.State.TimeHistory.SelectedStage);
-        Assert.False(DevUi.State.TimeHistory.IsAnythingSelected);
+        Assert.Equal(2, DevUi.State.TimeHistory.FrameNumber);
+        Assert.Equal(ProfilerStage.Gpu, DevUi.State.TimeHistory.SelectedStage);
         Assert.Empty(LogMessages.Messages);
     }
 

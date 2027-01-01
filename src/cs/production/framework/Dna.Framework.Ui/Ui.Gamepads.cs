@@ -12,14 +12,86 @@ public static partial class Ui
 
     public static bool IsGamepadUsed => State.LastGamepad != 0;
 
+    internal static void NoteDevice(ref UiState state, in InputEvent inputEvent)
+    {
+        state.LastGamepad = GetLastGamepad(state.LastGamepad, inputEvent);
+    }
+
+    internal static void HoldKey(
+        ref UiGamepadKeys keys,
+        Key key,
+        TimeSpan time)
+    {
+        keys.RepeatedKey = key;
+        keys.RepeatTime = time + TimeSpan.FromTicks(FirstRepeatTicks);
+    }
+
+    internal static void LetGoOfKey(ref UiGamepadKeys keys, Key key)
+    {
+        if (keys.RepeatedKey == key)
+        {
+            keys.RepeatedKey = Key.None;
+        }
+    }
+
+    internal static bool TryRepeatKey(
+        ref UiGamepadKeys keys,
+        TimeSpan time,
+        out Key key)
+    {
+        key = keys.RepeatedKey;
+        if (key == Key.None || time < keys.RepeatTime)
+        {
+            return false;
+        }
+
+        keys.RepeatTime = time + TimeSpan.FromTicks(NextRepeatTicks);
+        return true;
+    }
+
+    internal static bool TryMoveStick(
+        ref UiGamepadKeys keys,
+        in InputEvent inputEvent,
+        bool isMenuShown,
+        out Key key)
+    {
+        ref var stick = ref inputEvent.GamepadStick == GamepadStick.Left ? ref keys.LeftStick : ref keys.RightStick;
+        var isPushed = inputEvent.StickPosition != Vector2.Zero;
+        stick.IsForGame = isPushed && (stick.IsForGame || !isMenuShown);
+
+        var lastKey = stick.Key;
+        key = stick.IsForGame ? Key.None : GetStickKey(inputEvent.StickPosition, lastKey);
+        stick.Key = key;
+        if (key == lastKey)
+        {
+            return false;
+        }
+
+        LetGoOfKey(ref keys, lastKey);
+        return key != Key.None;
+    }
+
+    internal static Key GetKey(GamepadButton button)
+    {
+        return button switch
+        {
+            GamepadButton.UpArrow => Key.UpArrow,
+            GamepadButton.DownArrow => Key.DownArrow,
+            GamepadButton.LeftArrow => Key.LeftArrow,
+            GamepadButton.RightArrow => Key.RightArrow,
+            GamepadButton.South => Key.Enter,
+            GamepadButton.East or GamepadButton.Menu => Key.Escape,
+            GamepadButton.LeftShoulder => Key.PageUp,
+            GamepadButton.RightShoulder => Key.PageDown,
+            _ => Key.None
+        };
+    }
+
     private static void InitializeGamepads()
     {
         ref var state = ref State;
         state.LastGamepad = 0;
-        state.LeftStick = default;
-        state.RightStick = default;
-        state.RepeatedKey = Key.None;
-        state.RepeatTime = TimeSpan.Zero;
+        state.GamepadKeys = default;
     }
 
     private static int GetLastGamepad(int lastGamepad, in InputEvent inputEvent)
@@ -48,70 +120,34 @@ public static partial class Ui
             ref state,
             key,
             false);
-        state.RepeatedKey = key;
-        state.RepeatTime = state.Time + TimeSpan.FromTicks(FirstRepeatTicks);
+        HoldKey(ref state.GamepadKeys, key, state.Time);
         return true;
     }
 
-    private static void LetGoOfGamepadKey(ref UiState state, Key key)
+    private static bool MoveStick(ref UiState state, in InputEvent inputEvent)
     {
-        if (state.RepeatedKey == key)
-        {
-            state.RepeatedKey = Key.None;
-        }
-    }
-
-    private static bool MoveStick(
-        ref UiState state,
-        ref UiStick stick,
-        Vector2 position)
-    {
-        var isPushed = position != Vector2.Zero;
         var isMenuShown = IsModalShown(ref state);
-        stick.IsForGame = isPushed && (stick.IsForGame || !isMenuShown);
-
-        var lastKey = stick.Key;
-        stick.Key = stick.IsForGame ? Key.None : GetStickKey(position, lastKey);
-        if (stick.Key != lastKey)
+        if (TryMoveStick(
+            ref state.GamepadKeys,
+            inputEvent,
+            isMenuShown,
+            out var key))
         {
-            LetGoOfGamepadKey(ref state, lastKey);
-            if (stick.Key != Key.None)
-            {
-                _ = PressGamepadKey(ref state, stick.Key);
-            }
+            _ = PressGamepadKey(ref state, key);
         }
 
-        return isPushed && isMenuShown;
+        return isMenuShown && inputEvent.StickPosition != Vector2.Zero;
     }
 
     private static void RepeatGamepadKey(ref UiState state)
     {
-        if (state.RepeatedKey == Key.None || state.Time < state.RepeatTime || !IsModalShown(ref state))
+        if (IsModalShown(ref state) && TryRepeatKey(ref state.GamepadKeys, state.Time, out var key))
         {
-            return;
+            _ = HandleKeyDown(
+                ref state,
+                key,
+                true);
         }
-
-        state.RepeatTime = state.Time + TimeSpan.FromTicks(NextRepeatTicks);
-        _ = HandleKeyDown(
-            ref state,
-            state.RepeatedKey,
-            true);
-    }
-
-    private static Key GetKey(GamepadButton button)
-    {
-        return button switch
-        {
-            GamepadButton.UpArrow => Key.UpArrow,
-            GamepadButton.DownArrow => Key.DownArrow,
-            GamepadButton.LeftArrow => Key.LeftArrow,
-            GamepadButton.RightArrow => Key.RightArrow,
-            GamepadButton.South => Key.Enter,
-            GamepadButton.East or GamepadButton.Menu => Key.Escape,
-            GamepadButton.LeftShoulder => Key.PageUp,
-            GamepadButton.RightShoulder => Key.PageDown,
-            _ => Key.None
-        };
     }
 
     private static Key GetStickKey(Vector2 position, Key lastKey)
