@@ -8,6 +8,7 @@ internal static partial class Gallery
     private const int ColumnCount = 12;
     private const int LooksPerShape = 4;
     private const int GradientLook = 3;
+    private const int GradientKindCount = 7;
     private const int RowCount = 2 * LooksPerShape;
     private const int ShapeCount = ColumnCount * RowCount / LooksPerShape;
     private const float Radius = 0.36f;
@@ -26,7 +27,12 @@ internal static partial class Gallery
     public static void Add(ref ShapeBatch shapes, float rotation)
     {
         var borderGradient = AddBorderGradient(ref shapes, false);
-        Span<ShapeGradient> gradients = [AddGradient(ref shapes, ShapeGradientKind.Linear, false), AddGradient(ref shapes, ShapeGradientKind.Radial, false), AddGradient(ref shapes, ShapeGradientKind.Conical, false)];
+        Span<ShapeGradient> gradients = stackalloc ShapeGradient[GradientKindCount];
+        for (var kind = 0; kind < gradients.Length; kind++)
+        {
+            gradients[kind] = AddGradient(ref shapes, (ShapeGradientKind)kind, false);
+        }
+
         var seeThroughGradient = AddGradient(ref shapes, ShapeGradientKind.Linear, true);
         var seeThroughBorderGradient = AddBorderGradient(ref shapes, true);
         for (var index = 0; index < ShapeCount; index++)
@@ -104,7 +110,7 @@ internal static partial class Gallery
         var gradient = new ShapeGradientOptions
         {
             Kind = kind,
-            Repeat = kind == ShapeGradientKind.Radial ? ShapeGradientRepeat.Mirror : ShapeGradientRepeat.None,
+            Repeat = GetRepeat(kind),
             Start = isLinear ? new Vector2(-Radius, 0) : Vector2.Zero,
             End = new Vector2(isLinear ? Radius : Radius / 2, 0),
             StartColor = isSeeThrough ? Fade(blue) : blue,
@@ -112,6 +118,16 @@ internal static partial class Gallery
             IsOnShape = true
         };
         return shapes.AddGradient(isConical ? stops : default, gradient);
+    }
+
+    private static ShapeGradientRepeat GetRepeat(ShapeGradientKind kind)
+    {
+        return kind switch
+        {
+            ShapeGradientKind.Radial => ShapeGradientRepeat.Mirror,
+            ShapeGradientKind.Square or ShapeGradientKind.Cross or ShapeGradientKind.SpiralCounterclockwise => ShapeGradientRepeat.MirrorSmooth,
+            _ => ShapeGradientRepeat.None
+        };
     }
 
     private static ShapeGradient AddBorderGradient(ref ShapeBatch shapes, bool isSeeThrough)

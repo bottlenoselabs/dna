@@ -13,6 +13,18 @@ public sealed partial class ShapeBatchTests
     private static readonly Color YellowColor = new(250, 220, 30);
     private static readonly Matrix4x4 UnitsToPixels = Matrix4x4.CreateScale(PixelsPerUnit) * Matrix4x4.CreateTranslation(Middle.X, Middle.Y, 0);
 
+    public static TheoryData<ShapeGradientKind, ShapeGradientRepeat> GetRepeatedGradients()
+    {
+        var gradients = new TheoryData<ShapeGradientKind, ShapeGradientRepeat>();
+        foreach (var kind in Enum.GetValues<ShapeGradientKind>())
+        {
+            gradients.Add(kind, ShapeGradientRepeat.Restart);
+            gradients.Add(kind, ShapeGradientRepeat.Mirror);
+        }
+
+        return gradients;
+    }
+
     public static TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuFormat> GetGradients()
     {
         var data = new TheoryData<ShapeGradientKind, ShapeGradientRepeat, GpuFormat>();
@@ -271,6 +283,104 @@ public sealed partial class ShapeBatchTests
     }
 
     [Theory]
+    [MemberData(nameof(GetRepeatedGradients))]
+    public void GivenAPlaneScaledUnevenly_WhenAGradientIsDrawn_ThenEachPixelHasTheMeanOfTheColorsInIt(ShapeGradientKind kind, ShapeGradientRepeat repeat)
+    {
+        InitializeOrSkip(default);
+        var scale = new Vector2(4, 1);
+        var start = new Vector2(30.3f, 33.1f);
+        var plane = _shapes.AddPlane(Matrix4x4.CreateScale(scale.X, scale.Y, 1) * Matrix4x4.CreateTranslation(start.X, start.Y, 0));
+        var gradient = new ShapeGradientOptions
+        {
+            Kind = kind,
+            Repeat = repeat,
+            End = new Vector2(5, 3),
+            StartColor = BlueColor,
+            EndColor = YellowColor
+        };
+        _shapes.AddRectangle(plane, Vector2.Zero, new Vector2(Size * 2), 0, new ShapeOptions { Gradient = _shapes.AddGradient(gradient) });
+
+        var pixels = DrawAndRead();
+
+        for (var y = 0; y < Size; y += PixelsBetweenChecks)
+        {
+            for (var x = 0; x < Size; x += PixelsBetweenChecks)
+            {
+                AssertMean(x, y);
+            }
+        }
+
+        void AssertMean(int x, int y)
+        {
+            var pixel = GetPixelCenter(x, y);
+            var position = (pixel - start) / scale;
+            var turnsAcrossPixel = new Vector2(GetTurnsAcross(pixel, Vector2.UnitX), GetTurnsAcross(pixel, Vector2.UnitY));
+            var pixelsPerUnit = GetTurnsPerUnit(gradient, position) / turnsAcrossPixel.Length();
+            var mean = GetMeanOfStops(
+                gradient,
+                [],
+                position,
+                pixelsPerUnit,
+                StepsPerPixel);
+            AssertColor(mean, GetPixel(pixels, x, y), x, y);
+        }
+
+        float GetTurnsAcross(Vector2 pixel, Vector2 direction)
+        {
+            const float PartOfPixel = 0.1f;
+            var halfStep = direction * (PartOfPixel / 2);
+            var turns = GetGradientTurns(gradient, (pixel + halfStep - start) / scale) - GetGradientTurns(gradient, (pixel - halfStep - start) / scale);
+            return (turns - MathF.Round(turns)) / PartOfPixel;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(GetRepeatedGradients))]
+    public void GivenAGradientThatStartsOnAPixelsCenter_WhenAShapeNextToItIsDrawn_ThenPixelsOnItsAxesHaveTheMeanOfTheirColors(
+        ShapeGradientKind kind,
+        ShapeGradientRepeat repeat)
+    {
+        InitializeOrSkip(default);
+        var start = GetPixelCenter(32, 32);
+        var gradient = new ShapeGradientOptions
+        {
+            Kind = kind,
+            Repeat = repeat,
+            Start = start,
+            End = start + new Vector2(8, 0),
+            StartColor = BlueColor,
+            EndColor = YellowColor
+        };
+        var options = new ShapeOptions { Gradient = _shapes.AddGradient(gradient) };
+        _shapes.AddRectangle(default, start + new Vector2(7.25f, 3.625f), new Vector2(Size), 0, options);
+
+        var pixels = DrawAndRead();
+
+        AssertColor(GetMeanOfStops(gradient, [], start), GetPixel(pixels, 32, 32), 32, 32);
+        AssertColor(GetMeanOfStops(gradient, [], GetPixelCenter(32, 41)), GetPixel(pixels, 32, 41), 32, 41);
+    }
+
+    [Fact]
+    public void GivenAVeryLongSmoothlyMirroredGradient_WhenItIsDrawn_ThenItsColorsAreNotFlattened()
+    {
+        InitializeOrSkip(default);
+        const float Length = 200_000;
+        var gradient = new ShapeGradientOptions
+        {
+            Repeat = ShapeGradientRepeat.MirrorSmooth,
+            Start = Middle - new Vector2(Length / 4, 0),
+            End = Middle + new Vector2(Length * 3 / 4, 0),
+            StartColor = BlueColor,
+            EndColor = YellowColor
+        };
+        AddWholeImage(gradient);
+
+        var pixels = DrawAndRead();
+
+        AssertColor(GetMix(gradient, (1 - MathF.Cos(MathF.PI / 4)) / 2), GetPixel(pixels, 32, 32), 32, 32);
+    }
+
+    [Theory]
     [InlineData(ShapeGradientKind.Linear, ShapeGradientRepeat.Restart, 33, 32)]
     [InlineData(ShapeGradientKind.Radial, ShapeGradientRepeat.Restart, 33, 32)]
     [InlineData(ShapeGradientKind.Conical, ShapeGradientRepeat.Restart, 32, 60)]
@@ -304,6 +414,7 @@ public sealed partial class ShapeBatchTests
     [Theory]
     [InlineData(ShapeGradientRepeat.Restart)]
     [InlineData(ShapeGradientRepeat.Mirror)]
+    [InlineData(ShapeGradientRepeat.MirrorSmooth)]
     public void GivenAGradientMuchSmallerThanAPixel_WhenItIsDrawn_ThenItIsTheMiddleOfItsColors(ShapeGradientRepeat repeat)
     {
         InitializeOrSkip(default);
@@ -325,6 +436,11 @@ public sealed partial class ShapeBatchTests
     [InlineData(ShapeGradientKind.Linear, 0, 1)]
     [InlineData(ShapeGradientKind.Radial, 0, 1)]
     [InlineData(ShapeGradientKind.Conical, 0, 0.25f)]
+    [InlineData(ShapeGradientKind.Square, 0, 1)]
+    [InlineData(ShapeGradientKind.Cross, 0, 1)]
+    [InlineData(ShapeGradientKind.SpiralClockwise, 0, 1)]
+    [InlineData(ShapeGradientKind.SpiralCounterclockwise, 0, 1)]
+    [InlineData(ShapeGradientKind.Radial, 1e-12f, 1)]
     [InlineData(ShapeGradientKind.Linear, 1e-23f, 1)]
     [InlineData(ShapeGradientKind.Radial, 1e-23f, 1)]
     [InlineData(ShapeGradientKind.Conical, 1e-23f, 0.25f)]
@@ -592,16 +708,25 @@ public sealed partial class ShapeBatchTests
     {
         var startToEnd = gradient.End - gradient.Start;
         var fromStart = position - gradient.Start;
-        switch (gradient.Kind)
+        var along = Vector2.Dot(fromStart, startToEnd) / startToEnd.LengthSquared();
+        var aside = ((startToEnd.X * fromStart.Y) - (startToEnd.Y * fromStart.X)) / startToEnd.LengthSquared();
+        var distance = fromStart.Length() / startToEnd.Length();
+        var turns = MathF.Atan2(aside, along) / MathF.Tau;
+        return gradient.Kind switch
         {
-            case ShapeGradientKind.Radial:
-                return fromStart.Length() / startToEnd.Length();
-            case ShapeGradientKind.Conical:
-                var angle = MathF.Atan2(fromStart.Y, fromStart.X) - MathF.Atan2(startToEnd.Y, startToEnd.X);
-                return angle / MathF.Tau;
-            default:
-                return Vector2.Dot(fromStart, startToEnd) / startToEnd.LengthSquared();
-        }
+            ShapeGradientKind.Radial => distance,
+            ShapeGradientKind.Conical => turns,
+            ShapeGradientKind.Square => MathF.Max(MathF.Abs(along), MathF.Abs(aside)),
+            ShapeGradientKind.Cross => MathF.Min(MathF.Abs(along), MathF.Abs(aside)),
+            ShapeGradientKind.SpiralClockwise => (distance + turns) * GetSharesPerWinding(gradient),
+            ShapeGradientKind.SpiralCounterclockwise => (distance - turns) * GetSharesPerWinding(gradient),
+            _ => along
+        };
+    }
+
+    private static int GetSharesPerWinding(in ShapeGradientOptions gradient)
+    {
+        return gradient.Repeat is ShapeGradientRepeat.Mirror or ShapeGradientRepeat.MirrorSmooth ? 2 : 1;
     }
 
     private static float GetGradientShare(in ShapeGradientOptions gradient, Vector2 position)
