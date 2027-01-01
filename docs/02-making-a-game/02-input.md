@@ -9,24 +9,24 @@ while (App.BeginFrame(out var frame))
     {
         switch (inputEvent.Type)
         {
-            case InputEventType.KeyDown when inputEvent.Key == Key.Space:
+            case InputEventType.KeyDown when inputEvent.Key == Key.W:
                 Jump();
                 break;
-            case InputEventType.KeyDown when inputEvent.Key == Key.W:
+            case InputEventType.KeyDown when inputEvent.Key == Key.D:
                 isWalking = true;
                 break;
-            case InputEventType.KeyUp when inputEvent.Key == Key.W:
+            case InputEventType.KeyUp when inputEvent.Key == Key.D:
                 isWalking = false;
                 break;
             case InputEventType.MouseMove:
-                Turn(inputEvent.MouseMovement);
+                AimAt(inputEvent.MousePosition);
                 break;
         }
     }
 
     if (isWalking)
     {
-        position += forward * speed;
+        position += walkVelocity;
     }
 
     frame.End();
@@ -104,7 +104,7 @@ The mouse can't be hidden.
 Up to four gamepads can be used on a Mac and on Windows. Windows has only the ones that work with XInput, such as an Xbox controller. In a browser, they can't be used yet ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
 
 ```csharp
-case InputEventType.GamepadButtonDown when inputEvent.GamepadButton == GamepadButton.South:
+case InputEventType.GamepadButtonDown when inputEvent.GamepadButton == GamepadButton.West:
     Jump();
     break;
 case InputEventType.GamepadStickMove when inputEvent.GamepadStick == GamepadStick.Left:
@@ -126,7 +126,7 @@ A test or a tool can play a game without a person. `Input.PushEvent` adds an eve
 var press = new InputEvent
 {
     Type = InputEventType.KeyDown,
-    Key = Key.Space
+    Key = Key.W
 };
 Input.PushEvent(press);
 ```
