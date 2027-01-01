@@ -13,7 +13,7 @@ public static partial class DevUi
     private const int MemoryBudgetsRow = 1;
     private const int MemoryHistoryRow = 2;
     private const int TrapRow = 3;
-    private const int ProfilePageRowCount = 4;
+    private const int SnapshotRow = 4;
     private const float MenuHintHeight = UiTextStyles.LabelLineHeight + (UiSizes.Space1 * 2);
     private const float MenuPauseHeight = KeySize + UiSizes.Space1;
     private const float MenuToggleWidth = 32;
@@ -83,7 +83,8 @@ public static partial class DevUi
 
     private static int GetMenuRowCount(in DevUiMenu menu)
     {
-        return menu.IsProfileShown ? ProfilePageRowCount : FirstPageRowCount;
+        var lastProfileRow = CanTakeSnapshots ? SnapshotRow : TrapRow;
+        return menu.IsProfileShown ? lastProfileRow + 1 : FirstPageRowCount;
     }
 
     private static void ChooseMenuRow(ref DevUiState state, int direction)
@@ -103,6 +104,16 @@ public static partial class DevUi
         if (state.Menu.FocusedRow == TrapRow)
         {
             ChangeTrap(ref state, direction);
+            return;
+        }
+
+        if (state.Menu.FocusedRow == SnapshotRow)
+        {
+            if (direction > 0)
+            {
+                TakeSnapshot(ref state.MemorySnapshots);
+            }
+
             return;
         }
 
@@ -235,6 +246,10 @@ public static partial class DevUi
         AddToggleValue(menu, MemoryHistoryRow, false);
         AddMenuRowName(menu, TrapRow, "Profile trap"u8);
         AddTrapValue(menu);
+        if (CanTakeSnapshots)
+        {
+            AddMenuRowName(menu, SnapshotRow, "Take memory snapshot"u8);
+        }
     }
 
     private static UiRectangle GetMenuRow(in DevUiMenu menu, int row)
@@ -336,6 +351,11 @@ public static partial class DevUi
 
     private static StringSpan GetMenuHint(in DevUiMenu menu)
     {
+        if (State.MemorySnapshots.Notice != DevUiMemorySnapshotNotice.None)
+        {
+            return GetSnapshotNotice(ref Ui.State);
+        }
+
         if (State.Pause.IsGamePaused)
         {
             return "The game is paused."u8;
@@ -356,6 +376,7 @@ public static partial class DevUi
             MemoryBudgetsRow => "What each budget uses. It fills the screen."u8,
             MemoryHistoryRow => "Memory since the game started. It fills the screen."u8,
             TrapRow => "Pauses the game on a slow frame and shows it."u8,
+            SnapshotRow => "Saves all that is in memory now to a file."u8,
             _ => "One frame, thread by thread. It fills the screen."u8
         };
     }

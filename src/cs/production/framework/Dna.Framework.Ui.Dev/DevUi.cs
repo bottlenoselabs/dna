@@ -41,6 +41,7 @@ public static partial class DevUi
         SwitchView(ref state, DevUiView.None);
         state.MemorySamples.Items.Destroy();
         state.MemorySamples = default;
+        state.MemorySnapshots = default;
         state.Kinds.Numbers.Destroy();
         state.Kinds = default;
     }
@@ -137,7 +138,13 @@ public static partial class DevUi
                 HandlePress(ref state, inputEvent);
                 return true;
             case InputEventType.MouseMove:
-                FocusMenuRowUnder(ref state.Menu, inputEvent);
+                var focusedRow = state.Menu.FocusedRow;
+                _ = FocusMenuRowUnder(ref state.Menu, inputEvent);
+                if (state.Menu.FocusedRow != focusedRow)
+                {
+                    state.MemorySnapshots.Notice = DevUiMemorySnapshotNotice.None;
+                }
+
                 return false;
             default:
                 return false;
@@ -207,6 +214,11 @@ public static partial class DevUi
         Key key,
         bool isRepeated)
     {
+        if (!isRepeated)
+        {
+            state.MemorySnapshots.Notice = DevUiMemorySnapshotNotice.None;
+        }
+
         if (key == Key.P && !isRepeated)
         {
             state.Pause.IsSwitched = !state.Pause.IsSwitched;
@@ -227,6 +239,7 @@ public static partial class DevUi
 
     private static void HandlePress(ref DevUiState state, in InputEvent inputEvent)
     {
+        state.MemorySnapshots.Notice = DevUiMemorySnapshotNotice.None;
         if (state.Menu.IsShown)
         {
             HandleMenuPress(ref state, inputEvent);

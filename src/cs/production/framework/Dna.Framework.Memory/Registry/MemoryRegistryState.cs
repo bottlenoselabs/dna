@@ -11,6 +11,7 @@ internal struct MemoryRegistryState
     public IdTable<MemoryAllocatorState> Allocators;
     public MemoryCallSites CallSites;
     public MemoryLiveBlockShards LiveBlocks;
+    public long LastBlockNumber;
 
     public readonly ref MemoryState GetState()
     {

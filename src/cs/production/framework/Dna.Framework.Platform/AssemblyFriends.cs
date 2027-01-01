@@ -19,6 +19,7 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Process")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Profiler")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Threads")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui.Dev")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Ui.Game")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Native.Vulkan")]

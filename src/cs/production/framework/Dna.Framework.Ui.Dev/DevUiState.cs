@@ -17,6 +17,7 @@ internal struct DevUiState
     public DevUiMemoryBudgets MemoryBudgets;
     public DevUiMemoryHistory MemoryHistory;
     public DevUiMemorySamples MemorySamples;
+    public DevUiMemorySnapshots MemorySnapshots;
     public DevUiTimeHistory TimeHistory;
     public DevUiTimeHistoryLayout Layout;
     public DevUiKinds Kinds;

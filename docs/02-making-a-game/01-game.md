@@ -259,6 +259,7 @@ var appOptions = new AppOptions
 - **`GpuBudget` takes from `Size` only where the GPU shares the computer's memory,** as on a Mac.
 - **On a computer with less memory than `Size`,** each budget gets less, in proportion.
 - **The debug menu shows what each budget uses,** its limit and its peak, in a game that has the [time history](15-profiler.md#time-history). Choose Profile, then Memory budgets, or Memory history for all of the time since the game started.
+- **A snapshot is a file with every block that's in memory.** Choose Take memory snapshot in the debug menu's Profile, or press C in either of those views. It's in the folder `snapshots` of the [player's folder](06-files.md#the-players-folder).
 
 ## Without `App`
 

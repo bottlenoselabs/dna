@@ -28,7 +28,7 @@ public sealed partial class DevUiTimeHistoryTests
         Assert.Contains("Entities", text, StringComparison.Ordinal);
         Assert.Contains("Jobs0B256MB0B", text, StringComparison.Ordinal);
         Assert.Contains("GPU", text, StringComparison.Ordinal);
-        Assert.EndsWith("↑↓BudgetPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
+        Assert.EndsWith("↑↓BudgetCTakesnapshotPPauseEscBacktogame`Close", text, StringComparison.Ordinal);
         Assert.True(HasOutline(Ui.GetSafeArea(GameArea).Size, UiColors.Accent));
         Assert.False(Profiler.IsRecording);
         Assert.Empty(LogMessages.Messages);

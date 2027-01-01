@@ -135,9 +135,10 @@ public static partial class DevUi
     {
         var window = GetSafeWindow(gameArea);
         var room = window.Size.Y - HeaderHeight - TimesHeight - SmallestHistoryPlotHeight;
+        var hasNotice = view.IsStartOverAsked || State.MemorySnapshots.Notice != DevUiMemorySnapshotNotice.None;
         view.Window = window;
         view.HintsHeight = TakeRoom(ref room, State.IsViewFocused ? HintsHeight : 0);
-        view.NoticeHeight = TakeRoom(ref room, view.IsStartOverAsked ? NoticeHeight : 0);
+        view.NoticeHeight = TakeRoom(ref room, hasNotice ? NoticeHeight : 0);
         view.InfoHeight = TakeRoom(ref room, State.IsViewFocused ? BudgetInfoHeight : 0);
         var heightAbove = HeaderHeight + view.NoticeHeight;
         var heightOutside = heightAbove + TimesHeight + view.InfoHeight + view.HintsHeight;
@@ -244,7 +245,11 @@ public static partial class DevUi
         var right = window.Position.X + window.Size.X - UiSizes.Space2;
         AddTextBefore(new Vector2(right, textTop), state.Text, UiTextStyle.Value, GetBudgetColor(all, Ui.Colors.Text));
 
-        if (view.NoticeHeight > 0)
+        if (view.NoticeHeight > 0 && !view.IsStartOverAsked)
+        {
+            AddSnapshotNotice(ref state, window, headerBottom);
+        }
+        else if (view.NoticeHeight > 0)
         {
             var noticeTextTop = headerBottom + ((view.NoticeHeight - UiTextStyles.LabelHeight) / 2);
             AddRowLine(window, headerBottom + view.NoticeHeight);
@@ -501,6 +506,7 @@ public static partial class DevUi
         AddRowLine(view.Window, top);
         PushRowClip(view.Window, top, view.HintsHeight);
         AddHint(ref position, "←→"u8, "Move in time"u8);
+        AddSnapshotHint(ref position);
         AddHint(ref position, "Z"u8, view.IsLastMinuteShown ? "Zoom: Last minute"u8 : "Zoom: Whole run"u8);
         AddHint(ref position, "R"u8, view.IsStartOverAsked ? "Press again to start over"u8 : "Start over"u8);
         AddViewHints(ref position);

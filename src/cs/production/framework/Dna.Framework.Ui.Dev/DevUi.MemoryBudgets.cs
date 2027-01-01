@@ -52,10 +52,12 @@ public static partial class DevUi
 
         var isFocused = State.IsViewFocused;
         var window = GetSafeWindow(gameArea);
-        var tableTop = HeaderHeight + UiSizes.RowHeight;
-        var room = window.Size.Y - tableTop - UiSizes.RowHeight;
+        var room = window.Size.Y - HeaderHeight - (UiSizes.RowHeight * 2);
         var hintsHeight = TakeRoom(ref room, isFocused ? HintsHeight : 0);
+        var hasNotice = State.MemorySnapshots.Notice != DevUiMemorySnapshotNotice.None;
+        view.NoticeHeight = TakeRoom(ref room, hasNotice ? NoticeHeight : 0);
         var infoHeight = TakeRoom(ref room, isFocused ? BudgetInfoHeight : 0);
+        var tableTop = HeaderHeight + view.NoticeHeight + UiSizes.RowHeight;
         view.Table = new UiRectangle
         {
             Position = window.Position + new Vector2(0, tableTop),
@@ -80,6 +82,7 @@ public static partial class DevUi
             AddRowLine(window, hintsTop);
             PushRowClip(window, hintsTop, hintsHeight);
             AddHint(ref position, "↑↓"u8, "Budget"u8);
+            AddSnapshotHint(ref position);
             AddViewHints(ref position);
             Ui.PopClip();
         }
@@ -169,7 +172,12 @@ public static partial class DevUi
             AddHeaderText(ref position, state.Text, UiTextStyle.Value, Ui.Colors.TextMuted);
         }
 
-        var columnsTop = window.Position.Y + HeaderHeight;
+        if (view.NoticeHeight > 0)
+        {
+            AddSnapshotNotice(ref state, window, window.Position.Y + HeaderHeight);
+        }
+
+        var columnsTop = window.Position.Y + HeaderHeight + view.NoticeHeight;
         var textTop = columnsTop + MenuRowTextTop;
         var right = window.Position.X + window.Size.X - UiSizes.Space2;
         var color = Ui.Colors.TextMuted;

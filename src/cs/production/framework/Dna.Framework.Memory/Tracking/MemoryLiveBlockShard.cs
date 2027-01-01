@@ -13,11 +13,7 @@ internal struct MemoryLiveBlockShard
     public int Count;
     public int RemovedCount;
 
-    public void Add(
-        nint address,
-        nuint size,
-        uint allocatorId,
-        int callSite)
+    public void Add(in MemoryLiveBlock block)
     {
         if ((Count + RemovedCount + 1) * 4 > Capacity * 3)
         {
@@ -25,15 +21,14 @@ internal struct MemoryLiveBlockShard
         }
 
         var mask = Capacity - 1;
-        var index = Hash(address) & mask;
+        var index = Hash(block.Address) & mask;
         var firstRemoved = -1;
         while (true)
         {
             ref var entry = ref GetEntry(index);
-            if (entry.Address == address && entry.AllocatorId == allocatorId)
+            if (entry.Address == block.Address && entry.AllocatorId == block.AllocatorId)
             {
-                entry.Size = size;
-                entry.CallSite = callSite;
+                entry = block;
                 return;
             }
 
@@ -55,21 +50,17 @@ internal struct MemoryLiveBlockShard
             RemovedCount--;
         }
 
-        GetEntry(index) = new MemoryLiveBlock
-        {
-            Address = address,
-            Size = size,
-            AllocatorId = allocatorId,
-            CallSite = callSite
-        };
+        GetEntry(index) = block;
         Count++;
     }
 
     public bool Remove(
         nint address,
         nuint size,
-        uint allocatorId)
+        uint allocatorId,
+        out long number)
     {
+        number = 0;
         if (Count == 0)
         {
             return false;
@@ -92,6 +83,7 @@ internal struct MemoryLiveBlockShard
                     return false;
                 }
 
+                number = entry.Number;
                 MarkRemoved(ref entry);
                 return true;
             }
@@ -106,7 +98,7 @@ internal struct MemoryLiveBlockShard
         for (var i = 0; i < Capacity && Count > 0; i++)
         {
             ref var entry = ref GetEntry(i);
-            if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
+            if (entry.IsLent && entry.AllocatorId == allocatorId)
             {
                 MarkRemoved(ref entry);
                 removed++;
@@ -122,7 +114,7 @@ internal struct MemoryLiveBlockShard
         for (var i = 0; i < Capacity && Count > 0; i++)
         {
             ref var entry = ref GetEntry(i);
-            if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed && entry.AllocatorId == allocatorId)
+            if (entry.IsLent && entry.AllocatorId == allocatorId)
             {
                 MemoryAllocatorFunctions.FreeFromSystem((byte*)entry.Address);
                 MarkRemoved(ref entry);
@@ -179,9 +171,9 @@ internal struct MemoryLiveBlockShard
                 unsafe
                 {
                     var entry = old[i];
-                    if (entry.Address is not MemoryLiveBlock.Empty and not MemoryLiveBlock.Removed)
+                    if (entry.IsLent)
                     {
-                        Add(entry.Address, entry.Size, entry.AllocatorId, entry.CallSite);
+                        Add(entry);
                     }
                 }
             }
