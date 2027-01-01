@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 
 namespace bottlenoselabs.Dna.Studio.Widgets.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class StudioUiWidgetStateTests : IDisposable
 {
     private const int Size = 256;
@@ -28,7 +28,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
     {
         StudioUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -329,7 +329,7 @@ public sealed class StudioUiWidgetStateTests : IDisposable
 
     private static void InitializeWithoutGpu()
     {
-        Assert.False(GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
+        Assert.False(Gpu.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
     }
 
     private static void Initialize(int maximumStateCount)

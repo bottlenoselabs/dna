@@ -524,7 +524,7 @@ public sealed class AppTests : IDisposable
     [Fact]
     public void GivenMetal_WhenAGameRuns_ThenItMeasuresTheMemoryOfItsGpu()
     {
-        Assert.SkipUnless(GpuDevice.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
+        Assert.SkipUnless(Gpu.Api == GpuApi.Metal, "Only Metal says how much of the GPU's memory is used.");
         Memory.Shutdown();
         var gpu = InitializeGpuAlone();
         Assert.SkipWhen(gpu == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
@@ -786,7 +786,7 @@ public sealed class AppTests : IDisposable
         AssertCantStart(appOptions, "texture");
 
         Assert.False(Memory.IsInitialized);
-        Assert.False(GpuDevice.IsInitialized);
+        Assert.False(Gpu.IsInitialized);
     }
 
     [Fact]
@@ -805,7 +805,7 @@ public sealed class AppTests : IDisposable
         AssertCantStart(appOptions, "A frame's GPU memory can't have -1 bytes");
 
         Assert.False(Memory.IsInitialized);
-        Assert.False(GpuDevice.IsInitialized);
+        Assert.False(Gpu.IsInitialized);
     }
 
     private static ErrorCode InitializeGpuAlone()
@@ -829,9 +829,9 @@ public sealed class AppTests : IDisposable
     private static ErrorCode InitializeGpuAlone(out bool hasTimes)
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = GpuDevice.Initialize(default);
+        var result = Gpu.Initialize(default);
         hasTimes = GpuBackend.HasTimes;
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         Memory.Shutdown();
         return result.IsError ? result.Error.Code : ErrorCode.None;
     }

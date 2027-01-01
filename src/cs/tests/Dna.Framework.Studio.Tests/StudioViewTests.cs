@@ -3,8 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
-[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
+[Collection(nameof(Gpu))]
+[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
 public sealed class StudioViewTests : IDisposable
 {
     private GpuSharedTextures _textures;
@@ -12,7 +12,7 @@ public sealed class StudioViewTests : IDisposable
     public void Dispose()
     {
         _textures.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Fact]

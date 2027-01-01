@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuShaderReloadTests : IDisposable
 {
     private readonly string _name = "reload-" + Guid.NewGuid().ToString("N");
@@ -22,7 +22,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         HotReload.Shutdown();
         LogMessages.Release();
         System.IO.File.Delete(CookedPath);
@@ -145,7 +145,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }
@@ -161,7 +161,7 @@ public sealed class GpuShaderReloadTests : IDisposable
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuFormat.Rgba8Unorm
         };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
         return pipeline;
     }

@@ -7,7 +7,7 @@ using SystemProcess = System.Diagnostics.Process;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class StudioGameViewTests : IDisposable
 {
     private const int MostMilliseconds = 30000;
@@ -25,7 +25,7 @@ public sealed class StudioGameViewTests : IDisposable
 
         _game?.Dispose();
         _textures.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Fact(Timeout = MostMilliseconds)]

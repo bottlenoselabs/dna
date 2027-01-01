@@ -579,7 +579,7 @@ public sealed partial class ShapeBatchTests
     {
         InitializeOrSkip(new ShapeBatchOptions { MaximumGradientCount = 70_000 });
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(8 * 1024 * 1024).Value;
+        _commandPool = Gpu.CreateCommandPool(8 * 1024 * 1024).Value;
         for (var index = 1; index < 70_000; index++)
         {
             _ = _shapes.AddGradient(new ShapeGradientOptions { StartColor = YellowColor });

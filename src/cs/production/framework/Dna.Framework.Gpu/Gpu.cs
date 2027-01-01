@@ -4,7 +4,7 @@
 namespace bottlenoselabs.Dna.Framework;
 
 [PublicAPI]
-public static class GpuDevice
+public static class Gpu
 {
     private const int MaximumGroupSize = 1024;
     internal const int MaximumTextureSize = 16384;
@@ -17,7 +17,7 @@ public static class GpuDevice
     private const int MaximumTimelineCount = 256;
     private const int MaximumCommandPoolCount = 256;
 
-    private static GpuDeviceState* _state;
+    private static GpuState* _state;
     private static MemoryLock _lock;
 
     public static bool IsInitialized { get; private set; }
@@ -46,7 +46,7 @@ public static class GpuDevice
 
     internal static ref GpuTimesState Times => ref State.Times;
 
-    private static ref GpuDeviceState State
+    private static ref GpuState State
     {
         get
         {
@@ -54,7 +54,7 @@ public static class GpuDevice
             {
                 if (_state == null)
                 {
-                    _state = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+                    _state = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
                 }
 
                 return ref *_state;
@@ -92,7 +92,7 @@ public static class GpuDevice
         GpuShaderReloads.Initialize();
         GpuTextureReloads.Initialize();
         IsInitialized = true;
-        GpuMemoryInfo.OnGpuDeviceMade();
+        GpuMemoryInfo.OnGpuMade();
         return Result.Success;
     }
 
@@ -520,7 +520,7 @@ public static class GpuDevice
         GpuTextureReloads.Shutdown();
         DestroyPools();
         GpuBackend.Shutdown();
-        GpuMemoryInfo.OnGpuDeviceDestroyed();
+        GpuMemoryInfo.OnGpuDestroyed();
         State.IsWithoutGpu = false;
         IsInitialized = false;
     }

@@ -41,14 +41,14 @@ public sealed class GlowRendererTests : IDisposable
     {
         _world.Destroy();
         _stack.Destroy();
-        if (GpuDevice.IsInitialized)
+        if (Gpu.IsInitialized)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
         }
 
         _glowRenderer.Destroy();
         _renderer.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         Memory.Shutdown();
     }
 
@@ -127,7 +127,7 @@ public sealed class GlowRendererTests : IDisposable
 
         var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(spriteBytes + RoomForAllButTheOrder).Value;
+        _commandPool = Gpu.CreateCommandPool(spriteBytes + RoomForAllButTheOrder).Value;
 
         Assert.All(Draw(), static pixel => Assert.Equal(Black, pixel));
     }
@@ -147,7 +147,7 @@ public sealed class GlowRendererTests : IDisposable
         var spriteBytes = ManySprites * System.Runtime.CompilerServices.Unsafe.SizeOf<SpriteInstance>();
         var orderBytes = ManySprites * sizeof(uint);
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
+        _commandPool = Gpu.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
 
         AssertOnlyASquare(White, Draw());
     }
@@ -280,14 +280,14 @@ public sealed class GlowRendererTests : IDisposable
 
     private void InitializeOrSkip()
     {
-        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
-        var initialized = GpuDevice.Initialize(default);
+        Assert.SkipUnless(Gpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
-        _pixels = GpuDevice.CreateHeap(BytesPerPixel).Value;
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
-        _target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _pixels = Gpu.CreateHeap(BytesPerPixel).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
+        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         _renderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
         _glowRenderer = GlowRenderer.Create(GpuFormat.Rgba8Unorm).Value;
     }
@@ -301,7 +301,7 @@ public sealed class GlowRendererTests : IDisposable
             Height = 1,
             Format = GpuFormat.Rgba8Unorm
         };
-        var image = GpuDevice.CreateTexture(textureOptions).Value;
+        var image = Gpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_pixels, 0, image);
         Submit(commands);
@@ -366,7 +366,7 @@ public sealed class GlowRendererTests : IDisposable
     {
         commands.End();
         _submitCount++;
-        GpuDevice.Submit(commands, _completion, _submitCount);
+        Gpu.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
         _stack.Clear();

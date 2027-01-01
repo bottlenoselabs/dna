@@ -65,7 +65,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             string.Empty,
             string.Empty);
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
         var run = Create(game);
         run.IsShownInStudio = isShownInStudio;
@@ -81,7 +81,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         var isStillLent = !GpuSharedTextures.OpenLent(out var lent).IsError;
         lent.Destroy();
         run.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.Equal(arguments.Split(' '), game.GetArguments("play"));
         Assert.False(isViewAlive);
@@ -96,7 +96,7 @@ public sealed class GameRunFunctionsTests : IDisposable
             string.Empty,
             "rm play",
             string.Empty);
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError || !GpuSharedTextures.IsSupported, "Textures are only shared between programs on a Mac with Metal.");
         var run = Create(game);
         run.IsShownInStudio = true;
@@ -109,7 +109,7 @@ public sealed class GameRunFunctionsTests : IDisposable
         UpdateUntilItEnds(ref run);
         var isViewAlive = run.View.IsAlive;
         run.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         Assert.False(isViewAlive);
         Assert.False(game.HasStarted("play"));

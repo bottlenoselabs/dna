@@ -3,8 +3,8 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
-[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
+[Collection(nameof(Gpu))]
+[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
 public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, IDisposable
 {
     private const int Size = 64;
@@ -36,9 +36,9 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
 
     public void Dispose()
     {
-        if (GpuDevice.IsInitialized)
+        if (Gpu.IsInitialized)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
         }
 
         if (!_isBatchShared)
@@ -603,7 +603,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     {
         InitializeOrSkip(default);
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        _commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
         for (var plane = 0; plane < planeCount; plane++)
         {
             _ = _shapes.AddPlane(Matrix4x4.Identity);
@@ -633,7 +633,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         for (var frameMemoryBytes = 512; frameMemoryBytes <= LargestFrameMemoryBytes; frameMemoryBytes += 128)
         {
             _commandPool.Destroy();
-            _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+            _commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
             AddOneForEachPipeline(Size / 2f);
             drawnCounts.Add(CountDrawnFromTheLeft(DrawAndRead()));
         }
@@ -772,11 +772,11 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     {
         SharedShapeBatch.InitializeOrSkip();
         _stack = MemoryStack.Create(Memory.Allocator);
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
         var format = options.ColorFormat == GpuFormat.Rgba8Srgb ? GpuFormat.Rgba8Srgb : GpuFormat.Rgba8Unorm;
-        _color = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
-        _depth = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, format).Value;
+        _depth = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Depth32Float).Value;
         var batchOptions = new ShapeBatchOptions
         {
             ColorFormat = format,
@@ -861,7 +861,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         commands.EndRenderPass();
         commands.End();
         _completionValue++;
-        GpuDevice.Submit(commands, _completion, _completionValue);
+        Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
         _commandPool.Reset();
         _stack.Clear();

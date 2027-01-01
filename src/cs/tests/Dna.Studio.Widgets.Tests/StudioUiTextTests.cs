@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Studio.Widgets.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class StudioUiTextTests : IDisposable
 {
     private const int Size = 128;
@@ -23,7 +23,7 @@ public sealed class StudioUiTextTests : IDisposable
     {
         StudioUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 

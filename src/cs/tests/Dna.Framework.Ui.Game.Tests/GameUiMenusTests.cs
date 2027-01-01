@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GameUiMenusTests : IDisposable
 {
     private const int Width = 1920;
@@ -28,7 +28,7 @@ public sealed class GameUiMenusTests : IDisposable
         Multiplayer.IsRecordingOrReplaying = false;
         GameUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
         Assert.Empty(messages);
     }
@@ -471,7 +471,7 @@ public sealed class GameUiMenusTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

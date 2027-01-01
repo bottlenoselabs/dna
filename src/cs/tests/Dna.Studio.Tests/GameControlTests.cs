@@ -36,7 +36,7 @@ public sealed class GameControlTests : IDisposable
         Display.MouseArea = default;
         Input.IsTextAlwaysWanted = false;
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         _folder.Delete(true);
     }
 
@@ -318,7 +318,7 @@ public sealed class GameControlTests : IDisposable
     private void CreateViewOrSkip()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Textures are only shared between programs on a Mac.");
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(GpuSharedTextures.Create(Width, Height, out _view.Textures).IsError);
     }

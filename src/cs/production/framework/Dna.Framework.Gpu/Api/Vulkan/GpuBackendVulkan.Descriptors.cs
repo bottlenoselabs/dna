@@ -19,8 +19,8 @@ internal static partial class GpuBackendVulkan
     private static bool CreateDescriptors(out Error error)
     {
         error = default;
-        var samplerCount = (uint)GpuDevice.MaximumSamplerCount;
-        var textureCount = (uint)GpuDevice.MaximumTextureCount;
+        var samplerCount = (uint)Gpu.MaximumSamplerCount;
+        var textureCount = (uint)Gpu.MaximumTextureCount;
         var result = CreateDescriptorSetLayout(samplerCount, textureCount);
         while (result == NotSupportedLayout && textureCount > MinimumTextureCount)
         {

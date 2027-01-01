@@ -64,7 +64,7 @@ internal static class CapturedFrameFunctions
     {
         if (frame.Picture.IsAlive)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
             frame.Picture.Destroy();
         }
 

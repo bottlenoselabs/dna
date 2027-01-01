@@ -42,13 +42,13 @@ public sealed partial class RendererTests : IDisposable
     {
         _world.Destroy();
         _stack.Destroy();
-        if (GpuDevice.IsInitialized)
+        if (Gpu.IsInitialized)
         {
-            GpuDevice.WaitIdle();
+            Gpu.WaitIdle();
         }
 
         _renderer.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         Memory.Shutdown();
     }
 
@@ -410,7 +410,7 @@ public sealed partial class RendererTests : IDisposable
         InitializeOrSkip(default);
         var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size / 2, Size) };
         _ = _world.CreateEntity().Set(Transform.Create(new Vector2(-2, 0))).Set(sprite);
-        var secondTarget = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        var secondTarget = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         var secondRenderer = Renderer.Create(GpuFormat.Rgba8Unorm).Value;
         var camera = new Camera { Size = new Vector2(Size) };
         var secondCamera = new Camera
@@ -451,7 +451,7 @@ public sealed partial class RendererTests : IDisposable
         var commands = _commandPool.Begin();
         for (var view = 0; view < targets.Length; view++)
         {
-            targets[view] = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+            targets[view] = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
             var camera = new Camera
             {
                 Position = new Vector2(view - 1, 0),
@@ -536,7 +536,7 @@ public sealed partial class RendererTests : IDisposable
         var sprite = Sprite.Create(AddImage(Red)) with { Size = new Vector2(Size) };
         _ = _world.CreateEntity().Set(Transform.Create(Vector2.Zero)).Set(sprite);
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        _commandPool = Gpu.CreateCommandPool(frameMemoryBytes).Value;
 
         Assert.All(Draw(), pixel => Assert.Equal(color, pixel));
     }
@@ -552,7 +552,7 @@ public sealed partial class RendererTests : IDisposable
         }
 
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(1024).Value;
+        _commandPool = Gpu.CreateCommandPool(1024).Value;
 
         Assert.All(Draw(), pixel => Assert.Equal(Black, pixel));
     }
@@ -744,19 +744,19 @@ public sealed partial class RendererTests : IDisposable
 
     private static void InitializeGpuOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
     }
 
     private void InitializeOrSkip(RendererOptions options)
     {
-        Assert.SkipUnless(GpuDevice.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
+        Assert.SkipUnless(Gpu.Api != GpuApi.None, "The tests run without a GPU, so nothing is drawn.");
         InitializeGpuOrSkip();
-        _pixels = GpuDevice.CreateHeap(HeapSize).Value;
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
-        _target = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _pixels = Gpu.CreateHeap(HeapSize).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
+        _target = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         _renderer = Renderer.Create(GpuFormat.Rgba8Unorm, options).Value;
     }
 
@@ -798,7 +798,7 @@ public sealed partial class RendererTests : IDisposable
             Height = height,
             Format = GpuFormat.Rgba8Unorm
         };
-        var image = GpuDevice.CreateTexture(textureOptions).Value;
+        var image = Gpu.CreateTexture(textureOptions).Value;
         var commands = _commandPool.Begin();
         commands.CopyToTexture(_pixels, _pixelsOffset, image);
         Submit(commands);
@@ -886,7 +886,7 @@ public sealed partial class RendererTests : IDisposable
     {
         commands.End();
         _submitCount++;
-        GpuDevice.Submit(commands, _completion, _submitCount);
+        Gpu.Submit(commands, _completion, _submitCount);
         _completion.Wait(_submitCount);
         _commandPool.Reset();
         _stack.Clear();

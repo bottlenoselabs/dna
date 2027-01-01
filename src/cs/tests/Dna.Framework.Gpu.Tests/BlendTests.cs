@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class BlendTests : IDisposable
 {
     private const int Size = 16;
@@ -18,7 +18,7 @@ public sealed class BlendTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Fact]
@@ -61,12 +61,12 @@ public sealed class BlendTests : IDisposable
         Color clearColor)
     {
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
 
-        var target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
-        var heap = GpuDevice.CreateHeap(HeapSize).Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, format).Value;
+        var heap = Gpu.CreateHeap(HeapSize).Value;
         var shader = Shaders.Triangle;
         var pipelineOptions = new GpuRenderPipelineOptions
         {
@@ -76,10 +76,10 @@ public sealed class BlendTests : IDisposable
             ColorFormat = format,
             Blend = blend
         };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
         shader.Destroy();
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
 
         var vertices = heap.GetSpan<TriangleVertex>(VerticesOffset, 3);
         vertices[0] = new TriangleVertex
@@ -110,7 +110,7 @@ public sealed class BlendTests : IDisposable
         commands.Draw(heap.GpuAddressAt(0), 3);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
 
         var pixels = new byte[Size * Size * BytesPerPixel];

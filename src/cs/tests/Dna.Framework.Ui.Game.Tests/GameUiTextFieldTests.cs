@@ -4,7 +4,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GameUiTextFieldTests : IDisposable
 {
     private StringInline _text;
@@ -25,7 +25,7 @@ public sealed class GameUiTextFieldTests : IDisposable
         var messages = LogMessages.Messages.ToArray();
         GameUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
         Assert.Empty(messages);
     }
@@ -214,7 +214,7 @@ public sealed class GameUiTextFieldTests : IDisposable
 
     private void InitializeAndShowOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

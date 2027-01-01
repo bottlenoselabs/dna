@@ -89,7 +89,7 @@ public static partial class Ui
             return icons.Error;
         }
 
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
+        var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
         if (sampler.IsError)
         {
             UiIconAtlas.Unload();

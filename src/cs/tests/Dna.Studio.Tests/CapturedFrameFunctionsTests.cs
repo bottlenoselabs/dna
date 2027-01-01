@@ -33,7 +33,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         CapturedFrameFunctions.Destroy(ref _frame);
         _run.Step = GameRunStep.None;
         _run.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         _folder.Delete(true);
     }
 
@@ -269,8 +269,8 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
 
     private static void Clear(GpuTexture texture, Color color)
     {
-        var commandPool = GpuDevice.CreateCommandPool().Value;
-        var completion = GpuDevice.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
+        var completion = Gpu.CreateTimeline().Value;
         var commands = commandPool.Begin();
         var renderPass = new GpuRenderPass
         {
@@ -280,7 +280,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
         commands.BeginRenderPass(renderPass);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
         completion.Destroy();
         commandPool.Destroy();
@@ -305,7 +305,7 @@ public sealed class CapturedFrameFunctionsTests : IDisposable
     private void StartGameOrSkip(int width = Width, int height = Height)
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Textures are only shared between programs on a Mac.");
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.SkipUnless(GpuSharedTextures.IsSupported, "Textures are only shared between programs with Metal.");
         Assert.False(GpuSharedTextures.Create(width, height, out _run.View.Textures).IsError);

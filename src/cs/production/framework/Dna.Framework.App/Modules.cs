@@ -16,7 +16,7 @@ public static class Modules
             return Result.Success;
         }
 
-        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || Display.IsInitialized || GpuDevice.IsInitialized)
+        if (Memory.IsInitialized || Jobs.IsInitialized || Input.IsInitialized || Audio.IsInitialized || Display.IsInitialized || Gpu.IsInitialized)
         {
             return new Error(ErrorCode.NotSupported, "The modules are initialized together, the memory, the jobs, the input, the sounds, the display and the GPU, and one of them already is."u8);
         }
@@ -43,7 +43,7 @@ public static class Modules
         DevUi.Shutdown();
         GameUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         Audio.Shutdown();
         HotReload.Shutdown();
         Assets.CloseMainBundle();
@@ -110,6 +110,6 @@ public static class Modules
             SwapchainFormat = options.SwapchainFormat,
             IsWithoutGpu = options.IsWithoutGpu
         };
-        return GpuDevice.Initialize(gpuOptions);
+        return Gpu.Initialize(gpuOptions);
     }
 }

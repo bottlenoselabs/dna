@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class MemoryAllocatorLinearGpuTests : IDisposable
 {
     private const int SizeBytes = 1024;
@@ -16,7 +16,7 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
 
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -111,7 +111,7 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
     public void GivenMemoryThatWasFull_WhenTheGpuIsInitializedAgain_ThenItIsLoggedAgain()
     {
         _ = CreatePoolOrSkip(SizeBytes).Begin().MemoryGpu.CreateArray<byte>(SizeBytes + 1);
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
 
         _ = CreatePoolOrSkip(SizeBytes).Begin().MemoryGpu.CreateArray<byte>(SizeBytes + 1);
 
@@ -136,7 +136,7 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
     public void WhenTwoPoolsMakeArrays_ThenTheyDoNotShareBytes()
     {
         var first = CreatePoolOrSkip(SizeBytes).Begin().MemoryGpu.CreateArray<uint>(1);
-        var second = GpuDevice.CreateCommandPool(SizeBytes).Value.Begin().MemoryGpu.CreateArray<uint>(1);
+        var second = Gpu.CreateCommandPool(SizeBytes).Value.Begin().MemoryGpu.CreateArray<uint>(1);
 
         first.AsSpan()[0] = 1;
         second.AsSpan()[0] = 2;
@@ -153,7 +153,7 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
         var pool = CreatePoolOrSkip(0);
 
         Assert.False(pool.Begin().MemoryGpu.CreateArray<uint>(count).IsAlive);
-        Assert.Equal(0, GpuDevice.Heaps.Count);
+        Assert.Equal(0, Gpu.Heaps.Count);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
     {
         _ = CreatePoolOrSkip(0);
 
-        var created = GpuDevice.CreateCommandPool(-1);
+        var created = Gpu.CreateCommandPool(-1);
 
         Assert.True(created.IsError);
         Assert.Equal(ErrorCode.OutOfRange, created.Error.Code);
@@ -171,11 +171,11 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
     public void WhenAPoolIsDestroyed_ThenItsFrameMemoryIsToo()
     {
         var pool = CreatePoolOrSkip(SizeBytes);
-        Assert.Equal(1, GpuDevice.Heaps.Count);
+        Assert.Equal(1, Gpu.Heaps.Count);
 
         pool.Destroy();
 
-        Assert.Equal(0, GpuDevice.Heaps.Count);
+        Assert.Equal(0, Gpu.Heaps.Count);
     }
 
     [Fact]
@@ -218,9 +218,9 @@ public sealed class MemoryAllocatorLinearGpuTests : IDisposable
 
     private static GpuCommandPool CreatePoolOrSkip(long frameMemoryBytes)
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no GPU that DNA can use.");
         Assert.False(initialized.IsError);
-        return GpuDevice.CreateCommandPool(frameMemoryBytes).Value;
+        return Gpu.CreateCommandPool(frameMemoryBytes).Value;
     }
 }

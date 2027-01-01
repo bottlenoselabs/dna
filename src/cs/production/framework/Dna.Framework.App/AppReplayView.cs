@@ -17,7 +17,7 @@ internal struct AppReplayView
     public static Result Create(GpuFormat colorFormat, out AppReplayView view)
     {
         view = default;
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
+        var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
         if (sampler.IsError)
         {
             return sampler.Error;
@@ -32,7 +32,7 @@ internal struct AppReplayView
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = colorFormat
         };
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
         if (pipeline.IsError)
         {

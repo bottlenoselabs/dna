@@ -109,7 +109,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        _ = GpuDevice.Initialize(default);
+        _ = Gpu.Initialize(default);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -117,7 +117,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -125,7 +125,7 @@ internal static class CrashProcess
     {
         TestMemory.InitializeShared();
         GamesTexture.CreateTable();
-        _ = GpuDevice.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
+        _ = Gpu.CreateRenderTexture(1, 1, GpuFormat.Rgba8Unorm);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

@@ -18,7 +18,7 @@ public partial struct Renderer
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        return GpuDevice.CreateRenderPipeline(options);
+        return Gpu.CreateRenderPipeline(options);
     }
 
     private static bool TryGetVisibleCells(

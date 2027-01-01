@@ -727,15 +727,15 @@ public sealed partial class ShapeBatchTests
     public void WhenABatchIsDestroyed_ThenItsPipelinesAreFreed()
     {
         InitializeOrSkip(default);
-        var countBefore = GpuDevice.RenderPipelines.Count;
+        var countBefore = Gpu.RenderPipelines.Count;
         var options = new ShapeBatchOptions { ColorFormat = GpuFormat.Rgba8Unorm };
         var batch = ShapeBatch.Create(options).Value;
-        var countWithBatch = GpuDevice.RenderPipelines.Count;
+        var countWithBatch = Gpu.RenderPipelines.Count;
 
         batch.Destroy();
 
         Assert.Equal(countBefore + 5, countWithBatch);
-        Assert.Equal(countBefore, GpuDevice.RenderPipelines.Count);
+        Assert.Equal(countBefore, Gpu.RenderPipelines.Count);
     }
 
     [Fact]

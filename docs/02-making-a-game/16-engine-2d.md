@@ -114,7 +114,7 @@ tileMap.SetTile(column, row, 9);
 
 var ground = world.CreateEntity().Set(Transform.Create(bottomLeft)).Set(tileMap);
 
-GpuDevice.WaitIdle();
+Gpu.WaitIdle();
 tileMap.Destroy();
 ```
 
@@ -327,7 +327,7 @@ if (frame.TryGetRenderTarget(out var renderTarget))
     commands.EndRenderPass();
 }
 
-GpuDevice.WaitIdle();
+Gpu.WaitIdle();
 renderer.Destroy();
 ```
 

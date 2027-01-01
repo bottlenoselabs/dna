@@ -14,7 +14,7 @@ public readonly struct GpuHeap
         _id = id;
     }
 
-    public bool IsAlive => GpuDevice.Heaps.IsAlive && GpuDevice.Heaps.Contains(_id);
+    public bool IsAlive => Gpu.Heaps.IsAlive && Gpu.Heaps.Contains(_id);
 
     public ulong GpuAddress => State.GpuAddress;
 
@@ -30,7 +30,7 @@ public readonly struct GpuHeap
                 return ref Unsafe.NullRef<GpuHeapState>();
             }
 
-            return ref GpuDevice.Heaps.Get(_id);
+            return ref Gpu.Heaps.Get(_id);
         }
     }
 
@@ -84,7 +84,7 @@ public readonly struct GpuHeap
     [EndsRef]
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.Heaps, _id, out var state))
+        if (Gpu.Remove(Gpu.Heaps, _id, out var state))
         {
             GpuBackend.DestroyHeap(state);
         }

@@ -3,8 +3,8 @@
 
 namespace bottlenoselabs.Dna.Studio.Widgets.Tests;
 
-[CollectionDefinition(nameof(GpuDevice), DisableParallelization = true)]
-[Collection(nameof(GpuDevice))]
+[CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
+[Collection(nameof(Gpu))]
 public sealed class StudioUiWindowTests : IDisposable
 {
     private const int Size = 512;
@@ -37,7 +37,7 @@ public sealed class StudioUiWindowTests : IDisposable
     {
         StudioUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 

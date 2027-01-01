@@ -5,7 +5,7 @@ using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GpuSharedTexturesTests : IDisposable
 {
     private const int Width = 13;
@@ -25,7 +25,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
         GpuSharedTextures.StopLending();
         _lent.Destroy();
         _shared.Destroy();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -104,7 +104,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
     [Fact]
     public void GivenNoGpu_WhenTexturesAreCreated_ThenItIsNotSupported()
     {
-        Assert.False(GpuDevice.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
+        Assert.False(Gpu.Initialize(new GpuOptions { IsWithoutGpu = true }).IsError);
 
         var created = GpuSharedTextures.Create(Width, Height, out _shared);
 
@@ -131,8 +131,8 @@ public sealed class GpuSharedTexturesTests : IDisposable
 
     private static void Clear(GpuTexture texture, Color color)
     {
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
         var commands = commandPool.Begin();
         var renderPass = new GpuRenderPass
         {
@@ -142,7 +142,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
         commands.BeginRenderPass(renderPass);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
         commandPool.Destroy();
         completion.Destroy();
@@ -151,7 +151,7 @@ public sealed class GpuSharedTexturesTests : IDisposable
     private static void InitializeOrSkip()
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Textures are only shared between programs on a Mac.");
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.SkipUnless(GpuSharedTextures.IsSupported, "Textures are only shared between programs with Metal.");

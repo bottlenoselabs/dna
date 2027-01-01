@@ -113,8 +113,8 @@ public sealed class FrameImagesTests : IDisposable
     private static ErrorCode InitializeGpuAlone()
     {
         Assert.False(Memory.Initialize(new MemoryOptions()).IsError);
-        var result = GpuDevice.Initialize(default);
-        GpuDevice.Shutdown();
+        var result = Gpu.Initialize(default);
+        Gpu.Shutdown();
         Memory.Shutdown();
         return result.IsError ? result.Error.Code : ErrorCode.None;
     }

@@ -5,7 +5,7 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class GameUiSettingsTests : IDisposable
 {
     private static readonly GpuViewport Area = new()
@@ -22,7 +22,7 @@ public sealed class GameUiSettingsTests : IDisposable
         Audio.Shutdown();
         GameUi.Shutdown();
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public sealed class GameUiSettingsTests : IDisposable
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
         Assert.False(Ui.Initialize(GpuFormat.Rgba8Unorm).IsError);

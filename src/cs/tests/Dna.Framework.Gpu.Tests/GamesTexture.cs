@@ -7,14 +7,14 @@ internal static unsafe class GamesTexture
 {
     public static void CreateTable()
     {
-        var shared = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
         shared->Textures = PoolBounded.Create<GpuTextureState>(Memory.Allocator, 1);
     }
 
     public static GpuTexture Create(int width, int height)
     {
         CreateTable();
-        var shared = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
         var state = new GpuTextureState
         {
             Width = width,
@@ -25,7 +25,7 @@ internal static unsafe class GamesTexture
 
     public static void Destroy()
     {
-        var shared = Memory.GetSharedState<GpuDeviceState>("GpuDevice"u8, out _);
+        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
         shared->Textures.Destroy();
         shared->Textures = default;
     }

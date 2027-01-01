@@ -81,7 +81,7 @@ frame.Draw(drawBees);
 - **Give it a copy of what it draws,** in the frame's `MemoryCpu` or `MemoryGpu`. The next update changes the game meanwhile, so a draw job can't use a `World`. For the `Ui`, give it a [`UiFrameDrawer`](10-ui.md#a-frame), for a `ShapeBatch` a [`ShapeFrameDrawer`](08-gpu.md#shapes), and for DNA Engine 2D a [`WorldFrameDrawer`](16-engine-2d.md#drawing).
 - **The frames are drawn one at a time, in order.** `Draw` waits for the last frame's.
 - **It helps when both take long.** A frame then takes about as long as the longer of the two, not as both together. `src/cs/examples/Swarm` does it both ways, and shows how long a frame takes. Space switches between them.
-- **Call `GpuDevice.WaitIdle` before you destroy what it draws with.** It waits for the draw job too.
+- **Call `Gpu.WaitIdle` before you destroy what it draws with.** It waits for the draw job too.
 - **Without workers, or in a browser,** the frame is drawn before `Draw` returns. In [DNA Studio](18-studio.md), the next frame waits until it's drawn.
 
 ## Its id
@@ -154,7 +154,7 @@ App.WaitForInput(TimeSpan.MaxValue);
 A test or a tool can run a game without a window, with `HasWindow = false` in its `AppOptions`, or [`--no-window`](#runs-that-repeat):
 
 - The game draws to textures instead, of `Width` by `Height` pixels, or of the [recording's size](02-input.md#recording-and-replaying) in a replay. `TryGetRenderTarget` returns `true`, except in a replay of a frame without an image.
-- To look at an image, call `GpuDevice.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
+- To look at an image, call `Gpu.WaitIdle` after the frame's `End`, then `ReadPixels` on its render target. Do that before the next frames, because they draw over it.
 - Frames don't wait for a display, so the game runs as fast as the computer can. `ElapsedTime` is still the real time, unless the options set a [frame time](#runs-that-repeat).
 - There's no thread for the game: its `Run` is called on the thread that calls `App.Run`, which can be any thread.
 - Nobody can close the window, so the game has to end by itself, after a [number of frames](#runs-that-repeat), or when it's [stopped with Ctrl+C](#stopping-with-ctrlc). There's no keyboard or mouse either, but [fake input](02-input.md#fake-input) works.

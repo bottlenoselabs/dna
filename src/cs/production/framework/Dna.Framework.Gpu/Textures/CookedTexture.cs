@@ -35,7 +35,7 @@ internal readonly ref struct CookedTexture
 
         var width = BinaryPrimitives.ReadInt32LittleEndian(bytes);
         var height = BinaryPrimitives.ReadInt32LittleEndian(bytes[sizeof(int)..]);
-        if (width is < 1 or > GpuDevice.MaximumTextureSize || height is < 1 or > GpuDevice.MaximumTextureSize)
+        if (width is < 1 or > Gpu.MaximumTextureSize || height is < 1 or > Gpu.MaximumTextureSize)
         {
             return false;
         }

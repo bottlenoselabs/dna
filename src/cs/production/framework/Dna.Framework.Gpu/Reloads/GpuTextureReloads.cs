@@ -126,7 +126,7 @@ internal static class GpuTextureReloads
             return;
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         var copied = GpuTexturePixels.Copy(cooked.Pixels, texture);
         if (copied.IsError)
         {

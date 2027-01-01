@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class UiQuadCountTests : IDisposable
 {
     private const int Size = 128;
@@ -33,7 +33,7 @@ public sealed class UiQuadCountTests : IDisposable
     public void Dispose()
     {
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -180,7 +180,7 @@ public sealed class UiQuadCountTests : IDisposable
         TestGpu.SkipUnlessItDraws();
         InitializeOrSkip(Few);
         _commandPool.Destroy();
-        _commandPool = GpuDevice.CreateCommandPool(1024).Value;
+        _commandPool = Gpu.CreateCommandPool(1024).Value;
         UiTestFrame.Begin(Size, Size, 1);
         AddPixels(Few, RedColor);
 
@@ -280,7 +280,7 @@ public sealed class UiQuadCountTests : IDisposable
 
     private void InitializeGpuOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }
@@ -288,18 +288,18 @@ public sealed class UiQuadCountTests : IDisposable
     private void InitializeOrSkip(int maximumQuadCount)
     {
         InitializeGpuOrSkip();
-        _completion = GpuDevice.CreateTimeline().Value;
-        _commandPool = GpuDevice.CreateCommandPool().Value;
-        _nextCommandPool = GpuDevice.CreateCommandPool().Value;
-        _color = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
-        _nextColor = GpuDevice.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _completion = Gpu.CreateTimeline().Value;
+        _commandPool = Gpu.CreateCommandPool().Value;
+        _nextCommandPool = Gpu.CreateCommandPool().Value;
+        _color = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
+        _nextColor = Gpu.CreateRenderTexture(Size, Size, GpuFormat.Rgba8Unorm).Value;
         Assert.False(InitializeUi(maximumQuadCount).IsError);
     }
 
     private void Submit(GpuCommands commands)
     {
         _completionValue++;
-        GpuDevice.Submit(commands, _completion, _completionValue);
+        Gpu.Submit(commands, _completion, _completionValue);
     }
 
     private void Draw(GpuCommands commands, params ReadOnlySpan<UiFrameDrawer> drawers)

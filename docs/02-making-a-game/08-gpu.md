@@ -2,7 +2,7 @@
 
 DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/sebbbi/NoGraphicsAPI) (MIT), in C#, without its code:
 
-- The game allocates GPU heaps (`GpuDevice.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
+- The game allocates GPU heaps (`Gpu.CreateHeap`) and partitions them itself. A heap has a CPU address to write through and a GPU address that shaders read through.
 - Each draw and each compute takes one GPU address, of a struct that the game writes: the shader's arguments. Shaders read everything else, such as vertices, through the GPU addresses in it. There are no vertex layouts and no descriptor sets.
 - Synchronization is a timeline (`GpuTimeline`). The GPU signals it with a value when it's done with a submission, and the game waits for that before it reuses a command pool.
 
@@ -17,9 +17,9 @@ DNA Graphics & Compute follows the ideas of [NoGraphicsAPI](https://github.com/s
 Heaps, textures, samplers, pipelines, timelines and command pools are [ids](05-collections.md#pools), and so is a window. A copy is the same object, and `IsAlive` tells whether it's still there:
 
 - After `Destroy()`, no copy is alive. Destroying an object again does nothing. Using it for anything else ends the game, and the [log](07-logging.md) says why.
-- `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `GpuDevice.WaitIdle`.
-- A swapchain frame's `RenderTarget` is alive until `GpuDevice.SubmitAndPresent` presents the frame. Ask for it again each frame.
-- `GpuDevice.Shutdown` destroys the objects that are left.
+- `Destroy()` doesn't wait for the GPU. Wait until it's done with an object first, with a timeline or `Gpu.WaitIdle`.
+- A swapchain frame's `RenderTarget` is alive until `Gpu.SubmitAndPresent` presents the frame. Ask for it again each frame.
+- `Gpu.Shutdown` destroys the objects that are left.
 - Any thread can make and destroy objects, such as to load textures while the game draws. Don't destroy one while another thread uses it.
 - Use a command pool and its commands on one thread at a time, and acquire and present frames on one thread. Initialize the GPU and shut it down while no other thread uses it.
 - There can be 1,024 heaps, 16,384 textures, 4,096 render pipelines, 4,096 compute pipelines, 256 timelines and 256 command pools at once. Making one more returns `ErrorCode.OutOfRange`.
@@ -87,7 +87,7 @@ var forest = new Forest { Places = places.GetGpuSpan() };
 - Don't change what's in a heap while the GPU may still read it. What changes each frame goes in the frame's memory.
 - An array starts with what was there before, so write all of it.
 - It holds 4 MB, or 2 MB in a browser, unless `AppOptions.FrameMemoryGpuBytes` says otherwise. When something doesn't fit, `IsAlive` is `false`, and the log says so once. Then leave out what needs it.
-- Without `App.Run`, `GpuDevice.CreateCommandPool` takes the size, and the command pool's `Reset` empties the memory.
+- Without `App.Run`, `Gpu.CreateCommandPool` takes the size, and the command pool's `Reset` empties the memory.
 
 ## Viewports
 
@@ -113,12 +113,12 @@ var textureOptions = new GpuTextureOptions
     Format = GpuFormat.Rgba8Srgb,
     HasMipmaps = true
 };
-var image = GpuDevice.CreateTexture(textureOptions).Value;
+var image = Gpu.CreateTexture(textureOptions).Value;
 
 commands.CopyToTexture(heap, pixelsOffset, image);
 commands.GenerateMipmaps(image);
 
-var pixelated = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
+var pixelated = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Nearest }).Value;
 
 var sprite = new Sprite
 {
@@ -148,7 +148,7 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
 - **Pixels** come from a heap: 4 bytes each, row after row from the top, with nothing between the rows. Until the GPU is done with the copy, don't change them or destroy the heap. What's in a texture before its first copy is undefined.
 - **Formats:** use `Rgba8Srgb` for images, and `Rgba8Unorm` for numbers that aren't colors, such as a mask.
 - **Mipmaps** are smaller versions of an image, for when it's drawn small. `GenerateMipmaps` makes them from the full size, so call it after each copy.
-- **Render textures,** from `GpuDevice.CreateRenderTexture`, have a `GpuId` too. Draw to one in a render pass, then sample it in a later one. A swapchain frame's `RenderTarget` is only for drawing to.
+- **Render textures,** from `Gpu.CreateRenderTexture`, have a `GpuId` too. Draw to one in a render pass, then sample it in a later one. A swapchain frame's `RenderTarget` is only for drawing to.
 - **Waiting:** the GPU finishes copies and mipmaps before later draws sample the texture, and finishes drawing to a render texture before later fragment shaders sample it. Vertex shaders don't wait for a render texture.
 - Copy and generate mipmaps outside a render pass. A texture can be up to 16,384 pixels wide and high.
 
@@ -157,7 +157,7 @@ float4 color = sprite.image.Sample(sprite.pixelated, textureCoordinate);
 With a depth texture, what's near hides what's behind it, in whatever order it's drawn:
 
 ```csharp
-var depth = GpuDevice.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
+var depth = Gpu.CreateRenderTexture(width, height, GpuFormat.Depth32Float).Value;
 
 var pipelineOptions = new GpuRenderPipelineOptions
 {
@@ -180,7 +180,7 @@ var renderPass = new GpuRenderPass
 - **The direction is your choice.** A depth goes from 0 to 1, and `ClearDepth` and `DepthCompare` decide which end is near.
 - **We recommend near at 1 and far at 0,** known as reversed depth, so that far surfaces flicker less. Use `GpuCompare.Greater`, and leave `ClearDepth` at 0. Give `Matrix4x4.CreatePerspectiveFieldOfView` the far distance first and the near one last.
 - **For near at 0 and far at 1,** set `ClearDepth` to 1 and use `GpuCompare.Less`. If you forget `ClearDepth`, nothing is drawn, and the [log](07-logging.md) says why.
-- **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `GpuDevice.WaitIdle` before you destroy the old one.
+- **The size** has to be the same as the `ColorTarget`'s, so make a new depth texture when the window's size changes. Call `Gpu.WaitIdle` before you destroy the old one.
 - **Each render pass** clears the depth, and doesn't keep it afterwards unless `IsDepthKept` is true. One depth texture is enough for all frames.
 - **A later render pass can read a kept depth.** Give the depth texture's `GpuId` to its shader, as a `Texture2D<float>.Handle`, and read it with `Load`. Keeping the depth costs memory bandwidth, so keep it only when a shader reads it.
 - **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`, and [blend](#blending) them.
@@ -197,7 +197,7 @@ A pipeline replaces the colors that are in the render target. With `Blend` in it
 A shadow map is the depth of what the light sees. Draw it in a render pass with only a `DepthTarget`, which has its own size, and keep its depth:
 
 ```csharp
-var shadowMap = GpuDevice.CreateRenderTexture(2048, 2048, GpuFormat.Depth32Float).Value;
+var shadowMap = Gpu.CreateRenderTexture(2048, 2048, GpuFormat.Depth32Float).Value;
 
 var casterOptions = new GpuRenderPipelineOptions
 {
@@ -219,7 +219,7 @@ var shadowPass = new GpuRenderPass
 - **A later render pass** finds where each pixel is in the light's view, and compares its depth with the shadow map's through a sampler with a `DepthCompare`. In the shader, the sampler is a `SamplerComparisonState.Handle`:
 
 ```csharp
-var comparison = GpuDevice.CreateSampler(new GpuSamplerOptions { DepthCompare = GpuCompare.GreaterOrEqual }).Value;
+var comparison = Gpu.CreateSampler(new GpuSamplerOptions { DepthCompare = GpuCompare.GreaterOrEqual }).Value;
 ```
 
 ```slang
@@ -292,7 +292,7 @@ var pipelineOptions = new GpuComputePipelineOptions
     EntryPoint = "moveParticle"u8,
     GroupWidth = 64
 };
-var moveParticles = GpuDevice.CreateComputePipeline(pipelineOptions).Value;
+var moveParticles = Gpu.CreateComputePipeline(pipelineOptions).Value;
 
 commands.Compute(moveParticles, arguments.GpuAddress, particleCount);
 ```
@@ -389,7 +389,7 @@ drawer.Draw(commands);
 
 ## Where it runs
 
-A game uses its platform's graphics API, or `None` when it's started with `--no-gpu`. `GpuDevice.Api` says which one it uses:
+A game uses its platform's graphics API, or `None` when it's started with `--no-gpu`. `Gpu.Api` says which one it uses:
 
 - **`Metal`** is for macOS. It needs macOS 27 or newer and a Metal 4 GPU (Apple silicon).
 - **`Vulkan`** is for Windows and Linux. It needs Vulkan 1.3, and Vulkan's loader, which comes with the GPU's driver. On Linux, it draws and computes without a window, and writes [images of the frames](01-game.md#images-of-the-frames).
@@ -401,7 +401,7 @@ A game uses its platform's graphics API, or `None` when it's started with `--no-
 
 A build for [another platform](../01-start-here/01-getting-started.md#start-a-game) goes to a folder of its own, such as `artifacts/zero-cs/linux-x64`.
 
-- **Without what the API needs,** `GpuDevice.Initialize` returns `ErrorCode.NotSupported`.
+- **Without what the API needs,** `Gpu.Initialize` returns `ErrorCode.NotSupported`.
 - **Vulkan's validation layer** is turned on when checks are on and it's installed. What it finds is logged as warnings and errors that start with `Vulkan:`.
 - **Metal's validation** is turned on when the game is started with `MTL_DEBUG_LAYER=1`. It stops a game that uses Metal wrongly, and says why.
 
@@ -418,7 +418,7 @@ var pipelineOptions = new GpuRenderPipelineOptions
     FragmentEntryPoint = "fragmentMain"u8,
     ColorFormat = GpuFormat.Bgra8Srgb
 };
-var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions).Value;
+var pipeline = Gpu.CreateRenderPipeline(pipelineOptions).Value;
 shader.Destroy();
 ```
 

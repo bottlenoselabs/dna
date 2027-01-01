@@ -12,7 +12,7 @@ public struct GpuSharedTextures
     private ArrayBounded<GpuTexture> _textures;
     private uint _port;
 
-    public static bool IsSupported => TargetPlatform.IsMacOS && GpuDevice.IsInitialized && GpuDevice.Api == GpuApi.Metal;
+    public static bool IsSupported => TargetPlatform.IsMacOS && Gpu.IsInitialized && Gpu.Api == GpuApi.Metal;
 
     public readonly bool IsAlive => _textures.IsAlive;
 
@@ -110,7 +110,7 @@ public struct GpuSharedTextures
         };
         for (var i = 0; i < Count; i++)
         {
-            var created = GpuDevice.CreateSharedTexture(
+            var created = Gpu.CreateSharedTexture(
                 options,
                 surface,
                 i);

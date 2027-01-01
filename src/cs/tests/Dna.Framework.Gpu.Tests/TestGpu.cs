@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class TestGpu
 {
-    public static bool Draws => GpuDevice.Api != GpuApi.None;
+    public static bool Draws => Gpu.Api != GpuApi.None;
 
     public static void SkipUnlessItDraws()
     {

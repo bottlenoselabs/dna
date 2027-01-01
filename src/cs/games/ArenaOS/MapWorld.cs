@@ -63,7 +63,7 @@ internal static class MapWorld
             characterClips,
             stepSeconds);
         KeepScreenAndPlayers(restarted, world);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         DestroyWorld(world);
         world = restarted;
     }
@@ -179,7 +179,7 @@ internal static class MapWorld
         }
 
         KeepScreenAndPlayers(changed, world);
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         Destroy(world);
         world = changed;
     }

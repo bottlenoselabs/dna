@@ -16,6 +16,6 @@ internal struct WithoutGpuGame : IApp
             frame.End();
         }
 
-        return GpuDevice.Api == GpuApi.None ? WithoutGpu : WithGpu;
+        return Gpu.Api == GpuApi.None ? WithoutGpu : WithGpu;
     }
 }

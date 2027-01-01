@@ -10,6 +10,6 @@ internal static class TestGpuProcess
     [ModuleInitializer]
     internal static void Prepare()
     {
-        GpuDevice.AreTestsWithoutGpu = Environment.GetEnvironmentVariable("DNA_TESTS_NO_GPU") == "1";
+        Gpu.AreTestsWithoutGpu = Environment.GetEnvironmentVariable("DNA_TESTS_NO_GPU") == "1";
     }
 }

@@ -19,9 +19,9 @@ internal struct DepthTexture
             return _texture;
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         _texture.Destroy();
-        _texture = GpuDevice.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuFormat.Depth32Float).Value;
+        _texture = Gpu.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuFormat.Depth32Float).Value;
         return _texture;
     }
 }

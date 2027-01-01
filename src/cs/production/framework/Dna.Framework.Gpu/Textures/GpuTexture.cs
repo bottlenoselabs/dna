@@ -16,7 +16,7 @@ public readonly struct GpuTexture
         _id = id;
     }
 
-    public bool IsAlive => GpuDevice.Textures.IsAlive && GpuDevice.Textures.Contains(_id);
+    public bool IsAlive => Gpu.Textures.IsAlive && Gpu.Textures.Contains(_id);
 
     public int Width => State.Width;
 
@@ -40,7 +40,7 @@ public readonly struct GpuTexture
                 return ref Unsafe.NullRef<GpuTextureState>();
             }
 
-            return ref GpuDevice.Textures.Get(_id);
+            return ref Gpu.Textures.Get(_id);
         }
     }
 
@@ -57,7 +57,7 @@ public readonly struct GpuTexture
             return Error.Create(ErrorCode.OutOfRange, "A texture of {0} × {1} pixels has {2} bytes of them, not {3}."u8, options.Width, options.Height, length, pixels.Length);
         }
 
-        var created = GpuDevice.CreateTexture(options);
+        var created = Gpu.CreateTexture(options);
         if (created.IsError)
         {
             return created.Error;
@@ -104,7 +104,7 @@ public readonly struct GpuTexture
             return;
         }
 
-        if (!GpuDevice.CheckInGame())
+        if (!Gpu.CheckInGame())
         {
             return;
         }
@@ -114,7 +114,7 @@ public readonly struct GpuTexture
 
     public void Destroy()
     {
-        if (IsAlive && !State.IsSwapchain && GpuDevice.CheckInGame() && GpuDevice.Remove(GpuDevice.Textures, _id, out var state))
+        if (IsAlive && !State.IsSwapchain && Gpu.CheckInGame() && Gpu.Remove(Gpu.Textures, _id, out var state))
         {
             GpuBackend.DestroyTexture(state);
         }

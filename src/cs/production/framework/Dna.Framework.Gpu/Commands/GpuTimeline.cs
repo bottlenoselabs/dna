@@ -13,7 +13,7 @@ public readonly struct GpuTimeline
         _id = id;
     }
 
-    public bool IsAlive => GpuDevice.Timelines.IsAlive && GpuDevice.Timelines.Contains(_id);
+    public bool IsAlive => Gpu.Timelines.IsAlive && Gpu.Timelines.Contains(_id);
 
     public ulong CompletedValue => GpuBackend.GetCompletedValue(ref State);
 
@@ -27,7 +27,7 @@ public readonly struct GpuTimeline
                 return ref Unsafe.NullRef<GpuTimelineState>();
             }
 
-            return ref GpuDevice.Timelines.Get(_id);
+            return ref Gpu.Timelines.Get(_id);
         }
     }
 
@@ -38,7 +38,7 @@ public readonly struct GpuTimeline
 
     public void Destroy()
     {
-        if (GpuDevice.Remove(GpuDevice.Timelines, _id, out var state))
+        if (Gpu.Remove(Gpu.Timelines, _id, out var state))
         {
             GpuBackend.DestroyTimeline(state);
         }

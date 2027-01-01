@@ -14,7 +14,7 @@ internal struct FrameImages
 
     public static bool IsPossible(bool hasWindow)
     {
-        return !hasWindow && GpuDevice.Api != GpuApi.None;
+        return !hasWindow && Gpu.Api != GpuApi.None;
     }
 
     public static Result Create(

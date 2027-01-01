@@ -48,7 +48,7 @@ internal struct StudioGame : IApp
         GpuTexture slowTexture = default;
         if (Display.Settings.IsShownInStudio)
         {
-            slowTexture = GpuDevice.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
+            slowTexture = Gpu.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
         }
 
         var clock = new StepClock(60) { IsPaused = true };
@@ -89,7 +89,7 @@ internal struct StudioGame : IApp
             frame.End();
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         slowTexture.Destroy();
         return ExitCode;
     }

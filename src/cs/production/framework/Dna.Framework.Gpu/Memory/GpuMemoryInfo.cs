@@ -100,12 +100,12 @@ public readonly struct GpuMemoryInfo : IStringFormattable
         }
     }
 
-    internal static void OnGpuDeviceMade()
+    internal static void OnGpuMade()
     {
         Volatile.Write(ref _state.IsGpuMade, 1);
     }
 
-    internal static void OnGpuDeviceDestroyed()
+    internal static void OnGpuDestroyed()
     {
         Volatile.Write(ref _state.IsGpuMade, 0);
         Volatile.Write(ref _state.IsRead, 0);

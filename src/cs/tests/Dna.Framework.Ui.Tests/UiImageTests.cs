@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class UiImageTests : IDisposable
 {
     private const int Size = 32;
@@ -21,7 +21,7 @@ public sealed class UiImageTests : IDisposable
     public void Dispose()
     {
         Ui.Shutdown();
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
         LogMessages.Release();
     }
 
@@ -73,7 +73,7 @@ public sealed class UiImageTests : IDisposable
     private static void InitializeOrSkip()
     {
         TestGpu.SkipUnlessItDraws();
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }
@@ -107,7 +107,7 @@ public sealed class UiImageTests : IDisposable
             Height = height,
             Format = GpuFormat.Rgba8Srgb
         };
-        var image = GpuDevice.CreateTexture(options).Value;
+        var image = Gpu.CreateTexture(options).Value;
         Assert.False(GpuTexturePixels.Copy(pixels, image).IsError);
         return image;
     }
@@ -133,9 +133,9 @@ public sealed class UiImageTests : IDisposable
         int scale,
         Action draw)
     {
-        var completion = GpuDevice.CreateTimeline().Value;
-        var commandPool = GpuDevice.CreateCommandPool().Value;
-        var target = GpuDevice.CreateRenderTexture(Size, Size, format).Value;
+        var completion = Gpu.CreateTimeline().Value;
+        var commandPool = Gpu.CreateCommandPool().Value;
+        var target = Gpu.CreateRenderTexture(Size, Size, format).Value;
         Assert.False(Ui.Initialize(format).IsError);
         UiTestFrame.Begin(Size, Size, scale);
         draw();
@@ -150,7 +150,7 @@ public sealed class UiImageTests : IDisposable
         Ui.Draw(commands);
         commands.EndRenderPass();
         commands.End();
-        GpuDevice.Submit(commands, completion, 1);
+        Gpu.Submit(commands, completion, 1);
         completion.Wait(1);
         var pixels = new byte[Size * Size * BytesPerPixel];
         target.ReadPixels(pixels);

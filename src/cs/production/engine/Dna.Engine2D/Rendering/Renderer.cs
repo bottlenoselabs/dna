@@ -36,7 +36,7 @@ public partial struct Renderer
             return Error.Create(ErrorCode.OutOfRange, "A Renderer can draw from 1 to {0} sprites in a frame, and {1} were asked for."u8, LargestMaximumSpriteCount, maximumSpriteCount);
         }
 
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = options.Filter });
+        var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = options.Filter });
         if (sampler.IsError)
         {
             return sampler.Error;
@@ -52,7 +52,7 @@ public partial struct Renderer
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var cutOutPipeline = GpuDevice.CreateRenderPipeline(cutOutOptions);
+        var cutOutPipeline = Gpu.CreateRenderPipeline(cutOutOptions);
         if (cutOutPipeline.IsError)
         {
             shader.Destroy();
@@ -69,7 +69,7 @@ public partial struct Renderer
             DepthCompare = GpuCompare.GreaterOrEqual,
             Blend = GpuBlend.Alpha
         };
-        var blendedPipeline = GpuDevice.CreateRenderPipeline(blendedOptions);
+        var blendedPipeline = Gpu.CreateRenderPipeline(blendedOptions);
         shader.Destroy();
         if (blendedPipeline.IsError)
         {
@@ -121,9 +121,9 @@ public partial struct Renderer
             return _depthTarget;
         }
 
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         _depthTarget.Destroy();
-        _depthTarget = GpuDevice.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuFormat.Depth32Float).Value;
+        _depthTarget = Gpu.CreateRenderTexture(renderTarget.Width, renderTarget.Height, GpuFormat.Depth32Float).Value;
         return _depthTarget;
     }
 

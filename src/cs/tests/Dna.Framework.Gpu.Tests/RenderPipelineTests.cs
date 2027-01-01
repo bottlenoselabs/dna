@@ -3,12 +3,12 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-[Collection(nameof(GpuDevice))]
+[Collection(nameof(Gpu))]
 public sealed class RenderPipelineTests : IDisposable
 {
     public void Dispose()
     {
-        GpuDevice.Shutdown();
+        Gpu.Shutdown();
     }
 
     [Theory]
@@ -32,7 +32,7 @@ public sealed class RenderPipelineTests : IDisposable
             ColorFormat = GpuFormat.Rgba8Unorm
         };
 
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
 
         Assert.Equal(expected, pipeline.IsError ? pipeline.Error.Code : ErrorCode.None);
@@ -52,7 +52,7 @@ public sealed class RenderPipelineTests : IDisposable
             ColorFormat = GpuFormat.Rgba8Unorm
         };
 
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
         shader.Destroy();
 
         Assert.True(pipeline.IsError);
@@ -72,14 +72,14 @@ public sealed class RenderPipelineTests : IDisposable
             ColorFormat = GpuFormat.Rgba8Unorm
         };
 
-        var pipeline = GpuDevice.CreateRenderPipeline(pipelineOptions);
+        var pipeline = Gpu.CreateRenderPipeline(pipelineOptions);
 
         Assert.True(pipeline.IsError);
     }
 
     private static void InitializeOrSkip()
     {
-        var initialized = GpuDevice.Initialize(default);
+        var initialized = Gpu.Initialize(default);
         Assert.SkipWhen(initialized.IsError && initialized.Error.Code == ErrorCode.NotSupported, "This computer has no Metal 4 GPU.");
         Assert.False(initialized.IsError);
     }

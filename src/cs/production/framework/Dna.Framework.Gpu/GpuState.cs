@@ -3,7 +3,7 @@
 
 namespace bottlenoselabs.Dna.Framework;
 
-internal struct GpuDeviceState
+internal struct GpuState
 {
     public PoolBounded<GpuTextureState> Textures;
     public GpuTimesState Times;

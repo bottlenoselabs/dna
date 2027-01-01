@@ -7,7 +7,7 @@ internal static class GpuTimes
 {
     public static bool AreAllTaken => State.TakenCount == Volatile.Read(ref State.AddedCount);
 
-    private static ref GpuTimesState State => ref GpuDevice.Times;
+    private static ref GpuTimesState State => ref Gpu.Times;
 
     public static ref GpuTimeSlot Add(ulong completionValue)
     {

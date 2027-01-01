@@ -25,7 +25,7 @@ public struct GlowRenderer
 
     public static Result<GlowRenderer> Create(GpuFormat colorFormat)
     {
-        var sampler = GpuDevice.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
+        var sampler = Gpu.CreateSampler(new GpuSamplerOptions { Filter = GpuFilter.Linear });
         if (sampler.IsError)
         {
             return sampler.Error;
@@ -147,7 +147,7 @@ public struct GlowRenderer
             ColorFormat = colorFormat,
             Blend = blend
         };
-        return GpuDevice.CreateRenderPipeline(options);
+        return Gpu.CreateRenderPipeline(options);
     }
 
     private static void DestroyMade(in Result<GpuRenderPipeline> pipeline)
@@ -160,15 +160,15 @@ public struct GlowRenderer
 
     private void CreateTargets(int width, int height)
     {
-        GpuDevice.WaitIdle();
+        Gpu.WaitIdle();
         DestroyTargets();
         var pixelsPerBlurredPixel = Math.Max(1, (int)MathF.Round((float)height / BlurredRowCount));
         var blurredWidth = Math.Max(1, width / pixelsPerBlurredPixel);
         var blurredHeight = Math.Max(1, height / pixelsPerBlurredPixel);
-        _worldTarget = GpuDevice.CreateRenderTexture(width, height, _colorFormat).Value;
-        _glowing = GpuDevice.CreateRenderTexture(width, height, _colorFormat).Value;
-        _blurredAcross = GpuDevice.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;
-        _blurred = GpuDevice.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;
+        _worldTarget = Gpu.CreateRenderTexture(width, height, _colorFormat).Value;
+        _glowing = Gpu.CreateRenderTexture(width, height, _colorFormat).Value;
+        _blurredAcross = Gpu.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;
+        _blurred = Gpu.CreateRenderTexture(blurredWidth, blurredHeight, _colorFormat).Value;
     }
 
     private readonly void DestroyTargets()
