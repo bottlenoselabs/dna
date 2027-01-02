@@ -28,6 +28,7 @@ public static partial class GameUi
     {
         ref var screen = ref Screen;
         screen.Hint.Destroy();
+        screen.OtherHint.Destroy();
         screen = default;
     }
 }

@@ -8,7 +8,8 @@ internal struct PlayerInput
     private const float AimDistance = 1000;
     private const float StickRunsAt = 0.3f;
 
-    private InputActions<PlayerAction> _actions;
+    public InputActions<PlayerAction> Actions;
+
     private Vector2 _mousePosition;
     private Vector2 _leftStick;
     private Vector2 _stickAimDirection;
@@ -17,21 +18,21 @@ internal struct PlayerInput
     private bool _isMapChosen;
     private MapName _chosenMap;
 
-    public void ResetControls()
+    public static void GetDefaultActions(out InputActions<PlayerAction> actions)
     {
-        _actions = default;
-        _actions.Add(PlayerAction.RunLeft, Key.A);
-        _actions.Add(PlayerAction.RunRight, Key.D);
-        _actions.Add(PlayerAction.Jump, Key.W);
-        _actions.Add(PlayerAction.Jump, GamepadButton.West);
-        _actions.Add(PlayerAction.Jump, GamepadButton.North);
-        _actions.Add(PlayerAction.Shoot, MouseButton.Left);
-        _actions.Add(PlayerAction.Shoot, GamepadButton.RightTrigger);
+        actions = default;
+        actions.Add(PlayerAction.RunLeft, Key.A);
+        actions.Add(PlayerAction.RunRight, Key.D);
+        actions.Add(PlayerAction.Jump, Key.W);
+        actions.Add(PlayerAction.Jump, GamepadButton.West);
+        actions.Add(PlayerAction.Jump, GamepadButton.North);
+        actions.Add(PlayerAction.Shoot, MouseButton.Left);
+        actions.Add(PlayerAction.Shoot, GamepadButton.RightTrigger);
     }
 
     public void Handle(in InputEvent inputEvent, bool isForUi)
     {
-        var isForAction = _actions.HandleEvent(inputEvent, isForUi);
+        var isForAction = Actions.HandleEvent(inputEvent, isForUi);
         switch (inputEvent.Type)
         {
             case InputEventType.KeyDown when isForAction:
@@ -76,7 +77,7 @@ internal struct PlayerInput
 
     public void LetGo()
     {
-        _actions.ReleaseAll();
+        Actions.ReleaseAll();
     }
 
     public void ChooseMap(MapName mapName)
@@ -99,13 +100,13 @@ internal struct PlayerInput
         bool isForUi)
     {
         var stickRun = isForUi ? 0 : _leftStick.X;
-        var right = _actions.IsDown(PlayerAction.RunRight) || stickRun > StickRunsAt ? 1 : 0;
-        var left = _actions.IsDown(PlayerAction.RunLeft) || stickRun < -StickRunsAt ? 1 : 0;
+        var right = Actions.IsDown(PlayerAction.RunRight) || stickRun > StickRunsAt ? 1 : 0;
+        var left = Actions.IsDown(PlayerAction.RunLeft) || stickRun < -StickRunsAt ? 1 : 0;
         var controls = new Controls
         {
             RunDirection = right - left,
-            IsJumping = _actions.IsDown(PlayerAction.Jump),
-            IsShooting = _actions.IsDown(PlayerAction.Shoot),
+            IsJumping = Actions.IsDown(PlayerAction.Jump),
+            IsShooting = Actions.IsDown(PlayerAction.Shoot),
             AimAt = GetAim(world, gameArea)
         };
         ForgetPresses();
@@ -114,7 +115,7 @@ internal struct PlayerInput
 
     public void ForgetPresses()
     {
-        _actions.EndStep();
+        Actions.EndStep();
     }
 
     private readonly Vector2 GetAim(World world, in GpuViewport gameArea)

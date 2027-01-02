@@ -71,6 +71,9 @@ public struct UiState
     internal int LastGamepad;
     internal UiGamepadKeys GamepadKeys;
     internal bool IsRepeatIgnored;
+    internal bool IsWaitingForControl;
+    internal InputControl PressedControl;
+    internal InputControl PressedControlSoon;
     internal bool IsLeftControlDown;
     internal bool IsRightControlDown;
     internal bool IsLeftSuperDown;

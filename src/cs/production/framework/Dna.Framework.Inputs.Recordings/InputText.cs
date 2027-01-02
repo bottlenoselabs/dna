@@ -12,11 +12,7 @@ internal static partial class InputText
 
     private static ReadOnlySpan<byte> TypeNames => "None KeyDown KeyRepeat KeyUp MouseButtonDown MouseButtonUp MouseMove MouseWheel Text TextCommand GamepadButtonDown GamepadButtonUp GamepadStickMove GamepadRemoved GamepadAdded"u8;
 
-    private static ReadOnlySpan<byte> MouseButtonNames => "None Left Right Middle Back Forward"u8;
-
     private static ReadOnlySpan<byte> TextCommandNames => "None SelectAll Copy Cut"u8;
-
-    private static ReadOnlySpan<byte> KeyNames => "None A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Digit0 Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 Escape Tab CapsLock Space Enter Backspace Insert Delete Home End PageUp PageDown LeftArrow RightArrow UpArrow DownArrow Minus Equal LeftBracket RightBracket Backslash Semicolon Apostrophe Grave Comma Period Slash IsoBackslash LeftShift RightShift LeftControl RightControl LeftAlt RightAlt LeftSuper RightSuper Keypad0 Keypad1 Keypad2 Keypad3 Keypad4 Keypad5 Keypad6 Keypad7 Keypad8 Keypad9 KeypadDecimal KeypadAdd KeypadSubtract KeypadMultiply KeypadDivide KeypadEnter KeypadEqual NumLock Menu"u8;
 
     private static ReadOnlySpan<byte> TimeName => "Time"u8;
 
@@ -33,22 +29,12 @@ internal static partial class InputText
 
     public static ReadOnlySpan<byte> GetName(InputEventType type)
     {
-        return GetWord(TypeNames, (int)type);
-    }
-
-    public static ReadOnlySpan<byte> GetName(MouseButton button)
-    {
-        return GetWord(MouseButtonNames, (int)button);
+        return InputWords.Get(TypeNames, (int)type);
     }
 
     public static ReadOnlySpan<byte> GetName(InputTextCommand command)
     {
-        return GetWord(TextCommandNames, (int)command);
-    }
-
-    public static ReadOnlySpan<byte> GetName(Key key)
-    {
-        return GetWord(KeyNames, (int)key);
+        return InputWords.Get(TextCommandNames, (int)command);
     }
 
     public static int WriteTime(
@@ -107,10 +93,10 @@ internal static partial class InputText
         switch (inputEvent.Type)
         {
             case InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp:
-                length += WriteWord(GetName(inputEvent.Key), destination[length..]);
+                length += WriteWord(InputNames.Get(inputEvent.Key), destination[length..]);
                 break;
             case InputEventType.MouseButtonDown or InputEventType.MouseButtonUp:
-                length += WriteWord(GetName(inputEvent.MouseButton), destination[length..]);
+                length += WriteWord(InputNames.Get(inputEvent.MouseButton), destination[length..]);
                 break;
             case InputEventType.MouseMove:
                 length += WriteVector(inputEvent.MousePosition, destination[length..]);
@@ -160,16 +146,16 @@ internal static partial class InputText
             return InputTextLine.Empty;
         }
 
-        var frameWord = TakeWord(ref trimmed);
+        var frameWord = InputWords.Take(ref trimmed);
         if (Utf8.ReadInteger(frameWord, out frame) != frameWord.Length || frame < 1)
         {
             return InputTextLine.Damaged;
         }
 
-        var name = TakeWord(ref trimmed);
+        var name = InputWords.Take(ref trimmed);
         if (name.SequenceEqual(TimeName))
         {
-            var seconds = TakeWord(ref trimmed);
+            var seconds = InputWords.Take(ref trimmed);
             return trimmed.IsEmpty && Strings.ReadSeconds(seconds, out elapsedTime) ? InputTextLine.Time : InputTextLine.Damaged;
         }
 
@@ -180,7 +166,7 @@ internal static partial class InputText
 
         if (name.SequenceEqual(StateName))
         {
-            var hash = TakeWord(ref trimmed);
+            var hash = InputWords.Take(ref trimmed);
             return trimmed.IsEmpty && ReadHash(hash, out stateHash) ? InputTextLine.State : InputTextLine.Damaged;
         }
 
@@ -194,7 +180,7 @@ internal static partial class InputText
             return InputWidgetNames.AreValid(trimmed) ? InputTextLine.Widget : InputTextLine.Damaged;
         }
 
-        var type = (InputEventType)FindWord(TypeNames, name);
+        var type = (InputEventType)InputWords.Find(TypeNames, name);
         var isRead = type switch
         {
             InputEventType.KeyDown or InputEventType.KeyRepeat or InputEventType.KeyUp => ReadKey(type, ref trimmed, out inputEvent),
@@ -245,8 +231,8 @@ internal static partial class InputText
     private static ReadOnlySpan<byte> SkipFrameAndName(ReadOnlySpan<byte> line)
     {
         var rest = line.TrimEnd((byte)'\r').Trim((byte)' ');
-        _ = TakeWord(ref rest);
-        _ = TakeWord(ref rest);
+        _ = InputWords.Take(ref rest);
+        _ = InputWords.Take(ref rest);
         return rest;
     }
 
@@ -262,7 +248,7 @@ internal static partial class InputText
 
     private static bool ReadSide(ref ReadOnlySpan<byte> text, out int side)
     {
-        var word = TakeWord(ref text);
+        var word = InputWords.Take(ref text);
         var readLength = Utf8.ReadInteger(word, out side);
         return !word.IsEmpty && readLength == word.Length && side is >= 0 and <= MaximumSide;
     }
@@ -294,7 +280,7 @@ internal static partial class InputText
         ref ReadOnlySpan<byte> text,
         out InputEvent inputEvent)
     {
-        var key = (Key)FindWord(KeyNames, TakeWord(ref text));
+        var key = InputNames.FindKey(InputWords.Take(ref text));
         inputEvent = new InputEvent
         {
             Type = type,
@@ -308,7 +294,7 @@ internal static partial class InputText
         ref ReadOnlySpan<byte> text,
         out InputEvent inputEvent)
     {
-        var button = (MouseButton)FindWord(MouseButtonNames, TakeWord(ref text));
+        var button = InputNames.FindMouseButton(InputWords.Take(ref text));
         inputEvent = new InputEvent
         {
             Type = type,
@@ -342,7 +328,7 @@ internal static partial class InputText
 
     private static bool ReadText(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
     {
-        var word = TakeWord(ref text);
+        var word = InputWords.Take(ref text);
         var readLength = Utf8.ReadInteger(word, out int character);
         var isRead = !word.IsEmpty && readLength == word.Length;
         inputEvent = new InputEvent
@@ -355,7 +341,7 @@ internal static partial class InputText
 
     private static bool ReadTextCommand(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
     {
-        var command = (InputTextCommand)FindWord(TextCommandNames, TakeWord(ref text));
+        var command = (InputTextCommand)InputWords.Find(TextCommandNames, InputWords.Take(ref text));
         inputEvent = new InputEvent
         {
             Type = InputEventType.TextCommand,
@@ -366,44 +352,9 @@ internal static partial class InputText
 
     private static bool ReadVector(ref ReadOnlySpan<byte> text, out Vector2 vector)
     {
-        var isRead = Strings.ReadFloat(TakeWord(ref text), out var x) & Strings.ReadFloat(TakeWord(ref text), out var y);
+        var isRead = Strings.ReadFloat(InputWords.Take(ref text), out var x) & Strings.ReadFloat(InputWords.Take(ref text), out var y);
         vector = new Vector2(x, y);
         return isRead;
-    }
-
-    private static ReadOnlySpan<byte> TakeWord(scoped ref ReadOnlySpan<byte> text)
-    {
-        var end = text.IndexOf((byte)' ');
-        var word = end < 0 ? text : text[..end];
-        text = end < 0 ? default : text[(end + 1)..].TrimStart((byte)' ');
-        return word;
-    }
-
-    private static int FindWord(ReadOnlySpan<byte> words, ReadOnlySpan<byte> word)
-    {
-        var index = 0;
-        while (!words.IsEmpty)
-        {
-            if (TakeWord(ref words).SequenceEqual(word))
-            {
-                return index;
-            }
-
-            index++;
-        }
-
-        return 0;
-    }
-
-    private static ReadOnlySpan<byte> GetWord(ReadOnlySpan<byte> words, int index)
-    {
-        for (var i = 0; i < index && !words.IsEmpty; i++)
-        {
-            _ = TakeWord(ref words);
-        }
-
-        var end = words.IndexOf((byte)' ');
-        return end < 0 ? words : words[..end];
     }
 
     private static int WriteFrame(

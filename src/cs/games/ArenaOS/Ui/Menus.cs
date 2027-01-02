@@ -145,6 +145,7 @@ internal struct Menus
         {
             SettingsTab.Display => "Reset display to defaults"u8,
             SettingsTab.Audio => "Reset audio to defaults"u8,
+            SettingsTab.Controls => "Reset controls to defaults"u8,
             SettingsTab.Accessibility => "Reset accessibility to defaults"u8,
             _ => "Reset gameplay to defaults"u8
         };
@@ -174,6 +175,44 @@ internal struct Menus
         {
             HudScale.Write(hudScale);
         }
+    }
+
+    private static void ShowControls(ref InputActions<PlayerAction> actions)
+    {
+        var runLeft = new GameUiMenuControlOptions
+        {
+            Hint = "Runs to the left."u8,
+            FixedGamepadControl = "Left stick"u8,
+            FixedGamepadHint = "Running is always on the left stick."u8
+        };
+        var runRight = new GameUiMenuControlOptions
+        {
+            Hint = "Runs to the right."u8,
+            FixedGamepadControl = "Left stick"u8,
+            FixedGamepadHint = "Running is always on the left stick."u8
+        };
+        var jump = new GameUiMenuControlOptions { Hint = "Jumps, when you're on the ground."u8 };
+        var shoot = new GameUiMenuControlOptions { Hint = "Shoots where you aim, for as long as you hold it."u8 };
+        GameUi.MenuControl(
+            "Run left"u8,
+            ref actions,
+            PlayerAction.RunLeft,
+            runLeft);
+        GameUi.MenuControl(
+            "Run right"u8,
+            ref actions,
+            PlayerAction.RunRight,
+            runRight);
+        GameUi.MenuControl(
+            "Jump"u8,
+            ref actions,
+            PlayerAction.Jump,
+            jump);
+        GameUi.MenuControl(
+            "Shoot"u8,
+            ref actions,
+            PlayerAction.Shoot,
+            shoot);
     }
 
     private void Quit()
@@ -269,6 +308,7 @@ internal struct Menus
 
         ShowTab("Display"u8, SettingsTab.Display);
         ShowTab("Audio"u8, SettingsTab.Audio);
+        ShowTab("Controls"u8, SettingsTab.Controls);
         ShowTab("Accessibility"u8, SettingsTab.Accessibility);
         GameUi.EndTabs();
         GameUi.BeginMenu();
@@ -292,6 +332,9 @@ internal struct Menus
                     world.Get<SoundQueue>().Play(volumeSound);
                 }
 
+                break;
+            case SettingsTab.Controls:
+                ShowControls(ref playerInput.Actions);
                 break;
             case SettingsTab.Accessibility:
                 GameUi.MenuReduceMotion();
@@ -317,6 +360,10 @@ internal struct Menus
                 GameUi.ResetVolume();
                 GameUi.ResetMusicVolume();
                 GameUi.ResetEffectsVolume();
+                break;
+            case SettingsTab.Controls:
+                PlayerInput.GetDefaultActions(out var defaults);
+                GameUi.ResetControls(ref playerInput.Actions, defaults);
                 break;
             case SettingsTab.Accessibility:
                 GameUi.ResetReduceMotion();

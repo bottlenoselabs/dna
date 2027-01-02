@@ -45,19 +45,24 @@ public static partial class GameUi
         screen.IsMenuOpen = true;
         screen.RowCount = 0;
         screen.HoveredId = 0;
-        screen.IsFocusedRowChangeable = false;
+        screen.FocusedRowKind = GameUiMenuRowKind.Button;
         if (!screen.Hint.IsAlive)
         {
             screen.Hint = StringBounded.Create(Memory.Allocator, HintCapacity);
+            screen.OtherHint = StringBounded.Create(Memory.Allocator, HintCapacity);
         }
 
         screen.Hint.Clear();
+        screen.OtherHint.Clear();
+        screen.IsHintNews = false;
         var listId = screen.HasTabs ? screen.ActiveTabId : screen.Id;
         if (screen.ListId != listId)
         {
             screen.ListId = listId;
             screen.FocusedRowId = 0;
             screen.LastFocusedRowId = 0;
+            screen.WaitingRowId = 0;
+            screen.ControlChange = default;
             state.FocusedId = 0;
         }
 
@@ -97,22 +102,43 @@ public static partial class GameUi
             listShape.Center.Y = (screen.List.Position.Y * state.Scale) + listShape.HalfSize.Y;
         }
 
+        if (screen.IsHintNews)
+        {
+            _ = screen.Hint.Append(screen.OtherHint);
+        }
+
         AddLine(
             new Vector2(screen.Margin.X + HintLeft, listBottom + Spacing),
             screen.Hint,
             UiTextStyle.GameBody,
-            Ui.Colors.TextMuted);
+            screen.IsHintNews ? Ui.Colors.Text : Ui.Colors.TextMuted);
         var keyPosition = new Vector2(screen.Margin.X, screen.Size.Y - screen.Margin.Y - KeySize);
+        if (IsWaitingForControl(ref state))
+        {
+            DimOtherRows(screen.WaitingRow);
+            AddKey(
+                ref keyPosition,
+                screen.IsButtonWanted ? "Menu"u8 : "Esc"u8,
+                false,
+                "Cancel"u8,
+                Ui.Colors.Text);
+            return false;
+        }
+
         AddKey(
             ref keyPosition,
             GameUiAction.Move,
             "Move"u8,
             Ui.Colors.Text);
-        AddKey(
-            ref keyPosition,
-            screen.IsFocusedRowChangeable ? GameUiAction.Change : GameUiAction.Confirm,
-            screen.IsFocusedRowChangeable ? "Change"u8 : "Select"u8,
-            Ui.Colors.Text);
+        if (screen.FocusedRowKind != GameUiMenuRowKind.FixedControl)
+        {
+            AddKey(
+                ref keyPosition,
+                screen.FocusedRowKind == GameUiMenuRowKind.Setting ? GameUiAction.Change : GameUiAction.Confirm,
+                screen.FocusedRowKind == GameUiMenuRowKind.Button ? "Select"u8 : "Change"u8,
+                Ui.Colors.Text);
+        }
+
         if (screen.HasTabs)
         {
             AddKey(
@@ -158,7 +184,7 @@ public static partial class GameUi
         if (!TryAddRow(
             label,
             options,
-            false,
+            GameUiMenuRowKind.Button,
             out var row,
             out var id,
             out var isFocused,
@@ -198,7 +224,7 @@ public static partial class GameUi
         if (!TryAddRow(
             label,
             options,
-            true,
+            GameUiMenuRowKind.Setting,
             out var row,
             out var id,
             out _,
@@ -241,7 +267,7 @@ public static partial class GameUi
         if (!TryAddRow(
             label,
             options,
-            true,
+            GameUiMenuRowKind.Setting,
             out var row,
             out var id,
             out var isFocused,
@@ -295,7 +321,7 @@ public static partial class GameUi
         if (!TryAddRow(
             label,
             rowOptions,
-            true,
+            GameUiMenuRowKind.Setting,
             out var row,
             out var id,
             out var isFocused,
@@ -348,7 +374,7 @@ public static partial class GameUi
     private static bool TryAddRow(
         StringSpan label,
         in GameUiMenuRowOptions options,
-        bool isChangeable,
+        GameUiMenuRowKind kind,
         out UiRectangle row,
         out uint id,
         out bool isFocused,
@@ -380,7 +406,11 @@ public static partial class GameUi
             Position = screen.List.Position + new Vector2(MenuPadding, MenuPadding + (index * RowHeight)),
             Size = new Vector2(screen.List.Size.X - (MenuPadding * 2), RowHeight)
         };
-        if (IsUnderDialog(ref state))
+        if (IsWaitingForControl(ref state))
+        {
+            isFocused = id == screen.WaitingRowId;
+        }
+        else if (IsUnderDialog(ref state))
         {
             isFocused = index == screen.FocusedRow;
         }
@@ -410,7 +440,7 @@ public static partial class GameUi
                 id,
                 index,
                 options,
-                isChangeable);
+                kind);
         }
 
         AddFocus(
@@ -433,7 +463,7 @@ public static partial class GameUi
         uint id,
         int index,
         in GameUiMenuRowOptions options,
-        bool isChangeable)
+        GameUiMenuRowKind kind)
     {
         ref var screen = ref Screen;
         if (index != screen.FocusedRow)
@@ -442,7 +472,7 @@ public static partial class GameUi
             Ui.SetWidgetNumbers(screen.ListId, new Vector2(index, 0));
         }
 
-        screen.IsFocusedRowChangeable = isChangeable;
+        screen.FocusedRowKind = kind;
         _ = screen.Hint.Append(options.Hint);
         if (screen.FocusedRowId == id)
         {
@@ -453,6 +483,7 @@ public static partial class GameUi
         screen.LastFocusedRowId = screen.FocusedRowId;
         screen.FocusedRowId = id;
         screen.FocusTime = isFirst ? state.Time - TimeSpan.FromSeconds(1) : state.Time;
+        screen.ControlChange.IsNoticeShown = false;
     }
 
     private static void AddFocus(

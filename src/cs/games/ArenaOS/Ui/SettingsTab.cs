@@ -8,5 +8,6 @@ internal enum SettingsTab
     Gameplay,
     Display,
     Audio,
+    Controls,
     Accessibility
 }

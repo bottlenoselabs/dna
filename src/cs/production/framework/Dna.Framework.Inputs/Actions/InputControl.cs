@@ -7,7 +7,28 @@ internal readonly struct InputControl(InputControlType type, int number)
 {
     private readonly byte _number = (byte)number;
 
+    public InputControl(Key key)
+        : this(InputControlType.Key, (int)key)
+    {
+    }
+
+    public InputControl(MouseButton mouseButton)
+        : this(InputControlType.MouseButton, (int)mouseButton)
+    {
+    }
+
+    public InputControl(GamepadButton gamepadButton)
+        : this(InputControlType.GamepadButton, (int)gamepadButton)
+    {
+    }
+
     public InputControlType Type { get; } = type;
+
+    public Key Key => Type == InputControlType.Key ? (Key)_number : Key.None;
+
+    public MouseButton MouseButton => Type == InputControlType.MouseButton ? (MouseButton)_number : MouseButton.None;
+
+    public GamepadButton GamepadButton => Type == InputControlType.GamepadButton ? (GamepadButton)_number : GamepadButton.None;
 
     public bool IsNone => _number == 0;
 
@@ -15,9 +36,9 @@ internal readonly struct InputControl(InputControlType type, int number)
     {
         return inputEvent.Type switch
         {
-            InputEventType.KeyDown or InputEventType.KeyUp => new InputControl(InputControlType.Key, (int)inputEvent.Key),
-            InputEventType.MouseButtonDown or InputEventType.MouseButtonUp => new InputControl(InputControlType.MouseButton, (int)inputEvent.MouseButton),
-            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp => new InputControl(InputControlType.GamepadButton, (int)inputEvent.GamepadButton),
+            InputEventType.KeyDown or InputEventType.KeyUp => new InputControl(inputEvent.Key),
+            InputEventType.MouseButtonDown or InputEventType.MouseButtonUp => new InputControl(inputEvent.MouseButton),
+            InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp => new InputControl(inputEvent.GamepadButton),
             _ => default
         };
     }

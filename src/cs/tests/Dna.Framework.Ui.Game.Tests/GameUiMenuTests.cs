@@ -386,7 +386,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         GameUi.Shutdown();
 
-        Assert.Equal(liveCount + 1, shownCount);
+        Assert.Equal(liveCount + 2, shownCount);
         Assert.Equal(liveCount, Memory.Allocator.LiveCount);
     }
 

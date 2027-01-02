@@ -153,6 +153,7 @@ while (App.BeginFrame(out var frame))
 - **`HandleEvent`** returns `true` if the event is for an action. Its second argument says that something else used the event, such as a menu: a press then does nothing, but a release still counts.
 - **`ReleaseAll`** releases everything that's held, such as when a menu opens.
 - **There can be 16 actions,** numbered from 0 to 15. Each has up to two keys or mouse buttons, and two gamepad buttons.
+- **A player can choose their own** in a [game menu](10-ui.md#controls).
 
 ## Fake input
 

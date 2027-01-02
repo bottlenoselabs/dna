@@ -5,18 +5,11 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal static partial class InputText
 {
-    private static ReadOnlySpan<byte> GamepadButtonNames => "None South East West North LeftShoulder RightShoulder LeftTrigger RightTrigger LeftStick RightStick Menu View UpArrow DownArrow LeftArrow RightArrow"u8;
-
     private static ReadOnlySpan<byte> GamepadStickNames => "None Left Right"u8;
-
-    public static ReadOnlySpan<byte> GetName(GamepadButton button)
-    {
-        return GetWord(GamepadButtonNames, (int)button);
-    }
 
     public static ReadOnlySpan<byte> GetName(GamepadStick stick)
     {
-        return GetWord(GamepadStickNames, (int)stick);
+        return InputWords.Get(GamepadStickNames, (int)stick);
     }
 
     private static int WriteGamepad(in InputEvent inputEvent, Span<byte> destination)
@@ -30,13 +23,13 @@ internal static partial class InputText
                 length += WriteWord(GetName(inputEvent.GamepadStick), destination[length..]);
                 return length + WriteVector(inputEvent.StickPosition, destination[length..]);
             default:
-                return length + WriteWord(GetName(inputEvent.GamepadButton), destination[length..]);
+                return length + WriteWord(InputNames.Get(inputEvent.GamepadButton), destination[length..]);
         }
     }
 
     private static bool ReadGamepad(ref ReadOnlySpan<byte> text, out int gamepad)
     {
-        var word = TakeWord(ref text);
+        var word = InputWords.Take(ref text);
         var readLength = Utf8.ReadInteger(word, out gamepad);
         return !word.IsEmpty && readLength == word.Length && gamepad is >= 1 and <= Input.MostGamepads;
     }
@@ -47,7 +40,7 @@ internal static partial class InputText
         out InputEvent inputEvent)
     {
         var isRead = ReadGamepad(ref text, out var gamepad);
-        var button = (GamepadButton)FindWord(GamepadButtonNames, TakeWord(ref text));
+        var button = InputNames.FindGamepadButton(InputWords.Take(ref text));
         inputEvent = new InputEvent
         {
             Type = type,
@@ -60,7 +53,7 @@ internal static partial class InputText
     private static bool ReadGamepadStick(ref ReadOnlySpan<byte> text, out InputEvent inputEvent)
     {
         var isRead = ReadGamepad(ref text, out var gamepad);
-        var stick = (GamepadStick)FindWord(GamepadStickNames, TakeWord(ref text));
+        var stick = (GamepadStick)InputWords.Find(GamepadStickNames, InputWords.Take(ref text));
         isRead &= ReadVector(ref text, out var position);
         inputEvent = new InputEvent
         {

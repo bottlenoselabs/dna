@@ -19,6 +19,11 @@ public static partial class Ui
 
         state.MousePixels = inputEvent.MousePosition;
         NoteDevice(ref state, inputEvent);
+        if (state.IsWaitingForControl && TakeControl(ref state, inputEvent))
+        {
+            return true;
+        }
+
         var isOverUi = IsOverLayer(state.MousePixels / state.Scale) || IsModalShown(ref state);
         switch (inputEvent.Type)
         {
@@ -107,6 +112,7 @@ public static partial class Ui
         state.HeldId = 0;
         InitializeFocus();
         InitializeGamepads();
+        InitializeControls(ref state);
     }
 
     private static void BeginInput()
@@ -128,6 +134,7 @@ public static partial class Ui
         }
 
         BeginFocus();
+        BeginControls(ref state);
     }
 
     internal static void NotePress(

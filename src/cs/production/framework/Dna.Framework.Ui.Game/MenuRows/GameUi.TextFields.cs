@@ -24,7 +24,7 @@ public static partial class GameUi
         if (!TryAddRow(
             label,
             options,
-            false,
+            GameUiMenuRowKind.Button,
             out var row,
             out var id,
             out var isFocused,
