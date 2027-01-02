@@ -9,7 +9,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);assets/cooked/**</DefaultItemExcludes>
   </PropertyGroup>
 
-  <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') ">
+  <Target Name="_DnaNameCookedAssets" BeforeTargets="AssignTargetPaths" Condition=" Exists('$(_DnaRawAssetsFolder)') AND '$(HasAssetsOfItsOwn)' != 'false' ">
     <MSBuild Projects="$(_DnaAssetyardProject)" Targets="GetTargetPath" Properties="Configuration=Release" RemoveProperties="IsZeroCSharp;OutputPath;ArtifactsPath;RuntimeIdentifier;SelfContained;TargetFramework;PublishDir;_IsPublishing">
       <Output TaskParameter="TargetOutputs" PropertyName="_DnaAssetyardPath" />
     </MSBuild>

@@ -22,7 +22,7 @@ public sealed class GameUiTextFieldTests : IDisposable
 
     public void Dispose()
     {
-        var messages = LogMessages.Messages.ToArray();
+        var messages = LogMessages.Messages;
         GameUi.Shutdown();
         Ui.Shutdown();
         Gpu.Shutdown();
