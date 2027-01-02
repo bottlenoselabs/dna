@@ -48,7 +48,7 @@ The job `CI` passes only if the others do, so it's the one to require before mer
 | --- | --- | --- |
 | Check the commits | A pull request's commits are signed, have noreply emails and name no AI tool, and its title and commits are conventional commits, as [WORK-4 and WORK-6](02-handbook.md#working-together) say. | |
 | Build and test | Everything, with .NET. planetOS and arenaOS are recorded, to compare them. The tests run without a GPU, so the GPU's tests check all but what's drawn and computed. | `DNA_TESTS_NO_GPU=1 dotnet test` |
-| Test with Vulkan | On Linux, the tests of DNA Framework, DNA Studio's widgets and DNA Engine 2D with Vulkan, and the Triangle published with Vulkan and played. | |
+| Test with Vulkan | On Linux, with Vulkan: the test projects that draw, and the Triangle, published and played. | |
 | Test with Zero C# | The tests that Zero C# runs, in Debug and Release. | The script [below](#on-a-mac) |
 | Play the games with Zero C# | planetOS, started without a GPU, plays 600 frames without a window, records its input and replays it. Then arenaOS and [DNA Studio](../02-making-a-game/18-studio.md) do the same. The games are then stopped while they play. | The script [below](#on-a-mac) |
 | Replay the games with Zero C# | planetOS and arenaOS, published, play the same input as their .NET builds. Then planetOS, built in Debug, plays again, and lists the memory that it never freed. | |
