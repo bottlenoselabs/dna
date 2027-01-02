@@ -83,7 +83,12 @@ internal readonly struct Numbers
         in Ray ray)
     {
         ref readonly var cells = ref world.Get<Cells>();
-        if (!Surface.TryFindCell(ray, cells.Ground, out var cell))
+        var isFound = Surface.TryFindCell(
+            ray,
+            cells.Ground,
+            out var cell,
+            out _);
+        if (!isFound)
         {
             return;
         }

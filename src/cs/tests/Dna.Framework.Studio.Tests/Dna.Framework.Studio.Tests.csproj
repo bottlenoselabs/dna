@@ -18,6 +18,8 @@
     <Compile Include="../Dna.Framework.Logs.Tests/LogMessages.cs" Link="LogMessages.cs" />
     <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/UiTestFrame.cs" Link="UiTestFrame.cs" />
+    <Compile Include="../Dna.Framework.Ui.Tests/UiTestShapes.cs" Link="UiTestShapes.cs" />
   </ItemGroup>
 
 </Project>
