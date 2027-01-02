@@ -9,7 +9,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiTextStyleTests : IDisposable
 {
     private const int Size = 128;
-    private const int BytesPerPixel = 4;
     private const int EmSize = 32;
     private const int Scale = 2;
     private const uint MostlyInked = 127;
@@ -300,10 +299,6 @@ public sealed class UiTextStyleTests : IDisposable
         _completionValue++;
         Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return UiTestPixels.Read(_color, Size);
     }
 }

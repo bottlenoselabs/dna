@@ -98,7 +98,7 @@ public sealed class UiImageTests : IDisposable
         var pixels = new byte[width * height * BytesPerPixel];
         for (var i = 0; i < width * height; i++)
         {
-            getColor(i % width, i / width).CopyTo(pixels, i * BytesPerPixel);
+            getColor(i % width, i / width).AsSpan().CopyTo(pixels.AsSpan(i * BytesPerPixel));
         }
 
         var options = new GpuTextureOptions

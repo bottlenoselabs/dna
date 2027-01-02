@@ -10,7 +10,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiTextTests : IDisposable
 {
     private const int Size = 96;
-    private const int BytesPerPixel = 4;
     private const int Advance = 7;
     private const int LineHeight = 16;
     private const int Baseline = 10;
@@ -78,9 +77,16 @@ public sealed class UiTextTests : IDisposable
         var codePoints = UiTestFont.GetCodePoints(UiTextStyle.Value);
         Assert.Equal(391, codePoints.Length);
 
-        foreach (var characters in codePoints.Chunk(CharactersPerImage))
+        for (var first = 0; first < codePoints.Length; first += CharactersPerImage)
         {
-            var text = Encoding.UTF8.GetBytes(string.Concat(characters.Select(char.ConvertFromUtf32)));
+            var characters = codePoints.AsSpan(first, Math.Min(CharactersPerImage, codePoints.Length - first));
+            var characterTexts = string.Empty;
+            foreach (var codePoint in characters)
+            {
+                characterTexts += char.ConvertFromUtf32(codePoint);
+            }
+
+            var text = Encoding.UTF8.GetBytes(characterTexts);
             var expected = font.Draw(
                 Inset,
                 text,
@@ -99,7 +105,13 @@ public sealed class UiTextTests : IDisposable
             for (var character = 0; character < characters.Length; character++)
             {
                 var left = (1 + (character * Advance)) * 2;
-                var inkedCount = Enumerable.Range(0, Size * Size).Count(pixel => pixel % Size >= left && pixel % Size < left + (Advance * 2) && expected[pixel] > 127);
+                var inkedCount = 0;
+                for (var pixel = 0; pixel < expected.Length; pixel++)
+                {
+                    var isInItsColumns = pixel % Size >= left && pixel % Size < left + (Advance * 2);
+                    inkedCount += isInItsColumns && expected[pixel] > 127 ? 1 : 0;
+                }
+
                 Assert.True(characters[character] == ' ' ? inkedCount == 0 : inkedCount >= 4, $"U+{characters[character]:X4} has ink on {inkedCount} pixels.");
             }
         }
@@ -156,10 +168,18 @@ public sealed class UiTextTests : IDisposable
 
         var pixels = DrawAndRead();
         var belowTheLetters = (1 + Baseline) * 4;
-        var inkedBelow = Enumerable.Range(0, Size * Size).Where(pixel => pixel / Size >= belowTheLetters && (pixels[pixel] & 0xFF) > 127).ToArray();
-        Assert.NotEmpty(inkedBelow);
-        Assert.All(inkedBelow, pixel => Assert.InRange(pixel % Size, (1 + Advance) * 4, (1 + (2 * Advance)) * 4));
-        Assert.All(inkedBelow, pixel => Assert.InRange(pixel / Size, belowTheLetters, (1 + LineHeight - 2) * 4));
+        var inkedCount = 0;
+        for (var pixel = belowTheLetters * Size; pixel < pixels.Length; pixel++)
+        {
+            if ((pixels[pixel] & 0xFF) > 127)
+            {
+                Assert.InRange(pixel % Size, (1 + Advance) * 4, (1 + (2 * Advance)) * 4);
+                Assert.InRange(pixel / Size, belowTheLetters, (1 + LineHeight - 2) * 4);
+                inkedCount++;
+            }
+        }
+
+        Assert.NotEqual(0, inkedCount);
     }
 
     [Theory]
@@ -516,10 +536,6 @@ public sealed class UiTextTests : IDisposable
         _completionValue++;
         Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return UiTestPixels.Read(_color, Size);
     }
 }

@@ -164,7 +164,13 @@ internal sealed class UiTestFont
             pen.X += glyph.Advance * scale;
         }
 
-        return [.. coverage.Select(inked => (byte)MathF.Round(inked * byte.MaxValue))];
+        var drawn = new byte[coverage.Length];
+        for (var pixel = 0; pixel < drawn.Length; pixel++)
+        {
+            drawn[pixel] = (byte)MathF.Round(coverage[pixel] * byte.MaxValue);
+        }
+
+        return drawn;
     }
 
     private static int FindGlyph(in Shape quad)
