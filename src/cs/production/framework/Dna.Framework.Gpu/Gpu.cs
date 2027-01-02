@@ -26,6 +26,12 @@ public static class Gpu
 
     internal static bool AreTestsWithoutGpu { get; set; }
 
+    internal static bool IsFrameMemoryFullLogged
+    {
+        get => State.IsFrameMemoryFullLogged;
+        set => State.IsFrameMemoryFullLogged = value;
+    }
+
     internal static PoolBounded<GpuHeapState> Heaps { get; private set; }
 
     internal static PoolBounded<GpuTextureState> Textures
@@ -86,7 +92,7 @@ public static class Gpu
         }
 
         State.IsWithoutGpu = options.IsWithoutGpu;
-        State.IsFrameMemoryFullLogged = false;
+        IsFrameMemoryFullLogged = false;
         var initialized = CreatePools(out var error) ? GpuBackend.Initialize(options) : Result.FromError(error);
         if (initialized.IsError)
         {
@@ -390,12 +396,12 @@ public static class Gpu
 
     internal static void LogFrameMemoryFull(in GpuCommandPoolState state, long sizeBytes)
     {
-        if (State.IsFrameMemoryFullLogged)
+        if (IsFrameMemoryFullLogged)
         {
             return;
         }
 
-        State.IsFrameMemoryFullLogged = true;
+        IsFrameMemoryFullLogged = true;
         Log.Warning("A frame's GPU memory holds {0} bytes and has {1} in use, so {2} more don't fit, and what needs them isn't drawn: give AppOptions.FrameMemoryGpuBytes a larger size."u8, state.FrameMemoryBytes, state.FrameMemoryUsedBytes, sizeBytes);
     }
 

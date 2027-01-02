@@ -40,6 +40,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         if (Gpu.IsInitialized)
         {
             Gpu.WaitIdle();
+            Gpu.IsFrameMemoryFullLogged = false;
         }
 
         if (!_isBatchShared)
@@ -53,12 +54,6 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _color.Destroy();
         _commandPool.Destroy();
         _completion.Destroy();
-
-        var isWarningOfDeviceLogged = LogMessages.Messages.Any(static message => message.Contains("FrameMemoryGpuBytes", StringComparison.Ordinal));
-        if (isWarningOfDeviceLogged)
-        {
-            SharedShapeBatch.Instance.Shutdown();
-        }
 
         LogMessages.Release();
     }
@@ -801,26 +796,9 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _color = Gpu.CreateRenderTexture(Size, Size, format).Value;
         _multisampledColor = options.IsMultisampled ? Gpu.CreateRenderTexture(Size, Size, format, isMultisampled: true).Value : default;
         _depth = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Depth32Float, options.IsMultisampled).Value;
-        var batchOptions = new ShapeBatchOptions
-        {
-            ColorFormat = format,
-            IsMultisampled = options.IsMultisampled,
-            DepthCompare = options.DepthCompare,
-            MaximumShapeCount = options.MaximumShapeCount,
-            MaximumPlaneCount = options.MaximumPlaneCount,
-            MaximumClipCount = options.MaximumClipCount,
-            MaximumGradientCount = options.MaximumGradientCount,
-            MaximumGradientStopCount = options.MaximumGradientStopCount,
-            MaximumLayerCount = options.MaximumLayerCount
-        };
-        var isSrgbAndMultisampled = options.ColorFormat == GpuPixelFormat.Rgba8Srgb && options.IsMultisampled;
-        var otherOptions = options with
-        {
-            ColorFormat = default,
-            IsMultisampled = false
-        };
-        _isBatchShared = !isSrgbAndMultisampled && otherOptions.Equals(default(ShapeBatchOptions));
-        _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Create(batchOptions);
+        var batchOptions = options with { ColorFormat = format };
+        _isBatchShared = batchOptions.Equals(SharedShapeBatch.WithoutLimits(batchOptions));
+        _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Instance.CreateWithSamePipelines(batchOptions);
     }
 
     private void AddOneForEachPipeline(float y)

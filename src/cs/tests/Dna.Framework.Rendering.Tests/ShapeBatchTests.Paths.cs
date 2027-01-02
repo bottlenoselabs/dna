@@ -744,6 +744,25 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
+    public void GivenABatchWithThePipelinesOfAnother_WhenItIsDestroyed_ThenNoPipelineWasMadeOrFreed()
+    {
+        InitializeOrSkip(default);
+        var countBefore = Gpu.RenderPipelines.Count;
+        var options = new ShapeBatchOptions
+        {
+            ColorFormat = GpuPixelFormat.Rgba8Unorm,
+            MaximumShapeCount = 1
+        };
+        var batch = _shapes.CreateWithSamePipelines(options).Value;
+        var countWithBatch = Gpu.RenderPipelines.Count;
+
+        batch.Destroy();
+
+        Assert.Equal(countBefore, countWithBatch);
+        Assert.Equal(countBefore, Gpu.RenderPipelines.Count);
+    }
+
+    [Fact]
     public void WhenAnArcIsAddedWithSquareEnds_ThenACheckFailsAndItIsLeftOut()
     {
         InitializeOrSkip(default);

@@ -33,6 +33,7 @@ public partial struct ShapeBatch
     private bool _usesDepth;
     private bool _isFullLogged;
     private bool _isLayerLeftOutLogged;
+    private bool _arePipelinesOfAnother;
 
     public readonly bool IsAlive => _pipelines.IsAlive;
 
@@ -47,7 +48,10 @@ public partial struct ShapeBatch
 
     public static Result<ShapeBatch> Create(in ShapeBatchOptions options)
     {
-        return Create(options, isForUi: false);
+        return Create(
+            options,
+            isForUi: false,
+            pipelinesOfAnother: default);
     }
 
     public void Destroy()
@@ -64,13 +68,20 @@ public partial struct ShapeBatch
         _clips.Destroy();
         _planes.Destroy();
         _shapes.Destroy();
-        foreach (ref var pipeline in _pipelines.AsSpan())
+        if (!_arePipelinesOfAnother)
         {
-            pipeline.Destroy();
+            DestroyPipelines();
         }
 
-        _pipelines.Destroy();
         this = default;
+    }
+
+    internal readonly Result<ShapeBatch> CreateWithSamePipelines(in ShapeBatchOptions options)
+    {
+        return Create(
+            options,
+            isForUi: false,
+            pipelinesOfAnother: _pipelines);
     }
 
     public ShapePlane AddPlane(in Matrix4x4 planeToWorld)
@@ -213,7 +224,10 @@ public partial struct ShapeBatch
             MaximumGradientStopCount = 1,
             MaximumLayerCount = 1
         };
-        return Create(uiOptions, isForUi: true);
+        return Create(
+            uiOptions,
+            isForUi: true,
+            pipelinesOfAnother: default);
     }
 
     internal readonly ShapeDraw CreateDraw(
@@ -266,7 +280,10 @@ public partial struct ShapeBatch
         _leftOutLayerCount = 0;
     }
 
-    private static Result<ShapeBatch> Create(in ShapeBatchOptions options, bool isForUi)
+    private static Result<ShapeBatch> Create(
+        in ShapeBatchOptions options,
+        bool isForUi,
+        in ArrayBounded<GpuRenderPipeline> pipelinesOfAnother)
     {
         var maximumShapeCount = options.MaximumShapeCount == 0 ? DefaultMaximumShapeCount : options.MaximumShapeCount;
         var maximumPlaneCount = options.MaximumPlaneCount == 0 ? DefaultMaximumPlaneCount : options.MaximumPlaneCount;
@@ -290,14 +307,17 @@ public partial struct ShapeBatch
             return Error.Create(ErrorCode.OutOfRange, "A ShapeBatch can have from 1 to {0} clips, and {1} were asked for."u8, LargestMaximumClipCount, maximumClipCount);
         }
 
-        var pipelines = default(ShapeBatch);
-        var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
-        var created = pipelines.CreatePipelines(shader, isForUi, options);
-        shader.Destroy();
-        if (created.IsError)
+        var pipelines = new ShapeBatch { _pipelines = pipelinesOfAnother };
+        if (!pipelines.IsAlive)
         {
-            pipelines.Destroy();
-            return created.Error;
+            var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
+            var created = pipelines.CreatePipelines(shader, isForUi, options);
+            shader.Destroy();
+            if (created.IsError)
+            {
+                pipelines.Destroy();
+                return created.Error;
+            }
         }
 
         var planes = ArrayBounded.Create<ShapePlaneAxes>(Memory.Allocator, maximumPlaneCount + 1);
@@ -320,7 +340,8 @@ public partial struct ShapeBatch
             _gradientStops = gradientStops,
             _layers = layers,
             _colorFormat = options.ColorFormat,
-            _usesDepth = options.DepthCompare != GpuCompare.None
+            _usesDepth = options.DepthCompare != GpuCompare.None,
+            _arePipelinesOfAnother = pipelinesOfAnother.IsAlive
         };
     }
 
