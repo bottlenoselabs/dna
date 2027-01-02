@@ -6,28 +6,22 @@ namespace bottlenoselabs.Dna.Studio;
 internal struct GameEntities
 {
     public const int EntitiesPerPage = 16;
-    public const int MaximumWorldCount = 16;
-    public const int MaximumSystemCount = 256;
-    public const int MaximumSingletonCount = 256;
-    public const int MaximumTableCount = 256;
     public const int MaximumComponentCount = 128;
     public const int MaximumFieldCount = 512;
     public const long PollTicks = TimeSpan.TicksPerSecond / 2;
 
-    private const int MaximumWorldTextBytes = 32 * 1024;
     private const int MaximumInspectTextBytes = 32 * 1024;
     private const int MaximumLabelBytes = 256;
+    private const int MaximumSearchBytes = 64;
 
-    public ArrayBounded<GameWorldSummary> Worlds;
-    public ArrayBounded<GameNamedItem> Systems;
-    public ArrayBounded<GameNamedItem> Singletons;
-    public ArrayBounded<GameNamedItem> Tables;
+    public GameWorldList Shown;
+    public GameWorldList Reading;
     public ArrayBounded<GameEntityRow> PageEntities;
     public ArrayBounded<GameInspectedComponent> InspectedComponents;
     public ArrayBounded<GameInspectedField> InspectedFields;
-    public StringBounded WorldText;
     public StringBounded InspectText;
     public StringBounded Label;
+    public StringBounded Search;
     public DateTime NextPollTime;
     public int PageWorldIndex;
     public int FirstEntity;
@@ -38,6 +32,7 @@ internal struct GameEntities
     public int SelectedSingleton;
     public GameEntitiesSelectionKind SelectionKind;
     public bool IsMissingSelection;
+    public bool HasPage;
     public bool IsReadingPage;
     public bool IsReadingSelection;
     public bool IsPageShown;
@@ -49,31 +44,27 @@ internal struct GameEntities
     public bool IsSelectedInGame;
 
     public readonly bool IsAlive =>
-        Worlds.IsAlive
-        && Systems.IsAlive
-        && Singletons.IsAlive
-        && Tables.IsAlive
+        Shown.IsAlive
+        && Reading.IsAlive
         && PageEntities.IsAlive
         && InspectedComponents.IsAlive
         && InspectedFields.IsAlive
-        && WorldText.IsAlive
         && InspectText.IsAlive
-        && Label.IsAlive;
+        && Label.IsAlive
+        && Search.IsAlive;
 
     public static GameEntities Create()
     {
         return new GameEntities
         {
-            Worlds = ArrayBounded.Create<GameWorldSummary>(Memory.Allocator, MaximumWorldCount),
-            Systems = ArrayBounded.Create<GameNamedItem>(Memory.Allocator, MaximumSystemCount),
-            Singletons = ArrayBounded.Create<GameNamedItem>(Memory.Allocator, MaximumSingletonCount),
-            Tables = ArrayBounded.Create<GameNamedItem>(Memory.Allocator, MaximumTableCount),
+            Shown = GameWorldList.Create(),
+            Reading = GameWorldList.Create(),
             PageEntities = ArrayBounded.Create<GameEntityRow>(Memory.Allocator, EntitiesPerPage),
             InspectedComponents = ArrayBounded.Create<GameInspectedComponent>(Memory.Allocator, MaximumComponentCount),
             InspectedFields = ArrayBounded.Create<GameInspectedField>(Memory.Allocator, MaximumFieldCount),
-            WorldText = StringBounded.Create(Memory.Allocator, MaximumWorldTextBytes),
             InspectText = StringBounded.Create(Memory.Allocator, MaximumInspectTextBytes),
             Label = StringBounded.Create(Memory.Allocator, MaximumLabelBytes),
+            Search = StringBounded.Create(Memory.Allocator, MaximumSearchBytes),
             SelectedWorldIndex = -1,
             SelectedSlot = -1,
             SelectedSingleton = -1
@@ -82,16 +73,14 @@ internal struct GameEntities
 
     public void Destroy()
     {
+        Search.Destroy();
         Label.Destroy();
         InspectText.Destroy();
-        WorldText.Destroy();
         InspectedFields.Destroy();
         InspectedComponents.Destroy();
         PageEntities.Destroy();
-        Tables.Destroy();
-        Singletons.Destroy();
-        Systems.Destroy();
-        Worlds.Destroy();
+        Reading.Destroy();
+        Shown.Destroy();
         this = default;
     }
 }

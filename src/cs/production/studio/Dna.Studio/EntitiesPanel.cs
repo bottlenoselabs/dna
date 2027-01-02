@@ -30,7 +30,7 @@ internal static class EntitiesPanel
             return;
         }
 
-        var worlds = entities.Worlds.AsSpan();
+        var worlds = entities.Shown.Worlds.AsSpan();
         if (worlds.IsEmpty)
         {
             StudioUi.Text("No worlds."u8);
@@ -56,7 +56,7 @@ internal static class EntitiesPanel
         in ChildProgram program,
         in GameWorldSummary world)
     {
-        var name = GameEntitiesFunctions.GetWorldText(entities, world.NameOffset, world.NameLength);
+        var name = entities.Shown.GetText(world.NameOffset, world.NameLength);
         if (!StudioUi.BeginTreeRow(name))
         {
             return;
@@ -94,7 +94,7 @@ internal static class EntitiesPanel
 
     private static void ShowSystems(in GameEntities entities, int worldIndex)
     {
-        var systems = entities.Systems.AsSpan();
+        var systems = entities.Shown.Systems.AsSpan();
         for (var i = 0; i < systems.Length; i++)
         {
             ref readonly var system = ref systems[i];
@@ -103,7 +103,7 @@ internal static class EntitiesPanel
                 continue;
             }
 
-            var name = GameEntitiesFunctions.GetWorldText(entities, system.NameOffset, system.NameLength);
+            var name = entities.Shown.GetText(system.NameOffset, system.NameLength);
             Ui.PushId(system.Index);
             _ = StudioUi.TreeRow(name);
             Ui.PopId();
@@ -112,7 +112,7 @@ internal static class EntitiesPanel
 
     private static void ShowSingletons(ref GameEntities entities, int worldIndex)
     {
-        var singletons = entities.Singletons.AsSpan();
+        var singletons = entities.Shown.Singletons.AsSpan();
         for (var i = 0; i < singletons.Length; i++)
         {
             ref readonly var singleton = ref singletons[i];
@@ -121,7 +121,7 @@ internal static class EntitiesPanel
                 continue;
             }
 
-            var name = GameEntitiesFunctions.GetWorldText(entities, singleton.NameOffset, singleton.NameLength);
+            var name = entities.Shown.GetText(singleton.NameOffset, singleton.NameLength);
             var isSelected = entities.SelectionKind == GameEntitiesSelectionKind.Singleton
                 && entities.SelectedWorldIndex == worldIndex
                 && entities.SelectedSingleton == singleton.Index;
@@ -148,7 +148,7 @@ internal static class EntitiesPanel
 
     private static void ShowTables(in GameEntities entities, int worldIndex)
     {
-        var tables = entities.Tables.AsSpan();
+        var tables = entities.Shown.Tables.AsSpan();
         for (var i = 0; i < tables.Length; i++)
         {
             ref readonly var table = ref tables[i];
@@ -159,7 +159,7 @@ internal static class EntitiesPanel
 
             entities.Label.Clear();
             _ = entities.Label.AppendFormat("{0}"u8, table.Count);
-            var name = GameEntitiesFunctions.GetWorldText(entities, table.NameOffset, table.NameLength);
+            var name = entities.Shown.GetText(table.NameOffset, table.NameLength);
             var options = new StudioUiTreeRowOptions { Trailing = entities.Label };
             Ui.PushId(table.Index);
             _ = StudioUi.TreeRow(name, options);
@@ -180,6 +180,25 @@ internal static class EntitiesPanel
             }
 
             return;
+        }
+
+        var searchOptions = new StudioUiTextFieldOptions
+        {
+            Placeholder = "Number or component"u8,
+            Icon = UiIcon.Search
+        };
+        var isSearchChanged = StudioUi.TextField(
+            "##Search"u8,
+            ref entities.Search,
+            searchOptions);
+        if (isSearchChanged)
+        {
+            GameEntitiesFunctions.Search(ref entities);
+        }
+
+        if (entities.HasPage && entities.TotalEntities == 0)
+        {
+            StudioUi.Text("No entities."u8);
         }
 
         if (entities.TotalEntities > GameEntities.EntitiesPerPage)

@@ -41,16 +41,28 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
 
         Assert.True(_entities.HasWorlds);
         Assert.False(_entities.IsWaiting);
-        Assert.Equal(1, _entities.Worlds.Count);
-        Assert.Equal("Game", Encoding.UTF8.GetString(GameEntitiesFunctions.GetWorldText(_entities, _entities.Worlds[0].NameOffset, _entities.Worlds[0].NameLength).AsUtf8()));
-        Assert.Equal(2, _entities.Worlds[0].EntityCount);
-        Assert.Equal(1, _entities.Systems.Count);
-        Assert.Equal("MoveSystem", Encoding.UTF8.GetString(GameEntitiesFunctions.GetWorldText(_entities, _entities.Systems[0].NameOffset, _entities.Systems[0].NameLength).AsUtf8()));
-        Assert.Equal(1, _entities.Singletons.Count);
-        Assert.Equal("GameClock", Encoding.UTF8.GetString(GameEntitiesFunctions.GetWorldText(_entities, _entities.Singletons[0].NameOffset, _entities.Singletons[0].NameLength).AsUtf8()));
-        Assert.Equal(1, _entities.Tables.Count);
-        Assert.Equal("Position, Velocity", Encoding.UTF8.GetString(GameEntitiesFunctions.GetWorldText(_entities, _entities.Tables[0].NameOffset, _entities.Tables[0].NameLength).AsUtf8()));
-        Assert.Equal(2, _entities.Tables[0].Count);
+        Assert.Equal(1, _entities.Shown.Worlds.Count);
+        Assert.Equal("Game", Encoding.UTF8.GetString(_entities.Shown.GetText(_entities.Shown.Worlds[0].NameOffset, _entities.Shown.Worlds[0].NameLength).AsUtf8()));
+        Assert.Equal(2, _entities.Shown.Worlds[0].EntityCount);
+        Assert.Equal(1, _entities.Shown.Systems.Count);
+        Assert.Equal("MoveSystem", Encoding.UTF8.GetString(_entities.Shown.GetText(_entities.Shown.Systems[0].NameOffset, _entities.Shown.Systems[0].NameLength).AsUtf8()));
+        Assert.Equal(1, _entities.Shown.Singletons.Count);
+        Assert.Equal("GameClock", Encoding.UTF8.GetString(_entities.Shown.GetText(_entities.Shown.Singletons[0].NameOffset, _entities.Shown.Singletons[0].NameLength).AsUtf8()));
+        Assert.Equal(1, _entities.Shown.Tables.Count);
+        Assert.Equal("Position, Velocity", Encoding.UTF8.GetString(_entities.Shown.GetText(_entities.Shown.Tables[0].NameOffset, _entities.Shown.Tables[0].NameLength).AsUtf8()));
+        Assert.Equal(2, _entities.Shown.Tables[0].Count);
+    }
+
+    [Fact]
+    public void GivenWorldsThatAreShown_WhenOnlyPartOfTheNextAnswerIsRead_ThenTheyStay()
+    {
+        Read("ent worlds begin", "ent world\t0\t0\t0\t0\t2\tGame", "ent worlds end");
+
+        Read("ent worlds begin", "ent world\t0\t0\t0\t0\t3\tOther");
+
+        Assert.Equal(1, _entities.Shown.Worlds.Count);
+        ref readonly var world = ref _entities.Shown.Worlds[0];
+        Assert.Equal((2, "Game"), (world.EntityCount, Encoding.UTF8.GetString(_entities.Shown.GetText(world.NameOffset, world.NameLength).AsUtf8())));
     }
 
     [Fact]
@@ -58,7 +70,7 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
     {
         string[] lines =
         [
-            "ent page begin\t0\t0\t2",
+            "ent page begin\t0\t0\t2\t",
             "ent row\t4\t1\t1\t3\t1",
             "ent row\t5\t2\t0\t1\t0",
             "ent page end",
@@ -170,19 +182,67 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
     }
 
     [Theory]
-    [InlineData("ent page begin\t1\t16\t40", true)]
-    [InlineData("ent page begin\t1\t9\t10", true)]
-    [InlineData("ent page begin\t1\t0\t40", false)]
-    [InlineData("ent page begin\t0\t16\t40", false)]
+    [InlineData("ent page begin\t1\t16\t40\tHungry", true)]
+    [InlineData("ent page begin\t1\t0\t10\tHungry", true)]
+    [InlineData("ent page begin\t1\t0\t40\tHungry", false)]
+    [InlineData("ent page begin\t0\t16\t40\tHungry", false)]
+    [InlineData("ent page begin\t1\t16\t40\tHung", false)]
+    [InlineData("ent page begin\t1\t16\t40\t", false)]
     public void GivenAPageThatWasAskedFor_WhenAnAnswerIsRead_ThenOnlyItsOwnIsShown(string begin, bool isShown)
     {
         GameEntitiesFunctions.SelectPage(ref _entities, 1);
+        _ = _entities.Search.Append("Hungry"u8);
         _entities.FirstEntity = GameEntities.EntitiesPerPage;
 
         Read(begin, "ent row\t4\t1\t1\t3\t1");
 
         Assert.Equal(1, _entities.PageWorldIndex);
-        Assert.Equal(isShown, !_entities.PageEntities.IsEmpty);
+        Assert.Equal((isShown, isShown), (_entities.HasPage, !_entities.PageEntities.IsEmpty));
+    }
+
+    [Fact]
+    public void GivenAnEmptyPage_WhenAnotherWorldIsShown_ThenItsPageIsNotReadYet()
+    {
+        Read("ent page begin\t0\t0\t0\t");
+
+        GameEntitiesFunctions.SelectPage(ref _entities, 1);
+
+        Assert.False(_entities.HasPage);
+    }
+
+    [Fact]
+    public void GivenAnEmptyPage_WhenAnotherGameStarts_ThenItsPageIsNotReadYet()
+    {
+        Read("ent page begin\t0\t0\t0\t");
+
+        GameEntitiesFunctions.Reset(ref _entities);
+
+        Assert.False(_entities.HasPage);
+    }
+
+    [Fact]
+    public void GivenALaterPage_WhenTheSearchChanges_ThenItsFirstPageIsAskedForAtOnce()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nread a; read b; read c; echo \"$b,$c\""u8, options).Value;
+        GameEntitiesFunctions.SelectEntity(ref _entities, 1, 7, 3);
+        _entities.IsSelectionUntold = false;
+        _entities.FirstEntity = GameEntities.EntitiesPerPage;
+        _entities.NextPollTime = DateTime.MaxValue;
+        _ = _entities.Search.Append(Encoding.UTF8.GetBytes(new string('x', _entities.Search.Capacity)));
+
+        GameEntitiesFunctions.Search(ref _entities);
+        GameEntitiesFunctions.Update(
+            ref _entities,
+            program,
+            true,
+            true,
+            default);
+
+        var output = ReadAll(program);
+        program.Destroy();
+        Assert.Equal($"entities\t0\t0\t16\t{new string('x', _entities.Search.Capacity)},entity\t1\t7\t3\n", output);
     }
 
     [Fact]
