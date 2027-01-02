@@ -8,7 +8,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed partial class ShapeBatchTests
 {
-    private static readonly string[] KindNames = ["plain", "gradient", "path", "tapered path", "dashed path", "dashed", "blurred", "layer"];
+    private static readonly string[] KindNames = ["plain", "gradient", "path", "tapered path", "dashed path", "dashed border", "blurred", "layer"];
 
     [Theory]
     [InlineData(false, false)]
@@ -58,6 +58,53 @@ public sealed partial class ShapeBatchTests
         System.IO.File.AppendAllLines(file!, lines);
     }
 
+    [Fact]
+    public void WhenEachPipelineIsMade_ThenItsTimesAreWritten()
+    {
+        var file = Environment.GetEnvironmentVariable("DNA_PIPELINE_TIMES");
+        Assert.SkipWhen(file == null, "Only for timing.");
+        InitializeOrSkip(default);
+        var shader = GpuShader.ReadFromFile("Dna/Rendering/Shapes.shader"u8);
+        var lines = new List<string> { "## making one pipeline at a time" };
+        AddTimes(lines, shader, "plain", "vertexMain"u8, "fragmentMain"u8);
+        AddTimes(lines, shader, "gradient", "vertexMain"u8, "gradientFragmentMain"u8);
+        AddTimes(lines, shader, "path", "pathVertexMain"u8, "pathFragmentMain"u8);
+        AddTimes(lines, shader, "tapered path", "taperedPathVertexMain"u8, "taperedPathFragmentMain"u8);
+        AddTimes(lines, shader, "dashed path", "taperedPathVertexMain"u8, "dashedPathFragmentMain"u8);
+        AddTimes(lines, shader, "dashed border", "vertexMain"u8, "dashedFragmentMain"u8);
+        AddTimes(lines, shader, "blurred", "blurredVertexMain"u8, "blurredFragmentMain"u8);
+        AddTimes(lines, shader, "layer", "layerVertexMain"u8, "layerFragmentMain"u8);
+        shader.Destroy();
+        System.IO.File.AppendAllLines(file!, lines);
+    }
+
+    private static void AddTimes(
+        List<string> lines,
+        GpuShader shader,
+        string name,
+        StringSpan vertexEntryPoint,
+        StringSpan fragmentEntryPoint)
+    {
+        var times = new double[2];
+        for (var index = 0; index < times.Length; index++)
+        {
+            var options = new GpuRenderPipelineOptions
+            {
+                Shader = shader,
+                VertexEntryPoint = vertexEntryPoint,
+                FragmentEntryPoint = fragmentEntryPoint,
+                ColorFormat = GpuPixelFormat.Rgba8Unorm,
+                Blend = GpuBlend.Alpha
+            };
+            var start = Stopwatch.GetTimestamp();
+            var pipeline = Gpu.CreateRenderPipeline(options).Value;
+            times[index] = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            pipeline.Destroy();
+        }
+
+        lines.Add(string.Create(CultureInfo.InvariantCulture, $"  {name,-22} made in {times[0],6:0} ms, again in {times[1],6:0}"));
+    }
+
     private double Time(Action add)
     {
         _shapes.Clear();
@@ -104,7 +151,8 @@ public sealed partial class ShapeBatchTests
                 _shapes.AddPath(default, [start, end], default, options);
                 break;
             case 5:
-                _shapes.AddLine(default, Middle, Middle + new Vector2(8, 0), 4, CreateDashed(9, 1, ShapeCap.Flat) with { Clip = clip });
+                var border = CreateBorder(BlackColor, 8, ShapeWidthUnit.Plane) with { Clip = clip };
+                _shapes.AddRectangle(default, Middle, size, 0, border with { Dash = CreateDashed(9, 0.01f, ShapeCap.Flat).Dash });
                 break;
             case 6:
                 _shapes.AddRectangle(default, Middle, size, 0, filled with { Blur = 1 });
