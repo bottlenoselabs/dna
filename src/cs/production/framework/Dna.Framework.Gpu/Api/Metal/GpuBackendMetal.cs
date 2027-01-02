@@ -389,7 +389,6 @@ internal static partial class GpuBackendMetal
     {
         var pool = ObjectiveC.PushAutoreleasePool();
         var descriptor = Objects.New("MTL4RenderPassDescriptor"u8);
-        var isDrawingToTexture = state.HasDepth && renderPass.IsDepthKept;
         if (state.HasColor)
         {
             var colorAttachments = ObjectiveC.Send(descriptor, MetalSelectors.ColorAttachments);
@@ -407,7 +406,6 @@ internal static partial class GpuBackendMetal
                 Alpha = clearColor.W
             };
             MetalMessages.SendVoid(colorAttachment, MetalSelectors.SetClearColor, metalClearColor);
-            isDrawingToTexture |= !colorTarget.IsSwapchain;
         }
 
         if (state.HasDepth)
@@ -422,12 +420,7 @@ internal static partial class GpuBackendMetal
         state.Encoder = Objects.Retain(ObjectiveC.Send(state.CommandBuffer, MetalSelectors.RenderCommandEncoderWithDescriptor, descriptor));
         Objects.Release(descriptor);
         ObjectiveC.PopAutoreleasePool(pool);
-        state.IsDrawingToTexture = isDrawingToTexture;
-        if (state.HasDepth)
-        {
-            ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
-        }
-
+        ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterQueueStages, MetalStages.Fragment, MetalStages.Fragment, VisibleToGpu);
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetFrontFacingWinding, WindingCounterclockwise);
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.SetArgumentTableAtStages, state.ArgumentTable, VertexAndFragmentStages);
     }
@@ -496,11 +489,6 @@ internal static partial class GpuBackendMetal
 
     public static void EndRenderPass(ref GpuCommandPoolState state)
     {
-        if (state.IsDrawingToTexture)
-        {
-            ObjectiveC.SendVoid(state.Encoder, MetalSelectors.BarrierAfterStages, MetalStages.Fragment, MetalStages.AfterDrawing, VisibleToGpu);
-        }
-
         ObjectiveC.SendVoid(state.Encoder, MetalSelectors.EndEncoding);
         Objects.Release(state.Encoder);
         state.Encoder = 0;
