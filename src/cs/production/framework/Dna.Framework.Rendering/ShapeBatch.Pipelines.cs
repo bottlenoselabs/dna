@@ -100,6 +100,16 @@ public partial struct ShapeBatch
         return Result.Success;
     }
 
+    private void DestroyPipelines()
+    {
+        foreach (ref var pipeline in _pipelines.AsSpan())
+        {
+            pipeline.Destroy();
+        }
+
+        _pipelines.Destroy();
+    }
+
     private readonly int GetEndOfSamePipeline(int first, int last)
     {
         var pipeline = GetPipelineIndex(first);

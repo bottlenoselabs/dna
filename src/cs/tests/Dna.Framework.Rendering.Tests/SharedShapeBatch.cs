@@ -5,9 +5,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal sealed class SharedShapeBatch : IDisposable
 {
-    private ShapeBatch _shapes;
-    private ShapeBatch _srgbShapes;
-    private ShapeBatch _multisampledShapes;
+    private readonly Dictionary<ShapeBatchOptions, ShapeBatch> _batches = [];
 
     public static SharedShapeBatch Instance { get; } = new();
 
@@ -29,34 +27,41 @@ internal sealed class SharedShapeBatch : IDisposable
         Assert.False(initialized.IsError);
     }
 
+    public static ShapeBatchOptions WithoutLimits(in ShapeBatchOptions options)
+    {
+        return options with
+        {
+            MaximumShapeCount = 0,
+            MaximumPlaneCount = 0,
+            MaximumClipCount = 0,
+            MaximumGradientCount = 0,
+            MaximumGradientStopCount = 0,
+            MaximumLayerCount = 0
+        };
+    }
+
     public ShapeBatch GetEmpty(in ShapeBatchOptions options)
     {
-        ref var shared = ref _shapes;
-        if (options.ColorFormat == GpuPixelFormat.Rgba8Srgb)
-        {
-            shared = ref _srgbShapes;
-        }
-        else if (options.IsMultisampled)
-        {
-            shared = ref _multisampledShapes;
-        }
-
-        if (!shared.IsAlive)
-        {
-            shared = Create(options);
-            MakeLayerTextures(ref shared);
-        }
-
-        var shapes = shared;
+        var shapes = GetWithPipelines(options);
         shapes.Clear();
         return shapes;
     }
 
+    public ShapeBatch CreateWithSamePipelines(in ShapeBatchOptions options)
+    {
+        var created = GetWithPipelines(options).CreateWithSamePipelines(options);
+        Assert.False(created.IsError, Utf8Strings.ToString(created.Error));
+        return created.Value;
+    }
+
     public void Shutdown()
     {
-        _shapes.Destroy();
-        _srgbShapes.Destroy();
-        _multisampledShapes.Destroy();
+        foreach (var batch in _batches.Values)
+        {
+            batch.Destroy();
+        }
+
+        _batches.Clear();
         Gpu.Shutdown();
     }
 
@@ -88,5 +93,22 @@ internal sealed class SharedShapeBatch : IDisposable
         var created = ShapeBatch.Create(options);
         Assert.False(created.IsError, Utf8Strings.ToString(created.Error));
         return created.Value;
+    }
+
+    private ShapeBatch GetWithPipelines(in ShapeBatchOptions options)
+    {
+        var pipelineOptions = WithoutLimits(options);
+        if (!_batches.TryGetValue(pipelineOptions, out var batch))
+        {
+            batch = Create(pipelineOptions);
+            if (pipelineOptions.DepthCompare == GpuCompare.None)
+            {
+                MakeLayerTextures(ref batch);
+            }
+
+            _batches.Add(pipelineOptions, batch);
+        }
+
+        return batch;
     }
 }
