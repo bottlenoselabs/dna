@@ -19,6 +19,10 @@ assets/
 - **`assets/cooked`** has what Assetyard makes from them. Each file keeps its path. Two files that cook into the same one, such as `grass.png` and `grass.texture`, are an error.
 - **Shaders** are `.slang` files, and cook into `.shader` files, in a folder for each [graphics API](08-gpu.md#where-it-runs). A game leaves that folder out of the path. See [Shaders](08-gpu.md#shaders).
 - **Images** are `.png` files, and cook into `.texture` files, which [`GpuTexture.ReadFromFile`](08-gpu.md#textures) reads. One that's interlaced, or has 16 bits for each part of a color, doesn't cook.
+- **Models** are `.glb` files, which Blender exports, and cook into `.model3d` files:
+  - The meshes of its scene become one, with a color from each material. In Blender, its front faces -Y.
+  - It has at most 65,535 vertices and 262,140 triangles.
+  - One with images, a skeleton, animations, shape keys, or materials that glow or are see-through doesn't cook.
 - **Sounds** are `.wav` files, or `.sound.json` files that describe a sound, and cook into `.sound` files. A `.wav` cooks only if it's mono or stereo, with 48,000 samples a second of 16 bits each. See [Sounds](17-sounds.md).
 - **Music** is `.music.json` files, and cooks into `.music` files. See [Describing music](17-sounds.md#describing-music).
 - **Fonts** are TrueType files, `.ttf`, each with a `.font.json` file of the same name beside it. It lists the characters to cook, such as `{"characters": "ABC abc 123"}`, and the font has every one of them. The two cook into one `.font` file.

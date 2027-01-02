@@ -1,6 +1,8 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
+using System.Runtime.InteropServices;
+
 namespace bottlenoselabs.Assetyard.Tests;
 
 public sealed class CookerTests : IDisposable
@@ -394,6 +396,33 @@ public sealed class CookerTests : IDisposable
     {
         var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
         File.WriteAllText(Path.Combine(rawFolder, "shot.wav"), "Not a sound.");
+
+        Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
+    }
+
+    [Fact]
+    public void WhenAModelIsCooked_ThenItHasItsSizeItsBoundsItsVerticesAndItsIndexes()
+    {
+        var modelsFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw", "models")).FullName;
+        File.WriteAllBytes(Path.Combine(modelsFolder, "leaf.glb"), GlbWriter.Write(GlbWriter.Triangle, GlbWriter.TriangleData));
+        var cookedFolder = Path.Combine(_folder.FullName, "Game", "assets", "cooked", "models");
+
+        Assert.Equal(CommandLine.Success, Cooker.Cook(CreateOptions()));
+
+        Assert.Equal(["leaf.model3d"], Directory.EnumerateFiles(cookedFolder).Select(Path.GetFileName));
+        var cooked = File.ReadAllBytes(Path.Combine(cookedFolder, "leaf.model3d"));
+        Assert.Equal([ModelCooker.CookedVersion, 3, 3], MemoryMarshal.Cast<byte, int>(cooked.AsSpan(0, 12)).ToArray());
+        Assert.Equal([-7, 2, -10, -1, 8, -3], MemoryMarshal.Cast<byte, float>(cooked.AsSpan(12, 24)).ToArray());
+        var vertices = MemoryMarshal.Cast<byte, float>(cooked.AsSpan(ModelCooker.HeaderSize, 3 * ModelCooker.VertexSize));
+        Assert.Equal([-4, 5, -6, 0, 1, 0, 0.5f, 0.25f, 1], vertices.Slice(9, 9).ToArray());
+        Assert.Equal([0, 1, 2], MemoryMarshal.Cast<byte, ushort>(cooked.AsSpan(ModelCooker.HeaderSize + (3 * ModelCooker.VertexSize))).ToArray());
+    }
+
+    [Fact]
+    public void GivenAModelThatCannotBeRead_WhenItIsCooked_ThenTheCookFails()
+    {
+        var rawFolder = _folder.CreateSubdirectory(Path.Combine("Game", "assets", "raw")).FullName;
+        File.WriteAllText(Path.Combine(rawFolder, "leaf.glb"), "Not a model.");
 
         Assert.Equal(CommandLine.Failure, Cooker.Cook(CreateOptions()));
     }
