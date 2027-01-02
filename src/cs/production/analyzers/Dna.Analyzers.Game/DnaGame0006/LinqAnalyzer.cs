@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0006;
+namespace bottlenoselabs.Dna.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LinqAnalyzer : DiagnosticAnalyzer

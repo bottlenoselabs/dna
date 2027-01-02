@@ -5,7 +5,7 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0024;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal sealed class DrawFunction
 {

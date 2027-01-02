@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0012;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal sealed class LargeCopies(ImmutableHashSet<ITypeSymbol> allowedTypes)
 {

@@ -4,7 +4,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Operations;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0020;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal sealed class EndedRefs(Dictionary<ISymbol, RefFunction> functions, PlaceFinder places)
 {

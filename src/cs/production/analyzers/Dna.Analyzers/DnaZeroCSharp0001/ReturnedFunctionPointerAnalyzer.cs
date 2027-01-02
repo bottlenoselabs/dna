@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaZeroCSharp0001;
+namespace bottlenoselabs.Dna.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ReturnedFunctionPointerAnalyzer : DiagnosticAnalyzer
