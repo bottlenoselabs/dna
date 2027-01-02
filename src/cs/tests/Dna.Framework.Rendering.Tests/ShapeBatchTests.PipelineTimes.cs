@@ -78,14 +78,28 @@ public sealed partial class ShapeBatchTests
                 _shapes.AddRectangle(default, Middle, size, 0, filled);
                 break;
             case 1:
-                var gradient = _shapes.AddGradient(new ShapeGradientOptions { End = Vector2.UnitX, StartColor = BlackColor, EndColor = WhiteColor });
+                var gradientOptions = new ShapeGradientOptions
+                {
+                    End = Vector2.UnitX,
+                    StartColor = BlackColor,
+                    EndColor = WhiteColor
+                };
+                var gradient = _shapes.AddGradient(gradientOptions);
                 _shapes.AddRectangle(default, Middle, size, 0, filled with { Gradient = gradient });
                 break;
             case 2:
             case 3:
             case 4:
-                var start = new ShapePathPoint { Position = Middle, Width = 4 };
-                var end = new ShapePathPoint { Position = Middle + new Vector2(8, 0), Width = kind == 3 ? 6 : 4 };
+                var start = new ShapePathPoint
+                {
+                    Position = Middle,
+                    Width = 4
+                };
+                var end = new ShapePathPoint
+                {
+                    Position = Middle + new Vector2(8, 0),
+                    Width = kind == 3 ? 6 : 4
+                };
                 var options = kind == 4 ? CreateDashed(3, 1, ShapeCap.Flat) with { Clip = clip } : filled;
                 _shapes.AddPath(default, [start, end], default, options);
                 break;
