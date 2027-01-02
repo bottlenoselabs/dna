@@ -190,6 +190,7 @@ public partial struct ShapeBatch
             memoryCpu,
             memoryGpu);
         var draws = CreateDraws(
+            _pipelines.AsSpan(),
             ref values,
             0,
             _shapes.Count,
@@ -434,6 +435,7 @@ public partial struct ShapeBatch
     }
 
     private readonly ArrayFrozen<ShapeDraw> CreateDraws(
+        ReadOnlySpan<GpuRenderPipeline> pipelines,
         ref ShapeArguments values,
         int first,
         int last,
@@ -454,7 +456,7 @@ public partial struct ShapeBatch
             var end = GetEndOfSamePipeline(values.FirstShape, last);
             draw = CreateDraw(
                 memoryGpu,
-                _pipelines[GetPipelineIndex(values.FirstShape)],
+                pipelines[GetPipelineIndex(values.FirstShape)],
                 values,
                 end - values.FirstShape);
             values.FirstShape = GetNext(end - 1);

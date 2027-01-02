@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public partial struct ShapeBatch
 {
     private const int PipelineCount = (int)ShapePipeline.Layer + 1;
+    private const int PipelineCountWithClipped = 2 * PipelineCount;
 
     private static StringSpan GetVertexEntryPoint(ShapePipeline pipeline)
     {
@@ -73,17 +74,21 @@ public partial struct ShapeBatch
         bool isForUi,
         in ShapeBatchOptions options)
     {
-        var count = isForUi ? 1 : 2 * PipelineCount;
+        var hasLayerPipelines = options.IsMultisampled && options.DepthCompare == GpuCompare.None;
+        var countForShapes = hasLayerPipelines ? 2 * PipelineCountWithClipped : PipelineCountWithClipped;
+        var count = isForUi ? 1 : countForShapes;
         _pipelines = ArrayBounded.Create<GpuRenderPipeline>(Memory.Allocator, count);
         for (var index = 0; index < count; index++)
         {
             var pipeline = (ShapePipeline)(index % PipelineCount);
-            var fragmentEntryPoint = index < PipelineCount ? GetFragmentEntryPoint(pipeline) : GetClippedFragmentEntryPoint(pipeline);
+            var isClipped = index % PipelineCountWithClipped >= PipelineCount;
+            var fragmentEntryPoint = isClipped ? GetClippedFragmentEntryPoint(pipeline) : GetFragmentEntryPoint(pipeline);
+            var pipelineOptions = options with { IsMultisampled = options.IsMultisampled && index < PipelineCountWithClipped };
             var created = CreatePipeline(
                 shader,
                 GetVertexEntryPoint(pipeline),
                 isForUi ? "uiFragmentMain"u8 : fragmentEntryPoint,
-                options);
+                pipelineOptions);
             if (created.IsError)
             {
                 return created.Error;

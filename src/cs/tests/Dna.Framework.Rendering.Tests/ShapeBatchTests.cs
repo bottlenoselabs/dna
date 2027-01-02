@@ -813,8 +813,13 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             MaximumGradientStopCount = options.MaximumGradientStopCount,
             MaximumLayerCount = options.MaximumLayerCount
         };
-        var optionsWithoutFormat = options with { ColorFormat = default };
-        _isBatchShared = optionsWithoutFormat.Equals(default(ShapeBatchOptions));
+        var isSrgbAndMultisampled = options.ColorFormat == GpuPixelFormat.Rgba8Srgb && options.IsMultisampled;
+        var otherOptions = options with
+        {
+            ColorFormat = default,
+            IsMultisampled = false
+        };
+        _isBatchShared = !isSrgbAndMultisampled && otherOptions.Equals(default(ShapeBatchOptions));
         _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Create(batchOptions);
     }
 

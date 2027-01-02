@@ -16,4 +16,28 @@ public sealed partial class ShapeBatchTests
         Assert.Equal(7, CountDrawnFromTheLeft(pixels));
         Assert.Empty(LogMessages.Messages);
     }
+
+    [Fact]
+    public void GivenAMultisampledBatch_WhenLayersAreInsideEachOther_ThenEachOneFadesTheOnesInsideIt()
+    {
+        InitializeOrSkip(new ShapeBatchOptions { IsMultisampled = true });
+        var layerClip = _shapes.AddClip(default, new Vector2(32), new Vector2(32), default);
+        var circleClip = _shapes.AddClip(default, new Vector2(56, 32), new Vector2(32), default);
+        _shapes.BeginLayer(Half);
+        _shapes.AddRectangle(default, new Vector2(20, 32), new Vector2(8), 0, Filled);
+        _shapes.BeginLayer(Half, new ShapeLayerOptions { Clip = layerClip });
+        _shapes.AddCircle(default, new Vector2(44, 32), 8, Filled with { Clip = circleClip });
+        _shapes.EndLayer();
+        _shapes.EndLayer();
+        _shapes.AddRectangle(default, new Vector2(32, 8), new Vector2(8), 0, Filled);
+
+        var pixels = DrawAndRead();
+
+        Assert.Equal(Half, GetCoverage(GetPixel(pixels, 20, 32)), 0.01f);
+        Assert.Equal(Half * Half, GetCoverage(GetPixel(pixels, 44, 32)), 0.01f);
+        Assert.Equal(Black, GetPixel(pixels, 32, 8));
+        Assert.Equal(White, GetPixel(pixels, 38, 32));
+        Assert.Equal(White, GetPixel(pixels, 50, 32));
+        Assert.Empty(LogMessages.Messages);
+    }
 }
