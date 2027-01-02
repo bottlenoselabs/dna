@@ -9,4 +9,6 @@ public readonly struct ShapeLayerOptions
     public ShapeClip Clip { get; init; }
 
     public float BlurPixels { get; init; }
+
+    public bool IsAdded { get; init; }
 }

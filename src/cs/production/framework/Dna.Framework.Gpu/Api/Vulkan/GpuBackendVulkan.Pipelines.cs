@@ -176,8 +176,9 @@ internal static partial class GpuBackendVulkan
             if (options.Blend != GpuBlend.None)
             {
                 var destinationFactor = options.Blend == GpuBlend.Add ? BlendFactorOne : BlendFactorOneMinusSourceAlpha;
+                var sourceFactor = options.Blend == GpuBlend.Premultiplied ? BlendFactorOne : BlendFactorSourceAlpha;
                 blendAttachment.BlendEnable = 1;
-                blendAttachment.SourceColorBlendFactor = BlendFactorSourceAlpha;
+                blendAttachment.SourceColorBlendFactor = sourceFactor;
                 blendAttachment.DestinationColorBlendFactor = destinationFactor;
                 blendAttachment.SourceAlphaBlendFactor = BlendFactorOne;
                 blendAttachment.DestinationAlphaBlendFactor = destinationFactor;

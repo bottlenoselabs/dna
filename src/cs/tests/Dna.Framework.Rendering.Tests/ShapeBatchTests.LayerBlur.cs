@@ -160,12 +160,23 @@ public sealed partial class ShapeBatchTests
         Assert.InRange(right - left, 1u, 24u);
     }
 
-    [Fact]
-    public void WhenALayerIsBlurred_ThenDitheringHidesItsBands()
+    [Theory]
+    [InlineData(false, 255, 0)]
+    [InlineData(true, 0, 255)]
+    public void WhenALayerIsBlurred_ThenDitheringHidesItsBands(
+        bool isAdded,
+        byte shadeBehind,
+        byte shade)
     {
         InitializeOrSkip(default);
-        _shapes.BeginLayer(1, new ShapeLayerOptions { BlurPixels = 20 });
-        _shapes.AddRectangle(default, new Vector2(0, 32), new Vector2(Size, 8 * Size), 0, Filled);
+        FillImageWith(new Color(shadeBehind, shadeBehind, shadeBehind));
+        var options = new ShapeLayerOptions
+        {
+            BlurPixels = 20,
+            IsAdded = isAdded
+        };
+        _shapes.BeginLayer(1, options);
+        _shapes.AddRectangle(default, new Vector2(0, 32), new Vector2(Size, 8 * Size), 0, new ShapeOptions { Color = new Color(shade, shade, shade) });
         _shapes.EndLayer();
 
         var pixels = DrawAndRead();

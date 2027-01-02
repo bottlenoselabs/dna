@@ -8,5 +8,6 @@ public enum GpuBlend
 {
     None,
     Alpha,
-    Add
+    Add,
+    Premultiplied
 }

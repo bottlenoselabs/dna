@@ -808,6 +808,31 @@ public sealed partial class ShapeBatchTests
         Submit(commands);
     }
 
+    [Theory]
+    [InlineData(GpuPixelFormat.Rgba8Unorm)]
+    [InlineData(GpuPixelFormat.Rgba8Srgb)]
+    public void GivenASoftShape_WhenItIsInALayer_ThenItsEdgeIsAsBrightAsWithoutIt(GpuPixelFormat format)
+    {
+        InitializeOrSkip(new ShapeBatchOptions { ColorFormat = format });
+        var dark = new Color(22, 24, 29);
+        var soft = new ShapeOptions
+        {
+            Color = new Color(255, 180, 84),
+            EdgePixels = 16
+        };
+        FillImageWith(dark);
+        _shapes.AddCircle(default, Middle, 20, soft);
+        var expected = DrawAndRead();
+        FillImageWith(dark);
+        _shapes.BeginLayer(0.9999f);
+        _shapes.AddCircle(default, Middle, 20, soft);
+        _shapes.EndLayer();
+
+        var pixels = DrawAndRead();
+
+        Assert.InRange(GetLargestDifference(pixels, expected), 0, 2);
+    }
+
     private static Matrix4x4 CreateTurnedPlane(float aroundX, float aroundY)
     {
         var middleToOrigin = Matrix4x4.CreateTranslation(-Middle.X, -Middle.Y, 0);

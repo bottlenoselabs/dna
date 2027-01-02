@@ -801,6 +801,11 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _shapes = _isBatchShared ? SharedShapeBatch.Instance.GetEmpty(batchOptions) : SharedShapeBatch.Instance.CreateWithSamePipelines(batchOptions);
     }
 
+    private void FillImageWith(Color color)
+    {
+        _shapes.AddRectangle(default, Middle, new Vector2(4 * Size), 0, new ShapeOptions { Color = color });
+    }
+
     private void AddOneForEachPipeline(float y)
     {
         var gradientOptions = new ShapeGradientOptions

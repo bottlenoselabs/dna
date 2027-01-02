@@ -48,8 +48,8 @@ internal static class DrawKey
         var blendFromFar = blend switch
         {
             GpuBlend.None => 0UL,
-            GpuBlend.Alpha => 1UL,
-            _ => 2UL
+            GpuBlend.Add => 2UL,
+            _ => 1UL
         };
         return (((depthFromFar << BlendBitCount) | blendFromFar) << EntityBitCount) | (uint)entitySlot;
     }

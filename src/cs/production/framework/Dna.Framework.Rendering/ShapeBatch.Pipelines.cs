@@ -55,6 +55,7 @@ public partial struct ShapeBatch
         GpuShader shader,
         StringSpan vertexEntryPoint,
         StringSpan fragmentEntryPoint,
+        GpuBlend blend,
         in ShapeBatchOptions options)
     {
         var pipelineOptions = new GpuRenderPipelineOptions
@@ -65,7 +66,7 @@ public partial struct ShapeBatch
             ColorFormat = options.ColorFormat,
             IsMultisampled = options.IsMultisampled,
             DepthCompare = options.DepthCompare,
-            Blend = GpuBlend.Alpha
+            Blend = blend
         };
         return Gpu.CreateRenderPipeline(pipelineOptions);
     }
@@ -90,6 +91,7 @@ public partial struct ShapeBatch
                 shader,
                 GetVertexEntryPoint(pipeline),
                 isForUi ? "uiFragmentMain"u8 : fragmentEntryPoint,
+                pipeline == ShapePipeline.Layer ? GpuBlend.Premultiplied : GpuBlend.Alpha,
                 pipelineOptions);
             if (created.IsError)
             {
