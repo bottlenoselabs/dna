@@ -413,6 +413,7 @@ drawer.Draw(commands);
   - The lengths change to fit, so that without an `Offset` the line starts and ends with a whole dash. `ShapeDashFit.Exact` keeps them as they are, except on a closed path, a whole circle or a border.
 - **`Blur`** makes a rectangle, circle, ellipse or line soft, with its border. It's the blur's standard deviation in the plane's units, and reaches about three times as far past the shape's edge. It can't have a `Dash` too.
   - For a shadow or a glow, add a blurred copy of the shape before the shape itself.
+  - Any other shape can be blurred in a layer.
 - **`EdgePixels`** is how many pixels an edge fades over, half of them inside the shape. Without it, that's one. A tiny one, such as 0.01, makes a hard edge. A `ShapeClipOptions` has it too, and a shape with a `Blur` can't.
 - **`Clip`** leaves out what's outside a rectangle. `AddClip` takes its center, its size and a `ShapeClipOptions`, and returns what a shape's `Clip` takes. Many shapes can have the same one.
   - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
@@ -442,8 +443,10 @@ drawer.Draw(commands);
 
   - Call the drawer's `DrawLayers` before `BeginRenderPass`, and its `Draw` in the render pass.
   - A layer can be in another one, and `ShapeLayerOptions` gives it a `Clip`.
+  - `BlurPixels` blurs the whole layer. It's the blur's standard deviation in pixels, and 256 at most. The layer's `Clip` cuts what's blurred.
+  - For frosted glass, add what's behind a panel again in a blurred layer, with the panel as its `Clip`.
   - All layers that are equally deep can together be as large as two images at most. What doesn't fit is left out.
-  - A batch with layers can't have a `DepthCompare`, and has one drawer for each render pass. End that pass before the next drawer's `DrawLayers`, and give both the same `imageSize`.
+  - A batch with layers can't have a `DepthCompare`, and has one drawer for each render pass. End that pass before the next drawer's `DrawLayers`.
 - **`ShapeBounds`** is the rectangle on its plane that a shape is in. `ShapeBounds.CreateCircle` takes what `AddCircle` does, without the plane, and the other shapes have one too. `Overlaps` says whether a shape is in another rectangle, such as the part of the plane that the camera sees.
   - The smooth edge and a width in pixels aren't in it, because the plane's units don't say how large a pixel is.
 - **A see-through path** is darker where it crosses itself, but an opaque path in a see-through layer isn't. The soft edges of any path are darker there too.

@@ -17,25 +17,25 @@ public readonly struct ShapeFrameDrawer
             return;
         }
 
-        var level = 0;
+        var passIndex = 0;
         foreach (ref var draw in LayerDraws.AsSpan())
         {
-            if (draw.Level != level)
+            if (draw.PassIndex != passIndex)
             {
-                if (level != 0)
+                if (passIndex != 0)
                 {
                     commands.EndRenderPass();
                 }
 
                 commands.BeginRenderPass(new GpuRenderPass { ColorTarget = draw.Target });
-                level = draw.Level;
+                passIndex = draw.PassIndex;
             }
 
             draw.Draw(commands);
             draw.IsDrawn = true;
         }
 
-        if (level != 0)
+        if (passIndex != 0)
         {
             commands.EndRenderPass();
         }

@@ -18,6 +18,8 @@ public readonly struct MemoryAllocatorLinearGpu
 
     public static long DefaultBytes => (TargetPlatform.IsBrowser ? 2 : 4) * Megabyte;
 
+    internal long RecordingId => new GpuCommands(_commandPoolHandle).State.RecordingId;
+
     public GpuArray<T> CreateArray<T>(int count)
         where T : unmanaged
     {

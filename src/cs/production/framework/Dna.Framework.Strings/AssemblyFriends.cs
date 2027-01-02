@@ -3,6 +3,7 @@
 
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.App")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Collections")]
+[assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Entities")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Errors")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Files")]
 [assembly: InternalsVisibleTo("bottlenoselabs.Dna.Framework.Gpu")]

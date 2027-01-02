@@ -22,6 +22,7 @@ internal ref struct AppCommandLine
     public StringSpan ImageFolder;
     public bool HasImageInterval;
     public long ImageInterval;
+    public StringSpan WorldFile;
     public MultiplayerMatchOptions Match;
     public StringSpan UnknownArgument;
 
@@ -100,7 +101,8 @@ internal ref struct AppCommandLine
             var isReplayInput = name.SequenceEqual("--replay-input"u8);
             var isImageFolder = name.SequenceEqual("--image-folder"u8);
             var isImageInterval = name.SequenceEqual("--image-interval"u8);
-            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isWorkerThreadCount && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval)
+            var isWorldFile = name.SequenceEqual("--world-file"u8);
+            if (!isJoin && !isNetworkDelay && !isFrameCount && !isFrameTime && !isWorkerThreadCount && !isRecordInput && !isReplayInput && !isImageFolder && !isImageInterval && !isWorldFile)
             {
                 if (commandLine.UnknownArgument.IsEmpty)
                 {
@@ -129,6 +131,16 @@ internal ref struct AppCommandLine
             if (isImageFolder && value.IsEmpty)
             {
                 return new Error(ErrorCode.NotParsed, "The command line's --image-folder needs a folder, such as --image-folder images."u8);
+            }
+
+            if (isWorldFile && value.IsEmpty)
+            {
+                return new Error(ErrorCode.NotParsed, "The command line's --world-file needs a file, such as --world-file world.txt."u8);
+            }
+
+            if (isWorldFile)
+            {
+                commandLine.WorldFile = value;
             }
 
             if (isImageFolder)

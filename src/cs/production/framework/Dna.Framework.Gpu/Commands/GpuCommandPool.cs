@@ -45,6 +45,7 @@ public readonly struct GpuCommandPool
     internal GpuCommands Begin(bool isTimed)
     {
         ref var state = ref State;
+        state.RecordingId = Gpu.CreateRecordingId();
         state.IsTimed = isTimed && GpuBackend.HasTimes;
         GpuBackend.BeginCommands(ref state);
         return new GpuCommands(_handle);

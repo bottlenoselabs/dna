@@ -277,3 +277,25 @@ frame.End();
 - When the game isn't recording or replaying, `AddToStateHash` does nothing, so it costs almost nothing to leave in.
 
 A recording replays in the game built with .NET or with Zero C#, and on another computer, when the game's math gives the same bits there. Use [`Maths`](04-maths.md), and DNA's vectors, quaternions and matrices, not `MathF`, `Math` or `System.Numerics`.
+
+### Finding what differs
+
+`--world-file`, or `AppOptions.Automation.WorldFile`, writes the state of each [world](12-entities.md) to a text file after the last frame. That's the frame that differs, if the replay stops there. To compare it, replay the version that played the same to that frame:
+
+```bash
+./MyGame --replay-input input.txt --world-file new.txt
+./MyOldGame --replay-input input.txt --frame-count 812 --world-file old.txt
+diff old.txt new.txt
+```
+
+Each line starts with what it's about, such as an entity's number and its component:
+
+```text
+#12 Grazer 5f1d3a0c9b2e7d48
+#12 Grazer.Hunger 0.4173261
+```
+
+- **A component's first line has the hash of its state.** If only that line differs, what differs is a private field, or a value that the file doesn't show in full, such as an array.
+- **What's marked `[NotState]` is left out,** and so are properties that are calculated.
+- **It works without a replay too,** with `--frame-count`.
+- **If the file can't be written,** `App.Run` returns 1.

@@ -7,21 +7,38 @@ namespace bottlenoselabs.Dna.Framework;
 [AllowCopy]
 public readonly struct EntityFields
 {
+    private const int MaximumNumberLength = 64;
+
     private readonly StringBounded _text;
     private readonly delegate*<EntityFieldCall, StringSpan, StringSpan, nint, bool> _call;
 
-    private EntityFields(StringBounded text, delegate*<EntityFieldCall, StringSpan, StringSpan, nint, bool> call)
+    private EntityFields(
+        StringBounded text,
+        delegate*<EntityFieldCall, StringSpan, StringSpan, nint, bool> call,
+        bool isStateOnly)
     {
         _text = text;
         _call = call;
+        IsStateOnly = isStateOnly;
     }
+
+    public bool IsStateOnly { get; }
 
     public static EntityFields Create<TEditor>(StringBounded text)
         where TEditor : unmanaged, IEntityFieldEditor
     {
         unsafe
         {
-            return new EntityFields(text, &Call<TEditor>);
+            return new EntityFields(text, &Call<TEditor>, false);
+        }
+    }
+
+    internal static EntityFields CreateStateOnly<TEditor>(StringBounded text)
+        where TEditor : unmanaged, IEntityFieldEditor
+    {
+        unsafe
+        {
+            return new EntityFields(text, &Call<TEditor>, true);
         }
     }
 
@@ -78,6 +95,12 @@ public readonly struct EntityFields
         StringSpan name,
         in StringFormatValue value)
     {
+        if (IsStateOnly && value.TryGetFloat(out var number))
+        {
+            ShowNumbers(name, [number]);
+            return;
+        }
+
         _text.Clear();
         _ = _text.Append(value);
         ShowText(name, _text);
@@ -87,50 +110,35 @@ public readonly struct EntityFields
         StringSpan name,
         Vector2 value)
     {
-        _text.Clear();
-        _ = _text.AppendFormat("{0:F2}, {1:F2}"u8, value.X, value.Y);
-        ShowText(name, _text);
+        ShowNumbers(name, [value.X, value.Y]);
     }
 
     public void Show(
         StringSpan name,
         Vector3 value)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(
-            "{0:F2}, {1:F2}, {2:F2}"u8,
-            value.X,
-            value.Y,
-            value.Z);
-        ShowText(name, _text);
+        ShowNumbers(name, [value.X, value.Y, value.Z]);
     }
 
     public void Show(
         StringSpan name,
         in Vector4 value)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(
-            "{0:F2}, {1:F2}, {2:F2}, {3:F2}"u8,
-            value.X,
-            value.Y,
-            value.Z,
-            value.W);
-        ShowText(name, _text);
+        ShowNumbers(name, [value.X, value.Y, value.Z, value.W]);
     }
 
     public void Show(
         StringSpan name,
         in Quaternion value)
     {
-        _text.Clear();
-        _ = _text.AppendFormat(
-            "{0:F2}, {1:F2}, {2:F2}, {3:F2}"u8,
-            value.X,
-            value.Y,
-            value.Z,
-            value.W);
-        ShowText(name, _text);
+        ShowNumbers(name, [value.X, value.Y, value.Z, value.W]);
+    }
+
+    public void Show(
+        StringSpan name,
+        in Matrix3x2 value)
+    {
+        ShowNumbers(name, [value.M11, value.M12, value.M21, value.M22, value.M31, value.M32]);
     }
 
     public void Show(
@@ -164,6 +172,43 @@ public readonly struct EntityFields
         {
             _ = text.Append(", destroyed"u8);
         }
+    }
+
+    internal static void WriteExact(StringBounded text, ReadOnlySpan<float> values)
+    {
+        Span<byte> number = stackalloc byte[MaximumNumberLength];
+        for (var i = 0; i < values.Length; i++)
+        {
+            var value = values[i];
+            var length = Strings.WriteFloat(value, number, out _);
+            _ = text.Append(i == 0 ? default : ", "u8);
+            _ = text.Append(value == 0 && float.IsNegative(value) ? "-"u8 : default);
+            _ = text.Append(number[..length]);
+        }
+    }
+
+    private static void WriteRounded(StringBounded text, ReadOnlySpan<float> values)
+    {
+        for (var i = 0; i < values.Length; i++)
+        {
+            _ = text.Append(i == 0 ? default : ", "u8);
+            _ = text.Append(values[i], "F2"u8);
+        }
+    }
+
+    private void ShowNumbers(StringSpan name, ReadOnlySpan<float> values)
+    {
+        _text.Clear();
+        if (IsStateOnly)
+        {
+            WriteExact(_text, values);
+        }
+        else
+        {
+            WriteRounded(_text, values);
+        }
+
+        ShowText(name, _text);
     }
 
     private bool Edit<T>(

@@ -181,6 +181,7 @@ public partial struct ShapeBatch
         MemoryAllocatorLinearGpu memoryGpu)
     {
         CloseLayers();
+        _layerTextures.StartRecording(memoryGpu.RecordingId);
         var layerOrder = PlaceLayers(worldToClip, imageSize, memoryCpu);
         var all = new ShapeRun { Count = _shapes.Count };
         var isWritten = TryWrite(
@@ -450,6 +451,7 @@ public partial struct ShapeBatch
             WorldToClipRow3 = new Vector4(worldToClip.M31, worldToClip.M32, worldToClip.M33, worldToClip.M34),
             WorldToClipRow4 = new Vector4(worldToClip.M41, worldToClip.M42, worldToClip.M43, worldToClip.M44),
             LayerToImage = new Vector4(1, 1, 0, 0),
+            Sampler = _layerTextures.SamplerId,
             ClipTexture = clipTexture.IsAlive ? clipTexture.GpuId : 0,
             ImageSize = imageSize,
             ConvertsToLinear = GpuPixelFormatFunctions.TakesLinearColors(_colorFormat) ? 1 : 0

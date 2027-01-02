@@ -121,6 +121,11 @@ public static class Gpu
         GpuBackend.WaitIdle();
     }
 
+    internal static long CreateRecordingId()
+    {
+        return Interlocked.Increment(ref State.RecordingCount);
+    }
+
     public static Result<GpuHeap> CreateHeap(long size)
     {
         var state = new GpuHeapState { Size = size };

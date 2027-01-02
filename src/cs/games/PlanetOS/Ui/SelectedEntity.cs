@@ -8,7 +8,7 @@ internal static class SelectedEntity
     private const int CornerCount = 4;
     private const float FarthestFromAnimal = 4;
     private const float AboveGround = 0.002f;
-    private const float GrazerHalfWidth = 0.005f;
+    private const float GrazerHalfWidth = 0.0075f;
     private const float HunterHalfWidth = 0.008f;
 
     public static void Show(

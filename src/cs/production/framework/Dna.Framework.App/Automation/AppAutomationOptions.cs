@@ -22,5 +22,7 @@ public readonly ref struct AppAutomationOptions
 
     public long ImageInterval { get; init; }
 
+    public StringSpan WorldFile { get; init; }
+
     public bool AreBudgetsHard { get; init; }
 }

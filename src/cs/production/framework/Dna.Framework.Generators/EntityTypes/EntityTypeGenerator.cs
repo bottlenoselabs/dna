@@ -60,6 +60,7 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
         FrameworkNamespace + ".Vector3",
         FrameworkNamespace + ".Vector4",
         FrameworkNamespace + ".Quaternion",
+        FrameworkNamespace + ".Matrix3x2",
         FrameworkNamespace + ".Entity"
     ];
 
@@ -211,6 +212,12 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                 continue;
             }
 
+            var isState = IsState(member);
+            if (!isState)
+            {
+                _ = source.Append(Indent).Append("if (!fields.IsStateOnly)\n").Append(Indent).Append("{\n");
+            }
+
             switch (member)
             {
                 case IFieldSymbol { IsConst: false } field:
@@ -231,9 +238,21 @@ public sealed class EntityTypeGenerator : IIncrementalGenerator
                         GetPropertyAccess(property, compilation));
                     break;
             }
+
+            if (!isState)
+            {
+                _ = source.Append(Indent).Append("}\n");
+            }
         }
 
         return source.ToString();
+    }
+
+    private static bool IsState(ISymbol member)
+    {
+        var field = member as IFieldSymbol
+            ?? member.ContainingType.GetMembers().OfType<IFieldSymbol>().FirstOrDefault(x => SymbolEqualityComparer.Default.Equals(x.AssociatedSymbol, member));
+        return field != null && !StateLayoutBuilder.IsMarked(field);
     }
 
     private static FieldAccess GetPropertyAccess(IPropertySymbol property, Compilation compilation)

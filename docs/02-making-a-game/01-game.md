@@ -197,6 +197,7 @@ Every game also reads them from its command line, so a test, CI or a tool can ru
 - `--frame-time` is each frame's time in seconds, as `FrameTime`.
 - `--record-input` and `--replay-input` [record or replay the input](02-input.md#recording-and-replaying), in a file.
 - `--image-folder` and `--image-interval` [write images of the frames](#images-of-the-frames).
+- `--world-file` [writes the values in the game's worlds](02-input.md#finding-what-differs) after the last frame.
 - `--worker-thread-count` is the number of [workers](11-workers.md), as `WorkerThreadCount` in `AppOptions.Jobs`. With 0, parallel systems and jobs run on the game's thread, when it waits for them.
 - `--hard-budgets` makes the profiler's [budgets hard](15-profiler.md#hard-budgets), as `AreBudgetsHard`.
 - `--host` and `--join` [play with others](19-multiplayer.md#hosting-and-joining), in a game that has multiplayer.
