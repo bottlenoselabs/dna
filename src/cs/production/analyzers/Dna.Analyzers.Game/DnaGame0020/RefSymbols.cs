@@ -3,7 +3,7 @@
 
 using Microsoft.CodeAnalysis;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaGame0020;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal static class RefSymbols
 {

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaReadability0003;
+namespace bottlenoselabs.Dna.Analyzers;
 
 internal static class MovableObjects
 {

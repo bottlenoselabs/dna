@@ -2,10 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Collections.Immutable;
-using bottlenoselabs.Dna.Analyzers.DnaTesting0001;
 using Microsoft.CodeAnalysis;
 
-namespace bottlenoselabs.Dna.Analyzers.Tests.DnaTesting0001;
+namespace bottlenoselabs.Dna.Analyzers.Tests;
 
 public sealed class TestNameAnalyzerTests
 {

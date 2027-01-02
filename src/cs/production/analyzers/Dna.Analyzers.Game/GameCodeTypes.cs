@@ -1,13 +1,6 @@
 // Copyright (c) Bottlenose Labs Inc. (https://github.com/bottlenoselabs). All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
-using bottlenoselabs.Dna.Analyzers.DnaGame0002;
-using bottlenoselabs.Dna.Analyzers.DnaGame0003;
-using bottlenoselabs.Dna.Analyzers.DnaGame0004;
-using bottlenoselabs.Dna.Analyzers.DnaGame0005;
-using bottlenoselabs.Dna.Analyzers.DnaGame0007;
-using bottlenoselabs.Dna.Analyzers.DnaGame0009;
-using bottlenoselabs.Dna.Analyzers.DnaGame0017;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;

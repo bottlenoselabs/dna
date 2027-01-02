@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaReadability0002;
+namespace bottlenoselabs.Dna.Analyzers;
 
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(MemberLinesCodeFixProvider))]
 [Shared]

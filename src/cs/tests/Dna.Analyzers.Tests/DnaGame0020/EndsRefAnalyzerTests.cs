@@ -2,11 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the Git repository root directory for full license information.
 
 using System.Collections.Immutable;
-using bottlenoselabs.Dna.Analyzers.DnaGame0020;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace bottlenoselabs.Dna.Analyzers.Tests.DnaGame0020;
+namespace bottlenoselabs.Dna.Analyzers.Tests;
 
 public sealed class EndsRefAnalyzerTests
 {

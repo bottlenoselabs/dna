@@ -104,7 +104,7 @@ How people and AI tools work on DNA.
 
 ## Code
 
-- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. DNA Framework's projects have one namespace together, and so do the `Dna.Native` ones; elsewhere each folder is one, never named like a type, such as `Checks`. A project of DNA Framework with more than about 15 files has a folder for each thing it's about, of three files or more, with its main type at the top.
+- **CODE-1. One type per file.** A large static class is split by part, such as `StudioUi.Widgets.cs`. A project has one namespace, and its folders have none of their own. DNA Framework's projects share one, and so do the `Dna.Native` ones and the analyzers. A project with more than about 15 files has a folder for each thing it's about, of three files or more, with its main type at the top.
 
 - **CODE-2. No comments,** not even XML documentation. Name things for what they are, and say why in the pull request. Only the license header and comments that tools read are allowed.
 
@@ -120,7 +120,7 @@ How people and AI tools work on DNA.
 
 - **CODE-8. Memory is DNA's.** Use DNA's [collections](../02-making-a-game/05-collections.md) and allocators. A static field is at most 64 bytes, because Zero C# once miscompiled a large one. A project with a plugin or a system has none that can change, because the game and each build of a library have their own ([`DnaGame0018` and `DnaGame0019`](03-compiler-rules.md#game-code-rules)).
 
-- **CODE-9. A game's layout.** A folder for each kind, in one namespace: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, `Screen/` for what draws the game, such as its image and camera, and `Ui/` for what the player reads and clicks, such as its windows and menus. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
+- **CODE-9. A game's layout.** A folder for each kind: `Components/`, with the structs they hold, `Systems/`, `Functions/` for static functions, `Screen/` for what draws the game, such as its image and camera, and `Ui/` for what the player reads and clicks, such as its windows and menus. Types don't carry the game's name: `Grazer`, not `PlanetOSGrazer`.
 
 - **CODE-10. Zero C#'s stand-ins match .NET.** What `build/ZeroCSharp` adds has .NET's names and shape. Whether something missing gets a stand-in is decided with the maintainer.
 

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
-namespace bottlenoselabs.Dna.Analyzers.DnaReadability0004;
+namespace bottlenoselabs.Dna.Analyzers;
 
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LoopCallsAnalyzer : DiagnosticAnalyzer
