@@ -16,12 +16,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Dna.Framework.Entities.Tests/MovingJob.cs" Link="Entities/MovingJob.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestPosition.cs" Link="Entities/TestPosition.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestRecord.cs" Link="Entities/TestRecord.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestSpeed.cs" Link="Entities/TestSpeed.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Jobs/MovingJob.cs" Link="Entities/MovingJob.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Systems/RecordingSystem.cs" Link="Entities/RecordingSystem.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Components/TestPosition.cs" Link="Entities/TestPosition.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Components/TestRecord.cs" Link="Entities/TestRecord.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Components/TestSpeed.cs" Link="Entities/TestSpeed.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Systems/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
     <Compile Include="../Dna.Framework.Files.Tests/PlayerDataFolder.cs" Link="PlayerDataFolder.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/GamesTexture.cs" Link="GamesTexture.cs" />
     <Compile Include="../Dna.Framework.Gpu.Tests/TestGpu.cs" Link="TestGpu.cs" />
