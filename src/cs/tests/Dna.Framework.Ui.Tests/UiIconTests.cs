@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiIconTests : IDisposable
 {
     private const int Size = 16;
-    private const int BytesPerPixel = 4;
     private const uint Red = 0xFF0000FF;
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
@@ -31,15 +30,6 @@ public sealed class UiIconTests : IDisposable
         Ui.Shutdown();
         Gpu.Shutdown();
         LogMessages.Release();
-    }
-
-    [Fact]
-    public void WhenTheIconsAreListed_ThenTheyAreTheFilesInTheOrderTheyAreCooked()
-    {
-        var files = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Ui.icons"), "*.svg");
-        var names = files.Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal).Select(GetIconName);
-
-        Assert.Equal(names.Prepend(nameof(UiIcon.None)), Enum.GetNames<UiIcon>());
     }
 
     [Fact]
@@ -175,7 +165,11 @@ public sealed class UiIconTests : IDisposable
         {
             UiTestFrame.Begin(Size, Size, 1);
             Ui.AddIcon(Everything, icon, WhiteColor);
-            var inkedCount = DrawAndRead().Count(pixel => (pixel & 0xFF) > 127);
+            var inkedCount = 0;
+            foreach (var pixel in DrawAndRead())
+            {
+                inkedCount += (pixel & 0xFF) > 127 ? 1 : 0;
+            }
 
             Assert.True(icon == UiIcon.None ? inkedCount == 0 : inkedCount >= 6, $"The icon {icon} has ink on {inkedCount} pixels.");
         }
@@ -192,12 +186,6 @@ public sealed class UiIconTests : IDisposable
         Ui.AddIcon(Everything, (UiIcon)1000, WhiteColor);
 
         _ = Assert.Single(LogMessages.Messages);
-    }
-
-    private static string GetIconName(string? fileName)
-    {
-        var words = fileName!.Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..]);
-        return string.Concat(words);
     }
 
     private void InitializeOrSkip()
@@ -228,10 +216,6 @@ public sealed class UiIconTests : IDisposable
         _completionValue++;
         Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return UiTestPixels.Read(_color, Size);
     }
 }

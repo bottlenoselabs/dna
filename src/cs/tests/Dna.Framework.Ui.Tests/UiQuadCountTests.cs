@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiQuadCountTests : IDisposable
 {
     private const int Size = 128;
-    private const int BytesPerPixel = 4;
     private const int MoreThanTheDefault = 10_000;
     private const int Few = 100;
     private const int OneMoreThanTheLargest = 1_000_001;
@@ -139,8 +138,8 @@ public sealed class UiQuadCountTests : IDisposable
         Submit(second);
         _completion.Wait(_completionValue);
 
-        AssertTheFirstPixels(Read(_color), MoreThanTheDefault, Red);
-        AssertTheFirstPixels(Read(_nextColor), MoreThanTheDefault, White);
+        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), MoreThanTheDefault, Red);
+        AssertTheFirstPixels(UiTestPixels.Read(_nextColor, Size), MoreThanTheDefault, White);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -168,7 +167,7 @@ public sealed class UiQuadCountTests : IDisposable
         Submit(commands);
         _completion.Wait(_completionValue);
 
-        var pixels = Read(_color);
+        var pixels = UiTestPixels.Read(_color, Size);
         Assert.Equal(Red, pixels[0]);
         Assert.Equal(Red, pixels[Size]);
         Assert.Equal(Red, pixels[2 * Size]);
@@ -204,7 +203,7 @@ public sealed class UiQuadCountTests : IDisposable
 
         Draw(commands, drawer);
 
-        AssertTheFirstPixels(Read(_color), Few, Red);
+        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), Few, Red);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -219,7 +218,7 @@ public sealed class UiQuadCountTests : IDisposable
 
         Draw(commands, drawer, default);
 
-        AssertTheFirstPixels(Read(_color), 0, Red);
+        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), 0, Red);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -261,15 +260,6 @@ public sealed class UiQuadCountTests : IDisposable
         commands.EndRenderPass();
         commands.End();
         return commands;
-    }
-
-    private static uint[] Read(GpuTexture color)
-    {
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
     }
 
     private static Result InitializeUi(int maximumQuadCount)
@@ -326,6 +316,6 @@ public sealed class UiQuadCountTests : IDisposable
         _commandPool.Reset();
         Submit(Record(_commandPool, _color));
         _completion.Wait(_completionValue);
-        return Read(_color);
+        return UiTestPixels.Read(_color, Size);
     }
 }

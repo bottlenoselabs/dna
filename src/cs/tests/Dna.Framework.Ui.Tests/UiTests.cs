@@ -8,7 +8,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class UiTests : IDisposable
 {
     private const int Size = 16;
-    private const int BytesPerPixel = 4;
     private const uint Red = 0xFF0000FF;
     private const uint White = 0xFFFFFFFF;
     private const uint Black = 0xFF000000;
@@ -348,10 +347,6 @@ public sealed class UiTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return UiTestPixels.Read(_color, Size);
     }
 }

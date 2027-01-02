@@ -7,7 +7,7 @@ using System.Text.Json;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class UiTokenTests
+public sealed class UiTokenDotNetTests
 {
     private const int StylesWithoutATokenCount = 1;
 
