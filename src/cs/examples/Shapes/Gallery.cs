@@ -22,7 +22,9 @@ internal static partial class Gallery
     private const int RowOfEdgesCount = 1;
     private const int LayeredRow = RowOfEdges + RowOfEdgesCount;
     private const int LayeredRowCount = 1;
-    private const int RowCount = LayeredRow + LayeredRowCount;
+    private const int RowOfDrawnClips = LayeredRow + LayeredRowCount;
+    private const int RowOfDrawnClipsCount = 1;
+    private const int RowCount = RowOfDrawnClips + RowOfDrawnClipsCount;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -92,6 +94,10 @@ internal static partial class Gallery
             ref shapes,
             gradients[0],
             borderGradient,
+            rotation);
+        AddRowOfDrawnClips(
+            ref shapes,
+            gradients[0],
             rotation);
     }
 

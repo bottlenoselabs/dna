@@ -40,14 +40,21 @@ public partial struct ShapeBatch
             CornerRadii = Vector4.Clamp(options.CornerRadii.FromBottomLeft, Vector4.Zero, new Vector4(largestRadius)),
             HalfSize = halfSize,
             OuterIndex = options.Inside.Index,
-            EdgePixels = options.EdgePixels
+            EdgePixels = options.EdgePixels,
+            IsInverted = options.IsInverted,
+            NeedsDrawnClip = _clips[options.Inside.Index].NeedsDrawnClip
         };
         _ = _clips.Add(area);
         return new ShapeClip(_clips.Count - 1);
     }
 
-    private static ShapeClipValues GetClipValues(in ShapeClipArea area, in Matrix4x4 worldToClip)
+    private readonly ShapeClipValues GetClipValues(in ShapeClipArea area, in Matrix4x4 worldToClip)
     {
+        if (area.LayerIndex > 0)
+        {
+            return GetDrawnClipValues(area);
+        }
+
         var right = TransformToImage(area.Axes.Right, worldToClip);
         var up = TransformToImage(area.Axes.Up, worldToClip);
         var origin = TransformToImage(area.Axes.Origin, worldToClip);
@@ -62,7 +69,8 @@ public partial struct ShapeBatch
             CornerRadii = area.CornerRadii,
             HalfSize = area.HalfSize,
             OuterIndex = area.OuterIndex,
-            EdgePixels = area.EdgePixels
+            EdgePixels = area.EdgePixels,
+            IsInverted = area.IsInverted ? 1 : 0
         };
     }
 

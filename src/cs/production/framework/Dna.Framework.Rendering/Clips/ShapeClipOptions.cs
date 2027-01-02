@@ -13,4 +13,6 @@ public readonly struct ShapeClipOptions
     public float EdgePixels { get; init; }
 
     public ShapeClip Inside { get; init; }
+
+    public bool IsInverted { get; init; }
 }

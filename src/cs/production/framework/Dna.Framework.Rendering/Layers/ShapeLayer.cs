@@ -5,13 +5,20 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal struct ShapeLayer
 {
+    public const int ClipLevel = int.MaxValue;
+
     public int Start;
     public int End;
     public int OuterIndex;
     public int Level;
+    public int OuterLeftOutCount;
+    public int ClipIndex;
     public bool IsDrawnDirectly;
+    public bool IsLeftOut;
     public ShapeBounds Bounds;
     public Vector2 PositionInTexture;
+
+    public readonly bool IsClip => Level == ClipLevel;
 
     public readonly bool IsOnImage => Bounds.Maximum.X > 0;
 }

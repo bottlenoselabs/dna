@@ -54,6 +54,11 @@ struct ShapeClip
     float2 halfSize;
     uint outerIndex;
     float edgePixels;
+    float2 drawnMinimum;
+    float2 drawnMaximum;
+    float2 positionInTexture;
+    uint isDrawn;
+    uint isInverted;
 };
 
 struct ShapeGradient
@@ -102,6 +107,7 @@ struct ShapeArguments
     float4 worldToClipRow4;
     float4 layerToImage;
     SamplerState.Handle sampling;
+    Texture2D<float4>.Handle clipTexture;
     float2 imageSize;
     float convertsToLinear;
     uint firstShape;
@@ -3159,8 +3165,20 @@ float getClipCoverage(ShapeClip clip, float3 position, float3 acrossPixelX, floa
     return clamp(0.5 - edge.distance / unitsPerPixel, 0, mostCoverage);
 }
 
+float getDrawnClipCoverage(ShapeClip clip, float2 pixel)
+{
+    if (any(pixel < clip.drawnMinimum) || any(pixel >= clip.drawnMaximum))
+    {
+        return 0;
+    }
+
+    return drawing.clipTexture.Load(int3(int2(floor(pixel - clip.drawnMinimum + clip.positionInTexture)), 0)).a;
+}
+
 float getCoverageOfClips(Shape shape, float2 positionInImage)
 {
+    float2 share = float2(0.5 + 0.5 * positionInImage.x, 0.5 - 0.5 * positionInImage.y);
+    float2 pixel = share * drawing.imageSize / drawing.layerToImage.xy;
     float3 position = float3(positionInImage, 1);
     float2 acrossPixel = 2 * drawing.layerToImage.xy / drawing.imageSize;
     float3 positionAcrossPixelX = float3(acrossPixel.x, 0, 0);
@@ -3168,7 +3186,11 @@ float getCoverageOfClips(Shape shape, float2 positionInImage)
     float coverage = 1;
     for (uint index = uint(shape.variant) >> clipIndexShift; index != 0 && coverage > 0; index = drawing.clips[index].outerIndex)
     {
-        coverage = min(coverage, getClipCoverage(drawing.clips[index], position, positionAcrossPixelX, positionAcrossPixelY));
+        ShapeClip clip = drawing.clips[index];
+        float inside = clip.isDrawn != 0
+            ? getDrawnClipCoverage(clip, pixel)
+            : getClipCoverage(clip, position, positionAcrossPixelX, positionAcrossPixelY);
+        coverage = min(coverage, clip.isInverted != 0 ? 1 - inside : inside);
     }
 
     return coverage;
