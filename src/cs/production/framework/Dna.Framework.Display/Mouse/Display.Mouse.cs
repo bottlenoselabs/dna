@@ -9,6 +9,7 @@ public static partial class Display
     private static DisplayArea _mouseArea;
     private static bool _isMouseAreaChanged;
     private static bool _wasMouseToKeep;
+    private static bool _wasMouseToHide;
 
     public static DisplayArea MouseArea
     {
@@ -33,20 +34,27 @@ public static partial class Display
         }
     }
 
-    private static bool IsMouseToKeep => IsMouseKeptInWindow && !Settings.IsReplaying;
+    private static bool IsMouseToHide => IsMouseHidden && !Settings.IsReplaying;
 
-    private static bool IsMouseToChange => Volatile.Read(ref _wasMouseToKeep) != IsMouseToKeep || Volatile.Read(ref _isMouseAreaChanged);
+    private static bool IsMouseToKeep => (IsMouseHidden || IsMouseKeptInWindow) && !Settings.IsReplaying;
+
+    private static bool IsMouseToChange =>
+        Volatile.Read(ref _wasMouseToKeep) != IsMouseToKeep
+        || Volatile.Read(ref _wasMouseToHide) != IsMouseToHide
+        || Volatile.Read(ref _isMouseAreaChanged);
 
     private static void KeepMouse()
     {
+        var isToHide = IsMouseToHide;
         var isToKeep = IsMouseToKeep;
         Volatile.Write(ref _isMouseAreaChanged, false);
         Volatile.Write(ref _wasMouseToKeep, isToKeep);
+        Volatile.Write(ref _wasMouseToHide, isToHide);
         foreach (var entry in Windows)
         {
             if (TargetPlatform.IsWindows)
             {
-                WindowsMouse.Update(entry.Value, isToKeep);
+                WindowsMouse.Update(entry.Value, isToKeep, isToHide);
             }
             else if (TargetPlatform.IsMacOS)
             {
@@ -55,6 +63,7 @@ public static partial class Display
                 AppleMouse.Update(
                     state.Window,
                     isToKeep && !state.IsChangingFullScreen,
+                    isToHide,
                     area.Position,
                     area.Size);
             }

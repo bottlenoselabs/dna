@@ -14,6 +14,7 @@ internal static class AppleMouse
     private static Vector2 _lastPointer;
     private static Vector2 _areaPosition;
     private static Vector2 _areaSize;
+    private static bool _isHidden;
 
     public static nint Window { get; private set; }
 
@@ -22,6 +23,7 @@ internal static class AppleMouse
     public static void Update(
         nint window,
         bool isToKeep,
+        bool isToHide,
         Vector2 areaPosition,
         Vector2 areaSize)
     {
@@ -33,21 +35,10 @@ internal static class AppleMouse
 
         _areaPosition = areaPosition;
         _areaSize = areaSize;
-        if (IsKept)
+        if (IsKept || TryKeep(window))
         {
-            return;
+            SetHidden(isToHide);
         }
-
-        var position = GetPointerPosition(window, out var isInContent);
-        if (!isInContent)
-        {
-            return;
-        }
-
-        _position = position;
-        _lastPointer = ConvertToScreen(window, position);
-        Window = window;
-        _ = CoreGraphics.SetPointerFollowingMouse(0);
     }
 
     public static void Release()
@@ -59,6 +50,7 @@ internal static class AppleMouse
 
         Window = 0;
         _ = CoreGraphics.SetPointerFollowingMouse(1);
+        SetHidden(false);
     }
 
     public static Vector2 Move(nint mouseEvent, Vector2 pointerMovement)
@@ -72,6 +64,10 @@ internal static class AppleMouse
         var pointer = new Vector2((float)eventPosition.X, (float)eventPosition.Y);
         var movement = MouseFunctions.GetMovement(pointerMovement, _lastPointer, pointer);
         _lastPointer = pointer;
+        if (_isHidden)
+        {
+            return movement;
+        }
 
         var content = ObjectiveC.SendRectangle(ObjectiveC.Send(Window, Selectors.ContentView), Selectors.Frame);
         var pixelsPerPoint = (float)ObjectiveC.SendDouble(Window, Selectors.BackingScaleFactor);
@@ -108,6 +104,33 @@ internal static class AppleMouse
         }
 
         return ConvertToContent(window, location, out isInContent);
+    }
+
+    private static bool TryKeep(nint window)
+    {
+        var position = GetPointerPosition(window, out var isInContent);
+        if (!isInContent)
+        {
+            return false;
+        }
+
+        _position = position;
+        _lastPointer = ConvertToScreen(window, position);
+        Window = window;
+        _ = CoreGraphics.SetPointerFollowingMouse(0);
+        return true;
+    }
+
+    private static void SetHidden(bool isHidden)
+    {
+        if (_isHidden == isHidden)
+        {
+            return;
+        }
+
+        _isHidden = isHidden;
+        var display = CoreGraphics.GetMainDisplay();
+        _ = isHidden ? CoreGraphics.HidePointer(display) : CoreGraphics.ShowPointer(display);
     }
 
     private static Vector2 ConvertToScreen(nint window, Vector2 position)

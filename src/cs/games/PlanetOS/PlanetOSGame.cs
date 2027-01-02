@@ -155,6 +155,7 @@ internal struct PlanetOSGame : IApp
                 Profiler.End();
             }
 
+            Display.IsMouseHidden = camera.IsDragging;
             frame.Draw(drawPlanet);
             if (menus.IsQuitChosen)
             {

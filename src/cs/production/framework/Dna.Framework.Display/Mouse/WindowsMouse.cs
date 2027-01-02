@@ -11,7 +11,10 @@ internal static class WindowsMouse
     private static Win32Rect _area;
     private static bool _isKept;
 
-    public static void Update(in WindowState state, bool isToKeep)
+    public static void Update(
+        in WindowState state,
+        bool isToKeep,
+        bool isToHide)
     {
         var isInUse = User32.GetWindowWithFocus() == state.Window && User32.IsMinimized(state.Window) == 0;
         if (!isToKeep || !isInUse)
@@ -22,15 +25,27 @@ internal static class WindowsMouse
 
         var area = GetArea(state.Window);
         var isSameArea = area.Left == _area.Left && area.Top == _area.Top && area.Right == _area.Right && area.Bottom == _area.Bottom;
-        if (_isKept ? isSameArea : !IsPointerInside(area))
+        if (!_isKept && !IsPointerInside(area))
         {
             return;
         }
 
-        _area = area;
-        unsafe
+        if (!_isKept || !isSameArea)
         {
-            _isKept = User32.KeepPointerInside(&area) != 0;
+            _area = area;
+            unsafe
+            {
+                _isKept = User32.KeepPointerInside(&area) != 0;
+            }
+        }
+
+        if (isToHide && _isKept)
+        {
+            WindowsHiddenMouse.Hide(state.Window, area);
+        }
+        else
+        {
+            WindowsHiddenMouse.Show();
         }
     }
 
@@ -41,6 +56,7 @@ internal static class WindowsMouse
             return;
         }
 
+        WindowsHiddenMouse.Show();
         _isKept = false;
         unsafe
         {

@@ -20,6 +20,12 @@ internal static partial class CoreGraphics
     [LibraryImport(NativeLibraries.CoreGraphics, EntryPoint = "CGWarpMouseCursorPosition")]
     public static safe partial int MovePointer(CGPoint position);
 
+    [LibraryImport(NativeLibraries.CoreGraphics, EntryPoint = "CGDisplayHideCursor")]
+    public static safe partial int HidePointer(uint display);
+
+    [LibraryImport(NativeLibraries.CoreGraphics, EntryPoint = "CGDisplayShowCursor")]
+    public static safe partial int ShowPointer(uint display);
+
     [LibraryImport(NativeLibraries.CoreGraphics, EntryPoint = "CGEventGetLocation")]
     public static safe partial CGPoint GetPointerPosition(nint inputEvent);
 }

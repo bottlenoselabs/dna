@@ -19,6 +19,12 @@ public static partial class Display
         set => Volatile.Write(ref Settings.IsMouseKeptInWindow, value);
     }
 
+    public static bool IsMouseHidden
+    {
+        get => Volatile.Read(ref Settings.IsMouseHidden);
+        set => Volatile.Write(ref Settings.IsMouseHidden, value);
+    }
+
     internal static bool CanBeFullScreen => !TargetPlatform.IsBrowser && !Settings.IsShownInStudio;
 
     internal static int FrameRate => Settings.FrameRate;

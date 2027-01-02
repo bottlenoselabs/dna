@@ -27,6 +27,7 @@ public sealed class DisplayTests : IDisposable
     {
         Display.IsFullScreen = true;
         Display.IsMouseKeptInWindow = true;
+        Display.IsMouseHidden = true;
         Display.FrameRateTarget = FrameRates.Balanced;
         Display.Settings.IsShownInStudio = true;
 
@@ -34,6 +35,7 @@ public sealed class DisplayTests : IDisposable
 
         Assert.False(Display.IsFullScreen);
         Assert.False(Display.IsMouseKeptInWindow);
+        Assert.False(Display.IsMouseHidden);
         Assert.Equal(FrameRates.BestPerformance, Display.FrameRateTarget);
         Assert.False(Display.Settings.IsShownInStudio);
     }
