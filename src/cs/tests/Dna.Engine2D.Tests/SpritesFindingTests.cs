@@ -39,6 +39,7 @@ public sealed class SpritesFindingTests : IDisposable
     [InlineData(GpuBlend.Add, GpuBlend.None, true)]
     [InlineData(GpuBlend.Add, GpuBlend.Alpha, true)]
     [InlineData(GpuBlend.Add, GpuBlend.Add, false)]
+    [InlineData(GpuBlend.Premultiplied, GpuBlend.Alpha, false)]
     public void GivenTwoSpritesAtOneDepth_WhenOneIsLookedFor_ThenItIsTheOneDrawnOnTop(
         GpuBlend firstBlend,
         GpuBlend lastBlend,

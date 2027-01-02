@@ -19,7 +19,11 @@ const addBlend = {
   color: { srcFactor: "src-alpha", dstFactor: "one" },
   alpha: { srcFactor: "one", dstFactor: "one" },
 };
-const blends = [undefined, alphaBlend, addBlend];
+const premultipliedBlend = {
+  color: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
+  alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
+};
+const blends = [undefined, alphaBlend, addBlend, premultipliedBlend];
 const culls = ["none", "back"];
 const filters = ["nearest", "linear"];
 const wraps = ["clamp-to-edge", "repeat", "mirror-repeat"];

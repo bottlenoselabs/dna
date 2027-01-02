@@ -214,6 +214,7 @@ A pipeline replaces the colors that are in the render target. With `Blend` in it
 
 - **`GpuBlend.Alpha`** mixes by the alpha that the fragment shader returns: 1 covers what's there, 0 leaves it, and 0.5 is half of each. The shader returns its color as it is, not multiplied by its alpha.
 - **`GpuBlend.Add`** adds its color, times its alpha, to what's there, for light, such as fire.
+- **`GpuBlend.Premultiplied`** is like `Alpha`, but the shader returns its color already multiplied by its alpha. A color with an alpha of 0 is added as light.
 - **The order matters.** What's drawn later mixes with what was drawn before it, so draw what you can see through last, from far to near.
 
 ## Back faces
@@ -444,6 +445,7 @@ drawer.Draw(commands);
   - Call the drawer's `DrawLayers` before `BeginRenderPass`, and its `Draw` in the render pass.
   - A layer can be in another one, and `ShapeLayerOptions` gives it a `Clip`.
   - `BlurPixels` blurs the whole layer. It's the blur's standard deviation in pixels, and 256 at most. The layer's `Clip` cuts what's blurred.
+  - `IsAdded` adds the layer's color to what's behind it, like light. With `BlurPixels`, it makes a glow.
   - For frosted glass, add what's behind a panel again in a blurred layer, with the panel as its `Clip`.
   - All layers that are equally deep can together be as large as two images at most. What doesn't fit is left out.
   - A batch with layers can't have a `DepthCompare`, and has one drawer for each render pass. End that pass before the next drawer's `DrawLayers`.

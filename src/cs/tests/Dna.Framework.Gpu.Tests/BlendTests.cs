@@ -44,6 +44,19 @@ public sealed class BlendTests : IDisposable
         Assert.InRange(pixel[3], 191, 192);
     }
 
+    [Theory]
+    [InlineData(0.5f, 127)]
+    [InlineData(0, 255)]
+    public void GivenAPipelineForPremultipliedColors_WhenItDraws_ThenOnlyTheAlphaHidesTheRenderTargets(float alpha, int expectedBlue)
+    {
+        var pixel = DrawOver(GpuPixelFormat.Rgba8Unorm, GpuBlend.Premultiplied, new Vector4(0.25f, 0, 0, alpha), Blue);
+
+        Assert.InRange(pixel[0], 63, 64);
+        Assert.Equal(0, pixel[1]);
+        Assert.InRange(pixel[2], expectedBlue, expectedBlue + 1);
+        Assert.Equal(255, pixel[3]);
+    }
+
     [Fact]
     public void GivenAPipelineThatDoesNotBlend_WhenItDraws_ThenItsColorReplacesTheRenderTargets()
     {

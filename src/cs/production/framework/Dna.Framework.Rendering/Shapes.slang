@@ -409,6 +409,7 @@ static const int sliceMask = 0xFF;
 static const int hasGradient = 1 << 16;
 static const int hasBorderGradient = 1 << 17;
 static const uint clipIndexShift = 18;
+static const int isAddedLayer = 1;
 static const uint pixelsUnit = 0;
 static const uint planeUnit = 1;
 static const float brightestDarkText = 0.5;
@@ -2790,12 +2791,16 @@ float4 getDashedColor(Rasterized rasterized, Edge edge, float distance, float un
     return getBorderedColor(rasterized, border, coverage);
 }
 
-float4 dither(float4 color, float2 pixel)
+float3 ditherPremultiplied(float3 drawn, float largest, float2 pixel)
 {
     float noise = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715)))) - 0.5;
-    float3 drawn = color.rgb * color.a;
     float3 linearPerSrgb = drawing.convertsToLinear != 0 ? max(2.275 * pow(drawn, 1.4 / 2.4), 1 / 12.92) : 1;
-    float3 dithered = drawn + noise * linearPerSrgb * min(color.a, colorStep);
+    return drawn + noise * linearPerSrgb * min(largest, colorStep);
+}
+
+float4 dither(float4 color, float2 pixel)
+{
+    float3 dithered = ditherPremultiplied(color.rgb * color.a, color.a, pixel);
     float brightest = max(dithered.r, max(dithered.g, dithered.b));
     float opacity = saturate(max(color.a, brightest) + max(-brightest, 0));
     return float4(saturate(dithered / max(opacity, smallest)), opacity);
@@ -3257,20 +3262,27 @@ float4 getBlurredLayerColor(Shape shape, float2 texel)
     float2 size = ceil(2 * shape.halfSize / shape.kindValues.w);
     float2 inside = clamp(texel, 0.5, size - 0.5);
     float2 coordinate = (shape.kindValues.xy + inside) / shape.cornerRadii.xy;
-    float4 drawn = shape.image.SampleLevel(drawing.sampling, coordinate, 0);
-    return float4(drawn.rgb / max(drawn.a, smallest), drawn.a * shape.kindValues.z);
+    return shape.image.SampleLevel(drawing.sampling, coordinate, 0);
 }
 
 float4 getLayerColor(Shape shape, float2 pixel)
 {
     float2 fromCorner = pixel - shape.center + shape.halfSize;
-    if (shape.kindValues.w > 0)
+    bool isBlurred = shape.kindValues.w > 0;
+    float4 drawn = isBlurred
+        ? getBlurredLayerColor(shape, fromCorner / shape.kindValues.w)
+        : shape.image.Load(int3(int2(floor(fromCorner + shape.kindValues.xy)), 0));
+    float4 color = drawn * shape.kindValues.z;
+    color.a = (shape.variant & isAddedLayer) != 0 ? 0 : color.a;
+    if (!isBlurred)
     {
-        return dither(getBlurredLayerColor(shape, fromCorner / shape.kindValues.w), pixel);
+        return color;
     }
 
-    float4 drawn = shape.image.Load(int3(int2(floor(fromCorner + shape.kindValues.xy)), 0));
-    return float4(drawn.rgb / max(drawn.a, smallest), drawn.a * shape.kindValues.z);
+    float largest = max(color.a, max(color.r, max(color.g, color.b)));
+    float3 dithered = ditherPremultiplied(color.rgb, largest, pixel);
+    float brightest = max(dithered.r, max(dithered.g, dithered.b));
+    return float4(max(dithered, 0), saturate(color.a + max(-brightest, 0)));
 }
 
 [shader("vertex")]
@@ -3294,6 +3306,5 @@ float4 layerFragmentMain(RasterizedLayer rasterized) : SV_Target
 float4 clippedLayerFragmentMain(RasterizedLayer rasterized) : SV_Target
 {
     Shape shape = drawing.shapes[rasterized.shapeIndex];
-    float4 color = getLayerColor(shape, rasterized.pixel);
-    return float4(color.rgb, color.a * getCoverageOfClips(shape, getPositionInImage(rasterized.pixel)));
+    return getLayerColor(shape, rasterized.pixel) * getCoverageOfClips(shape, getPositionInImage(rasterized.pixel));
 }

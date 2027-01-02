@@ -6,10 +6,11 @@ namespace bottlenoselabs.Dna.Examples.Shapes;
 internal static partial class Gallery
 {
     private const int FirstShadowColumn = 4;
+    private const int FirstLitColumn = 6;
     private const int FirstGlassColumn = 8;
     private const float LayerBlurPixels = 4;
 
-    private static ReadOnlySpan<int> ShapesInBlurredLayers => [10, 16, 7, 20, 10, 16, 7, 20, 0, 13, 10, 17];
+    private static ReadOnlySpan<int> ShapesInBlurredLayers => [10, 16, 7, 20, 10, 16, 10, 16, 0, 13, 10, 17];
 
     private static void AddRowOfBlurredLayers(
         ref ShapeBatch shapes,
@@ -23,6 +24,16 @@ internal static partial class Gallery
             var center = GetCenter(column, RowOfBlurredLayers);
             var look = CreateGradientLook(gradient, borderGradient, rotation);
             var clip = default(ShapeClip);
+            var isLit = column is >= FirstLitColumn and < FirstGlassColumn;
+            if (isLit)
+            {
+                AddShape(
+                    ref shapes,
+                    shape,
+                    center,
+                    CreateLook(0, rotation));
+            }
+
             if (column >= FirstGlassColumn)
             {
                 AddShape(
@@ -52,7 +63,8 @@ internal static partial class Gallery
             var layerOptions = new ShapeLayerOptions
             {
                 Clip = clip,
-                BlurPixels = LayerBlurPixels
+                BlurPixels = LayerBlurPixels,
+                IsAdded = isLit
             };
             shapes.BeginLayer(1, layerOptions);
             AddShape(
@@ -61,7 +73,7 @@ internal static partial class Gallery
                 center,
                 look);
             shapes.EndLayer();
-            if (column is >= FirstShadowColumn and < FirstGlassColumn)
+            if (column is >= FirstShadowColumn and < FirstLitColumn)
             {
                 AddShape(
                     ref shapes,

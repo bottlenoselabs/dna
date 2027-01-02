@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework;
 
 public partial struct ShapeBatch
 {
+    private const int IsAddedLayer = 1;
+
     public void BeginLayer(float opacity)
     {
         BeginLayer(opacity, default);
@@ -19,7 +21,7 @@ public partial struct ShapeBatch
         }
 
         var deviation = options.BlurPixels > 0 ? Math.Min(options.BlurPixels, MaximumLayerBlurPixels) : 0;
-        var isDrawnDirectly = opacity >= 1 && options.Clip.Index == 0 && deviation == 0;
+        var isDrawnDirectly = opacity >= 1 && options.Clip.Index == 0 && deviation == 0 && !options.IsAdded;
         if (_layers.Count == _layers.Capacity || (!isDrawnDirectly && IsFull))
         {
             LogFull();
@@ -48,7 +50,7 @@ public partial struct ShapeBatch
             Kind = ShapeKind.Layer,
             PlaneIndex = _openLayer,
             KindValues = new Vector4(0, 0, Math.Min(opacity, 1), 0),
-            Variant = options.Clip.Index << ClipIndexShift
+            Variant = (options.Clip.Index << ClipIndexShift) | (options.IsAdded ? IsAddedLayer : 0)
         };
         _ = _shapes.Add(picture);
     }

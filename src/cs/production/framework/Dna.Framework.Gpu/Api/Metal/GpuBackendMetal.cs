@@ -806,8 +806,9 @@ internal static partial class GpuBackendMetal
             if (options.Blend != GpuBlend.None)
             {
                 var destinationFactor = options.Blend == GpuBlend.Add ? BlendFactorOne : BlendFactorOneMinusSourceAlpha;
+                var sourceFactor = options.Blend == GpuBlend.Premultiplied ? BlendFactorOne : BlendFactorSourceAlpha;
                 ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetBlendingState, BlendStateEnabled);
-                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetSourceRgbBlendFactor, BlendFactorSourceAlpha);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetSourceRgbBlendFactor, sourceFactor);
                 ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationRgbBlendFactor, destinationFactor);
                 ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetDestinationAlphaBlendFactor, destinationFactor);
             }
