@@ -28,6 +28,7 @@ internal static class BrowserPage
             }
         }
 
+        Input.IsBrowserOnMac = Browser.IsOnMac() != 0;
         Update(ref Display.Windows.Get(handle));
         return new Window(handle);
     }

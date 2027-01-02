@@ -155,6 +155,10 @@ internal static partial class Browser
     public static safe partial int IsWindowFocused();
 
     [WasmImportLinkage]
+    [LibraryImport(NativeLibraries.Page, EntryPoint = "isOnMac")]
+    public static safe partial int IsOnMac();
+
+    [WasmImportLinkage]
     [LibraryImport(NativeLibraries.Page, EntryPoint = "readGamepads")]
     public static unsafe partial void ReadGamepads(BrowserGamepad* gamepads, int count);
 

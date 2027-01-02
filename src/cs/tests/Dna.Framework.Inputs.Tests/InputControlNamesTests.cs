@@ -25,6 +25,24 @@ public sealed class InputControlNamesTests
     }
 
     [Theory]
+    [InlineData(Key.LeftAlt, "Left Option", "Left Alt")]
+    [InlineData(Key.RightControl, "Right Control", "Right Ctrl")]
+    [InlineData(Key.LeftSuper, "Command", "The Windows key")]
+    [InlineData(Key.Backspace, "Delete", "Backspace")]
+    [InlineData(Key.Delete, "Forward delete", "Delete")]
+    [InlineData(Key.Enter, "Return", "Enter")]
+    [InlineData(Key.NumLock, "Clear", "Num Lock")]
+    public void WhenAKeyIsNamed_ThenItsNameIsTheKeyboards(
+        Key key,
+        string macName,
+        string windowsName)
+    {
+        var expected = TargetPlatform.IsMacOS ? macName : windowsName;
+
+        Assert.Equal(expected, GetName(new InputControl(key)));
+    }
+
+    [Theory]
     [InlineData(MouseButton.Left, "Left mouse button")]
     [InlineData(MouseButton.Right, "Right mouse button")]
     public void WhenAMouseButtonIsNamed_ThenItIsWhatAPlayerReads(MouseButton button, string name)

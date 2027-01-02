@@ -18,13 +18,15 @@ internal static class InputControlNames
 
     private static StringSpan Get(Key key)
     {
+        var isMac = Input.KeyboardKind == KeyboardKind.Mac;
         return key switch
         {
             >= Key.Digit0 and <= Key.Digit9 => InputNames.Get(key)[^1..],
             Key.Escape => "Esc"u8,
             Key.CapsLock => "Caps Lock"u8,
-            Key.Backspace => TargetPlatform.IsMacOS ? "Delete"u8 : "Backspace"u8,
-            Key.Delete => TargetPlatform.IsMacOS ? "Forward delete"u8 : "Delete"u8,
+            Key.Enter => isMac ? "Return"u8 : "Enter"u8,
+            Key.Backspace => isMac ? "Delete"u8 : "Backspace"u8,
+            Key.Delete => isMac ? "Forward delete"u8 : "Delete"u8,
             Key.PageUp => "Page Up"u8,
             Key.PageDown => "Page Down"u8,
             Key.LeftArrow => "Left arrow"u8,
@@ -45,13 +47,13 @@ internal static class InputControlNames
             Key.IsoBackslash => "Key by left Shift"u8,
             Key.LeftShift => "Left Shift"u8,
             Key.RightShift => "Right Shift"u8,
-            Key.LeftControl => TargetPlatform.IsMacOS ? "Left Control"u8 : "Left Ctrl"u8,
-            Key.RightControl => TargetPlatform.IsMacOS ? "Right Control"u8 : "Right Ctrl"u8,
-            Key.LeftAlt => TargetPlatform.IsMacOS ? "Left Option"u8 : "Left Alt"u8,
-            Key.RightAlt => TargetPlatform.IsMacOS ? "Right Option"u8 : "Right Alt"u8,
-            Key.LeftSuper or Key.RightSuper => TargetPlatform.IsMacOS ? "Command"u8 : "The Windows key"u8,
+            Key.LeftControl => isMac ? "Left Control"u8 : "Left Ctrl"u8,
+            Key.RightControl => isMac ? "Right Control"u8 : "Right Ctrl"u8,
+            Key.LeftAlt => isMac ? "Left Option"u8 : "Left Alt"u8,
+            Key.RightAlt => isMac ? "Right Option"u8 : "Right Alt"u8,
+            Key.LeftSuper or Key.RightSuper => isMac ? "Command"u8 : "The Windows key"u8,
             >= Key.Keypad0 and <= Key.KeypadEqual => GetKeypad(key),
-            Key.NumLock => "Num Lock"u8,
+            Key.NumLock => isMac ? "Clear"u8 : "Num Lock"u8,
             Key.Menu => "Menu key"u8,
             _ => InputNames.Get(key)
         };
