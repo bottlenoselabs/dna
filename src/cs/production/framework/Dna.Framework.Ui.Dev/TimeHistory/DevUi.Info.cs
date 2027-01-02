@@ -162,11 +162,7 @@ public static partial class DevUi
                 timeHistory.IsOnlyThisNameShown ? "Show all names"u8 : "Show this name"u8);
         }
 
-        AddHint(
-            ref position,
-            "[ ]"u8,
-            "LB RB"u8,
-            "Frame"u8);
+        AddBracketsHint(ref position, "Frame"u8);
         var zoomText = timeHistory.Zoom switch
         {
             DevUiTimeHistoryZoom.Targets => "Zoom: Against the targets"u8,
@@ -175,12 +171,12 @@ public static partial class DevUi
         };
         AddHint(
             ref position,
-            "Z"u8,
+            Input.GetKeyName(Key.Z),
             "X"u8,
             zoomText);
         AddHint(
             ref position,
-            "S"u8,
+            Input.GetKeyName(Key.S),
             "Y"u8,
             "Slowest frame"u8);
         AddViewHints(ref position);
@@ -200,11 +196,23 @@ public static partial class DevUi
         Ui.PushClip(room);
     }
 
+    private static void AddBracketsHint(ref Vector2 position, StringSpan text)
+    {
+        ref var keys = ref Ui.State.Text;
+        keys.Clear();
+        _ = keys.AppendFormat("{0} {1}"u8, Input.GetKeyName(Key.LeftBracket), Input.GetKeyName(Key.RightBracket));
+        AddHint(
+            ref position,
+            keys,
+            "LB RB"u8,
+            text);
+    }
+
     private static void AddPauseHint(ref Vector2 position)
     {
         AddHint(
             ref position,
-            "P"u8,
+            Input.GetKeyName(Key.P),
             "Menu"u8,
             State.Pause.IsGamePaused ? "Resume"u8 : "Pause"u8);
     }

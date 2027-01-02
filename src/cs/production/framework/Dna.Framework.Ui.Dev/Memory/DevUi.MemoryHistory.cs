@@ -263,7 +263,7 @@ public static partial class DevUi
             AddRowLine(window, headerBottom + view.NoticeHeight);
             state.Text.Clear();
             _ = state.Text.Append(HasMarks(samples) ? "Start over? This clears the history and its marks. Saved snapshots are kept."u8 : "Start over? This clears the history."u8);
-            _ = state.Text.Append(Ui.IsGamepadUsed ? " Press Y again to clear, or anything else to keep it."u8 : " Press R again to clear, or anything else to keep it."u8);
+            _ = state.Text.AppendFormat(" Press {0} again to clear, or anything else to keep it."u8, Ui.IsGamepadUsed ? "Y"u8 : Input.GetKeyName(Key.R));
             Ui.AddText(new Vector2(window.Position.X + UiSizes.Space2, noticeTextTop), state.Text, Ui.Colors.Error);
         }
     }
@@ -529,22 +529,18 @@ public static partial class DevUi
             "Move in time"u8);
         if (HasMarks(samples))
         {
-            AddHint(
-                ref position,
-                "[ ]"u8,
-                "LB RB"u8,
-                "Snapshot"u8);
+            AddBracketsHint(ref position, "Snapshot"u8);
         }
 
         AddSnapshotHint(ref position);
         AddHint(
             ref position,
-            "Z"u8,
+            Input.GetKeyName(Key.Z),
             "X"u8,
             view.IsLastMinuteShown ? "Zoom: Last minute"u8 : "Zoom: Whole run"u8);
         AddHint(
             ref position,
-            "R"u8,
+            Input.GetKeyName(Key.R),
             "Y"u8,
             view.IsStartOverAsked ? "Press again to start over"u8 : "Start over"u8);
         AddViewHints(ref position);

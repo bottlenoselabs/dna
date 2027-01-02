@@ -62,6 +62,7 @@ internal static class AppKit
         _runLoopMode = Objects.CreateString("kCFRunLoopDefaultMode"u8);
         _distantPast = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantPast));
         _distantFuture = Objects.Retain(ObjectiveC.Send(ObjectiveC.Class("NSDate"u8), Selectors.DistantFuture));
+        AppleKeyboardLayout.Update();
         ObjectiveC.PopAutoreleasePool(pool);
         return Result.Success;
     }
@@ -69,6 +70,7 @@ internal static class AppKit
     public static void Shutdown()
     {
         AppleMouse.Release();
+        AppleKeyboardLayout.Shutdown();
         ObjectiveC.SendVoid(_application, Selectors.SetDelegate, 0);
         SetActivity(false);
         Objects.Release(_distantFuture);
@@ -210,6 +212,7 @@ internal static class AppKit
             ObjectiveC.SendVoid(_application, Selectors.SendEvent, nextEvent);
         }
 
+        AppleKeyboardLayout.Update();
         return true;
     }
 

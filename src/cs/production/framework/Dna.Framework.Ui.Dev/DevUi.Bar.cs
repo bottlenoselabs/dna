@@ -49,7 +49,7 @@ public static partial class DevUi
     private static void ShowBar(in DevUiBar bar, in GpuViewport gameArea)
     {
         var title = "Debug"u8;
-        var key = Ui.IsGamepadUsed ? "L3+R3"u8 : "`"u8;
+        var key = Ui.IsGamepadUsed ? "L3+R3"u8 : Input.GetKeyName(Key.Grave);
         var width = (UiSizes.Space2 * 3) + Ui.MeasureText(title, UiTextStyle.LabelStrong).X + MeasureBarNumbers(bar) + GetKeyWidth(key);
         var safeWindow = GetSafeWindow(gameArea);
         width = Math.Min(MathF.Ceiling(width), safeWindow.Size.X);

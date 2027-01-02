@@ -66,8 +66,8 @@ public static partial class GameUi
             GameUiAction.Change => "←→"u8,
             GameUiAction.Confirm => isGamepad ? "A"u8 : "Enter"u8,
             GameUiAction.Back => isGamepad ? "B"u8 : "Esc"u8,
-            GameUiAction.Previous => isGamepad ? "LB"u8 : "Q"u8,
-            _ => isGamepad ? "RB"u8 : "E"u8
+            GameUiAction.Previous => isGamepad ? "LB"u8 : Input.GetKeyName(Key.Q),
+            _ => isGamepad ? "RB"u8 : Input.GetKeyName(Key.E)
         };
     }
 

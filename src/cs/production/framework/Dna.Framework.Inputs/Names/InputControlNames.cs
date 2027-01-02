@@ -18,6 +18,12 @@ internal static class InputControlNames
 
     private static StringSpan Get(Key key)
     {
+        var printed = KeyCharacterNames.Get(Input.GetKeyCharacter(key));
+        return printed.IsEmpty ? GetWithoutLayout(key) : printed;
+    }
+
+    private static StringSpan GetWithoutLayout(Key key)
+    {
         var isMac = Input.KeyboardKind == KeyboardKind.Mac;
         return key switch
         {

@@ -244,7 +244,7 @@ public static partial class DevUi
         {
             AddHint(
                 ref position,
-                "C"u8,
+                Input.GetKeyName(Key.C),
                 "View"u8,
                 "Take snapshot"u8);
         }

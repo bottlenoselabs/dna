@@ -96,6 +96,7 @@ internal static class Win32
         _threadId = Kernel32.GetCurrentThreadId();
         WindowsRefreshes.Initialize();
         WindowsGamepads.Initialize();
+        WindowsKeyboardLayout.Update();
         return Result.Success;
     }
 
@@ -103,6 +104,7 @@ internal static class Win32
     {
         WindowsMouse.Release();
         WindowsGamepads.Shutdown();
+        WindowsKeyboardLayout.Shutdown();
         SetPowerThrottling(true);
         unsafe
         {
@@ -124,6 +126,7 @@ internal static class Win32
             {
                 TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
+                WindowsKeyboardLayout.Update();
             }
         }
 
@@ -152,6 +155,7 @@ internal static class Win32
 
                 TranslateWhileTextIsWanted(&message);
                 _ = User32.DispatchMessage(&message);
+                WindowsKeyboardLayout.Update();
             }
 
             Display.MakeChanges();

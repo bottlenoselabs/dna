@@ -29,6 +29,11 @@
     <Compile Remove="AppleGamepadsTests.cs" />
   </ItemGroup>
 
+  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
+    <Compile Remove="AppleKeyboardLayoutTests.cs" />
+    <Compile Remove="WindowsKeyboardLayoutTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../production/framework/Dna.Framework.Inputs/Dna.Framework.Inputs.csproj" />
   </ItemGroup>
