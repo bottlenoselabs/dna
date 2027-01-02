@@ -18,6 +18,7 @@ internal struct ShapeArguments
     public Vector4 WorldToClipRow4;
     public Vector4 LayerToImage;
     public ulong Sampler;
+    public ulong ClipTexture;
     public Vector2 ImageSize;
     public float ConvertsToLinear;
     public int FirstShape;

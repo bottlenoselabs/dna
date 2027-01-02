@@ -152,7 +152,7 @@ public partial struct ShapeBatch
                     imageSize);
                 bounds = bounds.With(added);
             }
-            else if (_layers[shape.PlaneIndex].IsOnImage)
+            else if (_layers[shape.PlaneIndex].IsOnImage && !_layers[shape.PlaneIndex].IsClip)
             {
                 bounds = bounds.With(_layers[shape.PlaneIndex].Bounds);
             }

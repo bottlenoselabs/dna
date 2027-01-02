@@ -366,6 +366,21 @@ public sealed partial class ShapeBatchTests
             WidthUnit = ShapeWidthUnit.Plane,
             Clip = clip
         };
+        var gradientOptions = new ShapeGradientOptions
+        {
+            End = new Vector2(Size, Size),
+            StartColor = BlueColor,
+            EndColor = YellowColor
+        };
+        AddKind(kind, plane, options, gradientOptions);
+    }
+
+    private void AddKind(
+        int kind,
+        ShapePlane plane,
+        in ShapeOptions options,
+        in ShapeGradientOptions gradientOptions)
+    {
         switch (kind)
         {
             case 0:
@@ -379,12 +394,6 @@ public sealed partial class ShapeBatchTests
                 _shapes.AddStar(plane, Middle, 30, 15, 5, 2, options);
                 break;
             case 3:
-                var gradientOptions = new ShapeGradientOptions
-                {
-                    End = new Vector2(Size, Size),
-                    StartColor = BlueColor,
-                    EndColor = YellowColor
-                };
                 _shapes.AddEllipse(plane, Middle, new Vector2(30, 24), options with { Gradient = _shapes.AddGradient(gradientOptions) });
                 break;
             case 4:

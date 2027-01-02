@@ -58,15 +58,13 @@ public partial struct ShapeBatch
             return;
         }
 
-        if (_openLayer == 0)
+        if (_openLayer == 0 || _layers[_openLayer].IsClip)
         {
             Checks.Fail("ShapeBatch.EndLayer was called without a BeginLayer before it."u8);
             return;
         }
 
-        ref var layer = ref _layers[_openLayer];
-        layer.End = _shapes.Count;
-        _openLayer = layer.OuterIndex;
+        CloseLayer();
     }
 
     private static ShapeArguments CreateLayerValues(in ShapeArguments image, in ShapeLayer layer)
@@ -107,7 +105,15 @@ public partial struct ShapeBatch
             return false;
         }
 
-        return HasClip(options.Clip);
+        return IsOutsideADrawnClip() && HasClip(options.Clip);
+    }
+
+    private void CloseLayer()
+    {
+        ref var layer = ref _layers[_openLayer];
+        layer.End = _shapes.Count;
+        _openLayer = layer.OuterIndex;
+        _leftOutLayerCount = layer.OuterLeftOutCount;
     }
 
     private void CloseLayers()
@@ -117,10 +123,10 @@ public partial struct ShapeBatch
             return;
         }
 
-        Checks.Fail("A ShapeBatch has a layer that isn't ended: call EndLayer for each BeginLayer."u8);
+        Checks.Fail("A ShapeBatch has a layer or a clip that isn't ended: call EndLayer for each BeginLayer, and EndClip for each BeginClip."u8);
         while (_openLayer != 0)
         {
-            EndLayer();
+            CloseLayer();
         }
     }
 
@@ -133,7 +139,7 @@ public partial struct ShapeBatch
         for (var index = _layers.Count - 1; index > 0; index--)
         {
             ref var layer = ref _layers[index];
-            layer.Bounds = layer.IsDrawnDirectly ? default : GetBoundsOnImage(layer, worldToClip, imageSize);
+            layer.Bounds = layer.IsDrawnDirectly || layer.IsLeftOut ? default : GetBoundsOnImage(layer, worldToClip, imageSize);
             count += layer.IsOnImage ? 1 : 0;
         }
 
@@ -143,13 +149,7 @@ public partial struct ShapeBatch
         }
 
         var order = SortLayers(count, memoryCpu);
-        var made = _layerTextures.MakeRoom(order[0].Level, RoundUpToEven(imageSize), _colorFormat);
-        if (made.IsError)
-        {
-            LogLayersLeftOut(made.Error);
-            return default;
-        }
-
+        var made = Result.Success;
         var level = 0;
         var shelves = default(ShapeLayerShelves);
         foreach (ref readonly var next in order.AsSpan())
@@ -158,9 +158,17 @@ public partial struct ShapeBatch
             {
                 level = next.Level;
                 shelves = default;
+                made = _layerTextures.MakeRoom(level, RoundUpToEven(imageSize), _colorFormat);
             }
 
-            PlaceLayer(ref _layers[next.Index], ref shelves);
+            ref var layer = ref _layers[next.Index];
+            if (made.IsError)
+            {
+                LeaveOut(ref layer, made.Error);
+                continue;
+            }
+
+            PlaceLayer(ref layer, ref shelves);
         }
 
         return order;
@@ -197,8 +205,7 @@ public partial struct ShapeBatch
         var size = layer.Bounds.Maximum - layer.Bounds.Minimum;
         if (!shelves.TryPlace(size, new Vector2(texture.Width, texture.Height), out layer.PositionInTexture))
         {
-            LogLayersLeftOut(Error.Create(ErrorCode.OutOfRange, "layers at the same level can cover {0} images at most."u8, ShapeLayerTextures.ImagesPerTexture));
-            layer.Bounds = default;
+            LeaveOut(ref layer, Error.Create(ErrorCode.OutOfRange, "layers at the same level can cover {0} images at most, and so can clips."u8, ShapeLayerTextures.ImagesPerTexture));
             return;
         }
 
@@ -231,6 +238,11 @@ public partial struct ShapeBatch
         foreach (ref readonly var placed in order.AsSpan())
         {
             count += _layers[placed.Index].IsOnImage ? 1 : 0;
+        }
+
+        if (count == 0)
+        {
+            return default;
         }
 
         var layerPipelines = _pipelines.AsSpan()[^PipelineCountWithClipped..];
@@ -269,14 +281,16 @@ public partial struct ShapeBatch
         return draws;
     }
 
-    private void LogLayersLeftOut(in Error reason)
+    private void LeaveOut(ref ShapeLayer layer, in Error reason)
     {
+        layer.Bounds = default;
+        layer.IsLeftOut = true;
         if (_isLayerLeftOutLogged)
         {
             return;
         }
 
         _isLayerLeftOutLogged = true;
-        Log.Warning("A ShapeBatch leaves out layers, draw fewer or smaller ones at once: {0}"u8, reason);
+        Log.Warning("A ShapeBatch leaves out layers or clips, draw fewer or smaller ones at once: {0}"u8, reason);
     }
 }

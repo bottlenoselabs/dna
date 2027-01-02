@@ -10,4 +10,7 @@ internal struct ShapeClipArea
     public Vector2 HalfSize;
     public int OuterIndex;
     public float EdgePixels;
+    public int LayerIndex;
+    public bool IsInverted;
+    public bool NeedsDrawnClip;
 }

@@ -13,4 +13,9 @@ internal struct ShapeClipValues
     public Vector2 HalfSize;
     public int OuterIndex;
     public float EdgePixels;
+    public Vector2 DrawnMinimum;
+    public Vector2 DrawnMaximum;
+    public Vector2 PositionInTexture;
+    public int IsDrawn;
+    public int IsInverted;
 }

@@ -272,6 +272,7 @@ public sealed partial class ShapeBatchTests
     {
         InitializeOrSkip(default);
         var textures = default(ShapeLayerTextures);
+        Assert.False(textures.MakeRoom(1, new Vector2(width, height), GpuPixelFormat.Rgba8Unorm).IsError);
         Assert.False(textures.MakeRoom(2, new Vector2(width, height), GpuPixelFormat.Rgba8Unorm).IsError);
 
         var made = textures.MakeRoom(1, new Vector2(height, width), GpuPixelFormat.Rgba8Unorm);
@@ -294,7 +295,7 @@ public sealed partial class ShapeBatchTests
 
         batch.Destroy();
 
-        Assert.Equal(countBefore + 2, countWithLayers);
+        Assert.Equal(countBefore + 3, countWithLayers);
         Assert.Equal(countBefore, Gpu.Textures.Count);
     }
 
@@ -721,13 +722,14 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
-    public void WhenLayersHaveNoRoomOnTheGpu_ThenTheyAreLeftOut()
+    public void WhenLayersAndDrawnClipsHaveNoRoomOnTheGpu_ThenTheyAreLeftOut()
     {
         InitializeOrSkip(new ShapeBatchOptions { MaximumShapeCount = 8 });
         var commands = _commandPool.Begin();
         _shapes.BeginLayer(Half);
         _shapes.AddCircle(default, Middle, 10, Filled);
         _shapes.EndLayer();
+        FillImage(AddStarOrRectangleClip(true, default, isInverted: true));
 
         var drawer = _shapes.CreateFrameDrawer(PixelsToClip, new Vector2(TooLargeForATexture), new MemoryAllocatorLinearCpu(_stack), commands.MemoryGpu);
 
@@ -740,7 +742,7 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
-    public void GivenALargerImageThanBefore_WhenALayerIsDrawn_ThenItFillsThatImage()
+    public void GivenALargerAndUnevenImageThanBefore_WhenLayersFillTheirTexture_ThenAllHaveRoom()
     {
         InitializeOrSkip(new ShapeBatchOptions { MaximumShapeCount = 8 });
         _shapes.BeginLayer(Half);
@@ -750,13 +752,16 @@ public sealed partial class ShapeBatchTests
         _shapes.CreateFrameDrawer(PixelsToClip, new Vector2(16), new MemoryAllocatorLinearCpu(_stack), commands.MemoryGpu).DrawLayers(commands);
         BeginRenderPass(commands);
         Submit(commands);
-        _shapes.BeginLayer(Half);
-        _shapes.AddRectangle(default, Middle, new Vector2(Size), 0, Filled);
-        _shapes.EndLayer();
+        for (var index = 0; index < ShapeLayerTextures.ImagesPerTexture; index++)
+        {
+            _shapes.BeginLayer(Half);
+            FillImage(default);
+            _shapes.EndLayer();
+        }
 
-        var pixels = DrawAndRead();
+        var pixels = DrawAndReadPart(new Vector2(Size - 1));
 
-        Assert.All(pixels, static pixel => Assert.Equal(Half, GetCoverage(pixel), 0.01f));
+        Assert.Equal(0.75f * (Size - 1) * (Size - 1), GetDrawnArea(pixels), 20f);
     }
 
     [Fact]

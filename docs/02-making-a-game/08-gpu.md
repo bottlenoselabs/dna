@@ -417,7 +417,21 @@ drawer.Draw(commands);
 - **`Clip`** leaves out what's outside a rectangle. `AddClip` takes its center, its size and a `ShapeClipOptions`, and returns what a shape's `Clip` takes. Many shapes can have the same one.
   - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
   - `Inside` is another clip. Only what's in both is drawn.
+  - `IsInverted` leaves out what's inside the clip instead, like a hole.
   - A clip on another plane is like a window that the shape is seen through.
+- **`BeginClip`** makes a clip from shapes. What's added until `EndClip` isn't drawn, but is the clip that `EndClip` returns:
+
+  ```csharp
+  shapes.BeginClip();
+  shapes.AddStar(plane, Vector2.Zero, 10, 5, 5, 1, filled);
+  var star = shapes.EndClip();
+  ```
+
+  - The color of its shapes doesn't matter, only how opaque they are. One that's half see-through lets half through.
+  - It takes a `ShapeClipDrawnOptions`, with an `Inside` and an `IsInverted`.
+  - It needs the drawer's `DrawLayers`, as a layer does, and a batch without a `DepthCompare`.
+  - Only shapes can be in it, not a layer or another `BeginClip`. Their `Clip` has to be from `AddClip`, and not inside a drawn one.
+  - All of them can together be as large as two images at most. What has one that doesn't fit is left out.
 - **A layer** draws shapes as one image, so that they fade together. `BeginLayer` takes its opacity, and what's added until `EndLayer` is in it:
 
   ```csharp
@@ -447,7 +461,7 @@ A game uses its platform's graphics API, or `None` when it's started with `--no-
 - **`WebGpu`** is for a browser (`-p:ZeroTarget=wasm`). A shader's arguments have to start at a multiple of 256 bytes.
   - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb`, `Rgba16Float` or `Depth32Float`.
   - A shader can read one depth texture: the last one that was kept with `IsDepthKept`.
-  - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth and multisampled ones. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
+  - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth and multisampled ones. A shader can only `Sample`, `SampleLevel` and `Load` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
 - **`None`** is a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
 A build for [another platform](../01-start-here/01-getting-started.md#start-a-game) goes to a folder of its own, such as `artifacts/zero-cs/linux-x64`.

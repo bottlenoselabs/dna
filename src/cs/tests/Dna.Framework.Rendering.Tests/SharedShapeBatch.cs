@@ -70,6 +70,9 @@ internal sealed class SharedShapeBatch : IDisposable
         shapes.AddCircle(default, default, 1, default);
         shapes.EndLayer();
         shapes.EndLayer();
+        shapes.BeginClip();
+        shapes.AddCircle(default, default, 1, default);
+        _ = shapes.EndClip();
         _ = shapes.CreateFrameDrawer(
             Matrix4x4.Identity,
             new Vector2(ShapeBatchTests.Size),
