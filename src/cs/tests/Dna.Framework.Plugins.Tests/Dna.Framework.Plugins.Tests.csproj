@@ -32,11 +32,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="../Dna.Framework.Entities.Tests/TestEntityRegistry.cs" Link="Entities/TestEntityRegistry.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestMarker.cs" Link="Entities/TestMarker.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/TestSleeping.cs" Link="Entities/TestSleeping.cs" />
-    <Compile Include="../Dna.Framework.Entities.Tests/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Registry/TestEntityRegistry.cs" Link="Entities/TestEntityRegistry.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Registry/TestGameLibrary.cs" Link="Entities/TestGameLibrary.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Components/TestMarker.cs" Link="Entities/TestMarker.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Components/TestSleeping.cs" Link="Entities/TestSleeping.cs" />
+    <Compile Include="../Dna.Framework.Entities.Tests/Systems/YearlySystem.cs" Link="Entities/YearlySystem.cs" />
     <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
   </ItemGroup>
