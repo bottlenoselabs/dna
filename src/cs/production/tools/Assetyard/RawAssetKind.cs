@@ -11,5 +11,6 @@ internal enum RawAssetKind
     AnimationClip2D,
     Map2D,
     Image,
-    Sound
+    Sound,
+    Model
 }

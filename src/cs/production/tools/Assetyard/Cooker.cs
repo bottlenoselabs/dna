@@ -406,6 +406,11 @@ internal static class Cooker
             return RawAssetKind.Sound;
         }
 
+        if (ModelCooker.IsModel(rawPath))
+        {
+            return RawAssetKind.Model;
+        }
+
         return ImageCooker.IsImage(rawPath) ? RawAssetKind.Image : RawAssetKind.Other;
     }
 
@@ -422,6 +427,7 @@ internal static class Cooker
             RawAssetKind.Map2D => Map2DCooker.GetCookedPath(relativePath),
             RawAssetKind.Image => Path.ChangeExtension(relativePath, ImageCooker.CookedExtension),
             RawAssetKind.Sound => SoundCooker.GetCookedPath(relativePath),
+            RawAssetKind.Model => Path.ChangeExtension(relativePath, ModelCooker.CookedExtension),
             _ => relativePath
         };
     }
@@ -446,6 +452,8 @@ internal static class Cooker
                 return ImageCooker.Cook(rawPath, cookedPath);
             case RawAssetKind.Sound:
                 return SoundCooker.Cook(rawPath, cookedPath);
+            case RawAssetKind.Model:
+                return ModelCooker.Cook(rawPath, cookedPath);
             default:
                 File.Copy(rawPath, cookedPath, true);
                 return true;
