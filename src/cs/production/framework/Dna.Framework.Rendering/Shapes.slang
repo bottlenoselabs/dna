@@ -12,7 +12,7 @@ struct Shape
     float2 right;
     float borderWidth;
     float outsetPixels;
-    uint widthUnit;
+    float edgePixels;
     int planeIndex;
     int variant;
     uint kind;
@@ -53,7 +53,7 @@ struct ShapeClip
     float4 cornerRadii;
     float2 halfSize;
     uint outerIndex;
-    uint unused;
+    float edgePixels;
 };
 
 struct ShapeGradient
@@ -117,6 +117,7 @@ struct Rasterized
     nointerpolation float4 borderColor;
     nointerpolation float borderWidth;
     nointerpolation uint widthUnit;
+    nointerpolation float edgePixels;
     nointerpolation float4 kindValues;
     nointerpolation uint kind;
     nointerpolation float distanceRange;
@@ -166,6 +167,7 @@ struct PathSegment
     bool previousStartsStraight;
     bool nextEndsStraight;
     bool isTapered;
+    float edgePixels;
 };
 
 struct PathTurn
@@ -201,6 +203,7 @@ struct PathJoint
     PathTaper before;
     PathTaper after;
     PathSpace space;
+    float fade;
     float reach;
     bool isCut;
 };
@@ -375,6 +378,7 @@ static const uint hasFlatDashes = 1 << 10;
 static const uint hasDashesWithEnds = 1 << 11;
 static const int hasDashesOnBorder = 1 << 13;
 static const int isBlurred = 1 << 14;
+static const int isWidthOnPlane = 1 << 15;
 static const float stepsPerPeriod = 1 << 16;
 static const uint mostSegmentsToCut = 32;
 static const uint linearGradient = 0;
@@ -392,11 +396,13 @@ static const int hasGradient = 1 << 16;
 static const int hasBorderGradient = 1 << 17;
 static const uint clipIndexShift = 18;
 static const uint pixelsUnit = 0;
+static const uint planeUnit = 1;
 static const float brightestDarkText = 0.5;
 static const float deviationsInShadow = 3;
 static const float deviationsInBlur = 3.5;
 static const float pixelDeviation = 0.28867513;
 static const float fadePixels = 1;
+static const float smallestEdgePixels = 1e-3;
 static const float smallest = 1e-20;
 static const float farAway = 1e20;
 static const float smallestDepth = 1e-5;
@@ -450,6 +456,16 @@ float4 toTargetColor(float4 color)
     return float4(drawing.convertsToLinear != 0 ? linearColor : color.rgb, color.a);
 }
 
+float getEdgePixels(float edgePixels)
+{
+    return edgePixels > 0 ? max(edgePixels, smallestEdgePixels) : 1;
+}
+
+uint getWidthUnit(Shape shape)
+{
+    return (shape.variant & isWidthOnPlane) != 0 ? planeUnit : pixelsUnit;
+}
+
 ShapeAxes getShapeAxes(Shape shape)
 {
     ShapePlaneAxes plane = drawing.planes[shape.planeIndex];
@@ -501,8 +517,8 @@ float getInnerRadius(Shape shape, float4 center, float4 right, float4 up)
         unitsPerPixel = max(unitsPerPixel, getUnitsPerPixelAcrossRing(getDirection(slice), radius, center, right, up, 0));
     }
 
-    float borderUnits = shape.widthUnit == pixelsUnit ? shape.borderWidth * unitsPerPixel : shape.borderWidth;
-    return max(radius - borderUnits - unitsPerPixel * ringFadePixels, 0);
+    float borderUnits = getWidthUnit(shape) == pixelsUnit ? shape.borderWidth * unitsPerPixel : shape.borderWidth;
+    return max(radius - borderUnits - unitsPerPixel * ringFadePixels * getEdgePixels(shape.edgePixels), 0);
 }
 
 float2 getRingCorner(Shape shape, float2 corner, float4 center, float4 right, float4 up)
@@ -515,7 +531,7 @@ float2 getRingCorner(Shape shape, float2 corner, float4 center, float4 right, fl
 
     float radius = shape.halfSize.x;
     float unitsPerPixel = getUnitsPerPixelAcrossRing(outward, radius, center, right, up, smallestSlant);
-    return outward * (radius + unitsPerPixel * ringFadePixels) / cos(pi / slicesPerRing);
+    return outward * (radius + unitsPerPixel * ringFadePixels * getEdgePixels(shape.edgePixels)) / cos(pi / slicesPerRing);
 }
 
 Edge getEdge(float2 fromCenter, float2 halfSize, float4 cornerRadii)
@@ -702,6 +718,7 @@ PathSegment getPathSegment(Shape shape, bool isTapered)
     segment.previousStartsStraight = isTapered && (variant & previousStartsStraight) != 0;
     segment.nextEndsStraight = isTapered && (variant & nextEndsStraight) != 0;
     segment.isTapered = isTapered;
+    segment.edgePixels = getEdgePixels(shape.edgePixels);
     return segment;
 }
 
@@ -733,6 +750,13 @@ PathSpace getPathSpace(float4 position, ShapeAxes axes, bool isInPixels)
 float4 getPositionOnPlane(ShapeAxes axes, float2 fromCenter)
 {
     return axes.center + axes.right * fromCenter.x + axes.up * fromCenter.y;
+}
+
+float2 getLongerWhereDeeper(ShapeAxes axes, float2 start, float2 displacement)
+{
+    float depth = getPositionOnPlane(axes, start).w;
+    float deeper = axes.right.w * displacement.x + axes.up.w * displacement.y;
+    return displacement / (depth > 0 ? clamp(1 - deeper / depth, smallestDepthShare, 1) : 1);
 }
 
 float getOrientation(PathSpace space)
@@ -907,10 +931,10 @@ PathJoint getPathJoint(PathSegment segment, bool isAtEnd, ShapeAxes axes, bool i
 {
     float4 position = getPositionOnPlane(axes, isAtEnd ? segment.end : segment.start);
     PathSpace pixelSpace = getPathSpace(position, axes, true);
-    float fade = isInPixels ? fadePixels : fadePixels / max(length(pixelSpace.right), smallest);
     PathJoint joint;
+    joint.fade = fadePixels * segment.edgePixels / (isInPixels ? 1 : max(length(pixelSpace.right), smallest));
     joint.space = getPathSpace(position, axes, isInPixels);
-    joint.reach = (isAtEnd ? segment.endHalfWidth : segment.startHalfWidth) + fade * (1 + mostStretchAtCut);
+    joint.reach = (isAtEnd ? segment.endHalfWidth : segment.startHalfWidth) + joint.fade * (1 + mostStretchAtCut);
     PathTaper taper = getTaper(segment, joint.space);
     joint.before = taper;
     joint.after = taper;
@@ -936,7 +960,7 @@ PathJoint getPathJoint(PathSegment segment, bool isAtEnd, ShapeAxes axes, bool i
 int2 getPathNeighbors(uint shapeIndex, PathSegment segment, PathJoint joint, bool isAhead)
 {
     PathTaper taper = getTaper(segment, joint.space);
-    float widest = max(segment.startHalfWidth, segment.endHalfWidth);
+    float widest = max(segment.startHalfWidth, segment.endHalfWidth) + joint.fade / 2;
     float lengthBetween = 0;
     int offset = 0;
     int2 farthest = 0;
@@ -945,7 +969,7 @@ int2 getPathNeighbors(uint shapeIndex, PathSegment segment, PathJoint joint, boo
     {
         offset += toNeighbor;
         PathSegment neighbor = getPathSegment(drawing.shapes[int(shapeIndex) + offset], segment.isTapered);
-        widest = max(widest, max(neighbor.startHalfWidth, neighbor.endHalfWidth));
+        widest = max(widest, max(neighbor.startHalfWidth, neighbor.endHalfWidth) + joint.fade / 2);
         bool isInReach = lengthBetween < (pi + 1) * widest;
         if (step == 1 ? !joint.isCut : isInReach && isOverlapping(taper, getTaper(neighbor, joint.space), lengthBetween, widest))
         {
@@ -975,7 +999,7 @@ float getPastStart(PathSegment segment, PathTaper taper)
     return max(max(pastCap, -taper.sine * segment.startHalfWidth), segment.endHalfWidth - taper.length);
 }
 
-float getPastEnd(PathSegment segment, PathTaper taper, PathTaper next)
+float getPastEnd(PathSegment segment, PathTaper taper, PathTaper next, float fade)
 {
     float pastCircle = segment.isTapered ? segment.startHalfWidth - taper.length : 0;
     if (segment.toNext == 0)
@@ -995,7 +1019,7 @@ float getPastEnd(PathSegment segment, PathTaper taper, PathTaper next)
         past = turn.isOutside && isPathMiter(segment, segment.endJoin, turn.halfCos) ? max(past, 1 / turn.halfCos) : past;
     }
 
-    return max(past * segment.endHalfWidth, pastCircle);
+    return max(past * segment.endHalfWidth + (past - 1) * fade / 2, pastCircle);
 }
 
 float2 getQuadCorner(PathSegment segment, PathJoint joint, bool isInPixels, float2 corner, ShapeAxes axes)
@@ -1010,15 +1034,15 @@ float2 getQuadCorner(PathSegment segment, PathJoint joint, bool isInPixels, floa
     }
 
     PathTaper taper = getTaper(segment, joint.space);
-    float2 fade = fadePixels;
+    float2 fade = fadePixels * segment.edgePixels;
     if (!isInPixels)
     {
         float4 along = axes.right * taper.direction.x + axes.up * taper.direction.y;
         float4 across = axes.right * taper.across.x + axes.up * taper.across.y;
-        fade = getUnitsPerPixel(getPositionOnPlane(axes, center), along, across, smallestSlant) * fadePixels;
+        fade = getUnitsPerPixel(getPositionOnPlane(axes, center), along, across, smallestSlant) * fadePixels * segment.edgePixels;
     }
 
-    float past = fade.x + (isAtEnd ? getPastEnd(segment, taper, joint.after) : getPastStart(segment, taper));
+    float past = fade.x + (isAtEnd ? getPastEnd(segment, taper, joint.after, fade.x) : getPastStart(segment, taper));
     bool hasPerspective = axes.right.w != 0 || axes.up.w != 0;
     bool isStraight = !isInPixels || !hasPerspective;
     float beside = 0;
@@ -1042,9 +1066,7 @@ float2 getQuadCorner(PathSegment segment, PathJoint joint, bool isInPixels, floa
     if (isInPixels)
     {
         toCorner = toPlane(joint.space, toCorner);
-        float depth = getPositionOnPlane(axes, center).w;
-        float deeper = axes.right.w * toCorner.x + axes.up.w * toCorner.y;
-        toCorner /= depth > 0 ? max(1 - deeper / depth, smallestDepthShare) : 1;
+        toCorner = getLongerWhereDeeper(axes, center, toCorner);
     }
 
     return center + toCorner;
@@ -1590,6 +1612,8 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
         space = createPixelSpace(pixel.acrossPixelX, pixel.acrossPixelY);
     }
 
+    pixel.acrossPixelX *= rasterized.edgePixels;
+    pixel.acrossPixelY *= rasterized.edgePixels;
     PathCoverage coverage;
     coverage.distance = farAway;
     coverage.unitsPerPixel = 1;
@@ -1600,6 +1624,7 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
     coverage.dashPixels = 0;
     coverage.gapPixels = 0;
     coverage.periodPixels = 1;
+    float nearestDistance = farAway;
     int nearest = -1;
     int index = int(rasterized.shapeIndex) + int(rasterized.halfSize.x);
     uint count = uint(rasterized.halfSize.y);
@@ -1621,7 +1646,7 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
 
         float halfWidth;
         Edge edge = getPathSegmentEdge(segment, position, segmentSpace, hasWholeEnds, halfWidth);
-        float unitsPerPixel = isInPixels ? 1 : getUnitsAcrossPixel(edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
+        float unitsPerPixel = isInPixels ? rasterized.edgePixels : getUnitsAcrossPixel(edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
         float distance = edge.distance / unitsPerPixel;
         float solidDistance = distance;
         float borderDistance = distance;
@@ -1638,7 +1663,7 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
             view.space = space;
             view.isOnImage = isOnImage;
             DashedEdge dashed = getDashedEdge(dash, segmentOnPlane, index, view);
-            float dashedUnitsPerPixel = isInPixels ? 1 : getUnitsAcrossPixel(dashed.edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
+            float dashedUnitsPerPixel = isInPixels ? rasterized.edgePixels : getUnitsAcrossPixel(dashed.edge.outward, pixel.acrossPixelX, pixel.acrossPixelY);
             float dashedDistance = dashed.edge.distance / dashedUnitsPerPixel;
             distance = max(distance, dashedDistance);
             if (dashedDistance + rasterized.borderWidth / dashedUnitsPerPixel > solidDistance + rasterized.borderWidth / unitsPerPixel)
@@ -1647,15 +1672,17 @@ PathCoverage getPathCoverage(Rasterized rasterized, bool isTapered, bool isDashe
                 borderUnitsPerPixel = dashedUnitsPerPixel;
             }
 
-            float pixelsPerLength = dashed.lengthScale / (isInPixels ? 1 : getUnitsAcrossPixel(dashed.direction, pixel.acrossPixelX, pixel.acrossPixelY));
+            float pixelsPerLength = dashed.lengthScale / (isInPixels ? rasterized.edgePixels : getUnitsAcrossPixel(dashed.direction, pixel.acrossPixelX, pixel.acrossPixelY));
             dashPixels = (dash.length + (dash.isFlat ? 0 : halfWidth / dashed.lengthScale * pi / 2)) * pixelsPerLength;
             gapPixels = (dash.period - dash.length) * pixelsPerLength;
             periodPixels = dash.period * pixelsPerLength;
         }
 
-        if (distance < coverage.distance || (distance == coverage.distance && index < nearest))
+        float visibleDistance = lerp(solidDistance, distance, getSharpness(periodPixels));
+        if (visibleDistance < nearestDistance || (visibleDistance == nearestDistance && index < nearest))
         {
             nearest = index;
+            nearestDistance = visibleDistance;
             coverage.distance = distance;
             coverage.unitsPerPixel = unitsPerPixel;
             coverage.halfWidth = halfWidth;
@@ -1756,16 +1783,18 @@ bool isAwayFromEdges(Rasterized rasterized, float mostUnitsPerPixel, float reach
 Rasterized rasterize(Shape shape, uint shapeIndex, ShapeAxes axes, float2 fromCenter)
 {
     float4 color = unpackUnorm4x8ToFloat(shape.color);
+    float edgePixels = getEdgePixels(shape.edgePixels);
     Rasterized rasterized;
     rasterized.position = getPositionOnPlane(axes, fromCenter);
     rasterized.fromCenter = fromCenter;
     rasterized.halfSize = shape.halfSize;
     rasterized.cornerRadii = min(shape.cornerRadii, min(shape.halfSize.x, shape.halfSize.y));
-    rasterized.outsetPixels = shape.outsetPixels;
+    rasterized.outsetPixels = shape.outsetPixels / edgePixels;
     rasterized.color = toTargetColor(color);
     rasterized.borderColor = toTargetColor(unpackUnorm4x8ToFloat(shape.borderColor));
-    rasterized.borderWidth = shape.borderWidth;
-    rasterized.widthUnit = shape.widthUnit;
+    rasterized.widthUnit = getWidthUnit(shape);
+    rasterized.borderWidth = shape.borderWidth / (rasterized.widthUnit == pixelsUnit ? edgePixels : 1);
+    rasterized.edgePixels = edgePixels;
     rasterized.kindValues = shape.kindValues;
     rasterized.kind = shape.kind;
     rasterized.distanceRange = shape.distanceRange;
@@ -1799,8 +1828,9 @@ Rasterized vertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_In
     }
     else if (shape.kind != symbolKind && shape.kind != imageKind)
     {
-        float4 shapeCorner = center + right * fromCenter.x + up * fromCenter.y;
-        fromCenter += corner * getUnitsPerPixel(shapeCorner, right, up, smallestSlant) * (shape.outsetPixels + fadePixels);
+        float2 unitsPerPixel = getUnitsPerPixel(getPositionOnPlane(axes, fromCenter), right, up, smallestSlant);
+        float2 outset = corner * unitsPerPixel * (shape.outsetPixels + fadePixels * getEdgePixels(shape.edgePixels));
+        fromCenter += getLongerWhereDeeper(axes, fromCenter, outset);
     }
 
     fromCenter = clamp(fromCenter, shape.clipMinimum - shape.center, shape.clipMaximum - shape.center);
@@ -2761,12 +2791,18 @@ float4 getColor(Rasterized rasterized, bool isForUi, bool hasGradients, bool isD
 {
     float2 acrossPixelX = ddx(rasterized.fromCenter);
     float2 acrossPixelY = ddy(rasterized.fromCenter);
-    float mostUnitsPerPixel = length(float4(acrossPixelX, acrossPixelY));
     if (hasGradients)
     {
         setGradientColors(rasterized, false, acrossPixelX, acrossPixelY);
     }
 
+    if (!isForUi)
+    {
+        acrossPixelX *= rasterized.edgePixels;
+        acrossPixelY *= rasterized.edgePixels;
+    }
+
+    float mostUnitsPerPixel = length(float4(acrossPixelX, acrossPixelY));
     if (rasterized.kind == rectangleKind && isAwayFromEdges(rasterized, mostUnitsPerPixel, 0))
     {
         return rasterized.color;
@@ -3015,7 +3051,7 @@ Rasterized getPathVertex(uint vertexIndex, uint instanceIndex, bool isTapered)
     Shape shape = drawing.shapes[shapeIndex];
     ShapeAxes axes = getShapeAxes(shape);
     PathSegment segment = getPathSegment(shape, isTapered);
-    bool isInPixels = shape.widthUnit == pixelsUnit;
+    bool isInPixels = getWidthUnit(shape) == pixelsUnit;
     PathJoint startJoint = getPathJoint(segment, false, axes, isInPixels);
     PathJoint endJoint = getPathJoint(segment, true, axes, isInPixels);
     float2 corner = corners[vertexIndex];
@@ -3110,7 +3146,7 @@ float getClipCoverage(ShapeClip clip, float3 position, float3 acrossPixelX, floa
     float2 clipAcrossPixelX = (float2(dot(clip.toRight.xyz, acrossPixelX), dot(clip.toUp.xyz, acrossPixelX)) - fromCenter * dot(clip.toDepth.xyz, acrossPixelX)) / depth;
     float2 clipAcrossPixelY = (float2(dot(clip.toRight.xyz, acrossPixelY), dot(clip.toUp.xyz, acrossPixelY)) - fromCenter * dot(clip.toDepth.xyz, acrossPixelY)) / depth;
     Edge edge = getEdge(fromCenter, clip.halfSize, clip.cornerRadii);
-    float unitsPerPixel = getUnitsAcrossPixel(edge.outward, clipAcrossPixelX, clipAcrossPixelY);
+    float unitsPerPixel = getUnitsAcrossPixel(edge.outward, clipAcrossPixelX, clipAcrossPixelY) * getEdgePixels(clip.edgePixels);
     float mostCoverage = saturate(2 * min(clip.halfSize.x, clip.halfSize.y) / unitsPerPixel);
     return clamp(0.5 - edge.distance / unitsPerPixel, 0, mostCoverage);
 }

@@ -12,5 +12,5 @@ internal struct ShapeClipValues
     public Vector4 CornerRadii;
     public Vector2 HalfSize;
     public int OuterIndex;
-    public int Unused;
+    public float EdgePixels;
 }
