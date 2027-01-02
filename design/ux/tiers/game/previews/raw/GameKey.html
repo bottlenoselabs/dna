@@ -32,7 +32,8 @@ function World() { return h('div', { dangerouslySetInnerHTML: { __html: WORLD } 
 var A = [['move', 'Move'], ['change', 'Change'], ['confirm', 'Select'], ['back', 'Back'], ['prev', 'Previous'], ['next', 'Next']];
 function Row(p) { return h(React.Fragment, null, h('span', { className: 'lab' }, p.name), h('div', null, A.map(function (a) { return h('span', { key: a[0], className: 'h' }, h(E.GameKey, { device: p.device, action: a[0] }), a[1]); }))); }
 ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'rows' }, h(Row, { name: 'Keyboard', device: 'keyboard' }), h(Row, { name: 'Gamepad', device: 'gamepad' }),
-  h('span', { className: 'lab' }, 'Any key'), h('div', null, h('span', { className: 'h' }, h(E.GameKey, null, 'F'), 'Flashlight'), h('span', { className: 'h' }, h(E.GameKey, null, 'Space'), 'Jump'))));
+  h('span', { className: 'lab' }, 'Any key'), h('div', null, h('span', { className: 'h' }, h(E.GameKey, null, 'F'), 'Flashlight'), h('span', { className: 'h' }, h(E.GameKey, null, 'Space'), 'Jump')),
+  h('span', { className: 'lab' }, 'Long names'), h('div', null, h('span', { className: 'h' }, h(E.GameKey, null, 'Right Shift'), 'Dash'), h('span', { className: 'h' }, h(E.GameKey, null, 'Keypad Enter'), 'Interact'), h('span', { className: 'h' }, h(E.GameKey, null, 'Left mouse button'), 'Shoot'), h('span', { className: 'h' }, h(E.GameKey, null, 'Right trigger'), 'Shoot'))));
 
 })();
 </script>

@@ -49,6 +49,16 @@
       p.safeGuides ? h('div', { className: 'gm-screen__guides', 'aria-hidden': true }, h('i'), h('i'), h('i'), h('i')) : null,
       p.overlay || null);
   }
+  function gameControlName(e) {
+    var c = e.code || '', k = e.key || '', m;
+    var named = { ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ControlLeft: 'Left Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Left Alt', AltRight: 'Right Alt', MetaLeft: 'Command or Windows', MetaRight: 'Command or Windows',
+      Space: 'Space', Enter: 'Enter', NumpadEnter: 'Keypad Enter', Tab: 'Tab', Backspace: 'Backspace', CapsLock: 'Caps Lock', ArrowUp: 'Up arrow', ArrowDown: 'Down arrow', ArrowLeft: 'Left arrow', ArrowRight: 'Right arrow', Backquote: '`' };
+    if (named[c]) return named[c];
+    if ((m = /^Numpad(.+)$/.exec(c))) return 'Keypad ' + m[1];
+    if ((m = /^Key([A-Z])$/.exec(c))) return m[1];
+    if ((m = /^Digit(\d)$/.exec(c))) return m[1];
+    return k.length === 1 ? k.toUpperCase() : k;
+  }
   function GameMenu(p) {
     var items = (p.items || []).filter(Boolean), tabs = p.tabs, device = p.device || 'keyboard';
     var first = null; items.forEach(function (it) { if (first == null && !it.disabled) first = it.id; });
@@ -57,6 +67,16 @@
     var at = -1; items.forEach(function (it, i) { if (it.id === focus) at = i; });
     if (at < 0 && first != null) { focus = first; items.forEach(function (it, i) { if (it.id === focus) at = i; }); }
     var cur = items[at] || null, root = React.useRef(null);
+    var ws = React.useState(null), rs = React.useState(null), swallow = React.useRef(false);
+    var waitingId = p.listening !== undefined ? p.listening : ws[0], waiting = items.filter(function (it) { return it.id === waitingId; })[0] || null, refusal = p.refusal !== undefined ? p.refusal : rs[0];
+    var seen = React.useRef({ notice: null, focus: null }); if (seen.current.notice !== p.notice) seen.current = { notice: p.notice, focus: focus };
+    var notice = p.notice && seen.current.focus === focus ? p.notice : null;
+    function controls(it) { var v = it.value == null ? [] : [].concat(it.value); return v.map(function (x) { return typeof x === 'string' ? { label: x } : x; }); }
+    function listen(id) { ws[1](id); rs[1](null); if (p.onListen) p.onListen(id); }
+    function capture(control) {
+      var refused = p.onControl ? p.onControl(waiting.id, control) : undefined;
+      if (typeof refused === 'string') rs[1](refused); else listen(null);
+    }
     React.useEffect(function () { if (p.autoFocus && root.current) root.current.focus(); }, [p.autoFocus, p.resetKey]);
     function setFocus(id) { fs[1](id); if (p.onFocus) p.onFocus(id); }
     function move(d) {
@@ -77,6 +97,7 @@
     }
     function act(it) {
       if (!it || it.disabled) return;
+      if (it.kind === 'control') { if (!it.fixed) listen(it.id); return; }
       if (it.kind === 'toggle' || it.kind === 'option') change(it, 1);
       else if (it.kind !== 'slider' && p.onSelect) p.onSelect(it.id, it);
     }
@@ -87,6 +108,7 @@
     }
     function key(e) {
       var k = e.key, used = true;
+      if (waiting) { e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (k === 'Escape') listen(null); else capture(gameControlName(e)); return; }
       if (k === 'ArrowDown') move(1); else if (k === 'ArrowUp') move(-1);
       else if (k === 'ArrowRight') change(cur, 1); else if (k === 'ArrowLeft') change(cur, -1);
       else if (k === 'Enter' || k === ' ') act(cur);
@@ -107,15 +129,28 @@
         var mn = it.min == null ? 0 : it.min, mx = it.max == null ? 100 : it.max;
         return h('span', { className: 'gm-slider' }, h('span', { className: 'gm-slider__bar' }, h('i', { style: { width: ((it.value - mn) / (mx - mn) * 100) + '%' } })), h('span', { className: 'gm-slider__num' }, it.value + (it.unit || '')));
       }
+      if (it.kind === 'control') {
+        if (waiting && waiting.id === it.id) return h('span', { className: 'gm-val gm-control is-waiting' }, device === 'gamepad' ? 'Press a button' : 'Press a key or mouse button');
+        var list = controls(it), out = [];
+        list.forEach(function (c, i) { if (i) out.push(h('span', { key: 'or' + i, className: 'gm-control__or' }, 'or')); out.push(h(GameKey, { key: i, round: c.round }, c.label)); });
+        return h('span', { className: 'gm-val gm-control' }, it.fixed ? h('span', { className: 'gm-control__note' }, 'Fixed') : it.changed ? h('span', { className: 'gm-control__note is-changed' }, 'Changed') : null, list.length ? out : h('span', { className: 'gm-control__note' }, 'Not set'));
+      }
       if (it.kind === 'submenu') return h('span', { className: 'gm-val', 'aria-hidden': true }, '\u203A');
       return it.value != null ? h('span', { className: 'gm-val' }, it.value) : null;
     }
     var hints = [{ action: 'move', label: 'Move' }];
     if (cur && (cur.kind === 'option' || cur.kind === 'slider' || cur.kind === 'toggle')) hints.push({ action: 'change', label: 'Change' });
+    else if (cur && cur.kind === 'control') { if (!cur.fixed) hints.push({ action: 'confirm', label: 'Change' }); }
     else hints.push({ action: 'confirm', label: 'Select' });
     if (tabs) { hints.push({ action: 'prev', label: 'Previous' }); hints.push({ action: 'next', label: 'Next' }); }
     if (p.onBack) hints.push({ action: 'back', label: p.backLabel || 'Back' });
-    return h('div', { ref: root, className: cx('gm-menu', p.narrow && 'gm-menu--narrow', p.bare && 'gm-menu--bare', p.className), tabIndex: 0, onKeyDown: key, 'aria-label': p.label },
+    var was = waiting ? controls(waiting).map(function (c) { return c.label; }).join(' and ') : '';
+    var line = waiting ? (refusal || 'Press the ' + (device === 'gamepad' ? 'button' : 'key or mouse button') + ' for ' + waiting.label + '.' + (was ? ' It replaces ' + was + '.' : ''))
+      : notice ? notice : cur && cur.hint ? cur.hint : '\u00A0';
+    function press(e) { if (!waiting) return; e.preventDefault(); e.stopPropagation(); swallow.current = true; capture(['Left mouse button', 'Middle mouse button', 'Right mouse button'][e.button] || 'Mouse button ' + (e.button + 1)); }
+    return h('div', { ref: root, className: cx('gm-menu', p.narrow && 'gm-menu--narrow', p.bare && 'gm-menu--bare', waiting && 'is-waiting', p.className), tabIndex: 0, onKeyDown: key, 'aria-label': p.label,
+      onMouseDownCapture: press, onContextMenu: function (e) { if (waiting || swallow.current) e.preventDefault(); },
+      onClickCapture: function (e) { if (swallow.current || waiting) { swallow.current = false; e.preventDefault(); e.stopPropagation(); } } },
       tabs ? h('div', { className: 'gm-tabs', role: 'tablist' },
         h(GameKey, { device: device, action: 'prev' }),
         tabs.map(function (t) { return h('button', { key: t.id, type: 'button', role: 'tab', tabIndex: -1, 'aria-selected': t.id === p.tab, className: cx('gm-tab', t.id === p.tab && 'is-on'), onClick: function () { if (p.onTab) p.onTab(t.id); } }, t.label); }),
@@ -124,13 +159,13 @@
         var on = it.id === focus;
         return h('li', {
           key: it.id, role: it.kind === 'toggle' ? 'menuitemcheckbox' : 'menuitem', 'aria-checked': it.kind === 'toggle' ? !!it.value : undefined, 'aria-disabled': it.disabled || undefined, 'aria-current': on || undefined,
-          className: cx('gm-row', on && 'is-focus', it.danger && 'is-danger', it.disabled && 'is-disabled'),
-          onMouseEnter: function () { if (!it.disabled) setFocus(it.id); },
+          className: cx('gm-row', on && 'is-focus', it.danger && 'is-danger', it.disabled && 'is-disabled', waiting && waiting.id === it.id && 'is-waiting'),
+          onMouseEnter: function () { if (!it.disabled && !waiting) setFocus(it.id); },
           onClick: function () { if (root.current) root.current.focus(); act(it); }
         }, h('span', { className: 'gm-row__label' }, it.label), value(it, on));
       })),
-      p.describe === false ? null : h('div', { className: 'gm-desc', 'aria-live': 'polite' }, cur && cur.hint ? cur.hint : '\u00A0'),
-      p.hints === false ? null : h(GameHints, { device: device, hints: hints.concat(p.extraHints || []) }));
+      p.describe === false && !waiting && !notice ? null : h('div', { className: cx('gm-desc', (waiting || notice) && 'is-news'), 'aria-live': 'polite' }, line),
+      p.hints === false ? null : h(GameHints, { device: device, hints: waiting ? [{ key: device === 'gamepad' ? 'Menu' : 'Esc', label: 'Cancel' }] : hints.concat(p.extraHints || []) }));
   }
   function GameDialog(p) {
     var f = React.useState('cancel'), root = React.useRef(null);
@@ -203,7 +238,8 @@
       h(GameMenu, {
         label: typeof p.title === 'string' ? p.title : 'Settings', device: p.device, autoFocus: p.autoFocus, defaultFocus: p.defaultFocus, resetKey: String(p.resetKey || '') + cur.id,
         tabs: cats.length > 1 ? cats.map(function (c) { return { id: c.id, label: c.label }; }) : null, tab: cur.id, onTab: setCat,
-        items: items, onFocus: fs[1], onBack: p.onBack,
+        items: items, onFocus: fs[1], onBack: p.onBack, notice: p.notice, onListen: p.onListen,
+        onControl: p.onControl ? function (id, control) { return p.onControl(id, control, cur.id); } : undefined,
         onChange: function (id, v) { if (p.onChange) p.onChange(id, v, cur.id); },
         onSelect: function (id) { if (id === '__reset') p.onReset(cur.id); else if (p.onSelect) p.onSelect(id, cur.id); }
       }));

@@ -8,11 +8,11 @@
 <link rel="stylesheet" href="../../../previews-shared/page.css">
 </head>
 <body>
-<div class="top"><a href="index.html">Game previews</a></div><h1>GameMenu</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/GameMenu.html" title="GameMenu preview" height="470"></iframe></div><a class="open" href="raw/GameMenu.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameMenu is the building block inside every player menu screen: the list a player moves through with a controller, keyboard or mouse. Its rows can be actions, doors to other screens, or settings changed in place.</p>
+<div class="top"><a href="index.html">Game previews</a></div><h1>GameMenu</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/GameMenu.html" title="GameMenu preview" height="1560"></iframe></div><a class="open" href="raw/GameMenu.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameMenu is the building block inside every player menu screen: the list a player moves through with a controller, keyboard or mouse. Its rows can be actions, doors to other screens, or settings changed in place.</p>
 <p>Most of the time you will not use it directly. The title screen is <code>GameMainMenu</code> and the settings screen is <code>GameSettings</code>; both are built from it. Use <code>GameMenu</code> inside a <code>GameScreen</code> for any other screen: pause, load game, photo mode.</p>
 <p>You provide <code>items</code> and handle <code>onSelect</code>, <code>onChange</code> and <code>onBack</code>. Optional: <code>tabs</code> with <code>tab</code> and <code>onTab</code> for categories, <code>device</code> for the control glyphs, and <code>narrow</code> for menus with no values.</p>
 <ul>
-<li>An item is <code>{ id, label, kind, value, hint }</code>. Kinds: <code>action</code> runs something, <code>submenu</code> opens another screen, <code>toggle</code>, <code>option</code> and <code>slider</code> hold a setting.</li>
+<li>An item is <code>{ id, label, kind, value, hint }</code>. Kinds: <code>action</code> runs something, <code>submenu</code> opens another screen, <code>toggle</code>, <code>option</code> and <code>slider</code> hold a setting, and <code>control</code> holds the key or button for an action.</li>
 <li><strong>Focus is blue, chosen is grey.</strong> The focused row has a 4px <code>accent</code> bar and a <code>bg-raised</code> fill. A setting's current value, and the current tab, use <code>toggle-on</code>. A row can show both.</li>
 <li>Rows are 64px tall at 1080p. Show at most 8 before the list scrolls.</li>
 <li>Up and down move and wrap around. Disabled rows are skipped. Left and right change the focused setting at once; there is no separate "apply" unless the change could break the display.</li>
@@ -23,6 +23,32 @@
 <li>Remember focus. Coming back to a screen puts the player on the row they left from.</li>
 <li>A destructive row never acts at once. It opens a <code>GameDialog</code>.</li>
 <li>Tabs are for settings categories only, at most five, switched with the shoulder buttons. <code>GameSettings</code> sets them up for you.</li>
+</ul>
+<p><strong>A <code>control</code> row</strong></p>
+<ul>
+<li>The action's name is on the left: "Jump". Its control is on the right, drawn as a <code>GameKey</code>. Two controls are joined by the word "or" in <code>text-muted</code>: "X or Y". More than two never show.</li>
+<li>The keys are <code>text</code>, whether or not the row has focus. The label is cut with an ellipsis before a key is.</li>
+<li>Left and right do nothing. Confirm, or a click, starts waiting. The footer reads "Move" and "Change".</li>
+<li><strong>A <code>fixed</code> row shows its control and can't be changed.</strong> The word "Fixed" is before the key, in <code>text-muted</code>. Focus does not skip it, unlike a disabled row, so its hint can say why: "Running is always on the left stick." Confirm does nothing, and the footer has no "Change".</li>
+<li>A row with no control says "Not set".</li>
+</ul>
+<p><strong>While a row waits for a press</strong></p>
+<ul>
+<li>The next key, mouse button or gamepad button that the player presses becomes the control.</li>
+<li><strong>It says so in words.</strong> In place of the key, the row reads "Press a key or mouse button" on a keyboard and "Press a button" on a gamepad, in <code>text</code> at weight 600. The line under the list reads "Press the key or mouse button for Jump. It replaces W.", in <code>text</code>.</li>
+<li>The row keeps its focus bar. Every other row and the tabs are drawn at 45% and don't react to the pointer or to any key.</li>
+<li><strong>The footer shows one hint: Cancel.</strong> It is Esc on a keyboard and Menu on a gamepad. B and the mouse buttons can't cancel, because the player may be choosing them. Cancel leaves the control as it was.</li>
+<li>It waits until the player presses something or cancels. There is no countdown.</li>
+<li>A key that is held does not count twice, and the press that started the wait is not taken as the answer.</li>
+<li><strong>Nothing moves or pulses,</strong> so Reduce motion changes nothing here.</li>
+</ul>
+<p><strong>After the press</strong></p>
+<ul>
+<li><strong>The control was free:</strong> it applies at once, the row shows it, and waiting ends. The line under the list says so: "Jump is now Space."</li>
+<li><strong>Another action had it:</strong> that action loses it. If that leaves it with none, it gets the changed action's old control. The line under the list names both: "Jump is now D. Run right is now W." The other row shows the word "Changed" before its key, in <code>text</code> at weight 600, until another control is changed or the player leaves the list.</li>
+<li><strong>The control can't be chosen:</strong> the row keeps waiting, and the line under the list says why and what to do: "Caps Lock can't be used. Press another key, or Esc to cancel." It is plain <code>text</code>: this is not an error.</li>
+<li>The line about the last change (<code>notice</code>) replaces the focused row's hint until focus moves.</li>
+<li>Choosing a new control replaces all of the action's controls on that device.</li>
 </ul></div>
 </body>
 </html>

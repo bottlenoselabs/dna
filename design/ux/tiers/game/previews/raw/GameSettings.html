@@ -1,4 +1,4 @@
-<!-- @dsCard group="Game: Menus" height=540 -->
+<!-- @dsCard group="Game: Menus" height=580 -->
 <!doctype html>
 <html data-theme="dark" lang="en">
 <head>
@@ -17,6 +17,7 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 body { padding: var(--space-4); background: var(--bg-panel); }
 .one { max-width: 860px; }
 .cap { color: var(--text-muted); margin-top: var(--space-1); }
+.dev { font: inherit; color: var(--text); background: var(--bg-raised); border: 1px solid var(--border-strong); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -49,6 +50,7 @@ var CATEGORIES = [
     { id: 'music', label: 'Music', kind: 'slider', min: 0, max: 100, step: 5, hint: 'The score only.' },
     { id: 'sfx', label: 'Effects', kind: 'slider', min: 0, max: 100, step: 5, hint: 'Footsteps, water, machinery and alarms.' },
     { id: 'subtitles', label: 'Subtitles', kind: 'toggle', hint: 'Shows speech and important sounds as text.' }] },
+  { id: 'controls', label: 'Controls', settings: [] },
   { id: 'access', label: 'Accessibility', settings: [
     { id: 'subsize', label: 'Subtitle size', kind: 'option', options: ['Small', 'Medium', 'Large'], hint: 'Medium is the smallest size meant to be read from a couch.' },
     { id: 'motion', label: 'Reduce motion', kind: 'toggle', hint: 'Turns screen transitions into cuts and stops camera shake.' },
@@ -66,16 +68,58 @@ var HUD = [{ id: 'hud', label: 'HUD', settings: [
   { id: 'mirror', label: 'Mirror HUD', kind: 'toggle', preview: true, hint: 'Swaps the left and right sides of the whole HUD.' }] }];
 var DEFAULTS = { difficulty: 'normal', invert: false, vibration: true, hud: 100, mode: 'Borderless', vsync: true, fov: 90, brightness: 50, safe: 5, quality: 'High', framelimit: '60', shadows: 'High', blur: true, hudopacity: 100, hudfade: true, minimap: 'Top right', objective: 'Top left', mirror: false, global: 80, music: 60, sfx: 80, subtitles: true, subsize: 'Medium', motion: false, simple: false, hold: true };
 
+/* arenaOS's actions. The game owns the controls: the screen only shows them and reports a press. */
+var ACTIONS = [
+  { id: 'left', label: 'Run left', hint: 'Runs to the left.' },
+  { id: 'right', label: 'Run right', hint: 'Runs to the right.' },
+  { id: 'jump', label: 'Jump', hint: 'Jumps. Hold to jump higher.' },
+  { id: 'shoot', label: 'Shoot', hint: 'Fires the weapon you hold.' }];
+var BOUND = { keyboard: { left: ['A'], right: ['D'], jump: ['W'], shoot: ['Left mouse button'] }, gamepad: { left: ['Left stick'], right: ['Left stick'], jump: ['X', 'Y'], shoot: ['Right trigger'] } };
+var FIXED = { gamepad: { left: 'Running is always on the left stick.', right: 'Running is always on the left stick.' } };
+var REFUSED = { 'Command or Windows': 'The Command or Windows key', 'Caps Lock': 'Caps Lock', '`': 'The key that opens the debug menu' };
+/* A keyboard stands in for a gamepad here: these keys are its buttons. */
+var PADKEYS = { A: 'A', B: 'B', X: 'X', Y: 'Y', L: 'Left bumper', R: 'Right bumper', Q: 'Left trigger', E: 'Right trigger', Enter: 'A', Space: 'A' };
 function Demo() {
   var v = useState(DEFAULTS), sub = useState(null), from = React.useRef(null);
+  var device = useState('keyboard'), bound = useState(BOUND), news = useState({ notice: null, changed: null }), ask = useState(false);
+  var mine = bound[0][device[0]], fixed = FIXED[device[0]] || {};
+  var controls = ACTIONS.map(function (a) {
+    return { id: a.id, label: a.label, kind: 'control', fixed: !!fixed[a.id], changed: news[0].changed === a.id, hint: fixed[a.id] || a.hint,
+      value: mine[a.id].map(function (c) { return device[0] === 'gamepad' && c.length === 1 ? { label: c, round: true } : c; }) };
+  });
+  var cats = CATEGORIES.map(function (c) { return c.id === 'controls' ? Object.assign({}, c, { settings: controls }) : c; });
+  function control(id, name) {
+    if (device[0] === 'gamepad') { name = PADKEYS[name]; if (!name) return 'That is not a button on this gamepad. Press a button, or Menu to cancel.'; }
+    if (REFUSED[name]) return REFUSED[name] + ' can\'t be used. Press another ' + (device[0] === 'gamepad' ? 'button, or Menu' : 'key, or Esc') + ' to cancel.';
+    var next = Object.assign({}, mine), old = mine[id], label = function (x) { return ACTIONS.filter(function (a) { return a.id === x; })[0].label; }, said = label(id) + ' is now ' + name + '.', other = null;
+    ACTIONS.forEach(function (a) {
+      if (a.id === id || fixed[a.id] || next[a.id].indexOf(name) < 0) return;
+      next[a.id] = next[a.id].filter(function (c) { return c !== name; });
+      if (!next[a.id].length) next[a.id] = [old[0]];
+      other = a.id; said += ' ' + a.label + ' is now ' + next[a.id].join(' or ') + '.';
+    });
+    next[id] = [name];
+    var all = Object.assign({}, bound[0]); all[device[0]] = next; bound[1](all); news[1]({ notice: said, changed: other });
+  }
+  function resetAll(c) {
+    if (c === 'controls') { ask[1](true); return; }
+    reset(CATEGORIES)(c);
+  }
   function reset(list) { return function (c) { v[1](function (x) { var n = Object.assign({}, x); list.filter(function (y) { return y.id === c; })[0].settings.forEach(function (st) { if (st.id in DEFAULTS) n[st.id] = DEFAULTS[st.id]; }); return n; }); }; }
   function change(id, val) { v[1](function (x) { var n = Object.assign({}, x); n[id] = val; return n; }); }
   return h('div', { className: 'one' },
     sub[0] ? h(E.GameSettings, { key: 'hud', title: 'HUD', kicker: 'Settings', categories: HUD, values: v[0], safeArea: v[0].safe, autoFocus: true, onChange: change, onReset: reset(HUD), onBack: function () { sub[1](null); } })
-    : h(E.GameSettings, { key: 'main', categories: CATEGORIES, values: v[0], safeArea: v[0].safe, defaultCategory: from.current || 'game', defaultFocus: from.current ? 'hudmenu' : undefined, autoFocus: !!from.current, onBack: function () {},
+    : h(E.GameSettings, { key: 'main', categories: cats, values: v[0], safeArea: v[0].safe, device: device[0], defaultCategory: from.current || 'game', defaultFocus: from.current ? 'hudmenu' : undefined, autoFocus: !!from.current, onBack: function () {},
+      onControl: control, notice: news[0].notice, onCategory: function () { news[1]({ notice: null, changed: null }); },
+      overlay: ask[0] ? h(E.GameDialog, { title: 'Reset controls to defaults?', confirm: 'Reset', device: device[0], onCancel: function () { ask[1](false); },
+        onConfirm: function () { var all = Object.assign({}, bound[0]); all[device[0]] = BOUND[device[0]]; bound[1](all); news[1]({ notice: 'Controls are back to their defaults.', changed: null }); ask[1](false); } },
+        'Every action on this ' + (device[0] === 'gamepad' ? 'gamepad' : 'keyboard and mouse') + ' goes back to how it started.') : null,
       onSelect: function (id, cat) { if (id === 'hudmenu') { from.current = cat; sub[1]('hud'); } },
-      onChange: change, onReset: reset(CATEGORIES) }),
-    h('div', { className: 'cap' }, 'Click the screen, then use the arrow keys. Left and right change a value. Q and E switch category.'));
+      onChange: change, onReset: resetAll }),
+    h('div', { className: 'cap' }, 'Click the screen, then use the arrow keys. Left and right change a value. Q and E switch category.'),
+    h('div', { className: 'cap' }, 'Controls: press Enter on a row, then the new key or mouse button. Try D on Jump, or Caps Lock. ',
+      h('button', { type: 'button', className: 'dev', onClick: function () { device[1](device[0] === 'keyboard' ? 'gamepad' : 'keyboard'); news[1]({ notice: null, changed: null }); } }, device[0] === 'keyboard' ? 'Show the gamepad\'s controls' : 'Show the keyboard and mouse\'s controls'),
+      device[0] === 'gamepad' ? ' A keyboard stands in for the gamepad here: A, B, X, Y are its buttons, Q and E its triggers, and Esc is Menu.' : ''));
 }
 ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
 

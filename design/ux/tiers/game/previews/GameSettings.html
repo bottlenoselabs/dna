@@ -8,16 +8,16 @@
 <link rel="stylesheet" href="../../../previews-shared/page.css">
 </head>
 <body>
-<div class="top"><a href="index.html">Game previews</a></div><h1>GameSettings</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/GameSettings.html" title="GameSettings preview" height="540"></iframe></div><a class="open" href="raw/GameSettings.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameSettings is the settings screen: categories across the top, and in each a list of settings the player changes in place.</p>
+<div class="top"><a href="index.html">Game previews</a></div><h1>GameSettings</h1><div class="group">Menus</div><div class="frame"><iframe src="raw/GameSettings.html" title="GameSettings preview" height="580"></iframe></div><a class="open" href="raw/GameSettings.html">Open the preview on its own</a><h2 class="sec">Usage notes</h2><div class="md"><p>GameSettings is the settings screen: categories across the top, and in each a list of settings the player changes in place.</p>
 <p>You provide <code>categories</code> (each with its <code>settings</code>), the current <code>values</code> by id, and handle <code>onChange</code> and <code>onBack</code>. Optional: <code>onReset</code>, a <code>backdrop</code> when opened over a paused game, and <code>device</code>.</p>
 <ul>
 <li>It is a <code>GameScreen</code> holding one <code>GameMenu</code> with tabs. Use it as is; do not rebuild a settings screen by hand.</li>
 <li><strong>Categories, in this order where they exist:</strong> Gameplay, Display, Graphics, Audio, Controls, Accessibility. At most six. The shoulder buttons switch between them, and each opens on its first setting.</li>
 <li><strong>Display and Graphics are different questions.</strong> Display is how the picture is shown and laid out: window mode, resolution, brightness, field of view, safe area, HUD. Graphics is quality against speed: a quality preset, the settings it controls, frame rate limit, vertical sync. Leave Graphics out where the platform offers nothing to choose.</li>
-<li><strong>A <code>submenu</code> row opens a further screen.</strong> Use it for the HUD screen and for key bindings. Handle <code>onSelect</code>, show another <code>GameSettings</code> with one category (it has no tabs), and on Back return with <code>defaultCategory</code> and <code>defaultFocus</code> set to the row the player came from.</li>
+<li><strong>A <code>submenu</code> row opens a further screen.</strong> Use it for the HUD screen, and for controls only when a game has more actions than fit in one list. Handle <code>onSelect</code>, show another <code>GameSettings</code> with one category (it has no tabs), and on Back return with <code>defaultCategory</code> and <code>defaultFocus</code> set to the row the player came from.</li>
 <li><strong>Safe area.</strong> Mark the safe-area setting with <code>safeGuides</code>: while it has focus, corner marks show where the area ends. Pass the current value as <code>safeArea</code> so the settings screen obeys it too.</li>
 <li><strong>Every setting applies at once.</strong> There is no Apply or Save. The one exception is a change that can leave the player with no picture, such as resolution: apply it, then ask "Keep this resolution?" with a <code>GameDialog</code> that reverts by itself.</li>
-<li><strong>Kinds.</strong> <code>toggle</code> for on or off. <code>option</code> for one of a few named choices; it wraps around. <code>slider</code> for a number, with <code>min</code>, <code>max</code>, <code>step</code> and a <code>unit</code>.</li>
+<li><strong>Kinds.</strong> <code>toggle</code> for on or off. <code>option</code> for one of a few named choices; it wraps around. <code>slider</code> for a number, with <code>min</code>, <code>max</code>, <code>step</code> and a <code>unit</code>. <code>control</code> for the key or button of an action: see <code>GameMenu</code>.</li>
 <li><strong>Every setting has a <code>hint</code>:</strong> one sentence saying what it does, shown under the list while it has focus. Say the effect, not the mechanism: "Stops tearing. Can add a little input delay."</li>
 <li><strong>Mark settings that change the picture with <code>preview</code>.</strong> While one has focus, the dim over the game lightens so the player sees the result as they change it.</li>
 <li>The current value uses <code>toggle-on</code> or plain text. Blue is only ever the focus bar.</li>
@@ -28,6 +28,18 @@
 <li><strong>Audio starts with "Global volume",</strong> the one slider that changes everything the game plays. Never "Master volume". Music, effects and voices follow, each with its own slider.</li>
 <li>A setting lives in one category. Where players will look in two places, as with the HUD screen under Display and Accessibility, put the same <code>submenu</code> row in both.</li>
 <li>Opened from the pause menu, pass the paused game as <code>backdrop</code>. Back returns to wherever the player came from, with focus on Settings.</li>
+</ul>
+<p><strong>The Controls category</strong></p>
+<ul>
+<li><strong>The rows are in the tab itself,</strong> one for each action, when they all fit. A list still has at most 8 rows, with "Reset controls to defaults" as the last, which asks first.</li>
+<li><strong>It shows the controls of the device the player used last,</strong> and switches the moment they use the other one. Keyboard and mouse are one device, and gamepads the other. The game gives the rows for that device.</li>
+<li>A new control replaces all of the action's controls on that device, and leaves the other device's as they are.</li>
+<li><strong>The game decides what a press does.</strong> <code>onControl</code> gets the row and the control's name. Return nothing to accept it. Return a sentence to refuse it, and the row keeps waiting.</li>
+<li><strong>Controls that can't be chosen:</strong> Command or Windows, Caps Lock, the key that opens the debug menu, and Esc, which cancels. On a gamepad, Menu cancels.</li>
+<li><strong>Say what changed</strong> in <code>notice</code>, and mark a second row that changed with <code>changed</code>. Clear both when the next control changes, and when the player leaves the category.</li>
+<li><strong>The keys that move through menus, and Pause, are not in the list.</strong> Players can't change those.</li>
+<li>Every row has a hint, fixed rows too: "Jumps. Hold to jump higher."</li>
+<li>Labels are what the player does, as a verb in sentence case: "Jump", "Run left", "Shoot".</li>
 </ul></div>
 </body>
 </html>

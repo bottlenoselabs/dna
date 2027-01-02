@@ -9,8 +9,9 @@ export type GameAction = 'move' | 'change' | 'confirm' | 'back' | 'prev' | 'next
 export interface GameKeyProps {
   /** Which control glyphs to show. Follow the device the player used last. Default `keyboard`. */
   device?: GameDevice;
-  /** Show the glyph for an action on that device. Or pass the key's text as children. */
+  /** Show the glyph for an action on that device. Or pass the control's name as children: "W", "Right Shift", "Left mouse button". */
   action?: GameAction;
+  /** A gamepad's face button. */
   round?: boolean;
   children?: React.ReactNode;
 }
@@ -43,9 +44,14 @@ export interface GameMenuItem {
   id: string;
   /** Sentence case, no shortcut, no ellipsis. */
   label: string;
-  /** `action` runs something. `submenu` opens another screen. `toggle`, `option` and `slider` hold a setting changed with left and right. */
-  kind?: 'action' | 'submenu' | 'toggle' | 'option' | 'slider';
+  /** `action` runs something. `submenu` opens another screen. `toggle`, `option` and `slider` hold a setting changed with left and right. `control` holds the key or button for an action: confirm, then press the new one. */
+  kind?: 'action' | 'submenu' | 'toggle' | 'option' | 'slider' | 'control';
+  /** For `control`: one control or two, by name, as the player should read them: "W", "Right Shift", "Left mouse button". Give `{ label, round: true }` for a gamepad's face button. */
   value?: any;
+  /** For `control`: it shows its control but can't be changed, such as "Left stick" for running. Focus still stops on it, so its hint can say why. */
+  fixed?: boolean;
+  /** For `control`: another row's change gave this row a new control. Shows the word "Changed" until another control is changed or the player leaves the list. */
+  changed?: boolean;
   /** For `option`. Wraps around. */
   options?: Array<string | { value: any; label: string }>;
   /** For `slider`. */
@@ -69,6 +75,16 @@ export interface GameMenuProps {
   onSelect?: (id: string, item: GameMenuItem) => void;
   /** A setting changed. */
   onChange?: (id: string, value: any) => void;
+  /** The player pressed something for a waiting `control` row. `control` is its name. Return nothing to accept it, or a sentence saying why it can't be chosen: the row then keeps waiting and shows the sentence. */
+  onControl?: (id: string, control: string) => string | void;
+  /** A `control` row started waiting for a press (its id), or stopped (`null`). */
+  onListen?: (id: string | null) => void;
+  /** The row that is waiting for a press. Omit to let the menu keep it. */
+  listening?: string | null;
+  /** Shown while a row waits, in place of the prompt: why the last press can't be chosen. Omit to let the menu keep what `onControl` returned. */
+  refusal?: string | null;
+  /** News about the last change, shown under the list in place of the hint until focus moves: "Run right is now W." */
+  notice?: string | null;
   /** Back was pressed. Give this on every screen except the first. */
   onBack?: () => void;
   backLabel?: string;
@@ -200,6 +216,12 @@ export interface GameSettingsProps {
   onChange?: (id: string, value: any, categoryId: string) => void;
   /** A `submenu` or `action` row was chosen. */
   onSelect?: (id: string, categoryId: string) => void;
+  /** The player pressed something for a waiting `control` row. Return nothing to accept it, or a sentence saying why it can't be chosen. */
+  onControl?: (id: string, control: string, categoryId: string) => string | void;
+  /** A `control` row started waiting for a press (its id), or stopped (`null`). */
+  onListen?: (id: string | null) => void;
+  /** News about the last change, shown under the list until focus moves: "Run right is now W." */
+  notice?: string | null;
   /** Back was pressed. Always give this. */
   onBack?: () => void;
   /** Adds a "Reset … to defaults" row to the end of each category. Ask before resetting. */
