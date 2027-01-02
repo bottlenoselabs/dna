@@ -109,6 +109,7 @@ Never use one tier's menus in the other. A developer cheat menu belongs to the D
 - **Pause:** a `GameMenuDialog` when it is a few actions and the player should keep seeing where they are, or a `GameScreen` with a `GameMenu` when it carries more (a map, objectives, a long list). Resume, Settings, Restart from checkpoint, Quit to title. Resume is first; Back also resumes.
 - **A choice with more than two answers:** `GameMenuDialog`, such as "Keep playing", "Save and leave", "Leave without saving". Two answers stay a `GameDialog`.
 - **Settings:** `GameSettings`. Categories as tabs (Gameplay, Display, Graphics, Audio, Controls, Accessibility), each a list of settings that apply at once. Display is how the picture is shown and laid out: window mode, brightness, field of view, safe area, and the way into the HUD screen. Graphics is quality against speed: a quality preset and what it sets, frame rate limit, vertical sync. Leave Graphics out on a platform with nothing to choose; if a console offers only a performance or quality mode, that one setting goes in Display.
+- **Controls:** a category of `GameSettings`. Each action is a row with its key or button. Confirm, then press the new one. It shows the controls of the device in use, says in words what changed, and never leaves an action without a control.
 - **HUD:** a second `GameSettings` with one category, opened from the HUD row. Back returns to the row it was opened from.
 - At most three levels deep. Back always goes up exactly one level.
 
@@ -174,7 +175,7 @@ Rules for diegetic and spatial surfaces:
 
 - Subtitles on by default, `game-body` on a `scrim` plate, at most two lines, with a speaker name.
 - Every hold has a toggle. Every timed prompt has a setting to extend it.
-- Full remapping. Glyphs update to match.
+- Full remapping, in the Controls category of `GameSettings`. Glyphs everywhere update to match.
 - Nothing is conveyed by colour, sound or vibration alone.
 - The player sets the safe area, the HUD's size, its opacity and where its parts sit. These are reachable from Accessibility as well as Display, and before the game starts.
 

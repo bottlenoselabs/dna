@@ -1,4 +1,4 @@
-<!-- @dsCard group="Game: Menus" height=470 -->
+<!-- @dsCard group="Game: Menus" height=1560 -->
 <!doctype html>
 <html data-theme="dark" lang="en">
 <head>
@@ -17,6 +17,7 @@ body { background: var(--bg-viewport); color: var(--text); font: 400 12px/16px v
 body { padding: var(--space-4); background: var(--bg-panel); }
 .one { max-width: 860px; }
 .cap { color: var(--text-muted); margin-top: var(--space-1); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 1100px; }
 </style>
 </head>
 <body>
@@ -44,7 +45,28 @@ function Demo() {
           { id: 'del', label: 'Delete all photos', danger: true, hint: 'Destructive: last, in the error colour, and it asks first.' }] })),
     h('div', { className: 'cap' }, 'Every kind of row. Click the menu, then use the arrow keys; left and right change a value.'));
 }
-ReactDOM.createRoot(document.getElementById('root')).render(h(Demo));
+var KB = [
+  { id: 'left', label: 'Run left', kind: 'control', value: 'A', hint: 'Runs to the left.' },
+  { id: 'right', label: 'Run right', kind: 'control', value: 'D', hint: 'Runs to the right.' },
+  { id: 'jump', label: 'Jump', kind: 'control', value: 'W', hint: 'Jumps. Hold to jump higher.' },
+  { id: 'shoot', label: 'Shoot', kind: 'control', value: 'Left mouse button', hint: 'Fires the weapon you hold.' }];
+var PAD = [
+  { id: 'left', label: 'Run left', kind: 'control', value: 'Left stick', fixed: true, hint: 'Running is always on the left stick.' },
+  { id: 'right', label: 'Run right', kind: 'control', value: 'Left stick', fixed: true, hint: 'Running is always on the left stick.' },
+  { id: 'jump', label: 'Jump', kind: 'control', value: [{ label: 'X', round: true }, { label: 'Y', round: true }], hint: 'Jumps. Hold to jump higher.' },
+  { id: 'shoot', label: 'Shoot', kind: 'control', value: 'Right trigger', hint: 'Fires the weapon you hold.' }];
+function swap(list, id, patch) { return list.map(function (x) { return x.id === id ? Object.assign({}, x, patch) : x; }); }
+function State(p) { return h('div', null, h(E.GameScreen, { title: 'Controls' }, h(E.GameMenu, Object.assign({ label: p.name, onBack: function () {}, onControl: function () {} }, p.menu))), h('div', { className: 'cap' }, p.name)); }
+function States() {
+  return h('div', { className: 'grid' },
+    h(State, { name: 'Waiting for a press, on a keyboard. Only Esc cancels.', menu: { items: KB, focus: 'jump', listening: 'jump' } }),
+    h(State, { name: 'Waiting, on a gamepad. Jump has two controls; both will be replaced.', menu: { items: PAD, device: 'gamepad', focus: 'jump', listening: 'jump' } }),
+    h(State, { name: 'Jump was given D, which Run right had. Run right got W and says "Changed".', menu: { items: swap(swap(KB, 'jump', { value: 'D' }), 'right', { value: 'W', changed: true }), focus: 'jump', notice: 'Jump is now D. Run right is now W.' } }),
+    h(State, { name: 'A control that can\'t be chosen. The row keeps waiting.', menu: { items: KB, focus: 'jump', listening: 'jump', refusal: 'Caps Lock can\'t be used. Press another key, or Esc to cancel.' } }),
+    h(State, { name: 'A fixed row, focused on a gamepad. It can be read but not changed.', menu: { items: PAD, device: 'gamepad', focus: 'left' } }),
+    h(State, { name: 'A long name fits: the key grows, the label gives way.', menu: { items: swap(swap(KB, 'jump', { value: 'Keypad Enter' }), 'shoot', { label: 'Shoot the weapon in your main hand', value: 'Left mouse button' }), focus: 'shoot' } }));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h('div', null, h(Demo), h('div', { className: 'cap', style: { margin: '24px 0 8px', color: 'var(--text)' } }, 'Control rows'), h(States)));
 
 })();
 </script>

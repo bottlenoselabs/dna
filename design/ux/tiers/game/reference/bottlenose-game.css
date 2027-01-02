@@ -63,4 +63,15 @@
 .gm-screen__guides i:nth-child(2){right:0;top:0;border-right-width:calc(4*var(--u));border-top-width:calc(4*var(--u))}
 .gm-screen__guides i:nth-child(3){left:0;bottom:0;border-left-width:calc(4*var(--u));border-bottom-width:calc(4*var(--u))}
 .gm-screen__guides i:nth-child(4){right:0;bottom:0;border-right-width:calc(4*var(--u));border-bottom-width:calc(4*var(--u))}
+.gm-control{gap:calc(12*var(--u));color:var(--text)}
+.gm-control .gm-key{white-space:nowrap}
+.gm-control__or,.gm-control__note{color:var(--text-muted);font-size:calc(20*var(--u));line-height:calc(32*var(--u))}
+.gm-control__note{margin-right:calc(4*var(--u))}
+.gm-control__note.is-changed{color:var(--text);font-weight:600}
+.gm-control.is-waiting{color:var(--text);font-weight:600}
+.gm-row__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-val{flex:none}
+.gm-menu.is-waiting .gm-row:not(.is-waiting),.gm-menu.is-waiting .gm-tabs{opacity:.45;pointer-events:none}
+.gm-menu.is-waiting .gm-row{cursor:default}
+.gm-desc.is-news{color:var(--text)}
 /* ==== GAME:END ==== */
