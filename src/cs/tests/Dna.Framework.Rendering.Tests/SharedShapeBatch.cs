@@ -39,6 +39,7 @@ internal sealed class SharedShapeBatch : IDisposable
         if (!shared.IsAlive)
         {
             shared = Create(options);
+            MakeLayerTextures(ref shared);
         }
 
         var shapes = shared;
@@ -51,6 +52,26 @@ internal sealed class SharedShapeBatch : IDisposable
         _shapes.Destroy();
         _srgbShapes.Destroy();
         Gpu.Shutdown();
+    }
+
+    public static void MakeLayerTextures(ref ShapeBatch shapes)
+    {
+        var stack = MemoryStack.Create(Memory.Allocator);
+        var commandPool = Gpu.CreateCommandPool().Value;
+        var commands = commandPool.Begin();
+        shapes.BeginLayer(0.5f);
+        shapes.BeginLayer(0.5f);
+        shapes.AddCircle(default, default, 1, default);
+        shapes.EndLayer();
+        shapes.EndLayer();
+        _ = shapes.CreateFrameDrawer(
+            Matrix4x4.Identity,
+            new Vector2(ShapeBatchTests.Size),
+            new MemoryAllocatorLinearCpu(stack),
+            commands.MemoryGpu);
+        commands.End();
+        commandPool.Destroy();
+        stack.Destroy();
     }
 
     public static ShapeBatch Create(in ShapeBatchOptions options)

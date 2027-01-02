@@ -100,6 +100,7 @@ struct ShapeArguments
     float4 worldToClipRow2;
     float4 worldToClipRow3;
     float4 worldToClipRow4;
+    float4 layerToImage;
     SamplerState.Handle sampling;
     float2 imageSize;
     float convertsToLinear;
@@ -125,6 +126,13 @@ struct Rasterized
     nointerpolation float darkness;
     nointerpolation uint shapeIndex;
     nointerpolation uint2 gradientIndices;
+};
+
+struct RasterizedLayer
+{
+    float4 position : SV_Position;
+    float2 pixel;
+    nointerpolation uint shapeIndex;
 };
 
 struct BlurredOutline
@@ -3151,20 +3159,27 @@ float getClipCoverage(ShapeClip clip, float3 position, float3 acrossPixelX, floa
     return clamp(0.5 - edge.distance / unitsPerPixel, 0, mostCoverage);
 }
 
-float4 applyClips(float4 color, Rasterized rasterized)
+float getCoverageOfClips(Shape shape, float2 positionInImage)
 {
-    Shape shape = drawing.shapes[rasterized.shapeIndex];
-    float3 position = getPositionOnPlane(getShapeAxes(shape), rasterized.fromCenter).xyw;
-    position /= position.z;
-    float3 positionAcrossPixelX = float3(2 / drawing.imageSize.x, 0, 0);
-    float3 positionAcrossPixelY = float3(0, 2 / drawing.imageSize.y, 0);
+    float3 position = float3(positionInImage, 1);
+    float2 acrossPixel = 2 * drawing.layerToImage.xy / drawing.imageSize;
+    float3 positionAcrossPixelX = float3(acrossPixel.x, 0, 0);
+    float3 positionAcrossPixelY = float3(0, acrossPixel.y, 0);
     float coverage = 1;
     for (uint index = uint(shape.variant) >> clipIndexShift; index != 0 && coverage > 0; index = drawing.clips[index].outerIndex)
     {
         coverage = min(coverage, getClipCoverage(drawing.clips[index], position, positionAcrossPixelX, positionAcrossPixelY));
     }
 
-    return float4(color.rgb, color.a * coverage);
+    return coverage;
+}
+
+float4 applyClips(float4 color, Rasterized rasterized)
+{
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    float4 position = getPositionOnPlane(getShapeAxes(shape), rasterized.fromCenter);
+    float2 positionInImage = position.xy / position.w * drawing.layerToImage.xy + drawing.layerToImage.zw;
+    return float4(color.rgb, color.a * getCoverageOfClips(shape, positionInImage));
 }
 
 [shader("fragment")]
@@ -3207,4 +3222,42 @@ float4 clippedTaperedPathFragmentMain(Rasterized rasterized) : SV_Target
 float4 clippedDashedPathFragmentMain(Rasterized rasterized) : SV_Target
 {
     return applyClips(getPathColor(rasterized, true, true), rasterized);
+}
+
+float2 getPositionInImage(float2 pixel)
+{
+    float2 share = pixel * drawing.layerToImage.xy / drawing.imageSize;
+    return float2(2 * share.x - 1, 1 - 2 * share.y);
+}
+
+float4 getLayerColor(Shape shape, float2 pixel)
+{
+    float2 fromCorner = pixel - shape.center + shape.halfSize;
+    float4 drawn = shape.image.Load(int3(int2(floor(fromCorner + shape.kindValues.xy)), 0));
+    return float4(drawn.rgb / max(drawn.a, smallest), drawn.a * shape.kindValues.z);
+}
+
+[shader("vertex")]
+RasterizedLayer layerVertexMain(uint vertexIndex : SV_VertexID, uint instanceIndex : SV_InstanceID)
+{
+    RasterizedLayer rasterized;
+    rasterized.shapeIndex = drawing.firstShape + instanceIndex;
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    rasterized.pixel = shape.center + corners[vertexIndex] * shape.halfSize;
+    rasterized.position = float4((getPositionInImage(rasterized.pixel) - drawing.layerToImage.zw) / drawing.layerToImage.xy, 0, 1);
+    return rasterized;
+}
+
+[shader("fragment")]
+float4 layerFragmentMain(RasterizedLayer rasterized) : SV_Target
+{
+    return getLayerColor(drawing.shapes[rasterized.shapeIndex], rasterized.pixel);
+}
+
+[shader("fragment")]
+float4 clippedLayerFragmentMain(RasterizedLayer rasterized) : SV_Target
+{
+    Shape shape = drawing.shapes[rasterized.shapeIndex];
+    float4 color = getLayerColor(shape, rasterized.pixel);
+    return float4(color.rgb, color.a * getCoverageOfClips(shape, getPositionInImage(rasterized.pixel)));
 }

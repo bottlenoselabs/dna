@@ -48,6 +48,7 @@ internal struct ShapesGame : IApp
                     imageSize,
                     frame.MemoryCpu,
                     frame.MemoryGpu);
+                drawer.DrawLayers(frame.Commands);
                 frame.Commands.BeginRenderPass(renderPass);
                 drawer.Draw(frame.Commands);
                 frame.Commands.EndRenderPass();

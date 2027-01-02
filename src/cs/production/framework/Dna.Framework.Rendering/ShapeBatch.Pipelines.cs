@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Framework;
 
 public partial struct ShapeBatch
 {
-    private const int PipelineCount = (int)ShapePipeline.PathDashed + 1;
+    private const int PipelineCount = (int)ShapePipeline.Layer + 1;
 
     private static StringSpan GetVertexEntryPoint(ShapePipeline pipeline)
     {
@@ -14,6 +14,7 @@ public partial struct ShapeBatch
             ShapePipeline.Blurred => "blurredVertexMain"u8,
             ShapePipeline.Path => "pathVertexMain"u8,
             ShapePipeline.PathTapered or ShapePipeline.PathDashed => "taperedPathVertexMain"u8,
+            ShapePipeline.Layer => "layerVertexMain"u8,
             _ => "vertexMain"u8
         };
     }
@@ -28,6 +29,7 @@ public partial struct ShapeBatch
             ShapePipeline.Path => "pathFragmentMain"u8,
             ShapePipeline.PathTapered => "taperedPathFragmentMain"u8,
             ShapePipeline.PathDashed => "dashedPathFragmentMain"u8,
+            ShapePipeline.Layer => "layerFragmentMain"u8,
             _ => "fragmentMain"u8
         };
     }
@@ -42,6 +44,7 @@ public partial struct ShapeBatch
             ShapePipeline.Path => "clippedPathFragmentMain"u8,
             ShapePipeline.PathTapered => "clippedTaperedPathFragmentMain"u8,
             ShapePipeline.PathDashed => "clippedDashedPathFragmentMain"u8,
+            ShapePipeline.Layer => "clippedLayerFragmentMain"u8,
             _ => "clippedFragmentMain"u8
         };
     }
@@ -91,11 +94,11 @@ public partial struct ShapeBatch
         return Result.Success;
     }
 
-    private readonly int GetEndOfSamePipeline(int first, int count)
+    private readonly int GetEndOfSamePipeline(int first, int last)
     {
         var pipeline = GetPipelineIndex(first);
         var end = first + 1;
-        while (end < count && GetPipelineIndex(end) == pipeline)
+        while (end < last && _shapes[first].Kind != ShapeKind.Layer && GetPipelineIndex(end) == pipeline)
         {
             end++;
         }
@@ -125,6 +128,7 @@ public partial struct ShapeBatch
             ShapeKind.PathSegment => ShapePipeline.Path,
             ShapeKind.PathSegmentTapered => ShapePipeline.PathTapered,
             ShapeKind.PathSegmentDashed => ShapePipeline.PathDashed,
+            ShapeKind.Layer => ShapePipeline.Layer,
             _ => hasDashes ? ShapePipeline.Dashed : pipeline
         };
     }

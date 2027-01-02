@@ -8,11 +8,49 @@ public readonly struct ShapeFrameDrawer
 {
     internal ArrayFrozen<ShapeDraw> Draws { get; init; }
 
+    internal ArrayFrozen<ShapeLayerDraw> LayerDraws { get; init; }
+
+    public void DrawLayers(GpuCommands commands)
+    {
+        if (!LayerDraws.IsAlive)
+        {
+            return;
+        }
+
+        var level = 0;
+        foreach (ref var draw in LayerDraws.AsSpan())
+        {
+            if (draw.Level != level)
+            {
+                if (level != 0)
+                {
+                    commands.EndRenderPass();
+                }
+
+                commands.BeginRenderPass(new GpuRenderPass { ColorTarget = draw.Target });
+                level = draw.Level;
+            }
+
+            draw.Draw(commands);
+            draw.IsDrawn = true;
+        }
+
+        if (level != 0)
+        {
+            commands.EndRenderPass();
+        }
+    }
+
     public void Draw(GpuCommands commands)
     {
         if (!Draws.IsAlive)
         {
             return;
+        }
+
+        if (LayerDraws.IsAlive && !LayerDraws[0].IsDrawn)
+        {
+            Checks.Fail("A ShapeFrameDrawer with layers was drawn without them: call DrawLayers before BeginRenderPass."u8);
         }
 
         foreach (ref readonly var draw in Draws.AsSpan())

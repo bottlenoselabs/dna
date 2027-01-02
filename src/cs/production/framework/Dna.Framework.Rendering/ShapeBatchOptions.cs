@@ -19,4 +19,6 @@ public readonly struct ShapeBatchOptions
     public int MaximumGradientCount { get; init; }
 
     public int MaximumGradientStopCount { get; init; }
+
+    public int MaximumLayerCount { get; init; }
 }
