@@ -239,6 +239,7 @@ internal struct ArenaOSGame : IApp
             var player = PlayerFunctions.FindLocal(world);
             CameraView.ChooseTarget(world, player);
             CameraView.Follow(world, stepFraction);
+            CameraView.UpdateShownEntity(world, clock);
 
             frame.AddToStateHash(clock.StepCount);
             frame.AddToStateHash(world);
@@ -249,7 +250,12 @@ internal struct ArenaOSGame : IApp
                 Hud.BeginUi(renderTarget, frame.ElapsedTime);
                 gameArea = Ui.FreeArea;
                 world.Get<Camera>().Size = CameraView.GetSize(gameArea.Size);
-                SelectedEntity.Show(world, gameArea, stepFraction);
+                var camera = CameraView.GetShown(world, stepFraction);
+                SelectedEntity.Show(
+                    world,
+                    camera,
+                    gameArea,
+                    stepFraction);
                 if (menus.IsHudShown && player.IsAlive)
                 {
                     Hud.ShowHealth(
@@ -280,7 +286,7 @@ internal struct ArenaOSGame : IApp
                     BackgroundColor = BackgroundColor,
                     WorldDrawer = renderer.CreateFrameDrawer(
                         world,
-                        world.Get<Camera>(),
+                        camera,
                         stepFraction,
                         frame.MemoryCpu,
                         frame.MemoryGpu),

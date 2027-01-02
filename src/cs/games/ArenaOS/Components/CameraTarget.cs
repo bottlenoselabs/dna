@@ -8,4 +8,5 @@ public struct CameraTarget
 {
     public Entity Entity;
     public bool IsSpectating;
+    public Entity ShownEntity;
 }

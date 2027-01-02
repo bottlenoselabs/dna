@@ -166,6 +166,7 @@ public static class App
     {
         StudioConnection.Update(ref clock);
         DevUi.Update(ref clock);
+        StudioSelection.Update(clock);
     }
 
     public static void WaitForInput(TimeSpan longest)

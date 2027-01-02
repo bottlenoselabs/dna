@@ -41,6 +41,7 @@ internal struct GameEntities
     public bool HasWorlds;
     public bool IsWaiting;
     public bool IsSelectionUntold;
+    public bool IsShowUntold;
     public bool IsSelectedInGame;
 
     public readonly bool IsAlive =>

@@ -38,6 +38,8 @@ internal struct GameRun
 
     public readonly bool CanPause => !IsStopping && Connection.CanPause;
 
+    public readonly bool IsPaused => CanPause && Connection.State == GameClockState.Paused;
+
     public readonly bool IsUsingAssetyard => Step is GameRunStep.BuildingAssetyard or GameRunStep.Cooking || HotReload.IsUsingAssetyard;
 
     public readonly StringSpan ChosenProject => GameListFunctions.GetProject(Games.Bytes, ChosenGame);

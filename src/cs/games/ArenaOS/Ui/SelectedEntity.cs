@@ -7,10 +7,10 @@ internal static class SelectedEntity
 {
     public static void Show(
         World world,
+        Camera camera,
         in GpuViewport gameArea,
         float stepFraction)
     {
-        var camera = world.Get<Camera>();
         if (StudioSelection.TryTakeClick(out var click))
         {
             var position = camera.GetWorldPosition(click - gameArea.Position, gameArea.Size);

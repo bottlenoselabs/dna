@@ -84,6 +84,22 @@ public sealed class StudioGameTests : IDisposable
         Assert.Equal(expected, reloads);
     }
 
+    [Theory(Timeout = MostMilliseconds)]
+    [InlineData("show\nstep\n", true)]
+    [InlineData("show\nresume\n", false)]
+    public async Task GivenAPausedGame_WhenStudioAsksToShowAnEntity_ThenItIsShownOnlyIfTheGameStaysPaused(string requests, bool isShown)
+    {
+        SkipWithoutAGpu();
+        var game = StartGame("--studio");
+
+        await game.StandardInput.WriteAsync(requests);
+        _ = await ReadAnswerAsync(game);
+        game.StandardInput.Close();
+        var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(isShown, output.Split('\n').Contains(StudioGame.ShownLine));
+    }
+
     private SystemProcess StartGame(params string[] arguments)
     {
         string[] withoutAGpu = Gpu.Api == GpuApi.None ? ["--no-gpu"] : [];

@@ -9,4 +9,5 @@ internal struct StudioSelectionState
     public Entity Entity;
     public Vector2 ClickPosition;
     public bool IsClicked;
+    public bool IsShowAsked;
 }

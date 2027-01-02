@@ -76,6 +76,15 @@ if (Sprites.TryGetBounds(world, StudioSelection.Entity, camera, stepFraction, ou
 }
 ```
 
+Pause the game, then press **Show in Game** to move its camera to the selected entity. Your game moves its own camera, and one that follows the player stays on the entity until the clock goes on:
+
+```csharp
+if (StudioSelection.TryTakeShow(out var entity) && entity.Has<WorldTransform>())
+{
+    camera.Position = entity.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation;
+}
+```
+
 ## Recording and replaying
 
 Turn on **Record** before Play to write down the game's [input](02-input.md#recording-and-replaying), and play it again later from the Recordings panel:

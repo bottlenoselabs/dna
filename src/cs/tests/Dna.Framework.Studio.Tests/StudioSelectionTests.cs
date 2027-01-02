@@ -152,6 +152,111 @@ public sealed class StudioSelectionTests : IDisposable
         Assert.False(StudioSelection.TryTakeClick(out _));
     }
 
+    [Fact]
+    public void GivenASelectedEntityAndAPausedGame_WhenStudioAsksToShowIt_ThenTheGameTakesItOnce()
+    {
+        var clock = new StepClock(60) { IsPaused = true };
+        var world = World.Create("Selection"u8);
+        var entity = world.CreateEntity();
+        StudioSelection.Select(world, entity);
+
+        var isAnswered = StudioConnection.TryObey("show"u8, ref clock);
+
+        var isTaken = StudioSelection.TryTakeShow(out var shown);
+        var isTakenAgain = StudioSelection.TryTakeShow(out var shownAgain);
+        world.Destroy();
+        Assert.False(isAnswered);
+        Assert.Equal((true, entity), (isTaken, shown));
+        Assert.Equal((false, default), (isTakenAgain, shownAgain));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    public void GivenAGameThatCannotBeChanged_WhenStudioAsksToShowAnEntity_ThenThereIsNone(
+        bool isPaused,
+        bool isRecordingOrReplaying,
+        bool isClient)
+    {
+        var clock = new StepClock(60) { IsPaused = isPaused };
+        var world = World.Create("Selection"u8);
+        StudioSelection.Select(world, world.CreateEntity());
+        Multiplayer.IsRecordingOrReplaying = isRecordingOrReplaying;
+        Multiplayer.IsClient = isClient;
+
+        var isAnswered = StudioConnection.TryObey("show"u8, ref clock);
+
+        Multiplayer.IsRecordingOrReplaying = false;
+        Multiplayer.IsClient = false;
+        var isTaken = StudioSelection.TryTakeShow(out _);
+        world.Destroy();
+        Assert.Equal((false, false), (isAnswered, isTaken));
+    }
+
+    [Fact]
+    public void GivenAnEntityToShow_WhenItIsDestroyed_ThenThereIsNone()
+    {
+        var clock = new StepClock(60) { IsPaused = true };
+        var world = World.Create("Selection"u8);
+        var entity = world.CreateEntity();
+        StudioSelection.Select(world, entity);
+        _ = StudioConnection.TryObey("show"u8, ref clock);
+
+        entity.Destroy();
+
+        var isTaken = StudioSelection.TryTakeShow(out _);
+        world.Destroy();
+        Assert.False(isTaken);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GivenAnEntityToShow_WhenTheClockIsUpdated_ThenItIsKeptOnlyWhilePaused(bool isPaused)
+    {
+        var clock = new StepClock(60) { IsPaused = true };
+        var world = World.Create("Selection"u8);
+        StudioSelection.Select(world, world.CreateEntity());
+        _ = StudioConnection.TryObey("show"u8, ref clock);
+        clock.IsPaused = isPaused;
+
+        StudioSelection.Update(clock);
+
+        var isTaken = StudioSelection.TryTakeShow(out _);
+        world.Destroy();
+        Assert.Equal(isPaused, isTaken);
+    }
+
+    [Fact]
+    public void GivenASelectedEntityAndAPausedGame_WhenTheClockIsUpdated_ThenThereIsNoneToShow()
+    {
+        var clock = new StepClock(60) { IsPaused = true };
+        var world = World.Create("Selection"u8);
+        StudioSelection.Select(world, world.CreateEntity());
+
+        StudioSelection.Update(clock);
+
+        var isTaken = StudioSelection.TryTakeShow(out _);
+        world.Destroy();
+        Assert.False(isTaken);
+    }
+
+    [Fact]
+    public void GivenAShowThatFoundNoEntity_WhenOneIsSelected_ThenItIsNotShown()
+    {
+        var clock = new StepClock(60) { IsPaused = true };
+        var world = World.Create("Selection"u8);
+        _ = StudioConnection.TryObey("show"u8, ref clock);
+        var isNoneTaken = StudioSelection.TryTakeShow(out _);
+
+        StudioSelection.Select(world, world.CreateEntity());
+
+        var isTaken = StudioSelection.TryTakeShow(out _);
+        world.Destroy();
+        Assert.Equal((false, false), (isNoneTaken, isTaken));
+    }
+
     private static string GetAnswer()
     {
         var answer = StringBounded.Create(Memory.Allocator, 128);

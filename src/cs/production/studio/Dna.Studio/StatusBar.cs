@@ -21,7 +21,7 @@ internal static class StatusBar
         {
             StudioUi.Text("There's no game to start. Build DNA Studio again after you add one."u8);
         }
-        else if (run.CanPause && run.Connection.State == GameClockState.Paused)
+        else if (run.IsPaused)
         {
             ShowPause(run.Connection);
         }

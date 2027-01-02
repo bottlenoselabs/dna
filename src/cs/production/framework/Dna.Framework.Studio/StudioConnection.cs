@@ -186,6 +186,16 @@ public static class StudioConnection
                 return true;
             }
 
+            if (request == "show"u8)
+            {
+                if (clock.IsPaused && !Multiplayer.IsRecordingOrReplaying && !Multiplayer.IsClient)
+                {
+                    StudioSelection.AskToShow();
+                }
+
+                return false;
+            }
+
             if (_plugin.IsAlive)
             {
                 _ = _plugin.Command(request);
