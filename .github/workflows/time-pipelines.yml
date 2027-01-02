@@ -1,0 +1,84 @@
+name: "TEMPORARY: Time the pipelines"
+
+on:
+  push:
+    branches: ["time-pipelines"]
+
+permissions:
+  contents: read
+
+jobs:
+
+  times-job:
+    name: "Time the tests with Vulkan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VK_DRIVER_FILES: "/usr/share/vulkan/icd.d/lvp_icd.json"
+      RENDERING: "Dna.Framework.Rendering.Tests"
+      ALL: "Dna.Framework.Gpu.Tests Dna.Framework.Rendering.Tests Dna.Framework.App.Tests Dna.Framework.Ui.Tests Dna.Studio.Widgets.Tests Dna.Engine2D.Tests"
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: "Get the code"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: "Install .NET"
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: "global.json"
+
+      - name: "Install Slang"
+        run: .github/scripts/install-slang.sh
+
+      - name: "Install Vulkan"
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
+
+      - name: "Cook the assets"
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs/tests
+
+      - name: "Build"
+        run: dotnet build ./src/cs --nologo --verbosity quiet
+
+      - name: "Each pipeline's first draws"
+        run: |
+          nproc
+          lscpu | grep "Model name"
+          test=artifacts/bin/$RENDERING/debug/$RENDERING
+          export MESA_SHADER_CACHE_DIR=$(mktemp -d)
+          for label in "with an empty shader cache" "again, with what the first run cached"; do
+            echo "# $label" >> pipelines.txt
+            DNA_PIPELINE_TIMES=$PWD/pipelines.txt $test -noColor -method "*ThenItsTimesAreWritten" | tail -n 1
+          done
+          echo "# without optimizing shaders" >> pipelines.txt
+          MESA_SHADER_CACHE_DIR=$(mktemp -d) GALLIVM_PERF=nopt DNA_PIPELINE_TIMES=$PWD/pipelines.txt $test -noColor -method "*ThenItsTimesAreWritten" | tail -n 1
+          cat pipelines.txt
+
+      - name: "The rendering tests alone"
+        run: .github/scripts/time-vulkan-tests.sh "rendering alone" together $RENDERING
+
+      - name: "All together, as CI does"
+        run: MESA_SHADER_CACHE_DIR=$RUNNER_TEMP/cache .github/scripts/time-vulkan-tests.sh "all together" together $ALL
+
+      - name: "All together, with a shader cache"
+        run: MESA_SHADER_CACHE_DIR=$RUNNER_TEMP/cache .github/scripts/time-vulkan-tests.sh "all together, cached" together $ALL
+
+      - name: "All together, with one thread each for Vulkan"
+        run: LP_NUM_THREADS=1 .github/scripts/time-vulkan-tests.sh "all together, one thread each" together $ALL
+
+      - name: "All together, without optimizing shaders"
+        run: GALLIVM_PERF=nopt .github/scripts/time-vulkan-tests.sh "all together, not optimized" together $ALL
+
+      - name: "One by one"
+        run: .github/scripts/time-vulkan-tests.sh "one by one" one-by-one $ALL
+
+      - name: "All together again, to compare with the first"
+        run: .github/scripts/time-vulkan-tests.sh "all together again" together $ALL
+
+      - name: "The times"
+        if: always()
+        run: cat times.txt
