@@ -5,6 +5,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal sealed class SharedShapeBatch : IDisposable
 {
+    private const float LargeBlurPixels = 40;
+
     private readonly Dictionary<ShapeBatchOptions, ShapeBatch> _batches = [];
 
     public static SharedShapeBatch Instance { get; } = new();
@@ -78,6 +80,11 @@ internal sealed class SharedShapeBatch : IDisposable
         shapes.BeginClip();
         shapes.AddCircle(default, default, 1, default);
         _ = shapes.EndClip();
+        shapes.BeginLayer(1, new ShapeLayerOptions { BlurPixels = 1 });
+        shapes.BeginLayer(1, new ShapeLayerOptions { BlurPixels = LargeBlurPixels });
+        shapes.AddRectangle(default, default, new Vector2(4), 0, default);
+        shapes.EndLayer();
+        shapes.EndLayer();
         _ = shapes.CreateFrameDrawer(
             Matrix4x4.Identity,
             new Vector2(ShapeBatchTests.Size),

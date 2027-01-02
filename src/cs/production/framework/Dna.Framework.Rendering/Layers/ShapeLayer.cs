@@ -15,10 +15,16 @@ internal struct ShapeLayer
     public int ClipIndex;
     public bool IsDrawnDirectly;
     public bool IsLeftOut;
+    public float Deviation;
+    public float PixelsPerTexel;
+    public float MarginPixels;
     public ShapeBounds Bounds;
     public Vector2 PositionInTexture;
+    public Vector2 PositionInBlurred;
 
     public readonly bool IsClip => Level == ClipLevel;
 
-    public readonly bool IsOnImage => Bounds.Maximum.X > 0;
+    public readonly bool IsBlurred => Deviation > 0;
+
+    public readonly bool IsOnImage => Bounds.Maximum.X > Bounds.Minimum.X;
 }

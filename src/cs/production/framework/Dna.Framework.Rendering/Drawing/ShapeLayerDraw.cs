@@ -7,7 +7,7 @@ internal struct ShapeLayerDraw
 {
     public GpuTexture Target { get; init; }
 
-    public int Level { get; init; }
+    public int PassIndex { get; init; }
 
     public GpuViewport Viewport { get; init; }
 

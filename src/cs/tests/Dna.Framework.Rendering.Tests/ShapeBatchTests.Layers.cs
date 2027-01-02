@@ -285,18 +285,20 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
-    public void WhenABatchIsDestroyed_ThenItsLayerTexturesAreFreed()
+    public void WhenABatchIsDestroyed_ThenItsLayerTexturesAndSamplerAreFreed()
     {
         InitializeOrSkip(default);
         var countBefore = Gpu.Textures.Count;
+        var samplerCountBefore = Gpu.Samplers.Count;
         var batch = SharedShapeBatch.Create(new ShapeBatchOptions { ColorFormat = GpuPixelFormat.Rgba8Unorm });
         SharedShapeBatch.MakeLayerTextures(ref batch);
         var countWithLayers = Gpu.Textures.Count;
 
         batch.Destroy();
 
-        Assert.Equal(countBefore + 3, countWithLayers);
+        Assert.Equal(countBefore + 5, countWithLayers);
         Assert.Equal(countBefore, Gpu.Textures.Count);
+        Assert.Equal(samplerCountBefore, Gpu.Samplers.Count);
     }
 
     [Theory]
@@ -921,9 +923,14 @@ public sealed partial class ShapeBatchTests
 
     private uint[] DrawAndReadPart(Vector2 imageSize)
     {
+        return DrawAndReadPart(CreatePerspective(), imageSize);
+    }
+
+    private uint[] DrawAndReadPart(in Matrix4x4 worldToClip, Vector2 imageSize)
+    {
         var commands = _commandPool.Begin();
         var drawer = _shapes.CreateFrameDrawer(
-            CreatePerspective(),
+            worldToClip,
             imageSize,
             new MemoryAllocatorLinearCpu(_stack),
             commands.MemoryGpu);

@@ -19,7 +19,7 @@ internal struct ShapeLayerShelves
         }
 
         position = _next;
-        if (position.Y + size.Y > textureSize.Y)
+        if (size.X > textureSize.X || position.Y + size.Y > textureSize.Y)
         {
             return false;
         }
