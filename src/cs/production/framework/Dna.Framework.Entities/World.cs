@@ -209,6 +209,11 @@ public readonly struct World
         return State.IsIn(copy.Bytes.AsSpan());
     }
 
+    internal void WriteText(ArrayDynamic<byte> text)
+    {
+        State.WriteText(Name, text);
+    }
+
     internal ulong GetStateHash()
     {
         return State.GetStateHash();

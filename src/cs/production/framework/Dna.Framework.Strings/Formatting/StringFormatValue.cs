@@ -208,6 +208,13 @@ public readonly ref struct StringFormatValue
         }
     }
 
+    internal bool TryGetFloat(out float value)
+    {
+        var isFloat = _kind == StringFormatKind.Single;
+        value = isFloat ? (float)BitConverter.UInt64BitsToDouble(_bits) : 0;
+        return isFloat;
+    }
+
     public int Write(
         Span<byte> destination,
         StringSpan format,

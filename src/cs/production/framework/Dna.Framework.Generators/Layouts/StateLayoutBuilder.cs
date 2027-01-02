@@ -49,6 +49,11 @@ internal sealed class StateLayoutBuilder
             problem);
     }
 
+    public static bool IsMarked(ISymbol symbol)
+    {
+        return symbol.GetAttributes().Any(static x => x.AttributeClass?.ToDisplayString() == MarkName);
+    }
+
     private static (string SizeBytes, string Ranges, string EntityOffsets, string Fields, string? Problem) Build(INamedTypeSymbol type, int pointerBytes)
     {
         var builder = new StateLayoutBuilder(pointerBytes);
@@ -275,11 +280,6 @@ internal sealed class StateLayoutBuilder
             SpecialType.System_Int64 or SpecialType.System_UInt64 or SpecialType.System_Double => 8,
             _ => type.ToDisplayString() == "System.TimeSpan" ? 8 : 0
         };
-    }
-
-    private static bool IsMarked(ISymbol symbol)
-    {
-        return symbol.GetAttributes().Any(static x => x.AttributeClass?.ToDisplayString() == MarkName);
     }
 
     private static bool IsPoolHandle(INamedTypeSymbol type)

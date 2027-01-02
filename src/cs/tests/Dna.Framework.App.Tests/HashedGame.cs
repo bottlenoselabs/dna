@@ -9,6 +9,8 @@ internal struct HashedGame : IApp
 
     public static bool IsDrawnInAJob { get; set; }
 
+    public static bool HasSecondWorld { get; set; }
+
     public static long DifferentFrame { get; set; }
 
     public static long DifferentWorldFrame { get; set; }
@@ -21,6 +23,7 @@ internal struct HashedGame : IApp
         Span<int> scores = [1, 2, 3];
         var world = World.Create("Hashed"u8);
         world.Set(default(TestRecord));
+        var second = HasSecondWorld ? World.Create("Second"u8) : default;
         while (App.BeginFrame(out var frame))
         {
             FrameCount++;
@@ -51,6 +54,7 @@ internal struct HashedGame : IApp
             frame.End();
         }
 
+        second.Destroy();
         world.Destroy();
         return 0;
     }
