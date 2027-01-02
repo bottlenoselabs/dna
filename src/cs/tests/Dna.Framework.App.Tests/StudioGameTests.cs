@@ -97,7 +97,7 @@ public sealed class StudioGameTests : IDisposable
         game.StandardInput.Close();
         var output = await game.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(isShown, output.Split('\n').Contains(StudioGame.ShownLine));
+        Assert.Equal(isShown, output.Contains(StudioGame.ShownLine, StringComparison.Ordinal));
     }
 
     private SystemProcess StartGame(params string[] arguments)
