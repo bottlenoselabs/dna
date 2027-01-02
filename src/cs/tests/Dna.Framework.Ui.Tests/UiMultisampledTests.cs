@@ -31,7 +31,11 @@ public sealed class UiMultisampledTests : IDisposable
 
         var pixels = Draw(isMultisampled: true);
 
-        Assert.All(pixels.Zip(expected), static pixel => Assert.InRange(pixel.First, pixel.Second - LargestDifference, pixel.Second + LargestDifference));
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            Assert.InRange(pixels[i], expected[i] - LargestDifference, expected[i] + LargestDifference);
+        }
+
         Assert.Contains(pixels, static value => value is > 20 and < 235);
         Assert.Empty(LogMessages.Messages);
     }
