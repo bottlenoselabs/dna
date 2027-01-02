@@ -7,7 +7,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class InstanceTests : IDisposable
 {
     private const int Size = 8;
-    private const int BytesPerPixel = 4;
     private const long HeapSize = 4096;
     private const long InstancesOffset = 256;
     private const long CornersOffset = 512;
@@ -193,22 +192,22 @@ public sealed class InstanceTests : IDisposable
             new(0, -1, 0, 1),
             new(0, 1, 0, 1)
         ];
-        corners.CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
+        corners.AsSpan().CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
     }
 
     private void WriteIndexedCorners(GpuIndexFormat format)
     {
         Vector4[] corners = [new(-1, -1, 0, 1), new(0, -1, 0, 1), new(-1, 1, 0, 1), new(0, 1, 0, 1)];
-        corners.CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
+        corners.AsSpan().CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
         if (format == GpuIndexFormat.UInt16)
         {
             ushort[] indices = [0, 1, 2, 2, 1, 3];
-            indices.CopyTo(_heap.GetSpan<ushort>(IndicesOffset, indices.Length));
+            indices.AsSpan().CopyTo(_heap.GetSpan<ushort>(IndicesOffset, indices.Length));
         }
         else
         {
             uint[] indices = [0, 1, 2, 2, 1, 3];
-            indices.CopyTo(_heap.GetSpan<uint>(IndicesOffset, indices.Length));
+            indices.AsSpan().CopyTo(_heap.GetSpan<uint>(IndicesOffset, indices.Length));
         }
     }
 
@@ -230,10 +229,6 @@ public sealed class InstanceTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return TestPixels.Read(_color);
     }
 }

@@ -141,7 +141,7 @@ public sealed class GpuIdTests : IDisposable
         InitializeOrSkip();
         var wrongCount = 0;
 
-        _ = Parallel.For(0, ThreadCount, new ParallelOptions { MaxDegreeOfParallelism = ThreadCount }, thread =>
+        var threads = TestThreads.Start(ThreadCount, thread =>
         {
             for (var i = 0; i < RepeatCount; i++)
             {
@@ -161,6 +161,7 @@ public sealed class GpuIdTests : IDisposable
                 }
             }
         });
+        TestThreads.Join(threads);
 
         Assert.Equal(0, wrongCount);
         Assert.Equal(0, Gpu.Heaps.Count);

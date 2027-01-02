@@ -3,30 +3,39 @@
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-internal static unsafe class GamesTexture
+internal static class GamesTexture
 {
     public static void CreateTable()
     {
-        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
-        shared->Textures = PoolBounded.Create<GpuTextureState>(Memory.Allocator, 1);
+        unsafe
+        {
+            var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
+            shared->Textures = PoolBounded.Create<GpuTextureState>(Memory.Allocator, 1);
+        }
     }
 
     public static GpuTexture Create(int width, int height)
     {
         CreateTable();
-        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
         var state = new GpuTextureState
         {
             Width = width,
             Height = height
         };
-        return new GpuTexture(shared->Textures.Add(state));
+        unsafe
+        {
+            var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
+            return new GpuTexture(shared->Textures.Add(state));
+        }
     }
 
     public static void Destroy()
     {
-        var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
-        shared->Textures.Destroy();
-        shared->Textures = default;
+        unsafe
+        {
+            var shared = Memory.GetSharedState<GpuState>("Gpu"u8, out _);
+            shared->Textures.Destroy();
+            shared->Textures = default;
+        }
     }
 }

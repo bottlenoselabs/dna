@@ -347,6 +347,6 @@ public sealed class UiTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        return UiTestPixels.Read(_color, Size);
+        return TestPixels.Read(_color);
     }
 }

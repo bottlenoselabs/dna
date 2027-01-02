@@ -107,7 +107,7 @@ public sealed class GpuMemoryTests : IDisposable
     {
         var target = Gpu.CreateRenderTexture(Side, Side, GpuPixelFormat.Rgba8Unorm).Value;
         var bytes = new byte[PixelsSize];
-        Array.Fill(bytes, Untouched);
+        bytes.AsSpan().Fill(Untouched);
 
         target.ReadPixels(bytes.AsSpan(0, PixelsSize - 1));
 

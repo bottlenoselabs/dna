@@ -84,10 +84,10 @@ public sealed class OffscreenTriangleTests : IDisposable
         heap.Destroy();
         target.Destroy();
 
-        Assert.Equal([255, 0, 0, 255], ReadPixel(pixels, Size / 2, Size / 2));
-        Assert.Equal([255, 0, 0, 255], ReadPixel(pixels, Size / 2, Size - 2));
-        Assert.Equal([0, 0, 255, 255], ReadPixel(pixels, 1, 1));
-        Assert.Equal([0, 0, 255, 255], ReadPixel(pixels, Size - 2, 1));
+        Assert.Equal((byte[])[255, 0, 0, 255], ReadPixel(pixels, Size / 2, Size / 2));
+        Assert.Equal((byte[])[255, 0, 0, 255], ReadPixel(pixels, Size / 2, Size - 2));
+        Assert.Equal((byte[])[0, 0, 255, 255], ReadPixel(pixels, 1, 1));
+        Assert.Equal((byte[])[0, 0, 255, 255], ReadPixel(pixels, Size - 2, 1));
     }
 
     private static byte[] ReadPixel(

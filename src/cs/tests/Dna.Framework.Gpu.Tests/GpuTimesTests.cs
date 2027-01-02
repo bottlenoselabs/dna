@@ -136,7 +136,7 @@ public sealed class GpuTimesTests : IDisposable
         {
             attemptCount++;
             Assert.True(attemptCount < MaximumAttemptCount, "The GPU's time didn't come.");
-            System.Threading.Thread.Sleep(1);
+            Thread.Sleep(1);
         }
 
         return time;

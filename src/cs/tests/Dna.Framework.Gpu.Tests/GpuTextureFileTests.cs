@@ -27,7 +27,7 @@ public sealed class GpuTextureFileTests : IDisposable
     {
         Gpu.Shutdown();
         LogMessages.Release();
-        System.IO.File.Delete(CookedPath);
+        DotNetFile.Delete(CookedPath);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class GpuTextureFileTests : IDisposable
         bool isCreated)
     {
         InitializeOrSkip();
-        var pixels = Enumerable.Range(1, (Width * Height * 4) + extraBytes).Select(static value => (byte)value).ToArray();
+        var pixels = CreateBytes((Width * Height * 4) + extraBytes, 1);
         var options = new GpuTextureOptions
         {
             Width = Width,
@@ -105,7 +105,7 @@ public sealed class GpuTextureFileTests : IDisposable
         var texture = Read(Cook(Width, Height, 10)).Value;
         var gpuId = texture.GpuId;
         var reloadedCount = GpuTextureReloads.ReloadedCount;
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
 
         GpuTextureReloads.Reload();
 
@@ -119,22 +119,13 @@ public sealed class GpuTextureFileTests : IDisposable
     public void GivenTexturesReadOnSeveralThreads_WhenTheirFileChanges_ThenEachIsReloaded()
     {
         InitializeOrSkip();
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
         var path = Encoding.UTF8.GetBytes(_name);
-        var threads = new System.Threading.Thread[4];
-        for (var i = 0; i < threads.Length; i++)
-        {
-            threads[i] = new System.Threading.Thread(() => ReadManyTimes(path));
-            threads[i].Start();
-        }
-
-        foreach (var thread in threads)
-        {
-            thread.Join();
-        }
+        var threads = TestThreads.Start(4, _ => ReadManyTimes(path));
+        TestThreads.Join(threads);
 
         var reloadedCount = GpuTextureReloads.ReloadedCount;
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
 
         GpuTextureReloads.Reload();
 
@@ -148,7 +139,7 @@ public sealed class GpuTextureFileTests : IDisposable
         InitializeOrSkip();
         _ = Read(Cook(Width, Height, 10)).Value;
         var reloadedCount = GpuTextureReloads.ReloadedCount;
-        System.IO.File.SetLastWriteTimeUtc(CookedPath, DateTime.UtcNow);
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
 
         GpuTextureReloads.Reload();
 
@@ -163,7 +154,7 @@ public sealed class GpuTextureFileTests : IDisposable
         var texture = Read(Cook(Width, Height, 10)).Value;
         var reloadedCount = GpuTextureReloads.ReloadedCount;
 
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Height, Width, 90));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Height, Width, 90));
         GpuTextureReloads.Reload();
 
         Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
@@ -179,7 +170,7 @@ public sealed class GpuTextureFileTests : IDisposable
         var texture = Read(Cook(Width, Height, 10)).Value;
         var reloadedCount = GpuTextureReloads.ReloadedCount;
 
-        System.IO.File.WriteAllBytes(CookedPath, "damaged"u8.ToArray());
+        DotNetFile.WriteAllBytes(CookedPath, "damaged"u8.ToArray());
         GpuTextureReloads.Reload();
 
         Assert.Equal(reloadedCount, GpuTextureReloads.ReloadedCount);
@@ -194,7 +185,7 @@ public sealed class GpuTextureFileTests : IDisposable
         InitializeOrSkip();
         Read(Cook(Width, Height, 10)).Value.Destroy();
         var reloadedCount = GpuTextureReloads.ReloadedCount;
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
 
         GpuTextureReloads.Reload();
 
@@ -212,9 +203,9 @@ public sealed class GpuTextureFileTests : IDisposable
         second.Destroy();
         var reloadedCount = GpuTextureReloads.ReloadedCount;
 
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 90));
         GpuTextureReloads.Reload();
-        System.IO.File.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
+        DotNetFile.WriteAllBytes(CookedPath, Cook(Width, Height, 10));
         GpuTextureReloads.Reload();
 
         Assert.Equal(reloadedCount + 4, GpuTextureReloads.ReloadedCount);
@@ -239,7 +230,18 @@ public sealed class GpuTextureFileTests : IDisposable
 
     private static byte[] CreatePixels(byte first)
     {
-        return [.. Enumerable.Range(first, Width * Height * GpuTexture.BytesPerPixel).Select(static value => (byte)value)];
+        return CreateBytes(Width * Height * GpuTexture.BytesPerPixel, first);
+    }
+
+    private static byte[] CreateBytes(int count, byte first)
+    {
+        var bytes = new byte[count];
+        for (var i = 0; i < count; i++)
+        {
+            bytes[i] = (byte)(first + i);
+        }
+
+        return bytes;
     }
 
     private static byte[] Cook(
@@ -282,7 +284,7 @@ public sealed class GpuTextureFileTests : IDisposable
 
     private Result<GpuTexture> Read(byte[] bytes)
     {
-        System.IO.File.WriteAllBytes(CookedPath, bytes);
+        DotNetFile.WriteAllBytes(CookedPath, bytes);
         return GpuTexture.ReadFromFile(Encoding.UTF8.GetBytes(_name));
     }
 }

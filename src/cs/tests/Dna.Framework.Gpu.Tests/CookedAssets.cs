@@ -5,5 +5,5 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 internal static class CookedAssets
 {
-    public static string Folder => System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
+    public static string Folder => DotNetFile.ReadAllText(Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt")).Trim();
 }

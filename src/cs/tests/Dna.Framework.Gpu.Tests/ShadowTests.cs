@@ -8,7 +8,6 @@ public sealed class ShadowTests : IDisposable
 {
     private const int Size = 8;
     private const int ShadowMapSize = 16;
-    private const int BytesPerPixel = 4;
     private const long HeapSize = 4096;
     private const long CornersOffset = 512;
     private const float CasterDepth = 0.75f;
@@ -196,7 +195,7 @@ public sealed class ShadowTests : IDisposable
             new(0, -1, CasterDepth, 1),
             new(0, 1, CasterDepth, 1)
         ];
-        corners.CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
+        corners.AsSpan().CopyTo(_heap.GetSpan<Vector4>(CornersOffset, corners.Length));
         _heap.Get<Shadow>(0) = new Shadow
         {
             CasterCorners = _heap.GetGpuSpan<Vector4>(CornersOffset, corners.Length),
@@ -232,10 +231,6 @@ public sealed class ShadowTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return TestPixels.Read(_color);
     }
 }

@@ -216,6 +216,6 @@ public sealed class UiIconTests : IDisposable
         _completionValue++;
         Gpu.Submit(commands, _completion, _completionValue);
         _completion.Wait(_completionValue);
-        return UiTestPixels.Read(_color, Size);
+        return TestPixels.Read(_color);
     }
 }

@@ -30,7 +30,7 @@ public sealed class GpuShaderTests : IDisposable
     public void WhenAShaderIsRead_ThenItHasTheBytesOfItsCookedFile()
     {
         TestGpu.SkipUnlessItDraws();
-        var expected = System.IO.File.ReadAllBytes(Shaders.GetCookedPath("triangle"));
+        var expected = DotNetFile.ReadAllBytes(Shaders.GetCookedPath("triangle"));
 
         var shader = GpuShader.ReadFromFile("Shaders/Triangle.shader"u8);
         var bytes = shader.Bytes.ToArray();
@@ -41,14 +41,17 @@ public sealed class GpuShaderTests : IDisposable
     }
 
     [Fact]
-    public unsafe void WhenAShaderIsRead_ThenItsCodeIsAlignedAsVulkanNeeds()
+    public void WhenAShaderIsRead_ThenItsCodeIsAlignedAsVulkanNeeds()
     {
         TestGpu.SkipUnlessItDraws();
         var shader = Shaders.Triangle;
         nuint address;
-        fixed (byte* code = shader.Bytes)
+        unsafe
         {
-            address = (nuint)code;
+            fixed (byte* code = shader.Bytes)
+            {
+                address = (nuint)code;
+            }
         }
 
         shader.Destroy();
@@ -59,10 +62,10 @@ public sealed class GpuShaderTests : IDisposable
     [Fact]
     public void WhenAShaderIsCookedForVulkan_ThenEachPixelCanHaveATextureOfItsOwn()
     {
-        var path = Path.Combine(CookedAssets.Folder, "shaders", "vulkan", "image.shader");
-        Assert.SkipUnless(System.IO.File.Exists(path), "The shaders aren't cooked for Vulkan.");
+        var path = Path.Combine(CookedAssets.Folder, "shaders/vulkan/image.shader");
+        Assert.SkipUnless(DotNetFile.Exists(path), "The shaders aren't cooked for Vulkan.");
 
-        var capabilities = ReadCapabilities(System.IO.File.ReadAllBytes(path));
+        var capabilities = ReadCapabilities(DotNetFile.ReadAllBytes(path));
 
         Assert.Contains(SampledImageArrayNonUniformIndexing, capabilities);
     }
@@ -95,7 +98,7 @@ public sealed class GpuShaderTests : IDisposable
         shader.Destroy();
 
         Assert.True(isAlive);
-        Assert.Equal([1, 2, 3], copied);
+        Assert.Equal((byte[])[1, 2, 3], copied);
     }
 
     [Fact]
@@ -156,7 +159,12 @@ public sealed class GpuShaderTests : IDisposable
 
     private static List<uint> ReadCapabilities(byte[] shader)
     {
-        var words = MemoryMarshal.Cast<byte, uint>(shader);
+        ReadOnlySpan<uint> words;
+        unsafe
+        {
+            words = MemoryMarshal.Cast<byte, uint>(shader);
+        }
+
         var capabilities = new List<uint>();
         for (var i = HeaderWordCount; words[i] == CapabilityInstruction; i += 2)
         {

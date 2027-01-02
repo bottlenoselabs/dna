@@ -253,10 +253,6 @@ public sealed class TextureTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        var pixels = new byte[PixelCount * BytesPerPixel];
-        _target.ReadPixels(pixels);
-        var result = new uint[PixelCount];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return TestPixels.Read(_target);
     }
 }

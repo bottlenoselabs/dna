@@ -21,7 +21,13 @@ internal static class Shaders
 
     public static string GetCookedPath(string name)
     {
-        return Path.Combine(CookedAssets.Folder, "shaders", string.Concat(Gpu.Api.ToString().Select(char.ToLowerInvariant)), name + ".shader");
+        var folder = GpuApiFunctions.GetName(Gpu.Api).AsUtf8().ToArray();
+        for (var i = 0; i < folder.Length; i++)
+        {
+            folder[i] = Utf8.ToLowerAscii(folder[i]);
+        }
+
+        return Path.Combine(CookedAssets.Folder, $"shaders/{Encoding.UTF8.GetString(folder)}/{name}.shader");
     }
 
     private static GpuShader Read(string name)
