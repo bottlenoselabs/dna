@@ -30,8 +30,16 @@ internal struct GameUiScreen
     public uint LastFocusedRowId;
     public TimeSpan FocusTime;
     public TimeSpan DimTime;
-    public bool IsFocusedRowChangeable;
+    public GameUiMenuRowKind FocusedRowKind;
     public StringBounded Hint;
+    public StringBounded OtherHint;
+    public bool IsHintNews;
+    public uint WaitingRowId;
+    public long WaitingFrame;
+    public UiRectangle WaitingRow;
+    public bool IsButtonWanted;
+    public InputControl RefusedControl;
+    public GameUiControlChange ControlChange;
     public uint DialogId;
     public long DialogFrame;
     public bool IsConfirmFocused;

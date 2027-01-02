@@ -45,6 +45,7 @@ public static partial class GameUi
             Size = new Vector2(textSize.X + (TabPaddingX * 2), TabHeight)
         };
         screen.TabLeft += tab.Size.X + TabSpacing;
+        var isWaiting = IsWaitingForControl(ref state);
         var isClicked = !IsUnderDialog(ref state) && Ui.Press(
             id,
             tab,
@@ -57,6 +58,7 @@ public static partial class GameUi
         }
 
         var isShownActive = isActive || isChosen;
+        var opacity = isWaiting ? DisabledOpacity : 1;
         Ui.NoteNeighbor(
             ref screen.Tabs,
             id,
@@ -65,14 +67,14 @@ public static partial class GameUi
         {
             screen.ActiveTabId = id;
             var options = new UiRectangleOptions { Corners = UiCorners.CreateRound(Radius) };
-            Ui.AddRectangle(tab, Ui.Colors.ToggleOn, options);
+            Ui.AddRectangle(tab, ApplyOpacity(Ui.Colors.ToggleOn, opacity), options);
         }
 
         Ui.AddText(
             tab.Position + ((tab.Size - textSize) / 2),
             text,
             UiTextStyle.GameLabel,
-            isShownActive ? Ui.Colors.OnToggle : Ui.Colors.TextMuted);
+            ApplyOpacity(isShownActive ? Ui.Colors.OnToggle : Ui.Colors.TextMuted, opacity));
         return isChosen;
     }
 
@@ -108,7 +110,7 @@ public static partial class GameUi
             position,
             GetKeyText(action),
             false,
-            Ui.Colors.Text);
+            ApplyOpacity(Ui.Colors.Text, IsWaitingForControl(ref Ui.State) ? DisabledOpacity : 1));
         screen.TabLeft += keyWidth + TabSpacing;
     }
 }

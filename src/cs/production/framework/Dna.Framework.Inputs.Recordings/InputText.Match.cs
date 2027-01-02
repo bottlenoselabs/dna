@@ -65,8 +65,8 @@ internal static partial class InputText
         out ReadOnlySpan<byte> name)
     {
         var rest = line.TrimEnd((byte)'\r').Trim((byte)' ');
-        _ = Utf8.ReadInteger(TakeWord(ref rest), out frame);
-        name = TakeWord(ref rest);
+        _ = Utf8.ReadInteger(InputWords.Take(ref rest), out frame);
+        name = InputWords.Take(ref rest);
         return rest;
     }
 
@@ -94,7 +94,7 @@ internal static partial class InputText
         out int packetBytes)
     {
         packetBytes = 0;
-        return NetworkAddress.TryParse(TakeWord(ref text), 0, out from) && ReadHex(text, destination, out packetBytes);
+        return NetworkAddress.TryParse(InputWords.Take(ref text), 0, out from) && ReadHex(text, destination, out packetBytes);
     }
 
     private static bool IsOfMatch(ReadOnlySpan<byte> name)

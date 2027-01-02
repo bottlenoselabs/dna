@@ -8,23 +8,8 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class InputTextTests
 {
     [Fact]
-    public void WhenAKeyAButtonOrATypeIsWritten_ThenItIsWrittenByItsName()
+    public void WhenAStickOrATypeIsWritten_ThenItIsWrittenByItsName()
     {
-        foreach (var key in Enum.GetValues<Key>())
-        {
-            Assert.Equal(key.ToString(), Encoding.UTF8.GetString(InputText.GetName(key)));
-        }
-
-        foreach (var button in Enum.GetValues<MouseButton>())
-        {
-            Assert.Equal(button.ToString(), Encoding.UTF8.GetString(InputText.GetName(button)));
-        }
-
-        foreach (var button in Enum.GetValues<GamepadButton>())
-        {
-            Assert.Equal(button.ToString(), Encoding.UTF8.GetString(InputText.GetName(button)));
-        }
-
         foreach (var stick in Enum.GetValues<GamepadStick>())
         {
             Assert.Equal(stick.ToString(), Encoding.UTF8.GetString(InputText.GetName(stick)));

@@ -96,6 +96,21 @@ fi
 
 check_same "$folder/released" "$folder/held" "D was still held after the pause menu, which releases everything."
 
+press() {
+  printf '%s KeyDown %s\n%s KeyUp %s\n' "$1" "$2" "$(($1 + 1))" "$2"
+}
+
+jump_row="$(press 21 Escape; press 31 DownArrow; press 41 Enter; press 51 E; press 61 E; press 71 DownArrow; press 81 DownArrow; press 91 Enter)"
+menu_left="$(press 111 Escape; press 121 Escape)"
+play "$jump_row"$'\n'"$(press 101 Escape)"$'\n'"$menu_left"$'\n'"$(press 181 W)" "$folder/none" "$@"
+play "$jump_row"$'\n'"$(press 101 Space)"$'\n'"$menu_left"$'\n'"$(press 181 Space)" "$folder/changed" "$@"
+check_same "$folder/none" "$folder/changed" "Space didn't jump after the player chose it in the settings."
+play "$jump_row"$'\n'"$(press 101 Space)"$'\n'"$menu_left"$'\n'"$(press 181 W)" "$folder/last" "$@"
+if cmp -s "$folder/none" "$folder/last"; then
+  echo "::error::$name: W still jumped after the player chose Space in the settings."
+  status=1
+fi
+
 keyboard_last=$'101 GamepadButtonDown 1 West\n102 GamepadButtonUp 1 West\n121 KeyDown W\n122 KeyUp W'
 play "$keyboard_last" "$folder/none" "$@"
 play "$keyboard_last"$'\n'"141 GamepadRemoved 1" "$folder/removed" "$@"

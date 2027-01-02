@@ -7,107 +7,64 @@ namespace bottlenoselabs.Dna.Framework;
 public struct InputActions<TAction>
     where TAction : unmanaged, Enum
 {
-    private const ulong ActionBits = (1UL << InputActionControls.CountPerAction) - 1;
-
-    private InputActionControls _controls;
-    private ulong _held;
-    private ulong _pressedSinceStep;
+    internal InputActionTable Table;
 
     public void Add(TAction action, Key key)
     {
-        Add(action, new InputControl(InputControlType.Key, (int)key));
+        Add(action, new InputControl(key));
     }
 
     public void Add(TAction action, MouseButton mouseButton)
     {
-        Add(action, new InputControl(InputControlType.MouseButton, (int)mouseButton));
+        Add(action, new InputControl(mouseButton));
     }
 
     public void Add(TAction action, GamepadButton gamepadButton)
     {
-        Add(action, new InputControl(InputControlType.GamepadButton, (int)gamepadButton));
+        Add(action, new InputControl(gamepadButton));
     }
 
     public readonly bool IsDown(TAction action)
     {
-        return TryGetFirstIndex(action, out var first) && (((_held | _pressedSinceStep) >> first) & ActionBits) != 0;
+        return TryGetNumber(action, out var number) && Table.IsDown(number);
     }
 
     public bool HandleEvent(in InputEvent inputEvent, bool isUsed = false)
     {
-        var isPress = inputEvent.Type is InputEventType.KeyDown or InputEventType.MouseButtonDown or InputEventType.GamepadButtonDown;
-        var control = InputControl.FromEvent(inputEvent);
-        if (control.IsNone || (isPress && isUsed))
-        {
-            return false;
-        }
-
-        var bits = FindBits(control);
-        if (isPress)
-        {
-            _held |= bits;
-            _pressedSinceStep |= bits;
-        }
-        else
-        {
-            _held &= ~bits;
-        }
-
-        return bits != 0;
+        return Table.HandleEvent(inputEvent, isUsed);
     }
 
     public void EndStep()
     {
-        _pressedSinceStep = 0;
+        Table.EndStep();
     }
 
     public void ReleaseAll()
     {
-        _held = 0;
-        _pressedSinceStep = 0;
+        Table.ReleaseAll();
     }
 
-    private static bool TryGetFirstIndex(TAction action, out int index)
+    internal static bool TryGetNumber(TAction action, out int number)
     {
-        var number = GetNumber(action);
-        index = (int)number * InputActionControls.CountPerAction;
-        if (number < InputActionControls.ActionCount)
+        var bits = 0UL;
+        unsafe
+        {
+            Unsafe.As<ulong, TAction>(ref bits) = action;
+        }
+
+        number = (int)bits;
+        if (bits < InputActionControls.ActionCount)
         {
             return true;
         }
 
-        Checks.Fail("An InputActions' action is a number from 0 to {0}, and this one is {1}."u8, InputActionControls.ActionCount - 1, number);
+        Checks.Fail("An InputActions' action is a number from 0 to {0}, and this one is {1}."u8, InputActionControls.ActionCount - 1, bits);
         return false;
-    }
-
-    private static ulong GetNumber(TAction action)
-    {
-        var number = 0UL;
-        unsafe
-        {
-            Unsafe.As<ulong, TAction>(ref number) = action;
-        }
-
-        return number;
-    }
-
-    private readonly ulong FindBits(InputControl control)
-    {
-        var bits = 0UL;
-        for (var i = 0; i < InputActionControls.Count; i++)
-        {
-            if (_controls[i].IsSameAs(control))
-            {
-                bits |= 1UL << i;
-            }
-        }
-
-        return bits;
     }
 
     private void Add(TAction action, InputControl control)
     {
-        if (!TryGetFirstIndex(action, out var first))
+        if (!TryGetNumber(action, out var number))
         {
             return;
         }
@@ -118,20 +75,9 @@ public struct InputActions<TAction>
             return;
         }
 
-        if (control.Type == InputControlType.GamepadButton)
+        if (!Table.Add(number, control))
         {
-            first += InputActionControls.CountPerDevice;
+            Checks.Fail("An InputActions' action can have {0} keys or mouse buttons and {0} gamepad buttons, and was given one more."u8, InputActionControls.CountPerDevice);
         }
-
-        for (var i = first; i < first + InputActionControls.CountPerDevice; i++)
-        {
-            if (_controls[i].IsNone)
-            {
-                _controls[i] = control;
-                return;
-            }
-        }
-
-        Checks.Fail("An InputActions' action can have {0} keys or mouse buttons and {0} gamepad buttons, and was given one more."u8, InputActionControls.CountPerDevice);
     }
 }
