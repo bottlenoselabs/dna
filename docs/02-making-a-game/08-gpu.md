@@ -393,7 +393,7 @@ var drawer = shapes.CreateFrameDrawer(
 drawer.Draw(commands);
 ```
 
-- **Add the planes, gradients, clips and shapes again for each drawer,** because `CreateFrameDrawer` forgets them.
+- **Add the planes, gradients, clips, layers and shapes again for each drawer,** because `CreateFrameDrawer` forgets them.
 - **A drawer is for its own frame only.** A [draw job](01-game.md#drawing-beside-the-next-update) can draw with it while the next frame adds its shapes.
 - **`imageSize`** is the size of what's drawn into: the viewport's, if there is one.
 - **Colors** are in sRGB, as a `ClearColor` is.
@@ -418,11 +418,23 @@ drawer.Draw(commands);
   - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
   - `Inside` is another clip. Only what's in both is drawn.
   - A clip on another plane is like a window that the shape is seen through.
+- **A layer** draws shapes as one image, so that they fade together. `BeginLayer` takes its opacity, and what's added until `EndLayer` is in it:
+
+  ```csharp
+  shapes.BeginLayer(opacity: 0.5f);
+  shapes.AddCircle(plane, Vector2.Zero, 10, ring);
+  shapes.EndLayer();
+  ```
+
+  - Call the drawer's `DrawLayers` before `BeginRenderPass`, and its `Draw` in the render pass.
+  - A layer can be in another one, and `ShapeLayerOptions` gives it a `Clip`.
+  - All layers that are equally deep can together be as large as two images at most. What doesn't fit is left out.
+  - A batch with layers can't have a `DepthCompare`, and has one drawer for each render pass. End that pass before the next drawer's `DrawLayers`, and give both the same `imageSize`.
 - **`ShapeBounds`** is the rectangle on its plane that a shape is in. `ShapeBounds.CreateCircle` takes what `AddCircle` does, without the plane, and the other shapes have one too. `Overlaps` says whether a shape is in another rectangle, such as the part of the plane that the camera sees.
   - The smooth edge and a width in pixels aren't in it, because the plane's units don't say how large a pixel is.
-- **A see-through path** is darker where it crosses itself. So are the soft edges of any path.
+- **A see-through path** is darker where it crosses itself, but an opaque path in a see-through layer isn't. The soft edges of any path are darker there too.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
-- **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
+- **Shapes are drawn in the order they're added,** each over the ones before it, which is the painter's algorithm. A layer is drawn in its turn, as one shape. With `DepthCompare`, what's nearer hides them, but they never hide each other.
 - **A ring,** which is a circle without a `Color` or a `Blur`, counts as 16 shapes in `MaximumShapeCount`.
 - **A plane that's seen exactly from its side** shows nothing.
 

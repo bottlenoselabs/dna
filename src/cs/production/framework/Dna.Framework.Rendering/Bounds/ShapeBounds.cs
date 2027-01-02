@@ -6,13 +6,13 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly partial struct ShapeBounds
 {
-    private const float DeviationsInBlur = 3.5f;
+    internal const float DeviationsInBlur = 3.5f;
 
     public Vector2 Minimum { get; init; }
 
     public Vector2 Maximum { get; init; }
 
-    private static ShapeBounds Nothing => new()
+    internal static ShapeBounds Nothing => new()
     {
         Minimum = new Vector2(float.MaxValue),
         Maximum = new Vector2(float.MinValue)
@@ -254,7 +254,16 @@ public readonly partial struct ShapeBounds
         return options.WidthUnit == ShapeWidthUnit.Plane ? Math.Max(width / 2, 0) : 0;
     }
 
-    private ShapeBounds With(Vector2 center, float radius)
+    internal ShapeBounds With(in ShapeBounds other)
+    {
+        return new ShapeBounds
+        {
+            Minimum = Vector2.Min(Minimum, other.Minimum),
+            Maximum = Vector2.Max(Maximum, other.Maximum)
+        };
+    }
+
+    internal ShapeBounds With(Vector2 center, float radius)
     {
         var reach = new Vector2(Math.Max(radius, 0));
         return new ShapeBounds

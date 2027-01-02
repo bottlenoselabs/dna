@@ -129,6 +129,29 @@ struct DnaTexture
         return sampleAt(sampling, place);
     }
 
+    float4 Load(int3 pixel)
+    {
+        switch (id.x)
+        {
+        case 1: return dnaTexture1.Load(pixel);
+        case 2: return dnaTexture2.Load(pixel);
+        case 3: return dnaTexture3.Load(pixel);
+        case 4: return dnaTexture4.Load(pixel);
+        case 5: return dnaTexture5.Load(pixel);
+        case 6: return dnaTexture6.Load(pixel);
+        case 7: return dnaTexture7.Load(pixel);
+        case 8: return dnaTexture8.Load(pixel);
+        case 9: return dnaTexture9.Load(pixel);
+        case 10: return dnaTexture10.Load(pixel);
+        case 11: return dnaTexture11.Load(pixel);
+        case 12: return dnaTexture12.Load(pixel);
+        case 13: return dnaTexture13.Load(pixel);
+        case 14: return dnaTexture14.Load(pixel);
+        case 15: return dnaTexture15.Load(pixel);
+        default: return float4(0, 0, 0, 0);
+        }
+    }
+
     float4 sampleAt(DnaSampler sampling, DnaTexturePlace place)
     {
         switch (id.x)

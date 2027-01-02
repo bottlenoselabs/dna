@@ -6,6 +6,7 @@ namespace bottlenoselabs.Dna.Framework;
 public partial struct ShapeBatch
 {
     private const int EndJoinShift = 2;
+    private const int JoinMask = 3;
     private const int StartCapShift = 4;
     private const int EndCapShift = 6;
     private const int PreviousStartsStraight = 1 << 8;

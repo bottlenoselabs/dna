@@ -11,5 +11,6 @@ internal enum ShapePipeline
     Blurred,
     Path,
     PathTapered,
-    PathDashed
+    PathDashed,
+    Layer
 }

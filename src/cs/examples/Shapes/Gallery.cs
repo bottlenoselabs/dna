@@ -20,7 +20,9 @@ internal static partial class Gallery
     private const int BoundedRowCount = 1;
     private const int RowOfEdges = BoundedRow + BoundedRowCount;
     private const int RowOfEdgesCount = 1;
-    private const int RowCount = RowOfEdges + RowOfEdgesCount;
+    private const int LayeredRow = RowOfEdges + RowOfEdgesCount;
+    private const int LayeredRowCount = 1;
+    private const int RowCount = LayeredRow + LayeredRowCount;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -82,6 +84,11 @@ internal static partial class Gallery
             rotation);
         AddBoundedRow(ref shapes, rotation);
         AddRowOfEdges(
+            ref shapes,
+            gradients[0],
+            borderGradient,
+            rotation);
+        AddLayeredRow(
             ref shapes,
             gradients[0],
             borderGradient,

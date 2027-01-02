@@ -7,7 +7,7 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 [CollectionDefinition(nameof(Gpu), DisableParallelization = true)]
 public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, IDisposable
 {
-    private const int Size = 64;
+    internal const int Size = 64;
     private const int BytesPerPixel = 4;
     private const float ClearDepth = 0.5f;
     private const uint White = 0xFFFFFFFF;
@@ -652,24 +652,28 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     }
 
     [Theory]
-    [InlineData(-1, 0, 0, 0)]
-    [InlineData(0, 1_000_001, 0, 0)]
-    [InlineData(0, 0, -1, 0)]
-    [InlineData(0, 0, 1_000_001, 0)]
-    [InlineData(0, 0, 0, -1)]
-    [InlineData(0, 0, 0, 1_000_001)]
+    [InlineData(-1, 0, 0, 0, 0)]
+    [InlineData(0, 1_000_001, 0, 0, 0)]
+    [InlineData(0, 0, -1, 0, 0)]
+    [InlineData(0, 0, 1_000_001, 0, 0)]
+    [InlineData(0, 0, 0, -1, 0)]
+    [InlineData(0, 0, 0, 1_000_001, 0)]
+    [InlineData(0, 0, 0, 0, -1)]
+    [InlineData(0, 0, 0, 0, 1_000_001)]
     public void WhenABatchIsMadeWithACountOutOfRange_ThenItIsAnError(
         int maximumShapeCount,
         int maximumPlaneCount,
         int maximumGradientCount,
-        int maximumGradientStopCount)
+        int maximumGradientStopCount,
+        int maximumLayerCount)
     {
         var options = new ShapeBatchOptions
         {
             MaximumShapeCount = maximumShapeCount,
             MaximumPlaneCount = maximumPlaneCount,
             MaximumGradientCount = maximumGradientCount,
-            MaximumGradientStopCount = maximumGradientStopCount
+            MaximumGradientStopCount = maximumGradientStopCount,
+            MaximumLayerCount = maximumLayerCount
         };
 
         var result = ShapeBatch.Create(options);
@@ -806,7 +810,8 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
             MaximumPlaneCount = options.MaximumPlaneCount,
             MaximumClipCount = options.MaximumClipCount,
             MaximumGradientCount = options.MaximumGradientCount,
-            MaximumGradientStopCount = options.MaximumGradientStopCount
+            MaximumGradientStopCount = options.MaximumGradientStopCount,
+            MaximumLayerCount = options.MaximumLayerCount
         };
         var optionsWithoutFormat = options with { ColorFormat = default };
         _isBatchShared = optionsWithoutFormat.Equals(default(ShapeBatchOptions));
@@ -902,8 +907,10 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     private uint[] DrawAndRead(in Matrix4x4 worldToClip)
     {
         var commands = _commandPool.Begin();
+        var drawer = CreateFrameDrawer(commands, worldToClip);
+        drawer.DrawLayers(commands);
         BeginRenderPass(commands);
-        Draw(commands, worldToClip);
+        drawer.Draw(commands);
         Submit(commands);
         return ReadPixels();
     }
