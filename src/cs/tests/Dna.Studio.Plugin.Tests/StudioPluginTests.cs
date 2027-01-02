@@ -5,6 +5,8 @@ using System.Text;
 
 namespace bottlenoselabs.Dna.Studio.Plugin.Tests;
 
+[Collection(nameof(World))]
+[CollectionDefinition(nameof(World), DisableParallelization = true)]
 public sealed class StudioPluginTests : IDisposable
 {
     private readonly World _world;

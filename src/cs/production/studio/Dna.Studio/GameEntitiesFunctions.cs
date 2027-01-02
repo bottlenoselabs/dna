@@ -5,7 +5,7 @@ namespace bottlenoselabs.Dna.Studio;
 
 internal static class GameEntitiesFunctions
 {
-    private const int RequestCapacity = 128;
+    private const int RequestCapacity = 256;
 
     private static ReadOnlySpan<byte> WorldsBegin => "ent worlds begin"u8;
 
@@ -39,14 +39,10 @@ internal static class GameEntitiesFunctions
 
     public static void Reset(ref GameEntities entities)
     {
-        entities.Worlds.Clear();
-        entities.Systems.Clear();
-        entities.Singletons.Clear();
-        entities.Tables.Clear();
+        entities.Shown.Clear();
         entities.PageEntities.Clear();
         entities.InspectedComponents.Clear();
         entities.InspectedFields.Clear();
-        entities.WorldText.Clear();
         entities.InspectText.Clear();
         entities.PageWorldIndex = 0;
         entities.FirstEntity = 0;
@@ -58,6 +54,7 @@ internal static class GameEntitiesFunctions
         entities.SelectionKind = GameEntitiesSelectionKind.None;
         entities.IsMissingSelection = false;
         entities.CanDestroySelection = false;
+        entities.HasPage = false;
         entities.IsReadingPage = false;
         entities.IsReadingSelection = false;
         entities.IsPageShown = false;
@@ -95,10 +92,12 @@ internal static class GameEntitiesFunctions
         var request = Memory.LocalStack.CreateStringBounded(RequestCapacity);
         _ = request.Append("worlds\n"u8);
         _ = request.AppendFormat(
-            "entities\t{0}\t{1}\t{2}\n"u8,
+            "entities\t{0}\t{1}\t{2}\t"u8,
             entities.PageWorldIndex,
             entities.FirstEntity,
             GameEntities.EntitiesPerPage);
+        _ = request.Append(entities.Search.AsUtf8());
+        _ = request.Append("\n"u8);
         if (entities.SelectionKind == GameEntitiesSelectionKind.Entity && entities.SelectedWorldIndex >= 0)
         {
             _ = request.AppendFormat(
@@ -184,7 +183,14 @@ internal static class GameEntitiesFunctions
         entities.FirstEntity = 0;
         entities.TotalEntities = 0;
         entities.PageEntities.Clear();
+        entities.HasPage = false;
         entities.IsReadingPage = false;
+        entities.NextPollTime = default;
+    }
+
+    public static void Search(ref GameEntities entities)
+    {
+        entities.FirstEntity = 0;
         entities.NextPollTime = default;
     }
 
@@ -235,16 +241,13 @@ internal static class GameEntitiesFunctions
         var utf8 = line.AsUtf8();
         if (utf8.SequenceEqual(WorldsBegin))
         {
-            entities.Worlds.Clear();
-            entities.Systems.Clear();
-            entities.Singletons.Clear();
-            entities.Tables.Clear();
-            entities.WorldText.Clear();
+            entities.Reading.Clear();
             return true;
         }
 
         if (utf8.SequenceEqual(WorldsEnd))
         {
+            (entities.Shown, entities.Reading) = (entities.Reading, entities.Shown);
             entities.HasWorlds = true;
             entities.IsWaiting = false;
             return true;
@@ -259,8 +262,8 @@ internal static class GameEntitiesFunctions
         if (utf8.StartsWith(SystemPrefix))
         {
             ReadNamedItem(
-                ref entities.Systems,
-                entities.WorldText,
+                ref entities.Reading.Systems,
+                entities.Reading.Text,
                 utf8[SystemPrefix.Length..],
                 false);
             return true;
@@ -269,8 +272,8 @@ internal static class GameEntitiesFunctions
         if (utf8.StartsWith(SingletonPrefix))
         {
             ReadNamedItem(
-                ref entities.Singletons,
-                entities.WorldText,
+                ref entities.Reading.Singletons,
+                entities.Reading.Text,
                 utf8[SingletonPrefix.Length..],
                 false);
             return true;
@@ -279,8 +282,8 @@ internal static class GameEntitiesFunctions
         if (utf8.StartsWith(TablePrefix))
         {
             ReadNamedItem(
-                ref entities.Tables,
-                entities.WorldText,
+                ref entities.Reading.Tables,
+                entities.Reading.Text,
                 utf8[TablePrefix.Length..],
                 true);
             return true;
@@ -343,14 +346,6 @@ internal static class GameEntitiesFunctions
         return false;
     }
 
-    public static StringSpan GetWorldText(
-        in GameEntities entities,
-        int offset,
-        int length)
-    {
-        return entities.WorldText.AsUtf8().Slice(offset, length);
-    }
-
     public static StringSpan GetInspectText(
         in GameEntities entities,
         int offset,
@@ -361,20 +356,21 @@ internal static class GameEntitiesFunctions
 
     private static void ReadWorld(ref GameEntities entities, ReadOnlySpan<byte> fields)
     {
-        if (entities.Worlds.Count >= GameEntities.MaximumWorldCount)
+        ref var worlds = ref entities.Reading.Worlds;
+        if (worlds.Count >= worlds.Capacity)
         {
             return;
         }
 
-        _ = entities.Worlds.Add(default);
-        ref var world = ref entities.Worlds[entities.Worlds.Count - 1];
+        _ = worlds.Add(default);
+        ref var world = ref worlds[worlds.Count - 1];
         _ = TryReadInt(TakeField(ref fields), out world.WorldIndex);
         _ = TryReadInt(TakeField(ref fields), out world.SystemCount);
         _ = TryReadInt(TakeField(ref fields), out world.SingletonCount);
         _ = TryReadInt(TakeField(ref fields), out world.TableCount);
         _ = TryReadInt(TakeField(ref fields), out world.EntityCount);
         AppendText(
-            entities.WorldText,
+            entities.Reading.Text,
             fields,
             out world.NameOffset,
             out world.NameLength);
@@ -412,14 +408,18 @@ internal static class GameEntitiesFunctions
         _ = TryReadInt(TakeField(ref fields), out var worldIndex);
         _ = TryReadInt(TakeField(ref fields), out var first);
         _ = TryReadInt(TakeField(ref fields), out var total);
-        var askedFirst = Math.Clamp(entities.FirstEntity, 0, Math.Max(0, total - 1));
-        entities.IsReadingPage = worldIndex == entities.PageWorldIndex && first == askedFirst;
+        var lastFirst = Math.Max(0, total - 1) / GameEntities.EntitiesPerPage * GameEntities.EntitiesPerPage;
+        var askedFirst = Math.Min(entities.FirstEntity, lastFirst);
+        entities.IsReadingPage = worldIndex == entities.PageWorldIndex
+            && first == askedFirst
+            && fields.SequenceEqual(entities.Search.AsUtf8());
         if (!entities.IsReadingPage)
         {
             return;
         }
 
         entities.PageEntities.Clear();
+        entities.HasPage = true;
         entities.FirstEntity = first;
         entities.TotalEntities = total;
     }

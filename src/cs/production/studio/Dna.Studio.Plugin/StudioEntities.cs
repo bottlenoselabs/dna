@@ -198,14 +198,23 @@ internal static class StudioEntities
             return;
         }
 
-        var total = CountEntities(world);
-        var clampedFirst = Math.Clamp(first, 0, Math.Max(0, total - 1));
+        var search = new StudioEntitySearch(fields);
+        var total = 0;
+        for (var tableIndex = 0; tableIndex < world.TableCount; tableIndex++)
+        {
+            total += search.Find(world, world.GetTable(tableIndex)).Length;
+        }
+
+        var lastFirst = Math.Max(0, total - 1) / maxCount * maxCount;
+        var clampedFirst = Math.Clamp(first, 0, lastFirst);
         var line = Memory.LocalStack.CreateStringBounded(LineCapacity);
         _ = line.AppendFormat(
-            "\nent page begin\t{0}\t{1}\t{2}\n"u8,
+            "\nent page begin\t{0}\t{1}\t{2}\t"u8,
             worldIndex,
             clampedFirst,
             total);
+        _ = line.Append(fields);
+        _ = line.Append("\n"u8);
         WriteLine(line.AsUtf8());
         line.Destroy();
 
@@ -214,7 +223,7 @@ internal static class StudioEntities
         for (var tableIndex = 0; tableIndex < world.TableCount && sent < maxCount; tableIndex++)
         {
             var table = world.GetTable(tableIndex);
-            var entities = table.GetEntities();
+            var entities = search.Find(world, table);
             if (skipped + entities.Length <= clampedFirst)
             {
                 skipped += entities.Length;
