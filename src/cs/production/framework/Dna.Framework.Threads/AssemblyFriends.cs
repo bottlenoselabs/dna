@@ -13,6 +13,7 @@
 [assembly: InternalsVisibleTo("Dna.Framework.Entities.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Errors.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Files.Tests")]
+[assembly: InternalsVisibleTo("Dna.Framework.HotReload.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Jobs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Logs.Tests")]
 [assembly: InternalsVisibleTo("Dna.Framework.Memory.Tests")]
