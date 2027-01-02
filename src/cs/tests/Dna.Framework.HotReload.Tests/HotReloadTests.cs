@@ -8,20 +8,20 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 
 public sealed class HotReloadTests : IDisposable
 {
-    private static readonly string CookedAssetsFile = Path.Combine(AppContext.BaseDirectory, "CookedAssets.txt");
-
-    private readonly DirectoryInfo _cookedFolder = Directory.CreateTempSubdirectory("dna-hot-reload-");
+    private readonly TestCookedAssetsFile _cookedAssetsFile = new();
+    private readonly string _cookedFolder = Path.Combine(Path.GetTempPath(), "dna-hot-reload-" + Guid.NewGuid().ToString("N"));
 
     public HotReloadTests()
     {
-        System.IO.File.WriteAllText(CookedAssetsFile, _cookedFolder.FullName);
+        _ = Directory.CreateDirectory(_cookedFolder);
+        _cookedAssetsFile.Write(_cookedFolder);
     }
 
     public void Dispose()
     {
         HotReload.Shutdown();
-        System.IO.File.Delete(CookedAssetsFile);
-        _cookedFolder.Delete(true);
+        _cookedAssetsFile.Dispose();
+        Directory.Delete(_cookedFolder, true);
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class HotReloadTests : IDisposable
     [Fact]
     public void GivenACookedFolderThatIsNotThere_WhenItIsInitialized_ThenItIsAnError()
     {
-        System.IO.File.WriteAllText(CookedAssetsFile, Path.Combine(_cookedFolder.FullName, "missing"));
+        _cookedAssetsFile.Write(Path.Combine(_cookedFolder, "missing"));
 
         var initialized = HotReload.Initialize();
 
@@ -71,7 +71,7 @@ public sealed class HotReloadTests : IDisposable
     [Fact]
     public void GivenAGameWithoutACookedFolder_WhenItIsInitialized_ThenItIsNoError()
     {
-        System.IO.File.Delete(CookedAssetsFile);
+        _cookedAssetsFile.Delete();
 
         var initialized = HotReload.Initialize();
 
@@ -102,7 +102,11 @@ public sealed class HotReloadTests : IDisposable
 
         var paths = PollPaths();
 
-        Assert.Equal(Enumerable.Range(3, HotReloadQueue.Capacity).Select(static i => $"{i}.texture"), paths);
+        Assert.Equal(HotReloadQueue.Capacity, paths.Count);
+        for (var i = 0; i < paths.Count; i++)
+        {
+            Assert.Equal($"{i + 3}.texture", paths[i]);
+        }
     }
 
     [Fact]
@@ -117,7 +121,7 @@ public sealed class HotReloadTests : IDisposable
     [Fact]
     public void GivenAGameWithoutACookedFolder_WhenAnAssetIsPushed_ThenItIsNotKept()
     {
-        System.IO.File.Delete(CookedAssetsFile);
+        _cookedAssetsFile.Delete();
         Assert.False(HotReload.Initialize().IsError);
 
         PushAsset("textures/wood.texture"u8);
@@ -167,7 +171,7 @@ public sealed class HotReloadTests : IDisposable
                 return true;
             }
 
-            System.Threading.Thread.Sleep(10);
+            Thread.Sleep(10);
         }
 
         return false;
@@ -175,6 +179,6 @@ public sealed class HotReloadTests : IDisposable
 
     private void Cook()
     {
-        System.IO.File.WriteAllText(Path.Combine(_cookedFolder.FullName, ".assets"), "1");
+        DotNetFile.WriteAllText(Path.Combine(_cookedFolder, ".assets"), "1");
     }
 }

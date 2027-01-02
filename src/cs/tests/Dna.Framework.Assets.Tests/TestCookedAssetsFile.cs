@@ -11,12 +11,12 @@ internal sealed class TestCookedAssetsFile : IDisposable
 
     public TestCookedAssetsFile()
     {
-        DotNetFile.Delete(FilePath);
+        Delete();
     }
 
     public void Dispose()
     {
-        DotNetFile.Delete(FilePath);
+        Delete();
         if (_textBefore != null)
         {
             DotNetFile.WriteAllText(FilePath, _textBefore);
@@ -26,5 +26,10 @@ internal sealed class TestCookedAssetsFile : IDisposable
     public void Write(string cookedFolder)
     {
         DotNetFile.WriteAllText(FilePath, cookedFolder + Path.DirectorySeparatorChar);
+    }
+
+    public void Delete()
+    {
+        DotNetFile.Delete(FilePath);
     }
 }

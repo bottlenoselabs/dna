@@ -1,8 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)../../build/ZeroCSharp/ZeroCSharp.props" />
+
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.props" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework Condition=" '$(IsZeroCSharp)' != 'true' ">net11.0</TargetFramework>
     <RootNamespace>bottlenoselabs.Dna.Framework.Tests</RootNamespace>
+    <LangVersion>preview</LangVersion>
+    <Features>$(Features);updated-memory-safety-rules</Features>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -10,13 +17,26 @@
     <MinimumLogLevel>Info</MinimumLogLevel>
   </PropertyGroup>
 
+  <ItemGroup Condition=" '$(IsZeroCSharp)' == 'true' ">
+    <Compile Include="../Dna.Framework.Files.Tests/AppContext.ZeroCSharp.cs" Link="AppContext.ZeroCSharp.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO.File" Alias="DotNetFile" Condition=" '$(IsZeroCSharp)' != 'true' " />
+    <Using Include="File" Alias="DotNetFile" Condition=" '$(IsZeroCSharp)' == 'true' " />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../production/framework/Dna.Framework.HotReload/Dna.Framework.HotReload.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Dna.Framework.Assets.Tests/TestCookedAssetsFile.cs" Link="TestCookedAssetsFile.cs" />
     <Compile Include="../Dna.Framework.Memory.Tests/TestMemory.cs" Link="TestMemory.cs" />
     <Compile Include="../Dna.Framework.Strings.Tests/Utf8Strings.cs" Link="Utf8Strings.cs" />
   </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" Condition=" '$(IsZeroCSharp)' != 'true' " />
+  <Import Project="Sdk.targets" Sdk="ZeroCSharp.Sdk" Condition=" '$(IsZeroCSharp)' == 'true' " />
 
 </Project>
