@@ -176,6 +176,15 @@ public sealed class AppCommandLineTests
         Assert.Equal(60, commandLine.ImageInterval);
     }
 
+    [Fact]
+    public void WhenTheCommandLineChoosesAWorldFile_ThenItHasItsPath()
+    {
+        var result = AppCommandLine.Read(ToArguments("--world-file", "out/world.txt"), out var commandLine);
+
+        Assert.False(result.IsError);
+        Assert.Equal("out/world.txt", Encoding.UTF8.GetString(commandLine.WorldFile.AsUtf8()));
+    }
+
     [Theory]
     [InlineData("0.0166667", 166667)]
     [InlineData(".25", 2500000)]
@@ -209,6 +218,8 @@ public sealed class AppCommandLineTests
     [InlineData("--record-input")]
     [InlineData("--record-input=")]
     [InlineData("--replay-input", "")]
+    [InlineData("--world-file")]
+    [InlineData("--world-file=")]
     [InlineData("--image-folder")]
     [InlineData("--image-folder=")]
     [InlineData("--image-interval", "0")]

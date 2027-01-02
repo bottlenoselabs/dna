@@ -37,6 +37,8 @@ public static class App
     private static InputReplay _replay;
     private static AppReplayView _replayView;
     private static FrameImages _frameImages;
+    private static WorldFile _worldFile;
+    private static bool _isWorldFileMissing;
     private static AppSharedState* _sharedState;
 
     public static bool IsRunning { get; private set; }
@@ -128,7 +130,13 @@ public static class App
         IsRunning = true;
         var isRun = _hasWindow ? RunWithWindow<TApp>() : RunWithoutWindow<TApp>();
         var isOverHardBudgets = _areBudgetsHard && Profiler.CountBlocksOverHardBudgets() > 0;
-        var exitCode = _isReplayFailed || isOverHardBudgets ? FailedExitCode : _exitCode;
+        if (_worldFile.IsAlive)
+        {
+            Log.Error("The world file wasn't written, because the game ended before its last frame."u8);
+            _isWorldFileMissing = true;
+        }
+
+        var exitCode = _isReplayFailed || isOverHardBudgets || _isWorldFileMissing ? FailedExitCode : _exitCode;
         Shutdown();
         IsRunning = false;
         if (!isRun)
@@ -562,6 +570,28 @@ public static class App
         {
             CheckReplayState(frame);
         }
+
+        if (_worldFile.IsAlive && IsLastFrame(number))
+        {
+            WriteWorlds(number);
+        }
+    }
+
+    private static bool IsLastFrame(long number)
+    {
+        return number == _frameLimit || (_replay.IsAlive && (_isReplayFailed || number == _replay.FrameCount));
+    }
+
+    private static void WriteWorlds(long number)
+    {
+        var written = _worldFile.Write(number);
+        if (written.IsError)
+        {
+            Log.Write(LogLevel.Error, "The worlds of frame {0} couldn't be written: {1}"u8, number, written.Error);
+            _isWorldFileMissing = true;
+        }
+
+        _worldFile.Destroy();
     }
 
     private static void FinishLastDraw(long number)
@@ -798,6 +828,17 @@ public static class App
             }
 
             Multiplayer.Recording = _recording;
+        }
+
+        var worldFile = commandLine.WorldFile.IsEmpty ? options.Automation.WorldFile : commandLine.WorldFile;
+        if (!worldFile.IsEmpty && frameCount == 0 && !_replay.IsAlive)
+        {
+            return new Error(ErrorCode.NotSupported, "A world file is written after the last frame, so it needs a number of frames to run or a recording to replay."u8);
+        }
+
+        if (!worldFile.IsEmpty)
+        {
+            WorldFile.Create(worldFile, out _worldFile);
         }
 
         result = Multiplayer.ChooseMatch(commandLine.Match);
@@ -1152,6 +1193,7 @@ public static class App
         DestroyFrames();
         _replayView.Destroy();
         _frameImages.Destroy();
+        _worldFile.Destroy();
         _replay.Destroy();
         Multiplayer.MatchReplay = default;
         StopRecording();
@@ -1177,6 +1219,7 @@ public static class App
         _changes = default;
         _frameLimit = 0;
         _isReplayFailed = false;
+        _isWorldFileMissing = false;
         _isOtherSizeLogged = false;
     }
 }

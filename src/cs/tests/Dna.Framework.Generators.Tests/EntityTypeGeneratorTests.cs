@@ -44,6 +44,7 @@ public sealed class EntityTypeGeneratorTests
             public Vector2 Spot;
             public Vector4 Stripes;
             public Quaternion Turn;
+            public Matrix3x2 Place;
             public readonly long Born;
             public readonly Mood Temper;
             private readonly int _hidden;
@@ -342,12 +343,27 @@ public sealed class EntityTypeGeneratorTests
         Assert.Contains("fields.Show(\"Herd\"u8, value.Herd);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Stripes\"u8, value.Stripes);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Turn\"u8, value.Turn);", source, StringComparison.Ordinal);
+        Assert.Contains("fields.Show(\"Place\"u8, value.Place);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Seed\"u8, value.Seed);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Born\"u8, value.Born);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Half\"u8, value.Half);", source, StringComparison.Ordinal);
         Assert.Contains("fields.Show(\"Count\"u8, value.Count);", source, StringComparison.Ordinal);
         Assert.Contains("fields.ShowTypeName(\"Heights\"u8, \"ArrayBounded<float>\"u8);", source, StringComparison.Ordinal);
         Assert.DoesNotContain("_hidden", source, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("fields.Show(\"Half\"u8", true)]
+    [InlineData("fields.ShowTypeName(\"Heights\"u8", true)]
+    [InlineData("fields.Show(\"Seed\"u8", false)]
+    [InlineData("fields.Show(\"Herd\"u8", false)]
+    public void WhenTheCodeIsGenerated_ThenOnlyWhatIsNotStoredStateIsLeftOutOfTheState(string call, bool isLeftOut)
+    {
+        var (_, source) = Generate(Types, Uses);
+
+        var lines = source.Split('\n');
+        var line = Array.FindIndex(lines, x => x.Contains(call, StringComparison.Ordinal));
+        Assert.Equal(isLeftOut, lines[line - 2].Contains("if (!fields.IsStateOnly)", StringComparison.Ordinal));
     }
 
     [Fact]
