@@ -12,6 +12,11 @@
 
   <ItemGroup>
     <Using Include="System.Runtime.InteropServices" />
+    <Using Include="bottlenoselabs.Dna.Engine3D" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../production/engine/Dna.Engine3D/Dna.Engine3D.csproj" />
   </ItemGroup>
 
   <ItemGroup>

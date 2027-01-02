@@ -22,6 +22,7 @@
   </Folder>
   <Folder Name="/production/engine/">
     <Project Path="production/engine/Dna.Engine2D/Dna.Engine2D.csproj" />
+    <Project Path="production/engine/Dna.Engine3D/Dna.Engine3D.csproj" />
   </Folder>
   <Folder Name="/production/framework/">
     <Project Path="production/framework/Dna.Framework.App/Dna.Framework.App.csproj" />
@@ -83,6 +84,7 @@
     <Project Path="tests/Assetyard.Tests/Assetyard.Tests.csproj" />
     <Project Path="tests/Dna.Analyzers.Tests/Dna.Analyzers.Tests.csproj" />
     <Project Path="tests/Dna.Engine2D.Tests/Dna.Engine2D.Tests.csproj" />
+    <Project Path="tests/Dna.Engine3D.Tests/Dna.Engine3D.Tests.csproj" />
     <Project Path="tests/Dna.Framework.App.Tests/Dna.Framework.App.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Assets.Tests/Dna.Framework.Assets.Tests.csproj" />
     <Project Path="tests/Dna.Framework.Audio.Tests/Dna.Framework.Audio.Tests.csproj" />

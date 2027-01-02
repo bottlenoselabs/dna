@@ -8,7 +8,8 @@ internal struct Camera
     private const float FieldOfView = MathF.PI / 4;
     private const float NearDistance = 0.05f;
     private const float FarDistance = 2000;
-    private const float ClosestDistance = 1.5f;
+    private const float ClosestDistance = 1.2f;
+    private const float FarthestDistanceOfModels = 2;
     private const float FarthestDistance = 500;
     private const float LetsGoDistance = 6;
     private const float StartsAimingAtSunDistance = 20;
@@ -27,6 +28,8 @@ internal struct Camera
     }
 
     public readonly float OrbitOpacity => Math.Clamp((_distance - LetsGoDistance) / (StartsAimingAtSunDistance - LetsGoDistance), 0, 1) / 2;
+
+    public readonly bool AreModelsSeen => _distance <= FarthestDistanceOfModels;
 
     public readonly bool IsDragging => _isDragging;
 

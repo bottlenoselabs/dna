@@ -19,7 +19,7 @@ assets/
 - **`assets/cooked`** has what Assetyard makes from them. Each file keeps its path. Two files that cook into the same one, such as `grass.png` and `grass.texture`, are an error.
 - **Shaders** are `.slang` files, and cook into `.shader` files, in a folder for each [graphics API](08-gpu.md#where-it-runs). A game leaves that folder out of the path. See [Shaders](08-gpu.md#shaders).
 - **Images** are `.png` files, and cook into `.texture` files, which [`GpuTexture.ReadFromFile`](08-gpu.md#textures) reads. One that's interlaced, or has 16 bits for each part of a color, doesn't cook.
-- **Models** are `.glb` files, which Blender exports, and cook into `.model3d` files:
+- **Models** are `.glb` files, which Blender exports, and cook into `.model3d` files, which [`Model.ReadFromFile`](20-engine-3d.md#models) reads:
   - The meshes of its scene become one, with a color from each material. In Blender, its front faces -Y.
   - It has at most 65,535 vertices and 262,140 triangles.
   - One with images, a skeleton, animations, shape keys, or materials that glow or are see-through doesn't cook.
