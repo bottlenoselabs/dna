@@ -395,6 +395,9 @@ static const int isBlurred = 1 << 14;
 static const int isWidthOnPlane = 1 << 15;
 static const float stepsPerPeriod = 1 << 16;
 static const uint mostSegmentsToCut = 32;
+static const uint ownPart = 0;
+static const uint previousPart = 1;
+static const uint nextPart = 2;
 static const uint linearGradient = 0;
 static const uint radialGradient = 1;
 static const uint conicalGradient = 2;
@@ -1495,39 +1498,29 @@ DashedEdge getDashedPartEdge(PathDash dash, PathPart part, int index, float leng
 
     if (place.isInDash)
     {
-        dashed.edge = createEdge(-farAway, direction);
-        if (isNeighbor)
-        {
-            dashed.edge = createEdge(pastSide, across * (beside < 0 ? -1 : 1));
-        }
-
-        if (place.hasStart && (dash.isFlat || along - place.start <= dash.tolerance))
-        {
-            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.start, (place.start - along) * lengthScale, true, -1));
-        }
-
-        if (place.hasEnd && (dash.isFlat || place.end - along <= dash.tolerance))
-        {
-            dashed.edge = getOuterEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.end, (along - place.end) * lengthScale, true, 1));
-        }
-
-        return dashed;
+        dashed.edge = isNeighbor ? createEdge(pastSide, across * (beside < 0 ? -1 : 1)) : createEdge(-farAway, direction);
     }
 
-    if (place.hasEnd)
+    for (uint cut = 0; cut < 2; cut++)
     {
-        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.end, (along - place.end) * lengthScale, false, 1));
-    }
+        bool isAtEnd = (cut == 0) != place.isInDash;
+        float atCut = isAtEnd ? place.end : place.isInDash ? place.start : place.nextStart;
+        bool hasCut = isAtEnd ? place.hasEnd : place.isInDash ? place.hasStart : place.hasNext;
+        float side = isAtEnd ? 1 : -1;
+        float pastCut = (along - atCut) * side;
+        if (!hasCut || (place.isInDash && !dash.isFlat && -pastCut > dash.tolerance))
+        {
+            continue;
+        }
 
-    if (place.hasNext)
-    {
-        dashed.edge = getInnerEdge(dashed.edge, getCutEdge(dash, part, index, lengthBeforeIndex, view, place.nextStart, (place.nextStart - along) * lengthScale, false, -1));
+        Edge edge = getCutEdge(dash, part, index, lengthBeforeIndex, view, atCut, pastCut * lengthScale, place.isInDash, side);
+        dashed.edge = place.isInDash ? getOuterEdge(dashed.edge, edge) : getInnerEdge(dashed.edge, edge);
     }
 
     return dashed;
 }
 
-DashedEdge getDashedEdge(PathDash dash, PathSegment segment, int index, PathView view)
+PathPart getPathPart(PathSegment segment, uint partIndex)
 {
     PathPart part;
     part.start = segment.start;
@@ -1535,27 +1528,44 @@ DashedEdge getDashedEdge(PathDash dash, PathSegment segment, int index, PathView
     part.startHalfWidth = segment.startHalfWidth;
     part.endHalfWidth = segment.endHalfWidth;
     part.lengthBefore = segment.lengthBefore;
-    DashedEdge dashed = getDashedPartEdge(dash, part, index, segment.lengthBefore, view, false);
-    if (segment.toPrevious != 0)
+    if (partIndex == previousPart)
     {
-        PathPart previous;
-        previous.start = segment.previous;
-        previous.end = segment.start;
-        previous.startHalfWidth = segment.previousHalfWidth;
-        previous.endHalfWidth = segment.startHalfWidth;
-        previous.lengthBefore = segment.lengthBefore - distance(segment.previous, segment.start);
-        dashed.edge = getInnerEdge(dashed.edge, getDashedPartEdge(dash, previous, index, segment.lengthBefore, view, true).edge);
+        part.start = segment.previous;
+        part.end = segment.start;
+        part.startHalfWidth = segment.previousHalfWidth;
+        part.endHalfWidth = segment.startHalfWidth;
+        part.lengthBefore = segment.lengthBefore - distance(segment.previous, segment.start);
+    }
+    else if (partIndex == nextPart)
+    {
+        part.start = segment.end;
+        part.end = segment.next;
+        part.startHalfWidth = segment.endHalfWidth;
+        part.endHalfWidth = segment.nextHalfWidth;
+        part.lengthBefore = segment.lengthBefore + distance(segment.start, segment.end);
     }
 
-    if (segment.toNext != 0)
+    return part;
+}
+
+DashedEdge getDashedEdge(PathDash dash, PathSegment segment, int index, PathView view)
+{
+    DashedEdge dashed;
+    for (uint partIndex = ownPart; partIndex <= nextPart; partIndex++)
     {
-        PathPart next;
-        next.start = segment.end;
-        next.end = segment.next;
-        next.startHalfWidth = segment.endHalfWidth;
-        next.endHalfWidth = segment.nextHalfWidth;
-        next.lengthBefore = segment.lengthBefore + distance(segment.start, segment.end);
-        dashed.edge = getInnerEdge(dashed.edge, getDashedPartEdge(dash, next, index, segment.lengthBefore, view, true).edge);
+        bool hasPart = partIndex == ownPart || (partIndex == previousPart ? segment.toPrevious : segment.toNext) != 0;
+        if (!hasPart)
+        {
+            continue;
+        }
+
+        DashedEdge partEdge = getDashedPartEdge(dash, getPathPart(segment, partIndex), index, segment.lengthBefore, view, partIndex != ownPart);
+        if (partIndex == ownPart)
+        {
+            dashed = partEdge;
+        }
+
+        dashed.edge = getInnerEdge(dashed.edge, partEdge.edge);
     }
 
     return dashed;
