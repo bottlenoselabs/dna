@@ -13,6 +13,13 @@ struct PlanetNeighbors
     uint above;
 };
 
+struct ModelVertex
+{
+    float3 position;
+    float3 normal;
+    float3 color;
+};
+
 struct Globe
 {
     float4x4 worldToScreen;
@@ -30,9 +37,11 @@ struct Globe
     GpuSpan<float> cloudsOfDay;
     GpuSpan<float4> winds;
     GpuSpan<float4> grazers;
+    GpuSpan<ModelVertex> grazerVertices;
     float cloudDriftDays;
     uint firstHungryGrazer;
     uint firstHunter;
+    uint firstDot;
 };
 
 struct Rasterized
@@ -55,7 +64,7 @@ struct RasterizedArrow
     float4 position : SV_Position;
 };
 
-struct RasterizedGrazer
+struct RasterizedDot
 {
     float4 position : SV_Position;
     nointerpolation float brightness;
@@ -64,6 +73,7 @@ struct RasterizedGrazer
 
 static const float pi = 3.14159265358979323846;
 static const uint quadCorners[6] = { 0, 1, 2, 0, 2, 3 };
+static const float3 hungryColor = float3(0.9, 0.25, 0.15);
 
 DNA_ARGUMENTS(Globe, globe);
 
@@ -220,21 +230,26 @@ float getShareBelow(float pattern)
     return smoothstep(lowest, highest, pattern);
 }
 
+float getHeightOfGround(float height)
+{
+    const float lowestLand = 1.004;
+    const float landHeight = 0.09;
+    return lowestLand + height * landHeight;
+}
+
 [shader("vertex")]
 Rasterized vertexMain(uint vertexIndex : SV_VertexID)
 {
     const uint verticesPerTile = 30;
     const uint verticesPerQuad = 6;
     const float wallBottom = 0.99;
-    const float lowestLand = 1.004;
-    const float landHeight = 0.09;
 
     uint tileIndex = vertexIndex / verticesPerTile;
     uint quadIndex = vertexIndex % verticesPerTile / verticesPerQuad;
     uint quadCorner = quadCorners[vertexIndex % verticesPerQuad];
     PlanetTile tile = globe.tiles[tileIndex];
     float height = globe.heights[tileIndex];
-    float top = height > 0 ? lowestLand + height * landHeight : 1;
+    float top = height > 0 ? getHeightOfGround(height) : 1;
     float3 center = normalize(tile.corners[0].xyz + tile.corners[2].xyz);
 
     float3 position;
@@ -372,31 +387,40 @@ float4 windFragmentMain(RasterizedArrow rasterized) : SV_Target
     return float4(arrow, 1);
 }
 
-[shader("vertex")]
-RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
+float3 getAcross(float3 up)
 {
-    const uint verticesPerGrazer = 6;
-    const float lowestLand = 1.004;
-    const float landHeight = 0.09;
+    float3 notUp = abs(up.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
+    return normalize(cross(up, notUp));
+}
+
+float getHeading(float3 place)
+{
+    uint mixed = asuint(place.x) * 0x9E3779B1 ^ asuint(place.y) * 0x85EBCA77 ^ asuint(place.z) * 0xC2B2AE3D;
+    uint fractionOfTurn = (mixed ^ mixed >> 15) & 0xFFFF;
+    return fractionOfTurn * 2 * pi / 0x10000;
+}
+
+[shader("vertex")]
+RasterizedDot dotsVertexMain(uint vertexIndex : SV_VertexID)
+{
+    const uint verticesPerDot = 6;
     const float aboveGround = 0.002;
     const float grazerHalfWidth = 0.005;
     const float hunterHalfWidth = 0.008;
     const float2 cornerOffsets[4] = { float2(-1, -1), float2(1, -1), float2(1, 1), float2(-1, 1) };
 
-    uint grazerIndex = vertexIndex / verticesPerGrazer;
-    uint kind = grazerIndex >= globe.firstHunter ? 2 : (grazerIndex >= globe.firstHungryGrazer ? 1 : 0);
+    uint animalIndex = globe.firstDot + vertexIndex / verticesPerDot;
+    uint kind = animalIndex >= globe.firstHunter ? 2 : (animalIndex >= globe.firstHungryGrazer ? 1 : 0);
     float halfWidth = kind == 2 ? hunterHalfWidth : grazerHalfWidth;
-    uint corner = quadCorners[vertexIndex % verticesPerGrazer];
-    float4 grazer = globe.grazers[grazerIndex];
-    float3 up = grazer.xyz;
-    float height = lowestLand + grazer.w * landHeight + aboveGround;
-    float3 notUp = abs(up.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
-    float3 across = normalize(cross(up, notUp));
+    uint corner = quadCorners[vertexIndex % verticesPerDot];
+    float4 animal = globe.grazers[animalIndex];
+    float3 up = animal.xyz;
+    float3 across = getAcross(up);
     float3 along = cross(up, across);
     float2 offset = cornerOffsets[corner] * halfWidth;
-    float3 position = up * height + across * offset.x + along * offset.y;
+    float3 position = up * (getHeightOfGround(animal.w) + aboveGround) + across * offset.x + along * offset.y;
 
-    RasterizedGrazer rasterized;
+    RasterizedDot rasterized;
     rasterized.position = mul(globe.worldToScreen, float4(position, 1));
     rasterized.brightness = getBrightness(up, up, 1);
     rasterized.kind = kind;
@@ -404,11 +428,38 @@ RasterizedGrazer grazersVertexMain(uint vertexIndex : SV_VertexID)
 }
 
 [shader("fragment")]
-float4 grazersFragmentMain(RasterizedGrazer rasterized) : SV_Target
+float4 dotsFragmentMain(RasterizedDot rasterized) : SV_Target
 {
     const float3 fed = float3(0.95, 0.85, 0.6);
-    const float3 hungry = float3(0.9, 0.25, 0.15);
     const float3 hunter = float3(0.25, 0.15, 0.35);
-    float3 animal = rasterized.kind == 2 ? hunter : (rasterized.kind == 1 ? hungry : fed);
+    float3 animal = rasterized.kind == 2 ? hunter : (rasterized.kind == 1 ? hungryColor : fed);
     return float4(animal * rasterized.brightness, 1);
+}
+
+[shader("vertex")]
+Rasterized modelsVertexMain(uint vertexIndex : SV_VertexID, uint grazerIndex : SV_InstanceID)
+{
+    const float grazerScale = 0.012;
+    const float shareOfHungryColor = 0.5;
+    const float averageLightFromBelow = 0.5;
+
+    ModelVertex modelVertex = globe.grazerVertices[vertexIndex];
+    float4 grazer = globe.grazers[grazerIndex];
+    float3 up = grazer.xyz;
+    float3 across = getAcross(up);
+    float heading = getHeading(up);
+    float3 forward = across * cos(heading) + cross(up, across) * sin(heading);
+    float3x3 planetToModel = float3x3(cross(forward, up), up, -forward);
+    float3 groundToVertex = mul(modelVertex.position, planetToModel) * grazerScale;
+    float3 position = up * getHeightOfGround(grazer.w) + groundToVertex;
+    float3 normal = mul(modelVertex.normal, planetToModel);
+
+    bool isHungry = grazerIndex >= globe.firstHungryGrazer;
+    float3 color = isHungry ? lerp(modelVertex.color, hungryColor, shareOfHungryColor) : modelVertex.color;
+    float averageLight = lerp(averageLightFromBelow, 1, modelVertex.normal.y * 0.5 + 0.5);
+
+    Rasterized rasterized;
+    rasterized.position = mul(globe.worldToScreen, float4(position, 1));
+    rasterized.color = float4(color * getBrightness(normal, up, averageLight), 1);
+    return rasterized;
 }

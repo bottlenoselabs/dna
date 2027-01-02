@@ -15,7 +15,9 @@ internal struct Image
     private GpuRenderPipeline _pipeline;
     private GpuRenderPipeline _cloudsPipeline;
     private GpuRenderPipeline _windPipeline;
-    private GpuRenderPipeline _grazersPipeline;
+    private GpuRenderPipeline _dotsPipeline;
+    private GpuRenderPipeline _modelsPipeline;
+    private Model _grazerModel;
     private SpaceImage _space;
     private MultisampledTextures _textures;
 
@@ -93,31 +95,68 @@ internal struct Image
             return windPipelineResult.Error;
         }
 
-        var grazersPipelineOptions = new GpuRenderPipelineOptions
+        var dotsPipelineOptions = new GpuRenderPipelineOptions
         {
             Shader = shader,
-            VertexEntryPoint = "grazersVertexMain"u8,
-            FragmentEntryPoint = "grazersFragmentMain"u8,
+            VertexEntryPoint = "dotsVertexMain"u8,
+            FragmentEntryPoint = "dotsFragmentMain"u8,
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
             IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
-        var grazersPipelineResult = Gpu.CreateRenderPipeline(grazersPipelineOptions);
-        shader.Destroy();
-        if (grazersPipelineResult.IsError)
+        var dotsPipelineResult = Gpu.CreateRenderPipeline(dotsPipelineOptions);
+        if (dotsPipelineResult.IsError)
         {
+            shader.Destroy();
             windPipelineResult.Value.Destroy();
             cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
             heap.Destroy();
-            return grazersPipelineResult.Error;
+            return dotsPipelineResult.Error;
+        }
+
+        var modelsPipelineOptions = new GpuRenderPipelineOptions
+        {
+            Shader = shader,
+            VertexEntryPoint = "modelsVertexMain"u8,
+            FragmentEntryPoint = "fragmentMain"u8,
+            ColorFormat = GpuPixelFormat.Bgra8Srgb,
+            IsMultisampled = true,
+            DepthCompare = GpuCompare.Greater,
+            IsDepthWritten = true,
+            Cull = GpuCull.Back
+        };
+        var modelsPipelineResult = Gpu.CreateRenderPipeline(modelsPipelineOptions);
+        shader.Destroy();
+        if (modelsPipelineResult.IsError)
+        {
+            dotsPipelineResult.Value.Destroy();
+            windPipelineResult.Value.Destroy();
+            cloudsPipelineResult.Value.Destroy();
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return modelsPipelineResult.Error;
+        }
+
+        var grazerModel = Model.ReadFromFile("models/grazer.model3d"u8);
+        if (grazerModel.IsError)
+        {
+            modelsPipelineResult.Value.Destroy();
+            dotsPipelineResult.Value.Destroy();
+            windPipelineResult.Value.Destroy();
+            cloudsPipelineResult.Value.Destroy();
+            pipelineResult.Value.Destroy();
+            heap.Destroy();
+            return grazerModel.Error;
         }
 
         var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuPixelFormat.Bgra8Srgb, new UiOptions { IsMultisampled = true });
         if (ui.IsError)
         {
-            grazersPipelineResult.Value.Destroy();
+            grazerModel.Value.Destroy();
+            modelsPipelineResult.Value.Destroy();
+            dotsPipelineResult.Value.Destroy();
             windPipelineResult.Value.Destroy();
             cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
@@ -128,7 +167,9 @@ internal struct Image
         var space = SpaceImage.Create();
         if (space.IsError)
         {
-            grazersPipelineResult.Value.Destroy();
+            grazerModel.Value.Destroy();
+            modelsPipelineResult.Value.Destroy();
+            dotsPipelineResult.Value.Destroy();
             windPipelineResult.Value.Destroy();
             cloudsPipelineResult.Value.Destroy();
             pipelineResult.Value.Destroy();
@@ -142,7 +183,9 @@ internal struct Image
             _pipeline = pipelineResult.Value,
             _cloudsPipeline = cloudsPipelineResult.Value,
             _windPipeline = windPipelineResult.Value,
-            _grazersPipeline = grazersPipelineResult.Value,
+            _dotsPipeline = dotsPipelineResult.Value,
+            _modelsPipeline = modelsPipelineResult.Value,
+            _grazerModel = grazerModel.Value,
             _space = space.Value
         };
     }
@@ -151,7 +194,9 @@ internal struct Image
     {
         _space.Destroy();
         _textures.Destroy();
-        _grazersPipeline.Destroy();
+        _grazerModel.Destroy();
+        _modelsPipeline.Destroy();
+        _dotsPipeline.Destroy();
         _windPipeline.Destroy();
         _cloudsPipeline.Destroy();
         _pipeline.Destroy();
@@ -235,6 +280,7 @@ internal struct Image
         var firstHungryGrazer = 0;
         var firstHunter = 0;
         var grazerCount = view.AreGrazersShown ? Grazers.WritePlaces(world, arrays.Grazers.AsSpan(), out firstHungryGrazer, out firstHunter) : 0;
+        var modelCount = camera.AreModelsSeen && Gpu.Api != GpuApi.WebGpu ? firstHunter : 0;
         var globe = new Globe
         {
             WorldToScreen = camera.GetPlanetToScreen(imageSize, sky),
@@ -252,19 +298,24 @@ internal struct Image
             CloudsOfDay = arrays.CloudsOfDay.GetGpuSpan(),
             Winds = arrays.Winds.GetGpuSpan(),
             Grazers = arrays.Grazers.GetGpuSpan(),
+            GrazerVertices = _grazerModel.Vertices,
             CloudDriftDays = cloudDrift.Days,
             FirstHungryGrazer = firstHungryGrazer,
-            FirstHunter = firstHunter
+            FirstHunter = firstHunter,
+            FirstDot = modelCount
         };
         var arguments = memory.CreateArguments(globe);
         return new GlobeFrameDrawer
         {
             TilesPipeline = _pipeline,
-            GrazersPipeline = _grazersPipeline,
+            DotsPipeline = _dotsPipeline,
             CloudsPipeline = _cloudsPipeline,
             WindPipeline = _windPipeline,
             Arguments = arguments.IsAlive ? arguments.GpuAddress : 0,
-            GrazerCount = grazerCount,
+            ModelsPipeline = _modelsPipeline,
+            GrazerModel = _grazerModel,
+            ModelCount = modelCount,
+            DotCount = grazerCount - modelCount,
             AreCloudsDrawn = isCloudsDrawn,
             IsWindDrawn = view.IsWindShown
         };

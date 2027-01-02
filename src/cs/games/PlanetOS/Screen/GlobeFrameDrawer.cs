@@ -8,13 +8,15 @@ internal readonly struct GlobeFrameDrawer
     private const int VerticesPerTile = 30;
     private const int VerticesPerCloud = 6;
     private const int VerticesPerArrow = 9;
-    private const int VerticesPerGrazer = 6;
+    private const int VerticesPerDot = 6;
     private const int CellsBetweenArrows = 4;
     private const int ArrowCount = Grid.CellCount / (CellsBetweenArrows * CellsBetweenArrows);
 
     public GpuRenderPipeline TilesPipeline { get; init; }
 
-    public GpuRenderPipeline GrazersPipeline { get; init; }
+    public GpuRenderPipeline DotsPipeline { get; init; }
+
+    public GpuRenderPipeline ModelsPipeline { get; init; }
 
     public GpuRenderPipeline CloudsPipeline { get; init; }
 
@@ -22,7 +24,11 @@ internal readonly struct GlobeFrameDrawer
 
     public ulong Arguments { get; init; }
 
-    public int GrazerCount { get; init; }
+    public Model GrazerModel { get; init; }
+
+    public int ModelCount { get; init; }
+
+    public int DotCount { get; init; }
 
     public bool AreCloudsDrawn { get; init; }
 
@@ -37,10 +43,16 @@ internal readonly struct GlobeFrameDrawer
 
         commands.BindPipeline(TilesPipeline);
         commands.Draw(Arguments, Grid.CellCount * VerticesPerTile);
-        if (GrazerCount > 0)
+        if (ModelCount > 0)
         {
-            commands.BindPipeline(GrazersPipeline);
-            commands.Draw(Arguments, GrazerCount * VerticesPerGrazer);
+            commands.BindPipeline(ModelsPipeline);
+            GrazerModel.Draw(commands, Arguments, ModelCount);
+        }
+
+        if (DotCount > 0)
+        {
+            commands.BindPipeline(DotsPipeline);
+            commands.Draw(Arguments, DotCount * VerticesPerDot);
         }
 
         if (AreCloudsDrawn)

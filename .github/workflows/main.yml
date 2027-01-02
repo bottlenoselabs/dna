@@ -161,7 +161,8 @@ jobs:
             $bin/Dna.Framework.App.Tests/debug/Dna.Framework.App.Tests \
             $bin/Dna.Framework.Ui.Tests/debug/Dna.Framework.Ui.Tests \
             $bin/Dna.Studio.Widgets.Tests/debug/Dna.Studio.Widgets.Tests \
-            $bin/Dna.Engine2D.Tests/debug/Dna.Engine2D.Tests
+            $bin/Dna.Engine2D.Tests/debug/Dna.Engine2D.Tests \
+            $bin/Dna.Engine3D.Tests/debug/Dna.Engine3D.Tests
 
   zero-csharp-test-job:
     name: "Test with Zero C# on ${{ matrix.os }}"
@@ -188,7 +189,7 @@ jobs:
 
       - name: "Cook the assets"
         run: |
-          for project in Dna.Engine2D.Tests Dna.Framework.Gpu.Tests; do
+          for project in Dna.Engine2D.Tests Dna.Engine3D.Tests Dna.Framework.Gpu.Tests; do
             dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook "./src/cs/tests/$project" --gpu-api None
           done
 

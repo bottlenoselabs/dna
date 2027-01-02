@@ -21,7 +21,9 @@ internal struct Globe
     public GpuSpan<CloudsOfDay> CloudsOfDay;
     public GpuSpan<Vector4> Winds;
     public GpuSpan<Vector4> Grazers;
+    public GpuSpan<ModelVertex> GrazerVertices;
     public float CloudDriftDays;
     public int FirstHungryGrazer;
     public int FirstHunter;
+    public int FirstDot;
 }

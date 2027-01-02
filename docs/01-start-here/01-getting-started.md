@@ -101,8 +101,8 @@ DNA has two levels:
   - It has memory, threads, files, UDP sockets, text, maths, entities, the GPU, input, the Ui and plugins.
   - What an app can use alone is a project of its own, such as `Dna.Framework.Files`.
   - The app owns its loop, and calls DNA when it's ready, so it knows what runs and on which thread.
-- **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. DNA Engine 3D comes later: see the [roadmap](02-roadmap.md#next).
+- **DNA Engine is for one kind of game,** and makes the choices for it. [DNA Engine 2D](../02-making-a-game/16-engine-2d.md) has 2D collisions and rendering. [DNA Engine 3D](../02-making-a-game/20-engine-3d.md) has models, and more [comes next](02-roadmap.md#next).
 
 Each level is built on the ones under it, and each arrow goes from what calls to what's called.
 
-![DNA's levels, from the top: the game; DNA Engine 2D, now, and DNA Engine 3D, later; DNA Framework; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, both engines call DNA Framework, and DNA Framework calls the operating system and drivers, and later consoles.](framework-and-engine.svg)
+![DNA's levels, from the top: the game; DNA Engine 2D and DNA Engine 3D, now; DNA Framework; and the operating system and drivers on the hardware, now, next to consoles, later. The game calls both engines and DNA Framework, both engines call DNA Framework, and DNA Framework calls the operating system and drivers, and later consoles.](framework-and-engine.svg)
