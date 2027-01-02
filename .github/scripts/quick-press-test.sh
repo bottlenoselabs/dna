@@ -36,7 +36,7 @@ check_same() {
 }
 
 play "" "$folder/none" "$@"
-for button in "Key W" "GamepadButton 1 West" "GamepadButton 1 North" "Key A" "Key D" "MouseButton Left"; do
+for button in "Key W" "GamepadButton 1 West" "GamepadButton 1 North" "Key A" "Key D" "MouseButton Left" "GamepadButton 1 RightTrigger"; do
   read -r kind which <<< "$button"
   play "121 ${kind}Down $which"$'\n'"121 ${kind}Up $which" "$folder/quick" "$@"
   play "121 ${kind}Down $which"$'\n'"123 ${kind}Up $which" "$folder/one-step" "$@"
@@ -69,7 +69,7 @@ check_same "$folder/held" "$folder/both" "letting go of W stopped the jump that 
 paused=$'121 KeyDown Grave\n121 KeyDown P\n122 KeyUp Grave\n122 KeyUp P'
 resumed=$'201 KeyDown Grave\n202 KeyUp Grave'
 play "$paused"$'\n'"$resumed" "$folder/none" "$@"
-for button in "Key W" "GamepadButton 1 West" "GamepadButton 1 North" "Key A" "Key D" "MouseButton Left"; do
+for button in "Key W" "GamepadButton 1 West" "GamepadButton 1 North" "Key A" "Key D" "MouseButton Left" "GamepadButton 1 RightTrigger"; do
   read -r kind which <<< "$button"
   play "121 ${kind}Down $which"$'\n'"121 ${kind}Up $which"$'\n'"$paused"$'\n'"$resumed" "$folder/quick" "$@"
   check_same "$folder/none" "$folder/quick" "a quick press of $which right before the game was paused counted when it resumed."
@@ -78,6 +78,32 @@ done
 play "121 KeyDown D"$'\n'"$paused"$'\n'"$resumed" "$folder/held" "$@"
 if cmp -s "$folder/none" "$folder/held"; then
   echo "::error::$name: holding D since the pause did nothing when the game resumed."
+  status=1
+fi
+
+menu_opened=$'121 KeyDown Escape\n122 KeyUp Escape'
+menu_closed=$'181 KeyDown Escape\n182 KeyUp Escape'
+play "$menu_opened"$'\n'"$menu_closed" "$folder/none" "$@"
+play "$menu_opened"$'\n'"150 KeyDown W"$'\n'"152 KeyUp W"$'\n'"$menu_closed" "$folder/in-menu" "$@"
+check_same "$folder/none" "$folder/in-menu" "W pressed in the pause menu counted when the game resumed."
+
+play "101 KeyDown D"$'\n'"$menu_opened"$'\n'"$menu_closed" "$folder/held" "$@"
+play "101 KeyDown D"$'\n'"121 KeyUp D"$'\n'"$menu_opened"$'\n'"$menu_closed" "$folder/released" "$@"
+if cmp -s "$folder/none" "$folder/released"; then
+  echo "::error::$name: holding D before the pause menu did nothing, so this test can't tell whether the menu releases it."
+  status=1
+fi
+
+check_same "$folder/released" "$folder/held" "D was still held after the pause menu, which releases everything."
+
+keyboard_last=$'101 GamepadButtonDown 1 West\n102 GamepadButtonUp 1 West\n121 KeyDown W\n122 KeyUp W'
+play "$keyboard_last" "$folder/none" "$@"
+play "$keyboard_last"$'\n'"141 GamepadRemoved 1" "$folder/removed" "$@"
+check_same "$folder/none" "$folder/removed" "removing a gamepad paused the game for a player who had changed to the keyboard."
+play $'101 GamepadButtonDown 1 West\n102 GamepadButtonUp 1 West' "$folder/none" "$@"
+play $'101 GamepadButtonDown 1 West\n102 GamepadButtonUp 1 West\n141 GamepadRemoved 1' "$folder/removed" "$@"
+if cmp -s "$folder/none" "$folder/removed"; then
+  echo "::error::$name: removing the gamepad that was used last didn't pause the game."
   status=1
 fi
 

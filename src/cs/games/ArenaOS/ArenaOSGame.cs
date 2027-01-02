@@ -103,6 +103,7 @@ internal struct ArenaOSGame : IApp
         GameUi.ReadSettings();
         BlockKinds.Set();
         var playerInput = default(PlayerInput);
+        playerInput.ResetControls();
         var gameArea = new GpuViewport { Size = Vector2.One };
 
         while (App.BeginFrame(out var frame))

@@ -118,6 +118,42 @@ case InputEventType.GamepadStickMove when inputEvent.GamepadStick == GamepadStic
 - **A stick that's held still sends nothing,** so keep its last position, as `walkDirection` does.
 - **A gamepad that's removed** releases its buttons and its sticks go back to the middle first, as when the player switches to another program.
 
+## Actions
+
+`InputActions` knows which keys and buttons do each of a game's actions, which are an enum:
+
+```csharp
+var actions = default(InputActions<PlayerAction>);
+actions.Add(PlayerAction.Jump, Key.W);
+actions.Add(PlayerAction.Jump, GamepadButton.West);
+
+while (App.BeginFrame(out var frame))
+{
+    foreach (ref readonly var inputEvent in frame.InputEvents)
+    {
+        _ = actions.HandleEvent(inputEvent, Ui.HandleEvent(inputEvent));
+    }
+
+    clock.Advance(frame.ElapsedTime);
+    while (clock.TryStep())
+    {
+        if (actions.IsDown(PlayerAction.Jump))
+        {
+            Jump();
+        }
+
+        actions.EndStep();
+    }
+
+    frame.End();
+}
+```
+
+- **An action is down while one of its controls is held,** and until the next `EndStep` after a press, so a quick press isn't lost between two steps.
+- **`HandleEvent`** returns `true` if the event is for an action. Its second argument says that something else used the event, such as a menu: a press then does nothing, but a release still counts.
+- **`ReleaseAll`** releases everything that's held, such as when a menu opens.
+- **There can be 16 actions,** numbered from 0 to 15. Each has up to two keys or mouse buttons, and two gamepad buttons.
+
 ## Fake input
 
 A test or a tool can play a game without a person. `Input.PushEvent` adds an event, as if the player did it:

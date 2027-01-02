@@ -6,7 +6,7 @@ The lowest [level](01-getting-started.md#framework-and-engine) comes first, beca
 
 ## Now
 
-**Gamepads,** on a Mac, on Windows and in a browser ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
+**Players choose their own keys,** mouse buttons and gamepad buttons, in arenaOS first ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
 
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then hot reload, performance and memory, entities ([#430](https://github.com/bottlenoselabs/dna/issues/430)), the map editor, the game's code and music.
 
@@ -20,7 +20,7 @@ The games that use them:
 **DNA Framework,** for any app:
 
 1. **[Assets](../02-making-a-game/09-assets.md).** Bundles [load in the background](https://github.com/bottlenoselabs/dna/issues/119), and models are cooked ([#120](https://github.com/bottlenoselabs/dna/issues/120)).
-2. **More input.** A mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)), and players choosing their own keys ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
+2. **More input.** A mouse that turns a camera ([#114](https://github.com/bottlenoselabs/dna/issues/114)).
 3. **[Ui](../02-making-a-game/10-ui.md) and the [design's Dev overlays](../../design/ux/tiers/dev/README.md).** Stats, the profiler's other views and a console over a running game, more of the `Ui`'s components, and images of a game with a window ([#130](https://github.com/bottlenoselabs/dna/issues/130)).
 4. **[Graphics & Compute](../02-making-a-game/08-gpu.md).** What a 3D engine needs ([#411](https://github.com/bottlenoselabs/dna/issues/411)).
 

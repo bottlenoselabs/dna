@@ -8,14 +8,8 @@ internal struct PlayerInput
     private const float AimDistance = 1000;
     private const float StickRunsAt = 0.3f;
 
+    private InputActions<PlayerAction> _actions;
     private Vector2 _mousePosition;
-    private PlayerButton _a;
-    private PlayerButton _d;
-    private PlayerButton _w;
-    private PlayerButton _leftMouse;
-    private PlayerButton _west;
-    private PlayerButton _north;
-    private PlayerButton _rightTrigger;
     private Vector2 _leftStick;
     private Vector2 _stickAimDirection;
     private bool _isAimingWithStick;
@@ -23,46 +17,50 @@ internal struct PlayerInput
     private bool _isMapChosen;
     private MapName _chosenMap;
 
+    public void ResetControls()
+    {
+        _actions = default;
+        _actions.Add(PlayerAction.RunLeft, Key.A);
+        _actions.Add(PlayerAction.RunRight, Key.D);
+        _actions.Add(PlayerAction.Jump, Key.W);
+        _actions.Add(PlayerAction.Jump, GamepadButton.West);
+        _actions.Add(PlayerAction.Jump, GamepadButton.North);
+        _actions.Add(PlayerAction.Shoot, MouseButton.Left);
+        _actions.Add(PlayerAction.Shoot, GamepadButton.RightTrigger);
+    }
+
     public void Handle(in InputEvent inputEvent, bool isForUi)
     {
+        var isForAction = _actions.HandleEvent(inputEvent, isForUi);
         switch (inputEvent.Type)
         {
+            case InputEventType.KeyDown when isForAction:
+                _lastGamepad = 0;
+                break;
             case InputEventType.KeyDown when !isForUi:
-                SetKey(inputEvent.Key, true);
+                ChooseMap(inputEvent.Key);
                 break;
-            case InputEventType.KeyUp:
-                SetKey(inputEvent.Key, false);
-                break;
-            case InputEventType.MouseButtonDown when !isForUi && inputEvent.MouseButton == MouseButton.Left:
+            case InputEventType.MouseButtonDown when isForAction:
                 _isAimingWithStick = false;
-                _leftMouse.Set(true);
-                break;
-            case InputEventType.MouseButtonUp when inputEvent.MouseButton == MouseButton.Left:
-                _leftMouse.Set(false);
+                _lastGamepad = 0;
                 break;
             case InputEventType.MouseMove when inputEvent.MouseMovement != Vector2.Zero:
                 _isAimingWithStick = false;
                 break;
-            case InputEventType.GamepadButtonDown when !isForUi:
-                SetGamepadButton(inputEvent.GamepadButton, true);
+            case InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp:
+                _lastGamepad = inputEvent.Gamepad;
                 break;
-            case InputEventType.GamepadButtonUp:
-                SetGamepadButton(inputEvent.GamepadButton, false);
-                break;
-            case InputEventType.GamepadStickMove when !isForUi || inputEvent.GamepadStick == GamepadStick.Left:
-                MoveStick(inputEvent.GamepadStick, inputEvent.StickPosition);
+            case InputEventType.GamepadStickMove:
+                _lastGamepad = inputEvent.Gamepad;
+                if (!isForUi || inputEvent.GamepadStick == GamepadStick.Left)
+                {
+                    MoveStick(inputEvent.GamepadStick, inputEvent.StickPosition);
+                }
+
                 break;
         }
 
         _mousePosition = inputEvent.MousePosition;
-        if (inputEvent.Type is InputEventType.GamepadButtonDown or InputEventType.GamepadButtonUp or InputEventType.GamepadStickMove)
-        {
-            _lastGamepad = inputEvent.Gamepad;
-        }
-        else if (!isForUi && IsPlaying(inputEvent))
-        {
-            _lastGamepad = 0;
-        }
     }
 
     public readonly bool IsPausing(in InputEvent inputEvent)
@@ -78,13 +76,7 @@ internal struct PlayerInput
 
     public void LetGo()
     {
-        _a = default;
-        _d = default;
-        _w = default;
-        _leftMouse = default;
-        _west = default;
-        _north = default;
-        _rightTrigger = default;
+        _actions.ReleaseAll();
     }
 
     public void ChooseMap(MapName mapName)
@@ -107,13 +99,13 @@ internal struct PlayerInput
         bool isForUi)
     {
         var stickRun = isForUi ? 0 : _leftStick.X;
-        var right = _d.IsDown || stickRun > StickRunsAt ? 1 : 0;
-        var left = _a.IsDown || stickRun < -StickRunsAt ? 1 : 0;
+        var right = _actions.IsDown(PlayerAction.RunRight) || stickRun > StickRunsAt ? 1 : 0;
+        var left = _actions.IsDown(PlayerAction.RunLeft) || stickRun < -StickRunsAt ? 1 : 0;
         var controls = new Controls
         {
             RunDirection = right - left,
-            IsJumping = _w.IsDown || _west.IsDown || _north.IsDown,
-            IsShooting = _leftMouse.IsDown || _rightTrigger.IsDown,
+            IsJumping = _actions.IsDown(PlayerAction.Jump),
+            IsShooting = _actions.IsDown(PlayerAction.Shoot),
             AimAt = GetAim(world, gameArea)
         };
         ForgetPresses();
@@ -122,23 +114,7 @@ internal struct PlayerInput
 
     public void ForgetPresses()
     {
-        _a.EndStep();
-        _d.EndStep();
-        _w.EndStep();
-        _leftMouse.EndStep();
-        _west.EndStep();
-        _north.EndStep();
-        _rightTrigger.EndStep();
-    }
-
-    private static bool IsPlaying(in InputEvent inputEvent)
-    {
-        return inputEvent.Type switch
-        {
-            InputEventType.KeyDown => inputEvent.Key is Key.A or Key.D or Key.W,
-            InputEventType.MouseButtonDown => inputEvent.MouseButton == MouseButton.Left,
-            _ => false
-        };
+        _actions.EndStep();
     }
 
     private readonly Vector2 GetAim(World world, in GpuViewport gameArea)
@@ -165,39 +141,14 @@ internal struct PlayerInput
         }
     }
 
-    private void SetGamepadButton(GamepadButton button, bool isHeld)
-    {
-        switch (button)
-        {
-            case GamepadButton.West:
-                _west.Set(isHeld);
-                break;
-            case GamepadButton.North:
-                _north.Set(isHeld);
-                break;
-            case GamepadButton.RightTrigger:
-                _rightTrigger.Set(isHeld);
-                break;
-        }
-    }
-
-    private void SetKey(Key key, bool isHeld)
+    private void ChooseMap(Key key)
     {
         switch (key)
         {
-            case Key.A:
-                _a.Set(isHeld);
-                break;
-            case Key.D:
-                _d.Set(isHeld);
-                break;
-            case Key.W:
-                _w.Set(isHeld);
-                break;
-            case Key.Digit1 when isHeld:
+            case Key.Digit1:
                 ChooseMap(MapName.Hills);
                 break;
-            case Key.Digit2 when isHeld:
+            case Key.Digit2:
                 ChooseMap(MapName.Towers);
                 break;
         }
