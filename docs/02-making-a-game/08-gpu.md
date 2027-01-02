@@ -390,13 +390,14 @@ drawer.Draw(commands);
   - The lengths change to fit, so that without an `Offset` the line starts and ends with a whole dash. `ShapeDashFit.Exact` keeps them as they are, except on a closed path, a whole circle or a border.
 - **`Blur`** makes a rectangle, circle, ellipse or line soft, with its border. It's the blur's standard deviation in the plane's units, and reaches about three times as far past the shape's edge. It can't have a `Dash` too.
   - For a shadow or a glow, add a blurred copy of the shape before the shape itself.
+- **`EdgePixels`** is how many pixels an edge fades over, half of them inside the shape. Without it, that's one. A tiny one, such as 0.01, makes a hard edge. A `ShapeClipOptions` has it too, and a shape with a `Blur` can't.
 - **`Clip`** leaves out what's outside a rectangle. `AddClip` takes its center, its size and a `ShapeClipOptions`, and returns what a shape's `Clip` takes. Many shapes can have the same one.
   - `CornerRadii` makes its corners round, and a square with large ones is a circle. `Rotation` turns it around its center.
   - `Inside` is another clip. Only what's in both is drawn.
   - A clip on another plane is like a window that the shape is seen through.
 - **`ShapeBounds`** is the rectangle on its plane that a shape is in. `ShapeBounds.CreateCircle` takes what `AddCircle` does, without the plane, and the other shapes have one too. `Overlaps` says whether a shape is in another rectangle, such as the part of the plane that the camera sees.
   - The smooth edge and a width in pixels aren't in it, because the plane's units don't say how large a pixel is.
-- **A see-through path** is darker where it crosses itself.
+- **A see-through path** is darker where it crosses itself. So are the soft edges of any path.
 - **`WidthUnit`** says whether borders, lines and paths have a width in pixels or in the plane's units. A border is inside its shape.
 - **Shapes are drawn in the order they're added.** With `DepthCompare`, what's nearer hides them, but they never hide each other.
 - **A ring,** which is a circle without a `Color` or a `Blur`, counts as 16 shapes in `MaximumShapeCount`.

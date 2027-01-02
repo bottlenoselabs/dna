@@ -18,6 +18,8 @@ public readonly struct ShapeOptions
 
     public ShapeWidthUnit WidthUnit { get; init; }
 
+    public float EdgePixels { get; init; }
+
     public ShapeDash Dash { get; init; }
 
     public float Blur { get; init; }

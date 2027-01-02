@@ -9,12 +9,12 @@ public partial struct ShapeBatch
 
     private static bool CanBlur(in ShapeOptions options)
     {
-        if (!(options.Blur > 0) || options.Dash.IsSolid)
+        if (!(options.Blur > 0) || (options.Dash.IsSolid && !(options.EdgePixels > 0)))
         {
             return true;
         }
 
-        Checks.Fail("A shape with a Blur can't have a Dash."u8);
+        Checks.Fail("A shape with a Blur can't have a Dash or EdgePixels."u8);
         return false;
     }
 

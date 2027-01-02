@@ -10,5 +10,7 @@ public readonly struct ShapeClipOptions
 
     public float Rotation { get; init; }
 
+    public float EdgePixels { get; init; }
+
     public ShapeClip Inside { get; init; }
 }

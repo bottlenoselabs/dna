@@ -39,7 +39,8 @@ public partial struct ShapeBatch
             },
             CornerRadii = Vector4.Clamp(options.CornerRadii.FromBottomLeft, Vector4.Zero, new Vector4(largestRadius)),
             HalfSize = halfSize,
-            OuterIndex = options.Inside.Index
+            OuterIndex = options.Inside.Index,
+            EdgePixels = options.EdgePixels
         };
         _ = _clips.Add(area);
         return new ShapeClip(_clips.Count - 1);
@@ -60,7 +61,8 @@ public partial struct ShapeBatch
             ToDepth = new Vector4(Vector3.Cross(right, up) * scale, 0),
             CornerRadii = area.CornerRadii,
             HalfSize = area.HalfSize,
-            OuterIndex = area.OuterIndex
+            OuterIndex = area.OuterIndex,
+            EdgePixels = area.EdgePixels
         };
     }
 

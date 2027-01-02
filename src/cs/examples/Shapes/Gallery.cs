@@ -18,7 +18,9 @@ internal static partial class Gallery
     private const int ClippedRow = BlurredRow + BlurredRowCount;
     private const int BoundedRow = ClippedRow + ClippedRowCount;
     private const int BoundedRowCount = 1;
-    private const int RowCount = BoundedRow + BoundedRowCount;
+    private const int RowOfEdges = BoundedRow + BoundedRowCount;
+    private const int RowOfEdgesCount = 1;
+    private const int RowCount = RowOfEdges + RowOfEdgesCount;
     private const float Radius = 0.36f;
     private const float CornerRadius = 0.06f;
     private const float Width = 0.16f;
@@ -79,6 +81,11 @@ internal static partial class Gallery
             borderGradient,
             rotation);
         AddBoundedRow(ref shapes, rotation);
+        AddRowOfEdges(
+            ref shapes,
+            gradients[0],
+            borderGradient,
+            rotation);
     }
 
     private static Vector2 GetCenter(int column, int row)

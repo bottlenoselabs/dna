@@ -16,6 +16,7 @@ public partial struct ShapeBatch
 
     internal const int LargestMaximumCount = 1_000_000;
     private const int SlicesPerRing = 16;
+    private const int IsWidthOnPlane = 1 << 15;
 
     private ArrayBounded<GpuRenderPipeline> _pipelines;
     private ArrayBounded<Shape> _shapes;
@@ -490,11 +491,12 @@ public partial struct ShapeBatch
         shape.Color = options.Color;
         shape.BorderColor = options.BorderColor;
         shape.BorderWidth = options.BorderWidth;
-        shape.WidthUnit = options.WidthUnit;
+        shape.EdgePixels = options.EdgePixels;
         shape.PlaneIndex = plane.Index;
         shape.Hue = options.Rotation;
         SetGradients(ref shape, options);
         SetBlur(ref shape, options);
+        shape.Variant |= options.WidthUnit == ShapeWidthUnit.Plane ? IsWidthOnPlane : 0;
         shape.Variant |= options.Clip.Index << ClipIndexShift;
         _ = _shapes.Add(shape);
     }

@@ -9,4 +9,5 @@ internal struct ShapeClipArea
     public Vector4 CornerRadii;
     public Vector2 HalfSize;
     public int OuterIndex;
+    public float EdgePixels;
 }

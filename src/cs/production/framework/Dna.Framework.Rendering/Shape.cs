@@ -16,7 +16,7 @@ internal struct Shape
     public Vector2 Right;
     public float BorderWidth;
     public float OutsetPixels;
-    public ShapeWidthUnit WidthUnit;
+    public float EdgePixels;
     public int PlaneIndex;
     public int Variant;
     public ShapeKind Kind;
