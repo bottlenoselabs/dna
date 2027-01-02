@@ -30,7 +30,7 @@ public partial struct ShapeBatch
         AddPath(plane, new ShapePathPoints(points), path, options);
     }
 
-    private static Vector2 GetCenter(in ShapePathPoints points)
+    internal static Vector2 GetCenter(in ShapePathPoints points)
     {
         if (points.Count == 0)
         {
@@ -49,7 +49,7 @@ public partial struct ShapeBatch
         return (minimum + maximum) / 2;
     }
 
-    private static int CountSegments(
+    internal static int CountSegments(
         in ShapePathPoints points,
         Vector2 center,
         bool isClosed)
@@ -75,7 +75,7 @@ public partial struct ShapeBatch
         return isClosed && !IsSamePoint(start, first) ? count + 1 : count;
     }
 
-    private static bool IsSamePoint(Vector2 first, Vector2 second)
+    internal static bool IsSamePoint(Vector2 first, Vector2 second)
     {
         return Vector2.DistanceSquared(first, second) == 0;
     }
@@ -91,7 +91,7 @@ public partial struct ShapeBatch
         return joins | ((int)startCap << StartCapShift) | ((int)endCap << EndCapShift);
     }
 
-    private static ShapeJoin GetJoin(in ShapePathOptions path, ShapeJoin join)
+    internal static ShapeJoin GetJoin(in ShapePathOptions path, ShapeJoin join)
     {
         var joinOrPaths = join == ShapeJoin.Default ? path.Join : join;
         return joinOrPaths == ShapeJoin.Default ? ShapeJoin.Round : joinOrPaths;

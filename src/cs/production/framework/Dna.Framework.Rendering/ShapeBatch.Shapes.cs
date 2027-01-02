@@ -84,12 +84,12 @@ public partial struct ShapeBatch
             return;
         }
 
-        var lengthAcrossFirst = Vector2.Distance(second, third);
-        var lengthAcrossSecond = Vector2.Distance(third, first);
-        var lengthAcrossThird = Vector2.Distance(first, second);
-        var perimeter = lengthAcrossFirst + lengthAcrossSecond + lengthAcrossThird;
-        var middleOfSides = ((first * lengthAcrossFirst) + (second * lengthAcrossSecond) + (third * lengthAcrossThird)) / perimeter;
-        var largestRadius = Math.Abs(signedDoubleArea) / perimeter;
+        var largestRadius = GetRadiusInside(
+            first,
+            second,
+            third,
+            out var middleOfSides,
+            out var perimeter);
         var center = (first + second + third) / 3;
         if (cornerRadius >= largestRadius)
         {
@@ -151,7 +151,7 @@ public partial struct ShapeBatch
             plane,
             center,
             radius,
-            radius * Maths.Cos(MathF.PI / sideCount),
+            GetRadiusOfSides(radius, sideCount),
             sideCount,
             cornerRadius,
             options);
@@ -287,6 +287,42 @@ public partial struct ShapeBatch
         Add(plane, ref shape, options);
     }
 
+    internal static float GetRadiusInside(
+        Vector2 first,
+        Vector2 second,
+        Vector2 third,
+        out Vector2 middleOfSides,
+        out float perimeter)
+    {
+        var lengthAcrossFirst = Vector2.Distance(second, third);
+        var lengthAcrossSecond = Vector2.Distance(third, first);
+        var lengthAcrossThird = Vector2.Distance(first, second);
+        perimeter = lengthAcrossFirst + lengthAcrossSecond + lengthAcrossThird;
+        var firstToSecond = second - first;
+        var firstToThird = third - first;
+        var signedDoubleArea = (firstToSecond.X * firstToThird.Y) - (firstToSecond.Y * firstToThird.X);
+        middleOfSides = perimeter > 0 ? ((first * lengthAcrossFirst) + (second * lengthAcrossSecond) + (third * lengthAcrossThird)) / perimeter : first;
+        return perimeter > 0 ? Math.Abs(signedDoubleArea) / perimeter : 0;
+    }
+
+    internal static float GetRadiusOfSides(float radius, int sideCount)
+    {
+        return radius * Maths.Cos(MathF.PI / sideCount);
+    }
+
+    internal static float GetLargestCornerRadius(float radius, Vector2 notch)
+    {
+        var point = new Vector2(radius, 0);
+        var sideLength = Vector2.Distance(point, notch);
+        return sideLength > 0 ? point.X * notch.Y / sideLength : 0;
+    }
+
+    internal static Vector2 GetNotch(float innerRadius, int pointCount)
+    {
+        var (sin, cos) = Maths.SinCos(MathF.PI / pointCount);
+        return new Vector2(cos, sin) * innerRadius;
+    }
+
     private static float GetHalfChord(float radius, float halfAngle)
     {
         return radius * Maths.Sin(Math.Min(halfAngle, MathF.PI / 2));
@@ -329,11 +365,8 @@ public partial struct ShapeBatch
         }
 
         var pointToNotchAngle = MathF.PI / pointCount;
-        var (sin, cos) = Maths.SinCos(pointToNotchAngle);
-        var point = new Vector2(radius, 0);
-        var notch = new Vector2(cos, sin) * innerRadius;
-        var sideLength = Vector2.Distance(point, notch);
-        var largestRadius = sideLength > 0 ? point.X * notch.Y / sideLength : 0;
+        var notch = GetNotch(innerRadius, pointCount);
+        var largestRadius = GetLargestCornerRadius(radius, notch);
         if (largestRadius <= 0)
         {
             return;
@@ -363,7 +396,7 @@ public partial struct ShapeBatch
             HalfSize = new Vector2((Math.Max(radius, innerRadius) * scale) + insetRadius),
             Right = Vector2.UnitY,
             CornerRadii = new Vector4(insetRadius, insetRadius, outlineRadii.X, outlineRadii.Y),
-            KindValues = new Vector4(point.X * scale, notch.X * scale, notch.Y * scale, pointToNotchAngle),
+            KindValues = new Vector4(radius * scale, notch.X * scale, notch.Y * scale, pointToNotchAngle),
             HalfThickness = largestRadius,
             Kind = ShapeKind.Star
         };

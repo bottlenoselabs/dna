@@ -311,7 +311,7 @@ public partial struct ShapeBatch
         };
     }
 
-    private static Vector2 Rotate(Vector2 displacement, float angle)
+    internal static Vector2 Rotate(Vector2 displacement, float angle)
     {
         if (angle == 0)
         {
