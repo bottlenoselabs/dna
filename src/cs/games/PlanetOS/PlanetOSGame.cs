@@ -66,6 +66,11 @@ internal struct PlanetOSGame : IApp
             }
 
             App.UpdateClock(ref clock);
+            if (StudioSelection.TryTakeShow(out var shownEntity))
+            {
+                SelectedEntity.LookAt(shownEntity, ref camera);
+            }
+
             if (!menus.IsShown)
             {
                 clock.Advance(frame.ElapsedTime);

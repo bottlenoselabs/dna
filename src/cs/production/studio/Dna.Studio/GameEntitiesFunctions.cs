@@ -62,6 +62,7 @@ internal static class GameEntitiesFunctions
         entities.HasWorlds = false;
         entities.IsWaiting = false;
         entities.IsSelectionUntold = false;
+        entities.IsShowUntold = false;
         entities.IsSelectedInGame = false;
         entities.NextPollTime = default;
     }
@@ -144,15 +145,53 @@ internal static class GameEntitiesFunctions
             generation);
         _ = program.WriteInput(request.AsUtf8());
         request.Destroy();
-        if (entities.SelectionKind == GameEntitiesSelectionKind.Entity
-            && entities.SelectedWorldIndex == worldIndex
-            && entities.SelectedSlot == slot
-            && entities.SelectedGeneration == generation)
+        var isSelected = IsSelected(
+            entities,
+            worldIndex,
+            slot,
+            generation);
+        if (isSelected)
         {
             ClearSelection(ref entities);
         }
 
         entities.NextPollTime = default;
+    }
+
+    public static void RequestShow(
+        ref GameEntities entities,
+        int worldIndex,
+        int slot,
+        uint generation)
+    {
+        var isSelected = IsSelected(
+            entities,
+            worldIndex,
+            slot,
+            generation);
+        if (!isSelected)
+        {
+            SelectEntity(
+                ref entities,
+                worldIndex,
+                slot,
+                generation);
+        }
+
+        entities.IsSelectionUntold = true;
+        entities.IsShowUntold = true;
+    }
+
+    public static bool IsSelected(
+        in GameEntities entities,
+        int worldIndex,
+        int slot,
+        uint generation)
+    {
+        return entities.SelectionKind == GameEntitiesSelectionKind.Entity
+            && entities.SelectedWorldIndex == worldIndex
+            && entities.SelectedSlot == slot
+            && entities.SelectedGeneration == generation;
     }
 
     public static void BeginShow(ref GameEntities entities)
@@ -234,6 +273,7 @@ internal static class GameEntitiesFunctions
         entities.InspectedFields.Clear();
         entities.InspectText.Clear();
         entities.IsSelectionUntold = true;
+        entities.IsShowUntold = false;
     }
 
     public static bool TryReadLine(ref GameEntities entities, StringSpan line)
@@ -549,11 +589,12 @@ internal static class GameEntitiesFunctions
             return;
         }
 
-        var isShown = entities.SelectionKind == GameEntitiesSelectionKind.Entity
-            && entities.SelectedWorldIndex == worldIndex
-            && entities.SelectedSlot == slot
-            && entities.SelectedGeneration == generation;
-        if (!isShown)
+        var isSelected = IsSelected(
+            entities,
+            worldIndex,
+            slot,
+            (uint)generation);
+        if (!isSelected)
         {
             SelectEntity(
                 ref entities,
@@ -582,7 +623,13 @@ internal static class GameEntitiesFunctions
             _ = request.Append("select\n"u8);
         }
 
+        if (entities.IsShowUntold)
+        {
+            _ = request.Append("show\n"u8);
+        }
+
         entities.IsSelectionUntold = program.WriteInput(request.AsUtf8()).IsError;
+        entities.IsShowUntold &= entities.IsSelectionUntold;
         request.Destroy();
     }
 

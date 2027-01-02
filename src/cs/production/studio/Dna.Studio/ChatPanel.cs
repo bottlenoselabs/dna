@@ -279,7 +279,7 @@ internal static class ChatPanel
 
     private static void ShowPause(in GameRun run)
     {
-        if (!run.CanPause || run.Connection.State != GameClockState.Paused)
+        if (!run.IsPaused)
         {
             return;
         }

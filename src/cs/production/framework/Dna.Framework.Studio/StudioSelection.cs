@@ -56,6 +56,14 @@ public static class StudioSelection
         return isClicked;
     }
 
+    public static bool TryTakeShow(out Entity entity)
+    {
+        ref var state = ref State;
+        entity = state.IsShowAsked ? Entity : default;
+        state.IsShowAsked = false;
+        return !entity.IsNone;
+    }
+
     public static void AddOutline(
         Vector2 topLeft,
         Vector2 bottomRight,
@@ -104,6 +112,16 @@ public static class StudioSelection
         ref var state = ref State;
         state.ClickPosition = new Vector2(across, down);
         state.IsClicked = true;
+    }
+
+    internal static void AskToShow()
+    {
+        State.IsShowAsked = true;
+    }
+
+    internal static void Update(in StepClock clock)
+    {
+        State.IsShowAsked &= clock.IsPaused;
     }
 
     internal static void Clear()

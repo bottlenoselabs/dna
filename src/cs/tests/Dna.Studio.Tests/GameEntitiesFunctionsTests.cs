@@ -383,6 +383,79 @@ public sealed class GameEntitiesFunctionsTests : IDisposable
         Assert.True(_entities.IsSelectionUntold);
     }
 
+    [Fact]
+    public void WhenAnEntityIsToBeShown_ThenTheGameIsToldOnceAfterItsSelection()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nread a; read b; read c; echo \"$a,$b,$c\""u8, options).Value;
+
+        GameEntitiesFunctions.RequestShow(ref _entities, 1, 7, 3);
+        Update(program);
+        Update(program);
+        GameEntitiesFunctions.ClearSelection(ref _entities);
+        Update(program);
+
+        var output = ReadAll(program);
+        program.Destroy();
+        Assert.Equal("select\t1\t7\t3,show,select\n", output);
+    }
+
+    [Fact]
+    public void GivenAnInspectedEntity_WhenItIsToBeShown_ThenItStaysInspectedAndTheGameIsToldAgain()
+    {
+        Read("ent selected\t0\t4\t1", "ent inspect begin\t0\tentity\t4\t1\t1", "ent comp\t1\t0\t0\t-1\tPosition");
+
+        GameEntitiesFunctions.RequestShow(ref _entities, 0, 4, 1);
+
+        Assert.Equal(1, _entities.InspectedComponents.Count);
+        Assert.Equal((true, true), (_entities.IsSelectionUntold, _entities.IsShowUntold));
+    }
+
+    [Fact]
+    public void GivenAnEntityToShowThatTheGameWasNotToldOf_WhenItCanBeTold_ThenItIs()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows has no sh.");
+        var options = new ChildProgramOptions { IsOutputRead = true };
+        var program = ChildProgram.Create("sh\n-c\nread a; read b; echo \"$a,$b\""u8, options).Value;
+        GameEntitiesFunctions.RequestShow(ref _entities, 1, 7, 3);
+        Update(default);
+
+        Update(program);
+
+        var output = ReadAll(program);
+        program.Destroy();
+        Assert.Equal("select\t1\t7\t3,show\n", output);
+        Assert.False(_entities.IsShowUntold);
+    }
+
+    [Fact]
+    public void GivenAnEntityToShow_WhenAnotherIsSelected_ThenThatOneIsNotShown()
+    {
+        GameEntitiesFunctions.RequestShow(ref _entities, 1, 7, 3);
+
+        GameEntitiesFunctions.SelectEntity(ref _entities, 1, 8, 1);
+
+        Assert.False(_entities.IsShowUntold);
+    }
+
+    [Theory]
+    [InlineData(4, (int)GameEntitiesSelectionKind.None)]
+    [InlineData(5, (int)GameEntitiesSelectionKind.Entity)]
+    public void GivenASelectedEntity_WhenOneIsDestroyed_ThenOnlyItsOwnSelectionIsCleared(int destroyedSlot, int kind)
+    {
+        Read("ent selected\t0\t4\t1");
+
+        GameEntitiesFunctions.RequestDestroy(
+            ref _entities,
+            default,
+            0,
+            destroyedSlot,
+            1);
+
+        Assert.Equal((GameEntitiesSelectionKind)kind, _entities.SelectionKind);
+    }
+
     private static string ReadAll(ChildProgram program)
     {
         var start = Stopwatch.GetTimestamp();

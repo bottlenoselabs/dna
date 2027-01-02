@@ -12,6 +12,7 @@ internal struct StudioGame : IApp
     public const string KeptLine = "player data 1";
     public const string NotKeptLine = "player data 0";
     public const string ReloadLine = "reload textures/wood.texture";
+    public const string ShownLine = "shown";
     public const int ExitCode = 7;
     private const int LastStep = 3;
     private const int SlowTextureSize = 4096;
@@ -51,6 +52,8 @@ internal struct StudioGame : IApp
             slowTexture = Gpu.CreateRenderTexture(SlowTextureSize, SlowTextureSize, GpuSharedTextures.Format).Value;
         }
 
+        var world = World.Create("Studio"u8);
+        StudioSelection.Select(world, world.CreateEntity());
         var clock = new StepClock(60) { IsPaused = true };
         while (clock.StepCount < LastStep && App.BeginFrame(out var frame))
         {
@@ -71,6 +74,11 @@ internal struct StudioGame : IApp
             }
 
             App.UpdateClock(ref clock);
+            if (StudioSelection.TryTakeShow(out _))
+            {
+                Console.WriteLine(ShownLine);
+            }
+
             clock.Advance(frame.ElapsedTime);
             while (clock.TryStep())
             {
@@ -89,6 +97,7 @@ internal struct StudioGame : IApp
             frame.End();
         }
 
+        world.Destroy();
         Gpu.WaitIdle();
         slowTexture.Destroy();
         return ExitCode;

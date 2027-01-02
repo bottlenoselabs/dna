@@ -33,6 +33,18 @@ internal static class SelectedEntity
         }
     }
 
+    public static void LookAt(Entity entity, ref Camera camera)
+    {
+        if (entity.Has<Place>())
+        {
+            camera.LookAt(entity.Get<Place>().Direction);
+        }
+        else if (entity.Has<Ground>())
+        {
+            camera.LookAt(entity.Get<Ground>().Center);
+        }
+    }
+
     private static Entity FindAt(
         World world,
         in PlanetImage image,

@@ -668,6 +668,33 @@ public sealed class GameRunFunctionsTests : IDisposable
     }
 
     [Fact]
+    public void GivenAPausedGame_WhenItIsStopped_ThenItIsNotPaused()
+    {
+        using var game = new FakeGame(
+            string.Empty,
+            string.Empty,
+            string.Empty,
+            AnswerRequests);
+        var run = Create(game);
+        GameRunFunctions.Start(
+            ref run,
+            game.Project,
+            true);
+        UpdateUntilState(ref run, GameClockState.Playing);
+        var isPausedWhilePlaying = run.IsPaused;
+        GameRunFunctions.Ask(run, GameConnectionFunctions.PauseRequest);
+        UpdateUntilState(ref run, GameClockState.Paused);
+        var isPaused = run.IsPaused;
+
+        GameRunFunctions.Stop(ref run);
+
+        var isPausedWhileStopping = run.IsPaused;
+        UpdateUntilItEnds(ref run);
+        run.Destroy();
+        Assert.Equal((false, true, false), (isPausedWhilePlaying, isPaused, isPausedWhileStopping));
+    }
+
+    [Fact]
     public void GivenAGameThatIsRecorded_WhenItIsAskedToPause_ThenItGetsNoRequest()
     {
         using var game = new FakeGame(

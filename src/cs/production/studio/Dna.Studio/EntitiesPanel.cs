@@ -43,17 +43,17 @@ internal static class EntitiesPanel
             Ui.PushId(i);
             ShowWorld(
                 ref entities,
-                run.Program,
+                run,
                 worlds[i]);
             Ui.PopId();
         }
 
-        ShowSelection(ref entities, run.Program);
+        ShowSelection(ref entities, run);
     }
 
     private static void ShowWorld(
         ref GameEntities entities,
-        in ChildProgram program,
+        in GameRun run,
         in GameWorldSummary world)
     {
         var name = entities.Shown.GetText(world.NameOffset, world.NameLength);
@@ -84,7 +84,7 @@ internal static class EntitiesPanel
         {
             ShowEntities(
                 ref entities,
-                program,
+                run,
                 world);
             StudioUi.EndTreeRow();
         }
@@ -169,7 +169,7 @@ internal static class EntitiesPanel
 
     private static void ShowEntities(
         ref GameEntities entities,
-        in ChildProgram program,
+        in GameRun run,
         in GameWorldSummary world)
     {
         if (!GameEntitiesFunctions.TryShowPage(ref entities, world.WorldIndex))
@@ -211,7 +211,7 @@ internal static class EntitiesPanel
         {
             ShowEntityRow(
                 ref entities,
-                program,
+                run,
                 world,
                 rows[i]);
         }
@@ -250,7 +250,7 @@ internal static class EntitiesPanel
 
     private static void ShowEntityRow(
         ref GameEntities entities,
-        in ChildProgram program,
+        in GameRun run,
         in GameWorldSummary world,
         in GameEntityRow row)
     {
@@ -263,10 +263,11 @@ internal static class EntitiesPanel
 
         entities.Label.Clear();
         _ = entities.Label.AppendFormat("{0}"u8, row.ComponentCount);
-        var isSelected = entities.SelectionKind == GameEntitiesSelectionKind.Entity
-            && entities.SelectedWorldIndex == world.WorldIndex
-            && entities.SelectedSlot == row.Slot
-            && entities.SelectedGeneration == row.Generation;
+        var isSelected = GameEntitiesFunctions.IsSelected(
+            entities,
+            world.WorldIndex,
+            row.Slot,
+            row.Generation);
         var options = new StudioUiTreeRowOptions
         {
             IsSelected = isSelected,
@@ -291,12 +292,22 @@ internal static class EntitiesPanel
 
         if (StudioUi.BeginContextMenu())
         {
+            var showOptions = new StudioUiMenuItemOptions { IsDisabled = !run.IsPaused || !row.IsAlive };
+            if (StudioUi.MenuItem("Show in Game"u8, showOptions))
+            {
+                GameEntitiesFunctions.RequestShow(
+                    ref entities,
+                    world.WorldIndex,
+                    row.Slot,
+                    row.Generation);
+            }
+
             var destroyOptions = new StudioUiMenuItemOptions { IsDisabled = !row.CanDestroy };
             if (StudioUi.MenuItem("Destroy Entity"u8, destroyOptions))
             {
                 GameEntitiesFunctions.RequestDestroy(
                     ref entities,
-                    program,
+                    run.Program,
                     world.WorldIndex,
                     row.Slot,
                     row.Generation);
@@ -309,7 +320,7 @@ internal static class EntitiesPanel
         label.Destroy();
     }
 
-    private static void ShowSelection(ref GameEntities entities, in ChildProgram program)
+    private static void ShowSelection(ref GameEntities entities, in GameRun run)
     {
         if (entities.SelectionKind == GameEntitiesSelectionKind.None)
         {
@@ -339,6 +350,20 @@ internal static class EntitiesPanel
 
         if (entities.SelectionKind == GameEntitiesSelectionKind.Entity)
         {
+            var showOptions = new StudioUiButtonOptions { IsDisabled = !run.IsPaused };
+            if (StudioUi.Button(
+                "Show in Game"u8,
+                UiIcon.Camera,
+                showOptions))
+            {
+                GameEntitiesFunctions.RequestShow(
+                    ref entities,
+                    entities.SelectedWorldIndex,
+                    entities.SelectedSlot,
+                    entities.SelectedGeneration);
+            }
+
+            StudioUi.SameLine();
             var destroyOptions = new StudioUiButtonOptions { IsDisabled = !entities.CanDestroySelection };
             if (StudioUi.Button(
                 "Destroy Entity"u8,
@@ -347,7 +372,7 @@ internal static class EntitiesPanel
             {
                 GameEntitiesFunctions.RequestDestroy(
                     ref entities,
-                    program,
+                    run.Program,
                     entities.SelectedWorldIndex,
                     entities.SelectedSlot,
                     entities.SelectedGeneration);

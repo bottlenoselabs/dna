@@ -41,16 +41,51 @@ public static class CameraView
 
     public static void Follow(World world, float stepFraction)
     {
-        var target = world.Get<CameraTarget>().Entity;
-        if (!target.IsAlive || !target.Has<WorldTransform>())
+        LookAt(
+            ref world.Get<Camera>(),
+            world,
+            world.Get<CameraTarget>().Entity,
+            stepFraction);
+    }
+
+    public static void UpdateShownEntity(World world, in StepClock clock)
+    {
+        ref var target = ref world.Get<CameraTarget>();
+        if (!clock.IsPaused)
+        {
+            target.ShownEntity = default;
+        }
+        else if (StudioSelection.TryTakeShow(out var entity) && entity.Has<WorldTransform>())
+        {
+            target.ShownEntity = entity;
+        }
+    }
+
+    public static Camera GetShown(World world, float stepFraction)
+    {
+        var camera = world.Get<Camera>();
+        LookAt(
+            ref camera,
+            world,
+            world.Get<CameraTarget>().ShownEntity,
+            stepFraction);
+        return camera;
+    }
+
+    private static void LookAt(
+        ref Camera camera,
+        World world,
+        Entity entity,
+        float stepFraction)
+    {
+        if (!entity.IsAlive || !entity.Has<WorldTransform>())
         {
             return;
         }
 
-        ref var camera = ref world.Get<Camera>();
         var mapSize = MapFunctions.GetSize(world.Get<Map>());
         var farthestFromMiddle = Vector2.Max(mapSize - camera.Size, Vector2.Zero) / 2;
-        var targetPosition = target.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation;
-        camera.Position = Vector2.Clamp(targetPosition, -farthestFromMiddle, farthestFromMiddle);
+        var position = entity.Get<WorldTransform>().GetDrawnMatrix(stepFraction).Translation;
+        camera.Position = Vector2.Clamp(position, -farthestFromMiddle, farthestFromMiddle);
     }
 }

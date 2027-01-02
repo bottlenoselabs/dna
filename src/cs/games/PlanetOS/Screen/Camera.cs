@@ -69,6 +69,13 @@ internal struct Camera
         _isDragging = false;
     }
 
+    public void LookAt(Vector3 direction)
+    {
+        _distance = ClosestDistance;
+        _turn = Maths.Atan2(-direction.X, direction.Z);
+        _tilt = Maths.Asin(Math.Clamp(direction.Y, -1, 1));
+    }
+
     public readonly Matrix4x4 GetPlanetToScreen(Vector2 imageSize, in Sky sky)
     {
         var planetToCamera = Matrix4x4.CreateTranslation(-GetAim(sky)) * Matrix4x4.CreateFromQuaternion(GetRotation(sky.Spin)) * Matrix4x4.CreateTranslation(0, 0, -_distance);
