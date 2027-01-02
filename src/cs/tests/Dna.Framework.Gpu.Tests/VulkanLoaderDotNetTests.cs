@@ -6,7 +6,7 @@ using bottlenoselabs.Dna.Native;
 
 namespace bottlenoselabs.Dna.Framework.Tests;
 
-public sealed class VulkanLoaderTests
+public sealed class VulkanLoaderDotNetTests
 {
     [Fact]
     public void WhenVulkanIsLoaded_ThenItsFunctionsAreFoundOnlyIfTheComputerHasIt()

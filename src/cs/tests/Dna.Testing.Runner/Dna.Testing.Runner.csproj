@@ -16,6 +16,7 @@
     <ProjectReference Include="../Dna.Framework.Entities.Tests/Dna.Framework.Entities.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Errors.Tests/Dna.Framework.Errors.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Files.Tests/Dna.Framework.Files.Tests.csproj" />
+    <ProjectReference Include="../Dna.Framework.Gpu.Tests/Dna.Framework.Gpu.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.HotReload.Tests/Dna.Framework.HotReload.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Images.Png.Tests/Dna.Framework.Images.Png.Tests.csproj" />
     <ProjectReference Include="../Dna.Framework.Inputs.Recordings.Tests/Dna.Framework.Inputs.Recordings.Tests.csproj" />

@@ -83,7 +83,11 @@ public sealed class MultisampledTests : IDisposable
         var pixels = Finish();
         var reds = GetChannel(pixels, 0);
         var greens = GetChannel(pixels, 1);
-        Assert.All(reds.Zip(greens), static pixel => Assert.InRange(pixel.First + pixel.Second, 254, 256));
+        for (var i = 0; i < reds.Length; i++)
+        {
+            Assert.InRange(reds[i] + greens[i], 254, 256);
+        }
+
         Assert.Contains(reds, static red => red is > 10 and < 245);
         Assert.Empty(LogMessages.Messages);
     }
@@ -260,7 +264,13 @@ public sealed class MultisampledTests : IDisposable
 
     private static int[] GetChannel(byte[] pixels, int channel)
     {
-        return [.. pixels.Where((_, index) => index % 4 == channel).Select(static value => (int)value)];
+        var values = new int[pixels.Length / 4];
+        for (var i = 0; i < values.Length; i++)
+        {
+            values[i] = pixels[(i * 4) + channel];
+        }
+
+        return values;
     }
 
     private void BeginRenderPass(

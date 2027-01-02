@@ -21,22 +21,8 @@ public sealed class GpuReloadListTests
             _blocks[i] = Memory.Allocator.Allocate<MemoryBlock>(1);
         }
 
-        var threads = new System.Threading.Thread[ThreadCount];
-        for (var i = 0; i < threads.Length; i++)
-        {
-            var first = i * BlockCountPerThread;
-            threads[i] = new System.Threading.Thread(() => AddBlocks(first));
-        }
-
-        foreach (var thread in threads)
-        {
-            thread.Start();
-        }
-
-        foreach (var thread in threads)
-        {
-            thread.Join();
-        }
+        var threads = TestThreads.Start(ThreadCount, thread => AddBlocks(thread * BlockCountPerThread));
+        TestThreads.Join(threads);
 
         var count = CountAll();
         foreach (var block in _blocks)

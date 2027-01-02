@@ -14,7 +14,7 @@ public sealed class GpuSurfaceTests : IDisposable
     {
         Gpu.Shutdown();
         LogMessages.Release();
-        if (_layer != 0)
+        if (TargetPlatform.IsMacOS && _layer != 0)
         {
             Objects.Release(_layer);
         }
@@ -73,8 +73,13 @@ public sealed class GpuSurfaceTests : IDisposable
     [InlineData(64, 48)]
     public void GivenALayer_WhenItsNextFrameIsAcquired_ThenItHasTheSizeThatWasAskedFor(int width, int height)
     {
+        if (!TargetPlatform.IsMacOS)
+        {
+            Assert.Skip("Only Metal draws to a layer without a window.");
+            return;
+        }
+
         TestGpu.SkipUnlessItDraws();
-        Assert.SkipUnless(Gpu.Api == GpuApi.Metal, "Only Metal draws to a layer without a window.");
         _layer = Objects.New("CAMetalLayer"u8);
         Assert.NotEqual(0, _layer);
         var options = new GpuOptions

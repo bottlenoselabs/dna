@@ -46,7 +46,10 @@ public sealed class GpuSharedTexturesTests : IDisposable
             var pixels = new byte[Width * Height * BytesPerPixel];
             _shared[i].ReadPixels(pixels);
             byte[] color = [GetByte(i / 4), GetByte(i / 2 % 2), GetByte(i % 2), 255];
-            Assert.All(pixels.Chunk(BytesPerPixel), pixel => Assert.Equal(color, pixel));
+            for (var start = 0; start < pixels.Length; start += BytesPerPixel)
+            {
+                Assert.Equal(color, pixels[start..(start + BytesPerPixel)]);
+            }
         }
 
         Assert.Equal((Width, Height), (_lent[0].Width, _lent[0].Height));

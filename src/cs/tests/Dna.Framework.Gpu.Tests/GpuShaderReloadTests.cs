@@ -25,8 +25,8 @@ public sealed class GpuShaderReloadTests : IDisposable
         Gpu.Shutdown();
         HotReload.Shutdown();
         LogMessages.Release();
-        System.IO.File.Delete(CookedPath);
-        System.IO.File.Delete(ChangedListPath);
+        DotNetFile.Delete(CookedPath);
+        DotNetFile.Delete(ChangedListPath);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         var image = Read("image");
-        System.IO.File.WriteAllBytes(CookedPath, image);
+        DotNetFile.WriteAllBytes(CookedPath, image);
 
         GpuShaderReloads.Reload();
 
@@ -53,7 +53,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         var pipeline = CreatePipeline(Read("triangle"), GpuCull.Back);
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         var image = Read("image");
-        System.IO.File.WriteAllBytes(CookedPath, image);
+        DotNetFile.WriteAllBytes(CookedPath, image);
 
         GpuShaderReloads.Reload();
 
@@ -68,7 +68,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         var pipeline = CreatePipeline(Read("triangle"), isMultisampled: true);
         var reloadedCount = GpuShaderReloads.ReloadedCount;
         var image = Read("image");
-        System.IO.File.WriteAllBytes(CookedPath, image);
+        DotNetFile.WriteAllBytes(CookedPath, image);
 
         GpuShaderReloads.Reload();
 
@@ -86,15 +86,15 @@ public sealed class GpuShaderReloadTests : IDisposable
         Assert.True(DirectoryWatcher.IsStarted);
 
         var image = Read("image");
-        System.IO.File.WriteAllBytes(CookedPath, image);
-        System.IO.File.WriteAllText(ChangedListPath, "test");
+        DotNetFile.WriteAllBytes(CookedPath, image);
+        DotNetFile.WriteAllText(ChangedListPath, "test");
 
         var start = System.Diagnostics.Stopwatch.GetTimestamp();
         while (GpuShaderReloads.ReloadedCount == reloadedCount && System.Diagnostics.Stopwatch.GetElapsedTime(start) < TimeSpan.FromSeconds(5))
         {
             HotReload.Poll();
             GpuShaderReloads.Poll();
-            System.Threading.Thread.Sleep(10);
+            Thread.Sleep(10);
         }
 
         Assert.Equal(reloadedCount + 1, GpuShaderReloads.ReloadedCount);
@@ -105,9 +105,10 @@ public sealed class GpuShaderReloadTests : IDisposable
     public void GivenAShaderThatDidNotChange_WhenShadersAreReloaded_ThenItIsNotReloaded()
     {
         InitializeOrSkip();
-        _ = CreatePipeline(Read("triangle"));
+        var triangle = Read("triangle");
+        _ = CreatePipeline(triangle);
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        System.IO.File.SetLastWriteTimeUtc(CookedPath, DateTime.UtcNow);
+        DotNetFile.WriteAllBytes(CookedPath, triangle);
 
         GpuShaderReloads.Reload();
 
@@ -121,7 +122,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         InitializeOrSkip();
         var pipeline = CreatePipeline(Read("triangle"));
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        System.IO.File.WriteAllBytes(CookedPath, "broken"u8.ToArray());
+        DotNetFile.WriteAllBytes(CookedPath, "broken"u8.ToArray());
 
         GpuShaderReloads.Reload();
 
@@ -138,7 +139,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         var pipeline = CreatePipeline(Read("triangle"));
         pipeline.Destroy();
         var reloadedCount = GpuShaderReloads.ReloadedCount;
-        System.IO.File.WriteAllBytes(CookedPath, "changed"u8.ToArray());
+        DotNetFile.WriteAllBytes(CookedPath, "changed"u8.ToArray());
 
         GpuShaderReloads.Reload();
 
@@ -158,9 +159,9 @@ public sealed class GpuShaderReloadTests : IDisposable
         var reloadedCount = GpuShaderReloads.ReloadedCount;
 
         var image = Read("image");
-        System.IO.File.WriteAllBytes(CookedPath, image);
+        DotNetFile.WriteAllBytes(CookedPath, image);
         GpuShaderReloads.Reload();
-        System.IO.File.WriteAllBytes(CookedPath, triangle);
+        DotNetFile.WriteAllBytes(CookedPath, triangle);
         GpuShaderReloads.Reload();
 
         Assert.Equal(reloadedCount + 4, GpuShaderReloads.ReloadedCount);
@@ -170,7 +171,7 @@ public sealed class GpuShaderReloadTests : IDisposable
 
     private static byte[] Read(string name)
     {
-        return System.IO.File.ReadAllBytes(Shaders.GetCookedPath(name));
+        return DotNetFile.ReadAllBytes(Shaders.GetCookedPath(name));
     }
 
     private static void InitializeOrSkip()
@@ -185,7 +186,7 @@ public sealed class GpuShaderReloadTests : IDisposable
         GpuCull cull = GpuCull.None,
         bool isMultisampled = false)
     {
-        System.IO.File.WriteAllBytes(CookedPath, bytes);
+        DotNetFile.WriteAllBytes(CookedPath, bytes);
         var shader = GpuShader.ReadFromFile(Encoding.UTF8.GetBytes($"Shaders/{_name}.shader"));
         var pipelineOptions = new GpuRenderPipelineOptions
         {

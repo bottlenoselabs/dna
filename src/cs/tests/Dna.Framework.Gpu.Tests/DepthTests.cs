@@ -8,7 +8,6 @@ namespace bottlenoselabs.Dna.Framework.Tests;
 public sealed class DepthTests : IDisposable
 {
     private const int Size = 8;
-    private const int BytesPerPixel = 4;
     private const int TriangleCount = 4;
     private const long HeapSize = 4096;
     private const long ArgumentsSize = 256;
@@ -201,12 +200,12 @@ public sealed class DepthTests : IDisposable
         if (format == GpuIndexFormat.UInt16)
         {
             ushort[] indices = [5, 3, 4];
-            indices.CopyTo(_heap.GetSpan<ushort>(IndicesOffset, indices.Length));
+            indices.AsSpan().CopyTo(_heap.GetSpan<ushort>(IndicesOffset, indices.Length));
         }
         else
         {
             uint[] indices = [5, 3, 4];
-            indices.CopyTo(_heap.GetSpan<uint>(IndicesOffset, indices.Length));
+            indices.AsSpan().CopyTo(_heap.GetSpan<uint>(IndicesOffset, indices.Length));
         }
 
         _heap.Get<Triangle>(0) = new Triangle { Vertices = _heap.GetGpuSpan<TriangleVertex>(VerticesOffset, 3) };
@@ -390,10 +389,6 @@ public sealed class DepthTests : IDisposable
         commands.End();
         Gpu.Submit(commands, _completion, 1);
         _completion.Wait(1);
-        var pixels = new byte[Size * Size * BytesPerPixel];
-        _color.ReadPixels(pixels);
-        var result = new uint[Size * Size];
-        Buffer.BlockCopy(pixels, 0, result, 0, pixels.Length);
-        return result;
+        return TestPixels.Read(_color);
     }
 }

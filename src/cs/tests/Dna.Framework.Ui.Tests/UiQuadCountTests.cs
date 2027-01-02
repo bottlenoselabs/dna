@@ -138,8 +138,8 @@ public sealed class UiQuadCountTests : IDisposable
         Submit(second);
         _completion.Wait(_completionValue);
 
-        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), MoreThanTheDefault, Red);
-        AssertTheFirstPixels(UiTestPixels.Read(_nextColor, Size), MoreThanTheDefault, White);
+        AssertTheFirstPixels(TestPixels.Read(_color), MoreThanTheDefault, Red);
+        AssertTheFirstPixels(TestPixels.Read(_nextColor), MoreThanTheDefault, White);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -167,7 +167,7 @@ public sealed class UiQuadCountTests : IDisposable
         Submit(commands);
         _completion.Wait(_completionValue);
 
-        var pixels = UiTestPixels.Read(_color, Size);
+        var pixels = TestPixels.Read(_color);
         Assert.Equal(Red, pixels[0]);
         Assert.Equal(Red, pixels[Size]);
         Assert.Equal(Red, pixels[2 * Size]);
@@ -203,7 +203,7 @@ public sealed class UiQuadCountTests : IDisposable
 
         Draw(commands, drawer);
 
-        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), Few, Red);
+        AssertTheFirstPixels(TestPixels.Read(_color), Few, Red);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -218,7 +218,7 @@ public sealed class UiQuadCountTests : IDisposable
 
         Draw(commands, drawer, default);
 
-        AssertTheFirstPixels(UiTestPixels.Read(_color, Size), 0, Red);
+        AssertTheFirstPixels(TestPixels.Read(_color), 0, Red);
         Assert.Empty(LogMessages.Messages);
     }
 
@@ -316,6 +316,6 @@ public sealed class UiQuadCountTests : IDisposable
         _commandPool.Reset();
         Submit(Record(_commandPool, _color));
         _completion.Wait(_completionValue);
-        return UiTestPixels.Read(_color, Size);
+        return TestPixels.Read(_color);
     }
 }

@@ -194,7 +194,10 @@ jobs:
           global-json-file: "global.json"
 
       - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs/tests/Dna.Engine2D.Tests --gpu-api None
+        run: |
+          for project in Dna.Engine2D.Tests Dna.Framework.Gpu.Tests; do
+            dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook "./src/cs/tests/$project" --gpu-api None
+          done
 
       - name: "Test in Debug"
         timeout-minutes: 5
