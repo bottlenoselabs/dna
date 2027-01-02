@@ -304,12 +304,15 @@ float4 cloudsFragmentMain(RasterizedCloud rasterized) : SV_Target
 {
     const float3 cloud = float3(0.9, 0.9, 0.9);
     float shareBelow = getShareBelow(getDriftingCloudPattern(normalize(rasterized.direction), rasterized.wind));
-    if (shareBelow >= rasterized.cover)
+    float coverAbove = rasterized.cover - shareBelow;
+    float coverPerPixel = max(fwidth(coverAbove), 1e-6);
+    float opacity = saturate(coverAbove / coverPerPixel + 0.5);
+    if (rasterized.cover <= 0 || opacity <= 0)
     {
         discard;
     }
 
-    return float4(cloud * rasterized.brightness, 1);
+    return float4(cloud * rasterized.brightness, opacity);
 }
 
 [shader("vertex")]

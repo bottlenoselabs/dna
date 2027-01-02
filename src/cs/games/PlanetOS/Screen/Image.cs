@@ -61,7 +61,8 @@ internal struct Image
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
             IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
-            IsDepthWritten = true
+            IsDepthWritten = true,
+            Blend = GpuBlend.Alpha
         };
         var cloudsPipelineResult = Gpu.CreateRenderPipeline(cloudsPipelineOptions);
         if (cloudsPipelineResult.IsError)
