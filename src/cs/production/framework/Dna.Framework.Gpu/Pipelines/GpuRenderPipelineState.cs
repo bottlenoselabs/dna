@@ -9,6 +9,7 @@ internal partial struct GpuRenderPipelineState
     public GpuCompare DepthCompare;
     public bool UsesDepth;
     public GpuPixelFormat ColorFormat;
+    public bool IsMultisampled;
     public GpuCull Cull;
 
     public readonly bool HasColor => ColorFormat != GpuPixelFormat.None;

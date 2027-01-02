@@ -58,6 +58,7 @@ public partial struct ShapeBatch
             VertexEntryPoint = vertexEntryPoint,
             FragmentEntryPoint = fragmentEntryPoint,
             ColorFormat = options.ColorFormat,
+            IsMultisampled = options.IsMultisampled,
             DepthCompare = options.DepthCompare,
             Blend = GpuBlend.Alpha
         };

@@ -15,6 +15,9 @@ internal static partial class GpuBackendMetal
     private const nint ComputeFunction = 3;
     private const nint SharedStorage = 0;
     private const nint PrivateStorage = 2;
+    private const nint MemorylessStorage = 3;
+    private const nint MultisampledTextureType = 4;
+    private const nint MultisampledSampleCount = 4;
     private const nint ShaderReadUsage = 1;
     private const nint ShaderWriteUsage = 2;
     private const nint RenderTargetUsage = 4;
@@ -39,6 +42,7 @@ internal static partial class GpuBackendMetal
     private const nint LoadActionClear = 2;
     private const nint StoreActionDontCare = 0;
     private const nint StoreActionStore = 1;
+    private const nint StoreActionResolve = 2;
     private const nint VertexAndFragmentStages = 3;
     private const nint PrimitiveTriangle = 3;
     private const nint IndexTypeUInt16 = 0;
@@ -163,6 +167,14 @@ internal static partial class GpuBackendMetal
             options.Width,
             options.Height,
             options.HasMipmaps ? 1 : 0);
+        if (options.IsMultisampled)
+        {
+            usage = RenderTargetUsage;
+            storage = MemorylessStorage;
+            ObjectiveC.SendVoid(descriptor, MetalSelectors.SetTextureType, MultisampledTextureType);
+            ObjectiveC.SendVoid(descriptor, MetalSelectors.SetSampleCount, MultisampledSampleCount);
+        }
+
         ObjectiveC.SendVoid(descriptor, MetalSelectors.SetUsage, usage);
         ObjectiveC.SendVoid(descriptor, MetalSelectors.SetStorageMode, storage);
         var texture = ObjectiveC.Send(_device, MetalSelectors.NewTextureWithDescriptor, descriptor);
@@ -174,8 +186,12 @@ internal static partial class GpuBackendMetal
 
         state.Texture = texture;
         state.MipmapCount = (int)ObjectiveC.Send(texture, MetalSelectors.MipmapLevelCount);
-        state.GpuId = (ulong)ObjectiveC.Send(texture, MetalSelectors.GpuResourceID);
-        AddAllocation(texture);
+        if (!options.IsMultisampled)
+        {
+            state.GpuId = (ulong)ObjectiveC.Send(texture, MetalSelectors.GpuResourceID);
+            AddAllocation(texture);
+        }
+
         return Result.Success;
     }
 
@@ -216,6 +232,12 @@ internal static partial class GpuBackendMetal
 
     public static void DestroyTexture(in GpuTextureState state)
     {
+        if (state.IsMultisampled)
+        {
+            Objects.Release(state.Texture);
+            return;
+        }
+
         DestroyAllocation(state.Texture);
     }
 
@@ -396,7 +418,13 @@ internal static partial class GpuBackendMetal
             ref var colorTarget = ref renderPass.ColorTarget.State;
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetTexture, colorTarget.Texture);
             ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionStore);
+            ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, state.IsMultisampled ? StoreActionDontCare : StoreActionStore);
+            if (state.HasResolveTarget)
+            {
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetResolveTexture, renderPass.ResolveTarget.State.Texture);
+                ObjectiveC.SendVoid(colorAttachment, MetalSelectors.SetStoreAction, StoreActionResolve);
+            }
+
             var clearColor = renderPass.GetClearValues();
             var metalClearColor = new MTLClearColor
             {
@@ -413,7 +441,7 @@ internal static partial class GpuBackendMetal
             var depthAttachment = ObjectiveC.Send(descriptor, MetalSelectors.DepthAttachment);
             ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetTexture, renderPass.DepthTarget.State.Texture);
             ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetLoadAction, LoadActionClear);
-            ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetStoreAction, renderPass.IsDepthKept ? StoreActionStore : StoreActionDontCare);
+            ObjectiveC.SendVoid(depthAttachment, MetalSelectors.SetStoreAction, state.IsDepthKept ? StoreActionStore : StoreActionDontCare);
             MetalMessages.SendVoid(depthAttachment, MetalSelectors.SetClearDepth, (double)renderPass.ClearDepth);
         }
 
@@ -763,6 +791,11 @@ internal static partial class GpuBackendMetal
         if (hasFragment)
         {
             ObjectiveC.SendVoid(pipelineDescriptor, MetalSelectors.SetFragmentFunctionDescriptor, fragmentFunction);
+        }
+
+        if (options.IsMultisampled)
+        {
+            ObjectiveC.SendVoid(pipelineDescriptor, MetalSelectors.SetRasterSampleCount, MultisampledSampleCount);
         }
 
         if (state.HasColor)

@@ -7,6 +7,7 @@ using System.Diagnostics;
 const string BrowserOption = "--browser";
 const string SafariOption = "--safari";
 const string PublishedArenaOS = "artifacts/zero-cs/wasm/publish/Games.ArenaOS/release";
+const string PublishedPlanetOS = "artifacts/zero-cs/wasm/publish/Games.PlanetOS/release";
 const string PublishedTriangle = "artifacts/zero-cs/wasm/publish/Examples.Triangle/release";
 const string Assetyard = "src/cs/production/tools/Assetyard";
 const string BrowserPlay = "src/cs/production/tools/BrowserPlay/BrowserPlay.cs";
@@ -168,6 +169,7 @@ bool PublishForBrowser()
     [
         new Step("Publish Games.ArenaOS for a browser", "dotnet", ["publish", ArenaOS, "-p:ZeroTarget=wasm"]),
         new Step("play Games.ArenaOS with WebAssembly", ".github/scripts/play-wasm-test.sh", ["Games.ArenaOS", PublishedArenaOS, .. withoutAGpu]),
+        new Step("Publish Games.PlanetOS for a browser", "dotnet", ["publish", PlanetOS, "-p:ZeroTarget=wasm"]),
         new Step("Publish Examples.Triangle for a browser", "dotnet", ["publish", Triangle, "-p:ZeroTarget=wasm"]),
         new Step("Build BrowserPlay", "dotnet", ["build", BrowserPlay])
     ]);
@@ -178,6 +180,7 @@ bool PlayInSafari()
     return RunInOrder(
     [
         new Step("play Games.ArenaOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedArenaOS, Path.Combine(logFolder, "arenaos-safari.png"), "--hold", "Enter,KeyD"]),
+        new Step("play Games.PlanetOS in Safari", "dotnet", [BrowserPlay, Safari, PublishedPlanetOS, Path.Combine(logFolder, "planetos-safari.png")]),
         new Step("play Examples.Triangle in Safari", "dotnet", [BrowserPlay, Safari, PublishedTriangle, Path.Combine(logFolder, "triangle-safari.png")])
     ]);
 }
@@ -187,6 +190,7 @@ bool PlayInChrome()
     return RunTogether(
     [
         new Step("play Games.ArenaOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedArenaOS, Path.Combine(logFolder, "arenaos.png"), "--hold", "Gamepad0,Digit2"]),
+        new Step("play Games.PlanetOS in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedPlanetOS, Path.Combine(logFolder, "planetos.png")]),
         new Step("play Examples.Triangle in Chrome", "dotnet", [BrowserPlay, Chrome, PublishedTriangle, Path.Combine(logFolder, "triangle.png")])
     ]);
 }

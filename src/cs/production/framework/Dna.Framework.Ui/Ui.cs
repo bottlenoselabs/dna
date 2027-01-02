@@ -100,6 +100,7 @@ public static partial class Ui
         var shapeOptions = new ShapeBatchOptions
         {
             ColorFormat = colorFormat,
+            IsMultisampled = options.IsMultisampled,
             MaximumShapeCount = maximumQuadCount
         };
         var shapes = ShapeBatch.CreateForUi(shapeOptions);

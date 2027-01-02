@@ -13,11 +13,11 @@ var appOptions = new AppOptions
     FrameTimeBudget = TimeSpan.FromSeconds(1.0 / 60),
     Memory = new MemoryOptions
     {
-        Size = 224 * MemoryOptions.Megabyte,
+        Size = 448 * MemoryOptions.Megabyte,
         GeneralBudget = 32 * MemoryOptions.Megabyte,
         EntitiesBudget = 32 * MemoryOptions.Megabyte,
         JobsBudget = 2 * MemoryOptions.Megabyte,
-        GpuBudget = 152 * MemoryOptions.Megabyte
+        GpuBudget = 376 * MemoryOptions.Megabyte
     }
 };
 return App.Run<PlanetOSGame>(appOptions);

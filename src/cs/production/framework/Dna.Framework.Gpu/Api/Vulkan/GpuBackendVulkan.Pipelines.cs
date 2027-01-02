@@ -160,7 +160,7 @@ internal static partial class GpuBackendVulkan
             var multisample = new VkPipelineMultisampleStateCreateInfo
             {
                 Type = VkStructureType.PipelineMultisampleStateCreateInfo,
-                RasterizationSamples = OneSample
+                RasterizationSamples = options.IsMultisampled ? FourSamples : OneSample
             };
             var depthStencil = new VkPipelineDepthStencilStateCreateInfo
             {

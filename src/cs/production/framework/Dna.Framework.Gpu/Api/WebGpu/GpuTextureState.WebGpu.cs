@@ -5,5 +5,5 @@ namespace bottlenoselabs.Dna.Framework;
 
 internal partial struct GpuTextureState
 {
-    public int DepthTarget;
+    public int Attachment;
 }

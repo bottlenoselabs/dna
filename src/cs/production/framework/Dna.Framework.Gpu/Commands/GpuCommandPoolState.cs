@@ -9,7 +9,10 @@ internal partial struct GpuCommandPoolState
     public bool IsTimed;
     public bool IsInRenderPass;
     public GpuPixelFormat ColorFormat;
+    public bool IsMultisampled;
+    public bool HasResolveTarget;
     public bool HasDepth;
+    public bool IsDepthKept;
     public bool IsSkippingDraws;
     public float ClearDepth;
     public GpuHeap FrameMemory;

@@ -17,7 +17,7 @@ internal struct Image
     private GpuRenderPipeline _windPipeline;
     private GpuRenderPipeline _grazersPipeline;
     private SpaceImage _space;
-    private DepthTexture _depthTexture;
+    private MultisampledTextures _textures;
 
     public static Result<Image> Create(World world)
     {
@@ -40,6 +40,7 @@ internal struct Image
             VertexEntryPoint = "vertexMain"u8,
             FragmentEntryPoint = "fragmentMain"u8,
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
+            IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true,
             Cull = GpuCull.Back
@@ -58,6 +59,7 @@ internal struct Image
             VertexEntryPoint = "cloudsVertexMain"u8,
             FragmentEntryPoint = "cloudsFragmentMain"u8,
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
+            IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -76,6 +78,7 @@ internal struct Image
             VertexEntryPoint = "windVertexMain"u8,
             FragmentEntryPoint = "windFragmentMain"u8,
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
+            IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -95,6 +98,7 @@ internal struct Image
             VertexEntryPoint = "grazersVertexMain"u8,
             FragmentEntryPoint = "grazersFragmentMain"u8,
             ColorFormat = GpuPixelFormat.Bgra8Srgb,
+            IsMultisampled = true,
             DepthCompare = GpuCompare.Greater,
             IsDepthWritten = true
         };
@@ -109,7 +113,7 @@ internal struct Image
             return grazersPipelineResult.Error;
         }
 
-        var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuPixelFormat.Bgra8Srgb);
+        var ui = Ui.IsInitialized ? Result.Success : Ui.Initialize(GpuPixelFormat.Bgra8Srgb, new UiOptions { IsMultisampled = true });
         if (ui.IsError)
         {
             grazersPipelineResult.Value.Destroy();
@@ -145,7 +149,7 @@ internal struct Image
     public void Destroy()
     {
         _space.Destroy();
-        _depthTexture.Destroy();
+        _textures.Destroy();
         _grazersPipeline.Destroy();
         _windPipeline.Destroy();
         _cloudsPipeline.Destroy();
@@ -164,10 +168,12 @@ internal struct Image
         in View view,
         in AppFrame frame)
     {
+        _textures.Match(renderTarget);
         return new DrawPlanet
         {
             Area = gameArea,
-            DepthTarget = _depthTexture.GetMatching(renderTarget),
+            ColorTarget = _textures.Color,
+            DepthTarget = _textures.Depth,
             SpaceDrawer = _space.CreateFrameDrawer(
                 world,
                 sky,

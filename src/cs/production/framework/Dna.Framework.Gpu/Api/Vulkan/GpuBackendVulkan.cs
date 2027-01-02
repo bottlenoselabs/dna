@@ -20,6 +20,7 @@ internal static partial class GpuBackendVulkan
     private const uint GeneralLayout = 1;
     private const uint ColorAspect = 1;
     private const uint OneSample = 1;
+    private const uint FourSamples = 4;
     private const uint IgnoredQueueFamily = uint.MaxValue;
     private const ulong AllCommandsStage = 0x10000;
     private const ulong MemoryReadAccess = 0x8000;

@@ -151,17 +151,19 @@ internal static partial class GpuBackendWeb
     public static void BeginRenderPass(ref GpuCommandPoolState state, in GpuRenderPass renderPass)
     {
         var color = renderPass.GetClearValues();
-        var isTexture = state.HasColor && !renderPass.ColorTarget.State.IsSwapchain;
+        var image = state.HasResolveTarget ? renderPass.ResolveTarget : renderPass.ColorTarget;
+        var isTexture = state.HasColor && !image.State.IsSwapchain;
         WebGpu.BeginRenderPass(
             state.Commands,
-            isTexture ? (int)renderPass.ColorTarget.GpuId : 0,
+            isTexture ? (int)image.GpuId : 0,
+            state.IsMultisampled ? renderPass.ColorTarget.State.Attachment : 0,
             color.X,
             color.Y,
             color.Z,
             color.W,
-            state.HasDepth ? renderPass.DepthTarget.State.DepthTarget : 0,
+            state.HasDepth ? renderPass.DepthTarget.State.Attachment : 0,
             renderPass.ClearDepth,
-            renderPass.IsDepthKept ? 1 : 0);
+            state.IsDepthKept ? 1 : 0);
     }
 
     public static void SetViewport(in GpuCommandPoolState state, in GpuViewport viewport)
@@ -305,6 +307,7 @@ internal static partial class GpuBackendWeb
                     fragmentStart,
                     options.FragmentEntryPoint.Length,
                     (int)options.ColorFormat,
+                    options.IsMultisampled ? 1 : 0,
                     (int)options.Blend,
                     (int)options.Cull,
                     hasDepthTarget ? 1 : 0,

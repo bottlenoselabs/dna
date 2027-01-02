@@ -11,6 +11,8 @@ internal readonly struct DrawPlanet : IDrawJob
 
     public GpuViewport Area { get; init; }
 
+    public GpuTexture ColorTarget { get; init; }
+
     public GpuTexture DepthTarget { get; init; }
 
     public SpaceFrameDrawer SpaceDrawer { get; init; }
@@ -31,8 +33,9 @@ internal readonly struct DrawPlanet : IDrawJob
     {
         var renderPass = new GpuRenderPass
         {
-            ColorTarget = renderTarget,
+            ColorTarget = ColorTarget,
             ClearColor = SpaceColor,
+            ResolveTarget = renderTarget,
             DepthTarget = DepthTarget
         };
         commands.BeginRenderPass(renderPass);

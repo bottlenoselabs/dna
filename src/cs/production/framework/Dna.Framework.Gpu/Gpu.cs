@@ -137,13 +137,15 @@ public static class Gpu
     public static Result<GpuTexture> CreateRenderTexture(
         int width,
         int height,
-        GpuPixelFormat format)
+        GpuPixelFormat format,
+        bool isMultisampled = false)
     {
         var textureOptions = new GpuTextureOptions
         {
             Width = width,
             Height = height,
-            Format = format
+            Format = format,
+            IsMultisampled = isMultisampled
         };
         return CreateTexture(textureOptions, true);
     }
@@ -404,6 +406,7 @@ public static class Gpu
             DepthCompare = options.DepthCompare,
             UsesDepth = options.DepthCompare != GpuCompare.None || options.IsDepthWritten,
             ColorFormat = options.ColorFormat,
+            IsMultisampled = options.IsMultisampled,
             Cull = options.Cull
         };
     }
@@ -486,7 +489,8 @@ public static class Gpu
         {
             Width = options.Width,
             Height = options.Height,
-            Format = options.Format
+            Format = options.Format,
+            IsMultisampled = options.IsMultisampled
         };
         var created = surface == 0
             ? GpuBackend.CreateTexture(options, isRenderTarget, ref state)
