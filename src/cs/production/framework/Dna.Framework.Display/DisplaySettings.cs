@@ -9,6 +9,7 @@ internal struct DisplaySettings
     public bool IsFullScreenRead;
     public bool IsFullScreenKept;
     public bool IsMouseKeptInWindow;
+    public bool IsMouseHidden;
     public bool IsReplaying;
     public bool IsShownInStudio;
     public int FrameRate;

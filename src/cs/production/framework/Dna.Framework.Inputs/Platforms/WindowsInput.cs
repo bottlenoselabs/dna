@@ -237,6 +237,11 @@ internal static class WindowsInput
 
     private static Vector2 GetMousePosition(nint lParam)
     {
+        if (WindowsHiddenMouse.IsHidden)
+        {
+            return WindowsHiddenMouse.Position;
+        }
+
         var x = (short)(lParam & 0xFFFF);
         var y = (short)((lParam >> 16) & 0xFFFF);
         return new Vector2(x, y);
@@ -254,7 +259,14 @@ internal static class WindowsInput
         var movement = _hasMousePosition ? position - _lastMousePosition : Vector2.Zero;
         _lastMousePosition = position;
         _hasMousePosition = true;
-        Input.MoveMouse(position, movement);
+        if (!WindowsHiddenMouse.IsHidden)
+        {
+            Input.MoveMouse(position, movement);
+        }
+        else if (WindowsHiddenMouse.TryTakeMovement(out var hiddenMovement))
+        {
+            Input.MoveMouse(position, hiddenMovement);
+        }
     }
 
     private static void PressMouseButton(

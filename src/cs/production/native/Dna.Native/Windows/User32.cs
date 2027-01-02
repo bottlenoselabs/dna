@@ -151,6 +151,12 @@ internal static partial class User32
     [LibraryImport(NativeLibraries.User32, EntryPoint = "GetCursorPos")]
     public static unsafe partial int GetPointerPosition(Win32Point* position);
 
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "SetCursorPos")]
+    public static safe partial int MovePointer(int x, int y);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "ShowCursor")]
+    public static safe partial int SetPointerShown(int isShown);
+
     [LibraryImport(NativeLibraries.User32, EntryPoint = "ClientToScreen")]
     public static unsafe partial int ConvertToScreen(nint window, Win32Point* position);
 

@@ -98,7 +98,13 @@ Display.IsMouseKeptInWindow = !menus.IsShown;
 - **In a replay or a browser,** it does nothing.
 - **`Display.MouseArea`** keeps it in a part of the window, in pixels.
 
-The mouse can't be hidden.
+`Display.IsMouseHidden` hides the mouse and holds it where it is, such as while it turns a camera. Its `MouseMovement` goes on, also past the edges of the window and the screen:
+
+```csharp
+Display.IsMouseHidden = camera.IsDragging;
+```
+
+When you turn it off, the mouse is back where it was. The same rules apply as when it's kept in the window.
 
 ## Gamepads
 
