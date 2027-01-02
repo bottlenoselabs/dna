@@ -7,6 +7,7 @@ internal struct GpuState
 {
     public PoolBounded<GpuTextureState> Textures;
     public GpuTimesState Times;
+    public long RecordingCount;
     public bool IsWithoutGpu;
     public bool IsFrameMemoryFullLogged;
 }

@@ -18,7 +18,8 @@ public partial struct ShapeBatch
             return;
         }
 
-        var isDrawnDirectly = opacity >= 1 && options.Clip.Index == 0;
+        var deviation = options.BlurPixels > 0 ? Math.Min(options.BlurPixels, MaximumLayerBlurPixels) : 0;
+        var isDrawnDirectly = opacity >= 1 && options.Clip.Index == 0 && deviation == 0;
         if (_layers.Count == _layers.Capacity || (!isDrawnDirectly && IsFull))
         {
             LogFull();
@@ -31,7 +32,9 @@ public partial struct ShapeBatch
             Start = _shapes.Count,
             OuterIndex = _openLayer,
             Level = _layers[_openLayer].Level + (isDrawnDirectly ? 0 : 1),
-            IsDrawnDirectly = isDrawnDirectly
+            IsDrawnDirectly = isDrawnDirectly,
+            Deviation = deviation,
+            PixelsPerTexel = GetPixelsPerTexel(deviation)
         };
         _openLayer = _layers.Count;
         _ = _layers.Add(layer);
@@ -135,12 +138,23 @@ public partial struct ShapeBatch
         Vector2 imageSize,
         MemoryAllocatorLinearCpu memoryCpu)
     {
+        SetMargins();
+        SetBounds(worldToClip, imageSize, areClips: true);
+        SetBounds(worldToClip, imageSize, areClips: false);
         var count = 0;
-        for (var index = _layers.Count - 1; index > 0; index--)
+        var largest = Vector2.Zero;
+        var smallestPixelsPerTexel = float.MaxValue;
+        foreach (ref readonly var layer in _layers.AsSpan())
         {
-            ref var layer = ref _layers[index];
-            layer.Bounds = layer.IsDrawnDirectly || layer.IsLeftOut ? default : GetBoundsOnImage(layer, worldToClip, imageSize);
-            count += layer.IsOnImage ? 1 : 0;
+            if (!layer.IsOnImage)
+            {
+                continue;
+            }
+
+            count++;
+            var size = layer.Bounds.Maximum - layer.Bounds.Minimum;
+            largest = ShapeLayerTextures.CanHave(size) ? Vector2.Max(largest, size) : largest;
+            smallestPixelsPerTexel = layer.IsBlurred ? Math.Min(smallestPixelsPerTexel, layer.PixelsPerTexel) : smallestPixelsPerTexel;
         }
 
         if (count == 0)
@@ -149,6 +163,10 @@ public partial struct ShapeBatch
         }
 
         var order = SortLayers(count, memoryCpu);
+        var room = GetRoom(RoundUpToEven(imageSize), largest);
+        var hasBlur = smallestPixelsPerTexel < float.MaxValue;
+        var blurredScale = smallestPixelsPerTexel > 1 ? 0.5f : 1;
+        var madeToBlur = hasBlur ? _layerTextures.MakeRoomToBlur(room * blurredScale, _colorFormat) : Result.Success;
         var made = Result.Success;
         var level = 0;
         var shelves = default(ShapeLayerShelves);
@@ -158,17 +176,22 @@ public partial struct ShapeBatch
             {
                 level = next.Level;
                 shelves = default;
-                made = _layerTextures.MakeRoom(level, RoundUpToEven(imageSize), _colorFormat);
+                made = _layerTextures.MakeRoom(level, room, _colorFormat);
             }
 
             ref var layer = ref _layers[next.Index];
-            if (made.IsError)
+            var madeForLayer = layer.IsBlurred && madeToBlur.IsError ? madeToBlur : made;
+            if (madeForLayer.IsError)
             {
-                LeaveOut(ref layer, made.Error);
+                LeaveOut(ref layer, madeForLayer.Error);
                 continue;
             }
 
-            PlaceLayer(ref layer, ref shelves);
+            PlaceLayer(
+                ref layer,
+                ref shelves,
+                room,
+                blurredScale);
         }
 
         return order;
@@ -199,21 +222,36 @@ public partial struct ShapeBatch
         return order;
     }
 
-    private void PlaceLayer(ref ShapeLayer layer, ref ShapeLayerShelves shelves)
+    private void PlaceLayer(
+        ref ShapeLayer layer,
+        ref ShapeLayerShelves shelves,
+        Vector2 room,
+        float blurredScale)
     {
-        var texture = _layerTextures.Get(layer.Level);
         var size = layer.Bounds.Maximum - layer.Bounds.Minimum;
-        if (!shelves.TryPlace(size, new Vector2(texture.Width, texture.Height), out layer.PositionInTexture))
+        var textureSize = room * new Vector2(1, ShapeLayerTextures.ImagesPerTexture);
+        if (!shelves.TryPlace(size, textureSize, out layer.PositionInTexture))
         {
             LeaveOut(ref layer, Error.Create(ErrorCode.OutOfRange, "layers at the same level can cover {0} images at most, and so can clips."u8, ShapeLayerTextures.ImagesPerTexture));
             return;
         }
 
+        layer.PositionInBlurred = layer.PositionInTexture * blurredScale;
+        var texture = layer.IsBlurred ? _layerTextures.Blurred : _layerTextures.Get(layer.Level);
+        var position = layer.IsBlurred ? layer.PositionInBlurred : layer.PositionInTexture;
         ref var picture = ref _shapes[layer.Start];
         picture.Center = (layer.Bounds.Minimum + layer.Bounds.Maximum) / 2;
         picture.HalfSize = size / 2;
-        picture.KindValues.X = layer.PositionInTexture.X;
-        picture.KindValues.Y = layer.PositionInTexture.Y;
+        picture.KindValues = new Vector4(
+            position.X,
+            position.Y,
+            picture.KindValues.Z,
+            layer.IsBlurred ? layer.PixelsPerTexel : 0);
+        picture.CornerRadii = new Vector4(
+            texture.Width,
+            texture.Height,
+            0,
+            0);
         picture.Image = texture.GpuId;
     }
 
@@ -237,7 +275,8 @@ public partial struct ShapeBatch
         var count = 0;
         foreach (ref readonly var placed in order.AsSpan())
         {
-            count += _layers[placed.Index].IsOnImage ? 1 : 0;
+            ref readonly var layer = ref _layers[placed.Index];
+            count += layer.IsOnImage ? 1 + CountBlurSteps(layer) : 0;
         }
 
         if (count == 0)
@@ -245,40 +284,84 @@ public partial struct ShapeBatch
             return default;
         }
 
-        var layerPipelines = _pipelines.AsSpan()[^PipelineCountWithClipped..];
         var draws = memoryCpu.CreateArrayFrozen<ShapeLayerDraw>(count);
-        var next = 0;
-        foreach (ref readonly var placed in order.AsSpan())
+        var next = draws.AsSpan();
+        var remaining = order.AsSpan();
+        var passIndex = 0;
+        while (!remaining.IsEmpty)
         {
-            ref readonly var layer = ref _layers[placed.Index];
-            if (!layer.IsOnImage)
+            var level = remaining[..CountSameLevel(remaining)];
+            remaining = remaining[level.Length..];
+            passIndex++;
+            foreach (ref readonly var placed in level)
             {
-                continue;
+                ref readonly var layer = ref _layers[placed.Index];
+                if (!layer.IsOnImage)
+                {
+                    continue;
+                }
+
+                next[0] = CreateLayerDraw(
+                    values,
+                    layer,
+                    passIndex,
+                    memoryCpu,
+                    memoryGpu);
+                next = next[1..];
             }
 
-            var layerValues = CreateLayerValues(values, layer);
-            var viewport = new GpuViewport
+            for (var step = ShapeBlurStep.Shrink; step <= ShapeBlurStep.Up; step++)
             {
-                Position = layer.PositionInTexture,
-                Size = layerValues.ImageSize
-            };
-            draws[next] = new ShapeLayerDraw
-            {
-                Target = _layerTextures.Get(layer.Level),
-                Level = layer.Level,
-                Viewport = viewport,
-                Draws = CreateDraws(
-                    layerPipelines,
-                    ref layerValues,
-                    layer.Start + 1,
-                    layer.End,
-                    memoryCpu,
-                    memoryGpu)
-            };
-            next++;
+                passIndex++;
+                foreach (ref readonly var placed in level)
+                {
+                    ref readonly var layer = ref _layers[placed.Index];
+                    if (!layer.IsOnImage || !HasBlurStep(layer, step))
+                    {
+                        continue;
+                    }
+
+                    next[0] = CreateBlurDraw(
+                        layer,
+                        step,
+                        passIndex,
+                        memoryCpu,
+                        memoryGpu);
+                    next = next[1..];
+                }
+            }
         }
 
         return draws;
+    }
+
+    private readonly ShapeLayerDraw CreateLayerDraw(
+        in ShapeArguments values,
+        in ShapeLayer layer,
+        int passIndex,
+        MemoryAllocatorLinearCpu memoryCpu,
+        MemoryAllocatorLinearGpu memoryGpu)
+    {
+        var layerPipelines = _pipelines.AsSpan()[..^BlurPipelineCount][^PipelineCountWithClipped..];
+        var layerValues = CreateLayerValues(values, layer);
+        var viewport = new GpuViewport
+        {
+            Position = layer.PositionInTexture,
+            Size = layerValues.ImageSize
+        };
+        return new ShapeLayerDraw
+        {
+            Target = _layerTextures.Get(layer.Level),
+            PassIndex = passIndex,
+            Viewport = viewport,
+            Draws = CreateDraws(
+                layerPipelines,
+                ref layerValues,
+                layer.Start + 1,
+                layer.End,
+                memoryCpu,
+                memoryGpu)
+        };
     }
 
     private void LeaveOut(ref ShapeLayer layer, in Error reason)

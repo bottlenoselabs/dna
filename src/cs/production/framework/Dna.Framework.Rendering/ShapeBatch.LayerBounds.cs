@@ -12,6 +12,7 @@ public partial struct ShapeBatch
     private const float SmallestSlant = 0.01f;
     private const float SmallestArea = 1e-20f;
     private const float SmallestMiterReach = 1.41421356f;
+    private const float LargestDepthShareAcrossClip = 0.01f;
 
     private static ShapeBounds GetBoundsOnImage(
         in Shape shape,
@@ -50,7 +51,7 @@ public partial struct ShapeBatch
             var pastEdge = onImage + (right * outset.X) + (up * outset.Y);
             if (!(pastEdge.Z > SmallestDepth))
             {
-                return new ShapeBounds { Maximum = imageSize };
+                return ShapeBounds.Everything;
             }
 
             bounds = bounds
@@ -58,7 +59,7 @@ public partial struct ShapeBatch
                 .With(ToPixel(pastEdge, imageSize), 0);
         }
 
-        return behindCount is 0 or 4 ? bounds : new ShapeBounds { Maximum = imageSize };
+        return behindCount is 0 or 4 ? bounds : ShapeBounds.Everything;
     }
 
     private static Vector2 GetOutset(
@@ -103,6 +104,20 @@ public partial struct ShapeBatch
         return -RoundDownToEven(-value);
     }
 
+    private static ShapeBounds Clamp(
+        in ShapeBounds bounds,
+        Vector2 imageSize,
+        float marginPixels)
+    {
+        var margin = new Vector2(marginPixels);
+        var farthest = RoundUpToEven(imageSize) + margin;
+        return new ShapeBounds
+        {
+            Minimum = Vector2.Clamp(RoundDownToEven(bounds.Minimum), -margin, farthest),
+            Maximum = Vector2.Clamp(RoundUpToEven(bounds.Maximum), -margin, farthest)
+        };
+    }
+
     private static void GetReach(
         in Shape shape,
         out Vector2 minimum,
@@ -134,6 +149,69 @@ public partial struct ShapeBatch
         reachPixels = ((isWidthOnPlane ? 0 : halfWidth) + edgePixels) * miterReach;
     }
 
+    private static bool IsTilted(in ShapeClipArea area, in Matrix4x4 worldToClip)
+    {
+        var right = TransformToImage(area.Axes.Right, worldToClip);
+        var up = TransformToImage(area.Axes.Up, worldToClip);
+        var center = TransformToImage(area.Axes.Origin, worldToClip);
+        var depthAcross = (Math.Abs(right.Z) * area.HalfSize.X) + (Math.Abs(up.Z) * area.HalfSize.Y);
+        return !(depthAcross <= center.Z * LargestDepthShareAcrossClip);
+    }
+
+    private void SetBounds(
+        in Matrix4x4 worldToClip,
+        Vector2 imageSize,
+        bool areClips)
+    {
+        for (var index = _layers.Count - 1; index > 0; index--)
+        {
+            ref var layer = ref _layers[index];
+            if (layer.IsClip != areClips)
+            {
+                continue;
+            }
+
+            layer.Bounds = layer.IsDrawnDirectly || layer.IsLeftOut ? default : GetBoundsOnImage(layer, worldToClip, imageSize);
+        }
+    }
+
+    private readonly ShapeBounds GetClipBounds(
+        int clipIndex,
+        in Matrix4x4 worldToClip,
+        Vector2 imageSize)
+    {
+        var bounds = ShapeBounds.Everything;
+        for (var index = clipIndex; index != 0; index = _clips[index].OuterIndex)
+        {
+            ref readonly var area = ref _clips[index];
+            if (area.IsInverted || (area.LayerIndex == 0 && IsTilted(area, worldToClip)))
+            {
+                continue;
+            }
+
+            if (area.LayerIndex > 0)
+            {
+                bounds = bounds.Intersect(_layers[area.LayerIndex].Bounds);
+                continue;
+            }
+
+            var rectangle = new Shape
+            {
+                HalfSize = area.HalfSize,
+                Right = Vector2.UnitX,
+                EdgePixels = area.EdgePixels
+            };
+            var onImage = GetBoundsOnImage(
+                rectangle,
+                area.Axes,
+                worldToClip,
+                imageSize);
+            bounds = bounds.Intersect(onImage);
+        }
+
+        return bounds;
+    }
+
     private readonly ShapeBounds GetBoundsOnImage(
         in ShapeLayer layer,
         in Matrix4x4 worldToClip,
@@ -158,12 +236,11 @@ public partial struct ShapeBatch
             }
         }
 
-        var evenImageSize = RoundUpToEven(imageSize);
-        var clamped = new ShapeBounds
-        {
-            Minimum = Vector2.Clamp(RoundDownToEven(bounds.Minimum), Vector2.Zero, evenImageSize),
-            Maximum = Vector2.Clamp(RoundUpToEven(bounds.Maximum), Vector2.Zero, evenImageSize)
-        };
-        return clamped.Maximum.X > clamped.Minimum.X && clamped.Maximum.Y > clamped.Minimum.Y ? clamped : default;
+        var reach = GetBlurReach(layer);
+        var shrinkMargin = GetShrinkMargin(layer);
+        var clip = GetClipBounds(_shapes[layer.Start].Variant >>> ClipIndexShift, worldToClip, imageSize);
+        var drawn = Clamp(bounds.Intersect(clip.Grow(reach)), imageSize, layer.MarginPixels);
+        var blurred = Clamp(bounds.Grow(reach).Intersect(clip.Grow(shrinkMargin)), imageSize, layer.MarginPixels - reach + shrinkMargin);
+        return drawn.IsEmpty || blurred.IsEmpty ? default : drawn.With(blurred);
     }
 }

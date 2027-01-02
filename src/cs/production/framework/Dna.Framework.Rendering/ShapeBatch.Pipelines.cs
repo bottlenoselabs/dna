@@ -7,6 +7,7 @@ public partial struct ShapeBatch
 {
     private const int PipelineCount = (int)ShapePipeline.Layer + 1;
     private const int PipelineCountWithClipped = 2 * PipelineCount;
+    private const int BlurPipelineCount = 2;
 
     private static StringSpan GetVertexEntryPoint(ShapePipeline pipeline)
     {
@@ -77,7 +78,8 @@ public partial struct ShapeBatch
         var hasLayerPipelines = options.IsMultisampled && options.DepthCompare == GpuCompare.None;
         var countForShapes = hasLayerPipelines ? 2 * PipelineCountWithClipped : PipelineCountWithClipped;
         var count = isForUi ? 1 : countForShapes;
-        _pipelines = ArrayBounded.Create<GpuRenderPipeline>(Memory.Allocator, count);
+        var canHaveLayers = !isForUi && options.DepthCompare == GpuCompare.None;
+        _pipelines = ArrayBounded.Create<GpuRenderPipeline>(Memory.Allocator, count + (canHaveLayers ? BlurPipelineCount : 0));
         for (var index = 0; index < count; index++)
         {
             var pipeline = (ShapePipeline)(index % PipelineCount);
@@ -97,7 +99,7 @@ public partial struct ShapeBatch
             _ = _pipelines.Add(created.Value);
         }
 
-        return Result.Success;
+        return canHaveLayers ? CreateBlurPipelines(options.ColorFormat) : Result.Success;
     }
 
     private void DestroyPipelines()

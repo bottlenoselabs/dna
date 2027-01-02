@@ -18,6 +18,14 @@ public readonly partial struct ShapeBounds
         Maximum = new Vector2(float.MinValue)
     };
 
+    internal static ShapeBounds Everything => new()
+    {
+        Minimum = new Vector2(float.MinValue),
+        Maximum = new Vector2(float.MaxValue)
+    };
+
+    internal bool IsEmpty => !(Maximum.X > Minimum.X && Maximum.Y > Minimum.Y);
+
     public static ShapeBounds CreateRectangle(
         Vector2 center,
         Vector2 size,
@@ -263,6 +271,15 @@ public readonly partial struct ShapeBounds
         };
     }
 
+    internal ShapeBounds Intersect(in ShapeBounds other)
+    {
+        return new ShapeBounds
+        {
+            Minimum = Vector2.Max(Minimum, other.Minimum),
+            Maximum = Vector2.Min(Maximum, other.Maximum)
+        };
+    }
+
     internal ShapeBounds With(Vector2 center, float radius)
     {
         var reach = new Vector2(Math.Max(radius, 0));
@@ -270,6 +287,16 @@ public readonly partial struct ShapeBounds
         {
             Minimum = Vector2.Min(center - reach, Minimum),
             Maximum = Vector2.Max(center + reach, Maximum)
+        };
+    }
+
+    internal ShapeBounds Grow(float distance)
+    {
+        var reach = new Vector2(distance);
+        return new ShapeBounds
+        {
+            Minimum = Minimum - reach,
+            Maximum = Maximum + reach
         };
     }
 
@@ -309,11 +336,6 @@ public readonly partial struct ShapeBounds
 
     private ShapeBounds WithBlur(in ShapeOptions options)
     {
-        var reach = new Vector2(options.Blur > 0 ? options.Blur * DeviationsInBlur : 0);
-        return new ShapeBounds
-        {
-            Minimum = Minimum - reach,
-            Maximum = Maximum + reach
-        };
+        return Grow(options.Blur > 0 ? options.Blur * DeviationsInBlur : 0);
     }
 }

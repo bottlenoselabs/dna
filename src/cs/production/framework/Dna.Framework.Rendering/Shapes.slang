@@ -3252,9 +3252,23 @@ float2 getPositionInImage(float2 pixel)
     return float2(2 * share.x - 1, 1 - 2 * share.y);
 }
 
+float4 getBlurredLayerColor(Shape shape, float2 texel)
+{
+    float2 size = ceil(2 * shape.halfSize / shape.kindValues.w);
+    float2 inside = clamp(texel, 0.5, size - 0.5);
+    float2 coordinate = (shape.kindValues.xy + inside) / shape.cornerRadii.xy;
+    float4 drawn = shape.image.SampleLevel(drawing.sampling, coordinate, 0);
+    return float4(drawn.rgb / max(drawn.a, smallest), drawn.a * shape.kindValues.z);
+}
+
 float4 getLayerColor(Shape shape, float2 pixel)
 {
     float2 fromCorner = pixel - shape.center + shape.halfSize;
+    if (shape.kindValues.w > 0)
+    {
+        return dither(getBlurredLayerColor(shape, fromCorner / shape.kindValues.w), pixel);
+    }
+
     float4 drawn = shape.image.Load(int3(int2(floor(fromCorner + shape.kindValues.xy)), 0));
     return float4(drawn.rgb / max(drawn.a, smallest), drawn.a * shape.kindValues.z);
 }
