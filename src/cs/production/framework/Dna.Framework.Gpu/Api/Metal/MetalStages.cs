@@ -10,5 +10,4 @@ internal static class MetalStages
     public const nint Dispatch = 1 << 27;
     public const nint Blit = 1 << 28;
     public const nint ShadersAndCopies = Vertex | Fragment | Dispatch | Blit;
-    public const nint AfterDrawing = Fragment | Dispatch | Blit;
 }
