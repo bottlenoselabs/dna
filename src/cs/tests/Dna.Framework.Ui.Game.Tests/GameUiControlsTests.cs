@@ -78,7 +78,7 @@ public sealed class GameUiControlsTests : IDisposable
 
     [Theory]
     [InlineData(Key.Space, "Jump is now Space.")]
-    [InlineData(Key.Enter, "Jump is now Enter.")]
+    [InlineData(Key.Tab, "Jump is now Tab.")]
     [InlineData(Key.DownArrow, "Jump is now Down arrow.")]
     [InlineData(Key.D, "Jump is now D. Run is now W.")]
     public void GivenAWaitingRow_WhenAKeyIsPressed_ThenItIsTheActionsKey(Key key, string hint)
@@ -93,6 +93,18 @@ public sealed class GameUiControlsTests : IDisposable
         Assert.Equal(hint, GetHint());
         Assert.Equal(JumpRow, GameUi.Screen.FocusedRow);
         Assert.False(_isBack);
+    }
+
+    [Fact]
+    public void GivenAWaitingRow_WhenTheKeyThatPressesRowsIsPressed_ThenItIsTheActionsKey()
+    {
+        Focus(JumpRow);
+        PressKey(Key.Enter);
+
+        PressKey(Key.Enter);
+
+        Assert.True(GetControl(ControlAction.Jump, false).IsSameAs(new InputControl(Key.Enter)));
+        Assert.False(Ui.State.IsWaitingForControl);
     }
 
     [Fact]

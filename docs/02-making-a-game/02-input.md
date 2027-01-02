@@ -63,6 +63,7 @@ A `Key` is a place on the keyboard, named after what's there on a US keyboard.
 
 - **`W`, `A`, `S` and `D` are in the same place on every keyboard,** also on a French one, where they say Z, Q, S and D.
 - **Don't use keys to read text that the player types,** because the letters would be wrong on other keyboards. A [text field](10-ui.md#text-fields) reads it.
+- **`Input.KeyboardKind`** is `Mac` on a Mac, also in a browser, and `Windows` elsewhere. Use it to name a key, such as Option or Alt.
 
 | `Key` | On a Mac | On a PC |
 | --- | --- | --- |

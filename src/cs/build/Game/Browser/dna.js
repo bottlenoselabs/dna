@@ -430,6 +430,7 @@ function createWindow(canvas) {
         writeGamepad(address + i * gamepadSize, gamepads[i]);
       }
     },
+    isOnMac: () => navigator.platform.startsWith("Mac") ? 1 : 0,
     isWindowVisible: () => document.hidden ? 0 : 1,
     isWindowFocused: () => document.hasFocus() && document.activeElement === canvas ? 1 : 0,
   };
