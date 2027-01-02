@@ -393,7 +393,8 @@ commands.EndRenderPass();
 - **A glow is hidden with its sprite,** behind what's in front of it. A child doesn't get its parent's.
 - **The glow's `CreateFrameDrawer`** takes the part of the image that shows the world, such as `GpuViewport.Create(renderTarget)`.
 - **`Blur`** is called outside a render pass, after the world is drawn.
-- **What's drawn after `Draw`,** such as the Ui, doesn't glow.
+- **`Draw` also softens bright colors:** those up to 231 of 255 are shown as they are, and brighter ones are a little darker and paler. White is 247.
+- **What's drawn after `Draw`,** such as the Ui, doesn't glow and keeps its colors.
 - **Its images have one size,** as a renderer's depth target does, so a second view of another size has its own `GlowRenderer`.
 
 ## Collision
