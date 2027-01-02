@@ -233,6 +233,7 @@ public partial struct ShapeBatch
             count += _layers[placed.Index].IsOnImage ? 1 : 0;
         }
 
+        var layerPipelines = _pipelines.AsSpan()[^PipelineCountWithClipped..];
         var draws = memoryCpu.CreateArrayFrozen<ShapeLayerDraw>(count);
         var next = 0;
         foreach (ref readonly var placed in order.AsSpan())
@@ -255,6 +256,7 @@ public partial struct ShapeBatch
                 Level = layer.Level,
                 Viewport = viewport,
                 Draws = CreateDraws(
+                    layerPipelines,
                     ref layerValues,
                     layer.Start + 1,
                     layer.End,

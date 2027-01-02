@@ -7,6 +7,7 @@ internal sealed class SharedShapeBatch : IDisposable
 {
     private ShapeBatch _shapes;
     private ShapeBatch _srgbShapes;
+    private ShapeBatch _multisampledShapes;
 
     public static SharedShapeBatch Instance { get; } = new();
 
@@ -35,6 +36,10 @@ internal sealed class SharedShapeBatch : IDisposable
         {
             shared = ref _srgbShapes;
         }
+        else if (options.IsMultisampled)
+        {
+            shared = ref _multisampledShapes;
+        }
 
         if (!shared.IsAlive)
         {
@@ -51,6 +56,7 @@ internal sealed class SharedShapeBatch : IDisposable
     {
         _shapes.Destroy();
         _srgbShapes.Destroy();
+        _multisampledShapes.Destroy();
         Gpu.Shutdown();
     }
 

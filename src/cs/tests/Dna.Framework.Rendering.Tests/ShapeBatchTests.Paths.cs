@@ -724,11 +724,16 @@ public sealed partial class ShapeBatchTests
     }
 
     [Fact]
-    public void WhenABatchIsDestroyed_ThenItsPipelinesAreFreed()
+    public void GivenAMultisampledBatchWithDepth_WhenItIsDestroyed_ThenItsPipelinesAreFreed()
     {
         InitializeOrSkip(default);
         var countBefore = Gpu.RenderPipelines.Count;
-        var options = new ShapeBatchOptions { ColorFormat = GpuPixelFormat.Rgba8Unorm };
+        var options = new ShapeBatchOptions
+        {
+            ColorFormat = GpuPixelFormat.Rgba8Unorm,
+            IsMultisampled = true,
+            DepthCompare = GpuCompare.Greater
+        };
         var batch = ShapeBatch.Create(options).Value;
         var countWithBatch = Gpu.RenderPipelines.Count;
 
