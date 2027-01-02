@@ -132,6 +132,32 @@ internal static partial class MacOS
     public static safe partial int GetKeyboardLayoutType(short keyboardType);
 
     [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "TISCopyCurrentKeyboardLayoutInputSource")]
+    public static safe partial nint CopyKeyboardLayout();
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "TISGetInputSourceProperty")]
+    public static safe partial nint GetKeyboardLayoutProperty(nint layout, nint property);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.CoreFoundation, EntryPoint = "CFDataGetBytePtr")]
+    public static safe partial nint GetBytes(nint data);
+
+    [SupportedOSPlatform("macos")]
+    [LibraryImport(NativeLibraries.Carbon, EntryPoint = "UCKeyTranslate")]
+    public static unsafe partial int TranslateKey(
+        nint layoutData,
+        ushort code,
+        ushort action,
+        uint modifiers,
+        uint keyboardType,
+        uint options,
+        uint* deadKeys,
+        nuint mostCharacters,
+        nuint* characterCount,
+        char* characters);
+
+    [SupportedOSPlatform("macos")]
     [LibraryImport(NativeLibraries.System, EntryPoint = "_NSGetEnviron")]
     public static unsafe partial byte*** GetEnvironment();
 

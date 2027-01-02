@@ -175,4 +175,23 @@ internal static partial class User32
         char* text,
         char* title,
         uint options);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "GetKeyboardLayout")]
+    public static safe partial nint GetKeyboardLayout(uint threadId);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "MapVirtualKeyExW")]
+    public static safe partial uint ConvertKeyCode(
+        uint code,
+        uint conversion,
+        nint layout);
+
+    [LibraryImport(NativeLibraries.User32, EntryPoint = "ToUnicodeEx")]
+    public static unsafe partial int TranslateKey(
+        uint virtualKey,
+        uint scanCode,
+        byte* keyStates,
+        char* characters,
+        int mostCharacters,
+        uint options,
+        nint layout);
 }

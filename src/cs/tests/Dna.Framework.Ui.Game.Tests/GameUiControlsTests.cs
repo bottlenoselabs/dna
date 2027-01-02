@@ -96,6 +96,24 @@ public sealed class GameUiControlsTests : IDisposable
     }
 
     [Fact]
+    public void GivenAFrenchLayout_WhenAKeyIsChosen_ThenItIsNamedAfterWhatIsPrintedOnIt()
+    {
+        Assert.False(Input.Initialize().IsError);
+        var characters = new char[KeyCharacters.Count];
+        characters[(int)Key.Q] = 'a';
+        Input.SetKeyCharacters(characters);
+        Focus(JumpRow);
+        PressKey(Key.Enter);
+
+        PressKey(Key.Q);
+        Show();
+
+        Input.Shutdown();
+        Assert.True(GetControl(ControlAction.Jump, false).IsSameAs(new InputControl(Key.Q)));
+        Assert.Equal("Jump is now A.", GetHint());
+    }
+
+    [Fact]
     public void GivenAWaitingRow_WhenTheKeyThatPressesRowsIsPressed_ThenItIsTheActionsKey()
     {
         Focus(JumpRow);

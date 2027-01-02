@@ -390,6 +390,21 @@ public sealed class GameUiGamepadTests : IDisposable
         Assert.Equal(hints, string.Join(' ', shown));
     }
 
+    [Fact]
+    public void GivenAFrenchLayout_WhenTheTabsHintsAreShown_ThenTheyAreItsKeys()
+    {
+        Assert.False(Input.Initialize().IsError);
+        var characters = new char[KeyCharacters.Count];
+        characters[(int)Key.Q] = 'a';
+        characters[(int)Key.E] = 'e';
+        Input.SetKeyCharacters(characters);
+
+        string[] shown = [GetHint(GameUiAction.Previous), GetHint(GameUiAction.Next)];
+
+        Input.Shutdown();
+        Assert.Equal(["A", "E"], shown);
+    }
+
     private static string GetHint(GameUiAction action)
     {
         return Utf8Strings.ToString(GameUi.GetKeyText(action));

@@ -121,7 +121,8 @@ public static partial class Input
 
         _lock.Enter();
         _gamepads = ArrayFrozen.Create<GamepadState>(Memory.Allocator, MostGamepads);
-        var isCreated = _gamepads.IsAlive && _queue.Create(Memory.Allocator);
+        _keyCharacters = ArrayFrozen.Create<char>(Memory.Allocator, KeyCharacters.Count);
+        var isCreated = _gamepads.IsAlive && _keyCharacters.IsAlive && _queue.Create(Memory.Allocator);
         _lock.Exit();
         return isCreated ? Result.Success : new Error(ErrorCode.OutOfMemory, "There's no memory left for input events."u8);
     }
@@ -132,6 +133,8 @@ public static partial class Input
         _queue.Destroy();
         _gamepads.Destroy();
         _gamepads = default;
+        _keyCharacters.Destroy();
+        _keyCharacters = default;
         _wasFocused = false;
         _state = default;
         _isReplaying = false;

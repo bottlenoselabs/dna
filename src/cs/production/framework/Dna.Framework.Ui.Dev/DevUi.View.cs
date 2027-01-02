@@ -88,7 +88,7 @@ public static partial class DevUi
             "Back"u8);
         AddHint(
             ref position,
-            "`"u8,
+            Input.GetKeyName(Key.Grave),
             "L3+R3"u8,
             "Close"u8);
     }
