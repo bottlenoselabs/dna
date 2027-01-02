@@ -22,7 +22,7 @@ public sealed class GameUiMenusTests : IDisposable
 
     public void Dispose()
     {
-        var messages = LogMessages.Messages.ToArray();
+        var messages = LogMessages.Messages;
         File.IsPlayerDataKept = false;
         Multiplayer.IsInMatch = false;
         Multiplayer.IsRecordingOrReplaying = false;

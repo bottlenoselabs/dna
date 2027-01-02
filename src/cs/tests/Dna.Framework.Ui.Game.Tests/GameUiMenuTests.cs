@@ -297,6 +297,21 @@ public sealed class GameUiMenuTests : IDisposable
         Assert.Empty(LogMessages.Messages);
     }
 
+    [Theory]
+    [InlineData(Key.E, 0)]
+    [InlineData(Key.Q, 1)]
+    public void GivenTheLastTab_WhenAKeyChangesIt_ThenItGoesToTheFirstOrTheOneBefore(Key key, int tab)
+    {
+        InitializeOrSkip();
+        _tab = 2;
+        ShowTabs();
+
+        Assert.True(Down(key));
+        ShowTabs();
+
+        Assert.Equal(tab, _tab);
+    }
+
     [Fact]
     public void GivenTabs_WhenTwoTabsKeysArePressedInOneFrame_ThenTheLastOneCounts()
     {
@@ -670,7 +685,7 @@ public sealed class GameUiMenuTests : IDisposable
 
         var bars = GetFocusBars();
         Assert.Equal(2, bars.Length);
-        Assert.Equal(1, bars.Sum(), 0.004f);
+        Assert.Equal(1, bars[0] + bars[1], 0.004f);
         Assert.InRange(bars[1], 0.05f, 0.95f);
         ShowUntilFaded();
         Assert.Equal([1f], GetFocusBars());
