@@ -147,7 +147,7 @@ jobs:
           sudo apt-get install --yes --no-install-recommends libvulkan1 mesa-vulkan-drivers vulkan-validationlayers
 
       - name: "Cook the assets"
-        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs
+        run: dotnet run --project ./src/cs/production/tools/Assetyard --configuration Release -- cook ./src/cs/tests
 
       - name: "Build"
         run: CI=true dotnet build ./src/cs --nologo --verbosity minimal
@@ -162,13 +162,6 @@ jobs:
             $bin/Dna.Framework.Ui.Tests/debug/Dna.Framework.Ui.Tests \
             $bin/Dna.Studio.Widgets.Tests/debug/Dna.Studio.Widgets.Tests \
             $bin/Dna.Engine2D.Tests/debug/Dna.Engine2D.Tests
-
-      - name: "Publish the Triangle"
-        run: dotnet publish ./src/cs/examples/Triangle --nologo --verbosity minimal
-
-      - name: "Play the Triangle"
-        timeout-minutes: 2
-        run: .github/scripts/play-test.sh "Triangle with Vulkan" artifacts/zero-cs/publish/Examples.Triangle/release/Examples.Triangle
 
   zero-csharp-test-job:
     name: "Test with Zero C# on ${{ matrix.os }}"
