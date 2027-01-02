@@ -23,6 +23,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     private GpuTimeline _completion;
     private GpuCommandPool _commandPool;
     private GpuTexture _color;
+    private GpuTexture _multisampledColor;
     private GpuTexture _depth;
     private ShapeBatch _shapes;
     private bool _isBatchShared;
@@ -48,6 +49,7 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
 
         _stack.Destroy();
         _depth.Destroy();
+        _multisampledColor.Destroy();
         _color.Destroy();
         _commandPool.Destroy();
         _completion.Destroy();
@@ -793,10 +795,12 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
         _commandPool = Gpu.CreateCommandPool().Value;
         var format = options.ColorFormat == GpuPixelFormat.Rgba8Srgb ? GpuPixelFormat.Rgba8Srgb : GpuPixelFormat.Rgba8Unorm;
         _color = Gpu.CreateRenderTexture(Size, Size, format).Value;
-        _depth = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Depth32Float).Value;
+        _multisampledColor = options.IsMultisampled ? Gpu.CreateRenderTexture(Size, Size, format, isMultisampled: true).Value : default;
+        _depth = Gpu.CreateRenderTexture(Size, Size, GpuPixelFormat.Depth32Float, options.IsMultisampled).Value;
         var batchOptions = new ShapeBatchOptions
         {
             ColorFormat = format,
+            IsMultisampled = options.IsMultisampled,
             DepthCompare = options.DepthCompare,
             MaximumShapeCount = options.MaximumShapeCount,
             MaximumPlaneCount = options.MaximumPlaneCount,
@@ -870,8 +874,9 @@ public sealed partial class ShapeBatchTests : IClassFixture<SharedShapeBatch>, I
     {
         var renderPass = new GpuRenderPass
         {
-            ColorTarget = _color,
+            ColorTarget = _multisampledColor.IsAlive ? _multisampledColor : _color,
             ClearColor = new Color(255, 255, 255),
+            ResolveTarget = _multisampledColor.IsAlive ? _color : default,
             DepthTarget = _depth,
             ClearDepth = ClearDepth
         };

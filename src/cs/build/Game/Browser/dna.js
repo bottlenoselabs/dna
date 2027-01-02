@@ -5,8 +5,11 @@ const argumentsBindingSize = 4096;
 const copyRowAlignment = 256;
 const textureCount = 15;
 const samplerCount = 4;
-const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb", "rgba16float"];
 const depthFormat = "depth32float";
+const textureFormats = [undefined, "bgra8unorm-srgb", "rgba8unorm", "rgba8unorm-srgb", "rgba16float", depthFormat];
+const multisampledSampleCount = 4;
+const canvasFormat = "bgra8unorm";
+const canvasViewFormat = "bgra8unorm-srgb";
 const compares = ["always", "less", "less-equal", "equal", "greater", "greater-equal"];
 const alphaBlend = {
   color: { srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha" },
@@ -443,7 +446,7 @@ function createGpu(canvas) {
   const timelines = createTable();
   const textures = createTable();
   const samplers = createTable();
-  const depthTargets = createTable();
+  const attachments = createTable();
   let device;
   let context;
   let heaps;
@@ -455,6 +458,14 @@ function createGpu(canvas) {
   let emptyTexture;
   let emptySampler;
 
+  const createTexture = (width, height, format, usage, sampleCount) => {
+    const viewFormat = textureFormats[format];
+    const textureFormat = viewFormat === canvasViewFormat ? canvasFormat : viewFormat;
+    return device.createTexture({ size: [width, height], format: textureFormat, viewFormats: [viewFormat], usage, sampleCount });
+  };
+
+  const createView = texture => texture.createView({ format: texture.format === canvasFormat ? canvasViewFormat : texture.format });
+
   const getBindGroup = pool => {
     const depthTarget = keptDepthTarget === pool.depthTarget ? 0 : keptDepthTarget;
     const key = `${pool.colorTarget} ${depthTarget}`;
@@ -465,9 +476,9 @@ function createGpu(canvas) {
         { binding: 1, resource: { buffer: heaps, size: argumentsBindingSize } },
       ];
       for (let id = 1; id <= textureCount; id++) {
-        entries.push({ binding: entries.length, resource: ((id !== pool.colorTarget && textures.get(id)) || emptyTexture).createView() });
+        entries.push({ binding: entries.length, resource: createView((id !== pool.colorTarget && textures.get(id)) || emptyTexture) });
       }
-      entries.push({ binding: entries.length, resource: (depthTargets.get(depthTarget) ?? emptyTexture).createView() });
+      entries.push({ binding: entries.length, resource: createView(attachments.get(depthTarget) ?? emptyTexture) });
       for (let id = 1; id <= samplerCount; id++) {
         entries.push({ binding: entries.length, resource: samplers.get(id) ?? emptySampler });
       }
@@ -492,7 +503,7 @@ function createGpu(canvas) {
         }
       });
       context = canvas.getContext("webgpu");
-      context.configure({ device, format: "bgra8unorm", viewFormats: ["bgra8unorm-srgb"], alphaMode: "opaque" });
+      context.configure({ device, format: canvasFormat, viewFormats: [canvasViewFormat], alphaMode: "opaque" });
       const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
       const entries = [
         { binding: 0, visibility, buffer: { type: "read-only-storage" } },
@@ -556,24 +567,24 @@ function createGpu(canvas) {
       }
       const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | (isRenderTarget ? GPUTextureUsage.RENDER_ATTACHMENT : 0);
       bindGroups.clear();
-      return textures.add(device.createTexture({ size: [width, height], format: textureFormats[format], usage }));
+      return textures.add(createTexture(width, height, format, usage, 1));
     },
     destroyTexture(texture) {
       textures.get(texture).destroy();
       textures.remove(texture);
       bindGroups.clear();
     },
-    createDepthTarget(width, height) {
+    createAttachment(width, height, format, isMultisampled) {
       if (Math.max(width, height) > device.limits.maxTextureDimension2D) {
         return 0;
       }
-      const usage = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT;
-      return depthTargets.add(device.createTexture({ size: [width, height], format: depthFormat, usage }));
+      const usage = GPUTextureUsage.RENDER_ATTACHMENT | (isMultisampled ? 0 : GPUTextureUsage.TEXTURE_BINDING);
+      return attachments.add(createTexture(width, height, format, usage, isMultisampled ? multisampledSampleCount : 1));
     },
-    destroyDepthTarget(depthTarget) {
-      depthTargets.get(depthTarget).destroy();
-      depthTargets.remove(depthTarget);
-      keptDepthTarget = keptDepthTarget === depthTarget ? 0 : keptDepthTarget;
+    destroyAttachment(attachment) {
+      attachments.get(attachment).destroy();
+      attachments.remove(attachment);
+      keptDepthTarget = keptDepthTarget === attachment ? 0 : keptDepthTarget;
       bindGroups.clear();
     },
     createSampler(filter, wrap) {
@@ -585,13 +596,14 @@ function createGpu(canvas) {
       samplers.remove(sampler);
       bindGroups.clear();
     },
-    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, colorFormat, blend, cull, hasDepthTarget, depthCompare, isDepthWritten) {
+    async createRenderPipeline(shader, shaderLength, vertex, vertexLength, fragment, fragmentLength, colorFormat, isMultisampled, blend, cull, hasDepthTarget, depthCompare, isDepthWritten) {
       const module = device.createShaderModule({ code: textAt(shader, shaderLength) });
       const options = {
         layout: pipelineLayout,
         vertex: { module, entryPoint: textAt(vertex, vertexLength) },
         fragment: { module, entryPoint: textAt(fragment, fragmentLength), targets: [{ format: textureFormats[colorFormat], blend: blends[blend] }] },
         primitive: { cullMode: culls[cull], frontFace: "ccw" },
+        multisample: { count: isMultisampled ? multisampledSampleCount : 1 },
       };
       if (hasDepthTarget) {
         options.depthStencil = { format: depthFormat, depthCompare: compares[depthCompare], depthWriteEnabled: isDepthWritten !== 0 };
@@ -622,21 +634,26 @@ function createGpu(canvas) {
         encoder.copyBufferToTexture({ buffer: heaps, offset, bytesPerRow }, { texture, origin: [0, y] }, [width, rowCount]);
       }
     },
-    beginRenderPass(commands, colorTarget, r, g, b, a, depthTarget, clearDepth, isDepthKept) {
+    beginRenderPass(commands, colorTarget, multisampledTarget, r, g, b, a, depthTarget, clearDepth, isDepthKept) {
       const pool = commandPools.get(commands);
       pool.colorTarget = colorTarget;
       pool.depthTarget = depthTarget;
       const colorAttachment = {
-        view: textures.get(colorTarget)?.createView() ?? context.getCurrentTexture().createView({ format: "bgra8unorm-srgb" }),
+        view: createView(textures.get(colorTarget) ?? context.getCurrentTexture()),
         clearValue: { r, g, b, a },
         loadOp: "clear",
         storeOp: "store",
       };
+      if (multisampledTarget) {
+        colorAttachment.resolveTarget = colorAttachment.view;
+        colorAttachment.view = createView(attachments.get(multisampledTarget));
+        colorAttachment.storeOp = "discard";
+      }
       const renderPass = { colorAttachments: [colorAttachment] };
       if (depthTarget) {
         keptDepthTarget = isDepthKept ? depthTarget : keptDepthTarget;
         renderPass.depthStencilAttachment = {
-          view: depthTargets.get(depthTarget).createView(),
+          view: createView(attachments.get(depthTarget)),
           depthClearValue: clearDepth,
           depthLoadOp: "clear",
           depthStoreOp: isDepthKept ? "store" : "discard",

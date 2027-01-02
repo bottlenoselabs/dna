@@ -55,6 +55,12 @@ internal static class MetalSelectors
 
     public static readonly nint SetStorageMode = ObjectiveC.Selector("setStorageMode:"u8);
 
+    public static readonly nint SetTextureType = ObjectiveC.Selector("setTextureType:"u8);
+
+    public static readonly nint SetSampleCount = ObjectiveC.Selector("setSampleCount:"u8);
+
+    public static readonly nint SetRasterSampleCount = ObjectiveC.Selector("setRasterSampleCount:"u8);
+
     public static readonly nint NewTextureWithDescriptorIOSurfacePlane = ObjectiveC.Selector("newTextureWithDescriptor:iosurface:plane:"u8);
 
     public static readonly nint NewTextureWithDescriptor = ObjectiveC.Selector("newTextureWithDescriptor:"u8);
@@ -112,6 +118,8 @@ internal static class MetalSelectors
     public static readonly nint RenderCommandEncoderWithDescriptor = ObjectiveC.Selector("renderCommandEncoderWithDescriptor:"u8);
 
     public static readonly nint SetTexture = ObjectiveC.Selector("setTexture:"u8);
+
+    public static readonly nint SetResolveTexture = ObjectiveC.Selector("setResolveTexture:"u8);
 
     public static readonly nint SetLoadAction = ObjectiveC.Selector("setLoadAction:"u8);
 

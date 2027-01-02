@@ -28,6 +28,8 @@ public readonly struct GpuTexture
 
     public GpuPixelFormat Format => State.Format;
 
+    public bool IsMultisampled => State.IsMultisampled;
+
     internal bool IsNone => _handle.IsNone;
 
     internal ref GpuTextureState State
@@ -100,6 +102,12 @@ public readonly struct GpuTexture
         if (state.Format == GpuPixelFormat.Rgba16Float)
         {
             Checks.Fail("ReadPixels doesn't work with GpuPixelFormat.Rgba16Float: draw the texture to one with 8 bits a color, and read that."u8);
+            return;
+        }
+
+        if (state.IsMultisampled)
+        {
+            Checks.Fail("ReadPixels doesn't work with a multisampled texture: read the ResolveTarget."u8);
             return;
         }
 

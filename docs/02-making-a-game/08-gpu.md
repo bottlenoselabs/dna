@@ -185,6 +185,29 @@ var renderPass = new GpuRenderPass
 - **A later render pass can read a kept depth.** Give the depth texture's `GpuId` to its shader, as a `Texture2D<float>.Handle`, and read it with `Load`. Keeping the depth costs memory bandwidth, so keep it only when a shader reads it.
 - **A pipeline** without `DepthCompare` and `IsDepthWritten` draws over everything, such as for a menu. For things you can see through, set `DepthCompare` but not `IsDepthWritten`, and [blend](#blending) them.
 
+## Smooth edges
+
+The edges of triangles are jagged. A multisampled render texture has 4 samples in each pixel, so they're smooth, which is known as 4× MSAA:
+
+```csharp
+var color = Gpu.CreateRenderTexture(width, height, GpuPixelFormat.Bgra8Srgb, isMultisampled: true).Value;
+var depth = Gpu.CreateRenderTexture(width, height, GpuPixelFormat.Depth32Float, isMultisampled: true).Value;
+
+var renderPass = new GpuRenderPass
+{
+    ColorTarget = color,
+    ClearColor = clearColor,
+    ResolveTarget = renderTarget,
+    DepthTarget = depth
+};
+```
+
+- **The `ResolveTarget`** gets the image when the render pass ends: the average of each pixel's samples. It has the `ColorTarget`'s size and format, and can be the window's render target.
+- **Everything in the render pass** has to be multisampled: the `DepthTarget`, and each pipeline, with `IsMultisampled` in its options. A [`ShapeBatch`](#shapes) and [the `Ui`](10-ui.md) have that option too.
+- **A multisampled texture is only drawn to.** Shaders can't read it, its depth can't be kept, and one of each is enough for all frames.
+- **Only edges of triangles get smooth,** not what a fragment shader cuts out with `discard`.
+- **It takes 4 times the memory,** except on a Mac, where it takes none.
+
 ## Blending
 
 A pipeline replaces the colors that are in the render target. With `Blend` in its options, it mixes its colors with them:
@@ -412,7 +435,7 @@ A game uses its platform's graphics API, or `None` when it's started with `--no-
 - **`WebGpu`** is for a browser (`-p:ZeroTarget=wasm`). A shader's arguments have to start at a multiple of 256 bytes.
   - It has no mipmaps, indexed draws or compute yet. A render texture is `Bgra8Srgb`, `Rgba16Float` or `Depth32Float`.
   - A shader can read one depth texture: the last one that was kept with `IsDepthKept`.
-  - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
+  - There can be 15 textures and 4 samplers at once, and render textures count too, except for depth and multisampled ones. A shader can only `Sample` and `SampleLevel` a `Texture2D<float4>.Handle`, and `Load` a `Texture2D<float>.Handle`.
 - **`None`** is a game without a GPU, for tests, CI and AI tools. Everything works and is checked as with a GPU, but nothing is drawn or computed. `ReadPixels` gives zeros, and a window stays empty.
 
 A build for [another platform](../01-start-here/01-getting-started.md#start-a-game) goes to a folder of its own, such as `artifacts/zero-cs/linux-x64`.

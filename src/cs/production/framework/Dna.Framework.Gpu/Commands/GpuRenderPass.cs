@@ -11,6 +11,8 @@ public readonly struct GpuRenderPass
 
     public Color ClearColor { get; init; }
 
+    public GpuTexture ResolveTarget { get; init; }
+
     public GpuTexture DepthTarget { get; init; }
 
     public float ClearDepth { get; init; }

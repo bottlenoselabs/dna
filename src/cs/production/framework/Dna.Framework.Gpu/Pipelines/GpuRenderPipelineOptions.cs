@@ -14,6 +14,8 @@ public readonly ref struct GpuRenderPipelineOptions
 
     public GpuPixelFormat ColorFormat { get; init; }
 
+    public bool IsMultisampled { get; init; }
+
     public GpuCompare DepthCompare { get; init; }
 
     public bool IsDepthWritten { get; init; }

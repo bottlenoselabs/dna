@@ -36,6 +36,7 @@ internal static class GpuShaderReloads
         {
             RenderPipeline = handle,
             ColorFormat = options.ColorFormat,
+            IsMultisampled = options.IsMultisampled,
             DepthCompare = options.DepthCompare,
             IsDepthWritten = options.IsDepthWritten,
             Blend = options.Blend,
@@ -177,6 +178,7 @@ internal static class GpuShaderReloads
             VertexEntryPoint = reload.FirstEntryPoint,
             FragmentEntryPoint = reload.SecondEntryPoint,
             ColorFormat = reload.ColorFormat,
+            IsMultisampled = reload.IsMultisampled,
             DepthCompare = reload.DepthCompare,
             IsDepthWritten = reload.IsDepthWritten,
             Blend = reload.Blend,

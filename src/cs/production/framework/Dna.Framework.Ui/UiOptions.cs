@@ -6,6 +6,8 @@ namespace bottlenoselabs.Dna.Framework;
 [PublicAPI]
 public readonly struct UiOptions
 {
+    public bool IsMultisampled { get; init; }
+
     public int MaximumQuadCount { get; init; }
 
     public int MaximumStateCount { get; init; }

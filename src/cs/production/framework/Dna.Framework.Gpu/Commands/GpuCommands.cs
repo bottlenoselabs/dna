@@ -33,7 +33,10 @@ public readonly struct GpuCommands
     {
         ref var state = ref State;
         state.ColorFormat = renderPass.ColorTarget.IsNone ? GpuPixelFormat.None : renderPass.ColorTarget.Format;
-        state.HasDepth = !renderPass.DepthTarget.IsNone;
+        state.IsMultisampled = state.HasColor && renderPass.ColorTarget.IsMultisampled;
+        state.HasResolveTarget = CheckResolveTarget(renderPass, state.IsMultisampled);
+        state.HasDepth = !renderPass.DepthTarget.IsNone && CheckDepthSamples(renderPass.DepthTarget, state.IsMultisampled);
+        state.IsDepthKept = renderPass.IsDepthKept && !state.IsMultisampled;
         state.ClearDepth = renderPass.ClearDepth;
         state.IsSkippingDraws = false;
         if (state.HasDepth)
@@ -69,7 +72,7 @@ public readonly struct GpuCommands
         ref var state = ref State;
         ref var pipelineState = ref pipeline.State;
         var usesDepth = pipelineState.UsesDepth;
-        state.IsSkippingDraws = !CheckColor(pipelineState.ColorFormat, state.ColorFormat);
+        state.IsSkippingDraws = !CheckColor(pipelineState.ColorFormat, state.ColorFormat) || !CheckSamples(pipelineState.IsMultisampled, state.IsMultisampled);
         if (state.IsSkippingDraws)
         {
             return;
@@ -176,6 +179,12 @@ public readonly struct GpuCommands
             return;
         }
 
+        if (texture.IsMultisampled)
+        {
+            Checks.Fail("CopyToTexture doesn't work with a multisampled texture: only draw to one."u8);
+            return;
+        }
+
         var length = (long)texture.Width * GpuTexture.BytesPerPixel * texture.Height;
         if (offset < 0 || offset > heap.Size - length || offset % GpuTexture.BytesPerPixel != 0)
         {
@@ -259,6 +268,58 @@ public readonly struct GpuCommands
         {
             Checks.Fail("A DepthTarget has to be as large as the ColorTarget: it's {0} by {1}, not {2} by {3}."u8, depth.Width, depth.Height, color.Width, color.Height);
         }
+        else if (depth.IsMultisampled && renderPass.IsDepthKept)
+        {
+            Checks.Fail("A multisampled DepthTarget can't be kept: leave out IsDepthKept."u8);
+        }
+    }
+
+    private static bool CheckDepthSamples(GpuTexture depth, bool isMultisampled)
+    {
+        if (depth.IsMultisampled == isMultisampled)
+        {
+            return true;
+        }
+
+        Checks.Fail(isMultisampled
+            ? "A multisampled ColorTarget needs a multisampled DepthTarget, so this render pass has no depth."u8
+            : "A multisampled DepthTarget needs a multisampled ColorTarget, so this render pass has no depth."u8);
+        return false;
+    }
+
+    private static bool CheckResolveTarget(in GpuRenderPass renderPass, bool isMultisampled)
+    {
+        var color = renderPass.ColorTarget;
+        var resolve = renderPass.ResolveTarget;
+        if (!isMultisampled)
+        {
+            if (!resolve.IsNone)
+            {
+                Checks.Fail("A ResolveTarget is only for a multisampled ColorTarget, so nothing is drawn to it."u8);
+            }
+
+            return false;
+        }
+
+        if (resolve.IsNone)
+        {
+            Checks.Fail("A multisampled ColorTarget needs a ResolveTarget, or what's drawn is gone when the render pass ends."u8);
+            return false;
+        }
+
+        if (resolve.IsMultisampled || resolve.Format != color.Format)
+        {
+            Checks.Fail("A ResolveTarget has to have the ColorTarget's format and can't be multisampled, so nothing is drawn to it."u8);
+            return false;
+        }
+
+        if (resolve.Width != color.Width || resolve.Height != color.Height)
+        {
+            Checks.Fail("A ResolveTarget has to be as large as the ColorTarget, so nothing is drawn to it: it's {0} by {1}, not {2} by {3}."u8, resolve.Width, resolve.Height, color.Width, color.Height);
+            return false;
+        }
+
+        return true;
     }
 
     private bool IsOutsideRenderPass()
@@ -284,6 +345,19 @@ public readonly struct GpuCommands
             : pipelineFormat == GpuPixelFormat.None
                 ? "A pipeline without a ColorFormat was bound in a render pass with a ColorTarget, so its draws are skipped."u8
                 : "A pipeline was bound in a render pass whose ColorTarget has another format than its ColorFormat, so its draws are skipped."u8);
+        return false;
+    }
+
+    private static bool CheckSamples(bool isPipelineMultisampled, bool isRenderPassMultisampled)
+    {
+        if (isPipelineMultisampled == isRenderPassMultisampled)
+        {
+            return true;
+        }
+
+        Checks.Fail(isRenderPassMultisampled
+            ? "A pipeline without IsMultisampled was bound in a render pass with a multisampled ColorTarget, so its draws are skipped."u8
+            : "A pipeline with IsMultisampled was bound in a render pass without a multisampled ColorTarget, so its draws are skipped."u8);
         return false;
     }
 

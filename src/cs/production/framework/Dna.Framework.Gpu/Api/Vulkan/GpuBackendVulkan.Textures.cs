@@ -47,6 +47,11 @@ internal static partial class GpuBackendVulkan
             usage |= ColorTargetUsage;
         }
 
+        if (options.IsMultisampled)
+        {
+            usage = isDepth ? DepthTargetUsage : ColorTargetUsage;
+        }
+
         if (options.IsWrittenByShaders)
         {
             usage |= StorageImageUsage;
@@ -62,8 +67,8 @@ internal static partial class GpuBackendVulkan
 
         state.View = CreateView(state.Image, format, aspect, (uint)mipmapCount);
         state.WritableView = options.IsWrittenByShaders ? CreateView(state.Image, format, aspect, 1) : 0;
-        var slot = _textureSlots.Take();
-        if (state.View == 0 || (options.IsWrittenByShaders && state.WritableView == 0) || slot == 0)
+        var slot = options.IsMultisampled ? 0 : _textureSlots.Take();
+        if (state.View == 0 || (options.IsWrittenByShaders && state.WritableView == 0) || (slot == 0 && !options.IsMultisampled))
         {
             _textureSlots.Give(slot);
             DestroyTexture(state);
@@ -72,7 +77,10 @@ internal static partial class GpuBackendVulkan
 
         state.MipmapCount = mipmapCount;
         state.GpuId = slot;
-        WriteTextureDescriptor(TextureBinding, TextureDescriptor, slot, state.View);
+        if (slot != 0)
+        {
+            WriteTextureDescriptor(TextureBinding, TextureDescriptor, slot, state.View);
+        }
 
         if (state.WritableView != 0)
         {
@@ -209,7 +217,7 @@ internal static partial class GpuBackendVulkan
             Extent = ToExtent(options.Width, options.Height),
             MipLevels = (uint)mipmapCount,
             ArrayLayers = 1,
-            Samples = OneSample,
+            Samples = options.IsMultisampled ? FourSamples : OneSample,
             Usage = usage,
             InitialLayout = UndefinedLayout
         };

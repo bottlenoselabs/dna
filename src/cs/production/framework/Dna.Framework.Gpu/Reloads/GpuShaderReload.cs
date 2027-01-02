@@ -15,6 +15,7 @@ internal struct GpuShaderReload
     public int FirstEntryPointLength;
     public ulong Hash;
     public GpuPixelFormat ColorFormat;
+    public bool IsMultisampled;
     public GpuCompare DepthCompare;
     public bool IsDepthWritten;
     public GpuBlend Blend;

@@ -12,6 +12,7 @@ internal static partial class GpuBackendVulkan
     private const uint LoadClear = 1;
     private const uint StoreStore = 0;
     private const uint StoreDontCare = 1;
+    private const uint ResolveAverage = 2;
     private const uint IndexUInt16 = 0;
     private const uint IndexUInt32 = 1;
     private const uint SubmitOnce = 1;
@@ -93,8 +94,11 @@ internal static partial class GpuBackendVulkan
             Type = VkStructureType.RenderingAttachmentInfo,
             ImageView = state.HasColor ? size.View : 0,
             ImageLayout = GeneralLayout,
+            ResolveMode = state.HasResolveTarget ? ResolveAverage : 0,
+            ResolveImageView = state.HasResolveTarget ? renderPass.ResolveTarget.State.View : 0,
+            ResolveImageLayout = state.HasResolveTarget ? GeneralLayout : UndefinedLayout,
             LoadOp = LoadClear,
-            StoreOp = StoreStore,
+            StoreOp = state.IsMultisampled ? StoreDontCare : StoreStore,
             ClearValue = clearColor
         };
         var depthAttachment = new VkRenderingAttachmentInfo
@@ -103,7 +107,7 @@ internal static partial class GpuBackendVulkan
             ImageView = state.HasDepth ? renderPass.DepthTarget.State.View : 0,
             ImageLayout = GeneralLayout,
             LoadOp = LoadClear,
-            StoreOp = renderPass.IsDepthKept ? StoreStore : StoreDontCare,
+            StoreOp = state.IsDepthKept ? StoreStore : StoreDontCare,
             ClearValue = new VkClearValue { RedOrDepth = renderPass.ClearDepth }
         };
         var area = new VkRect2D

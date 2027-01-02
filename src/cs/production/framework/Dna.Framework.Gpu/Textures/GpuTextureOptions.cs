@@ -15,4 +15,6 @@ public readonly struct GpuTextureOptions
     public bool HasMipmaps { get; init; }
 
     public bool IsWrittenByShaders { get; init; }
+
+    internal bool IsMultisampled { get; init; }
 }

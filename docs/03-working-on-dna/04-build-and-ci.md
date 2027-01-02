@@ -72,9 +72,9 @@ dotnet src/cs/scripts/TestBeforePush.cs
 - **It runs everything in [TEST-1](02-handbook.md#testing),** with Metal and without a GPU, and cooks the assets first.
 - **It plays and stops every game.**
 - **It builds every game for Windows, and the tests for Windows and Linux,** with Zero C#, but can't run them.
-- **`--browser`** also plays the Triangle and arenaOS in Chrome, with Docker running. CI does this on Linux, so use it when you change what only a browser runs.
+- **`--browser`** also plays the Triangle, arenaOS and planetOS in Chrome, with Docker running. CI plays the first two on Linux, so use it when you change what only a browser runs.
 - **`--safari`** does what `--browser` does, and plays them in Safari too. In Safari's settings, first turn on "Show features for web developers" under Advanced, and "Allow remote automation and external agents" under Developer.
-- **Don't use Safari until `--safari` has played both games in it.** Quit it before. The script opens it, a click in it interrupts the test, and it's closed after.
+- **Don't use Safari until `--safari` has played all three in it.** Quit it before. The script opens it, a click in it interrupts the test, and it's closed after.
 - **It says what passed and how long it took.** When something fails, it shows the end of its log, and where the log is.
 - **A new game** is added to `games` in the script.
 

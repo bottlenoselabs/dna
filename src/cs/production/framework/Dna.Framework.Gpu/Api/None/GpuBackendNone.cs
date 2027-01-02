@@ -78,7 +78,7 @@ internal static class GpuBackendNone
     {
         var largestSide = (uint)Math.Max(options.Width, options.Height);
         state.MipmapCount = options.HasMipmaps ? BitOperations.Log2(largestSide) + 1 : 1;
-        state.GpuId = Interlocked.Increment(ref _lastTextureId);
+        state.GpuId = options.IsMultisampled ? 0 : Interlocked.Increment(ref _lastTextureId);
         return Result.Success;
     }
 

@@ -8,6 +8,8 @@ public readonly struct ShapeBatchOptions
 {
     public GpuPixelFormat ColorFormat { get; init; }
 
+    public bool IsMultisampled { get; init; }
+
     public GpuCompare DepthCompare { get; init; }
 
     public int MaximumShapeCount { get; init; }

@@ -25,19 +25,19 @@ internal static partial class GpuBackendWeb
         bool isRenderTarget,
         ref GpuTextureState state)
     {
-        if (options.Format == GpuPixelFormat.Depth32Float)
-        {
-            return CreateDepthTarget(options, ref state);
-        }
-
         if (options.IsWrittenByShaders)
         {
             return new Error(ErrorCode.NotSupported, "With WebGPU, DNA can only copy and draw to textures yet, not compute to them."u8);
         }
 
-        if (isRenderTarget && options.Format is not (GpuPixelFormat.Bgra8Srgb or GpuPixelFormat.Rgba16Float))
+        if (isRenderTarget && options.Format is not (GpuPixelFormat.Bgra8Srgb or GpuPixelFormat.Rgba16Float or GpuPixelFormat.Depth32Float))
         {
             return new Error(ErrorCode.NotSupported, "With WebGPU, a texture to draw to can only be Bgra8Srgb, Rgba16Float or Depth32Float yet."u8);
+        }
+
+        if (options.IsMultisampled || options.Format == GpuPixelFormat.Depth32Float)
+        {
+            return CreateAttachment(options, ref state);
         }
 
         if (_textureCount == MaximumTextureCount)
@@ -63,9 +63,9 @@ internal static partial class GpuBackendWeb
 
     public static void DestroyTexture(in GpuTextureState state)
     {
-        if (state.DepthTarget != 0)
+        if (state.Attachment != 0)
         {
-            WebGpu.DestroyDepthTarget(state.DepthTarget);
+            WebGpu.DestroyAttachment(state.Attachment);
             return;
         }
 
@@ -106,12 +106,16 @@ internal static partial class GpuBackendWeb
         WebGpu.CopyToTexture(state.Commands, (uint)(heap.GpuAddress + (ulong)offset), (int)texture.GpuId);
     }
 
-    private static Result CreateDepthTarget(in GpuTextureOptions options, ref GpuTextureState state)
+    private static Result CreateAttachment(in GpuTextureOptions options, ref GpuTextureState state)
     {
-        state.DepthTarget = WebGpu.CreateDepthTarget(options.Width, options.Height);
-        state.GpuId = (ulong)state.DepthTarget;
+        state.Attachment = WebGpu.CreateAttachment(
+            options.Width,
+            options.Height,
+            (int)options.Format,
+            options.IsMultisampled ? 1 : 0);
+        state.GpuId = options.IsMultisampled ? 0 : (ulong)state.Attachment;
         state.MipmapCount = 1;
-        return state.DepthTarget == 0 ? CreateTooLargeError(options) : Result.Success;
+        return state.Attachment == 0 ? CreateTooLargeError(options) : Result.Success;
     }
 
     private static Error CreateTooLargeError(in GpuTextureOptions options)
