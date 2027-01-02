@@ -6,8 +6,6 @@ The lowest [level](01-getting-started.md#framework-and-engine) comes first, beca
 
 ## Now
 
-**Players choose their own keys,** mouse buttons and gamepad buttons, in arenaOS first ([#409](https://github.com/bottlenoselabs/dna/issues/409)).
-
 **[DNA Studio](../02-making-a-game/18-studio.md),** an app next to the game where AI helps to make it: sounds first, then hot reload, performance and memory, the map editor, the game's code and music.
 
 The games that use them:
