@@ -19,8 +19,12 @@ public sealed class GlowRendererTests : IDisposable
     private const uint White = 0xFFFFFFFF;
     private const uint Gray = 0xFF606060;
     private const uint Red = 0xFF0000FF;
+    private const uint Green = 0xFF00FF00;
+    private const uint Blue = 0xFFFF0000;
     private const uint HalfWhite = 0x80FFFFFF;
     private const uint HalfBlack = 0x7F000000;
+    private const uint BrightestExact = 0xFF66CC33;
+    private const int ShownWhite = 236;
 
     private readonly World _world;
     private readonly MemoryStack _stack;
@@ -65,7 +69,7 @@ public sealed class GlowRendererTests : IDisposable
 
         var beside = RedAt(pixels, Middle + 6, Middle);
         var farther = RedAt(pixels, Middle + 9, Middle);
-        Assert.Equal(byte.MaxValue, RedAt(pixels, Middle, Middle));
+        Assert.InRange(RedAt(pixels, Middle, Middle), byte.MaxValue - 1, byte.MaxValue);
         Assert.True(beside > farther);
         Assert.True(farther > 0);
         Assert.Equal(0, RedAt(pixels, Middle + 20, Middle));
@@ -102,20 +106,20 @@ public sealed class GlowRendererTests : IDisposable
     public void GivenASpriteWithoutAGlow_WhenItIsDrawn_ThenTheImageStaysAsItIs()
     {
         InitializeOrSkip();
-        _ = CreateSquare(White);
+        _ = CreateSquare(BrightestExact);
 
-        AssertOnlyASquare(White, Draw());
+        AssertOnlyASquare(BrightestExact, Draw());
     }
 
     [Fact]
     public void GivenAGlow_WhenItEnds_ThenTheImageStaysAsItIs()
     {
         InitializeOrSkip();
-        var square = CreateSquare(White).Set(new Glow { Strength = Strength });
+        var square = CreateSquare(BrightestExact).Set(new Glow { Strength = Strength });
         _ = Draw();
         square.Get<Glow>().Strength = 0;
 
-        AssertOnlyASquare(White, Draw());
+        AssertOnlyASquare(BrightestExact, Draw());
     }
 
     [Fact]
@@ -139,7 +143,7 @@ public sealed class GlowRendererTests : IDisposable
     public void GivenFrameMemoryWithoutRoomForTheGlow_WhenSpritesThatGlowAreDrawn_ThenTheyAreDrawnWithoutIt()
     {
         InitializeOrSkip();
-        var square = CreateSquare(White);
+        var square = CreateSquare(BrightestExact);
         var sprite = square.Get<Sprite>();
         _ = square.Set(new Glow { Strength = Strength });
         for (var i = 1; i < ManySprites; i++)
@@ -152,7 +156,7 @@ public sealed class GlowRendererTests : IDisposable
         _commandPool.Destroy();
         _commandPool = DnaGpu.CreateCommandPool(spriteBytes + orderBytes + RoomForAllButTheOrder).Value;
 
-        AssertOnlyASquare(White, Draw());
+        AssertOnlyASquare(BrightestExact, Draw());
     }
 
     [Fact]
@@ -190,10 +194,10 @@ public sealed class GlowRendererTests : IDisposable
     {
         InitializeOrSkip();
         _ = CreateSquare(White).Set(new Glow { Strength = Strength });
-        var front = CreateSquare(Red);
+        var front = CreateSquare(BrightestExact);
         front.Get<Transform>().Depth = 1;
 
-        AssertOnlyASquare(Red, Draw());
+        AssertOnlyASquare(BrightestExact, Draw());
     }
 
     [Fact]
@@ -206,7 +210,7 @@ public sealed class GlowRendererTests : IDisposable
         var pixels = Draw();
 
         Assert.True(RedAt(pixels, Middle + 6, Middle) > 0);
-        Assert.Equal(byte.MaxValue, RedAt(pixels, Middle - 20, Middle));
+        Assert.InRange(RedAt(pixels, Middle - 20, Middle), ShownWhite - 1, ShownWhite + 1);
         Assert.Equal(0, RedAt(pixels, Middle - 26, Middle));
     }
 
@@ -225,6 +229,59 @@ public sealed class GlowRendererTests : IDisposable
     }
 
     [Fact]
+    public void GivenTwoLights_WhenTheyAreDrawn_ThenTheyAreBrighterThanOne()
+    {
+        InitializeOrSkip();
+        CreateSquare(White).Get<Sprite>().Blend = GpuBlend.Add;
+        var one = RedAt(Draw(), Middle, Middle);
+        CreateSquare(White).Get<Sprite>().Blend = GpuBlend.Add;
+
+        var two = RedAt(Draw(), Middle, Middle);
+
+        Assert.InRange(one, ShownWhite - 1, ShownWhite + 1);
+        Assert.InRange(two, byte.MaxValue - 1, byte.MaxValue);
+    }
+
+    [Fact]
+    public void GivenTwoRedLights_WhenTheyAreDrawn_ThenTheyAreAPalerRed()
+    {
+        InitializeOrSkip();
+        CreateSquare(Red).Get<Sprite>().Blend = GpuBlend.Add;
+        var one = GreenAt(Draw(), Middle, Middle);
+        CreateSquare(Red).Get<Sprite>().Blend = GpuBlend.Add;
+
+        var two = GreenAt(Draw(), Middle, Middle);
+
+        Assert.InRange(one, 1, 10);
+        Assert.InRange(two, 70, 82);
+    }
+
+    [Theory]
+    [InlineData(Red, 0)]
+    [InlineData(Green, 8)]
+    [InlineData(Blue, 16)]
+    public void GivenABrightColor_WhenItIsDrawn_ThenItIsAsBrightAsWhite(uint color, int shift)
+    {
+        InitializeOrSkip();
+        _ = CreateSquare(color);
+
+        var pixel = Draw()[(Middle * Size) + Middle];
+
+        Assert.InRange((int)((pixel >> shift) & 0xFF), ShownWhite - 1, ShownWhite + 1);
+    }
+
+    [Fact]
+    public void GivenARedSprite_WhenItGetsAGlow_ThenItIsAPalerRed()
+    {
+        InitializeOrSkip();
+        var square = CreateSquare(Red);
+        var without = GreenAt(Draw(), Middle, Middle);
+        _ = square.Set(new Glow { Strength = Strength });
+
+        Assert.True(GreenAt(Draw(), Middle, Middle) > without + SmallestStep);
+    }
+
+    [Fact]
     public void GivenTwoLightsUnderADarkGlass_WhenTheyAreDrawn_ThenTheirLightAboveWhiteIsKept()
     {
         InitializeOrSkip();
@@ -236,7 +293,7 @@ public sealed class GlowRendererTests : IDisposable
 
         var pixels = Draw();
 
-        Assert.Equal(byte.MaxValue, RedAt(pixels, Middle, Middle));
+        Assert.InRange(RedAt(pixels, Middle, Middle), ShownWhite - 1, ShownWhite + 1);
     }
 
     [Fact]
@@ -276,6 +333,14 @@ public sealed class GlowRendererTests : IDisposable
         int y)
     {
         return (int)(pixels[(y * Size) + x] & 0xFF);
+    }
+
+    private static int GreenAt(
+        uint[] pixels,
+        int x,
+        int y)
+    {
+        return (int)((pixels[(y * Size) + x] >> 8) & 0xFF);
     }
 
     private static void AssertOnlyASquare(uint color, uint[] pixels)
